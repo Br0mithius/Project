@@ -5,7 +5,7 @@
 //! games by one standard error or more.
 //!
 //! `cargo run --release --example tune_peers -- <data dir> <field file> <out file>
-//! [--rares R] [--mythics M] [--seed N] [--rounds N] [--quick]`
+//! [--rares R] [--mythics M] [--seed N] [--rounds N] [--quick] [--skip N] [--count M]`
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::lab::{Effort, Progress};
@@ -48,7 +48,10 @@ fn main() {
         .collect();
     let table = msh_deckbuilder::table::Table::load(&dir);
     let t0 = std::time::Instant::now();
-    for i in 0..decks.len() {
+    // `--skip N --count M`: only decks N+1..N+M (a long run in parts; pass the last out
+    // file as the field file).
+    let (skip, count) = (arg(&a, "--skip", 0), arg(&a, "--count", usize::MAX));
+    for i in skip..decks.len().min(skip.saturating_add(count)) {
         let deck = decks[i].clone();
         let cmd = db
             .get(deck.commander.as_deref().unwrap())
