@@ -304,6 +304,11 @@ pub struct Playable {
     /// "You may cast that card without paying its mana cost for as long as it remains
     /// exiled" (Thranduil's Decree).
     pub free: bool,
+    /// "Threshold — As long as there are seven or more cards in your graveyard, you may cast
+    /// the exiled card, and mana of any type can be spent to cast that spell" (Null
+    /// Summoner): only while this permanent is on the battlefield under the holder's control
+    /// and the holder has threshold.
+    pub needs_src: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -557,6 +562,11 @@ pub struct GameExtra {
     /// Creatures that can't be blocked this turn except by creatures with haste (Speed,
     /// Young Avenger).
     pub blocked_only_by_haste: Vec<u32>,
+    /// Permanents exiled at the beginning of the next end step (Vindictive Triumph).
+    pub exile_at_end: Vec<u32>,
+    /// The creature tokens the last "create ..." effect made ("put a +1/+1 counter on each
+    /// of them": Recursive Recruitment).
+    pub last_tokens: Vec<u32>,
     pub effect_ctrl: Option<u8>,
     /// Counts effect applications and turns: discards made by one effect (or one cleanup
     /// step) are one event.
@@ -728,6 +738,9 @@ pub struct GameExtra {
 pub struct PlayerExtra {
     /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
     pub no_max_hand: bool,
+    /// Commanders put into this player's hand from the command zone (Command Beacon):
+    /// (card, commander slot) - still the commander when cast from there.
+    pub commander_in_hand: Vec<(u16, u8)>,
     /// Dealt noncombat damage this turn.
     pub noncombat_damaged_turn: bool,
     /// ... during the turn before this one (Command the Stage).
@@ -856,7 +869,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             restr: Default::default(),
             count: 1,
         };
-        let loyalty = |n: i8, effects: Vec<Effect>| SimAbility {
+        let loyalty = |n: i8, effects: Vec<Effect>, text: &str| SimAbility {
             trig: Trig::Loyalty(n),
             cond: Cond::Always,
             optional: false,
@@ -866,7 +879,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
             effects,
-            text: String::new(),
+            text: text.to_string(),
             until_eot: false,
             counter_goal: None,
             filter: Filter::default(),
@@ -923,13 +936,15 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             (
                 Tok::Jace,
                 vec![
-                    loyalty(-1, vec![Effect::Scry(Amount::fixed(1))]),
+                    // (The text makes it a surveil, not a scry.)
+                    loyalty(-1, vec![Effect::Scry(Amount::fixed(1))], "[-1]: surveil 1."),
                     loyalty(
                         -3,
                         vec![Effect::Draw {
                             amount: Amount::fixed(1),
                             you: true,
                         }],
+                        "[-3]: draw a card.",
                     ),
                 ],
             ),
@@ -1921,13 +1936,21 @@ impl<'a> Game<'a> {
     /// you control a Wizard")?
     pub fn playable_ok(&self, p: usize, k: usize) -> bool {
         match self.players[p].playable.get(k) {
-            Some(x) => x.needs_type.is_none_or(|t| {
-                CHANGELING_TYPES.get(t as usize).is_some_and(|t| {
-                    self.perms
-                        .iter()
-                        .any(|y| y.ctrl as usize == p && y.subtypes.iter().any(|s| s == t))
+            Some(x) => {
+                x.needs_type.is_none_or(|t| {
+                    CHANGELING_TYPES.get(t as usize).is_some_and(|t| {
+                        self.perms
+                            .iter()
+                            .any(|y| y.ctrl as usize == p && y.subtypes.iter().any(|s| s == t))
+                    })
+                }) && x.needs_src.is_none_or(|id| {
+                    self.players[p].graveyard.len() >= 7
+                        && self.idx(id).is_some_and(|i| {
+                            let y = &self.perms[i];
+                            y.ctrl as usize == p && !y.blank && !y.no_abilities
+                        })
                 })
-            }),
+            }
             None => false,
         }
     }
@@ -3372,6 +3395,7 @@ impl<'a> Game<'a> {
                             pay_life: false,
                             needs_type: None,
                             free: false,
+                            needs_src: None,
                         });
                     }
                 }
@@ -3434,6 +3458,27 @@ impl<'a> Game<'a> {
     /// Cards `cards` of player `p` were just put into their graveyard (died, discarded,
     /// milled): one event for all of them ("whenever one or more creature cards are put into
     /// your graveyard from anywhere"), about a creature card among them if there is one.
+    /// "If an instant or sorcery card would be put into a graveyard from anywhere, exile it
+    /// instead" (Dryad Militant): is such a permanent on the battlefield?
+    pub fn instants_exiled(&self) -> bool {
+        self.perms.iter().any(|x| {
+            !x.blank
+                && !x.no_abilities
+                && x.tok == Tok::None
+                && x.card.is_some_and(|r| self.card(r).exiles_instants)
+        })
+    }
+
+    /// Puts a spell card of player `p` that resolved, was countered or fizzled into its
+    /// owner's graveyard - or into exile under Dryad Militant.
+    pub fn spell_to_graveyard(&mut self, p: usize, c: u16) {
+        if self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled() {
+            self.players[p].exile.push(c);
+        } else {
+            self.players[p].graveyard.push(c);
+        }
+    }
+
     pub fn to_graveyard(&mut self, p: usize, cards: &[u16]) {
         // "If ~ would be put into a graveyard from anywhere, ... shuffle it into its owner's
         // library instead" (Darksteel Colossus): it never gets there.
@@ -3448,6 +3493,31 @@ impl<'a> Game<'a> {
                 .filter(|&c| !self.shuffle_away_from_graveyard(p, c))
                 .collect();
             &kept[..]
+        } else {
+            cards
+        };
+        // Dryad Militant: the instant and sorcery cards among them (just put there by a
+        // discard or a mill) are exiled instead.
+        let rest: Vec<u16>;
+        let cards = if cards
+            .iter()
+            .any(|&c| self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY))
+            && self.instants_exiled()
+        {
+            let mut left = Vec::new();
+            for &c in cards {
+                let pl = &mut self.players[p];
+                let spell = pl.cards[c as usize].is(T_INSTANT | T_SORCERY);
+                match pl.graveyard.iter().rposition(|&x| x == c).filter(|_| spell) {
+                    Some(k) => {
+                        pl.graveyard.remove(k);
+                        pl.exile.push(c);
+                    }
+                    None => left.push(c),
+                }
+            }
+            rest = left;
+            &rest[..]
         } else {
             cards
         };

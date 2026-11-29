@@ -1187,6 +1187,12 @@ pub struct SimCard {
     pub attached_blank: bool,
     /// "Enchanted creature doesn't untap during its controller's untap step".
     pub attached_no_untap: bool,
+    /// "If an instant or sorcery card would be put into a graveyard from anywhere, exile it
+    /// instead" (Dryad Militant).
+    pub exiles_instants: bool,
+    /// "If an ability of equipped creature triggers, that ability triggers an additional
+    /// time" (Wizard's Staff).
+    pub equipped_triggers_twice: bool,
     /// "Enchant land" (New Horizons): it goes on a land, not a creature.
     pub enchant_land: bool,
     /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
@@ -3893,6 +3899,15 @@ pub fn compile(card: &Card) -> SimCard {
     }) {
         a.effects.retain(|e| !matches!(e, Effect::Lock { .. }));
     }
+    // "{T}, Sacrifice ~: Put your commander into your hand from the command zone" (Command
+    // Beacon): the parser reads no effect there.
+    for a in abilities.iter_mut().filter(|a| {
+        a.effects.is_empty()
+            && a.text
+                .contains("put your commander into your hand from the command zone")
+    }) {
+        a.effects.push(Effect::Rule("commander to hand".into()));
+    }
     // "As long as you've put one or more +1/+1 counters on ~ this turn, he has flying"
     // (Beast), "as long as an opponent was dealt noncombat damage this turn, ~ has flying and
     // haste" (Whiplash Wordsmith): "this turn" belongs to the condition - the keywords last
@@ -4291,6 +4306,12 @@ pub fn compile(card: &Card) -> SimCard {
                         && l.contains("loses all other card types and abilities")
                 }))
             && !attached_line("base power and toughness"),
+        exiles_instants: own_text.contains(
+            "if an instant or sorcery card would be put into a graveyard from anywhere, exile it instead",
+        ),
+        equipped_triggers_twice: own_text.contains(
+            "if an ability of equipped creature triggers, that ability triggers an additional time",
+        ),
         enchant_land: types & T_AURA != 0 && own_text.lines().any(|l| l.trim() == "enchant land"),
         attached_land_mana: if types & T_AURA != 0
             && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")

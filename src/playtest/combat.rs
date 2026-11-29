@@ -355,6 +355,13 @@ impl<'a> Game<'a> {
             let x = self.perms[i].clone();
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
                 if ab.trig == Trig::Attacks {
+                    // "Whenever ~ attacks while you control ..." (Wilderland Scrounger): true
+                    // as it attacks, or it doesn't trigger.
+                    if ab.text.contains(" attacks while ")
+                        && !self.cond_holds(&ab.cond, x.ctrl as usize, Some(i))
+                    {
+                        continue;
+                    }
                     // "Attacks for the first time each turn".
                     if ab.once_per_turn && k < 32 {
                         if x.fired & (1 << k) != 0 {

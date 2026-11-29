@@ -728,7 +728,8 @@ impl<'a> Game<'a> {
         // Information: life equal to its mana value instead of its mana cost.
         if let Src::Exile(k) = src {
             let x = &self.players[p].playable[k];
-            if x.own_turn {
+            // (Likewise Null Summoner's exiled card.)
+            if x.own_turn || x.needs_src.is_some() {
                 cost = Mana::generic(cost.total());
             }
             if x.pay_life {
@@ -1169,6 +1170,16 @@ impl<'a> Game<'a> {
         match src {
             Src::Hand(h) => {
                 self.players[p].hand.remove(h);
+                // A commander put into the hand by Command Beacon: no tax, still the
+                // commander.
+                let px = &mut self.players[p].px;
+                if let Some(k) = px
+                    .commander_in_hand
+                    .iter()
+                    .position(|x| x.0 == idx && !back && list == p)
+                {
+                    commander_slot = px.commander_in_hand.remove(k).1;
+                }
             }
             Src::Command(k) => {
                 let (_, slot) = self.players[p].command.remove(k);
@@ -1347,6 +1358,7 @@ impl<'a> Game<'a> {
                         pay_life: false,
                         needs_type: None,
                         free: true,
+                        needs_src: None,
                     });
                 }
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
@@ -1355,7 +1367,7 @@ impl<'a> Game<'a> {
                 // stack, countered or not.
                 Src::Graveyard(_) if !permanent => self.players[p].exile.push(idx),
                 _ => {
-                    self.players[list].graveyard.push(idx);
+                    self.spell_to_graveyard(list, idx);
                     self.shuffle_away_from_graveyard(list, idx);
                 }
             }
@@ -1392,7 +1404,7 @@ impl<'a> Game<'a> {
                         self.players[p].exile.push(idx)
                     }
                     _ => {
-                        self.players[list].graveyard.push(idx);
+                        self.spell_to_graveyard(list, idx);
                         self.shuffle_away_from_graveyard(list, idx);
                     }
                 }
@@ -1536,7 +1548,7 @@ impl<'a> Game<'a> {
                 {
                     self.players[list].exile.push(idx)
                 }
-                _ => self.players[list].graveyard.push(idx),
+                _ => self.spell_to_graveyard(list, idx),
             }
         }
         self.run_pending();
@@ -1565,6 +1577,12 @@ impl<'a> Game<'a> {
         for id in doomed {
             if let Some(i) = self.idx(id) {
                 self.sacrifice(i);
+            }
+        }
+        // "Exile it at the beginning of the next end step" (Vindictive Triumph).
+        for id in std::mem::take(&mut self.ext.exile_at_end) {
+            if let Some(i) = self.idx(id) {
+                self.leave(i, Zone::Exile, false);
             }
         }
     }
@@ -2438,6 +2456,7 @@ impl<'a> Game<'a> {
                     pay_life: false,
                     needs_type: None,
                     free: false,
+                    needs_src: None,
                 });
             }
         } else {

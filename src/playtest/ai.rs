@@ -1047,7 +1047,7 @@ pub fn best_card_in_hand(g: &Game, o: usize) -> Option<usize> {
 }
 
 /// Colours the player's hand needs that its mana can't make yet.
-fn missing_colors(g: &Game, p: usize) -> u8 {
+pub fn missing_colors(g: &Game, p: usize) -> u8 {
     let pl = &g.players[p];
     let have = g.sources(p).iter().fold(0u8, |m, s| m | s.1)
         | g.perms
@@ -2269,6 +2269,13 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             then - now
         }
         "extra turn" => 6.0,
+        // No sideboard: Extrapolate the Impossible finds nothing.
+        "fetches a card from outside the game" => 0.0,
+        // Command Beacon: worth its land once the commander tax is {4} or more.
+        "commander to hand" => match g.players[p].command.first() {
+            Some(&(_, slot)) => 1.2 * g.players[p].casts[slot as usize % 3] as f32 - 2.0,
+            None => -2.0,
+        },
         // An Infinity Stone's "∞" ability, for the rest of the game.
         "harness (turns on its infinity ability)" => me
             .filter(|&i| !g.perms[i].powered)
@@ -4637,7 +4644,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             }
         }
         g.players[o].hand.remove(h);
-        g.players[o].graveyard.push(counter_idx);
+        g.spell_to_graveyard(o, counter_idx);
         // "If that spell's mana value was 2 or less, recruit" (Sound the Trumpets).
         g.ext.countered_mv = Some(if back {
             spell

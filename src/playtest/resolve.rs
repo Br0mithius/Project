@@ -99,6 +99,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "the next spell this turn is free",
     "redirects a spell",
     "gives an opponent a token",
+    "commander to hand",
     // and "you lose N life" (see `rule_modelled`)
 ];
 
@@ -110,6 +111,7 @@ pub fn rule_modelled(label: &str) -> bool {
 /// `Effect::Rule` labels the resolver plays in full (the rest of `RULES_MODELLED` is played
 /// in a simplified way).
 const RULES_EXACT: &[&str] = &[
+    "commander to hand",
     "you lose life equal to it",
     "its controller gains life equal to its power",
     "discards your hand",
@@ -1462,6 +1464,9 @@ impl<'a> Game<'a> {
             Cond::Not(inner) => !eval(inner),
             c => eval(c),
         };
+        // "Whenever ~ attacks while you control a creature with power 4 or greater"
+        // (Wilderland Scrounger): checked as it attacks (combat), not again here.
+        let holds = holds || ab.trig == Trig::Attacks && ab.text.contains(" attacks while ");
         // "{3}{U}{U}: Until end of turn, whenever ~ deals combat damage to a player, draw two
         // cards" (Lyra, Tolarian Archangel): activating sets up a trigger for the rest of
         // the turn (`Game::damage_step` fires it); nothing happens now.
@@ -2111,12 +2116,21 @@ impl<'a> Game<'a> {
     /// triggered ability?
     fn triggers_twice(&self, pend: &Pending) -> bool {
         let p = pend.ctrl as usize;
-        if self.rules[p % 8] & R_DWARF_TRIGGERS_TWICE == 0
-            || !self.players[p].enduring_story
-            || pend.card.1 == NO_CARD
-            || pend.ability >= EMBLEM_BASE
-            || pend.from_graveyard
-        {
+        if pend.card.1 == NO_CARD || pend.ability >= EMBLEM_BASE || pend.from_graveyard {
+            return false;
+        }
+        // "If an ability of equipped creature triggers, that ability triggers an additional
+        // time" (Wizard's Staff): the creature the Staff is on.
+        let staff = pend.source.is_some_and(|id| {
+            self.perms.iter().any(|y| {
+                y.attached == Some(id)
+                    && !y.no_abilities
+                    && y.card.is_some_and(|r| self.card(r).equipped_triggers_twice)
+            })
+        });
+        let dwarf =
+            self.rules[p % 8] & R_DWARF_TRIGGERS_TWICE != 0 && self.players[p].enduring_story;
+        if !staff && !dwarf {
             return false;
         }
         // The source as it is, or as it last was (a "dies" trigger looks back).
@@ -2132,7 +2146,7 @@ impl<'a> Game<'a> {
         else {
             return false;
         };
-        if src.ctrl as usize != p || !src.subtypes.iter().any(|s| s == "dwarf") {
+        if !staff && (src.ctrl as usize != p || !src.subtypes.iter().any(|s| s == "dwarf")) {
             return false;
         }
         let c = self.card(pend.card);
@@ -2688,6 +2702,24 @@ impl<'a> Game<'a> {
         let c = self.players[o].hand.remove(h);
         if exile {
             self.players[o].exile.push(c);
+            // "Threshold — ... you may cast the exiled card, and mana of any type can be
+            // spent to cast that spell" (Null Summoner): while it's there, with threshold.
+            if let Some(s) = self.src_idx(ctx).filter(|&s| {
+                self.abilities_of(&self.perms[s]).iter().any(|a| {
+                    a.trig == Trig::Static && a.text.contains("you may cast the exiled card")
+                })
+            }) {
+                let id = self.perms[s].id;
+                self.players[me].playable.push(Playable {
+                    card: (o as u8, c),
+                    until: (u32::MAX, me as u8),
+                    own_turn: false,
+                    pay_life: false,
+                    needs_type: None,
+                    free: false,
+                    needs_src: Some(id),
+                });
+            }
             // "... until ~ leave(s) the battlefield": it returns to its owner's hand then
             // (at once if the source is already gone).
             if text.contains("until ~ leave") {
@@ -3231,6 +3263,38 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     self.leave(i, Zone::Exile, false);
+                    // "If that permanent's mana value was 3 or less, return it to the
+                    // battlefield tapped under your control. Exile it at the beginning of the
+                    // next end step" (Vindictive Triumph).
+                    if let Some(limit) = text
+                        .split("mana value was ")
+                        .nth(1)
+                        .filter(|r| {
+                            r.contains(
+                                "or less, return it to the battlefield tapped under your control",
+                            )
+                        })
+                        .and_then(|r| r.split(' ').next())
+                        .and_then(|d| d.parse::<u8>().ok())
+                    {
+                        if let (Some(r), Tok::None, 0, true) =
+                            (x.card, x.tok, x.commander, x.mv <= limit)
+                        {
+                            let o = r.0 as usize;
+                            if let Some(k) = self.players[o].exile.iter().rposition(|&c| c == r.1) {
+                                self.players[o].exile.remove(k);
+                                if let Some(j) = self.enter_card(o, r.1, me, false) {
+                                    self.perms[j].tapped = true;
+                                    if text
+                                        .contains("exile it at the beginning of the next end step")
+                                    {
+                                        let id = self.perms[j].id;
+                                        self.ext.exile_at_end.push(id);
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if *until && !target.mass {
                         if let (Some(r), Some(s)) = (x.card, self.src_idx(ctx)) {
                             if x.tok == Tok::None && x.commander == 0 {
@@ -3836,7 +3900,10 @@ impl<'a> Game<'a> {
                 let cheap = !harmful
                     && !t.mass
                     && to == Zone::Hand
-                    && text.contains("return up to one")
+                    // ("{T}: Return another target permanent you control to its owner's
+                    // hand" - Rescue Girl - likewise.)
+                    && (text.contains("return up to one")
+                        || text.contains("return another target permanent you control"))
                     && text.contains("you control to its owner's hand");
                 let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
                 let ids = self.choose(ctx, t, harmful);
@@ -4187,6 +4254,7 @@ impl<'a> Game<'a> {
                             pay_life: false,
                             needs_type: None,
                             free: false,
+                            needs_src: None,
                         });
                     }
                 }
@@ -4648,6 +4716,7 @@ impl<'a> Game<'a> {
                 }
                 // "Create two Goblins. They gain haste."
                 if !made.is_empty() {
+                    self.ext.last_tokens = made.clone();
                     self.last_targets = made;
                 }
             }
@@ -4749,6 +4818,21 @@ impl<'a> Game<'a> {
                 if text.contains(" connive")
                     && !text.contains("+1/+1 counter")
                     && !self.ext.connive_nonland => {}
+            // "Create two ... tokens. If this spell was cast from a graveyard, put a +1/+1
+            // counter on each of them for every three cards in your graveyard" (Recursive
+            // Recruitment): the tokens just made.
+            Effect::PlusCounters { .. }
+                if text.contains(
+                    "counter on each of them for every three cards in your graveyard",
+                ) =>
+            {
+                let n = (self.players[me].graveyard.len() / 3) as i32;
+                for id in self.ext.last_tokens.clone() {
+                    if let (Some(i), true) = (self.idx(id), n > 0) {
+                        self.add_counters(i, n);
+                    }
+                }
+            }
             Effect::PlusCounters { amount, to } => {
                 let n = self.x_value(ctx, amount);
                 if to.mass {
@@ -5068,9 +5152,31 @@ impl<'a> Game<'a> {
                 }
             }
             Effect::AddMana(n) => {
+                // "If that land is a Mountain, add {R}" (Koth, the Geomancer): only for a
+                // Mountain that entered.
+                if let Some(kind) = text
+                    .split("if that land is a ")
+                    .nth(1)
+                    .and_then(|r| r.split(", add").next())
+                    .filter(|k| !k.contains(' '))
+                {
+                    let is_kind = ctx
+                        .subject
+                        .and_then(|id| self.idx(id))
+                        .is_some_and(|i| self.perms[i].subtypes.iter().any(|s| s == kind));
+                    if !is_kind {
+                        return;
+                    }
+                }
                 // Mana abilities of permanents are mana sources; this is one-off mana (rituals,
                 // triggered "add" effects).
-                let k = self.x_value(ctx, n).max(1);
+                // ("Add {G} for each charge counter on ~" - Gardenize - adds nothing with no
+                // counters.)
+                let k = self.x_value(ctx, n);
+                if k <= 0 && n.x && text.contains(" for each ") {
+                    return;
+                }
+                let k = k.max(1);
                 // "Spend this mana only to cast Dragon spells" (Desolation of Smaug): only such
                 // a spell, cast now - the mana is gone when the phase ends (CR 106.4, 106.6).
                 if let Some(rule) = text
@@ -5140,6 +5246,35 @@ impl<'a> Game<'a> {
             // library": only with something to destroy (Demolition Field).
             Effect::FetchLand { .. }
                 if text.contains("destroy target nonbasic land") && self.last_destroyed == 0 => {}
+            // "Search your library for up to X basic land cards with different names, reveal
+            // them, put them into your hand" (Fblthp, Knows the Way): no two with one name.
+            Effect::FetchLand { .. } if text.contains("basic land cards with different names") => {
+                let n = self.x_value(ctx, &Amount { n: 1, x: true }).clamp(0, 12);
+                let mut names: Vec<&str> = Vec::new();
+                for _ in 0..n {
+                    let pl = &self.players[me];
+                    let missing = ai::missing_colors(self, me);
+                    let Some(k) = (0..pl.library.len())
+                        .filter(|&k| {
+                            let c = &pl.cards[pl.library[k] as usize];
+                            c.is(T_LAND) && c.is(T_BASIC) && !names.contains(&c.name.as_str())
+                        })
+                        .max_by_key(|&k| {
+                            let c = &pl.cards[pl.library[k] as usize];
+                            (c.produces & missing).count_ones() * 4 + c.produces.count_ones()
+                        })
+                    else {
+                        break;
+                    };
+                    let list: &'a [SimCard] = self.players[me].cards;
+                    let c = self.players[me].library.remove(k);
+                    names.push(list[c as usize].name.as_str());
+                    self.players[me].hand.push(c);
+                }
+                let mut lib = std::mem::take(&mut self.players[me].library);
+                self.rng.shuffle(&mut lib);
+                self.players[me].library = lib;
+            }
             Effect::FetchLand { battlefield } => {
                 let basic = text.contains("basic");
                 // "Search your library for a basic land card, reveal it, then shuffle and put
@@ -5212,10 +5347,37 @@ impl<'a> Game<'a> {
                 let split = text.contains("and the other into your hand");
                 let tapped = text.contains("battlefield tapped") || text.contains("tapped and");
                 self.ext.fetch_gates = text.contains("and/or gate cards");
+                let first_new = self.next_id;
                 for k in 0..n {
                     self.fetch_land(me, *battlefield && (!split || k == 0), tapped, basic);
                 }
                 self.ext.fetch_gates = false;
+                // "You may behold an Elf. If you do, untap that land" (Elven Passage): with an
+                // Elf on the battlefield or an Elf card in hand.
+                if let Some(kind) = text
+                    .split("you may behold an ")
+                    .nth(1)
+                    .or_else(|| text.split("you may behold a ").nth(1))
+                    .filter(|r| r.contains("if you do, untap that land"))
+                    .and_then(|r| r.split('.').next())
+                {
+                    let pl = &self.players[me];
+                    let beheld = self
+                        .perms
+                        .iter()
+                        .any(|x| x.ctrl as usize == me && x.subtypes.iter().any(|s| s == kind))
+                        || pl
+                            .hand
+                            .iter()
+                            .any(|&c| pl.cards[c as usize].has_subtype(kind));
+                    if beheld {
+                        for x in self.perms.iter_mut() {
+                            if x.id >= first_new && x.ctrl as usize == me && x.is(T_LAND) {
+                                x.tapped = false;
+                            }
+                        }
+                    }
+                }
             }
             // "Put onto the battlefield under your control all creature cards in your
             // opponents' graveyards that were put there from the battlefield this turn. They
@@ -7521,6 +7683,17 @@ impl<'a> Game<'a> {
             "returns itself to hand" => {
                 if let Some(i) = self.src_idx(ctx) {
                     self.leave(i, Zone::Hand, false);
+                } else if let (Some(r), true) = (
+                    ctx.card_ref,
+                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand"),
+                ) {
+                    // Angelic Destiny: from the graveyard it went to with its creature.
+                    let pl = &mut self.players[r.0 as usize];
+                    if let Some(k) = pl.graveyard.iter().rposition(|&c| c == r.1) {
+                        pl.graveyard.remove(k);
+                        pl.hand.push(r.1);
+                        self.emit(Ev::LeavesGraveyard, r.0 as usize, None);
+                    }
                 }
             }
             // "Prevent all combat damage that would be dealt to it this turn" (Fleeting
@@ -7634,6 +7807,89 @@ impl<'a> Game<'a> {
             "recycles a graveyard card" => {
                 if let Some(c) = self.players[me].graveyard.pop() {
                     self.players[me].library.insert(0, c);
+                }
+            }
+            // "Remove up to three counters from another target creature or planeswalker"
+            // (Mabel, Bitter Recluse): one with counters, on either side - an opponent's
+            // loyalty, +1/+1, shield or other counters, or the stun and -1/-1 counters on one
+            // of ours; up to three in all, of any kinds.
+            "removes counters"
+                if text.contains(
+                    "remove up to three counters from another target creature or planeswalker",
+                ) =>
+            {
+                let t = Target {
+                    kind: Kind::CreatureOrPlaneswalker,
+                    whose: Whose::Any,
+                    mass: false,
+                    other: true,
+                    restricted: false,
+                    restr: Default::default(),
+                    count: 1,
+                };
+                let gain = |g: &Self, i: usize| -> f32 {
+                    let x = &g.perms[i];
+                    if x.ctrl as usize == me {
+                        (x.stun as i16 + (-x.counters).max(0)).min(3) as f32
+                    } else {
+                        let walker = if x.is(T_PLANESWALKER) && x.loyalty > 0 {
+                            if x.loyalty <= 3 {
+                                ai::perm_value(g, i).max(3.0)
+                            } else {
+                                3.0
+                            }
+                        } else {
+                            0.0
+                        };
+                        walker.max(
+                            (x.counters.max(0) + x.shield as i16 + x.other_counters.max(0)).min(3)
+                                as f32,
+                        )
+                    }
+                };
+                let mut cands = self.candidates(ctx, &t, true);
+                for i in self.candidates(ctx, &t, false) {
+                    if !cands.contains(&i) {
+                        cands.push(i);
+                    }
+                }
+                let pick = cands
+                    .into_iter()
+                    .filter(|&i| Some(self.perms[i].id) != ctx.src && gain(self, i) > 0.0)
+                    .max_by(|&a, &b| gain(self, a).partial_cmp(&gain(self, b)).unwrap());
+                if let Some(i) = pick {
+                    let id = self.perms[i].id;
+                    if self.perms[i].ctrl as usize != me && !self.pay_ward(me, i) {
+                        return;
+                    }
+                    self.actor = me as u8;
+                    self.emit_targeted(id);
+                    let Some(i) = self.idx(id) else { return };
+                    let mine = self.perms[i].ctrl as usize == me;
+                    let x = &mut self.perms[i];
+                    let mut left = 3i16;
+                    if mine {
+                        let k = (x.stun as i16).min(left);
+                        x.stun -= k as u8;
+                        left -= k;
+                        let k = (-x.counters).max(0).min(left);
+                        x.counters += k;
+                    } else {
+                        if x.is(T_PLANESWALKER) {
+                            let k = x.loyalty.max(0).min(left);
+                            x.loyalty -= k;
+                            left -= k;
+                        }
+                        let k = x.counters.max(0).min(left);
+                        x.counters -= k;
+                        left -= k;
+                        let k = (x.shield as i16).min(left);
+                        x.shield -= k as u8;
+                        left -= k;
+                        let k = x.other_counters.max(0).min(left);
+                        x.other_counters -= k;
+                    }
+                    self.recalc();
                 }
             }
             "removes counters" => {
@@ -8260,7 +8516,18 @@ impl<'a> Game<'a> {
                 }
             }
             // A wish: close enough to drawing the right card.
-            "fetches a card from outside the game" => self.draw(me, 1),
+            // "Reveal exactly two cards you own from outside the game" (Extrapolate the
+            // Impossible): there is no sideboard, so nothing is found.
+            "fetches a card from outside the game" => {}
+            // "Put your commander into your hand from the command zone" (Command Beacon):
+            // cast from the hand it costs no commander tax, and it is still the commander.
+            "commander to hand" => {
+                if !self.players[me].command.is_empty() {
+                    let (c, slot) = self.players[me].command.remove(0);
+                    self.players[me].hand.push(c);
+                    self.players[me].px.commander_in_hand.push((c, slot));
+                }
+            }
             "mountains make an extra red mana" => {
                 self.players[me].px.mountain_bonus = self.ext.turn_no;
             }
@@ -8614,6 +8881,7 @@ impl<'a> Game<'a> {
                 pay_life: false,
                 needs_type: None,
                 free: false,
+                needs_src: None,
             });
             let k = self.players[me].playable.len() - 1;
             self.cast(
@@ -8682,6 +8950,7 @@ impl<'a> Game<'a> {
                     pay_life: false,
                     needs_type: None,
                     free: false,
+                    needs_src: None,
                 });
                 self.emit(Ev::LeavesGraveyard, me, None);
             }
@@ -8745,6 +9014,7 @@ impl<'a> Game<'a> {
                 pay_life: imp.pay_life,
                 needs_type,
                 free: false,
+                needs_src: None,
             });
         }
     }

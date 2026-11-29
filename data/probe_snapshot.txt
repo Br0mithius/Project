@@ -2394,7 +2394,7 @@ ABILITIES:
   Activated (tap): "{t}: add {c}."
       -> (nothing changes)
   Activated (tap, sacrifice it): "{t}, sacrifice ~: put your commander into your hand from the command zone."
-      (no effects read)
+      -> (nothing changes)
 
 Command Tower |  | Land
 TEXT: {T}: Add one mana of any color in your commander's color identity.
@@ -4121,7 +4121,7 @@ Extrapolate the Impossible | {1}{B} | Sorcery
 TEXT: You may reveal exactly two cards you own with different names from outside the game. An opponent chooses one of them. You put that card into your hand.
 ABILITIES:
   Spell [may]: "you may reveal exactly two cards you own with different names from outside the game. an opponent chooses one of them. you put that card into your hand."
-      -> You: hand +1, library -1
+      -> (nothing changes)
 
 Extravagant Replication | {4}{U}{U} | Enchantment
 TEXT: At the beginning of your upkeep, create a token that's a copy of another target nonland permanent you control.
@@ -8525,6 +8525,7 @@ On entering:
 ABILITIES:
   Enters [only if WasCast]: "when ~ enters, if you cast it, target opponent reveals their hand. you choose a nonland card from it. exile that card."
       -> (nothing changes)
+      if the condition holds -> You: cards playable from exile +1
       if the condition holds -> Opp B: hand -1, exile +1
   Static [only if Graveyard(7, false); may]: "as long as there are seven or more cards in your graveyard, you may cast the exiled card, and mana of any type can be spent to cast that spell."
       (no effects read)
@@ -9691,9 +9692,9 @@ On entering:
 ABILITIES:
   Activated (tap) [only if MyTurn]: "{t}: return another target permanent you control to its owner's hand. activate only during your turn."
       -> You: hand +1
-      -> Your Dragon left the battlefield
+      -> Your Relic left the battlefield
       if the condition holds -> You: hand +1
-      if the condition holds -> Your Dragon left the battlefield
+      if the condition holds -> Your Relic left the battlefield
 
 Resolute Reinforcements | {1}{W} | Creature — Human Soldier | 1/1
 TEXT: Flash / When Resolute Reinforcements enters, create a 1/1 white Soldier creature token.

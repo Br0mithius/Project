@@ -11673,3 +11673,380 @@ fn countered_flashback_is_exiled_and_solve_takes_a_permanent() {
     assert!(!g.can_block(b, s), "no haste: can't block");
     assert!(g.can_block(r, s), "a creature with haste can");
 }
+
+/// Gardenize adds nothing without charge counters; Koth adds {R} only for a Mountain;
+/// Angelic Destiny returns only when its creature dies; Dryad Militant exiles instants and
+/// sorceries bound for a graveyard.
+#[test]
+fn gardenize_koth_angelic_destiny_and_dryad_militant() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Gardenize").unwrap().clone(),
+        db.get("Koth, the Geomancer").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        db.get("Angelic Destiny").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Dryad Militant").unwrap().clone(),
+        card("Hymn", "{G}", "Sorcery", "You gain 1 life.", None),
+    ]);
+    // Gardenize: no counters, no mana.
+    let mut g = game(&[&d, &d]);
+    let garden = put(&mut g, 0, 1);
+    let k = ability_of(&g, garden, |a| a.text.contains("first main phase"));
+    let ab = &g.abilities_of(perm(&g, garden))[k];
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src: Some(garden),
+        snap: None,
+        card: None,
+        card_ref: Some((0, 1)),
+        subject: None,
+        text: &ab.text,
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    g.apply(&ctx, &ab.effects[0]);
+    assert_eq!(g.players[0].pool, 0, "no charge counters: no mana");
+    let i = g.idx(garden).unwrap();
+    g.perms[i].other_counters = 2;
+    g.apply(&ctx, &ab.effects[0]);
+    assert_eq!(g.players[0].pool, 2);
+    // Koth: a Forest gives no mana, a Mountain does.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 0);
+    assert_eq!(g.players[1].life, 29);
+    assert_eq!(g.players[0].pool, 0, "not a Mountain");
+    put(&mut g, 0, 3);
+    assert_eq!(g.players[1].life, 28);
+    assert_eq!(g.players[0].pool, 1, "a Mountain");
+    // Angelic Destiny: destroyed alone, it stays in the graveyard.
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 5);
+    let a = g.enter_card(0, 4, 0, false).unwrap();
+    g.perms[a].attached = Some(bear);
+    g.run_pending();
+    let a = g.perms.iter().position(|x| x.card == Some((0, 4))).unwrap();
+    g.leave(a, Zone::Graveyard, false);
+    g.run_pending();
+    assert!(g.players[0].graveyard.contains(&4));
+    assert!(g.players[0].hand.is_empty());
+    // ... and it returns when the creature dies.
+    g.players[0].graveyard.clear();
+    let a = g.enter_card(0, 4, 0, false).unwrap();
+    g.perms[a].attached = Some(bear);
+    g.run_pending();
+    let b = g.idx(bear).unwrap();
+    g.leave(b, Zone::Graveyard, false);
+    g.sba();
+    g.run_pending();
+    assert_eq!(g.players[0].hand, vec![4], "back in its owner's hand");
+    // Dryad Militant: a resolved sorcery, a discarded and a milled one are exiled.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 1, 6);
+    lands(&mut g, 0, 1, 'G');
+    g.players[0].hand = vec![7, 7, 5];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].exile, vec![7]);
+    let c = g.players[0].hand.remove(0);
+    g.put_discarded(0, c);
+    assert_eq!(g.players[0].exile, vec![7, 7]);
+    g.players[0].library = vec![5, 7];
+    g.mill(0, 2);
+    assert_eq!(g.players[0].exile, vec![7, 7, 7]);
+    assert_eq!(g.players[0].graveyard, vec![5], "the creature card stays");
+}
+
+/// Null Summoner's exiled card can be cast with threshold; Vindictive Triumph returns a
+/// cheap permanent under its caster's control until the end step; Mabel removes up to
+/// three counters from a creature or planeswalker with counters.
+#[test]
+fn null_summoner_vindictive_triumph_and_mabel() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Null Summoner").unwrap().clone(),
+        db.get("Vindictive Triumph").unwrap().clone(),
+        db.get("Mabel, Bitter Recluse").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+    ]);
+    // Null Summoner.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    lands(&mut g, 0, 2, 'U');
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].exile, vec![1], "the Bear card is exiled");
+    assert_eq!(g.players[0].playable.len(), 1);
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    assert!(
+        !g.can_cast(0, Src::Exile(0), CastOpts::default()),
+        "no threshold"
+    );
+    g.players[0].graveyard = vec![0; 7];
+    assert!(g.cast(0, Src::Exile(0), CastOpts::default()));
+    assert!(
+        g.perms
+            .iter()
+            .any(|x| x.card == Some((1, 1)) && x.ctrl == 0),
+        "cast with mana of any type"
+    );
+    // Vindictive Triumph.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    lands(&mut g, 0, 1, 'W');
+    let bear = put(&mut g, 1, 1);
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_none());
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((1, 1)))
+        .expect("returned");
+    assert!(back.ctrl == 0 && back.tapped);
+    g.sacrifice_end_step_tokens();
+    assert!(!g.perms.iter().any(|x| x.card == Some((1, 1))));
+    assert_eq!(g.players[1].exile, vec![1], "exiled at the end step");
+    // ... a bigger one stays exiled.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    lands(&mut g, 0, 1, 'W');
+    put(&mut g, 1, 2);
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(!g.perms.iter().any(|x| x.card == Some((1, 2))));
+    // Mabel: the planeswalker loses three loyalty; the Giant without counters is left.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let giant = put(&mut g, 1, 2);
+    let ajani = put(&mut g, 1, 3);
+    let i = g.idx(ajani).unwrap();
+    g.perms[i].loyalty = 5;
+    put(&mut g, 0, 3);
+    assert_eq!(perm(&g, ajani).loyalty, 2);
+    assert_eq!(perm(&g, giant).counters, 0);
+    // ... or the stun counters on one of her controller's own creatures.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let mine = put(&mut g, 0, 1);
+    let i = g.idx(mine).unwrap();
+    g.perms[i].stun = 2;
+    put(&mut g, 0, 3);
+    assert_eq!(perm(&g, mine).stun, 0);
+}
+
+/// Fblthp finds basics with different names; Elven Passage untaps the land with an Elf to
+/// behold; Command Beacon puts the commander into the hand; Extrapolate the Impossible
+/// finds nothing; Recursive Recruitment's flashback counters; Wizard's Staff doubles a
+/// trigger; Wilderland Scrounger needs power 4 as it attacks.
+#[test]
+fn fblthp_elven_passage_command_beacon_and_more() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Fblthp, Knows the Way").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        db.get("Elven Passage").unwrap().clone(),
+        db.get("Beast-Kin Ranger").unwrap().clone(),
+        db.get("Command Beacon").unwrap().clone(),
+        card(
+            "Huge",
+            "{4}{G}{G}",
+            "Creature — Wurm",
+            "Trample",
+            Some(("8", "8")),
+        ),
+        db.get("Extrapolate the Impossible").unwrap().clone(),
+        db.get("Recursive Recruitment").unwrap().clone(),
+        db.get("Wizard's Staff").unwrap().clone(),
+        card(
+            "Herald",
+            "{1}{G}",
+            "Creature — Elf",
+            "When this creature enters, you gain 2 life.",
+            Some(("1", "1")),
+        ),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    // Fblthp: X = 3, but only two names among the basics.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![0, 0, 2, 0, 6];
+    g.entering_x = Some(3);
+    g.cur_x = Some(3);
+    put(&mut g, 0, 1);
+    g.cur_x = None;
+    let mut hand = g.players[0].hand.clone();
+    hand.sort_unstable();
+    assert_eq!(hand, vec![0, 2], "one Forest and one Island");
+    // Elven Passage: the land stays tapped without an Elf, untaps with one.
+    for elf in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].library = vec![0, 0];
+        let passage = put(&mut g, 0, 3);
+        if elf {
+            g.players[0].hand = vec![4];
+        }
+        let k = ability_of(&g, passage, |a| a.text.contains("search your library"));
+        assert!(g.activate(0, passage, k));
+        let land = g.perms.iter().find(|x| x.is(T_LAND)).expect("the basic");
+        assert_eq!(land.tapped, !elf);
+    }
+    // Command Beacon.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].command = vec![(6, 1)];
+    g.players[0].casts[1] = 2;
+    let beacon = put(&mut g, 0, 5);
+    lands(&mut g, 0, 6, 'G');
+    let k = ability_of(&g, beacon, |a| a.text.contains("put your commander"));
+    assert!(g.activate(0, beacon, k));
+    assert!(g.idx(beacon).is_none());
+    assert!(g.players[0].command.is_empty());
+    assert_eq!(g.players[0].hand, vec![6]);
+    assert!(
+        g.cast(0, Src::Hand(0), CastOpts::default()),
+        "no commander tax"
+    );
+    let huge = g.perms.iter().find(|x| x.card == Some((0, 6))).unwrap();
+    assert_eq!(huge.commander, 1, "still the commander");
+    // Extrapolate the Impossible: no card from nowhere.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    g.players[0].hand = vec![7];
+    let lib = g.players[0].library.len();
+    g.cast(0, Src::Hand(0), CastOpts::default());
+    assert_eq!(g.players[0].library.len(), lib);
+    assert!(!g.players[0].hand.contains(&0));
+    // Recursive Recruitment from the graveyard, six other cards there: two counters each.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    lands(&mut g, 0, 4, 'U');
+    g.players[0].graveyard = vec![0, 0, 0, 0, 0, 0, 8];
+    assert!(g.cast(0, Src::Graveyard(6), CastOpts::default()));
+    let cadets: Vec<&Perm> = g.perms.iter().filter(|x| x.is_creature()).collect();
+    assert_eq!(cadets.len(), 2);
+    assert!(cadets.iter().all(|x| x.counters == 2 && x.p == 4));
+    // Wizard's Staff: the equipped creature's attack trigger happens twice.
+    let d2 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Wizard's Staff").unwrap().clone(),
+        card(
+            "Raider",
+            "{1}{G}",
+            "Creature — Elf",
+            "Whenever this creature attacks, you gain 2 life.",
+            Some(("2", "2")),
+        ),
+        db.get("Wilderland Scrounger").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d2, &d2]);
+    g.active = 0;
+    let raider = put(&mut g, 0, 2);
+    let staff = put(&mut g, 0, 1);
+    let i = g.idx(staff).unwrap();
+    g.perms[i].attached = Some(raider);
+    g.recalc();
+    g.combat(0);
+    assert_eq!(g.players[0].life, 34, "triggered twice");
+    // Wilderland Scrounger (3/3) alone: no creature with power 4, no counters.
+    let mut g = game(&[&d2, &d2]);
+    g.active = 0;
+    let wolf = put(&mut g, 0, 3);
+    g.combat(0);
+    assert_eq!(perm(&g, wolf).counters, 0);
+}
+
+/// The Jace token's -1 surveils (the card may go to the graveyard). Perforating Artist: at
+/// 30 life the bot takes 3 rather than give up a creature. Rescue Girl doesn't bounce her
+/// controller's best permanent.
+#[test]
+fn jace_token_surveils_and_small_bot_choices() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Way of the Healer").unwrap().clone(),
+        db.get("Perforating Artist").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        db.get("Rescue Girl, First Responder").unwrap().clone(),
+        card("Junk", "{9}", "Sorcery", "You gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).unwrap().id;
+    let k = ability_of(&g, jace, |a| a.trig == Trig::Loyalty(-1));
+    assert!(g.abilities_of(perm(&g, jace))[k].text.contains("surveil"));
+    // Perforating Artist.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let artist = put(&mut g, 0, 2);
+    let giant = put(&mut g, 1, 3);
+    g.players[1].hand = vec![3];
+    g.players[0].attacked_this_turn = true;
+    let k = ability_of(&g, artist, |a| a.text.contains("loses 3 life unless"));
+    let ab = &g.abilities_of(perm(&g, artist))[k];
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src: Some(artist),
+        snap: None,
+        card: None,
+        card_ref: Some((0, 2)),
+        subject: None,
+        text: &ab.text,
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    for e in &ab.effects {
+        g.apply(&ctx, e);
+    }
+    assert_eq!(g.players[1].life, 27, "took the 3");
+    assert!(g.idx(giant).is_some());
+    assert_eq!(g.players[1].hand.len(), 1);
+    // ... at low life it gives something up instead.
+    g.players[1].life = 8;
+    for e in &ab.effects {
+        g.apply(&ctx, e);
+    }
+    assert_eq!(g.players[1].life, 8);
+    // Rescue Girl: the Giant stays.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let girl = put(&mut g, 0, 4);
+    let giant = put(&mut g, 0, 3);
+    let k = ability_of(&g, girl, |a| a.text.contains("return another target"));
+    g.activate(0, girl, k);
+    assert!(
+        g.idx(giant).is_some(),
+        "not her controller's best permanent"
+    );
+}
