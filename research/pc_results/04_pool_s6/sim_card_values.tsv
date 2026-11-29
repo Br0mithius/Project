@@ -1,0 +1,73 @@
+# Card power measured by playtests (see src/playtest/simvalues.rs): win-rate points
+# over a vanilla 3-drop, one row per card and deck. Re-measure from the app.
+card	deck	value	se	games	sim	date
+Arbiter of Woe	Thanos, the Mad Titan	0.780	0.479	12000	4	2026-11-29
+Arcane Signet	Thanos, the Mad Titan	2.358	0.478	12000	4	2026-11-29
+Attercop	Thanos, the Mad Titan	2.030	0.445	12000	4	2026-11-29
+Avengers: Under Siege	Thanos, the Mad Titan	1.465	0.469	12000	4	2026-11-29
+Beorn's Hospitality	Thanos, the Mad Titan	2.127	0.457	12000	4	2026-11-29
+Captain Marvel, Earth's Protector	Thanos, the Mad Titan	3.228	0.485	12000	4	2026-11-29
+Celebrate the Mountain-king	Thanos, the Mad Titan	2.525	0.491	12000	4	2026-11-29
+Cloudblazer	Thanos, the Mad Titan	3.290	0.471	12000	4	2026-11-29
+Doc Samson, Super Psychiatrist	Thanos, the Mad Titan	1.363	0.484	12000	4	2026-11-29
+Doctor Doom	Thanos, the Mad Titan	4.088	0.504	12000	4	2026-11-29
+Dáin, Lord of the Iron Hills	Thanos, the Mad Titan	1.737	0.444	12000	4	2026-11-29
+Fumigate	Thanos, the Mad Titan	1.765	0.503	12000	4	2026-11-29
+Futurist Forge	Thanos, the Mad Titan	3.528	0.476	12000	4	2026-11-29
+HULK SMASH!	Thanos, the Mad Titan	0.743	0.470	12000	4	2026-11-29
+Iron Man, Master of Machines	Thanos, the Mad Titan	0.285	0.436	12000	4	2026-11-29
+Kree Sentinel	Thanos, the Mad Titan	0.998	0.429	12000	4	2026-11-29
+Massacre Wurm	Thanos, the Mad Titan	1.962	0.489	12000	4	2026-11-29
+Murdock's Crusade	Thanos, the Mad Titan	2.557	0.486	12000	4	2026-11-29
+Panther Pounce	Thanos, the Mad Titan	0.815	0.479	12000	4	2026-11-29
+Political Triumph	Thanos, the Mad Titan	1.910	0.477	12000	4	2026-11-29
+Rapid Rescue	Thanos, the Mad Titan	1.182	0.481	12000	4	2026-11-29
+Red Hulk	Thanos, the Mad Titan	1.073	0.481	12000	4	2026-11-29
+Sol Ring	Thanos, the Mad Titan	1.667	0.498	12000	4	2026-11-29
+Stasis Snare	Thanos, the Mad Titan	1.317	0.373	12000	4	2026-11-29
+Storm, Windrider	Thanos, the Mad Titan	6.965	0.478	12000	4	2026-11-29
+The Mind Stone	Thanos, the Mad Titan	4.477	0.486	12000	4	2026-11-29
+Thor Odinson	Thanos, the Mad Titan	0.863	0.434	12000	4	2026-11-29
+Thor, God of Thunder	Thanos, the Mad Titan	2.118	0.491	12000	4	2026-11-29
+Thought Vessel	Thanos, the Mad Titan	1.277	0.474	12000	4	2026-11-29
+Vampire Nighthawk	Thanos, the Mad Titan	0.643	0.323	12000	4	2026-11-29
+Visions of Villainy	Thanos, the Mad Titan	2.097	0.359	12000	4	2026-11-29
+Web Up	Thanos, the Mad Titan	1.458	0.371	12000	4	2026-11-29
+Zetalpa, Primal Dawn	Thanos, the Mad Titan	6.118	0.491	12000	4	2026-11-29
+Aerial Doombot	Thanos, the Mad Titan	0.030	0.334	12000	4	2026-11-29
+Agents of HYDRA	Thanos, the Mad Titan	0.290	0.327	12000	4	2026-11-29
+Alien Invasion	Thanos, the Mad Titan	0.468	0.357	12000	4	2026-11-29
+Ant-Man's Army	Thanos, the Mad Titan	0.092	0.320	12000	4	2026-11-29
+Borough Backup	Thanos, the Mad Titan	0.238	0.342	12000	4	2026-11-29
+Crossbones, Malicious Mercenary	Thanos, the Mad Titan	0.388	0.349	12000	4	2026-11-29
+Crowd of True Believers	Thanos, the Mad Titan	-0.123	0.333	12000	4	2026-11-29
+Dependable Quinjet	Thanos, the Mad Titan	1.043	0.359	12000	4	2026-11-29
+HYDRA Troopers	Thanos, the Mad Titan	-0.215	0.325	12000	4	2026-11-29
+Hero's Downfall	Thanos, the Mad Titan	0.125	0.359	12000	4	2026-11-29
+Hour of Defeat	Thanos, the Mad Titan	0.320	0.365	12000	4	2026-11-29
+Hydraulic Helper	Thanos, the Mad Titan	0.325	0.330	12000	4	2026-11-29
+Kang, Temporal Tyrant	Thanos, the Mad Titan	0.132	0.340	12000	4	2026-11-29
+Kree Commandos	Thanos, the Mad Titan	0.535	0.288	12000	4	2026-11-29
+Little Bear	Thanos, the Mad Titan	-0.177	0.268	12000	4	2026-11-29
+Madame Hydra	Thanos, the Mad Titan	-0.362	0.333	12000	4	2026-11-29
+Moonstone, Harsh Mistress	Thanos, the Mad Titan	0.347	0.330	12000	4	2026-11-29
+Mortify	Thanos, the Mad Titan	0.333	0.358	12000	4	2026-11-29
+Ninja of the Hand	Thanos, the Mad Titan	0.692	0.314	12000	4	2026-11-29
+Patient Instructor	Thanos, the Mad Titan	-0.162	0.340	12000	4	2026-11-29
+Pet Avengers	Thanos, the Mad Titan	0.805	0.355	12000	4	2026-11-29
+Project Deathlok Soldier	Thanos, the Mad Titan	-0.632	0.333	12000	4	2026-11-29
+Rage into the Valley	Thanos, the Mad Titan	0.730	0.352	12000	4	2026-11-29
+Ravening Warg	Thanos, the Mad Titan	0.437	0.318	12000	4	2026-11-29
+Roxxon Brutes	Thanos, the Mad Titan	-0.125	0.336	12000	4	2026-11-29
+Serpent Specialist	Thanos, the Mad Titan	-0.107	0.331	12000	4	2026-11-29
+She-Hulk, Jade Defender	Thanos, the Mad Titan	0.680	0.363	12000	4	2026-11-29
+Silvan Reveler	Thanos, the Mad Titan	-0.592	0.357	12000	4	2026-11-29
+Stark Industries Executive	Thanos, the Mad Titan	-0.145	0.343	12000	4	2026-11-29
+Stir Up Trouble	Thanos, the Mad Titan	-1.007	0.370	12000	4	2026-11-29
+Stony-Voiced Goblins	Thanos, the Mad Titan	1.227	0.354	12000	4	2026-11-29
+Super Suit	Thanos, the Mad Titan	-0.233	0.345	12000	4	2026-11-29
+Super Villain Lockup	Thanos, the Mad Titan	0.145	0.355	12000	4	2026-11-29
+Ultron Drone	Thanos, the Mad Titan	-0.103	0.274	12000	4	2026-11-29
+Undercover Skrull	Thanos, the Mad Titan	0.598	0.348	12000	4	2026-11-29
+Vow to Erebor	Thanos, the Mad Titan	0.042	0.339	12000	4	2026-11-29
+Óin the Brave	Thanos, the Mad Titan	0.017	0.339	12000	4	2026-11-29
