@@ -9530,3 +9530,83 @@ fn inspired_tethermage_grows_with_loyalty_counters() {
     g.run_pending();
     assert_eq!(perm(&g, mage).counters, c, "not for +1/+1 counters");
 }
+
+/// Thranduil's Decree: a countered permanent spell is exiled and the Decree's player may
+/// cast that card for free; nothing is cast for free from the hand.
+#[test]
+fn thranduils_decree_exiles_the_countered_permanent_spell() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Huge",
+            "{4}{G}{G}",
+            "Creature — Wurm",
+            "Trample\nWhen this creature enters, draw two cards.",
+            Some(("8", "8")),
+        ),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Thranduil's Decree").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'G');
+    lands(&mut g, 1, 6, 'U');
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![1, 2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(!g.perms.iter().any(|x| x.card == Some((0, 1))), "countered");
+    assert!(
+        g.players[0].exile.contains(&1),
+        "exiled, not in the graveyard"
+    );
+    assert!(!g.players[0].graveyard.contains(&1));
+    assert_eq!(g.players[1].hand, vec![2], "no free spell from the hand");
+    // The Decree's player casts the exiled card without paying.
+    assert_eq!(g.players[1].playable.len(), 1);
+    g.active = 1;
+    assert!(g.cast(1, Src::Exile(0), CastOpts::default()));
+    assert!(
+        g.perms
+            .iter()
+            .any(|x| x.card == Some((0, 1)) && x.ctrl == 1),
+        "cast from exile for free"
+    );
+    assert!(
+        g.perms.iter().filter(|x| x.ctrl == 1 && x.tapped).count() <= 6,
+        "only the Decree was paid for"
+    );
+}
+
+/// Bilbo's Gambit: "return target spell to its owner's hand".
+#[test]
+fn bilbos_gambit_returns_the_spell_to_its_owners_hand() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Huge",
+            "{4}{G}{G}",
+            "Creature — Wurm",
+            "Trample\nWhen this creature enters, draw two cards.",
+            Some(("8", "8")),
+        ),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Bilbo's Gambit").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'G');
+    lands(&mut g, 1, 2, 'W');
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(!g.perms.iter().any(|x| x.card == Some((0, 1))));
+    assert_eq!(g.players[0].hand, vec![1], "back in its owner's hand");
+    assert!(g.players[1].graveyard.contains(&1), "the Gambit was used");
+}

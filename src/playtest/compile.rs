@@ -2908,6 +2908,19 @@ fn sim_rules(text: &str, effects: &mut Vec<Effect>) {
     {
         rule(effects, "becomes a creature");
     }
+    // "Counter target spell. If a permanent spell is countered this way, exile it instead
+    // ... You may cast that card without paying its mana cost for as long as it remains
+    // exiled" (Thranduil's Decree): about the countered card (`Game::cast`), not a free
+    // spell from the hand.
+    if text.contains("if a permanent spell is countered this way, exile it instead") {
+        effects.retain(|e| matches!(e, Effect::CounterSpell));
+    }
+    // "Return target spell to its owner's hand" (Bilbo's Gambit): played as a counter that
+    // puts the spell back into its owner's hand.
+    if text.starts_with("return target spell to its owner's hand") {
+        effects.clear();
+        effects.push(Effect::CounterSpell);
+    }
     // Armor Wars II: "Artifact spells you cast this turn cost {1} less to cast".
     if text.contains("spells you cast this turn cost {") {
         rule(effects, "spells cost less this turn");

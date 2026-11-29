@@ -708,6 +708,9 @@ impl<'a> Game<'a> {
                 }
                 cost = Mana::default();
             }
+            if x.free {
+                cost = Mana::default();
+            }
         }
         if opts.offspring {
             cost = cost.plus_generic(c.offspring.unwrap_or(0) as u32);
@@ -1284,9 +1287,31 @@ impl<'a> Game<'a> {
             } else {
                 "graveyard"
             };
+            // Bilbo's Gambit: back to its owner's hand. Thranduil's Decree: a permanent
+            // spell is exiled, and the Decree's player may cast it for free.
+            let how = self.ext.counter_how.take();
+            let permanent = spell_types & (T_INSTANT | T_SORCERY) == 0;
+            let to = match how {
+                Some((1, _)) => "hand",
+                Some((2, _)) if permanent && commander_slot == 0 => "exile",
+                _ => to,
+            };
             self.note(|| format!("  {} is countered (-> {})", c.name, to));
             match src {
                 Src::Prepared(_) => {}
+                _ if to == "hand" => self.players[list].hand.push(idx),
+                _ if to == "exile" => {
+                    self.players[list].exile.push(idx);
+                    let by = how.map_or(p, |h| h.1 as usize);
+                    self.players[by].playable.push(Playable {
+                        card: (list as u8, idx),
+                        until: (u32::MAX, by as u8),
+                        own_turn: false,
+                        pay_life: false,
+                        needs_type: None,
+                        free: true,
+                    });
+                }
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
                 _ => {
                     self.players[list].graveyard.push(idx);
@@ -2253,6 +2278,7 @@ impl<'a> Game<'a> {
                     own_turn: false,
                     pay_life: false,
                     needs_type: None,
+                    free: false,
                 });
             }
         } else {

@@ -299,6 +299,9 @@ pub struct Playable {
     /// "You may play them if you control a Wizard" (Flameshape): the type to control, as
     /// its place in `CHANGELING_TYPES` (255: a type the engine doesn't know - never).
     pub needs_type: Option<u8>,
+    /// "You may cast that card without paying its mana cost for as long as it remains
+    /// exiled" (Thranduil's Decree).
+    pub free: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -517,6 +520,10 @@ pub struct GameExtra {
     /// +1/+1 until end of turn for each Plains you control" waiting (Roads Go Ever, Ever
     /// On, chapter IV), one entry each.
     pub attack_plains_pumps: Vec<u8>,
+    /// How the counterspell just cast deals with the spell: 1 - back to its owner's hand
+    /// (Bilbo's Gambit); 2 - a permanent spell is exiled and the counterspell's player
+    /// (the other number) may cast it for free (Thranduil's Decree).
+    pub counter_how: Option<(u8, u8)>,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
@@ -3167,6 +3174,7 @@ impl<'a> Game<'a> {
                             own_turn: true,
                             pay_life: false,
                             needs_type: None,
+                            free: false,
                         });
                     }
                 }

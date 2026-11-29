@@ -4553,6 +4553,13 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         } else {
             spell.mv
         });
+        g.ext.counter_how = if text.starts_with("return target spell to its owner's hand") {
+            Some((1, o as u8))
+        } else if text.contains("if a permanent spell is countered this way, exile it instead") {
+            Some((2, o as u8))
+        } else {
+            None
+        };
         g.on_cast(o, counter);
         // Other effects on the counterspell (draw a card, etc.).
         for (k2, a) in counter.abilities.iter().enumerate() {

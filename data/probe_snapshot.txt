@@ -12507,8 +12507,7 @@ Thranduil's Decree | {4}{U}{U} | Instant
 TEXT: Counter target spell. If a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card without paying its mana cost for as long as it remains exiled.
 ABILITIES:
   Spell [may]: "counter target spell. if a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard. you may cast that card without paying its mana cost for as long as it remains exiled."
-      -> You: library -1
-      -> You gets Bear 2/2
+      -> (nothing changes)
 
 Thranduil, Sindarin Liege | {2}{G/U}{G/U} | Legendary Creature — Elf Noble | 2/3
 TEXT: Other Elves you control get +1/+1. / Landfall — Whenever a land you control enters, create a 1/1 green Elf creature token. /  / // Back face: Silvan Rally {1}{G/U}{G/U} / Sorcery — Adventure / Mill four cards, then put up to two land cards from among them into your hand. (Then exile this card. You may cast the creature later from exile.)

@@ -3963,6 +3963,7 @@ impl<'a> Game<'a> {
                             own_turn: false,
                             pay_life: false,
                             needs_type: None,
+                            free: false,
                         });
                     }
                 }
@@ -7892,6 +7893,7 @@ impl<'a> Game<'a> {
                 own_turn: false,
                 pay_life: false,
                 needs_type: None,
+                free: false,
             });
             let k = self.players[me].playable.len() - 1;
             self.cast(
@@ -7959,6 +7961,7 @@ impl<'a> Game<'a> {
                     own_turn: false,
                     pay_life: false,
                     needs_type: None,
+                    free: false,
                 });
                 self.emit(Ev::LeavesGraveyard, me, None);
             }
@@ -8021,6 +8024,7 @@ impl<'a> Game<'a> {
                 own_turn: false,
                 pay_life: imp.pay_life,
                 needs_type,
+                free: false,
             });
         }
     }
