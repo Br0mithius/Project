@@ -372,3 +372,28 @@ was -7.76 with the old values and tau 0.85. 52 of 59 cards in common; the build 
 Samson and Stony-Voiced Goblins where the list has Thor Odinson and Panther Pounce - the
 same direction the paired slot tests point. Most of the old gap was stale card values, not
 the scoring.
+
+## 2026-11-29: card values shipped at SIM_VERSION 5
+
+`data/sim_card_values_default.tsv` replaced: 1,793 rows, 1,183 cards, all measured on the
+audited engine against the tuned field (league decks and the Thanos host here, 1,500
+games; Session 5 pool twice, here and on the owner's PC, averaged; Session 6 pool on the
+PC). Older rows no longer count. The field decks themselves are being re-tuned on the PC;
+values measured against the re-tuned field would be version 6 if the field moves much.
+With the app's refine stage (8,000 games, `research/data/builder_gate_refine_corrected_s5.txt`):
+auto-build -1.42 ± 0.49, auto-build + refine -0.72 ± 0.49 behind the playtested list (53 of
+59 cards in common). The remaining difference is She-Hulk, Beorn's Hospitality, Rapid
+Rescue, Stasis Snare and Panther Pounce against Doc Samson, Iron Man, Undercover Skrull
+and two Goblins: single-card values within noise of each other, which only paired tests
+separate.
+Session 6 pool, same check (`research/data/builder_gate_refine_corrected_s6.txt`):
+auto-build -2.61 ± 0.47, auto-build + refine -0.73 ± 0.47 (the refine stage swapped in
+Rapid Rescue and Beorn's Hospitality). In both lists the plain build leaves those two out:
+its upgrade pass stops when its single best candidate fails the noise margin. Variant 2
+(try the best eight) is on the benchmark.
+Variant 2 result: no effect. Benchmark +0.10 ± 0.20 (new values, 6 of 44 decks changed)
+and +0.02 ± 0.21 (old values, 1 of 44); in the owner's pool it builds the identical deck
+for both lists. The diagnosis was wrong: Beorn's Hospitality and Rapid Rescue stay out
+because their values differ between decks (Beorn's +0.6, +1.3, +2.1), which widens their
+error and so the upgrade margin, as designed. The refine stage's paired games are what
+bring them in. Variant 2 stays off.

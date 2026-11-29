@@ -823,51 +823,60 @@ pub fn build_with(
         // (control decks), the land cap and the top-end cap.
         for _ in 0..12 {
             let top = topend(&deck);
-            let Some(add) = analysis::suggestions_within(&deck, db, coll, rules, Some(plays))
+            // (Variant 2) the best eight candidates are tried, not only the first: a top
+            // candidate with a rough measurement fails its margin while the next one, as
+            // good and measured precisely, would pass (Rapid Rescue +1.0 ± 0.5 blocked
+            // Beorn's Hospitality +0.8 ± 0.3).
+            let tries = if analysis::variant_on(2) { 8 } else { 1 };
+            let adds: Vec<_> = analysis::suggestions_within(&deck, db, coll, rules, Some(plays))
                 .into_iter()
-                .find(|s| {
+                .filter(|s| {
                     !crate::mana::is_land_equivalent(s.card)
                         && !(cap.is_some_and(|m| top >= m) && s.card.mana_value() >= 6)
                 })
-            else {
-                break;
-            };
-            let Some(cut) = analysis::weakest(&deck, db, rules).into_iter().find(|w| {
-                w.card.name != add.card.name
-                    && !rules.keeps(&w.card.name)
-                    // A synergy deck's theme cards are worth more together than their own
-                    // scores say (Kykar's fliers lost 4.7 points when they were cut).
-                    && (cohesive || !arch.fit(w.card).fits())
-                    // A colour pack's slots (`extra`) keep their minimum counts too.
-                    && extra.iter().all(|(min, f)| {
-                        !f(w.card) || f(add.card) || count(&deck, f) > n(*min)
-                    })
-                    && (!cohesive
-                        || crate::cohesion::swap_keeps_quotas(
-                            &crate::cohesion::build_quotas(),
-                            &deck,
-                            db,
-                            &w.card.name,
-                            &add.card.name,
-                            1,
-                        ))
-            }) else {
-                break;
-            };
-            // The margin guards against noise: the full one for unmeasured or roughly
-            // measured cards, down to a floor as both measurements get precise (one
-            // standard error of their difference, in score points). With +/-0.3 values the
-            // fixed 2.0 kept Hour of Defeat (+0.5) over Rapid Rescue (+1.6).
-            let se = |c: &crate::card::Card| db.sim_values.power(&c.name).map(|p| p.se);
-            let margin = match (se(add.card), se(cut.card)) {
-                (Some(a), Some(b)) => (analysis::SIM_SCALE * (a * a + b * b).sqrt())
-                    .clamp(UPGRADE_MARGIN_MIN, UPGRADE_MARGIN),
-                _ => UPGRADE_MARGIN,
-            };
-            if add.score < cut.score + margin {
-                break;
+                .take(tries)
+                .collect();
+            let weak = analysis::weakest(&deck, db, rules);
+            let mut swap = None;
+            for add in &adds {
+                let Some(cut) = weak.iter().find(|w| {
+                    w.card.name != add.card.name
+                        && !rules.keeps(&w.card.name)
+                        // A synergy deck's theme cards are worth more together than their own
+                        // scores say (Kykar's fliers lost 4.7 points when they were cut).
+                        && (cohesive || !arch.fit(w.card).fits())
+                        // A colour pack's slots (`extra`) keep their minimum counts too.
+                        && extra.iter().all(|(min, f)| {
+                            !f(w.card) || f(add.card) || count(&deck, f) > n(*min)
+                        })
+                        && (!cohesive
+                            || crate::cohesion::swap_keeps_quotas(
+                                &crate::cohesion::build_quotas(),
+                                &deck,
+                                db,
+                                &w.card.name,
+                                &add.card.name,
+                                1,
+                            ))
+                }) else {
+                    continue;
+                };
+                // The margin guards against noise: the full one for unmeasured or roughly
+                // measured cards, down to a floor as both measurements get precise (one
+                // standard error of their difference, in score points). With +/-0.3 values the
+                // fixed 2.0 kept Hour of Defeat (+0.5) over Rapid Rescue (+1.6).
+                let se = |c: &crate::card::Card| db.sim_values.power(&c.name).map(|p| p.se);
+                let margin = match (se(add.card), se(cut.card)) {
+                    (Some(a), Some(b)) => (analysis::SIM_SCALE * (a * a + b * b).sqrt())
+                        .clamp(UPGRADE_MARGIN_MIN, UPGRADE_MARGIN),
+                    _ => UPGRADE_MARGIN,
+                };
+                if add.score >= cut.score + margin {
+                    swap = Some((cut.card.name.clone(), add.card.name.clone()));
+                    break;
+                }
             }
-            let (cut, add) = (cut.card.name.clone(), add.card.name.clone());
+            let Some((cut, add)) = swap else { break };
             deck.remove(&cut, 1);
             deck.add(&add, 1);
         }

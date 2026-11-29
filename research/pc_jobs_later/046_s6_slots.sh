@@ -1,0 +1,2 @@
+# Session 6 singleton list: the weakest slots against the best outside cards, 60,000 games each.
+SEED=9002 ./target/release/examples/slot_test run6 "league_data/decks/Brom - Thanos Session 6 singleton (tested).txt" "Iron Man, Master of Machines" 60000 "Stony-Voiced Goblins" "Pet Avengers" "Rage into the Valley" "Vampire Nighthawk>Stony-Voiced Goblins" "Thor Odinson>Stony-Voiced Goblins" | tee "$OUT/result.txt"
