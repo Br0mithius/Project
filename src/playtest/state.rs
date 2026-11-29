@@ -543,6 +543,8 @@ pub struct GameExtra {
     /// Token copies sacrificed at the end step only "if you don't control a planeswalker"
     /// (Face Yourself).
     pub sac_unless_walker: Vec<u32>,
+    /// The targets of the resolution before the one in progress.
+    pub prev_targets: Vec<u32>,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
@@ -2258,6 +2260,9 @@ impl<'a> Game<'a> {
                 if self.perms[i].is_creature() {
                     let id = self.perms[i].id;
                     self.became_tapped(id);
+                    // A creature's mana ability is an activated ability too ("whenever you
+                    // activate an ability of a creature": Elrond, Moon-Reader).
+                    self.emit(Ev::AbilityActivated, p, Some(id));
                 }
             }
         }

@@ -1919,6 +1919,35 @@ impl<'a> Game<'a> {
                 {
                     cost = cost.minus_generic(n.max(0) as u32);
                 }
+                // "This ability costs {1} less to activate if it targets a creature with
+                // power 3 or less" (Raft Security Officer): the target is chosen as it
+                // resolves, so only when every creature it could be aimed at is that small.
+                if let Some(rest) = ab
+                    .text
+                    .split("less to activate if it targets a creature with power ")
+                    .nth(1)
+                {
+                    let n = rest
+                        .split_whitespace()
+                        .next()
+                        .and_then(|w| w.parse::<i16>().ok());
+                    let less = ab
+                        .text
+                        .split("this ability costs {")
+                        .nth(1)
+                        .and_then(|r| r.split('}').next())
+                        .and_then(|d| d.parse::<u32>().ok());
+                    let mut theirs = self
+                        .perms
+                        .iter()
+                        .filter(|y| y.ctrl as usize != p && y.is_creature())
+                        .peekable();
+                    if let (Some(n), Some(less), true) = (n, less, theirs.peek().is_some()) {
+                        if theirs.all(|y| y.p <= n) {
+                            cost = cost.minus_generic(less);
+                        }
+                    }
+                }
                 Some((cost, x_paid))
             }
             Trig::PowerUp(full) => {

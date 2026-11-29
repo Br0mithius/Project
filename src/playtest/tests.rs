@@ -10301,3 +10301,145 @@ fn taskmaster_copies_anew_each_turn() {
     assert_eq!((x.base_p, x.base_t), (3, 5));
     assert!(!x.has(TRAMPLE));
 }
+
+/// Teyo, Lightshield Expert / Teyo, Diamondblade Mage: "put a +1/+1 counter on it if it's a
+/// creature. Put a loyalty counter on it if it's a planeswalker."
+#[test]
+fn teyo_gives_each_kind_of_permanent_its_own_counter() {
+    let db = db();
+    for name in ["Teyo, Lightshield Expert", "Teyo, Diamondblade Mage"] {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+            db.get("Ajani, Caller of the Pride").unwrap().clone(),
+        ]);
+        // A creature: a +1/+1 counter, no loyalty.
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let ogre = put(&mut g, 0, 1);
+        put(&mut g, 0, 0);
+        assert_eq!(perm(&g, ogre).counters, 1, "{}", name);
+        assert_eq!(
+            perm(&g, ogre).loyalty,
+            0,
+            "{}: no loyalty on a creature",
+            name
+        );
+        // A planeswalker: a loyalty counter, no +1/+1 counter.
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let ajani = put(&mut g, 0, 2);
+        put(&mut g, 0, 0);
+        assert_eq!(
+            perm(&g, ajani).counters,
+            0,
+            "{}: no +1/+1 counter on it",
+            name
+        );
+    }
+}
+
+/// Moment of Glory cast with flashback: one counter on the target and one on each *other*
+/// creature - not two on the target.
+#[test]
+fn moment_of_glory_from_the_graveyard_counters_each_creature_once() {
+    let db = db();
+    let d = prep(&[
+        db.get("Moment of Glory").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'W');
+    let a = put(&mut g, 0, 2);
+    let b = put(&mut g, 0, 2);
+    g.players[0].graveyard = vec![0];
+    assert!(g.cast(0, Src::Graveyard(0), CastOpts::default()));
+    assert_eq!(
+        (perm(&g, a).counters, perm(&g, b).counters),
+        (1, 1),
+        "one counter each"
+    );
+}
+
+/// Frozen in Ice: the enchanted creature "can't become untapped" - not by an untap effect
+/// either.
+#[test]
+fn frozen_in_ice_stops_untap_effects() {
+    let db = db();
+    let d = prep(&[
+        db.get("Frozen in Ice").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card(
+            "Wake",
+            "{G}",
+            "Instant",
+            "Untap target creature you control.",
+            None,
+        ),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let ogre = put(&mut g, 1, 1);
+    lands(&mut g, 1, 2, 'G');
+    let i = g.idx(ogre).unwrap();
+    g.perms[i].tapped = true;
+    g.players[1].hand = vec![2];
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    assert!(!perm(&g, ogre).tapped, "without the Aura it untaps");
+    let i = g.idx(ogre).unwrap();
+    g.perms[i].tapped = true;
+    let a = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[a].attached = Some(ogre);
+    g.run_pending();
+    g.players[1].hand = vec![2];
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    assert!(perm(&g, ogre).tapped, "frozen: it stays tapped");
+}
+
+/// Raft Security Officer: {1} less when the ability targets a creature with power 3 or
+/// less (here: when every opposing creature is that small).
+#[test]
+fn raft_security_officer_is_cheaper_against_small_creatures() {
+    let db = db();
+    let d = prep(&[
+        db.get("Raft Security Officer").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card("Giant", "{4}{R}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let officer = put(&mut g, 0, 0);
+    put(&mut g, 1, 1);
+    let i = g.idx(officer).unwrap();
+    let k = ability(&d, 0, "tap target creature");
+    assert_eq!(g.activation_cost(0, i, k).unwrap().total(), 1);
+    put(&mut g, 1, 2);
+    assert_eq!(g.activation_cost(0, i, k).unwrap().total(), 2);
+}
+
+/// Elrond, Moon-Reader: tapping a creature for mana is activating an ability of a creature.
+#[test]
+fn elrond_draws_when_a_creature_is_tapped_for_mana() {
+    let db = db();
+    let d = prep(&[
+        db.get("Elrond, Moon-Reader").unwrap().clone(),
+        card(
+            "Mystic",
+            "{G}",
+            "Creature — Elf Druid",
+            "{T}: Add {G}.",
+            Some(("1", "1")),
+        ),
+        card("Bear", "{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].hand.len(), 1, "Elrond draws a card");
+}

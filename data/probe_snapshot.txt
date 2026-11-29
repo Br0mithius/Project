@@ -11831,20 +11831,20 @@ TEXT: Flash / When Teyo enters, target permanent you control gains deathtouch un
 SIM: keywords flash
 On entering:
       itself: 3/1 flash
-      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, loyalty +1, gains deathtouch
+      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, gains deathtouch
 ABILITIES:
   Enters: "when ~ enters, target permanent you control gains deathtouch until end of turn. put a +1/+1 counter on it if it's a creature. put a loyalty counter on it if it's a planeswalker."
-      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, loyalty +1, gains deathtouch
+      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, gains deathtouch
 
 Teyo, Lightshield Expert | {1}{W} | Legendary Creature — Human Cleric | 1/1
 TEXT: Flash / When Teyo enters, target permanent you control gains hexproof until end of turn. Put a +1/+1 counter on it if it's a creature. Put a loyalty counter on it if it's a planeswalker.
 SIM: keywords flash
 On entering:
       itself: 1/1 flash
-      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, loyalty +1, gains hexproof
+      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, gains hexproof
 ABILITIES:
   Enters: "when ~ enters, target permanent you control gains hexproof until end of turn. put a +1/+1 counter on it if it's a creature. put a loyalty counter on it if it's a planeswalker."
-      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, loyalty +1, gains hexproof
+      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, gains hexproof
 
 Thalia, the Survivor | {3}{W} | Legendary Creature — Human Soldier | 3/4
 TEXT: Lifelink / Noncreature spells your opponents cast cost {1} more to cast.

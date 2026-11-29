@@ -1581,7 +1581,9 @@ impl<'a> Game<'a> {
             }
             return;
         }
-        self.last_targets.clear();
+        // (What the resolution before this one targeted: "also put a +1/+1 counter on each
+        // other creature you control" - Moment of Glory - is about the first part's target.)
+        self.ext.prev_targets = std::mem::take(&mut self.last_targets);
         self.last_ctrl = None;
         self.targeted = false;
         self.ext.dmg_hits.clear();
@@ -4589,14 +4591,27 @@ impl<'a> Game<'a> {
             Effect::PlusCounters { amount, to } => {
                 let n = self.x_value(ctx, amount);
                 if to.mass {
+                    // "If this spell was cast from a graveyard, also put a +1/+1 counter on
+                    // each other creature you control" (Moment of Glory): other than the
+                    // creature the spell targeted.
+                    let also = text.contains("also put a +1/+1 counter on each other creature");
+                    let first = self.ext.prev_targets.clone();
                     for id in self.choose(ctx, to, false) {
+                        if also && first.contains(&id) {
+                            continue;
+                        }
                         if let Some(i) = self.idx(id) {
                             self.add_counters(i, n);
                         }
                     }
                 } else {
+                    // "Put a +1/+1 counter on it if it's a creature" (Teyo).
+                    let creature_only = text.contains("+1/+1 counter on it if it's a creature");
                     for id in self.pick(ctx, to, false) {
                         if let Some(i) = self.idx(id) {
+                            if creature_only && !self.perms[i].is_creature() {
+                                continue;
+                            }
                             self.add_counters(i, n);
                         }
                     }
@@ -5343,6 +5358,10 @@ impl<'a> Game<'a> {
                 }
                 for id in ids {
                     if let Some(i) = self.idx(id) {
+                        // "Enchanted creature ... can't become untapped" (Frozen in Ice).
+                        if self.cant_become_untapped(id) {
+                            continue;
+                        }
                         self.perms[i].tapped = false;
                     }
                 }
@@ -6446,6 +6465,10 @@ impl<'a> Game<'a> {
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).
                         "finality" => {}
+                        // "Put a loyalty counter on it if it's a planeswalker" (Teyo).
+                        "loyalty"
+                            if text.contains("loyalty counter on it if it's a planeswalker")
+                                && !self.perms[i].is(T_PLANESWALKER) => {}
                         "loyalty" => {
                             self.perms[i].loyalty += amt as i16;
                             if amt > 0 {
@@ -6517,6 +6540,19 @@ impl<'a> Game<'a> {
             }
             Effect::Rule(label) => self.apply_rule(ctx, label),
         }
+    }
+
+    /// Is permanent `id` under an Aura that says it "can't become untapped" (Frozen in Ice)?
+    pub fn cant_become_untapped(&self, id: u32) -> bool {
+        self.perms.iter().any(|y| {
+            y.attached == Some(id)
+                && !y.no_abilities
+                && self.abilities_of(y).iter().any(|a| {
+                    a.trig == Trig::Static
+                        && a.text.starts_with("enchanted")
+                        && a.text.contains("can't become untapped")
+                })
+        })
     }
 
     /// "Return ~ from your graveyard to ...", "when ~ dies, return it to the battlefield":
