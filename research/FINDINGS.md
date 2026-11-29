@@ -338,3 +338,17 @@ In Doc Samson's slot: She-Hulk, Jade Defender -0.11 ± 0.14 (table -0.55 ± 0.18
 She-Hulk -0.10 ± 0.15, Kang -0.79 ± 0.14. The list holds; She-Hulk is level with either
 card here (the Session 6 list already plays Beorn's Hospitality and Iron Man), so no
 change.
+
+## 2026-11-29: builder tau corrected to 1.0 (the 1.5 default did not replicate)
+
+Card values re-measured on the corrected engine (1,174 cards; saved as
+`research/data/card_values_corrected_engine_base.tsv.gz`; overplayed cards fell - Valkyrie's
+Call +8.7 -> +3.3, Evil's Thrall +6.7 -> +1.7 - and misplayed ones rose - M.O.D.O.K. -6.3
+-> -0.3, Solitary Cell -7.7 -> -2.3). With these values the benchmark reversed the tau
+ranking: 1.08 beat 1.5 by +1.48 ± 0.20 and 2.2 lost to 1.5 by 0.68 (it was 1.5 over 1.08 by
+1.4 with the old values). The 1.08-vs-1.5 gap depends on the value table, so 1.5 was an
+overfit to one benchmark. Default now the estimate itself, re-derived from the new values:
+variance 1.81, noise 0.80, tau 1.0. Benchmark with tau 1.0 as default (mean 28.3%): 0.85
+-1.76 ± 0.20, 1.5 -0.94 ± 0.20 (`research/data/builder_bench_tau_corrected_values.txt`).
+Rule from this: a builder constant is changed on the benchmark only when the gain holds on
+two value tables, or when it is the data's own estimate.

@@ -1,0 +1,8 @@
+# values re-measured on the corrected engine; default 1.5; variants 16 = 1.08, 32 = 2.2
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 26.84%
+variant 16: +1.48 ± 0.20 win-rate pts mean over the panel (44 of 44 decks changed; best +7.0 Vraska, Soul of Stone #1, worst -2.1 The Lord of the Eagles #1)
+variant 32: -0.68 ± 0.20 win-rate pts mean over the panel (44 of 44 decks changed; best +9.2 King T'Challa #2, worst -7.7 Storm, Windrider #2)
+# default 1.0; variants 16 = 0.85, 32 = 1.5
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 28.32%
+variant 16: -1.76 ± 0.20 win-rate pts mean over the panel (44 of 44 decks changed; best +4.3 Ghalta the Immovable #1, worst -11.0 Kwia Vigorbloom #2)
+variant 32: -0.94 ± 0.20 win-rate pts mean over the panel (44 of 44 decks changed; best +5.4 Nick Fury, Agent of S.H.I.E.L.D. #1, worst -5.9 Spider-Woman, Secret Agent #2)

@@ -624,17 +624,17 @@ fn score_card_blend(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f3
     // Dropping the noise discount scored +3.4 on the benchmark but chased noise in a real
     // pool: an 800-game +1.1 +/- 1.2 (Stony-Voiced Goblins) beat a 40,000-game
     // +0.86 +/- 0.16 (Visions of Villainy), and auto-build cut all three Visions.
-    // Re-estimated on the 40-life table the true spread is 1.08 (variance 1.96 across 1,183
-    // cards, noise 0.80), and wider still builds better: 1.5 scored +6.6 +/- 0.2 points
-    // over 0.85 on the benchmark (44 decks; 1.08 scored +5.2; worst case Storm, Windrider
-    // at -6) and closed the gap to the playtested Thanos lists by 3.2 and 1.5 points in the
-    // real pool, keeping all the Visions. (Variants: 16 = 1.08, 32 = 2.2, untested.)
+    // Re-estimated on the 40-life table with the audited rules the true spread is 1.0
+    // (variance 1.81 across 1,174 cards, noise 0.80). Wider than that is not reliably
+    // better: 1.5 scored +1.4 points over 1.08 on the benchmark with one table of values and
+    // -1.5 with the re-measured one, and 2.2 lost to 1.5. So the estimate itself is used.
+    // (Variants for the benchmark: 16 = the old 0.85, 32 = 1.5.)
     let tau = if variant_on(32) {
-        2.2
-    } else if variant_on(16) {
-        1.08
-    } else {
         1.5
+    } else if variant_on(16) {
+        0.85
+    } else {
+        1.0
     };
     let w = 1.0 / (1.0 + (p.se / tau).powi(2));
     let measured = SIM_BASE + SIM_SCALE * p.value;
