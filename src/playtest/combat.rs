@@ -935,6 +935,14 @@ impl<'a> Game<'a> {
         // "Whenever one or more Heroes you control deal combat damage to a player": once for
         // the damage step, not once per creature.
         self.batch_one_or_more(from);
+        // "When this creature deals combat damage, sacrifice it" (Dropkick Bomber's Goblin).
+        for id in seen {
+            if self.ext.sac_on_combat_damage.contains(&id) {
+                if let Some(i) = self.idx(id) {
+                    self.sacrifice(i);
+                }
+            }
+        }
         self.ext.eot_hit_firing = true;
         self.sba();
         self.run_pending();

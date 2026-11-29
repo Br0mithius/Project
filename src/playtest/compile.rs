@@ -1651,9 +1651,10 @@ pub fn cond_of(text: &str, conditional: bool) -> Cond {
     if t.contains("dealt damage by ~ this turn dies") {
         return Cond::SubjectHurtBySource;
     }
-    // "A spell with mana value of the chosen quality" (Gollum): about half of them.
+    // "A spell with mana value of the chosen quality" (Gollum, Riddle Master): odd or even,
+    // chosen as he enters and checked as the spell is cast (`Game::emit_inner`).
     if t.contains("casts a spell with mana value of the chosen quality") {
-        return Cond::Chance(0.5);
+        return Cond::Always;
     }
     // "When one or more Equipment become attached to that creature this way" (Thorin):
     // only with an Equipment to attach.

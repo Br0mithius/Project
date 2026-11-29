@@ -535,6 +535,11 @@ pub struct GameExtra {
     /// Card types the modes of "choose up to two. Return those cards" already took in this
     /// resolution (Call Damage Control).
     pub return_modes_used: u16,
+    /// Creatures that gained "when this creature deals combat damage, sacrifice it" until
+    /// end of turn (Dropkick Bomber).
+    pub sac_on_combat_damage: Vec<u32>,
+    /// "As ~ enters, choose odd or even" (Gollum, Riddle Master): (permanent, odd chosen).
+    pub parity_chosen: Vec<(u32, bool)>,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
@@ -2976,6 +2981,25 @@ impl<'a> Game<'a> {
         if c.chooses_color {
             self.perms[i].chosen_color = self.h_choose_color(ctrl, c);
         }
+        // "As ~ enters, choose odd or even" (Gollum, Riddle Master): the parity more of the
+        // opponents' nonland permanents have (what their decks have shown), odd on a tie.
+        if c.abilities
+            .iter()
+            .any(|a| a.trig == Trig::Static && a.text.contains("enters, choose odd or even"))
+        {
+            let (mut odd, mut even) = (0, 0);
+            for y in self.perms.iter() {
+                if y.ctrl as usize != ctrl && !y.is(T_LAND) && !y.is_token() {
+                    if y.mv % 2 == 1 {
+                        odd += 1;
+                    } else {
+                        even += 1;
+                    }
+                }
+            }
+            let id = self.perms[i].id;
+            self.ext.parity_chosen.push((id, odd >= even));
+        }
         let x = self.entering_x.take();
         let kicked = std::mem::take(&mut self.entering_kicked);
         // "Each other Angel you control enters with an additional +1/+1 counter on it for each
@@ -3362,6 +3386,28 @@ impl<'a> Game<'a> {
                 // "When you discard ~" is about the card being discarded (`put_discarded`).
                 if ev == Ev::Discard && a.text.starts_with("when you discard ~") {
                     continue;
+                }
+                // "Whenever an opponent casts a spell with mana value of the chosen quality"
+                // (Gollum, Riddle Master): odd or even, as chosen when this entered.
+                if ev == Ev::Cast && a.text.contains("mana value of the chosen quality") {
+                    let mv = self.casting.map(|(r, back)| {
+                        let c = self.card(r);
+                        let base = match (&c.back, back) {
+                            (Some(b), true) => b.cost.total() as i32,
+                            _ => c.mv as i32,
+                        };
+                        base + self.cur_x.unwrap_or(0).max(0)
+                    });
+                    let odd = self
+                        .ext
+                        .parity_chosen
+                        .iter()
+                        .rev()
+                        .find(|e| e.0 == src.id)
+                        .map(|e| e.1);
+                    if !matches!((mv, odd), (Some(m), Some(o)) if (m % 2 == 1) == o) {
+                        continue;
+                    }
                 }
                 // "Whenever you put one or more loyalty counters on a planeswalker": only
                 // loyalty counters, and nothing else listens for those.

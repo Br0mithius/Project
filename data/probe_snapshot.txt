@@ -5315,7 +5315,7 @@ On entering:
 ABILITIES:
   Static: "as ~ enters, choose odd or even."
       (no effects read)
-  Event(Cast, Filter { yours: Some(false), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [only if Chance(0.5)]: "whenever an opponent casts a spell with mana value of the chosen quality, choose one that hasn't been chosen —"
+  Event(Cast, Filter { yours: Some(false), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }): "whenever an opponent casts a spell with mana value of the chosen quality, choose one that hasn't been chosen —"
       mode 1: Your Gollum, Riddle Master: 3/1 -> 4/2, +1/+1 counters +1
       mode 2: You: life +2
       mode 2: Opp A: life -2

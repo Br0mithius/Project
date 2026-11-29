@@ -9980,3 +9980,127 @@ fn twinflame_tyrant_doubles_damage_to_opponents_only() {
         perm(&g, theirs).damage
     );
 }
+
+/// Harbinger of the Tides: castable at instant speed for {2} more, always.
+#[test]
+fn harbinger_of_the_tides_has_flash_for_two_more() {
+    let db = db();
+    let d = prep(&[
+        db.get("Harbinger of the Tides").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].hand = vec![0];
+    for _ in 0..8 {
+        assert!(ai::has_flash(&g, 0, &d.cards[0]), "always, not a coin flip");
+    }
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 2, "as a sorcery: {{U}}{{U}}");
+    g.active = 1;
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 4, "on another player's turn: {{2}} more");
+    g.active = 0;
+    g.in_combat = true;
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 4, "during combat: {{2}} more");
+}
+
+/// Chandra, Chill of Compliance: "[+1]: Surveil 1. If you put a noncreature, nonland card
+/// into your graveyard this way, put that card into your hand."
+#[test]
+fn chandra_chill_of_compliance_takes_the_surveilled_spell() {
+    let db = db();
+    let d = prep(&[
+        db.get("Chandra, Chill of Compliance").unwrap().clone(),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let chandra = put(&mut g, 0, 0);
+    g.players[0].library = vec![2, 2, 1];
+    let k = ability_of(&g, chandra, |a| a.text.contains("surveil 1"));
+    assert!(g.activate(0, chandra, k));
+    assert_eq!(g.players[0].hand, vec![1], "the instant goes to hand");
+    assert_eq!(g.players[0].library.len(), 2);
+    assert!(g.players[0].graveyard.is_empty());
+    // A land on top: an ordinary surveil.
+    let i = g.idx(chandra).unwrap();
+    g.perms[i].loyalty_used = false;
+    assert!(g.activate(0, chandra, k));
+    assert_eq!(g.players[0].hand, vec![1], "a land is not taken");
+}
+
+/// Dropkick Bomber: the Goblin gains flying and "when this creature deals combat damage,
+/// sacrifice it" until end of turn.
+#[test]
+fn dropkick_bombers_goblin_is_sacrificed_after_combat_damage() {
+    let db = db();
+    let d = prep(&[
+        db.get("Dropkick Bomber").unwrap().clone(),
+        card("Grunt", "{R}", "Creature — Goblin", "", Some(("1", "1"))),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let bomber = put(&mut g, 0, 0);
+    let grunt = put(&mut g, 0, 1);
+    lands(&mut g, 0, 1, 'R');
+    let k = ability(&d, 0, "gains flying");
+    assert!(g.activate(0, bomber, k));
+    assert!(perm(&g, grunt).has(FLYING));
+    g.combat(0);
+    assert!(
+        g.players[1].life <= 28,
+        "the Goblin hit (2/2 with the Bomber)"
+    );
+    assert!(
+        g.idx(grunt).is_none(),
+        "sacrificed after dealing combat damage"
+    );
+    assert!(g.idx(bomber).is_some());
+}
+
+/// Gollum, Riddle Master: odd or even is chosen as he enters; only spells of that parity
+/// set him off.
+#[test]
+fn gollum_riddle_master_triggers_on_the_chosen_parity() {
+    let db = db();
+    let d = prep(&[
+        db.get("Gollum, Riddle Master").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    // The opponent has shown two even cards: even is chosen.
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 1);
+    lands(&mut g, 1, 6, 'G');
+    let gollum = put(&mut g, 0, 0);
+    assert_eq!(g.ext.parity_chosen, vec![(gollum, false)]);
+    let state = |g: &Game| {
+        (
+            perm(g, gollum).counters as i32,
+            g.players[0].hand.len() as i32,
+            g.players[0].life,
+        )
+    };
+    let before = state(&g);
+    for _ in 0..3 {
+        g.players[1].hand = vec![2];
+        assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    }
+    assert_eq!(state(&g), before, "odd spells: never");
+    g.players[1].hand = vec![1];
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    assert_ne!(state(&g), before, "an even spell: one of the modes");
+}

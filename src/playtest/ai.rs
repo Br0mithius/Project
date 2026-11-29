@@ -1624,10 +1624,13 @@ pub fn has_flash(g: &Game, p: usize, c: &SimCard) -> bool {
         return true;
     }
     // "You may cast ~ as though it had flash if you control a Human" (Bard's Company).
+    // "... if you pay {2} more to cast it" (Harbinger of the Tides): always, for the extra
+    // mana (`Game::cast_cost`).
     if c.abilities.iter().any(|a| {
         a.trig == Trig::Static
             && a.text.contains("cast ~ as though it had flash if")
-            && g.cond_holds(&a.cond, p, None)
+            && (a.text.contains("as though it had flash if you pay {")
+                || g.cond_holds(&a.cond, p, None))
     }) {
         return true;
     }

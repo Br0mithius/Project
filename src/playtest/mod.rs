@@ -692,6 +692,17 @@ impl<'a> Game<'a> {
             less += self.convoke_tappers(p, c).len() as u32;
         }
         cost = cost.minus_generic(less).plus_generic(tax);
+        // "You may cast this spell as though it had flash if you pay {2} more to cast it"
+        // (Harbinger of the Tides): the extra is paid whenever it isn't cast as a sorcery
+        // could be (another player's turn, or during combat).
+        if !back && (self.active != p || self.in_combat) && c.kw & FLASH == 0 {
+            if let Some(n) = c.abilities.iter().find_map(|a| {
+                let rest = a.text.split("as though it had flash if you pay {").nth(1)?;
+                rest.split('}').next()?.parse::<u32>().ok()
+            }) {
+                cost = cost.plus_generic(n);
+            }
+        }
         if free_cast || self.next_spell_free(p, c, back) {
             cost = Mana::default();
         }
@@ -2947,6 +2958,7 @@ impl<'a> Game<'a> {
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
+        self.ext.sac_on_combat_damage.clear();
         // "You may cast ... from your graveyard this turn", "gains flashback until end of
         // turn": the permission ends with the turn.
         for pl in self.players.iter_mut() {

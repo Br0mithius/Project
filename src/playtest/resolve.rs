@@ -4335,7 +4335,39 @@ impl<'a> Game<'a> {
             Effect::Scry(n) => {
                 let k = self.x_value(ctx, n).max(1) as usize;
                 let before = self.players[me].graveyard.len();
+                // "Surveil 1. If you put a noncreature, nonland card into your graveyard this
+                // way, put that card into your hand" (Chandra, Chill of Compliance): such a
+                // card on top is put into the graveyard, and so into the hand.
+                let to_hand = text.contains(
+                    "if you put a noncreature, nonland card into your graveyard this way, put that card into your hand",
+                );
+                let wanted = |c: &SimCard| !c.is(T_CREATURE | T_LAND);
+                if to_hand && !self.is_human(me) {
+                    let pl = &mut self.players[me];
+                    if pl
+                        .library
+                        .last()
+                        .is_some_and(|&c| wanted(&pl.cards[c as usize]))
+                    {
+                        let c = pl.library.pop().unwrap_or(0);
+                        pl.hand.push(c);
+                        return;
+                    }
+                }
                 self.h_scry(me, k, text.contains("surveil"));
+                if to_hand {
+                    let pl = &mut self.players[me];
+                    let mut k = before;
+                    while k < pl.graveyard.len() {
+                        let c = pl.graveyard[k];
+                        if wanted(&pl.cards[c as usize]) {
+                            pl.graveyard.remove(k);
+                            pl.hand.push(c);
+                        } else {
+                            k += 1;
+                        }
+                    }
+                }
                 // "If you put a card with mana value less than or equal to the amount of
                 // life you gained this turn into your graveyard this way, put that card
                 // into your hand" (Enlightened Confidant).
@@ -4692,8 +4724,14 @@ impl<'a> Game<'a> {
                 } else {
                     self.pick(ctx, to, false)
                 };
+                // 'Gains flying and "When this creature deals combat damage, sacrifice it"'
+                // (Dropkick Bomber): sacrificed after it deals combat damage this turn.
+                let sac_after = text.contains("\"when ~ deals combat damage, sacrifice it.\"");
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
+                    if sac_after && !self.ext.sac_on_combat_damage.contains(&id) {
+                        self.ext.sac_on_combat_damage.push(id);
+                    }
                     if *until_eot || ctx.until_eot {
                         self.perms[i].temp_kw |= bits;
                     } else {
