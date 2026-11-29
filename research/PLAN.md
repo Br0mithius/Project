@@ -30,3 +30,11 @@ Order matters: each step changes the numbers the next one uses.
    and Alien Invasion re-tested; gates (`builder_gate`, `builder_bench`) rerun.
 
 Then round again from 2: better bots change values, values change decks.
+
+## 2026-11-29: decision reviews dropped (owner's call)
+
+No more per-decision reviews: not the Play-tab review button, not collecting other players'
+games, not further bot self-review runs. Everything is judged by paired win-rate tests.
+Bot rules: propose a rule, then `policy_ab` twice (one seat adopting it; every seat using
+it and one seat dropping it), keep it only if both hold. Cards and lists: `slot_test`,
+`measure_pool`, confirmation on fresh games. The review code stays in the repo, unused.
