@@ -380,3 +380,9 @@ audited engine against the tuned field (league decks and the Thanos host here, 1
 games; Session 5 pool twice, here and on the owner's PC, averaged; Session 6 pool on the
 PC). Older rows no longer count. The field decks themselves are being re-tuned on the PC;
 values measured against the re-tuned field would be version 6 if the field moves much.
+With the app's refine stage (8,000 games, `research/data/builder_gate_refine_corrected_s5.txt`):
+auto-build -1.42 ± 0.49, auto-build + refine -0.72 ± 0.49 behind the playtested list (53 of
+59 cards in common). The remaining difference is She-Hulk, Beorn's Hospitality, Rapid
+Rescue, Stasis Snare and Panther Pounce against Doc Samson, Iron Man, Undercover Skrull
+and two Goblins: single-card values within noise of each other, which only paired tests
+separate.

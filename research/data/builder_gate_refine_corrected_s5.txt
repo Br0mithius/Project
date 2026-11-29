@@ -1,0 +1,7 @@
+refine stage took 2199 s
+variant 0: 52 of 59 cards in common, gap to the tested deck -1.42 ± 0.49 pts -> FAIL
+    tested deck has, build lacks: 1 Beorn's Hospitality, 1 Panther Pounce, 1 Plains, 1 Rapid Rescue, 1 She-Hulk, Jade Defender, 1 Stasis Snare, 1 Thor Odinson
+    build has instead:            1 Doc Samson, Super Psychiatrist, 1 Iron Man, Master of Machines, 1 Kang, Temporal Tyrant, 2 Stony-Voiced Goblins, 1 Swamp, 1 Undercover Skrull
+variant 9999: 53 of 59 cards in common, gap to the tested deck -0.72 ± 0.49 pts -> FAIL
+    tested deck has, build lacks: 1 Beorn's Hospitality, 1 Panther Pounce, 1 Plains, 1 Rapid Rescue, 1 She-Hulk, Jade Defender, 1 Stasis Snare
+    build has instead:            1 Doc Samson, Super Psychiatrist, 1 Iron Man, Master of Machines, 2 Stony-Voiced Goblins, 1 Swamp, 1 Undercover Skrull
