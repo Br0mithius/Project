@@ -1,0 +1,15 @@
+### slot HULK SMASH!
+in place of HULK SMASH! (8000 games each; points of win rate, + = better than HULK SMASH!):
+Rage into the Valley               +0.30 ± 0.29  (table +1.10 ± 0.38, peer field -0.04 ± 0.39)
+She-Hulk, Jade Defender            +0.27 ± 0.32  (table +0.22 ± 0.41, peer field +0.29 ± 0.42)
+Stony-Voiced Goblins               +0.72 ± 0.30  (table +1.06 ± 0.38, peer field +0.57 ± 0.39)
+### slot Stasis Snare
+in place of Stasis Snare (8000 games each; points of win rate, + = better than Stasis Snare):
+Rage into the Valley               -0.25 ± 0.31  (table +0.62 ± 0.41, peer field -0.62 ± 0.41)
+She-Hulk, Jade Defender            +0.20 ± 0.32  (table +0.57 ± 0.42, peer field +0.04 ± 0.42)
+Stony-Voiced Goblins               -0.07 ± 0.32  (table +0.45 ± 0.41, peer field -0.30 ± 0.42)
+### slot Iron Man, Master of Machines
+in place of Iron Man, Master of Machines (8000 games each; points of win rate, + = better than Iron Man, Master of Machines):
+Rage into the Valley               -0.23 ± 0.30  (table +0.09 ± 0.38, peer field -0.36 ± 0.40)
+She-Hulk, Jade Defender            +0.19 ± 0.29  (table -0.01 ± 0.37, peer field +0.28 ± 0.38)
+Stony-Voiced Goblins               +0.47 ± 0.30  (table -0.21 ± 0.38, peer field +0.76 ± 0.40)
