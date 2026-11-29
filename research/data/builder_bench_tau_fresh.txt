@@ -1,0 +1,3 @@
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 26.36%
+variant 16: +5.19 ± 0.19 win-rate pts mean over the panel (43 of 44 decks changed; best +18.7 King T'Challa #1, worst -1.2 Kykar, Zephyr Awakener #1)
+variant 32: +6.64 ± 0.19 win-rate pts mean over the panel (44 of 44 decks changed; best +20.4 The Sentry, Golden Guardian #2, worst -6.1 Storm, Windrider #1)
