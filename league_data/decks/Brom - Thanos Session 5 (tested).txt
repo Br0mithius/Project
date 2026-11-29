@@ -8,6 +8,7 @@ Deck
 1 Avengers Tower
 1 Avengers: Under Siege
 1 Baxter Building
+1 Beorn's Hospitality
 1 Bloodfell Caves
 1 Blossoming Sands
 1 Captain Marvel, Earth's Protector
@@ -15,7 +16,6 @@ Deck
 1 Cloudblazer
 1 Command Tower
 1 Dismal Backwater
-1 Doc Samson, Super Psychiatrist
 1 Doctor Doom
 1 Dáin, Lord of the Iron Hills
 1 Fumigate
@@ -32,6 +32,7 @@ Deck
 1 Red Hulk
 1 Rugged Highlands
 1 Scoured Barrens
+1 She-Hulk, Jade Defender
 1 Sol Ring
 1 Stasis Snare
 1 Storm, Windrider
@@ -44,7 +45,6 @@ Deck
 1 Thought Vessel
 1 Training Compound
 1 Tranquil Cove
-1 Undercover Skrull
 1 Vampire Nighthawk
 1 Villainous Hideout
 3 Visions of Villainy

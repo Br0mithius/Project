@@ -260,3 +260,10 @@ T'Challa kept, Bard KoD +4.3, Kwia +7.2, Bard the Bowman no change, Vraska +5.6,
 Builder faults this shows: the Voltron draft left out Sol Ring and The Mind Stone (+9.1);
 Felidar Retreat, Evil's Thrall, Dáin were swapped in again and again.
 Card values in the shipped table were measured against the OLD field.
+- Session 5 list against the new field (`s5_vs_new_field.txt`, 8,000 paired games): base
+  win rate 24% against the field (39% against the old one), 63% against the table.
+  She-Hulk + Beorn's Hospitality for Undercover Skrull + Doc Samson: +1.68 ± 0.39 (table
+  +1.27, field +1.85). Three independent sets of games now: overall +1.94, +1.56, +1.68;
+  table -0.59, -0.57, +1.27 (a wash); field positive every time. Swaps taken into the
+  tested Session 5 list. Alien Invasion for Rapid Rescue -0.73 ± 0.31 (table -1.11).
+  Hold rule off for our seat against the new field: +0.03 ± 0.42, still no gain.

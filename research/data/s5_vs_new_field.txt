@@ -1,0 +1,12 @@
+### S5 list vs new field
+in place of Undercover Skrull (8000 games each; points of win rate, + = better than Undercover Skrull):
+Undercover Skrull>She-Hulk, Jade Defender|Doc Samson, Super Psychiatrist>Beorn's Hospitality +1.68 ± 0.39  (table +1.27 ± 0.51, peer field +1.85 ± 0.52)
+Undercover Skrull>Pet Avengers|Doc Samson, Super Psychiatrist>Beorn's Hospitality +1.28 ± 0.39  (table +1.06 ± 0.51, peer field +1.38 ± 0.51)
+Rapid Rescue>Alien Invasion        -0.73 ± 0.31  (table -1.11 ± 0.40, peer field -0.56 ± 0.41)
+She-Hulk, Jade Defender            +1.19 ± 0.33  (table +1.00 ± 0.41, peer field +1.27 ± 0.43)
+Beorn's Hospitality                +1.73 ± 0.31  (table +0.61 ± 0.41, peer field +2.21 ± 0.41)
+Pet Avengers                       +0.75 ± 0.32  (table +0.62 ± 0.41, peer field +0.80 ± 0.42)
+### policy_ab base rates
+table (6000 games): base win rate 63.45%
+peer field (6000 games): base win rate 24.02%
+flags 64: +0.03 ± 0.42 win-rate pts  (table -1.35 ± 0.60, peer field +0.62 ± 0.54)
