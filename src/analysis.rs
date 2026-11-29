@@ -624,7 +624,16 @@ fn score_card_blend(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f3
     // Dropping the noise discount scored +3.4 on the benchmark but chased noise in a real
     // pool: an 800-game +1.1 +/- 1.2 (Stony-Voiced Goblins) beat a 40,000-game
     // +0.86 +/- 0.16 (Visions of Villainy), and auto-build cut all three Visions.
-    let w = 1.0 / (1.0 + (p.se / 0.85).powi(2));
+    // (Variants 16, 32) the true spread re-estimated on the 40-life table (variance 1.96
+    // across 1,183 cards, noise 0.80: true spread 1.08), and a wider 1.5.
+    let tau = if variant_on(32) {
+        1.5
+    } else if variant_on(16) {
+        1.08
+    } else {
+        0.85
+    };
+    let w = 1.0 / (1.0 + (p.se / tau).powi(2));
     let measured = SIM_BASE + SIM_SCALE * p.value;
     why.insert(
         0,

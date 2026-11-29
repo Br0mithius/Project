@@ -66,7 +66,10 @@ fn main() {
         for (name, n) in &deck.cards {
             let basic = db.get(name).is_some_and(|c| c.type_line.contains("Basic"));
             if !basic && pool.owned(name) < *n {
-                eprintln!("  note: {} is not in {}'s pool (other seed or rarity counts?)", name, cmd.name);
+                eprintln!(
+                    "  note: {} is not in {}'s pool (other seed or rarity counts?)",
+                    name, cmd.name
+                );
             }
         }
         // The rest of the field as it stands now: decks tuned earlier are met tuned.
