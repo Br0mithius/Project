@@ -1089,11 +1089,24 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
             ),
             _ => continue,
         };
-        let t = if phrase.starts_with("enchanted") {
+        let mut t = if phrase.starts_with("enchanted") {
             read_target("creature", false)
         } else {
             read_target(&phrase, false)
         };
+        // "Tap one or two target creatures" (Gaze in Wonder), "tap up to two target ...".
+        if c.get(2).is_some() {
+            t.count = if c[0].contains("tap one or two ") {
+                2
+            } else {
+                match c.get(1).map(|m| m.as_str()) {
+                    Some("two") => 2,
+                    Some("three") => 3,
+                    Some("four") => 4,
+                    _ => 1,
+                }
+            };
+        }
         out.push(Effect::Lock { target: t, lasting });
     }
     for c in p.edict.captures_iter(s) {
@@ -1798,7 +1811,10 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
     if (s.contains("look at the top")
         || s.contains("reveal the top")
         || s.contains("reveal cards from the top")
-        || s.contains("from among the milled cards"))
+        || s.contains("from among the milled cards")
+        // "Mill four cards. You may put a Hero or enchantment card from among those cards
+        // into your hand" (Rick Jones, Destined Sidekick).
+        || s.contains("card from among those cards into your hand"))
         && (s.contains("into your hand") || s.contains("in your hand"))
     {
         out.push(Effect::Dig);

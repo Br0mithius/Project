@@ -1255,8 +1255,10 @@ impl<'a> Game<'a> {
                 self.players[p].inst_sorc_this_turn.saturating_add(1);
         }
         self.ext.casting_from_hand = matches!(src, Src::Hand(_));
+        self.ext.casting_prepared = matches!(src, Src::Prepared(_));
         self.on_cast(p, &probe_card);
         self.ext.casting_from_hand = false;
+        self.ext.casting_prepared = false;
         // "When you cast this spell, ..." on a permanent spell (Emrakul, the Exigent Doom:
         // untap all lands you control): a cast trigger, resolving before the spell - also
         // when the spell is then countered.
@@ -1354,9 +1356,11 @@ impl<'a> Game<'a> {
                 }
             }
             self.run_pending();
+            self.ext.countered_caster = None;
             (self.casting, self.cur_x) = outer;
             return true;
         }
+        self.ext.countered_caster = None;
         // A spell aimed at the caster's own creature (an Aura, a trick or protection):
         // opponents may remove the creature in response, and the spell fizzles.
         let aimed = if !back && c.is(T_AURA) {
@@ -2867,6 +2871,8 @@ impl<'a> Game<'a> {
                             && !y.no_abilities
                             && y.card.is_some_and(|r| self.card(r).attached_no_untap)
                     })
+                    // "Can't become untapped for as long as you control ~" (Spider-Woman).
+                    || !self.ext.while_on.is_empty() && self.cant_become_untapped(x.id)
             })
             .map(|x| x.id)
             .collect();
@@ -3088,6 +3094,7 @@ impl<'a> Game<'a> {
             x.temp_kw = 0;
             x.temp_base = None;
             x.temp_creature = false;
+            x.temp_blank = false;
             x.returns_on_death = 0;
             x.crewed = false;
             if x.threaten_from.is_some() && x.ctrl as usize == a {

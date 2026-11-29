@@ -10783,3 +10783,467 @@ fn blazing_crescendo_always_exiles_the_top_card() {
         .unwrap();
     assert!(!exile.optional);
 }
+
+/// Spider-Woman, Secret Agent: "tap target creature an opponent controls. That creature
+/// can't become untapped for as long as you control Spider-Woman."
+#[test]
+fn spider_woman_keeps_the_creature_tapped_while_she_is_controlled() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Spider-Woman, Secret Agent").unwrap().clone(),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Wall",
+            "{1}{G}",
+            "Creature — Wall",
+            "Defender",
+            Some(("0", "4")),
+        ),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let wall = put(&mut g, 1, 1);
+    let spider = put(&mut g, 0, 1);
+    assert!(perm(&g, wall).tapped, "tapped");
+    assert!(!perm(&g, wall).lock_effect, "not locked for good");
+    g.take_turn(1, false);
+    assert!(perm(&g, wall).tapped, "it doesn't untap while she's there");
+    let i = g.idx(spider).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.take_turn(1, false);
+    assert!(!perm(&g, wall).tapped, "she left: it untaps");
+}
+
+/// Flourishing Grapple: the target loses all abilities until end of turn (and is then dealt
+/// the damage). Gaze in Wonder (Velvetwing Butterflies) taps one or two target creatures.
+#[test]
+fn flourishing_grapple_blanks_and_gaze_in_wonder_taps_two() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Flourishing Grapple").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Velvetwing Butterflies").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Imp",
+            "{2}{R}",
+            "Creature — Imp",
+            "Flying",
+            Some(("1", "5")),
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'G');
+    lands(&mut g, 0, 2, 'W');
+    put(&mut g, 0, 2);
+    let imp = put(&mut g, 1, 1);
+    let ogre = put(&mut g, 1, 2);
+    assert!(perm(&g, imp).has(FLYING));
+    g.players[0].hand = vec![1, 3];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(perm(&g, imp).damage, 2, "the Bear's damage");
+    assert!(!perm(&g, imp).has(FLYING), "no abilities until end of turn");
+    assert!(!perm(&g, imp).lock_effect);
+    assert!(g.cast(
+        0,
+        Src::Hand(0),
+        CastOpts {
+            back: true,
+            ..Default::default()
+        }
+    ));
+    assert!(perm(&g, imp).tapped && perm(&g, ogre).tapped, "both tapped");
+}
+
+/// Seasoned Cryomancer: "when you discard one or more nonland cards this way, tap up to
+/// that many target creatures and put a stun counter on each of them."
+#[test]
+fn seasoned_cryomancer_taps_as_many_as_nonland_cards_discarded() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Seasoned Cryomancer").unwrap().clone(),
+        card("Junk", "{9}", "Sorcery", "You gain 1 life.", None),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let tapped = |g: &Game| g.perms.iter().filter(|x| x.ctrl == 1 && x.tapped).count();
+    // Two lands discarded: nothing is tapped.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    for _ in 0..3 {
+        put(&mut g, 1, 1);
+    }
+    put(&mut g, 0, 1);
+    assert_eq!(g.players[0].graveyard.len(), 2);
+    assert_eq!(tapped(&g), 0, "no nonland card discarded");
+    // Two nonland cards: two creatures, a stun counter on each.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    g.players[0].library = vec![2; 30];
+    for _ in 0..3 {
+        put(&mut g, 1, 1);
+    }
+    put(&mut g, 0, 1);
+    assert_eq!(tapped(&g), 2);
+    assert_eq!(
+        g.perms
+            .iter()
+            .filter(|x| x.ctrl == 1 && x.stun == 1)
+            .count(),
+        2
+    );
+}
+
+/// Codie, Ravenous Codex: copies only prepared spells; its ability prepares each creature
+/// you control that has a prepare spell. Hexhaven Dueling Arena prepares a target creature,
+/// not itself. Infinite Coursework unprepares the creature it enchants.
+#[test]
+fn codie_and_hexhaven_prepare_creatures_with_prepare_spells() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        db.get("Codie, Ravenous Codex").unwrap().clone(),
+        db.get("Stingerquill Voxmancer").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Island", 'U'),
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Ping",
+            "{R}",
+            "Sorcery",
+            "Ping deals 1 damage to each opponent.",
+            None,
+        ),
+        db.get("Hexhaven Dueling Arena").unwrap().clone(),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Infinite Coursework").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    for c in ['W', 'U', 'B', 'G'] {
+        lands(&mut g, 0, 1, c);
+    }
+    let codie = put(&mut g, 0, 1);
+    let v1 = put(&mut g, 0, 2);
+    let v2 = put(&mut g, 0, 2);
+    g.players[0].hand = vec![7];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 29, "an ordinary spell isn't copied");
+    let i = g.idx(v1).unwrap();
+    g.perms[i].prepared = true;
+    assert!(g.cast(0, Src::Prepared(v1), CastOpts::default()));
+    assert_eq!(g.players[1].life, 27, "the prepared spell is copied");
+    assert!(!perm(&g, v1).prepared);
+    let k = ability_of(&g, codie, |a| a.text.contains("becomes prepared"));
+    assert!(g.activate(0, codie, k));
+    assert!(perm(&g, v1).prepared && perm(&g, v2).prepared);
+    assert!(!perm(&g, codie).prepared, "Codie has no prepare spell");
+    // Hexhaven Dueling Arena.
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+        x.prepared = false;
+    }
+    let arena = put(&mut g, 0, 8);
+    let k = ability_of(&g, arena, |a| {
+        a.text
+            .starts_with("{4}, {t}: target creature becomes prepared")
+    });
+    assert!(g.activate(0, arena, k));
+    assert!(!perm(&g, arena).prepared, "not the land");
+    assert_eq!(
+        g.perms.iter().filter(|x| x.prepared).count(),
+        1,
+        "one Voxmancer"
+    );
+    // "Target creature that attacked this turn": the other one hasn't.
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    let k = ability_of(&g, arena, |a| a.text.contains("that attacked this turn"));
+    g.activate(0, arena, k);
+    assert_eq!(g.perms.iter().filter(|x| x.prepared).count(), 1);
+    // Infinite Coursework: tapped and unprepared.
+    let pv = g.perms.iter().find(|x| x.prepared).unwrap().id;
+    g.active = 1;
+    lands(&mut g, 1, 3, 'U');
+    g.players[1].hand = vec![1];
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    let aura = g.perms.iter().find(|x| x.card == Some((1, 1))).unwrap();
+    let host = aura.attached.expect("attached");
+    assert!(perm(&g, host).tapped);
+    assert!(!perm(&g, host).prepared, "unprepared");
+    let _ = pv;
+}
+
+/// An Offer You Can't Refuse: the countered spell's controller creates two Treasures.
+/// Voracious Greatshark: cast with flash in answer to an artifact or creature spell, its
+/// enters trigger counters it.
+#[test]
+fn an_offer_gives_treasures_and_greatshark_counters() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Wrath",
+            "{2}{W}{W}",
+            "Sorcery",
+            "Destroy all creatures.",
+            None,
+        ),
+        card(
+            "Huge",
+            "{4}{W}{W}",
+            "Creature — Wurm",
+            "Trample\nWhen this creature enters, draw two cards.",
+            Some(("8", "8")),
+        ),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("An Offer You Can't Refuse").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("4", "4"))),
+        db.get("Voracious Greatshark").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'W');
+    lands(&mut g, 1, 1, 'U');
+    for _ in 0..3 {
+        put(&mut g, 1, 2);
+    }
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(
+        g.perms.iter().filter(|x| x.is_creature()).count(),
+        3,
+        "the Wrath was countered"
+    );
+    assert_eq!(
+        g.perms
+            .iter()
+            .filter(|x| x.ctrl == 0 && x.tok == Tok::Treasure)
+            .count(),
+        2,
+        "its controller got two Treasures"
+    );
+    // Greatshark.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'W');
+    lands(&mut g, 1, 5, 'U');
+    g.players[0].hand = vec![2];
+    g.players[1].hand = vec![3];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((0, 2))),
+        "the creature spell was countered"
+    );
+    assert!(g.players[0].graveyard.contains(&2));
+    assert!(g.perms.iter().any(|x| x.card == Some((1, 3))), "the Shark");
+}
+
+/// Command the Stage: back to hand only if an opponent was dealt noncombat damage last
+/// turn (not for any life loss). Massacre Girl, Most Wanted: damage an opponent deals to
+/// themselves counts.
+#[test]
+fn command_the_stage_needs_noncombat_damage_last_turn() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        db.get("Command the Stage").unwrap().clone(),
+        card(
+            "Ping",
+            "{R}",
+            "Sorcery",
+            "Ping deals 1 damage to each opponent.",
+            None,
+        ),
+        db.get("Massacre Girl, Most Wanted").unwrap().clone(),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Quake",
+            "{R}",
+            "Sorcery",
+            "Quake deals 1 damage to each player.",
+            None,
+        ),
+    ]);
+    // Life lost another way: it stays in the graveyard.
+    let mut g = game(&[&d0, &d1]);
+    g.players[0].graveyard = vec![1];
+    g.active = 1;
+    g.lose_life(1, 3);
+    g.take_turn(0, false);
+    assert!(g.players[0].graveyard.contains(&1), "no noncombat damage");
+    // Noncombat damage: it comes back.
+    let mut g = game(&[&d0, &d1]);
+    g.players[0].graveyard = vec![1];
+    g.active = 1;
+    lands(&mut g, 0, 1, 'R');
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 29);
+    g.take_turn(0, false);
+    assert!(g.players[0].hand.contains(&1), "returned to hand");
+    // Massacre Girl.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 1;
+    let girl = put(&mut g, 0, 3);
+    lands(&mut g, 1, 1, 'R');
+    g.players[1].hand = vec![1];
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 29);
+    assert_eq!(perm(&g, girl).counters, 1, "her opponent was dealt damage");
+}
+
+/// Rick Jones, Destined Sidekick: mills four, then a Hero or enchantment card from among
+/// them may go to hand. Angel of Vitality: each life gain is one more.
+#[test]
+fn rick_jones_takes_a_hero_and_angel_of_vitality_adds_one() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Rick Jones, Destined Sidekick").unwrap().clone(),
+        db.get("Agent Maria Hill").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Angel of Vitality").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let rick = put(&mut g, 0, 1);
+    g.players[0].library = vec![3, 3, 3, 2, 3, 3];
+    let k = ability_of(&g, rick, |a| a.text.contains("mill four"));
+    assert!(g.activate(0, rick, k));
+    assert_eq!(g.players[0].library.len(), 2);
+    assert_eq!(g.players[0].hand, vec![2], "the Hero card");
+    assert_eq!(g.players[0].graveyard.len(), 3);
+    // No Hero or enchantment among them: nothing is taken.
+    let i = g.idx(rick).unwrap();
+    g.perms[i].tapped = false;
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    g.players[0].library = vec![3; 6];
+    g.players[0].hand.clear();
+    assert!(g.activate(0, rick, k));
+    assert!(g.players[0].hand.is_empty());
+    // Angel of Vitality.
+    put(&mut g, 0, 4);
+    put(&mut g, 0, 4);
+    g.gain_life(0, 2);
+    assert_eq!(g.players[0].life, 34, "2 plus 1 for each Angel");
+}
+
+/// New Horizons enchants a land, which then taps for two mana of any one colour. Maze's
+/// End wins with ten Gates with different names.
+#[test]
+fn new_horizons_enchants_a_land_and_mazes_end_wins() {
+    let db = db();
+    let gates = [
+        "Azorius Guildgate",
+        "Boros Guildgate",
+        "Dimir Guildgate",
+        "Golgari Guildgate",
+        "Gruul Guildgate",
+        "Izzet Guildgate",
+        "Orzhov Guildgate",
+        "Rakdos Guildgate",
+        "Selesnya Guildgate",
+        "Simic Guildgate",
+    ];
+    let mut cards = vec![
+        Card::basic_land("Forest", 'G'),
+        db.get("New Horizons").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Maze's End").unwrap().clone(),
+    ];
+    for n in gates {
+        cards.push(db.get(n).unwrap().clone());
+    }
+    let d = prep(&cards);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let bear = put(&mut g, 0, 2);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let aura = g.perms.iter().find(|x| x.card == Some((0, 1))).unwrap();
+    let host = aura.attached.expect("attached");
+    assert!(perm(&g, host).is(T_LAND), "on a land");
+    assert_eq!(perm(&g, bear).counters, 1);
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    assert!(
+        g.can_pay(0, &Mana::parse("{2}{R}{R}")),
+        "two Forests and two mana of any one colour"
+    );
+    assert!(!g.can_pay(0, &Mana::parse("{3}{R}{R}")));
+    // Maze's End: nine Gates on the battlefield, the tenth fetched.
+    for k in 0..9 {
+        put(&mut g, 0, 4 + k);
+    }
+    let maze = put(&mut g, 0, 3);
+    g.players[0].library = vec![0, 13, 0];
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    let k = ability_of(&g, maze, |a| {
+        a.text.contains("search your library for a gate")
+    });
+    assert!(g.activate(0, maze, k));
+    assert!(g.perms.iter().any(|x| x.card == Some((0, 13))));
+    assert!(!g.players[1].alive, "ten Gates: the game is won");
+}
+
+/// Vision Quest searches the graveyard too.
+#[test]
+fn vision_quest_finds_a_card_in_the_graveyard() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Vision Quest").unwrap().clone(),
+        card(
+            "Golem",
+            "{3}",
+            "Artifact Creature — Golem",
+            "",
+            Some(("3", "3")),
+        ),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'U');
+    lands(&mut g, 0, 1, 'R');
+    g.players[0].graveyard = vec![2];
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let golem = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 2)))
+        .expect("the Golem from the graveyard");
+    assert!(golem.counters >= 3);
+    assert!(!g.players[0].graveyard.contains(&2));
+}

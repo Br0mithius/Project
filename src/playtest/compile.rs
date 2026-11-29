@@ -1184,6 +1184,10 @@ pub struct SimCard {
     pub attached_blank: bool,
     /// "Enchanted creature doesn't untap during its controller's untap step".
     pub attached_no_untap: bool,
+    /// "Enchant land" (New Horizons): it goes on a land, not a creature.
+    pub enchant_land: bool,
+    /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
+    pub attached_land_mana: u8,
     /// "Equip abilities you activate that target this creature cost {2} less" (Dwarven
     /// Mauler).
     pub equip_target_less: u8,
@@ -4262,6 +4266,14 @@ pub fn compile(card: &Card) -> SimCard {
                         && l.contains("loses all other card types and abilities")
                 }))
             && !attached_line("base power and toughness"),
+        enchant_land: types & T_AURA != 0 && own_text.lines().any(|l| l.trim() == "enchant land"),
+        attached_land_mana: if types & T_AURA != 0
+            && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")
+        {
+            2
+        } else {
+            0
+        },
         attached_no_untap: types & (T_AURA | T_EQUIPMENT) != 0
             && (attached_line("doesn't untap during its controller's untap step")
                 || attached_line("can't become untapped")),

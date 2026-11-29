@@ -897,6 +897,21 @@ pub fn aura_target(g: &Game, p: usize, card: CardRef) -> Option<usize> {
             })
             .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap());
     }
+    // "Enchant land" with a mana ability for the land (New Horizons): one of our own lands,
+    // an untapped basic first.
+    if c.enchant_land {
+        return (0..g.perms.len())
+            .filter(|&i| {
+                let x = &g.perms[i];
+                x.ctrl as usize == p
+                    && x.is(T_LAND)
+                    && !g.perms.iter().any(|y| y.attached == Some(x.id))
+            })
+            .max_by_key(|&i| {
+                let x = &g.perms[i];
+                (!x.is_creature(), x.is(T_BASIC), !x.tapped)
+            });
+    }
     // "Enchant permanent / You control enchanted permanent" (Confiscate): any nonland
     // permanent of an opponent's will do.
     let any = steals_attached(c) == Some(true);
@@ -1442,6 +1457,16 @@ fn effects_of(c: &SimCard, back: bool) -> impl Iterator<Item = &Effect> {
 
 fn is_counter(c: &SimCard) -> bool {
     c.is(T_INSTANT) && effects_of(c, false).any(|e| *e == Effect::CounterSpell)
+}
+
+/// A creature with flash and "when ~ enters, counter target ... spell" (Voracious
+/// Greatshark): cast in answer to a spell, its trigger counters it.
+fn is_flash_counter(c: &SimCard) -> bool {
+    c.is(T_CREATURE)
+        && c.kw & FLASH != 0
+        && c.abilities
+            .iter()
+            .any(|a| a.trig == Trig::Enters && a.effects.contains(&Effect::CounterSpell))
 }
 
 fn is_fog(c: &SimCard) -> bool {
@@ -2172,6 +2197,27 @@ fn effect_now_with(
             } else {
                 0.0
             }
+        }
+        // "Target creature / each creature you control becomes prepared" (Hexhaven Dueling
+        // Arena, Codie): nothing without an unprepared creature with a prepare spell.
+        Effect::Prepared
+            if text.contains("target creature") || text.contains("each creature you control") =>
+        {
+            let attacked = text.contains("target creature that attacked this turn");
+            let any = (0..g.perms.len()).any(|i| {
+                let x = &g.perms[i];
+                x.ctrl as usize == p
+                    && !x.prepared
+                    && x.is_creature()
+                    && (!attacked || x.attacked_turn)
+                    && x.card.is_some_and(|r| {
+                        g.card(r)
+                            .back
+                            .as_ref()
+                            .is_some_and(|b| b.kind == BackKind::Prepare)
+                    })
+            });
+            if any { effect_value(e) } else { 0.0 }
         }
         _ => effect_value(e),
     }
@@ -4438,14 +4484,19 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             continue;
         }
         let Some(h) = hand_find(g, o, |c| {
-            if !is_counter(c) {
+            if !is_counter(c) && !is_flash_counter(c) {
                 return false;
             }
             let t = counter_text(c);
             if t.contains("noncreature spell") && spell_types & T_CREATURE != 0 {
                 return false;
             }
-            if t.contains("creature spell")
+            // "Counter target artifact or creature spell" (Voracious Greatshark).
+            if t.contains("artifact or creature spell") {
+                if spell_types & (T_ARTIFACT | T_CREATURE) == 0 {
+                    return false;
+                }
+            } else if t.contains("creature spell")
                 && !t.contains("noncreature")
                 && spell_types & T_CREATURE == 0
             {
@@ -4482,7 +4533,10 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         let counters_in_hand = g.players[o]
             .hand
             .iter()
-            .filter(|&&c| is_counter(&g.players[o].cards[c as usize]))
+            .filter(|&&c| {
+                let c = &g.players[o].cards[c as usize];
+                is_counter(c) || is_flash_counter(c)
+            })
             .count();
         let mut threshold = if counters_in_hand > 1 { 3.5 } else { 4.5 };
         // "Counter target spell unless its controller pays {N}" (N 4 with teamwork when
@@ -4542,6 +4596,24 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         }
         let counter_idx = g.players[o].hand[h];
         let counter = &g.players[o].cards[counter_idx as usize];
+        // The flash creature is cast like any spell (it may be countered itself); its
+        // enters trigger counters this one while it's on the battlefield.
+        if !is_counter(counter) {
+            g.note(|| format!("AI P{} casts {} to counter it", o, counter.name));
+            let before = g.next_id;
+            if !g.cast(o, Src::Hand(h), CastOpts::default()) {
+                continue;
+            }
+            let entered = g
+                .perms
+                .iter()
+                .any(|x| x.id >= before && x.card == Some((o as u8, counter_idx)));
+            if !entered {
+                continue;
+            }
+            g.ext.counter_how = None;
+            return true;
+        }
         let text = counter_text(counter).to_string();
         let Some(cost) = g.cast_cost(o, Src::Hand(h), CastOpts::default()) else {
             continue;
@@ -4582,6 +4654,8 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         } else {
             None
         };
+        // "Its controller creates two Treasure tokens" (An Offer You Can't Refuse).
+        g.ext.countered_caster = Some(caster as u8);
         g.ext.casting_from_hand = true;
         g.on_cast(o, counter);
         g.ext.casting_from_hand = false;

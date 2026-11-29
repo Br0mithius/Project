@@ -3947,10 +3947,10 @@ Enchanted River's Grasp | {2}{U} | Enchantment — Aura
 TEXT: Enchant creature / When this Aura enters, tap enchanted creature and remove all counters from it. / Enchanted creature loses all abilities and doesn't untap during its controller's untap step.
 On entering (attached to your Bear):
       itself: 
-      -> Your Bear: loses all abilities
+      -> Your Bear: loses all abilities, tapped
 ABILITIES:
   Enters: "when ~ enters, tap enchanted creature and remove all counters from it."
-      -> (nothing changes)
+      -> Your Bear: tapped
   Static: "enchanted creature loses all abilities and doesn't untap during its controller's untap step."
       (no effects read)
 
@@ -4610,10 +4610,10 @@ Frozen in Ice | {2}{U} | Enchantment — Aura
 TEXT: Enchant creature / When this Aura enters, tap enchanted creature. / Enchanted creature loses all abilities and can't become untapped.
 On entering (attached to your Bear):
       itself: 
-      -> Your Bear: loses all abilities
+      -> Your Bear: loses all abilities, tapped
 ABILITIES:
   Enters: "when ~ enters, tap enchanted creature."
-      -> (nothing changes)
+      -> Your Bear: tapped
   Static: "enchanted creature loses all abilities and can't become untapped."
       (no effects read)
 
@@ -6303,10 +6303,10 @@ Infinite Coursework | {2}{U} | Enchantment — Aura
 TEXT: Enchant creature / When this Aura enters, tap enchanted creature. It becomes unprepared. / Enchanted creature loses all abilities and doesn't untap during its controller's untap step.
 On entering (attached to your Bear):
       itself: 
-      -> Your Bear: loses all abilities
+      -> Your Bear: loses all abilities, tapped
 ABILITIES:
   Enters: "when ~ enters, tap enchanted creature. it becomes unprepared."
-      -> (nothing changes)
+      -> Your Bear: tapped
   Static: "enchanted creature loses all abilities and doesn't untap during its controller's untap step."
       (no effects read)
 
@@ -10898,10 +10898,10 @@ TEXT: Flash / When Spider-Woman enters, tap target creature an opponent controls
 SIM: keywords flash
 On entering:
       itself: 1/4 flash
-      -> Opp A's Dragon: can't attack or block
+      -> Opp A's Dragon: tapped
 ABILITIES:
   Enters: "when ~ enters, tap target creature an opponent controls. that creature can't become untapped for as long as you control ~."
-      -> Opp A's Dragon: can't attack or block
+      -> Opp A's Dragon: tapped
 
 Spinner of Souls | {2}{G} | Creature — Spider Spirit | 4/3
 TEXT: Reach / Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.
@@ -10984,10 +10984,10 @@ Starlight Snare | {2}{U} | Enchantment — Aura
 TEXT: Enchant creature / When Starlight Snare enters, tap enchanted creature. / Enchanted creature doesn't untap during its controller's untap step.
 On entering (attached to your Bear):
       itself: 
-      -> (nothing changes)
+      -> Your Bear: tapped
 ABILITIES:
   Enters: "when ~ enters, tap enchanted creature."
-      -> (nothing changes)
+      -> Your Bear: tapped
   Static: "enchanted creature doesn't untap during its controller's untap step."
       (no effects read)
 
@@ -13242,6 +13242,7 @@ On entering:
 ABILITIES:
   Back: Spell: "tap one or two target creatures."
       -> Opp A's Dragon: tapped
+      -> Opp B's Dragon: tapped
 
 Vengeful Bloodwitch | {1}{B} | Creature — Vampire Warlock | 1/1
 TEXT: Whenever this creature or another creature you control dies, target opponent loses 1 life and you gain 1 life.

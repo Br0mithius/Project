@@ -162,6 +162,8 @@ pub struct Perm {
     /// A creature until end of turn ("this land becomes a 0/0 Elemental creature until end of
     /// turn").
     pub temp_creature: bool,
+    /// Lost all its abilities until end of turn (Flourishing Grapple).
+    pub temp_blank: bool,
     /// "Has base power and toughness 4/5 until end of turn".
     pub temp_base: Option<(i16, i16)>,
     /// "When this creature dies, return it to the battlefield tapped" until end of turn:
@@ -493,6 +495,9 @@ pub enum WhileWhat {
     Kw(u32),
     /// The target lost all its abilities (The Wondrous Wasp).
     NoAbilities,
+    /// The target can't become untapped for as long as this player controls the source
+    /// (Spider-Woman, Secret Agent).
+    Frozen(u8),
 }
 
 /// The spell being cast (see `GameExtra::cast_watch`).
@@ -547,6 +552,9 @@ pub struct GameExtra {
     pub prev_targets: Vec<u32>,
     /// The spell being announced as cast comes from its caster's hand.
     pub casting_from_hand: bool,
+    /// ... it's a prepared creature's spell copy ("whenever you cast a prepared spell":
+    /// Codie, Ravenous Codex).
+    pub casting_prepared: bool,
     /// Permanents that are artifacts until end of turn (Stone by Sunlight).
     pub temp_artifacts: Vec<u32>,
     /// Mana paid for the spell being cast.
@@ -581,6 +589,12 @@ pub struct GameExtra {
     pub last_loyalty_cost: u8,
     /// Mana value of the spell just countered (Sound the Trumpets).
     pub countered_mv: Option<u8>,
+    /// Who cast the spell a counterspell is countering ("its controller creates two
+    /// Treasure tokens": An Offer You Can't Refuse).
+    pub countered_caster: Option<u8>,
+    /// Nonland cards discarded by the last "draw N cards, then discard M cards" ("when you
+    /// discard one or more nonland cards this way": Seasoned Cryomancer).
+    pub nonland_discarded: i32,
     /// How often an ability resolved this turn: (source id, ability, turn, count).
     pub resolutions: Vec<(u32, u16, u32, u8)>,
     pub delayed: Vec<Delayed>,
@@ -698,6 +712,8 @@ pub struct PlayerExtra {
     pub no_max_hand: bool,
     /// Dealt noncombat damage this turn.
     pub noncombat_damaged_turn: bool,
+    /// ... during the turn before this one (Command the Stage).
+    pub noncombat_damaged_last_turn: bool,
     /// Cards milled from this player's library this turn.
     pub milled_turn: u16,
     /// The creature types of this player's commanders (Path of Ancestry).
@@ -1094,6 +1110,8 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // "Loses all abilities until end of turn" (Flourishing Grapple).
+        blanked.extend(self.perms.iter().filter(|x| x.temp_blank).map(|x| x.id));
         // "It loses all abilities for as long as ~ remains on the battlefield".
         for w in &self.ext.while_on {
             if matches!(w.what, WhileWhat::NoAbilities) {
@@ -1562,7 +1580,7 @@ impl<'a> Game<'a> {
                 .players
                 .iter()
                 .enumerate()
-                .any(|(i, o)| i != p && o.alive && o.lost_life_last_turn),
+                .any(|(i, o)| i != p && o.alive && o.px.noncombat_damaged_last_turn),
             Cond::OpponentLifeExactly(n) => self
                 .players
                 .iter()
@@ -1678,6 +1696,17 @@ impl<'a> Game<'a> {
     /// Untapped mana sources: (perm index, colours, amount, sacrificed when used).
     pub fn sources(&self, p: usize) -> Vec<(usize, u8, u8, bool)> {
         let mut out = Vec::new();
+        // 'Enchanted land has "{T}: Add two mana of any one color."' (New Horizons): the
+        // lands under such an Aura, and how much they make.
+        let land_mana: Vec<(u32, u8)> = self
+            .perms
+            .iter()
+            .filter(|y| y.attached.is_some() && y.is(T_AURA) && !y.no_abilities)
+            .filter_map(|y| {
+                let n = self.card(y.card?).attached_land_mana;
+                (n > 0).then_some((y.attached?, n))
+            })
+            .collect();
         for (i, x) in self.perms.iter().enumerate() {
             if x.ctrl as usize != p {
                 continue;
@@ -1705,6 +1734,10 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 _ => {}
+            }
+            if let Some(&(_, n)) = land_mana.iter().find(|m| m.0 == x.id && x.is(T_LAND)) {
+                out.push((i, 0b11111, n, false));
+                continue;
             }
             let Some(r) = x.card else { continue };
             // (Emrakul's "{T}: Add {C}{C}" on this land.)
@@ -2007,11 +2040,12 @@ impl<'a> Game<'a> {
     ) -> Option<(Vec<usize>, u8, u32)> {
         let mut used = vec![false; srcs.len()];
         // Ramos' ten mana of mixed colours can pay several coloured pips at once.
+        // (Likewise a land's "two mana of any one color" under New Horizons.)
         let is_multi = |s: &(usize, u8, u8, bool)| {
-            self.perms
-                .get(s.0)
-                .and_then(|x| x.card)
-                .is_some_and(|r| self.card(r).counter_mana.is_some())
+            self.perms.get(s.0).is_some_and(|x| {
+                x.card.is_some_and(|r| self.card(r).counter_mana.is_some())
+                    || s.2 > 1 && s.1 & 0b11111 == 0b11111 && x.is(T_LAND)
+            })
         };
         // Only allocated when such a source exists (payment planning is hot).
         let mut multi: Vec<bool> = if srcs.iter().any(is_multi) {
@@ -2344,6 +2378,21 @@ impl<'a> Game<'a> {
         if self.no_lifegain() {
             return;
         }
+        // "If you would gain life, you gain that much life plus 1 instead" (Angel of
+        // Vitality): once for each such permanent, for each life-gain event.
+        let plus = self
+            .perms
+            .iter()
+            .filter(|x| {
+                x.ctrl as usize == p
+                    && self.abilities_of(x).iter().any(|a| {
+                        a.trig == Trig::Static
+                            && a.text
+                                .contains("if you would gain life, you gain that much life plus 1")
+                    })
+            })
+            .count() as i32;
+        let n = n + plus;
         let before = self.players[p].life;
         self.players[p].life += n;
         if self.auditing() {
@@ -2902,6 +2951,7 @@ impl<'a> Game<'a> {
             blank: false,
             animated: false,
             temp_creature: false,
+            temp_blank: false,
             temp_base: None,
             returns_on_death: 0,
             named: None,
@@ -3419,6 +3469,14 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
+                // "Whenever you cast a prepared spell" (Codie, Ravenous Codex): only the copy
+                // of a prepare spell cast from a prepared creature.
+                if ev == Ev::Cast
+                    && !self.ext.casting_prepared
+                    && trigger_part(&a.text).contains("cast a prepared spell")
+                {
+                    continue;
+                }
                 // "Whenever an opponent casts a spell with mana value of the chosen quality"
                 // (Gollum, Riddle Master): odd or even, as chosen when this entered.
                 if ev == Ev::Cast && a.text.contains("mana value of the chosen quality") {
@@ -3784,6 +3842,8 @@ impl<'a> Game<'a> {
                 }
                 // (`recalc` reads the list.)
                 WhileWhat::NoAbilities => {}
+                // (`cant_become_untapped` reads the list.)
+                WhileWhat::Frozen(_) => {}
             }
         }
     }
@@ -3995,6 +4055,7 @@ impl<'a> Game<'a> {
             blank: false,
             animated: false,
             temp_creature: false,
+            temp_blank: false,
             temp_base: None,
             returns_on_death: 0,
             named: None,
@@ -4190,6 +4251,7 @@ impl<'a> Game<'a> {
         }
         self.ext.resolutions.clear();
         for pl in self.players.iter_mut() {
+            pl.px.noncombat_damaged_last_turn = pl.px.noncombat_damaged_turn;
             pl.px.noncombat_damaged_turn = false;
             pl.px.milled_turn = 0;
             pl.px.gy_start = pl.graveyard.clone();

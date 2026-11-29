@@ -98,6 +98,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "attacks change until your next turn",
     "the next spell this turn is free",
     "redirects a spell",
+    "gives an opponent a token",
     // and "you lose N life" (see `rule_modelled`)
 ];
 
@@ -210,10 +211,6 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
     (
         "loyalty abilities at instant speed",
         "Jace's Machinations only: timing of Jace abilities",
-    ),
-    (
-        "gives an opponent a token",
-        "An Offer You Can't Refuse: the countered spell's controller gets two Treasures",
     ),
     (
         "must be blocked",
@@ -2689,6 +2686,9 @@ impl<'a> Game<'a> {
     /// A card player `p` just discarded goes to the graveyard: "whenever you discard"
     /// triggers, and the card's own "when you discard ~" (Titanbones).
     pub fn put_discarded(&mut self, p: usize, c: u16) {
+        if !self.players[p].cards[c as usize].is(T_LAND) {
+            self.ext.nonland_discarded += 1;
+        }
         // "If a spell or ability an opponent controls causes you to discard ~, put it onto
         // the battlefield instead of putting it into your graveyard" (Wilt-Leaf Liege).
         if self.ext.discard_by.is_some_and(|q| q as usize != p)
@@ -2876,7 +2876,9 @@ impl<'a> Game<'a> {
         let n = n + self.damage_bonus(ctx.ctrl, o);
         let n = n * self.damage_times(ctx.ctrl, ctx.src, o);
         self.damage_player(ctx.ctrl, o, n, 0);
-        if n > 0 && o != ctx.ctrl {
+        // (Damage a player deals to themselves counts for their opponents' "whenever an
+        // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
+        if n > 0 {
             self.players[o].px.noncombat_damaged_turn = true;
             self.actor = ctx.ctrl as u8;
             // "You draw that many cards" (Niv-Mizzet, Visionary): the damage dealt.
@@ -3861,8 +3863,69 @@ impl<'a> Game<'a> {
                 let blank_while_on = text
                     .contains("loses all abilities for as long as ~ remains on the battlefield");
                 let src_on = ctx.src.filter(|&s| self.idx(s).is_some());
+                // "When this Aura enters, tap enchanted creature. It becomes unprepared"
+                // (Infinite Coursework): the creature it's on, with no targeting.
+                if text.contains("tap enchanted creature") {
+                    let host = self
+                        .src_idx(ctx)
+                        .and_then(|s| self.perms[s].attached)
+                        .and_then(|h| self.idx(h));
+                    if let Some(i) = host {
+                        let id = self.perms[i].id;
+                        if text.contains("becomes unprepared") {
+                            self.perms[i].prepared = false;
+                        }
+                        if text.contains("remove all counters from it") {
+                            let x = &mut self.perms[i];
+                            x.counters = 0;
+                            x.other_counters = 0;
+                            x.shield = 0;
+                        }
+                        if !self.perms[i].tapped {
+                            self.perms[i].tapped = true;
+                            self.became_tapped(id);
+                        }
+                        self.last_targets = vec![id];
+                    }
+                    return;
+                }
+                // "Tap target creature an opponent controls. That creature can't become
+                // untapped for as long as you control ~" (Spider-Woman, Secret Agent).
+                let frozen_while =
+                    text.contains("can't become untapped for as long as you control ~");
+                // "When you discard one or more nonland cards this way, tap up to that many
+                // target creatures" (Seasoned Cryomancer): as many as nonland cards discarded.
+                let that_many = Ctx {
+                    x: Some(self.ext.nonland_discarded),
+                    ..ctx.clone()
+                };
+                let ctx = if text.contains("nonland cards this way, tap up to that many target") {
+                    &that_many
+                } else {
+                    ctx
+                };
                 for id in self.choose(ctx, target, true) {
                     let Some(i) = self.idx(id) else { continue };
+                    if frozen_while {
+                        if !self.perms[i].tapped {
+                            self.perms[i].tapped = true;
+                            self.became_tapped(id);
+                        }
+                        if let Some(src) = src_on {
+                            self.ext.while_on.push(WhileOn {
+                                src,
+                                target: id,
+                                what: WhileWhat::Frozen(me as u8),
+                            });
+                        }
+                        continue;
+                    }
+                    if only_target {
+                        // (It still attacks and blocks.)
+                        self.perms[i].temp_blank = true;
+                        self.recalc();
+                        continue;
+                    }
                     if blank_while_on {
                         if text.contains("tap ") && !self.perms[i].tapped {
                             self.perms[i].tapped = true;
@@ -3879,9 +3942,6 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     let x = &mut self.perms[i];
-                    if only_target {
-                        continue;
-                    }
                     // "Tap enchanted creature and remove all counters from it".
                     if text.contains("remove all counters from it") {
                         x.counters = 0;
@@ -4051,6 +4111,7 @@ impl<'a> Game<'a> {
                         skip = true;
                     }
                 }
+                self.ext.nonland_discarded = 0;
                 if !skip {
                     for _ in 0..k {
                         self.discard(me);
@@ -6061,11 +6122,44 @@ impl<'a> Game<'a> {
                 }
             }
             Effect::Tutor => {
-                if let Some(k) = self.h_tutor(me, text, &ctx.card_restr) {
-                    let c = self.players[me].library.remove(k);
-                    let mut lib = std::mem::take(&mut self.players[me].library);
-                    self.rng.shuffle(&mut lib);
-                    self.players[me].library = lib;
+                // "Search your library and/or graveyard for ..." (Vision Quest): the best
+                // card of the kind in either; from the graveyard when it's at least as good.
+                let from_gy = if text.contains("search your library and/or graveyard for") {
+                    let plain = text.replace(
+                        "search your library and/or graveyard",
+                        "search your library",
+                    );
+                    let worth = |g: &Self, k: usize| {
+                        let pl = &g.players[me];
+                        ai::card_worth(g, me, &pl.cards[pl.library[k] as usize])
+                    };
+                    let lib =
+                        ai::tutor_choice(self, me, &plain, &ctx.card_restr).map(|k| worth(self, k));
+                    let pl = &mut self.players[me];
+                    std::mem::swap(&mut pl.library, &mut pl.graveyard);
+                    let gy = ai::tutor_choice(self, me, &plain, &ctx.card_restr)
+                        .map(|k| (k, worth(self, k)));
+                    let pl = &mut self.players[me];
+                    std::mem::swap(&mut pl.library, &mut pl.graveyard);
+                    gy.filter(|g| lib.is_none_or(|l| g.1 >= l)).map(|g| g.0)
+                } else {
+                    None
+                };
+                let found = match from_gy {
+                    Some(k) => {
+                        let c = self.players[me].graveyard.remove(k);
+                        self.emit(Ev::LeavesGraveyard, me, None);
+                        Some(c)
+                    }
+                    None => self.h_tutor(me, text, &ctx.card_restr).map(|k| {
+                        let c = self.players[me].library.remove(k);
+                        let mut lib = std::mem::take(&mut self.players[me].library);
+                        self.rng.shuffle(&mut lib);
+                        self.players[me].library = lib;
+                        c
+                    }),
+                };
+                if let Some(c) = found {
                     if text.contains("onto the battlefield")
                         && self.players[me].cards[c as usize].is_permanent()
                     {
@@ -6105,6 +6199,29 @@ impl<'a> Game<'a> {
                             let h = self.rand(n);
                             let c = self.players[me].hand.remove(h);
                             self.put_discarded(me, c);
+                        }
+                    }
+                }
+                // "If you control ten or more Gates with different names, you win the game"
+                // (Maze's End).
+                if text.contains("if you control ten or more gates with different names, you win") {
+                    let mut names: Vec<&str> = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me && x.subtypes.iter().any(|t| t == "gate"))
+                        .filter_map(|x| x.card.map(|r| self.card(r).name.as_str()))
+                        .collect();
+                    names.sort_unstable();
+                    names.dedup();
+                    let opps = self.opponents(me);
+                    if names.len() >= 10
+                        && !opps
+                            .iter()
+                            .any(|&o| self.players[o].alive && self.cant_lose(o))
+                    {
+                        self.note(|| format!("P{} wins the game with ten Gates", me));
+                        for o in opps {
+                            self.players[o].alive = false;
                         }
                     }
                 }
@@ -6174,8 +6291,47 @@ impl<'a> Game<'a> {
                 }
             }
             Effect::Prepared => {
-                if let Some(i) = self.src_idx(ctx) {
-                    self.perms[i].prepared = true;
+                // Only creatures with prepare spells can become prepared (CR 722).
+                let can = |g: &Self, i: usize| {
+                    let x = &g.perms[i];
+                    x.is_creature()
+                        && x.card.is_some_and(|r| {
+                            g.card(r)
+                                .back
+                                .as_ref()
+                                .is_some_and(|b| b.kind == BackKind::Prepare)
+                        })
+                };
+                if text.contains("each creature you control becomes prepared") {
+                    // (Codie, Ravenous Codex.)
+                    for i in 0..self.perms.len() {
+                        if self.perms[i].ctrl as usize == me && can(self, i) {
+                            self.perms[i].prepared = true;
+                        }
+                    }
+                } else if text.contains("target creature") {
+                    // "Target creature (that attacked this turn) becomes prepared" (Hexhaven
+                    // Dueling Arena): one of yours with a prepare spell that isn't prepared.
+                    let attacked = text.contains("target creature that attacked this turn");
+                    let pick = (0..self.perms.len()).find(|&i| {
+                        let x = &self.perms[i];
+                        x.ctrl as usize == me
+                            && !x.prepared
+                            && can(self, i)
+                            && (!attacked || x.attacked_turn)
+                    });
+                    if let Some(i) = pick {
+                        let id = self.perms[i].id;
+                        self.actor = me as u8;
+                        self.emit_targeted(id);
+                        if let Some(i) = self.idx(id) {
+                            self.perms[i].prepared = true;
+                        }
+                    }
+                } else if let Some(i) = self.src_idx(ctx) {
+                    if can(self, i) {
+                        self.perms[i].prepared = true;
+                    }
                 } else if let Some(i) = ai::best_preparable(self, me) {
                     self.perms[i].prepared = true;
                 }
@@ -6373,7 +6529,8 @@ impl<'a> Game<'a> {
                 // among the milled cards".)
                 if text.contains("mill")
                     && (text.contains("from among them")
-                        || text.contains("from among the milled cards"))
+                        || text.contains("from among the milled cards")
+                        || text.contains("from among those cards into your hand"))
                 {
                     let milled = text
                         .split("mill ")
@@ -6391,6 +6548,34 @@ impl<'a> Game<'a> {
                     let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
                     let all = text.contains("put all");
                     let permanent = text.contains("a permanent card from among");
+                    // "A Hero or enchantment card from among those cards" (Rick Jones): the
+                    // kinds named, any one of them.
+                    let kinds: Vec<&str> = text
+                        .split(" card from among those cards")
+                        .next()
+                        .filter(|_| text.contains(" card from among those cards"))
+                        .and_then(|h| h.rsplit("put a ").next().or(Some(h)))
+                        .map(|h| {
+                            h.trim_start_matches("n ")
+                                .split(" or ")
+                                .map(str::trim)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let of_kind = |c: &SimCard| {
+                        kinds.is_empty()
+                            || kinds.iter().any(|k| match *k {
+                                "creature" => c.is(T_CREATURE),
+                                "artifact" => c.is(T_ARTIFACT),
+                                "enchantment" => c.is(T_ENCHANTMENT),
+                                "land" => c.is(T_LAND),
+                                "planeswalker" => c.is(T_PLANESWALKER),
+                                "instant" => c.is(T_INSTANT),
+                                "sorcery" => c.is(T_SORCERY),
+                                "permanent" => c.is_permanent(),
+                                k => c.has_subtype(k),
+                            })
+                    };
                     let gy = &self.players[me].graveyard;
                     let from = gy.len().saturating_sub(milled);
                     let mut picks: Vec<usize> = (from..gy.len())
@@ -6398,6 +6583,7 @@ impl<'a> Game<'a> {
                             let c = &self.players[me].cards[gy[k] as usize];
                             Game::card_ok(&ctx.card_restr, c, &d)
                                 && (!permanent || c.is_permanent())
+                                && of_kind(c)
                         })
                         .collect();
                     // "You may put a permanent card from among them into your hand": the best;
@@ -6658,6 +6844,14 @@ impl<'a> Game<'a> {
 
     /// Is permanent `id` under an Aura that says it "can't become untapped" (Frozen in Ice)?
     pub fn cant_become_untapped(&self, id: u32) -> bool {
+        // "Can't become untapped for as long as you control ~" (Spider-Woman, Secret Agent).
+        if self.ext.while_on.iter().any(|w| {
+            w.target == id
+                && matches!(w.what, WhileWhat::Frozen(p)
+                    if self.idx(w.src).is_some_and(|s| self.perms[s].ctrl == p))
+        }) {
+            return true;
+        }
         self.perms.iter().any(|y| {
             y.attached == Some(id)
                 && !y.no_abilities
@@ -7228,6 +7422,17 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         let text = ctx.text;
         match label {
+            // "Counter target noncreature spell. Its controller creates two Treasure
+            // tokens" (An Offer You Can't Refuse): the countered spell's controller.
+            "gives an opponent a token" => {
+                if text.contains("its controller creates two treasure tokens") {
+                    if let Some(o) = self.ext.countered_caster {
+                        for _ in 0..2 {
+                            self.make_item(o as usize, "treasure");
+                        }
+                    }
+                }
+            }
             "you control an opponent's next turn" => {
                 if let Some(o) = self.h_choose_opponent(me, 0) {
                     self.players[o].hijacked = true;
