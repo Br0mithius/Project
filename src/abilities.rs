@@ -1582,6 +1582,7 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
     // "Target player searches their library for a basic land" (Restorative Technique,
     // Cultivate-style gifts) is still a land search; the player is usually you.
     let searches = s.contains("search your library")
+        || s.contains("search your hand and/or library")
         || s.contains("searches their library") && !s.starts_with("its controller");
     if searches && !s.starts_with("if you search") {
         if s.contains("land card")

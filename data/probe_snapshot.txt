@@ -1526,7 +1526,7 @@ TEXT: Target creature gets +3/+1 until end of turn. / Exile the top card of your
 ABILITIES:
   Spell: "target creature gets +3/+1 until end of turn."
       -> Your Dragon: 6/6 -> 9/7
-  Spell [may]: "exile the top card of your library. until the end of your next turn, you may play that card."
+  Spell: "exile the top card of your library. until the end of your next turn, you may play that card."
       -> You: library -1, exile +1, cards playable from exile +1
 
 Blessed Ghoul | {W/B} | Creature — Zombie Cleric | 1/1

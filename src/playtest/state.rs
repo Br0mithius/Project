@@ -549,6 +549,8 @@ pub struct GameExtra {
     pub casting_from_hand: bool,
     /// Permanents that are artifacts until end of turn (Stone by Sunlight).
     pub temp_artifacts: Vec<u32>,
+    /// Mana paid for the spell being cast.
+    pub mana_spent_cast: i32,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
@@ -3399,6 +3401,14 @@ impl<'a> Game<'a> {
                 }
                 // "When you discard ~" is about the card being discarded (`put_discarded`).
                 if ev == Ev::Discard && a.text.starts_with("when you discard ~") {
+                    continue;
+                }
+                // "Whenever you cast your first noncreature spell each turn" (Plan for All
+                // Outcomes): the first this turn, even if it was cast before this was here.
+                if ev == Ev::Cast
+                    && self.players[p].noncreature_spells_turn != 1
+                    && trigger_part(&a.text).contains("cast your first noncreature spell each turn")
+                {
                     continue;
                 }
                 // "Whenever you cast a black spell from your hand" (Baron Helmut Zemo): not

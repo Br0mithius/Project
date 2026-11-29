@@ -1113,8 +1113,12 @@ impl<'a> Game<'a> {
             if !self.pay_for(p, &base, why) {
                 return false;
             }
+            self.ext.mana_spent_cast = base.total() as i32;
         } else if !self.pay_for(p, &cost, why) {
             return false;
+        } else {
+            // ("X is the amount of mana spent to cast that spell": Uncover the Moon-Letters.)
+            self.ext.mana_spent_cast = cost.total() as i32;
         }
         // "If mana from a Treasure was spent to cast it" (Smaug).
         self.ext.treasure_spent = treasures(self) < treasures_before;

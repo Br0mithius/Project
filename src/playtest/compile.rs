@@ -3084,7 +3084,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     }
                     && !a
                         .text
-                        .contains("if you sacrificed a permanent this way, you may return another"),
+                        .contains("if you sacrificed a permanent this way, you may return another")
+                    // ("Exile the top card of your library. Until the end of your next turn,
+                    // you may play that card" - Blazing Crescendo: the exile happens; the
+                    // "may" is only the permission to play it.)
+                    && !(*w == When::Spell
+                        && a.text.starts_with("exile the top card of your library. until")
+                        && a.text.matches(" may ").count() == 1
+                        && a.text.contains("you may play that card")),
                 once: a.once,
                 modal: a.modal,
                 modes,

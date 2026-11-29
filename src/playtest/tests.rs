@@ -10670,3 +10670,116 @@ fn the_bot_fights_a_creature_it_beats() {
     assert!(g.idx(ogre).is_none(), "it fought the Ogre");
     assert!(g.idx(dragon).is_some());
 }
+
+/// Uncover the Moon-Letters: X is the mana actually spent on the spell - nothing for a spell
+/// cast for free.
+#[test]
+fn uncover_the_moon_letters_counts_the_mana_spent() {
+    let db = db();
+    let d = prep(&[
+        db.get("Uncover the Moon-Letters").unwrap().clone(),
+        card("Rite", "{3}{U}", "Sorcery", "You gain 1 life.", None),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'U');
+    g.players[0].hand = vec![1];
+    let lib = g.players[0].library.len();
+    let free = CastOpts {
+        free: true,
+        ..CastOpts::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), free));
+    assert_eq!(g.players[0].library.len(), lib, "no mana spent: no cards");
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].library.len(), lib - 4, "four mana spent");
+}
+
+/// Plan for All Outcomes: "your first noncreature spell each turn" - not a later one in the
+/// turn the Plan itself was the first.
+#[test]
+fn plan_for_all_outcomes_counts_spells_cast_before_it() {
+    let db = db();
+    let d = prep(&[
+        db.get("Plan for All Outcomes").unwrap().clone(),
+        card("Rite", "{U}", "Sorcery", "You gain 1 life.", None),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'U');
+    g.players[0].hand = vec![0, 1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(
+        !g.perms.iter().any(|x| x.tok == Tok::Jace),
+        "the Plan was this turn's first noncreature spell"
+    );
+    // Next turn: the first noncreature spell empowers Jace, the second doesn't.
+    g.players[0].noncreature_spells_turn = 0;
+    g.players[0].spells_this_turn = 0;
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+        x.fired = 0;
+    }
+    g.players[0].hand = vec![1, 1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+    assert_eq!(jace.loyalty, 1, "empowered once");
+}
+
+/// Last Light of Durin's Day: at six quest counters it is sacrificed and a Dragon card from
+/// the hand or the library is put onto the battlefield.
+#[test]
+fn last_light_of_durins_day_finds_a_dragon_in_hand_or_library() {
+    let db = db();
+    let d = prep(&[
+        db.get("Last Light of Durin's Day").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+    ]);
+    for in_hand in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].library = vec![1, 1, 2, 1];
+        g.players[0].hand = if in_hand { vec![2] } else { vec![] };
+        let light = put(&mut g, 0, 0);
+        lands(&mut g, 0, 5, 'R');
+        assert!(g.idx(light).is_some(), "five counters: it stays");
+        lands(&mut g, 0, 1, 'R');
+        assert!(g.idx(light).is_none(), "six: sacrificed");
+        assert!(
+            g.perms.iter().any(|x| x.card == Some((0, 2))),
+            "a Dragon is put onto the battlefield"
+        );
+        if in_hand {
+            assert!(g.players[0].hand.is_empty(), "the one from the hand");
+            assert_eq!(g.players[0].library.len(), 4);
+        } else {
+            assert_eq!(g.players[0].library.len(), 3, "from the library");
+        }
+    }
+}
+
+/// Blazing Crescendo: exiling the top card is not optional (only playing it is).
+#[test]
+fn blazing_crescendo_always_exiles_the_top_card() {
+    let db = db();
+    let c = compile(db.get("Blazing Crescendo").unwrap());
+    let exile = c
+        .abilities
+        .iter()
+        .find(|a| a.text.starts_with("exile the top card"))
+        .unwrap();
+    assert!(!exile.optional);
+}

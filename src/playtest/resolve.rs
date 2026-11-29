@@ -437,9 +437,10 @@ impl<'a> Game<'a> {
                 Some(self.players[me].life)
             } else if m.starts_with("amount of life you gained this turn") {
                 Some(self.players[me].life_gained_turn)
-            } else if m.starts_with("amount of mana spent to cast that spell")
-                || m.starts_with("that spell's mana value")
-            {
+            } else if m.starts_with("amount of mana spent to cast that spell") {
+                // What was actually paid (nothing for a free spell, less with a discount).
+                self.casting.map(|_| self.ext.mana_spent_cast)
+            } else if m.starts_with("that spell's mana value") {
                 self.casting
                     .map(|(r, _)| self.card(r).mv as i32 + self.cur_x.unwrap_or(0))
             } else if m.starts_with("difference") {
@@ -1521,7 +1522,18 @@ impl<'a> Game<'a> {
         let mut mandatory_only: Option<usize> = None;
         if let Some(pc) = &ab.pay {
             let s = pend.source.and_then(|id| self.idx(id));
-            let allowed = pc.cond.as_ref().is_none_or(|c| self.cond_holds(c, me, s));
+            let allowed = match (&pc.cond, s) {
+                // "Put a quest counter on ~. If it has six or more quest counters on it,
+                // sacrifice it" (Last Light of Durin's Day): counting the one this
+                // resolution is about to put on it.
+                (Some(Cond::OtherCountersAtLeast(n)), Some(si))
+                    if pc.first > 0
+                        && matches!(ab.effects.first(), Some(Effect::OtherCounters(_))) =>
+                {
+                    self.perms[si].other_counters + 1 >= *n
+                }
+                (c, _) => c.as_ref().is_none_or(|c| self.cond_holds(c, me, s)),
+            };
             let want = allowed && (!pc.optional || self.h_pay_ok(&ctx, ab, pc));
             // "You may pay {X}. When you do, put X +1/+1 counters on ~": the X it can spare.
             if let (true, ResCost::Mana(m)) = (want, &pc.cost) {
@@ -6015,6 +6027,37 @@ impl<'a> Game<'a> {
                             done.push(self.perms[j].id);
                         }
                     }
+                }
+            }
+            // "Search your hand and/or library for a Dragon card and put it onto the
+            // battlefield" (Last Light of Durin's Day): the best one in hand, else the
+            // library's.
+            Effect::Tutor if text.contains("search your hand and/or library for a") => {
+                let plain = text.replace("search your hand and/or library", "search your library");
+                let sub = plain
+                    .split("search your library for a")
+                    .nth(1)
+                    .map(|s| s.trim_start_matches('n').trim_start())
+                    .and_then(|s| s.split(" card").next())
+                    .unwrap_or("")
+                    .to_string();
+                let pl = &self.players[me];
+                let in_hand = (0..pl.hand.len())
+                    .filter(|&h| pl.cards[pl.hand[h] as usize].has_subtype(&sub))
+                    .max_by(|&a, &b| {
+                        pl.cards[pl.hand[a] as usize]
+                            .value
+                            .total_cmp(&pl.cards[pl.hand[b] as usize].value)
+                    });
+                if let Some(h) = in_hand {
+                    let c = self.players[me].hand.remove(h);
+                    self.enter_card(me, c, me, false);
+                } else if let Some(k) = self.h_tutor(me, &plain, &ctx.card_restr) {
+                    let c = self.players[me].library.remove(k);
+                    let mut lib = std::mem::take(&mut self.players[me].library);
+                    self.rng.shuffle(&mut lib);
+                    self.players[me].library = lib;
+                    self.enter_card(me, c, me, false);
                 }
             }
             Effect::Tutor => {
