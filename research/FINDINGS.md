@@ -397,3 +397,19 @@ for both lists. The diagnosis was wrong: Beorn's Hospitality and Rapid Rescue st
 because their values differ between decks (Beorn's +0.6, +1.3, +2.1), which widens their
 error and so the upgrade margin, as designed. The refine stage's paired games are what
 bring them in. Variant 2 stays off.
+
+## 2026-11-29: peer field re-tuned on the audited engine; Play tab checks
+
+Field re-tuned on the owner's PC (192 min, `research/pc_results/05_tune_field/`), shipped
+as `data/peer_field.txt`: King T'Challa +2.8, Bard King of Dale +1.2, Kwia +1.2, Bard the
+Bowman +13.5 (restarted from the auto-build), Vraska +0.9, Thanos no change, Black Widow
++0.7, Elenda +1.0, Jane Foster +7.0, Storm no change, Bifur +0.9, Bilbo +5.5. Evil's
+Thrall left both decks that played it. Card values (version 5) were measured against the
+field before this re-tune; slot tests for both Thanos lists are queued against the new one.
+Play tab: `examples/human_fuzz` plays hand-played games with random legal answers. About
+120,000 games (league decks and random decks over the whole card list): no stuck games,
+one crash (a stale index after "another counter of each kind", fixed). 28 decisions the
+audit fixes had left to the bot in a hand-played game now ask the player (33 new tests,
+suite 484); bot-only games are unchanged (probe snapshot, and identical slot-test output).
+Still decided for the player: protection spells cast in response, paying for "counter
+unless you pay", crew choices, Tomik's attacker, Finale of Revelation's untaps.

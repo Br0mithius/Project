@@ -3,7 +3,8 @@
 # real table decks (600 games each), the strongest taken with at most two per archetype
 # (examples/peer_field_real.rs).
 # Then each deck tuned inside its own pool by the optimiser against the real table and
-# the rest of the field (examples/tune_peers.rs, 2026-11-28: 40 life, audited rules).
+# the rest of the field (examples/tune_peers.rs, 2026-11-28: 40 life, audited rules), and again on 2026-11-29
+# after the second audit round (146 more rule fixes; ten of the twelve decks improved).
 ===
 Commander
 1 King T'Challa
@@ -13,15 +14,11 @@ Deck
 1 Avengers Hangar
 1 Avengers Tower
 1 Azorius Guildgate
-1 Bard's Company
 1 Baxter Building
 1 Cat Collector
 1 Celebrate the Mountain-king
-1 Charming Prince
 1 Cloudblazer
 1 Command Tower
-1 Darksteel Colossus
-1 Drogskol Reaver
 1 Exotic Orchard
 1 Fatehold Annex
 1 Fblthp, Impossibly Lost
@@ -34,29 +31,33 @@ Deck
 1 Inspiring Overseer
 5 Island
 1 Justice, Vance Astrovik
-1 Karn, Gilded Guardian
 1 Kykar, Zephyr Awakener
 1 Lake-town
 1 Lyra Dawnbringer
+1 Lyra, Tolarian Archangel
 1 Mind Stone
-1 Old Fat Spider Can't See Me
+1 Night Nurse, Healer of Heroes
 1 Path of Ancestry
 6 Plains
+1 Plunder the Trollshaws
 1 Political Triumph
 1 Pongify
 1 Propaganda
-1 Repurposed Enforcer
+1 Prophesied End
+1 Quick Study
+1 River's Rebuke
 1 Secluded Courtyard
 1 Sire of Seven Deaths
 1 Sol Ring
+1 Stroke of Midnight
 1 Surveillance Room
+1 Swords to Plowshares
 1 Temple of Enlightenment
 1 The Lord of the Eagles
 1 The Sentry, Golden Guardian
 1 The Theorist, Jace Beleren
 1 The Vision
 1 Tranquil Cove
-1 Valkyrie's Call
 1 Villainous Hideout
 1 Zetalpa, Primal Dawn
 ===
@@ -102,7 +103,7 @@ Deck
 1 Ruric Thar, Biomagus
 1 Secluded Courtyard
 1 Sol Ring
-1 Steel Hellkite
+1 Stroke of Midnight
 1 Super-Adaptoid
 1 Surveillance Room
 1 The Lord of the Eagles
@@ -126,7 +127,6 @@ Deck
 1 Birnin Zana Plaza
 1 Bloombrute
 1 Blossoming Sands
-1 Brave Brawler
 1 Captain America's Shield
 1 Castle Doom
 1 Cat Collector
@@ -135,7 +135,8 @@ Deck
 1 Dáin, Lord of the Iron Hills
 1 Exotic Orchard
 1 Felidar Retreat
-1 Forest
+2 Forest
+1 Garruk, Curse Breaker
 1 Ghalta the Unstoppable
 1 Ghalta, Primal Hunger
 1 Gleaming Splendor
@@ -150,7 +151,7 @@ Deck
 1 Part in Friendship
 1 Path of Ancestry
 1 Pelakka Wurm
-9 Plains
+8 Plains
 1 Political Triumph
 1 Prayer of Binding
 1 Quilled Greatwurm
@@ -177,50 +178,50 @@ Deck
 1 Avengers Hangar
 1 Avengers Tower
 1 Azorius Guildgate
-1 Bard's Company
 1 Baxter Building
-1 Bold Biochemist
+1 Bilbo Baggins, Burglar
 1 Captain Marvel, Earth's Protector
 1 Castle Doom
 1 Celebrate the Mountain-king
+1 Chandra, Chill of Compliance
 1 Cloudblazer
 1 Command Tower
-1 Exemplar of Light
 1 Exotic Orchard
+1 Extravagant Replication
 1 Fatehold Annex
 1 Fblthp, Impossibly Lost
+1 Finale of Revelation
+1 Gideon's Memorial
 1 Gleaming Bastion
 1 H.E.R.B.I.E. Scout Unit
 1 Hedron Archive
 1 Hero in Training
 1 Inspiring Overseer
-1 Iron Lad, Diverging Destiny
-2 Island
-1 Justice, Vance Astrovik
+8 Island
 1 King T'Challa
 1 Lake-town
-1 Loki, God of Mischief
-1 Lyra Dawnbringer
+1 Luminous Rebuke
+1 Lunar Insight
+1 Master's Councillors
 1 Mind Stone
-1 Ms. Marvel, Kamala Khan
-1 Murmuring Volume
-1 Mystic Archaeologist
-1 Old Fat Spider Can't See Me
-1 Origin of the Avengers
+1 Mister Fantastic, Reed Richards
+1 Night Nurse, Healer of Heroes
 1 Path of Ancestry
-9 Plains
+3 Plains
+1 Plunder the Trollshaws
 1 Political Triumph
 1 Propaganda
-1 Repurposed Enforcer
+1 Pym Particles
+1 Quick Study
+1 Rite of Replication
 1 Ruric Thar, Biomagus
 1 Secluded Courtyard
 1 Sol Ring
-1 Soul-Guide Lantern
-1 Steel Hellkite
 1 Super-Adaptoid
 1 Surveillance Room
+1 Swords to Plowshares
 1 The Theorist, Jace Beleren
-1 The Vision
+1 Theorist's Proxy
 1 Tranquil Cove
 1 Villainous Hideout
 1 Zetalpa, Primal Dawn
@@ -244,13 +245,13 @@ Deck
 1 Chandra, Flameshaper
 1 Cloudblazer
 1 Command Tower
+1 Death to Our Enemies
 1 Dedicated Commons
 1 Drakuseth, Maw of Flames
 1 Drogskol Reaver
 1 Dáin, Lord of the Iron Hills
 1 Emrakul, the Exigent Doom
 1 Etali, Primal Storm
-1 Evil's Thrall
 1 Exotic Orchard
 1 Fatehold Annex
 1 Fblthp, Impossibly Lost
@@ -372,6 +373,7 @@ Deck
 1 Celebrate the Mountain-king
 1 Cloak and Dagger, Entwined
 1 Command Tower
+1 Decoy Ploy
 1 Desecration Demon
 1 Dáin, Lord of the Iron Hills
 1 Exotic Orchard
@@ -385,13 +387,12 @@ Deck
 1 Hero in Training
 1 High-Society Hunter
 1 Inspiring Overseer
-1 Lyra Dawnbringer
 1 Meticulous Commons
 1 Mind Stone
 1 Orzhov Guildgate
 1 Overwrite the Multiverse
 1 Path of Ancestry
-5 Plains
+3 Plains
 1 Political Triumph
 1 Rage into the Valley
 1 Rune-Scarred Demon
@@ -402,7 +403,7 @@ Deck
 1 Solemn Simulacrum
 1 Super-Adaptoid
 1 Surveillance Room
-6 Swamp
+8 Swamp
 1 Temple of Silence
 1 The Mind Stone
 1 Villainous Hideout
@@ -428,6 +429,7 @@ Deck
 1 Command Tower
 1 Desecration Demon
 1 Doctor Doom
+1 Doom Reigns Supreme
 1 Dáin, Lord of the Iron Hills
 1 Exemplar of Light
 1 Exotic Orchard
@@ -446,13 +448,13 @@ Deck
 1 Meticulous Commons
 1 Mind Stone
 1 Orzhov Guildgate
+1 Painful Quandary
 1 Path of Ancestry
-10 Plains
+9 Plains
 1 Political Triumph
 1 Scoured Barrens
 1 Secluded Courtyard
 1 Sol Ring
-1 Soul-Shackled Zombie
 1 Surveillance Room
 2 Swamp
 1 Temple of Silence
@@ -472,9 +474,8 @@ Deck
 1 Azorius Guildgate
 1 Bard the Bowman
 1 Baxter Building
-1 Bilbo, Thief in the Night
+1 Bilbo Baggins, Burglar
 1 Captain America's Shield
-1 Cat Collector
 1 Celebrate the Mountain-king
 1 Charming Prince
 1 Cloudblazer
@@ -484,6 +485,7 @@ Deck
 1 Dáin, Lord of the Iron Hills
 1 Emrakul, the Exigent Doom
 1 Exotic Orchard
+1 Extravagant Replication
 1 Fatehold Annex
 1 Fblthp, Impossibly Lost
 1 Felidar Retreat
@@ -501,6 +503,7 @@ Deck
 9 Plains
 1 Political Triumph
 1 Propaganda
+1 Rite of Replication
 1 Ruric Thar, Biomagus
 1 Secluded Courtyard
 1 Sol Ring
@@ -515,7 +518,6 @@ Deck
 1 Traxos, Academy Guardian
 1 Valkyrie's Call
 1 Villainous Hideout
-1 Wiccan, Rising Magician
 1 Zetalpa, Primal Dawn
 ===
 Commander
@@ -589,12 +591,12 @@ Deck
 1 Celebrate the Mountain-king
 1 Command Tower
 1 Darksteel Colossus
+1 Death to Our Enemies
 1 Dedicated Commons
 1 Drakuseth, Maw of Flames
 1 Dáin Ironfoot
 1 Dáin, Lord of the Iron Hills
 1 Etali, Primal Storm
-1 Evil's Thrall
 1 Exemplar of Light
 1 Exotic Orchard
 1 Felidar Retreat
@@ -608,9 +610,11 @@ Deck
 1 Kree Sentinel
 1 Linden, the Steadfast Queen
 1 Mind Stone
+1 Mjölnir, Hammer of Thor
+1 Mountain
 1 Origin of the Avengers
 1 Path of Ancestry
-11 Plains
+9 Plains
 1 Political Triumph
 1 Rapacious Dragon
 1 Red Hulk
@@ -632,7 +636,6 @@ Commander
 
 Deck
 1 Arcanis the Omnipotent
-1 Archive Arbiter
 1 Avengers Tower
 1 Basilisk Collar
 1 Baxter Building
@@ -646,9 +649,9 @@ Deck
 1 Exotic Orchard
 1 Extravagant Replication
 1 Fblthp, Impossibly Lost
+1 Finale of Revelation
 1 H.E.R.B.I.E. Scout Unit
 1 Hapatra, the Desert Frost
-1 Hedron Archive
 16 Island
 1 Justice, Vance Astrovik
 1 Master's Councillors
@@ -657,6 +660,7 @@ Deck
 1 Path of Ancestry
 1 Propaganda
 1 Rite of Replication
+1 River's Rebuke
 1 Ruric Thar, Biomagus
 1 Secluded Courtyard
 1 Secret Invasion
