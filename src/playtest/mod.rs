@@ -447,6 +447,14 @@ impl<'a> Game<'a> {
             }
             ExtraCost::SacrificeOrPay(t, m) => match ai::fodder(self, p, *t, u32::MAX) {
                 Some(i) => ExtraPay::Sacrifice(self.perms[i].id),
+                // The player at the table may sacrifice something that isn't spare when
+                // they can't pay instead (which permanent is asked as the spell is cast).
+                None if self.is_human(p) && !self.can_pay(p, &add_mana(*base, m)) => {
+                    match ai::sac_for_cost(self, p, *t) {
+                        Some(i) => ExtraPay::Sacrifice(self.perms[i].id),
+                        None => ExtraPay::Mana(*m),
+                    }
+                }
                 None => ExtraPay::Mana(*m),
             },
             ExtraCost::DiscardOrPay(m) => {
@@ -1256,7 +1264,30 @@ impl<'a> Game<'a> {
         if !opts.free {
             match extra {
                 Some(ExtraPay::Sacrifice(id)) => {
-                    if let Some(i) = self.idx(id) {
+                    // The player at the table says what they give up.
+                    let types = match if back {
+                        c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
+                    } else {
+                        c.extra_cost.as_ref()
+                    } {
+                        Some(ExtraCost::Sacrifice(t) | ExtraCost::SacrificeOrPay(t, _)) => *t,
+                        _ => 0,
+                    };
+                    let pick = if self.is_human(p) && types != 0 {
+                        let cands: Vec<usize> = (0..self.perms.len())
+                            .filter(|&i| {
+                                let x = &self.perms[i];
+                                x.ctrl as usize == p
+                                    && (x.types & types != 0
+                                        || types & T_CREATURE != 0 && x.is_creature())
+                            })
+                            .collect();
+                        let prompt = format!("{}: sacrifice which permanent?", c.name);
+                        self.h_pick(p, &cands, &prompt, self.idx(id), false)
+                    } else {
+                        self.idx(id)
+                    };
+                    if let Some(i) = pick {
                         self.sacrifice(i);
                     }
                 }

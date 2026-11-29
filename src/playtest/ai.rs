@@ -1776,7 +1776,7 @@ fn is_spot_removal(c: &SimCard) -> bool {
 /// `holdup` had kept open for it. Measured, one seat changed: +0.26 ± 0.07 win-rate points
 /// in 16,000 paired games.) A modal one ("choose one - counter target spell; or draw a
 /// card") still has its other modes.
-fn is_reactive_only(c: &SimCard) -> bool {
+pub(crate) fn is_reactive_only(c: &SimCard) -> bool {
     c.is(T_INSTANT)
         && (spell_abilities(c, false).iter().any(|a| {
             a.trig == Trig::Spell && !a.modal && a.effects.contains(&Effect::CounterSpell)

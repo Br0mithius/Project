@@ -2024,3 +2024,282 @@ fn the_player_says_whose_graveyard_is_exiled() {
     assert_eq!(g.players[1].graveyard.len(), 2);
     assert!(g.players[2].graveyard.is_empty());
 }
+
+#[test]
+fn a_token_copy_is_of_the_creature_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Self-Reflection").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    for _ in 0..6 {
+        put(&mut g, 0, 0);
+    }
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![1];
+    let log = rebel(&mut g, "Cast Self-Reflection");
+    g.human_main(0, false);
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    let cubs = g.perms.iter().filter(|x| g.perm_name(x).contains("Cub"));
+    assert_eq!(cubs.count(), 2, "the Cub and its copy");
+}
+
+#[test]
+fn a_permanent_becomes_a_copy_of_the_creature_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Hall of Echoes").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..5 {
+        put(&mut g, 0, 0);
+    }
+    let hall = put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    let log = rebel(&mut g, "becomes a copy");
+    g.human_main(0, false);
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert_eq!(perm(&g, hall).p, 2, "a Cub, not the Kodiak");
+}
+
+#[test]
+fn the_player_picks_the_spell_cast_for_free() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Windfall of Time",
+            "{U}",
+            "Sorcery",
+            "You may cast a spell with mana value 4 or less from your hand without paying its mana cost.",
+            None,
+        ),
+        creature("Cub", "2", "2"),
+        card(
+            "Giant",
+            "{3}{G}",
+            "Creature — Giant",
+            "Trample",
+            Some(("7", "7")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1, 2, 3];
+    let log = rebel(&mut g, "Cast Windfall of Time");
+    g.human_main(0, false);
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Cub"), named(&g, 0, "Giant")), (1, 0));
+}
+
+#[test]
+fn a_keyword_may_go_to_a_creature_that_has_it() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Wings",
+            "{W}",
+            "Instant",
+            "Target creature gains flying until end of turn.",
+            None,
+        ),
+        creature("Cub", "2", "2"),
+        card("Bird", "{W}", "Creature — Bird", "Flying", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![1];
+    let seen: Log = Default::default();
+    let s2 = seen.clone();
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast Wings").unwrap())
+        }
+        Ask::Pick { options, .. } => {
+            s2.borrow_mut().extend(options.iter().cloned());
+            Answer::Pick(vec![option(options, "Bird")])
+        }
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    // (The bot only looks at the creatures that lack it.)
+    assert!(
+        picked(&seen, "Bird") && picked(&seen, "Cub"),
+        "{:?}",
+        seen.borrow()
+    );
+    assert!(g.players[0].hand.is_empty());
+}
+
+#[test]
+fn counters_come_off_the_permanent_the_player_targets() {
+    let d0 = prep(&[card(
+        "Thief",
+        "{1}{B}",
+        "Creature — Rogue",
+        "When this creature enters, remove up to two counters from target permanent.",
+        Some(("1", "1")),
+    )]);
+    let d1 = prep(&[creature("Cub", "2", "2"), creature("Kodiak", "4", "4")]);
+    let mut g = game(&[&d0, &d1]);
+    let cub = put(&mut g, 1, 0);
+    let kodiak = put(&mut g, 1, 1);
+    for id in [cub, kodiak] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].counters = 2;
+    }
+    g.recalc();
+    let log = rebel(&mut g, "");
+    put(&mut g, 0, 0);
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert_eq!((perm(&g, cub).counters, perm(&g, kodiak).counters), (0, 2));
+}
+
+#[test]
+fn herbie_puts_down_the_land_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        db.get("H.E.R.B.I.E. Scout Unit").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        card("Tower", "", "Land", "{T}: Add {C}.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].hand = vec![1, 2];
+    let log = rebel(&mut g, "");
+    put(&mut g, 0, 0);
+    // (The bot puts down the last of the lands that make the most colours: the Tower.)
+    assert!(picked(&log, "Forest"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Tower"), named(&g, 0, "Forest")), (0, 1));
+}
+
+#[test]
+fn the_player_picks_the_land_that_returns_from_the_graveyard() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Tower", "", "Land", "{T}: Add {C}.", None),
+        card(
+            "Regrow",
+            "{G}",
+            "Sorcery",
+            "Return target land card from your graveyard to the battlefield.",
+            None,
+        ),
+        card("Oasis", "", "Land", "{T}: Add {G} or {U}.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![1, 3];
+    let log = rebel(&mut g, "Cast Regrow");
+    g.human_main(0, false);
+    assert!(picked(&log, "Tower"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Tower"), named(&g, 0, "Oasis")), (1, 0));
+}
+
+#[test]
+fn an_additional_cost_sacrifices_the_creature_the_player_picks() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Eaten Alive").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let d1 = prep(&[creature("Giant", "7", "7")]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    let log = rebel(&mut g, "Cast Eaten Alive");
+    g.human_main(0, false);
+    assert!(picked(&log, "Kodiak"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Cub"), named(&g, 0, "Kodiak")), (1, 0));
+    assert_eq!(named(&g, 1, "Giant"), 0);
+}
+
+#[test]
+fn graft_surgeons_counters_go_where_the_player_says() {
+    let db = db();
+    let d = prep(&[
+        db.get("Graft Surgeon").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let surgeon = put(&mut g, 0, 0);
+    let cub = put(&mut g, 0, 1);
+    let kodiak = put(&mut g, 0, 2);
+    let log = rebel(&mut g, "");
+    let i = g.idx(surgeon).unwrap();
+    g.destroy(i);
+    g.run_pending();
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert_eq!((perm(&g, cub).counters, perm(&g, kodiak).counters), (1, 0));
+}
+
+#[test]
+fn the_player_picks_the_card_that_stays_on_top() {
+    let d = prep(&[
+        card(
+            "Plunderer",
+            "{2}{B}",
+            "Creature — Pirate",
+            "When this creature enters, look at the top three cards of your library. You may put one of those cards back on top of your library. Put the rest into your graveyard.",
+            Some(("2", "2")),
+        ),
+        card("Ring", "{2}", "Artifact", "", None),
+        creature("Cub", "2", "2"),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![0, 0, 1, 2, 3];
+    let log = rebel(&mut g, "");
+    put(&mut g, 0, 0);
+    let lib = g.players[0].library.clone();
+    assert_eq!(lib.len(), 3, "{:?}", log.borrow());
+    assert_eq!(g.players[0].graveyard.len(), 2);
+    assert!(picked(&log, &name_of(&g, 0, lib[2])));
+}
+
+#[test]
+fn the_player_takes_the_revealed_card_they_want() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Summons",
+            "{G}",
+            "Sorcery",
+            "Look at the top four cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in any order.",
+            None,
+        ),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1];
+    g.players[0].library = vec![0, 0, 0, 2, 3, 0];
+    let log = rebel(&mut g, "Cast Summons");
+    g.human_main(0, false);
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Cub"), named(&g, 0, "Kodiak")), (1, 0));
+}

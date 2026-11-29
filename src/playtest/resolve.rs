@@ -4727,6 +4727,18 @@ impl<'a> Game<'a> {
                     let vb = ai::card_worth(self, me, &self.players[me].cards[cards[b] as usize]);
                     va.partial_cmp(&vb).unwrap()
                 });
+                let best = self.h_choose(
+                    me,
+                    "Put which card back on top of your library? (or none)",
+                    || {
+                        cards
+                            .iter()
+                            .map(|&c| self.players[me].cards[c as usize].name.clone())
+                            .collect()
+                    },
+                    best,
+                    true,
+                );
                 let top = best.map(|j| cards.remove(j));
                 self.players[me].graveyard.extend(cards);
                 self.players[me].library.extend(top);
@@ -5409,6 +5421,18 @@ impl<'a> Game<'a> {
                 let pick = (0..pl.graveyard.len())
                     .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_LAND))
                     .max_by_key(|&k| pl.cards[pl.graveyard[k] as usize].produces.count_ones());
+                let lands: Vec<usize> = (0..pl.graveyard.len())
+                    .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_LAND))
+                    .collect();
+                let pick = self.h_card(
+                    me,
+                    me,
+                    Pile::Graveyard,
+                    &lands,
+                    "Return which land card from your graveyard to the battlefield?",
+                    pick,
+                    false,
+                );
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard.remove(k);
                     self.emit(Ev::LeavesGraveyard, me, None);
@@ -6134,9 +6158,34 @@ impl<'a> Game<'a> {
                     None
                 } else {
                     let any = !text.contains("you control");
-                    ai::best_to_copy(self, me, any)
-                        .filter(|&t| t != s)
-                        .map(|t| self.perms[t].clone())
+                    let bot = ai::best_to_copy(self, me, any).filter(|&t| t != s);
+                    // (Taskmaster's player is asked below, with the graveyards too.)
+                    let taskmaster = text.contains(
+                        "until your next turn, ~ becomes a copy of up to one target creature",
+                    );
+                    let pick = if self.is_human(me) && !taskmaster {
+                        // The player at the table says which creature.
+                        let cands: Vec<usize> = (0..self.perms.len())
+                            .filter(|&i| {
+                                let x = &self.perms[i];
+                                i != s
+                                    && x.is_creature()
+                                    && x.card.is_some()
+                                    && (any || x.ctrl as usize == me)
+                            })
+                            .collect();
+                        let optional = text.contains("up to one") || text.contains("you may");
+                        self.h_pick(
+                            me,
+                            &cands,
+                            "Becomes a copy of which creature?",
+                            bot,
+                            optional,
+                        )
+                    } else {
+                        bot
+                    };
+                    pick.map(|t| self.perms[t].clone())
                 };
                 // "Until your next turn, ~ becomes a copy of up to one target creature on the
                 // battlefield or creature card in a graveyard" (Taskmaster, Mercenary Mimic,
@@ -6868,7 +6917,27 @@ impl<'a> Game<'a> {
                             }
                         }
                     }
-                } else if let Some(h) = ai::free_spell_choice(self, me, limit) {
+                } else if let Some(h) = {
+                    let bot = ai::free_spell_choice(self, me, limit);
+                    if self.is_human(me) {
+                        // The player at the table says which card (or none).
+                        let pl = &self.players[me];
+                        let cands: Vec<usize> = (0..pl.hand.len())
+                            .filter(|&h| {
+                                let c = &pl.cards[pl.hand[h] as usize];
+                                !c.is(T_LAND) && c.mv <= limit && !ai::is_reactive_only(c)
+                            })
+                            .collect();
+                        self.h_hand_card(
+                            me,
+                            &cands,
+                            "Cast which card without paying its mana cost? (or none)",
+                            bot,
+                        )
+                    } else {
+                        bot
+                    }
+                } {
                     self.cast(
                         me,
                         super::Src::Hand(h),
@@ -7426,7 +7495,8 @@ impl<'a> Game<'a> {
                         .into_iter()
                         .filter(|&i| bits != 0 && !self.perms[i].has(bits))
                         .collect();
-                    if !harmful && !lacking.is_empty() {
+                    // (The player at the table picks among every legal target.)
+                    if !harmful && !lacking.is_empty() && !self.is_human(me) {
                         let pick = ai::choose_friends(self, me, &lacking, 1);
                         let ids: Vec<u32> = pick.iter().map(|&i| self.perms[i].id).collect();
                         self.targeted = true;
@@ -7833,6 +7903,24 @@ impl<'a> Game<'a> {
                     })
                     .unwrap_or(0)
             };
+            // The player at the table takes the one they want.
+            let keep = if random {
+                keep
+            } else {
+                self.h_choose(
+                    me,
+                    "Take which of the revealed cards?",
+                    || {
+                        picks
+                            .iter()
+                            .map(|&c| self.players[me].cards[c as usize].name.clone())
+                            .collect()
+                    },
+                    Some(keep),
+                    false,
+                )
+                .unwrap_or(keep)
+            };
             picks = vec![picks[keep]];
         }
         let mut rest: Vec<u16> = revealed;
@@ -8002,6 +8090,26 @@ impl<'a> Game<'a> {
                     })
             } else {
                 ai::best_to_copy(self, me, !yours)
+            };
+            // The player at the table says what is copied.
+            let pick = if self.is_human(me) {
+                let nonland = text.contains("nonland permanent");
+                let cands: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| {
+                        let x = &self.perms[i];
+                        if nonland {
+                            x.ctrl as usize == me
+                                && !x.is(T_LAND)
+                                && x.card.is_some()
+                                && Some(x.id) != ctx.src
+                        } else {
+                            x.is_creature() && x.card.is_some() && (!yours || x.ctrl as usize == me)
+                        }
+                    })
+                    .collect();
+                self.h_pick(me, &cands, "Create a copy of which permanent?", pick, false)
+            } else {
+                pick
             };
             if let Some(i) = pick {
                 models.extend(card_of(&self.perms[i].clone()));
@@ -8258,6 +8366,18 @@ impl<'a> Game<'a> {
                         x.ctrl as usize == me && x.is_creature() && Some(x.id) != ctx.src
                     })
                     .max_by_key(|&i| self.perms[i].p);
+                let best = if self.is_human(me) {
+                    let mine = self.own_creatures(me, ctx.src);
+                    self.h_pick(
+                        me,
+                        &mine,
+                        "Put its counters on which creature?",
+                        best,
+                        false,
+                    )
+                } else {
+                    best
+                };
                 if let (true, Some(i)) = (n > 0, best) {
                     self.add_counters(i, n);
                 }
@@ -8414,26 +8534,27 @@ impl<'a> Game<'a> {
                 }
             }
             "removes counters" => {
-                if let Some(i) = ai::choose_victims(
-                    self,
-                    me,
-                    &self.candidates(
+                if let Some(i) = self
+                    .h_targets(
                         ctx,
-                        &Target {
-                            kind: Kind::Permanent,
-                            whose: Whose::Theirs,
-                            mass: false,
-                            other: false,
-                            restricted: false,
-                            restr: Default::default(),
-                            count: 1,
-                        },
+                        &self.candidates(
+                            ctx,
+                            &Target {
+                                kind: Kind::Permanent,
+                                whose: Whose::Theirs,
+                                mass: false,
+                                other: false,
+                                restricted: false,
+                                restr: Default::default(),
+                                count: 1,
+                            },
+                            true,
+                        ),
+                        1,
                         true,
-                    ),
-                    1,
-                )
-                .first()
-                .copied()
+                    )
+                    .first()
+                    .copied()
                 {
                     let x = &mut self.perms[i];
                     x.counters = x.counters.min(0);
@@ -8487,6 +8608,15 @@ impl<'a> Game<'a> {
                 let pick = (0..pl.hand.len())
                     .filter(|&h| pl.cards[pl.hand[h] as usize].is(T_LAND))
                     .max_by_key(|&h| pl.cards[pl.hand[h] as usize].produces.count_ones());
+                let lands: Vec<usize> = (0..pl.hand.len())
+                    .filter(|&h| pl.cards[pl.hand[h] as usize].is(T_LAND))
+                    .collect();
+                let pick = self.h_hand_card(
+                    me,
+                    &lands,
+                    "Put which land from your hand onto the battlefield? (or none)",
+                    pick,
+                );
                 if let Some(h) = pick {
                     let c = self.players[me].hand.remove(h);
                     if let Some(i) = self.enter_card(me, c, me, false) {
@@ -9540,6 +9670,26 @@ impl<'a> Game<'a> {
                     let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
                     v(a).partial_cmp(&v(b)).unwrap()
                 });
+            let best = if self.is_human(me) {
+                let cands: Vec<usize> = (0..pl.graveyard.len())
+                    .filter(|&k| !that || k + 1 == pl.graveyard.len())
+                    .filter(|&k| {
+                        let c = &pl.cards[pl.graveyard[k] as usize];
+                        Game::card_ok(&ctx.card_restr, c, &d)
+                    })
+                    .collect();
+                self.h_card(
+                    me,
+                    me,
+                    Pile::Graveyard,
+                    &cands,
+                    "Exile which card from your graveyard to play it?",
+                    best,
+                    false,
+                )
+            } else {
+                best
+            };
             if let Some(k) = best {
                 let c = self.players[me].graveyard.remove(k);
                 self.players[me].exile.push(c);
