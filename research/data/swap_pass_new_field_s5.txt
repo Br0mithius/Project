@@ -1,0 +1,21 @@
+### slot Panther Pounce
+in place of Panther Pounce (6000 games each; points of win rate, + = better than Panther Pounce):
+Moonstone, Harsh Mistress          -0.79 ± 0.36  (table -0.58 ± 0.44, peer field -0.88 ± 0.48)
+Stony-Voiced Goblins               +0.63 ± 0.36  (table +0.08 ± 0.45, peer field +0.87 ± 0.48)
+Kang, Temporal Tyrant              -0.32 ± 0.37  (table -0.55 ± 0.45, peer field -0.22 ± 0.50)
+Kree Sentinel                      +0.49 ± 0.36  (table +0.50 ± 0.43, peer field +0.48 ± 0.48)
+Iron Man, Master of Machines       -0.35 ± 0.37  (table -0.53 ± 0.44, peer field -0.27 ± 0.50)
+### slot Avengers: Under Siege
+in place of Avengers: Under Siege (6000 games each; points of win rate, + = better than Avengers: Under Siege):
+Moonstone, Harsh Mistress          -0.54 ± 0.35  (table -0.72 ± 0.42, peer field -0.47 ± 0.46)
+Stony-Voiced Goblins               +0.10 ± 0.38  (table -0.20 ± 0.47, peer field +0.23 ± 0.50)
+Kang, Temporal Tyrant              -0.88 ± 0.35  (table -0.92 ± 0.42, peer field -0.87 ± 0.47)
+Kree Sentinel                      -0.43 ± 0.37  (table -0.50 ± 0.44, peer field -0.40 ± 0.49)
+Iron Man, Master of Machines       -0.60 ± 0.35  (table -0.70 ± 0.41, peer field -0.55 ± 0.47)
+### slot Thor Odinson
+in place of Thor Odinson (6000 games each; points of win rate, + = better than Thor Odinson):
+Moonstone, Harsh Mistress          -0.59 ± 0.33  (table +0.28 ± 0.41, peer field -0.97 ± 0.44)
+Stony-Voiced Goblins               +1.02 ± 0.37  (table +1.07 ± 0.46, peer field +1.00 ± 0.49)
+Kang, Temporal Tyrant              -0.44 ± 0.34  (table +0.02 ± 0.40, peer field -0.63 ± 0.45)
+Kree Sentinel                      +0.23 ± 0.29  (table +0.72 ± 0.36, peer field +0.02 ± 0.38)
+Iron Man, Master of Machines       -0.16 ± 0.32  (table +0.03 ± 0.38, peer field -0.25 ± 0.43)
