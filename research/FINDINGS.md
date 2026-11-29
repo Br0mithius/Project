@@ -362,3 +362,13 @@ tests (table 30% + field 70%): Panther Pounce -> Doc Samson +0.28 ± 0.22, -> Go
 -> Doc Samson +0.49 ± 0.20, then on fresh games +0.28 ± 0.16; Thor -> Stony-Voiced Goblins
 +0.53 ± 0.17 (one run); both swaps together +0.34 ± 0.21. Thor looks like the weak slot,
 worth about 0.3 to 0.5 points; a 60,000-game test is queued on the PC before any change.
+
+## 2026-11-29: auto-build gap on the owner's pool with the corrected values
+
+Builder gate, Session 5 pool, 3,000 games, re-measured values plus the corrected-engine
+pool rows (`research/data/builder_gate_corrected_values_s5.txt`): auto-build is -1.10 ±
+0.81 behind the playtested list (tau 1.0 and 0.85 build the same deck; tau 1.5 -1.88). It
+was -7.76 with the old values and tau 0.85. 52 of 59 cards in common; the build plays Doc
+Samson and Stony-Voiced Goblins where the list has Thor Odinson and Panther Pounce - the
+same direction the paired slot tests point. Most of the old gap was stale card values, not
+the scoring.
