@@ -192,6 +192,49 @@ impl<'a> Game<'a> {
         });
     }
 
+    /// The player at the table declared more than one attacker at a planeswalker only one
+    /// may attack (`limit_walker_attackers` keeps the first): they say which one, and it
+    /// is put first.
+    fn human_walker_attackers(&self, a: usize, declared: &mut [(u32, Def)]) {
+        let mut kept = declared.to_vec();
+        self.limit_walker_attackers(&mut kept);
+        if kept.len() == declared.len() {
+            return;
+        }
+        let mut walkers: Vec<u32> = Vec::new();
+        for (_, def) in declared.iter() {
+            if let Def::Walker(w) = *def {
+                let n = declared.iter().filter(|x| x.1 == *def).count();
+                let stay = kept.iter().filter(|x| x.1 == *def).count();
+                if stay < n && !walkers.contains(&w) {
+                    walkers.push(w);
+                }
+            }
+        }
+        for w in walkers {
+            let slots: Vec<usize> = (0..declared.len())
+                .filter(|&k| declared[k].1 == Def::Walker(w))
+                .collect();
+            let cands: Vec<usize> = slots
+                .iter()
+                .filter_map(|&k| self.idx(declared[k].0))
+                .collect();
+            if cands.len() != slots.len() {
+                continue;
+            }
+            let prompt = format!(
+                "Only one creature can attack {}: which one?",
+                self.id_desc(w)
+            );
+            if let Some(i) = self.h_pick(a, &cands, &prompt, cands.first().copied(), false) {
+                let id = self.perms[i].id;
+                if let Some(&k) = slots.iter().find(|&&k| declared[k].0 == id) {
+                    declared.swap(slots[0], k);
+                }
+            }
+        }
+    }
+
     pub fn combat(&mut self, a: usize) {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
@@ -213,6 +256,9 @@ impl<'a> Game<'a> {
             (Def::Player(d), Some(i)) => self.may_attack_player(i, d),
             _ => true,
         });
+        if self.is_human(a) {
+            self.human_walker_attackers(a, &mut declared);
+        }
         self.limit_walker_attackers(&mut declared);
         // "Creatures can't attack you unless their controller pays {2} for each": what
         // can't be paid for stays home.

@@ -1255,7 +1255,7 @@ impl<'a> Game<'a> {
         let asks =
             t.mass && harmful && t.restr.has(restrict::ONE_PLAYER) && self.is_human(ctx.ctrl);
         if asks {
-            self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0).map(|o| o as u8);
+            self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0, true).map(|o| o as u8);
         }
         let cands = self.candidates(ctx, t, harmful);
         self.ext.one_player_pick = None;
@@ -1310,7 +1310,10 @@ impl<'a> Game<'a> {
                         continue;
                     }
                 }
-                if harmful && ai::protect(self, owner, id) {
+                if harmful && {
+                    let by = self.human.is_some().then(|| self.source_label(ctx));
+                    ai::protect(self, owner, id, by.as_deref().unwrap_or(""))
+                } {
                     // The owner answered with protection; check the target is still legal.
                     match self.idx(id) {
                         Some(j) if !self.perms[j].has(HEXPROOF | SHROUD) => {}
@@ -2675,6 +2678,7 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         let text = ctx.text;
         let exile = text.contains("exile that card") || text.contains("exile a nonland card");
+        let mut revealed: Vec<usize> = Vec::new();
         let pick = if text.contains("reveals a number of cards") {
             let n = 1 + self
                 .count_of(me, ctx.src, "creature cards in your graveyard")
@@ -2684,6 +2688,20 @@ impl<'a> Game<'a> {
             let worth = |h: usize| pl.cards[pl.hand[h] as usize].value;
             order.sort_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
             order.truncate(n.max(1) as usize);
+            // (The player at the table chooses which of their cards to show.)
+            if self.is_human(o) && pl.hand.len() > order.len() {
+                let all: Vec<usize> = (0..pl.hand.len()).collect();
+                let k = order.len();
+                order = self.h_hand_cards(
+                    o,
+                    &all,
+                    &format!("Reveal {} card(s) from your hand", k),
+                    &order,
+                    k,
+                    k,
+                );
+            }
+            revealed = order.clone();
             order
                 .into_iter()
                 .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap())
@@ -2716,12 +2734,15 @@ impl<'a> Game<'a> {
             ai::best_card_in_hand(self, o)
         };
         // The player at the table chooses among the cards that fit.
-        let pick = if self.is_human(me) && !text.contains("reveals a number of cards") {
+        let pick = if self.is_human(me) {
             let pl = &self.players[o];
             let cands: Vec<usize> = (0..pl.hand.len())
                 .filter(|&h| {
                     let c = &pl.cards[pl.hand[h] as usize];
-                    if text.contains("nonland permanent card from it") {
+                    if text.contains("reveals a number of cards") {
+                        // (The cards the opponent revealed: their least valuable ones.)
+                        revealed.contains(&h)
+                    } else if text.contains("nonland permanent card from it") {
                         c.is_permanent() && !c.is(T_LAND)
                     } else if text.contains("noncreature, nonland card") {
                         !c.is(T_LAND | T_CREATURE)
@@ -2754,8 +2775,40 @@ impl<'a> Game<'a> {
                 .into_iter()
                 .filter(|&i| self.perms[i].ctrl as usize == o)
                 .collect();
-            if let Some(&i) = ai::choose_victims(self, me, &cands, 1).first() {
-                if ai::perm_value(self, i) > card_value {
+            let bot = ai::choose_victims(self, me, &cands, 1)
+                .first()
+                .copied()
+                .filter(|&i| ai::perm_value(self, i) > card_value);
+            // The player at the table says which: the card, or one of the creatures.
+            let take = if self.is_human(me) && !cands.is_empty() {
+                let off = pick.is_some() as usize;
+                let suggested = match bot {
+                    Some(i) => cands.iter().position(|&c| c == i).map(|k| k + off),
+                    None => pick.map(|_| 0),
+                };
+                let options = || {
+                    let pl = &self.players[o];
+                    pick.map(|h| format!("{} (from the hand)", pl.cards[pl.hand[h] as usize].name))
+                        .into_iter()
+                        .chain(cands.iter().map(|&i| self.perm_desc(&self.perms[i])))
+                        .collect()
+                };
+                match self.h_choose(
+                    me,
+                    "Exile which: the card or a creature?",
+                    options,
+                    suggested,
+                    false,
+                ) {
+                    Some(k) if k >= off => cands.get(k - off).copied(),
+                    Some(_) => None,
+                    None => bot,
+                }
+            } else {
+                bot
+            };
+            if let Some(i) = take {
+                {
                     let x = self.perms[i].clone();
                     self.leave(i, Zone::Exile, false);
                     if let (Some(r), Some(s), Tok::None) = (x.card, self.src_idx(ctx), x.tok) {
@@ -3508,7 +3561,7 @@ impl<'a> Game<'a> {
                             self.opponents(me)
                         }
                     } else {
-                        self.h_choose_opponent(me, n).into_iter().collect()
+                        self.h_choose_opponent(me, n, ctx.text.contains("target")).into_iter().collect()
                     };
                     for o in targets {
                         self.hurt_player(ctx, o, n);
@@ -4445,7 +4498,7 @@ impl<'a> Game<'a> {
                     let who: Vec<usize> = if text.contains("each opponent draws") {
                         self.opponents(me)
                     } else {
-                        self.h_choose_opponent(me, 0).into_iter().collect()
+                        self.h_choose_opponent(me, 0, ctx.text.contains("target")).into_iter().collect()
                     };
                     for o in who {
                         self.draw(o, n);
@@ -4565,7 +4618,7 @@ impl<'a> Game<'a> {
                         if text.contains("each opponent") || text.contains("each player") {
                             self.opponents(me)
                         } else {
-                            self.h_choose_opponent(me, 0).into_iter().collect()
+                            self.h_choose_opponent(me, 0, ctx.text.contains("target")).into_iter().collect()
                         };
                     // "Each player discards ...": you too.
                     if text.contains("each player discards") {
@@ -4652,7 +4705,7 @@ impl<'a> Game<'a> {
                     } else if text.contains("each opponent mills") {
                         self.opponents(me)
                     } else {
-                        self.h_choose_opponent(me, 0).into_iter().collect()
+                        self.h_choose_opponent(me, 0, ctx.text.contains("target")).into_iter().collect()
                     };
                     for o in victims {
                         self.mill(o, n);
@@ -4845,7 +4898,7 @@ impl<'a> Game<'a> {
                 // "Gift a Treasure": the opponent gets the gift; its bonus is checked as a condition.
                 // "Destroy target permanent. They create a Treasure token" (Vraska): theirs.
                 let to = if text.contains("gift") {
-                    self.h_choose_opponent(me, 0).unwrap_or(me)
+                    self.h_choose_opponent(me, 0, false).unwrap_or(me)
                 } else if text.contains(". they create a") {
                     self.last_left
                         .as_ref()
@@ -4891,7 +4944,7 @@ impl<'a> Game<'a> {
                 let hit = self.src_perm(ctx).map_or(0, |s| s.hit_turn);
                 let o = (0..self.players.len())
                     .find(|&o| hit & (1 << o.min(7)) != 0 && o != me && self.players[o].alive)
-                    .or_else(|| self.h_choose_opponent(me, 0));
+                    .or_else(|| self.h_choose_opponent(me, 0, ctx.text.contains("target")));
                 let mut cast = false;
                 if let Some(o) = o {
                     while let Some(c) = self.players[o].library.pop() {
@@ -5176,7 +5229,7 @@ impl<'a> Game<'a> {
                     // "Whenever an opponent casts a spell, that player loses 5 life".
                     vec![o]
                 } else {
-                    self.h_choose_opponent(me, n).into_iter().collect()
+                    self.h_choose_opponent(me, n, ctx.text.contains("target")).into_iter().collect()
                 };
                 // "Deals 2 damage to each player", "each player loses 1 life": you too.
                 if *each
@@ -5629,7 +5682,29 @@ impl<'a> Game<'a> {
                         if pick.is_none() {
                             break;
                         }
-                        pick
+                        // The player at the table says what it enchants.
+                        if !self.is_human(me) {
+                            pick
+                        } else if small {
+                            let cands: Vec<usize> = self
+                                .own_creatures(me, None)
+                                .into_iter()
+                                .filter(|&i| self.perms[i].p <= 1)
+                                .collect();
+                            self.h_pick(
+                                me,
+                                &cands,
+                                "The Aura returns: enchant which creature?",
+                                pick.and_then(|id| self.idx(id)),
+                                false,
+                            )
+                            .map(|i| self.perms[i].id)
+                        } else {
+                            let card = (o as u8, self.players[o].graveyard[k]);
+                            self.h_aura_target(me, card)
+                                .map(|i| self.perms[i].id)
+                                .or(pick)
+                        }
                     } else {
                         None
                     };
@@ -5754,8 +5829,12 @@ impl<'a> Game<'a> {
                     );
                     if let Some(k) = pick {
                         // (A card of two kinds uses up one of them.)
+                        // For the player at the table a card of two kinds leaves both
+                        // modes open for the other card (it takes whichever is left).
                         let m = kinds(k);
-                        self.ext.return_modes_used |= m & m.wrapping_neg();
+                        if !self.is_human(me) || m.count_ones() == 1 {
+                            self.ext.return_modes_used |= m & m.wrapping_neg();
+                        }
                     }
                     pick
                 } else {
@@ -5863,12 +5942,35 @@ impl<'a> Game<'a> {
                     .and_then(word_number)
                 {
                     // "Untap up to five lands" (Finale of Revelation): that many of yours.
-                    self.perms
+                    let first: Vec<u32> = self
+                        .perms
                         .iter()
                         .filter(|x| x.ctrl as usize == me && x.is(T_LAND) && x.tapped)
                         .take(n)
                         .map(|x| x.id)
+                        .collect();
+                    if self.is_human(me) {
+                        let cands: Vec<usize> = (0..self.perms.len())
+                            .filter(|&i| {
+                                let x = &self.perms[i];
+                                x.ctrl as usize == me && x.is(T_LAND) && x.tapped
+                            })
+                            .collect();
+                        let bot: Vec<usize> = first.iter().filter_map(|&id| self.idx(id)).collect();
+                        self.h_pick_n(
+                            me,
+                            &cands,
+                            &format!("Untap up to {} lands", n),
+                            &bot,
+                            0,
+                            n,
+                        )
+                        .into_iter()
+                        .map(|i| self.perms[i].id)
                         .collect()
+                    } else {
+                        first
+                    }
                 } else {
                     let t2 = Target {
                         whose: Whose::Yours,
@@ -8071,7 +8173,7 @@ impl<'a> Game<'a> {
                 }
             }
             "you control an opponent's next turn" => {
-                if let Some(o) = self.h_choose_opponent(me, 0) {
+                if let Some(o) = self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
                     self.players[o].hijacked = true;
                 }
             }
@@ -8086,7 +8188,7 @@ impl<'a> Game<'a> {
                     Some("three") => 3,
                     _ => 1,
                 };
-                if let Some(o) = self.h_choose_opponent(me, 0) {
+                if let Some(o) = self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
                     self.players[o].poison = self.players[o].poison.saturating_add(n);
                 }
             }
@@ -8342,7 +8444,7 @@ impl<'a> Game<'a> {
                 // Gives away its worst permanent to an opponent.
                 if let (Some(i), Some(o)) = (
                     self.h_sacrifice(me, 0xFFFF & !T_LAND, &Default::default()),
-                    self.h_choose_opponent(me, 0),
+                    self.h_choose_opponent(me, 0, ctx.text.contains("target")),
                 ) {
                     self.perms[i].ctrl = o as u8;
                 }
@@ -8788,6 +8890,42 @@ impl<'a> Game<'a> {
                     .max_by_key(|&o| (creatures(self, o), self.players[o].graveyard.len()))
                 else {
                     return;
+                };
+                // The player at the table says whose graveyard (any with cards in it).
+                let o = if self.is_human(me) && !text.contains("each opponent's graveyard") {
+                    let whose: Vec<usize> = self
+                        .opponents(me)
+                        .into_iter()
+                        .chain((!text.contains("opponent")).then_some(me))
+                        .filter(|&q| !self.players[q].graveyard.is_empty())
+                        .collect();
+                    if whose.len() > 1 {
+                        self.h_choose(
+                            me,
+                            "Whose graveyard?",
+                            || {
+                                whose
+                                    .iter()
+                                    .map(|&q| {
+                                        format!(
+                                            "P{}'s graveyard ({} cards, {} creature cards)",
+                                            q,
+                                            self.players[q].graveyard.len(),
+                                            creatures(self, q)
+                                        )
+                                    })
+                                    .collect()
+                            },
+                            whose.iter().position(|&q| q == o),
+                            false,
+                        )
+                        .and_then(|k| whose.get(k).copied())
+                        .unwrap_or(o)
+                    } else {
+                        o
+                    }
+                } else {
+                    o
                 };
                 if label == "exiles a graveyard" {
                     // "Exile each opponent's graveyard" (Soul-Guide Lantern): all of them.
@@ -9298,7 +9436,10 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         let from: Vec<usize> = match spec.whose {
             0 => vec![me],
-            1 => self.h_choose_opponent(me, 0).into_iter().collect(),
+            1 => self
+                .h_choose_opponent(me, 0, ctx.text.contains("target"))
+                .into_iter()
+                .collect(),
             _ => (0..self.players.len())
                 .filter(|&o| self.players[o].alive)
                 .collect(),
@@ -9416,7 +9557,7 @@ impl<'a> Game<'a> {
             return;
         }
         let from = if imp.opponent {
-            match self.h_choose_opponent(me, 0) {
+            match self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
                 Some(o) => o,
                 None => return,
             }

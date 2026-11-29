@@ -1885,7 +1885,7 @@ impl<'a> Game<'a> {
 
     // ------------------------------------------------------------ choices while resolving
 
-    fn source_label(&self, ctx: &Ctx) -> String {
+    pub(crate) fn source_label(&self, ctx: &Ctx) -> String {
         ctx.card
             .map(|c| c.name.clone())
             .or_else(|| ctx.src.map(|id| self.id_desc(id)))
@@ -2004,7 +2004,6 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// "Target opponent" / "choose an opponent".
     /// Any number of these permanents: the bot's choice, or what a person picks.
     pub(crate) fn h_pick_many(
         &self,
@@ -2065,12 +2064,18 @@ impl<'a> Game<'a> {
         }
     }
 
-    pub(crate) fn h_choose_opponent(&self, me: usize, n: i32) -> Option<usize> {
+    /// "Target opponent" / "choose an opponent".
+    /// `target`: the opponent is targeted, so one with hexproof can't be named (the bots
+    /// never name one either way).
+    pub(crate) fn h_choose_opponent(&self, me: usize, n: i32, target: bool) -> Option<usize> {
         let ai_pick = ai::choose_opponent(self, me, n);
         if !self.is_human(me) {
             return ai_pick;
         }
-        let opps = self.opponents(me);
+        let mut opps = self.opponents(me);
+        if target {
+            opps.retain(|&o| !self.player_hexproof(o));
+        }
         if opps.len() <= 1 {
             return ai_pick;
         }
@@ -2320,6 +2325,57 @@ impl<'a> Game<'a> {
         ) {
             Answer::Pick(v) => v.first().and_then(|&k| cands.get(k).copied()),
             _ => ai_pick,
+        }
+    }
+
+    /// Between `min` and `max` of the hand slots `cands` of player `p`: the bot's picks, or
+    /// the player's own at the table.
+    pub(crate) fn h_hand_cards(
+        &self,
+        p: usize,
+        cands: &[usize],
+        prompt: &str,
+        ai_picks: &[usize],
+        min: usize,
+        max: usize,
+    ) -> Vec<usize> {
+        if !self.is_human(p) || cands.is_empty() {
+            return ai_picks.to_vec();
+        }
+        let pl = &self.players[p];
+        let max = max.min(cands.len());
+        let min = min.min(max);
+        let options = cands
+            .iter()
+            .map(|&h| pl.cards[pl.hand[h] as usize].name.clone())
+            .collect();
+        let suggested = ai_picks
+            .iter()
+            .filter_map(|h| cands.iter().position(|c| c == h))
+            .collect();
+        match self.ask(
+            Ask::Pick {
+                prompt: prompt.into(),
+                options,
+                min,
+                max,
+                suggested,
+            },
+            false,
+        ) {
+            Answer::Pick(v) => {
+                let mut out: Vec<usize> = Vec::new();
+                for h in v.iter().filter_map(|&k| cands.get(k).copied()) {
+                    if !out.contains(&h) && out.len() < max {
+                        out.push(h);
+                    }
+                }
+                if out.len() < min {
+                    return ai_picks.to_vec();
+                }
+                out
+            }
+            _ => ai_picks.to_vec(),
         }
     }
 
@@ -2745,7 +2801,7 @@ impl<'a> Game<'a> {
         if !self.is_human(me) {
             return ai_pick;
         }
-        self.h_choose_opponent(me, 0).or(ai_pick)
+        self.h_choose_opponent(me, 0, true).or(ai_pick)
     }
 
     /// A card from `p`'s library (library index), among `cands`.

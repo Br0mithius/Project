@@ -1602,3 +1602,425 @@ fn target_player_controls_is_the_player_the_human_names() {
     assert_eq!(left.iter().sum::<usize>(), 1, "{:?}", log.borrow());
     assert!(picked(&log, if left[0] == 0 { "P1" } else { "P2" }));
 }
+
+// ------------------------------------------------------------ more choices that were made
+// for the player at the table
+
+#[test]
+fn the_player_is_asked_before_their_protection_spell_is_cast() {
+    let db = db();
+    for yes in [true, false] {
+        let d0 = prep(&[
+            Card::basic_land("Forest", 'G'),
+            db.get("Snakeskin Veil").unwrap().clone(),
+            creature("Cub", "2", "2"),
+        ]);
+        let d1 = prep(&[
+            Card::basic_land("Swamp", 'B'),
+            card("Murder", "{B}", "Instant", "Destroy target creature.", None),
+        ]);
+        let mut g = game(&[&d0, &d1]);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 2);
+        put(&mut g, 1, 0);
+        g.players[0].hand = vec![1];
+        g.players[1].hand = vec![1];
+        g.active = 1;
+        let asks = human(&mut g, move |ask, _| match ask {
+            Ask::YesNo { prompt, suggested } => {
+                assert!(
+                    prompt.contains("Protect it with Snakeskin Veil"),
+                    "{}",
+                    prompt
+                );
+                assert!(
+                    prompt.contains("Murder") && prompt.contains("Cub"),
+                    "{}",
+                    prompt
+                );
+                // (A 2/2 isn't worth the card to the bot.)
+                assert!(!*suggested);
+                Answer::Yes(yes)
+            }
+            Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+        assert_eq!(
+            asks.borrow()
+                .iter()
+                .filter(|a| matches!(a, Ask::YesNo { .. }))
+                .count(),
+            1
+        );
+        assert_eq!(
+            named(&g, 0, "Cub"),
+            yes as usize,
+            "saved only if the player says so"
+        );
+        assert_eq!(g.players[0].hand.len(), !yes as usize);
+    }
+}
+
+#[test]
+fn a_hexproof_player_is_not_offered_as_a_target() {
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Drain",
+            "{B}",
+            "Sorcery",
+            "Target opponent loses 3 life.",
+            None,
+        ),
+    ]);
+    let d1 = prep(&[card(
+        "Barricade",
+        "{1}",
+        "Artifact",
+        "You have hexproof.",
+        None,
+    )]);
+    let mut g = game(&[&d0, &d1, &d1, &d1]);
+    put(&mut g, 0, 0);
+    put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    let seen: Log = Default::default();
+    let s2 = seen.clone();
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast Drain").unwrap())
+        }
+        Ask::Pick {
+            prompt, options, ..
+        } if prompt.contains("opponent") => {
+            s2.borrow_mut().extend(options.iter().cloned());
+            Answer::Pick(vec![option(options, "P3")])
+        }
+        _ => Answer::Pass,
+    });
+    let life = g.players[3].life;
+    g.human_main(0, false);
+    assert_eq!(seen.borrow().len(), 2, "{:?}", seen.borrow());
+    assert!(!picked(&seen, "P1"), "the hexproof player can't be named");
+    assert_eq!(g.players[3].life, life - 3);
+}
+
+#[test]
+fn call_damage_control_returns_cards_of_two_different_kinds() {
+    let db = db();
+    // (first pick, what the second pick offers)
+    for (first, second) in [
+        ("Ring", vec!["Cub", "Golem"]),
+        ("Golem", vec!["Ring", "Cub", "Orb"]),
+    ] {
+        let d = prep(&[
+            Card::basic_land("Forest", 'G'),
+            db.get("Call Damage Control").unwrap().clone(),
+            card("Ring", "{2}", "Artifact", "", None),
+            creature("Cub", "2", "2"),
+            card("Orb", "{4}", "Artifact", "", None),
+            card(
+                "Golem",
+                "{3}",
+                "Artifact Creature — Golem",
+                "",
+                Some(("3", "3")),
+            ),
+        ]);
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 0);
+        g.players[0].hand = vec![1];
+        g.players[0].graveyard = vec![2, 3, 4, 5];
+        let (done, n) = (Cell::new(false), Cell::new(0));
+        let then = second[0];
+        human(&mut g, move |ask, _| match ask {
+            Ask::Act { actions, .. } if !done.replace(true) => {
+                Answer::AutoTap(find(actions, "Cast Call Damage Control").unwrap())
+            }
+            Ask::Pick {
+                prompt, options, ..
+            } if prompt.contains("Return which card") => {
+                n.set(n.get() + 1);
+                if n.get() == 1 {
+                    Answer::Pick(vec![option(options, first)])
+                } else {
+                    // An artifact card took the artifact mode: no second artifact. An
+                    // artifact creature card leaves either mode for the other card.
+                    assert_eq!(options, &second, "after {}", first);
+                    Answer::Pick(vec![option(options, second[0])])
+                }
+            }
+            Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        g.human_main(0, false);
+        let hand: Vec<String> = g.players[0]
+            .hand
+            .iter()
+            .map(|&c| name_of(&g, 0, c))
+            .collect();
+        assert_eq!(hand, vec![first.to_string(), then.to_string()]);
+    }
+}
+
+#[test]
+fn an_aura_returned_to_the_battlefield_goes_where_the_player_says() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Rebirth",
+            "{W}",
+            "Sorcery",
+            "Return target enchantment card from your graveyard to the battlefield.",
+            None,
+        ),
+        card(
+            "Mantle",
+            "{1}{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +2/+2.",
+            None,
+        ),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let cub = put(&mut g, 0, 3);
+    put(&mut g, 0, 4);
+    g.players[0].hand = vec![1];
+    g.players[0].graveyard = vec![2];
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast Rebirth").unwrap())
+        }
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("enchant which") => {
+            assert!(options[suggested[0]].contains("Kodiak"));
+            Answer::Pick(vec![option(options, "Cub")])
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    let aura = g.perms.iter().find(|x| x.is(T_AURA)).expect("the Aura");
+    assert_eq!(aura.attached, Some(cub));
+}
+
+#[test]
+fn the_player_chooses_the_crew() {
+    let d = prep(&[
+        card(
+            "Car",
+            "{2}",
+            "Artifact — Vehicle",
+            "Crew 2",
+            Some(("5", "5")),
+        ),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let car = put(&mut g, 0, 0);
+    let cub = put(&mut g, 0, 1);
+    let kodiak = put(&mut g, 0, 2);
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::Pick(vec![find(actions, "Crew Car").unwrap()])
+        }
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("Crew") => {
+            assert!(options[suggested[0]].contains("Cub"), "the small one");
+            Answer::Pick(vec![option(options, "Kodiak")])
+        }
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    assert!(perm(&g, car).crewed);
+    assert!(perm(&g, kodiak).tapped && !perm(&g, cub).tapped);
+}
+
+#[test]
+fn the_player_says_which_creature_attacks_tomiks_planeswalker() {
+    let db = db();
+    let d0 = prep(&[creature("Cub", "2", "2"), creature("Kodiak", "4", "4")]);
+    let d1 = prep(&[
+        db.get("Tomik, Orzhov Lawmage").unwrap().clone(),
+        db.get("Chandra, Flameshaper").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    let cub = put(&mut g, 0, 0);
+    let kodiak = put(&mut g, 0, 1);
+    let tomik = put(&mut g, 1, 0);
+    let i = g.idx(tomik).unwrap();
+    g.perms[i].tapped = true;
+    let walker = put(&mut g, 1, 1);
+    let i = g.idx(walker).unwrap();
+    g.perms[i].loyalty = 9;
+    let asked = Rc::new(Cell::new(false));
+    let a2 = asked.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Attack { defenders, .. } => {
+            let w = option(defenders, "planeswalker");
+            Answer::Attacks(vec![(cub, w), (kodiak, w)])
+        }
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("Only one creature can attack") => {
+            a2.set(true);
+            assert!(options[suggested[0]].contains("Cub"), "the first declared");
+            Answer::Pick(vec![option(options, "Kodiak")])
+        }
+        _ => Answer::Pass,
+    });
+    g.active = 0;
+    g.combat(0);
+    assert!(asked.get());
+    assert!(perm(&g, kodiak).tapped && !perm(&g, cub).tapped);
+    assert_eq!(perm(&g, walker).loyalty, 5);
+}
+
+#[test]
+fn the_player_picks_the_lands_an_effect_untaps() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Glade", "", "Land", "{T}: Add {G}.", None),
+        card("Grove", "", "Land", "{T}: Add {G}.", None),
+        card("Wake", "{G}", "Sorcery", "Untap up to two lands.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let forest = put(&mut g, 0, 0);
+    for idx in [1, 2] {
+        let id = put(&mut g, 0, idx);
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+    }
+    g.players[0].hand = vec![3];
+    let log = rebel(&mut g, "Cast Wake");
+    g.human_main(0, false);
+    // The bot would untap the first two tapped lands (the Forest that paid, a Glade).
+    assert!(picked(&log, "Grove"), "{:?}", log.borrow());
+    let untapped: Vec<String> = g
+        .perms
+        .iter()
+        .filter(|x| !x.tapped)
+        .map(|x| g.perm_name(x))
+        .collect();
+    assert_eq!(untapped, vec!["Grove".to_string()]);
+    assert!(perm(&g, forest).tapped);
+}
+
+#[test]
+fn klaw_lets_the_player_choose_among_the_revealed_cards() {
+    let db = db();
+    let d0 = prep(&[
+        db.get("Klaw, Sonic Subjugator").unwrap().clone(),
+        creature("Cub", "2", "2"),
+    ]);
+    let d1 = prep(&[
+        card("Ring", "{2}", "Artifact", "", None),
+        card("Charm", "{1}{U}", "Instant", "Draw a card.", None),
+        card("Orb", "{4}", "Artifact", "", None),
+    ]);
+    // The player's Klaw: they choose one of the two cards shown.
+    let mut g = game(&[&d0, &d1]);
+    g.players[0].graveyard = vec![1];
+    g.players[1].hand = vec![0, 1, 2];
+    let log: Log = Default::default();
+    let l2 = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick {
+            prompt, options, ..
+        } if prompt.contains("hand") => {
+            assert_eq!(options.len(), 2, "two cards revealed: {:?}", options);
+            contrary(ask, &l2)
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    let gy = g.players[1].graveyard.clone();
+    assert_eq!(gy.len(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, &name_of(&g, 1, gy[0])));
+    // A bot's Klaw: the player chooses the card they show.
+    let mut g = game(&[&d1, &d0]);
+    g.players[0].hand = vec![0, 1, 2];
+    let log: Log = Default::default();
+    let l2 = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { prompt, .. } if prompt.contains("Reveal 1 card") => contrary(ask, &l2),
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 1, 0);
+    let gy = g.players[0].graveyard.clone();
+    assert_eq!(gy.len(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, &name_of(&g, 0, gy[0])));
+}
+
+#[test]
+fn cloak_and_dagger_take_the_card_or_the_creature_the_player_says() {
+    let db = db();
+    let d0 = prep(&[db.get("Cloak and Dagger, Entwined").unwrap().clone()]);
+    let d1 = prep(&[
+        creature("Kodiak", "4", "4"),
+        card("Ring", "{2}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.players[1].hand = vec![1];
+    let log: Log = Default::default();
+    let l2 = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { prompt, .. } if prompt.contains("the card or a creature") => contrary(ask, &l2),
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    assert_eq!(log.borrow().len(), 1, "asked once");
+    // The bot takes the creature; the player took the card.
+    assert!(picked(&log, "Ring"), "{:?}", log.borrow());
+    assert_eq!(named(&g, 1, "Kodiak"), 1);
+    assert!(g.players[1].hand.is_empty());
+}
+
+#[test]
+fn the_player_says_whose_graveyard_is_exiled() {
+    let db = db();
+    let d0 = prep(&[db.get("Angel of Finality").unwrap().clone()]);
+    let d1 = prep(&[
+        creature("Cub", "2", "2"),
+        card("Ring", "{2}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d0, &d1, &d1]);
+    g.players[1].graveyard = vec![0, 0];
+    g.players[2].graveyard = vec![1];
+    let log = rebel(&mut g, "");
+    put(&mut g, 0, 0);
+    // The bot exiles the one with the creature cards.
+    assert!(picked(&log, "P2's graveyard"), "{:?}", log.borrow());
+    assert_eq!(g.players[1].graveyard.len(), 2);
+    assert!(g.players[2].graveyard.is_empty());
+}

@@ -1269,7 +1269,7 @@ impl<'a> Game<'a> {
         }
         let gift = opts.gift && c.gift;
         if gift {
-            if let Some(o) = self.h_choose_opponent(p, 0) {
+            if let Some(o) = self.h_choose_opponent(p, 0, false) {
                 if c.abilities.iter().any(|a| a.text.contains("gift a card")) {
                     self.draw(o, 1);
                 } else {
@@ -2758,9 +2758,36 @@ impl<'a> Game<'a> {
             return false;
         }
         let need = self.card(r).crew.unwrap_or(2) as i16;
-        let helpers = ai::crew_tappers(self, p, need, vehicle_id);
+        let mut helpers = ai::crew_tappers(self, p, need, vehicle_id);
         if helpers.is_empty() {
             return false;
+        }
+        // The player at the table says which creatures crew (enough power, or it isn't
+        // crewed).
+        if self.is_human(p) {
+            let cands: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| {
+                    let x = &self.perms[i];
+                    x.ctrl as usize == p
+                        && x.is_creature()
+                        && !x.tapped
+                        && x.id != vehicle_id
+                        && !x.crewed
+                })
+                .collect();
+            let bot: Vec<usize> = helpers.iter().filter_map(|&id| self.idx(id)).collect();
+            let prompt = format!(
+                "Crew {}: tap creatures with total power {} or more",
+                self.id_desc(vehicle_id),
+                need
+            );
+            let picks = self.h_pick_n(p, &cands, &prompt, &bot, 0, cands.len());
+            let power: i16 = picks.iter().map(|&i| self.perms[i].p.max(0)).sum();
+            if power < need {
+                self.note(|| format!("P{} doesn't crew: power {} of {}", p, power, need));
+                return false;
+            }
+            helpers = picks.iter().map(|&i| self.perms[i].id).collect();
         }
         for id in helpers {
             if let Some(i) = self.idx(id) {

@@ -4710,7 +4710,19 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
                 .parse()
                 .unwrap_or(2);
             let n = if teamwork.is_some() { 4 } else { n };
-            paid_off = g.pay(caster, &Mana::generic(n));
+            // (A person at the table chooses: pay, or let the spell be countered. As it
+            // stands a bot holds such a counter whenever the caster could pay - see above.)
+            let pays = !g.is_human(caster)
+                || g.mana_available(caster) < n
+                || g.h_yes(
+                    caster,
+                    &format!(
+                        "P{}'s {} counters {} unless you pay {{{}}}. Pay?",
+                        o, counter.name, spell.name, n
+                    ),
+                    true,
+                );
+            paid_off = pays && g.pay(caster, &Mana::generic(n));
             g.note(|| {
                 format!(
                     "  P{} {} {{{}}}",
@@ -4793,11 +4805,26 @@ pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usiz
 }
 
 /// The owner of a targeted permanent answers with a protection spell if it's worth it.
-pub fn protect(g: &mut Game, owner: usize, id: u32) -> bool {
+/// (`by`: what is aiming at it, for the question a person at the table is asked - like a
+/// counterspell, their protection spell is theirs to cast or keep.)
+pub fn protect(g: &mut Game, owner: usize, id: u32, by: &str) -> bool {
     if g.ext.split_second {
         return false;
     }
     let Some(i) = g.idx(id) else { return false };
+    if g.is_human(owner) {
+        let Some(h) = hand_find(g, owner, is_protection) else {
+            return false;
+        };
+        let prompt = format!(
+            "{} targets your {}. Protect it with {}?",
+            by,
+            g.perm_desc(&g.perms[i]),
+            g.players[owner].cards[g.players[owner].hand[h] as usize].name
+        );
+        return g.h_yes(owner, &prompt, perm_value(g, i) >= 3.5)
+            && cast_instant(g, owner, h, Some(id), "protect a targeted permanent");
+    }
     if perm_value(g, i) < 3.5 {
         return false;
     }
