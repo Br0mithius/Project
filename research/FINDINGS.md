@@ -330,3 +330,11 @@ Changes to the current list, + = better: Thought Vessel -> Iron Man, Master of M
 undoing She-Hulk + Beorn's Hospitality -1.37 ± 0.26 (table +0.03 ± 0.32, field -1.97 ±
 0.34). The list holds: Thought Vessel and both Surveillance Rooms stay, and She-Hulk +
 Beorn's is confirmed a fourth time, now on the audited rules.
+
+## 2026-11-29: Session 6 singleton list re-checked on the corrected engine (owner's PC, 40,000 games)
+
+In Doc Samson's slot: She-Hulk, Jade Defender -0.11 ± 0.14 (table -0.55 ± 0.18, field
++0.09 ± 0.19), Kang -0.85 ± 0.14, HULK SMASH! -0.85 ± 0.14. In Thought Vessel's slot:
+She-Hulk -0.10 ± 0.15, Kang -0.79 ± 0.14. The list holds; She-Hulk is level with either
+card here (the Session 6 list already plays Beorn's Hospitality and Iron Man), so no
+change.
