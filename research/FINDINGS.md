@@ -321,3 +321,12 @@ build cannot use: S5 tau 0.85 -7.76 ± 0.77, 1.08 -6.34, 1.5 -4.54; S6 -6.73 ± 
 The gate's 0.5-point bar fails for every variant: auto-build alone is 4.5 to 5.3 points
 behind an optimised list in this pool, so Optimize remains necessary. Tau 2.2 (variant 32)
 is untested.
+
+## 2026-11-29: Session 5 list re-checked on the corrected engine (owner's PC, 40,000 games)
+
+Changes to the current list, + = better: Thought Vessel -> Iron Man, Master of Machines
+-0.26 ± 0.21, -> Kang -0.36 ± 0.22, -> HULK SMASH! -0.45 ± 0.21, -> Hour of Defeat
+-0.93 ± 0.22; one Surveillance Room -> Iron Man -0.40 ± 0.22 (table -1.18 ± 0.26);
+undoing She-Hulk + Beorn's Hospitality -1.37 ± 0.26 (table +0.03 ± 0.32, field -1.97 ±
+0.34). The list holds: Thought Vessel and both Surveillance Rooms stay, and She-Hulk +
+Beorn's is confirmed a fourth time, now on the audited rules.
