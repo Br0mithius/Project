@@ -614,6 +614,8 @@ pub struct GameExtra {
     /// owner's hand": Mirkwood Nurturer).
     pub own_pick: u8,
     /// Playtest lab: (our seat, how much more every opponent weighs it as a target).
+    /// The player the human named for "... target player controls" (`Game::choose`).
+    pub one_player_pick: Option<u8>,
     pub hated: Option<(usize, f32)>,
     /// Counts the turns (for "you may play that card this turn / until your next turn").
     pub turn_no: u32,

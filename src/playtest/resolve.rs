@@ -957,7 +957,10 @@ impl<'a> Game<'a> {
         // "... target player controls": one player's things (an opponent's, to harm).
         let one_player = (r.has(restrict::ONE_PLAYER) && t.mass).then(|| {
             if harmful {
-                ai::choose_opponent(self, me, 0).unwrap_or(usize::MAX)
+                match self.ext.one_player_pick {
+                    Some(o) => o as usize,
+                    None => ai::choose_opponent(self, me, 0).unwrap_or(usize::MAX),
+                }
             } else {
                 me
             }
@@ -1248,7 +1251,14 @@ impl<'a> Game<'a> {
             ..*t
         };
         let t = if ctx.overload && !t.mass { &over } else { t };
+        // "... target player controls": the player at the table says which player.
+        let asks =
+            t.mass && harmful && t.restr.has(restrict::ONE_PLAYER) && self.is_human(ctx.ctrl);
+        if asks {
+            self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0).map(|o| o as u8);
+        }
         let cands = self.candidates(ctx, t, harmful);
+        self.ext.one_player_pick = None;
         if t.mass {
             return cands.iter().map(|&i| self.perms[i].id).collect();
         }

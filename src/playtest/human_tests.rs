@@ -1551,3 +1551,54 @@ fn the_player_is_offered_the_new_counterspells() {
         }
     }
 }
+
+#[test]
+fn a_sacrifice_cost_takes_the_permanent_the_player_gives_up() {
+    let d = prep(&[
+        card(
+            "Altar",
+            "{1}",
+            "Artifact",
+            "Sacrifice an artifact or creature: Draw a card.",
+            None,
+        ),
+        creature("Cub", "2", "2"),
+        card("Ring", "{2}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for idx in 0..3 {
+        put(&mut g, 0, idx);
+    }
+    let log = rebel(&mut g, "draw a card");
+    g.human_main(0, false);
+    assert_eq!(g.players[0].hand.len(), 1, "{:?}", log.borrow());
+    let left = [named(&g, 0, "Cub"), named(&g, 0, "Ring")];
+    assert_eq!(left.iter().sum::<usize>(), 1);
+    assert!(picked(&log, if left[0] == 0 { "Cub" } else { "Ring" }));
+}
+
+#[test]
+fn target_player_controls_is_the_player_the_human_names() {
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Purge",
+            "{B}",
+            "Sorcery",
+            "Destroy all creatures target player controls.",
+            None,
+        ),
+    ]);
+    let d1 = prep(&[creature("Cub", "2", "2")]);
+    let mut g = game(&[&d0, &d1, &d1]);
+    put(&mut g, 0, 0);
+    put(&mut g, 1, 0);
+    put(&mut g, 2, 0);
+    g.players[0].hand = vec![1];
+    let log = rebel(&mut g, "Cast Purge");
+    g.human_main(0, false);
+    let left = [named(&g, 1, "Cub"), named(&g, 2, "Cub")];
+    assert_eq!(left.iter().sum::<usize>(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, if left[0] == 0 { "P1" } else { "P2" }));
+}

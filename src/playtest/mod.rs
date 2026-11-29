@@ -1665,14 +1665,8 @@ impl<'a> Game<'a> {
             .max_by_key(|&i| self.perms[i].loyalty)
     }
 
-    /// The fodder an activated "sacrifice a ..." cost would use.
-    fn sac_fodder(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
-        // "Sacrifice an Equipment attached to ~" (Ronin): only that Equipment will do.
-        if text.contains("sacrifice an equipment attached to") {
-            return self.perms.iter().position(|x| {
-                x.ctrl as usize == p && x.is(T_EQUIPMENT) && x.attached == Some(src_id)
-            });
-        }
+    /// The kinds of permanent an activated "sacrifice a ..." cost takes.
+    fn sac_types(text: &str) -> u16 {
         // "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned),
         // "sacrifice another creature or planeswalker" (Loot, the Anomaly): either kind.
         let either = text
@@ -1693,7 +1687,7 @@ impl<'a> Game<'a> {
                 .fold(0, |m, (_, t)| m | t)
             })
             .filter(|&m: &u16| m != 0 && !text.contains("or discard"));
-        let types = if let Some(m) = either {
+        if let Some(m) = either {
             m
         } else if text.contains("sacrifice a creature")
             || text.contains("sacrifice another creature")
@@ -1707,7 +1701,59 @@ impl<'a> Game<'a> {
             T_LAND
         } else {
             0xFFFF & !T_LAND
-        };
+        }
+    }
+
+    /// What an activated "sacrifice a ..." cost is paid with: the bot's fodder, or the
+    /// permanent the player at the table gives up.
+    fn h_sac_cost(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
+        let bot = self.sac_fodder(p, src_id, text)?;
+        if !self.is_human(p) || text.contains("sacrifice an equipment attached to") {
+            return Some(bot);
+        }
+        let kind = text
+            .split("sacrifice another ")
+            .nth(1)
+            .and_then(|r| r.split([' ', ':', ',', '.']).next())
+            .filter(|k| {
+                self.perms
+                    .iter()
+                    .any(|x| x.id == src_id && x.subtypes.iter().any(|s| s == k))
+            });
+        let types = Self::sac_types(text);
+        let cands: Vec<usize> = (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                x.ctrl as usize == p
+                    && x.id != src_id
+                    && match kind {
+                        Some(k) => x.commander == 0 && x.subtypes.iter().any(|s| s == k),
+                        None => x.types & types != 0 || types & T_CREATURE != 0 && x.is_creature(),
+                    }
+            })
+            .collect();
+        if !cands.contains(&bot) {
+            return Some(bot);
+        }
+        self.h_pick(
+            p,
+            &cands,
+            "Sacrifice which permanent for the cost?",
+            Some(bot),
+            false,
+        )
+        .or(Some(bot))
+    }
+
+    /// The fodder an activated "sacrifice a ..." cost would use.
+    fn sac_fodder(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
+        // "Sacrifice an Equipment attached to ~" (Ronin): only that Equipment will do.
+        if text.contains("sacrifice an equipment attached to") {
+            return self.perms.iter().position(|x| {
+                x.ctrl as usize == p && x.is(T_EQUIPMENT) && x.attached == Some(src_id)
+            });
+        }
+        let types = Self::sac_types(text);
         // "Sacrifice another Goblin" (on a Goblin): only another permanent of that kind.
         if let Some(kind) = text
             .split("sacrifice another ")
@@ -2255,7 +2301,7 @@ impl<'a> Game<'a> {
                         }
                     }
                     if *sac_other {
-                        if let Some(f) = self.sac_fodder(p, id, &ab.text) {
+                        if let Some(f) = self.h_sac_cost(p, id, &ab.text) {
                             self.sacrifice(f);
                         }
                     }
@@ -2437,7 +2483,7 @@ impl<'a> Game<'a> {
             self.lose_life(p, *life as i32);
         }
         if *sac_other {
-            if let Some(f) = self.sac_fodder(p, u32::MAX, &ab.text) {
+            if let Some(f) = self.h_sac_cost(p, u32::MAX, &ab.text) {
                 self.sacrifice(f);
             }
         }
@@ -2531,7 +2577,7 @@ impl<'a> Game<'a> {
                 self.lose_life(p, *life as i32);
             }
             if *sac_other {
-                if let Some(f) = self.sac_fodder(p, u32::MAX, &ab.text) {
+                if let Some(f) = self.h_sac_cost(p, u32::MAX, &ab.text) {
                     self.sacrifice(f);
                 }
             }
