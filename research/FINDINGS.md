@@ -391,3 +391,9 @@ auto-build -2.61 ± 0.47, auto-build + refine -0.73 ± 0.47 (the refine stage sw
 Rapid Rescue and Beorn's Hospitality). In both lists the plain build leaves those two out:
 its upgrade pass stops when its single best candidate fails the noise margin. Variant 2
 (try the best eight) is on the benchmark.
+Variant 2 result: no effect. Benchmark +0.10 ± 0.20 (new values, 6 of 44 decks changed)
+and +0.02 ± 0.21 (old values, 1 of 44); in the owner's pool it builds the identical deck
+for both lists. The diagnosis was wrong: Beorn's Hospitality and Rapid Rescue stay out
+because their values differ between decks (Beorn's +0.6, +1.3, +2.1), which widens their
+error and so the upgrade margin, as designed. The refine stage's paired games are what
+bring them in. Variant 2 stays off.
