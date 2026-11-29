@@ -267,3 +267,7 @@ Card values in the shipped table were measured against the OLD field.
   table -0.59, -0.57, +1.27 (a wash); field positive every time. Swaps taken into the
   tested Session 5 list. Alien Invasion for Rapid Rescue -0.73 ± 0.31 (table -1.11).
   Hold rule off for our seat against the new field: +0.03 ± 0.42, still no gain.
+- Swap pass against the new field on the updated Session 5 list (`pool_values_new_field_s5.tsv`,
+  `swap_pass_new_field_s5.txt`): 15 slot tests at 6,000 games, one stood out (Stony-Voiced
+  Goblins for Thor Odinson +1.02 ± 0.37); on 12,000 fresh games it was -0.11 ± 0.26. Chance.
+  No further swap; the list is at a local best for this pool.

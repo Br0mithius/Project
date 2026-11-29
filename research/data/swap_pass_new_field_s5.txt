@@ -19,3 +19,5 @@ Stony-Voiced Goblins               +1.02 ± 0.37  (table +1.07 ± 0.46, peer fie
 Kang, Temporal Tyrant              -0.44 ± 0.34  (table +0.02 ± 0.40, peer field -0.63 ± 0.45)
 Kree Sentinel                      +0.23 ± 0.29  (table +0.72 ± 0.36, peer field +0.02 ± 0.38)
 Iron Man, Master of Machines       -0.16 ± 0.32  (table +0.03 ± 0.38, peer field -0.25 ± 0.43)
+in place of Thor Odinson (12000 games each; points of win rate, + = better than Thor Odinson):
+Stony-Voiced Goblins               -0.11 ± 0.26  (table -0.21 ± 0.32, peer field -0.07 ± 0.35)
