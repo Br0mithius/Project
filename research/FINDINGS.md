@@ -305,3 +305,19 @@ power. Re-estimated on the 40-life table: variance 1.96, noise 0.80, tau 1.08 (w
 Builder benchmark (44 decks, 2,000 games, `research/data/builder_bench_tau.txt`): tau 1.08
 +4.26 ± 0.20, tau 1.5 +5.84 ± 0.20 over the standard builder (mean 25.5%). Not yet
 confirmed on fresh pools or on the owner's pool (builder gate); default unchanged.
+
+## 2026-11-29: audit fixes complete; builder default tau 1.5
+
+Audit round two fixed: of 169 findings, 146 fixed (some in part), 9 were already covered,
+about 10 not fixed (need a subsystem: Quilled Greatwurm graveyard cast, Thranduil the
+Elvenking, Speedball retargeting, Jace's Machinations, Iron Fist's temporary ability, Hall
+of Echoes copy, Three Tree Mascot, Black Widow's timing). Suite 451 tests. "Planeswalkers
+you control have [N]" is now one mechanism covering nine cards. Card values and field
+decks measured before these fixes are stale until re-measured.
+Builder gate on the owner's pool, 3,000 games (`research/data/builder_gate_tau_s5.txt`,
+`_s6.txt`); gap of auto-build to the playtested list, which includes trade-pool cards the
+build cannot use: S5 tau 0.85 -7.76 ± 0.77, 1.08 -6.34, 1.5 -4.54; S6 -6.73 ± 0.75, -5.28,
+-5.28. With the fresh-pool benchmark (+5.19 and +6.64 ± 0.19) tau 1.5 is now the default.
+The gate's 0.5-point bar fails for every variant: auto-build alone is 4.5 to 5.3 points
+behind an optimised list in this pool, so Optimize remains necessary. Tau 2.2 (variant 32)
+is untested.
