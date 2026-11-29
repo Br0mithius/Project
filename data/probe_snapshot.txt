@@ -150,11 +150,13 @@ ABILITIES:
 Affectionate Indrik | {5}{G} | Creature — Beast | 4/4
 TEXT: When Affectionate Indrik enters, you may have it fight target creature you don't control. (Each deals damage equal to its power to the other.)
 On entering:
-      -> You: graveyard +1
+      itself: 4/4 
+      -> Opp A: graveyard +1
+      -> Opp A's Ogre left the battlefield
 ABILITIES:
   Enters [may]: "when ~ enters, you may have it fight target creature you don't control."
-      -> You: graveyard +1
-      -> Your Affectionate Indrik left the battlefield
+      -> Opp A: graveyard +1
+      -> Opp A's Ogre left the battlefield
 
 Afterthought Sentry | {2} | Artifact Creature — Gargoyle | 2/2
 TEXT: {2}: This creature gains flying until end of turn. / Whenever this creature attacks, exile up to one target card from a graveyard.
@@ -1936,10 +1938,8 @@ TEXT: Choose one — / • Search your library for a basic land card, reveal it,
 ABILITIES:
   Spell: "choose one —"
       mode 1: You: hand +1, library -1
-      mode 2: You: graveyard +1
       mode 2: Opp A: graveyard +1
-      mode 2: Your Dragon left the battlefield
-      mode 2: Opp A's Dragon left the battlefield
+      mode 2: Opp A's Knight left the battlefield
 
 Cackling Prowler | {3}{G} | Creature — Hyena Rogue | 4/3
 TEXT: Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.) / Morbid — At the beginning of your end step, if a creature died this turn, put a +1/+1 counter on this creature.
@@ -3987,10 +3987,8 @@ TEXT: Choose one or both — / • Double target creature's power and toughness 
 ABILITIES:
   Spell: "choose one or both —"
       mode 1: Your Dragon: 6/6 -> 12/12
-      mode 2: You: graveyard +1
       mode 2: Opp A: graveyard +1
-      mode 2: Your Dragon left the battlefield
-      mode 2: Opp A's Dragon left the battlefield
+      mode 2: Opp A's Knight left the battlefield
 
 Erudite Wizard | {2}{U} | Creature — Human Wizard | 2/3
 TEXT: Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
@@ -5169,10 +5167,8 @@ SIM: teamwork 3
 ABILITIES:
   Spell: "choose one. if ~ was cast using teamwork, choose both instead."
       mode 1: Your Dragon: 6/6 -> 7/7, +1/+1 counters +1
-      mode 2: You: graveyard +1
       mode 2: Opp A: graveyard +1
-      mode 2: Your Dragon left the battlefield
-      mode 2: Opp A's Dragon left the battlefield
+      mode 2: Opp A's Knight left the battlefield
 
 Goblin Boarders | {2}{R} | Creature — Goblin Pirate | 3/2
 TEXT: Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.

@@ -3214,6 +3214,8 @@ impl<'a> Game<'a> {
                     && !text.contains("planeswalker you control deals") =>
             {
                 self.last_excess = 0;
+                // (The counter just put on it counts towards its power.)
+                self.recalc();
                 // "Put a +1/+1 counter on target creature you control. Then that creature
                 // deals damage ...": the one chosen; otherwise your biggest.
                 let chosen = text
@@ -3561,7 +3563,15 @@ impl<'a> Game<'a> {
                 // "Another target creature you control fights ...": not the source.
                 let other_fighter = text.contains("another target creature you control fight")
                     || text.contains("target creature you control fight");
-                let mine = if other_fighter {
+                // "Put two +1/+1 counters on target creature you control. Then it fights ..."
+                // (Troll Negotiations): the creature that got the counters.
+                let it = text
+                    .contains("then it fights")
+                    .then(|| self.last_targets.iter().find_map(|&id| self.idx(id)))
+                    .flatten();
+                let mine = if it.is_some() {
+                    it
+                } else if other_fighter {
                     let mine = self.own_creatures(me, ctx.src);
                     self.h_pick(
                         me,
@@ -3618,7 +3628,34 @@ impl<'a> Game<'a> {
                         .map(|i| self.perms[i].id)
                         .collect()
                 } else {
-                    self.choose(ctx, t, true)
+                    // The bot would rather a fight its creature wins and survives (Bushwhack:
+                    // not a 6/6 into the best 6/6); with none, the choice it made before.
+                    let (power, tough) =
+                        (self.perms[mi].p, self.perms[mi].t - self.perms[mi].damage);
+                    let dt = self.perms[mi].has(DEATHTOUCH);
+                    let safe: Vec<usize> = if self.is_human(me) {
+                        Vec::new()
+                    } else {
+                        self.candidates(ctx, t, true)
+                            .into_iter()
+                            .filter(|&i| {
+                                let x = &self.perms[i];
+                                (x.t - x.damage <= power || dt && power > 0)
+                                    && !x.has(INDESTRUCTIBLE)
+                                    && x.p < tough
+                                    && !(x.has(DEATHTOUCH) && x.p > 0)
+                            })
+                            .collect()
+                    };
+                    match ai::choose_victims(self, me, &safe, 1).first() {
+                        Some(&i) => {
+                            let id = self.perms[i].id;
+                            self.actor = me as u8;
+                            self.emit_targeted(id);
+                            vec![id]
+                        }
+                        None => self.choose(ctx, t, true),
+                    }
                 };
                 for id in targets {
                     let (Some(a), Some(b)) = (self.idx(my_id), self.idx(id)) else {
@@ -7796,19 +7833,33 @@ impl<'a> Game<'a> {
                 } else if text.contains("those creatures") {
                     self.last_countered.clone()
                 } else {
+                    // "Each kind of counter on up to two target creatures and/or artifacts
+                    // you control" (Zimone, Paradox Sculptor): only those kinds of permanent,
+                    // and their other counters count too.
+                    let every = text.contains("each kind of counter");
+                    let kinds = text.contains("target creatures and/or artifacts");
+                    let total = |x: &Perm| {
+                        x.counters.max(0) + if every { x.other_counters.max(0) } else { 0 }
+                    };
                     let mut mine: Vec<&Perm> = self
                         .perms
                         .iter()
-                        .filter(|x| x.ctrl as usize == me && x.counters > 0)
+                        .filter(|x| x.ctrl as usize == me && total(x) > 0)
+                        .filter(|x| !kinds || x.is_creature() || x.is(T_ARTIFACT))
                         .collect();
-                    mine.sort_by_key(|x| -x.counters);
+                    mine.sort_by_key(|x| -total(x));
                     mine.iter().take(2).map(|x| x.id).collect()
                 };
+                let every = text.contains("each kind of counter");
                 for id in ids {
                     if let Some(i) = self.idx(id) {
                         let n = self.perms[i].counters.max(0) as i32;
                         if n > 0 {
                             self.add_counters(i, n);
+                        }
+                        let other = self.perms[i].other_counters.max(0) as i32;
+                        if every && other > 0 && !self.perms[i].is(T_SAGA) {
+                            self.add_other_counters(i, other as i16);
                         }
                     }
                 }

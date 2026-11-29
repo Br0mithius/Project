@@ -10543,3 +10543,130 @@ fn stone_by_sunlight_makes_the_creature_an_artifact_this_turn() {
     g.cleanup(0);
     assert!(!perm(&g, bear).is(T_ARTIFACT), "until end of turn");
 }
+
+/// Zimone, Paradox Sculptor doubles each kind of counter, on creatures and artifacts only.
+#[test]
+fn zimone_doubles_each_kind_of_counter_on_creatures_and_artifacts() {
+    let db = db();
+    let d = prep(&[
+        db.get("Zimone, Paradox Sculptor").unwrap().clone(),
+        card("Relic", "{2}", "Artifact", "", None),
+        card("Shrine", "{1}{W}", "Enchantment", "", None),
+        Card::basic_land("Forest", 'G'),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let zimone = put(&mut g, 0, 0);
+    let relic = put(&mut g, 0, 1);
+    let shrine = put(&mut g, 0, 2);
+    lands(&mut g, 0, 1, 'G');
+    lands(&mut g, 0, 1, 'U');
+    let i = g.idx(relic).unwrap();
+    g.perms[i].other_counters = 3;
+    let i = g.idx(shrine).unwrap();
+    g.perms[i].other_counters = 5;
+    let k = ability(&d, 0, "double the number of each kind of counter");
+    assert!(g.activate(0, zimone, k));
+    assert_eq!(
+        perm(&g, relic).other_counters,
+        6,
+        "charge counters double too"
+    );
+    assert_eq!(perm(&g, shrine).other_counters, 5, "not an enchantment");
+}
+
+/// Troll Negotiations ("put two +1/+1 counters on target creature you control. Then it
+/// fights ...") and Felling Blow ("then that creature deals damage equal to its power"):
+/// the creature that got the counters is the one that fights or bites.
+#[test]
+fn the_creature_that_got_the_counters_fights() {
+    let db = db();
+    for name in ["Troll Negotiations", "Felling Blow"] {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            Card::basic_land("Forest", 'G'),
+            card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+            card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+            card(
+                "Guard",
+                "{2}{W}",
+                "Creature — Soldier",
+                "",
+                Some(("1", "4")),
+            ),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 4, 'G');
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 3);
+        let guard = put(&mut g, 1, 4);
+        g.players[0].hand = vec![0];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let countered: Vec<&Perm> = g
+            .perms
+            .iter()
+            .filter(|x| x.ctrl == 0 && x.counters > 0)
+            .collect();
+        assert_eq!(countered.len(), 1, "{}", name);
+        let hit = g.idx(guard).map_or(countered[0].p, |i| g.perms[i].damage);
+        assert_eq!(
+            hit, countered[0].p,
+            "{}: the damage is the countered creature's power",
+            name
+        );
+    }
+}
+
+/// Bushwhack's fight: the bot picks a creature its own creature kills and survives, not the
+/// most valuable one whatever the outcome.
+#[test]
+fn the_bot_fights_a_creature_it_beats() {
+    let db = db();
+    let d = prep(&[
+        db.get("Bushwhack").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        card("Wurm", "{4}{G}{G}", "Creature — Wurm", "", Some(("6", "6"))),
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let wurm = put(&mut g, 0, 2);
+    let dragon = put(&mut g, 1, 3);
+    let ogre = put(&mut g, 1, 4);
+    let ab = &d.cards[0].abilities[0];
+    let ctx = super::resolve::Ctx {
+        ctrl: 0,
+        src: None,
+        snap: None,
+        card: Some(&d.cards[0]),
+        card_ref: Some((0, 0)),
+        subject: None,
+        text: ab.mode_text(1).0,
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let fight = ab
+        .effects
+        .iter()
+        .find(|e| matches!(e, crate::abilities::Effect::Fight(_)))
+        .unwrap();
+    g.apply(&ctx, fight);
+    g.sba();
+    assert!(g.idx(wurm).is_some(), "the Wurm survives");
+    assert!(g.idx(ogre).is_none(), "it fought the Ogre");
+    assert!(g.idx(dragon).is_some());
+}
