@@ -6965,6 +6965,27 @@ fn declare_attacks_inner(
 
 /// After blocks: pump or protect a creature to win a fight, or push lethal damage.
 pub fn combat_tricks(g: &mut Game, p: usize, attacks: &[Attack]) {
+    // "Until end of turn, whenever ~ deals combat damage to a player, draw two cards" (Lyra,
+    // Tolarian Archangel): activated once she is attacking a player unblocked.
+    for at in attacks {
+        if !at.blockers.is_empty() || g.def_player(at.def).is_none() {
+            continue;
+        }
+        let Some(i) = g
+            .idx(at.attacker)
+            .filter(|&i| g.perms[i].ctrl as usize == p)
+        else {
+            continue;
+        };
+        let k = g.abilities_of(&g.perms[i]).iter().position(|a| {
+            matches!(a.trig, Trig::Activated { .. })
+                && a.text
+                    .contains(": until end of turn, whenever ~ deals combat damage to a player, ")
+        });
+        if let Some(k) = k {
+            g.activate(p, at.attacker, k);
+        }
+    }
     combat_removal(g, p, attacks);
     let pl = &g.players[p];
     let tricks: Vec<usize> = (0..pl.hand.len())

@@ -7485,7 +7485,8 @@ ABILITIES:
   Static [only if Chance(0.5)]: "if ~'s power is negative, he assigns combat damage as though his power were positive."
       (no effects read)
   Activated (sacrifice another) [only if Graveyard(7, false)]: "sacrifice another creature or planeswalker: ~ gets -2/-0 until end of turn. activate only if there are seven or more cards in your graveyard."
-      (no effects read)
+      -> (nothing changes)
+      if the condition holds -> Your Loot, the Anomaly: -2/4 -> -4/4
 
 Loot, the Nexus | {2}{G} | Legendary Creature — Beast Noble | 2/1
 TEXT: {T}: Choose a color. Add one mana of that color for each different power among creatures you control.
@@ -7578,7 +7579,7 @@ ABILITIES:
   Phase { phase: End, any_player: true, opponents_only: false } [only if DrawnThisTurn(3)]: "at the beginning of each end step, if you've drawn three or more cards this turn, create a 3/3 blue angel creature token with flying."
       -> (nothing changes)
       if the condition holds -> You gets 3/3 angel token 3/3 with flying
-  Activated (5 mana) [only if SourceHitThisTurn]: "{3}{u}{u}: until end of turn, whenever ~ deals combat damage to a player, draw two cards."
+  Activated (5 mana) [only if SourceAttacking]: "{3}{u}{u}: until end of turn, whenever ~ deals combat damage to a player, draw two cards."
       -> (nothing changes)
       if the condition holds -> You: hand +2, library -2
 

@@ -9610,3 +9610,138 @@ fn bilbos_gambit_returns_the_spell_to_its_owners_hand() {
     assert_eq!(g.players[0].hand, vec![1], "back in its owner's hand");
     assert!(g.players[1].graveyard.contains(&1), "the Gambit was used");
 }
+
+/// Master of Barbs: "whenever one or more opponents are dealt noncombat damage" - once for
+/// a spell that damages each opponent.
+#[test]
+fn master_of_barbs_triggers_once_for_damage_to_each_opponent() {
+    let db = db();
+    let d = prep(&[
+        db.get("Master of Barbs").unwrap().clone(),
+        card(
+            "Ping",
+            "{R}",
+            "Sorcery",
+            "Ping deals 1 damage to each opponent.",
+            None,
+        ),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let rules = Rules {
+        starting_life: 30,
+        ..Rules::default()
+    };
+    let mut g = Game::new(&[&d, &d, &d], &rules, Rng::new(7));
+    g.round = 3;
+    g.active = 0;
+    let barbs = put(&mut g, 0, 0);
+    lands(&mut g, 0, 1, 'R');
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 29);
+    assert_eq!(g.players[2].life, 29);
+    assert_eq!(perm(&g, barbs).p, 3, "+1/+0 once, not once per opponent");
+}
+
+/// "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned) takes a
+/// creature too; "sacrifice another creature or planeswalker: ~ gets -2/-0" (Loot).
+#[test]
+fn sacrifice_costs_naming_two_kinds_take_either() {
+    let db = db();
+    let d = prep(&[
+        db.get("Kingpin's Enforcers").unwrap().clone(),
+        db.get("Gollum the Abandoned").unwrap().clone(),
+        db.get("Loot, the Anomaly").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'B');
+    let enforcers = put(&mut g, 0, 0);
+    let t = token(&mut g, 0, 1);
+    let k = ability(&d, 0, "sacrifice an artifact or creature");
+    let hand = g.players[0].hand.len();
+    assert!(g.activate(0, enforcers, k), "a creature pays for it");
+    assert!(g.idx(t).is_none());
+    assert_eq!(g.players[0].hand.len(), hand + 1);
+    // Gollum, from the graveyard.
+    g.players[0].graveyard = vec![1];
+    let k = ability(&d, 1, "sacrifice an artifact or creature");
+    assert!(
+        g.graveyard_activation_cost(0, 0, k).is_none(),
+        "nothing to sacrifice"
+    );
+    token(&mut g, 0, 1);
+    assert!(g.graveyard_activation_cost(0, 0, k).is_some());
+    // Loot: his power goes down by 2.
+    let loot = put(&mut g, 0, 2);
+    g.players[0].graveyard = vec![3; 7];
+    let k = ability(&d, 2, "sacrifice another creature or planeswalker");
+    assert!(g.activate(0, loot, k));
+    g.recalc();
+    assert_eq!(perm(&g, loot).p, -4, "-2/-0 until end of turn");
+}
+
+/// Wolverine, Fierce Fighter: each time he is dealt damage, the damage already on him is
+/// healed.
+#[test]
+fn wolverine_heals_earlier_damage_when_dealt_damage() {
+    let db = db();
+    let d = prep(&[db.get("Wolverine, Fierce Fighter").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    let w = put(&mut g, 0, 0);
+    let i = g.idx(w).unwrap();
+    g.damage_perm(i, 3, false);
+    g.damage_perm(i, 4, false);
+    g.sba();
+    assert_eq!(perm(&g, w).damage, 4, "only the last damage stays");
+}
+
+/// Lyra, Tolarian Archangel: "{3}{U}{U}: until end of turn, whenever Lyra deals combat
+/// damage to a player, draw two cards" - a trigger for later hits, nothing at once.
+#[test]
+fn lyra_draws_when_she_hits_after_the_activation() {
+    let db = db();
+    let d = prep(&[
+        db.get("Lyra, Tolarian Archangel").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let lyra = put(&mut g, 0, 0);
+    lands(&mut g, 0, 10, 'U');
+    let k = ability(&d, 0, "draw two cards");
+    // Activated twice before combat: nothing yet.
+    assert!(g.activate(0, lyra, k));
+    assert!(g.activate(0, lyra, k));
+    assert_eq!(g.players[0].hand.len(), 0, "no cards until she hits");
+    g.combat(0);
+    assert_eq!(g.players[1].life, 27);
+    assert_eq!(g.players[0].hand.len(), 4, "two cards per activation");
+    // Activated after the damage: nothing; and the trigger ends with the turn.
+    g.players[0].hand.clear();
+    for i in 0..g.perms.len() {
+        g.perms[i].tapped = false;
+    }
+    assert!(g.activate(0, lyra, k));
+    assert_eq!(g.players[0].hand.len(), 0, "she already hit: nothing");
+    g.cleanup(0);
+    assert!(g.ext.eot_hit_triggers.is_empty());
+}
+
+/// The bot activates Lyra's ability once she attacks unblocked, with the mana to spare.
+#[test]
+fn the_bot_activates_lyra_when_she_is_unblocked() {
+    let db = db();
+    let d = prep(&[
+        db.get("Lyra, Tolarian Archangel").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 5, 'U');
+    g.combat(0);
+    assert_eq!(g.players[1].life, 27);
+    assert_eq!(g.players[0].hand.len(), 2);
+}

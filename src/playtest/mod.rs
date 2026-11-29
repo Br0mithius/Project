@@ -1499,7 +1499,29 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p && x.is(T_EQUIPMENT) && x.attached == Some(src_id)
             });
         }
-        let types = if text.contains("sacrifice a creature")
+        // "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned),
+        // "sacrifice another creature or planeswalker" (Loot, the Anomaly): either kind.
+        let either = text
+            .split("sacrifice ")
+            .nth(1)
+            .map(|r| r.split([':', ',', '.']).next().unwrap_or(""))
+            .filter(|ph| ph.contains(" or "))
+            .map(|ph| {
+                [
+                    ("artifact", T_ARTIFACT),
+                    ("creature", T_CREATURE),
+                    ("planeswalker", T_PLANESWALKER),
+                    ("enchantment", T_ENCHANTMENT),
+                    ("land", T_LAND),
+                ]
+                .iter()
+                .filter(|(w, _)| ph.split_whitespace().any(|x| x == *w))
+                .fold(0, |m, (_, t)| m | t)
+            })
+            .filter(|&m: &u16| m != 0 && !text.contains("or discard"));
+        let types = if let Some(m) = either {
+            m
+        } else if text.contains("sacrifice a creature")
             || text.contains("sacrifice another creature")
         {
             T_CREATURE
@@ -2924,6 +2946,7 @@ impl<'a> Game<'a> {
         }
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
+        self.ext.eot_hit_triggers.clear();
         // "You may cast ... from your graveyard this turn", "gains flashback until end of
         // turn": the permission ends with the turn.
         for pl in self.players.iter_mut() {

@@ -1402,6 +1402,21 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
             to: t,
         });
     }
+    // "~ gets -2/-0 until end of turn" (Loot, the Anomaly): its own power goes down.
+    if let Some(rest) = s.split("~ gets -").nth(1) {
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if let (Ok(n), true) = (
+            digits.parse::<i32>(),
+            rest[digits.len()..].starts_with("/-0"),
+        ) {
+            out.push(Effect::Pump {
+                power: -n,
+                toughness: 0,
+                to: pump_target("~"),
+                until_eot: s.contains("until end of turn"),
+            });
+        }
+    }
     for c in p.pump.captures_iter(s) {
         let who = c[1].trim();
         let to = pump_target(who);

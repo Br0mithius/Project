@@ -912,7 +912,15 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
             self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
-                if ab.trig == Trig::CombatDamage {
+                // "Until end of turn, whenever ~ deals combat damage to a player, ..."
+                // activated this turn (Lyra): once per activation.
+                let later = self
+                    .ext
+                    .eot_hit_triggers
+                    .iter()
+                    .filter(|e| **e == (x.id, k as u16))
+                    .count();
+                for _ in 0..later + (ab.trig == Trig::CombatDamage) as usize {
                     self.pending.push(Pending {
                         ctrl: x.ctrl,
                         source: Some(x.id),
@@ -935,7 +943,9 @@ impl<'a> Game<'a> {
         // "Whenever one or more Heroes you control deal combat damage to a player": once for
         // the damage step, not once per creature.
         self.batch_one_or_more(from);
+        self.ext.eot_hit_firing = true;
         self.sba();
         self.run_pending();
+        self.ext.eot_hit_firing = false;
     }
 }

@@ -524,6 +524,11 @@ pub struct GameExtra {
     /// (Bilbo's Gambit); 2 - a permanent spell is exiled and the counterspell's player
     /// (the other number) may cast it for free (Thranduil's Decree).
     pub counter_how: Option<(u8, u8)>,
+    /// "Until end of turn, whenever ~ deals combat damage to a player, ..." abilities
+    /// activated this turn (Lyra, Tolarian Archangel): (permanent, ability), one entry per
+    /// activation; `eot_hit_firing` while combat damage is setting them off.
+    pub eot_hit_triggers: Vec<(u32, u16)>,
+    pub eot_hit_firing: bool,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
@@ -2696,6 +2701,22 @@ impl<'a> Game<'a> {
             x.shield -= 1;
             return 0;
         }
+        // "If damage would be dealt to ~, instead that damage is dealt, but all other damage
+        // already dealt to him is healed" (Wolverine, Fierce Fighter).
+        if x.damage > 0
+            && x.card.is_some_and(|r| {
+                self.players[r.0 as usize].cards[r.1 as usize]
+                    .abilities
+                    .iter()
+                    .any(|a| {
+                        a.text
+                            .contains("all other damage already dealt to him is healed")
+                    })
+            })
+        {
+            self.perms[i].damage = 0;
+        }
+        let x = &mut self.perms[i];
         x.damage += n;
         if deathtouch {
             x.deathtouched = true;
@@ -3512,7 +3533,9 @@ impl<'a> Game<'a> {
                 // "Whenever one or more creatures you control become tapped" (Rewrite
                 // History): creatures tapped together (an attack, a cost) are one event -
                 // not again while this trigger is still waiting.
-                if ev == Ev::Tapped
+                // (Likewise "one or more opponents are dealt noncombat damage": Master of
+                // Barbs.)
+                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage)
                     && trigger_part(&a.text).contains("one or more")
                     && self
                         .pending

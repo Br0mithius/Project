@@ -1442,6 +1442,20 @@ impl<'a> Game<'a> {
             Cond::Not(inner) => !eval(inner),
             c => eval(c),
         };
+        // "{3}{U}{U}: Until end of turn, whenever ~ deals combat damage to a player, draw two
+        // cards" (Lyra, Tolarian Archangel): activating sets up a trigger for the rest of
+        // the turn (`Game::damage_step` fires it); nothing happens now.
+        if matches!(ab.trig, Trig::Activated { .. })
+            && ab
+                .text
+                .contains(": until end of turn, whenever ~ deals combat damage to a player, ")
+            && !self.ext.eot_hit_firing
+        {
+            if let Some(id) = pend.source {
+                self.ext.eot_hit_triggers.push((id, pend.ability));
+            }
+            return;
+        }
         if !holds {
             return;
         }

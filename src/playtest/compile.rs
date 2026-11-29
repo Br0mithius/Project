@@ -1595,9 +1595,12 @@ pub fn cond_of(text: &str, conditional: bool) -> Cond {
     {
         return Cond::AttackerSubtype(singular(w));
     }
-    if t.contains("until end of turn, whenever ~ deals combat damage")
-        || t.contains("dealt combat damage by ~ this turn")
-    {
+    // "Until end of turn, whenever ~ deals combat damage to a player, draw two cards" (Lyra,
+    // Tolarian Archangel): worth activating once she is attacking (`ai::combat_tricks`).
+    if t.contains("until end of turn, whenever ~ deals combat damage") {
+        return Cond::SourceAttacking;
+    }
+    if t.contains("dealt combat damage by ~ this turn") {
         return Cond::SourceHitThisTurn;
     }
     if t.contains("first time during each of your turns") {
