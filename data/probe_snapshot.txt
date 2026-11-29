@@ -6252,7 +6252,7 @@ Imprisoned in the Moon | {2}{U} | Enchantment — Aura
 TEXT: Enchant creature, land, or planeswalker / Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities.
 On entering (attached to your Bear):
       itself: 
-      -> Your Bear: can't attack or block
+      -> Your Bear: loses all abilities, can't attack or block
 ABILITIES:
   Static: "enchanted permanent is a colorless land with "{t}: add {c}" and loses all other card types and abilities."
       (static: shown under "On entering")
@@ -12288,10 +12288,10 @@ TEXT: Flash / Flying / Wasp's Sting — When The Wondrous Wasp enters, tap up to
 SIM: keywords flying, flash
 On entering:
       itself: 2/1 flying, flash
-      -> Opp A's Dragon: can't attack or block
+      -> Opp A's Dragon: loses all abilities, tapped, loses flying
 ABILITIES:
   Enters: "when ~ enters, tap up to one target creature. it loses all abilities for as long as ~ remains on the battlefield."
-      -> Opp A's Dragon: can't attack or block
+      -> Opp A's Dragon: loses all abilities, tapped, loses flying
 
 Theoretical Necromancer | {2}{B} | Creature — Vampire Warlock | 4/1
 TEXT: {3}{B}, Exile this card from your graveyard: Return another target creature card from your graveyard to your hand.

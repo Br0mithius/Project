@@ -80,6 +80,9 @@ pub struct Perm {
     pub loyalty_used: bool,
     /// Returns to this player at end of turn (threaten effects).
     pub threaten_from: Option<u8>,
+    /// The threaten effect lasts "until the end of your next turn" (Evil's Thrall with a
+    /// bigger Villain): it outlasts one end of turn.
+    pub threaten_longer: bool,
     /// Cards exiled "until ~ leaves the battlefield".
     pub holding: Vec<(u8, CardRef)>,
     /// Cards this permanent exiled for a linked ability to find later ("search your
@@ -480,6 +483,8 @@ pub enum WhileWhat {
     Control(u8),
     /// The target gained these keywords.
     Kw(u32),
+    /// The target lost all its abilities (The Wondrous Wasp).
+    NoAbilities,
 }
 
 /// The spell being cast (see `GameExtra::cast_watch`).
@@ -1023,6 +1028,12 @@ impl<'a> Game<'a> {
                 if self.card(r).attached_blank && !x.no_abilities {
                     blanked.push(a);
                 }
+            }
+        }
+        // "It loses all abilities for as long as ~ remains on the battlefield".
+        for w in &self.ext.while_on {
+            if matches!(w.what, WhileWhat::NoAbilities) {
+                blanked.push(w.target);
             }
         }
         for a in blanked {
@@ -2691,6 +2702,7 @@ impl<'a> Game<'a> {
             prepared,
             loyalty_used: false,
             threaten_from: None,
+            threaten_longer: false,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),
@@ -3178,6 +3190,22 @@ impl<'a> Game<'a> {
                         continue;
                     }
                 }
+                if ev == Ev::Targeted {
+                    let tp = trigger_part(&a.text);
+                    // A player became the target: only for "a player or permanent becomes
+                    // the target".
+                    if subject.is_none() && !tp.contains("a player or permanent becomes") {
+                        continue;
+                    }
+                    // "Becomes the target of an ability you control" (Loki, God of
+                    // Mischief): an ability, not a spell, of this permanent's controller.
+                    if tp.contains("of an ability you control")
+                        && (self.actor != src.ctrl
+                            || self.ext.cast_watch.as_ref().is_some_and(|w| w.live))
+                    {
+                        continue;
+                    }
+                }
                 // "Whenever a source you control deals noncombat damage to an opponent".
                 if ev == Ev::NoncombatDamage
                     && trigger_part(&a.text).contains("you control")
@@ -3450,6 +3478,8 @@ impl<'a> Game<'a> {
                     let x = &mut self.perms[i];
                     x.kw = x.kw & !bits | printed & bits;
                 }
+                // (`recalc` reads the list.)
+                WhileWhat::NoAbilities => {}
             }
         }
     }
@@ -3622,6 +3652,7 @@ impl<'a> Game<'a> {
             prepared: false,
             loyalty_used: false,
             threaten_from: None,
+            threaten_longer: false,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),

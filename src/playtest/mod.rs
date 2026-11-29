@@ -655,6 +655,9 @@ impl<'a> Game<'a> {
             if card.reduction_first && self.players[p].creature_spells_turn > 0 {
                 continue;
             }
+            if card.reduction_not_hand && matches!(src, Src::Hand(_)) {
+                continue;
+            }
             if let Some((n, f)) = &card.cost_reduction {
                 // "{X} less, where X is ~'s power" (The Scarlet Witch).
                 let n = if card.reduction_by_power {
@@ -2880,7 +2883,11 @@ impl<'a> Game<'a> {
             x.returns_on_death = 0;
             x.crewed = false;
             if x.threaten_from.is_some() && x.ctrl as usize == a {
-                x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
+                if x.threaten_longer {
+                    x.threaten_longer = false;
+                } else {
+                    x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
+                }
             }
         }
         // Cards that could be played "this turn" / "until the end of your next turn" can't

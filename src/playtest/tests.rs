@@ -7982,3 +7982,229 @@ fn a_may_inside_a_quoted_ability_does_not_make_the_trigger_optional() {
         .unwrap();
     assert!(!a.optional);
 }
+
+/// Valkyrie's Call: the returned creature "is an Angel in addition to its other types", so
+/// the Call (non-Angel creatures only) doesn't return it a second time.
+#[test]
+fn valkyries_call_returns_a_creature_once_as_an_angel() {
+    let db = db();
+    let d = prep(&[
+        db.get("Valkyrie's Call").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let ogre = put(&mut g, 0, 1);
+    g.destroy(g.idx(ogre).unwrap());
+    g.run_pending();
+    g.sba();
+    let i = g
+        .perms
+        .iter()
+        .position(|x| x.card == Some((0, 1)))
+        .expect("the Ogre returned");
+    let x = &g.perms[i];
+    assert_eq!((x.p, x.t), (4, 4));
+    assert!(x.has(FLYING));
+    assert!(x.subtypes.iter().any(|s| s == "angel"), "it is an Angel");
+    assert!(x.subtypes.iter().any(|s| s == "ogre"));
+    g.destroy(i);
+    g.run_pending();
+    g.sba();
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((0, 1))),
+        "an Angel now: the Call doesn't return it again"
+    );
+}
+
+/// Bilbo, Thief in the Night: "spells you cast from anywhere other than your hand cost {1}
+/// less" - not spells cast from the hand; and his attack trigger may pick an artifact.
+#[test]
+fn bilbo_only_reduces_spells_cast_from_outside_the_hand() {
+    let db = db();
+    let d = prep(&[
+        db.get("Bilbo, Thief in the Night").unwrap().clone(),
+        card("Bolt", "{2}{R}", "Instant", "You gain 1 life.", None),
+        Card::basic_land("Mountain", 'R'),
+        card("Relic", "{3}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 3, 'R');
+    g.players[0].hand = vec![1];
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 3, "from the hand: the full cost");
+    g.players[0].graveyard = vec![1];
+    g.players[0].recast.push(1);
+    let cost = g
+        .cast_cost(0, Src::Graveyard(0), CastOpts::default())
+        .unwrap();
+    assert_eq!(cost.total(), 2, "from the graveyard: {{1}} less");
+    // The attack trigger: an artifact card may be cast from the graveyard too.
+    g.players[0].graveyard = vec![3];
+    g.players[0].recast.clear();
+    let k = ability(&d, 0, "whenever ~ attacks");
+    fire_card(&mut g, 0, k, None);
+    assert!(
+        g.players[0].recast.contains(&3) || g.perms.iter().any(|x| x.card == Some((0, 3))),
+        "the artifact may be cast from the graveyard"
+    );
+}
+
+/// Loki, God of Mischief: "whenever a player or permanent becomes the target of an ability
+/// you control" - not a spell, and not an opponent's ability.
+#[test]
+fn loki_draws_only_for_targets_of_his_controllers_abilities() {
+    let db = db();
+    let d = prep(&[
+        db.get("Loki, God of Mischief").unwrap().clone(),
+        card(
+            "Shock",
+            "{R}",
+            "Instant",
+            "Target creature gets +1/+1 until end of turn.",
+            None,
+        ),
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Pinger",
+            "{1}{R}",
+            "Creature — Wizard",
+            "{T}: Target creature gets +1/+1 until end of turn.",
+            Some(("1", "1")),
+        ),
+        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("7", "7"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 1, 'R');
+    lands(&mut g, 1, 1, 'R');
+    put(&mut g, 1, 4);
+    let mine = put(&mut g, 0, 3);
+    let theirs = put(&mut g, 1, 3);
+    put(&mut g, 0, 4);
+    // Its controller's spell: no card.
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].hand.len(), 0, "a spell is not an ability");
+    // An opponent's ability: no card.
+    let k = ability(&d, 3, "gets +1/+1");
+    assert!(g.activate(1, theirs, k));
+    assert_eq!(
+        g.players[0].hand.len(),
+        0,
+        "not an ability Loki's player controls"
+    );
+    // Its controller's ability: a card, once a turn.
+    assert!(g.activate(0, mine, k));
+    assert_eq!(g.players[0].hand.len(), 1);
+}
+
+/// The Wondrous Wasp: the target is tapped once and loses all abilities while the Wasp
+/// remains on the battlefield; it isn't locked down, and gets its abilities back.
+#[test]
+fn wondrous_wasp_taps_once_and_blanks_while_it_remains() {
+    let db = db();
+    let d = prep(&[
+        db.get("The Wondrous Wasp").unwrap().clone(),
+        card(
+            "Drake",
+            "{2}{U}",
+            "Creature — Drake",
+            "Flying",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let drake = put(&mut g, 1, 1);
+    let wasp = put(&mut g, 0, 0);
+    g.recalc();
+    let x = perm(&g, drake);
+    assert!(x.tapped, "tapped");
+    assert!(!x.has(FLYING), "it has lost its abilities");
+    assert!(
+        !x.locked && !x.lock_effect,
+        "it may untap, attack and block"
+    );
+    let i = g.idx(wasp).unwrap();
+    g.destroy(i);
+    g.run_pending();
+    g.recalc();
+    assert!(perm(&g, drake).has(FLYING), "the Wasp left");
+}
+
+/// Evil's Thrall: control lasts until end of turn - or until the end of your next turn if
+/// you control a Villain with greater mana value than the creature.
+#[test]
+fn evils_thrall_keeps_the_creature_longer_with_a_bigger_villain() {
+    let db = db();
+    let d = prep(&[
+        db.get("Evil's Thrall").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card(
+            "Mastermind",
+            "{3}{B}",
+            "Creature — Human Villain",
+            "",
+            Some(("3", "3")),
+        ),
+    ]);
+    for villain in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 3, 'R');
+        let ogre = put(&mut g, 1, 2);
+        if villain {
+            put(&mut g, 0, 3);
+        }
+        g.players[0].hand = vec![0];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        assert_eq!(perm(&g, ogre).ctrl, 0);
+        g.cleanup(0);
+        assert_eq!(
+            perm(&g, ogre).ctrl,
+            if villain { 0 } else { 1 },
+            "at the end of this turn"
+        );
+        g.cleanup(1);
+        g.cleanup(0);
+        assert_eq!(perm(&g, ogre).ctrl, 1, "at the end of the next turn");
+    }
+}
+
+/// Imprisoned in the Moon ("enchanted permanent is a colorless land ... and loses all other
+/// card types and abilities") goes on an opponent's creature, which loses its abilities.
+#[test]
+fn imprisoned_in_the_moon_goes_on_an_opponents_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Imprisoned in the Moon").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+    ]);
+    assert!(d.cards[0].harmful_aura);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'U');
+    let mine = put(&mut g, 0, 2);
+    let theirs = put(&mut g, 1, 2);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.recalc();
+    let aura = g.perms.iter().find(|x| x.is(T_AURA)).expect("the Aura");
+    assert_eq!(aura.attached, Some(theirs), "not on its own Dragon");
+    assert!(perm(&g, mine).has(FLYING));
+    let x = perm(&g, theirs);
+    assert!(!x.has(FLYING), "it has no abilities");
+    assert!(x.locked, "and no longer attacks or blocks");
+}

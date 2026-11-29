@@ -1649,6 +1649,16 @@ impl<'a> Game<'a> {
                 self.spell_target_chosen(None, Some(o));
             }
         }
+        // An ability (not a spell) that targets a player: "whenever a player or permanent
+        // becomes the target of an ability you control" (Loki, God of Mischief).
+        if (ab.text.contains("target opponent") || ab.text.contains("target player"))
+            && !self.ext.cast_watch.as_ref().is_some_and(|w| w.live)
+        {
+            if let Some(&o) = self.opponents(me).first() {
+                self.actor = me as u8;
+                self.emit(Ev::Targeted, o, None);
+            }
+        }
         for (k, text, card_restr) in picks {
             if !self.players[me].alive {
                 return;
@@ -3509,8 +3519,29 @@ impl<'a> Game<'a> {
                 // "Loses all abilities until end of turn" doesn't stop it attacking or blocking
                 // (Flourishing Grapple): only what it's chosen for.
                 let only_target = text.contains("loses all abilities until end of turn");
+                // "Tap up to one target creature. It loses all abilities for as long as ~
+                // remains on the battlefield" (The Wondrous Wasp): tapped once, and without
+                // abilities until the source leaves - it still untaps, attacks and blocks.
+                let blank_while_on = text
+                    .contains("loses all abilities for as long as ~ remains on the battlefield");
+                let src_on = ctx.src.filter(|&s| self.idx(s).is_some());
                 for id in self.choose(ctx, target, true) {
                     let Some(i) = self.idx(id) else { continue };
+                    if blank_while_on {
+                        if text.contains("tap ") && !self.perms[i].tapped {
+                            self.perms[i].tapped = true;
+                            self.became_tapped(id);
+                        }
+                        if let Some(src) = src_on {
+                            self.ext.while_on.push(WhileOn {
+                                src,
+                                target: id,
+                                what: WhileWhat::NoAbilities,
+                            });
+                        }
+                        self.recalc();
+                        continue;
+                    }
                     let x = &mut self.perms[i];
                     if only_target {
                         continue;
@@ -4899,11 +4930,30 @@ impl<'a> Game<'a> {
                 }
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
-                    let old = self.perms[i].ctrl;
+                    // (A second "gain control of that creature" in the same text - Evil's
+                    // Thrall - mustn't forget who it goes back to.)
+                    let old = match self.perms[i].threaten_from {
+                        Some(o) if self.perms[i].ctrl as usize == me => o,
+                        _ => self.perms[i].ctrl,
+                    };
+                    // "If you control a Villain with greater mana value than that creature,
+                    // gain control of that creature until the end of your next turn instead"
+                    // (Evil's Thrall).
+                    let longer = text.contains("if you control a villain with greater mana value")
+                        && text.contains("until the end of your next turn instead")
+                        && {
+                            let mv = self.perms[i].mv;
+                            self.perms.iter().any(|y| {
+                                y.ctrl as usize == me
+                                    && y.mv > mv
+                                    && y.subtypes.iter().any(|s| s == "villain")
+                            })
+                        };
                     let x = &mut self.perms[i];
                     x.ctrl = me as u8;
                     if ctx.until_eot || text.contains("until end of turn") {
                         x.threaten_from = Some(old);
+                        x.threaten_longer = longer;
                         x.tapped = false;
                         x.temp_kw |= HASTE;
                     } else {
@@ -5874,10 +5924,19 @@ impl<'a> Game<'a> {
                 }
             }
             Effect::Recast => {
-                let pick = if text.contains("~") && ctx.card.is_some() {
+                let own = text.contains("cast ~")
+                    || text.contains("cast this card")
+                    || text.contains("~ gains flashback")
+                    || text.contains("~") && !text.contains("spell from your graveyard");
+                let pick = if own && ctx.card.is_some() {
                     None
                 } else {
-                    ai::recast_choice(self, me)
+                    // "An artifact, instant, or sorcery spell" (Bilbo, Thief in the Night).
+                    let mut types = T_INSTANT | T_SORCERY;
+                    if text.contains("cast an artifact, instant, or sorcery spell") {
+                        types |= T_ARTIFACT;
+                    }
+                    ai::recast_choice(self, me, types)
                 };
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard[k];
@@ -5964,6 +6023,18 @@ impl<'a> Game<'a> {
             let what = rest.split(' ').next().unwrap_or("").to_string();
             if !what.is_empty() {
                 x.subtypes.push(what);
+            }
+        }
+        // "It has flying and is an Angel in addition to its other types" (Valkyrie's Call).
+        if let Some(what) = [" and is an ", " and is a "]
+            .iter()
+            .find_map(|w| t.split_once(w))
+            .map(|(_, r)| r)
+            .filter(|r| r.contains(" in addition to its other types"))
+            .and_then(|r| r.split_whitespace().next())
+        {
+            if !x.subtypes.iter().any(|s| s == what) {
+                x.subtypes.push(what.to_string());
             }
         }
         if t.contains("they're an artifact") || t.contains("it's an artifact") {

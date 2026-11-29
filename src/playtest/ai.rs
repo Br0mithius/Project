@@ -1251,10 +1251,10 @@ pub fn regrowth_choice(g: &Game, me: usize, creature: bool, r: &Restr, d: &Dyn) 
         })
 }
 
-pub fn recast_choice(g: &Game, me: usize) -> Option<usize> {
+pub fn recast_choice(g: &Game, me: usize, types: u16) -> Option<usize> {
     let pl = &g.players[me];
     (0..pl.graveyard.len())
-        .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_INSTANT | T_SORCERY))
+        .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(types))
         .max_by(|&a, &b| {
             pl.cards[pl.graveyard[a] as usize]
                 .value

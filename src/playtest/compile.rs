@@ -1162,6 +1162,9 @@ pub struct SimCard {
     /// Only the first such spell each turn (Radagast: "the first creature spell you cast
     /// each turn costs {2} less").
     pub reduction_first: bool,
+    /// "Spells you cast from anywhere other than your hand cost {1} less" (Bilbo, Thief in
+    /// the Night): the reduction doesn't apply to spells cast from the hand.
+    pub reduction_not_hand: bool,
     /// "Noncreature spells your opponents cast cost {1} more to cast" (Thalia).
     pub opp_tax: Option<(u8, Filter)>,
     /// "Creatures can't attack you unless their controller pays {2} for each creature"
@@ -3879,8 +3882,11 @@ pub fn compile(card: &Card) -> SimCard {
         });
     let harmful_aura = types & T_AURA != 0
         && abilities.iter().any(|a| {
-            a.text.starts_with("enchanted creature")
+            // ("Enchanted permanent is a colorless land ... and loses all other card types
+            // and abilities": Imprisoned in the Moon.)
+            (a.text.starts_with("enchanted creature") || a.text.starts_with("enchanted permanent"))
                 && (a.text.contains("can't attack")
+                    || a.text.contains("loses all other card types")
                     || a.text.contains("can't block")
                     || a.text.contains("doesn't untap")
                     || a.text.contains("loses all abilities")
@@ -4102,6 +4108,9 @@ pub fn compile(card: &Card) -> SimCard {
         cost_reduction,
         reduction_by_power: cost_change.as_ref().is_some_and(|c| c.1),
         reduction_first: cost_change.as_ref().is_some_and(|c| c.2),
+        reduction_not_hand: abilities.iter().any(|a| {
+            a.trig == Trig::Static && a.text.contains("from anywhere other than your hand cost {")
+        }),
         opp_tax,
         attack_tax,
         self_less,
@@ -4122,7 +4131,13 @@ pub fn compile(card: &Card) -> SimCard {
             None
         },
         attached_blank: types & (T_AURA | T_EQUIPMENT) != 0
-            && attached_line("loses all abilities")
+            && (attached_line("loses all abilities")
+                // "Enchanted permanent is a colorless land ... and loses all other card
+                // types and abilities" (Imprisoned in the Moon).
+                || own_text.lines().map(str::trim).any(|l| {
+                    l.starts_with("enchanted ")
+                        && l.contains("loses all other card types and abilities")
+                }))
             && !attached_line("base power and toughness"),
         attached_no_untap: types & (T_AURA | T_EQUIPMENT) != 0
             && (attached_line("doesn't untap during its controller's untap step")
