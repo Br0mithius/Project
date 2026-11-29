@@ -1550,6 +1550,9 @@ pub mod exp {
     /// deck, our seat changed, 40,000 paired games against the peer field and the table):
     /// +0.01 ± 0.03 win-rate points - the bot almost never spends it on a lesser target.
     pub const WAIT_FOR_TARGET: u32 = 1;
+    /// Not a behaviour: a seat with this bit plays the standard rules even when `MSH_AI_EXP`
+    /// turns experimental ones on for everyone else.
+    pub const STANDARD: u32 = 1 << 31;
     /// Instant-speed removal with a worthy target, whose mana the rest of the turn leaves
     /// unused, is held: cast on an attacker or at the end of the turn before ours, on the
     /// best target by then. Measured as above: -0.24 ± 0.14 (-0.68 ± 0.18 against the
@@ -1800,7 +1803,15 @@ pub fn exp_on(g: &Game, p: usize, bit: u32) -> bool {
             .and_then(|v| v.parse().ok())
             .unwrap_or(0)
     });
-    (g.players[p].ai_flags | all) & bit != 0
+    // A seat with `exp::STANDARD` ignores `MSH_AI_EXP`: the one standard bot at a table
+    // where every other seat plays the experimental rules (does a seat that stops gain?).
+    let own = g.players[p].ai_flags;
+    let on = if own & exp::STANDARD != 0 {
+        own
+    } else {
+        own | all
+    };
+    on & bit != 0
 }
 
 /// An opponent's permanent removal card `c` removes and that's worth a removal card.
