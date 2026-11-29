@@ -2892,6 +2892,7 @@ impl<'a> Game<'a> {
             self.audit_turn_end(a);
         }
         self.ext.hand_power.clear();
+        self.ext.attack_plains_pumps.clear();
         for id in std::mem::take(&mut self.ext.finality_this_turn) {
             if let Some(i) = self.idx(id) {
                 self.perms[i].finality = false;

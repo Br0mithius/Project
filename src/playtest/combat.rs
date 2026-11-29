@@ -264,6 +264,40 @@ impl<'a> Game<'a> {
             return;
         }
         self.players[a].attacked_this_turn = true;
+        // "Whenever you attack this turn, target creature you control gets +1/+1 until end
+        // of turn for each Plains you control" (Roads Go Ever, Ever On, chapter IV).
+        let pumps = self
+            .ext
+            .attack_plains_pumps
+            .iter()
+            .filter(|&&p| p as usize == a)
+            .count();
+        for _ in 0..pumps {
+            let plains = self
+                .perms
+                .iter()
+                .filter(|x| {
+                    x.ctrl as usize == a && x.is(T_LAND) && x.subtypes.iter().any(|s| s == "plains")
+                })
+                .count() as i16;
+            let mine: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| self.perms[i].ctrl as usize == a && self.perms[i].is_creature())
+                .collect();
+            let attacking: Vec<usize> = mine
+                .iter()
+                .copied()
+                .filter(|&i| attacks.iter().any(|at| at.attacker == self.perms[i].id))
+                .collect();
+            let pool = if attacking.is_empty() {
+                &mine
+            } else {
+                &attacking
+            };
+            if let Some(&i) = ai::choose_friends(self, a, pool, 1).first() {
+                self.perms[i].temp_p += plains;
+                self.perms[i].temp_t += plains;
+            }
+        }
         // A person playing along may stop to see each bot attack (the Play tab).
         if self
             .human

@@ -513,6 +513,10 @@ pub struct GameExtra {
     /// A "destroy target ..." effect is choosing its targets: indestructible ones are no
     /// use (`ai::choose_victims`).
     pub destroying: bool,
+    /// Players with a "whenever you attack this turn, target creature you control gets
+    /// +1/+1 until end of turn for each Plains you control" waiting (Roads Go Ever, Ever
+    /// On, chapter IV), one entry each.
+    pub attack_plains_pumps: Vec<u8>,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
     pub discard_by: Option<u8>,
     /// The life gain being announced isn't that player's first this turn.

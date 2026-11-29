@@ -1743,6 +1743,16 @@ impl<'a> Game<'a> {
                 ctx.snap = None;
             }
         }
+        // "IV — Whenever you attack this turn, target creature you control gets +1/+1 until
+        // end of turn for each Plains you control" (Roads Go Ever, Ever On): a delayed
+        // trigger for this turn's attacks (`Game::combat`).
+        if matches!(ab.trig, Trig::Chapter(_))
+            && ab.text.contains(
+                "whenever you attack this turn, target creature you control gets +1/+1 until end of turn for each plains you control",
+            )
+        {
+            self.ext.attack_plains_pumps.push(me as u8);
+        }
         // "Prevent all damage that would be dealt by up to one target creature for as long as
         // ~ remains on the battlefield" (Old Fat Spider Can't See Me, chapter II - the reader
         // has no effect for it): an opponent's best creature deals no damage meanwhile.

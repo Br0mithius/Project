@@ -9227,3 +9227,28 @@ fn adaptive_automaton_is_the_chosen_type() {
     assert_eq!(perm(&g, elf).p, 2, "the other Elves still get +1/+1");
     assert_eq!(perm(&g, robot).p, 2, "not itself");
 }
+
+/// Roads Go Ever, Ever On, chapter IV: "whenever you attack this turn, target creature you
+/// control gets +1/+1 until end of turn for each Plains you control".
+#[test]
+fn roads_go_ever_on_chapter_four_pumps_an_attacker() {
+    let db = db();
+    let d = prep(&[
+        db.get("Roads Go Ever, Ever On").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![2; 10];
+    let saga = put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'W');
+    put(&mut g, 0, 2);
+    let k = ability(&d, 0, "whenever you attack this turn");
+    fire(&mut g, saga, k);
+    g.combat(0);
+    assert_eq!(
+        g.players[1].life, 26,
+        "2 power and +1/+1 for each of two Plains"
+    );
+}
