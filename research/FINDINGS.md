@@ -386,3 +386,8 @@ auto-build -1.42 ± 0.49, auto-build + refine -0.72 ± 0.49 behind the playteste
 Rescue, Stasis Snare and Panther Pounce against Doc Samson, Iron Man, Undercover Skrull
 and two Goblins: single-card values within noise of each other, which only paired tests
 separate.
+Session 6 pool, same check (`research/data/builder_gate_refine_corrected_s6.txt`):
+auto-build -2.61 ± 0.47, auto-build + refine -0.73 ± 0.47 (the refine stage swapped in
+Rapid Rescue and Beorn's Hospitality). In both lists the plain build leaves those two out:
+its upgrade pass stops when its single best candidate fails the noise margin. Variant 2
+(try the best eight) is on the benchmark.

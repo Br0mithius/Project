@@ -1,0 +1,9 @@
+  nominated: HULK SMASH! -> Rapid Rescue: +0.8 ± 0.3 pts (your table +1.3 ± 0.5 pts)
+  nominated: Iron Man, Master of Machines -> Beorn's Hospitality: +1.1 ± 0.3 pts (your table +1.1 ± 0.4 pts)
+refine stage took 293 s
+variant 0: 53 of 59 cards in common, gap to the tested deck -2.61 ± 0.47 pts -> FAIL
+    tested deck has, build lacks: 1 Beorn's Hospitality, 1 Kree Sentinel, 1 Mountain, 1 Panther Pounce, 1 Rapid Rescue, 1 Thor Odinson
+    build has instead:            1 Kang, Temporal Tyrant, 1 Ninja of the Hand, 1 Ravening Warg, 1 Stony-Voiced Goblins, 1 Swamp, 1 Undercover Skrull
+variant 9999: 53 of 59 cards in common, gap to the tested deck -0.73 ± 0.47 pts -> FAIL
+    tested deck has, build lacks: 1 HULK SMASH!, 1 Iron Man, Master of Machines, 1 Kree Sentinel, 1 Mountain, 1 Panther Pounce, 1 Thor Odinson
+    build has instead:            1 Kang, Temporal Tyrant, 1 Ninja of the Hand, 1 Ravening Warg, 1 Stony-Voiced Goblins, 1 Swamp, 1 Undercover Skrull
