@@ -436,7 +436,13 @@ fn archenemy(g: &Game, me: usize) -> Option<usize> {
 }
 
 pub fn choose_opponent(g: &Game, me: usize, n: i32) -> Option<usize> {
-    let opps = g.opponents(me);
+    // "You have hexproof" (Crystal Barricade, Captain America, Super-Soldier): that player
+    // can't be chosen.
+    let opps: Vec<usize> = g
+        .opponents(me)
+        .into_iter()
+        .filter(|&o| !g.player_hexproof(o))
+        .collect();
     if n > 0 {
         if let Some(&o) = opps
             .iter()
@@ -446,7 +452,8 @@ pub fn choose_opponent(g: &Game, me: usize, n: i32) -> Option<usize> {
             return Some(o);
         }
     }
-    archenemy(g, me)
+    opps.into_iter()
+        .max_by(|&a, &b| weight(g, me, a).partial_cmp(&weight(g, me, b)).unwrap())
 }
 
 // ------------------------------------------------------------ targets
@@ -546,7 +553,7 @@ pub fn damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Target, n: i32)
         if let Some(o) = g
             .opponents(me)
             .into_iter()
-            .find(|&o| g.players[o].life <= n)
+            .find(|&o| g.players[o].life <= n && !g.player_hexproof(o))
         {
             return Hit::Player(o);
         }
@@ -589,7 +596,9 @@ pub fn damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Target, n: i32)
         .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
     match best {
         Some((v, i)) if v >= n as f32 * 0.6 || !face_ok => Hit::Perm(g.perms[i].id),
-        _ if face_ok => archenemy(g, me).map(Hit::Player).unwrap_or(Hit::None),
+        _ if face_ok => choose_opponent(g, me, 0)
+            .map(Hit::Player)
+            .unwrap_or(Hit::None),
         Some((_, i)) => Hit::Perm(g.perms[i].id),
         None => Hit::None,
     }

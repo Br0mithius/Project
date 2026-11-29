@@ -2122,8 +2122,12 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                 }
                 // "Whenever a creature you control becomes tapped" (Captain America, Living
                 // Legend): about each creature as it taps, for any reason. ("One or more
-                // creatures you control become tapped" is once per batch: left as the attack.)
-                Event::OthersAttack if trigger_part(t).contains("becomes tapped") => {
+                // creatures you control become tapped" - Rewrite History - is once per batch:
+                // see `emit_inner`.)
+                Event::OthersAttack
+                    if trigger_part(t).contains("becomes tapped")
+                        || trigger_part(t).contains("become tapped") =>
+                {
                     (Ev::Tapped, trigger_part(t))
                 }
                 Event::OthersAttack => (Ev::OthersAttack, "you"),
@@ -3758,6 +3762,45 @@ pub fn compile(card: &Card) -> SimCard {
         .filter(|k| k.starts_with("protection"))
         .fold(0, |m, k| m | color_bits(k));
     let mut abilities = compile_abilities(parsed);
+    // 'Equipped creature gets +1/+0 and has flying and "Whenever this creature attacks, you
+    // gain 1 life."' (Medic's Kitesail, Hunter's Axe): the quoted trigger is played as the
+    // Equipment's own "whenever equipped creature attacks, ...".
+    if types & (T_EQUIPMENT | T_AURA) != 0 {
+        for line in crate::card::strip_reminder(&card.oracle_text)
+            .split("// Back face:")
+            .next()
+            .unwrap_or("")
+            .lines()
+        {
+            let l = line.trim().to_lowercase();
+            let who = if l.starts_with("equipped creature") {
+                "equipped creature"
+            } else if l.starts_with("enchanted creature") {
+                "enchanted creature"
+            } else {
+                continue;
+            };
+            for quoted in l.split('"').skip(1).step_by(2) {
+                let q = quoted.trim();
+                let known = [
+                    "whenever this creature attacks,",
+                    "whenever this creature deals combat damage to a player,",
+                ]
+                .iter()
+                .any(|h| q.starts_with(h));
+                if !known {
+                    continue;
+                }
+                let granted = Card {
+                    name: "\u{1}".into(),
+                    type_line: card.type_line.clone(),
+                    oracle_text: q.replace("this creature", who),
+                    ..Default::default()
+                };
+                abilities.extend(compile_abilities(&abilities::parse(&granted)));
+            }
+        }
+    }
     // "Enchanted creature loses all abilities and is a 1/1 Skeleton", "... loses all
     // abilities and doesn't untap": it can still attack and block (`AttachedSets`,
     // `attached_blank`, `attached_no_untap`), it isn't locked.

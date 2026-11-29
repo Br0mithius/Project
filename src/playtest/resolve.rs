@@ -922,7 +922,7 @@ impl<'a> Game<'a> {
         // "... target player controls": one player's things (an opponent's, to harm).
         let one_player = (r.has(restrict::ONE_PLAYER) && t.mass).then(|| {
             if harmful {
-                ai::choose_opponent(self, me, 0).unwrap_or(me)
+                ai::choose_opponent(self, me, 0).unwrap_or(usize::MAX)
             } else {
                 me
             }
@@ -4498,7 +4498,22 @@ impl<'a> Game<'a> {
                 if while_on && src.is_none() {
                     return;
                 }
-                let ids = self.pick(ctx, to, false);
+                // "Untap target attacking creature. It can't be blocked this turn" (Kiora of
+                // Salt and Sand): "it" is the target just chosen, not the source.
+                let it_is_target = to.kind == Kind::It
+                    && self.targeted
+                    && !self.last_targets.is_empty()
+                    && text
+                        .split(". it can't be blocked")
+                        .next()
+                        .filter(|h| h.len() < text.len())
+                        .and_then(|h| h.rsplit(". ").next())
+                        .is_some_and(|prev| prev.contains("target "));
+                let ids = if it_is_target {
+                    self.last_targets.clone()
+                } else {
+                    self.pick(ctx, to, false)
+                };
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
                     if *until_eot || ctx.until_eot {

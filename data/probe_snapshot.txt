@@ -6178,6 +6178,8 @@ On entering (attached to your Bear):
 ABILITIES:
   Static: "equipped creature gets +2/+0 and has "whenever ~ attacks, it gains your choice of trample or deathtouch until end of turn.""
       (static: shown under "On entering")
+  Event(EachAttacker, Filter { yours: None, types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }): "whenever equipped creature attacks, it gains your choice of trample or deathtouch until end of turn."
+      -> Your Bear: gains trample
 
 Hydraulic Helper | {1}{U} | Artifact Creature — Robot | 2/3
 TEXT: Defender / {T}: Add {U}. This mana can't be spent to cast a nonartifact spell.
@@ -7850,6 +7852,8 @@ On entering (attached to your Bear):
 ABILITIES:
   Static: "equipped creature gets +1/+0 and has flying and "whenever ~ attacks, you gain 1 life.""
       (static: shown under "On entering")
+  Event(EachAttacker, Filter { yours: None, types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }): "whenever equipped creature attacks, you gain 1 life."
+      -> You: life +1
 
 Memory Trap | {2}{W} | Enchantment
 TEXT: When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -9741,7 +9745,7 @@ On entering:
       itself: 
       -> (nothing changes)
 ABILITIES:
-  Event(OthersAttack, Filter { yours: Some(true), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }): "whenever one or more creatures you control become tapped, draw a card, then discard a card and put a plan counter on ~."
+  Event(Tapped, Filter { yours: Some(true), types: 1, not_types: 0, subtype: None, other: false, nontoken: false, token: false, restr: Restr(tapped) }): "whenever one or more creatures you control become tapped, draw a card, then discard a card and put a plan counter on ~."
       -> You: library -1, graveyard +1
       -> Your Rewrite History: other counters +1
   Reflexive: "when the fourth plan counter is put on ~, sacrifice it. when you do, return up to two target instant and/or sorcery cards from your graveyard to your hand."

@@ -3388,6 +3388,18 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
+                // "Whenever one or more creatures you control become tapped" (Rewrite
+                // History): creatures tapped together (an attack, a cost) are one event -
+                // not again while this trigger is still waiting.
+                if ev == Ev::Tapped
+                    && trigger_part(&a.text).contains("one or more")
+                    && self
+                        .pending
+                        .iter()
+                        .any(|q| q.source == Some(src.id) && q.ability == ai as u16)
+                {
+                    continue;
+                }
                 if a.once_per_turn && ai < 32 {
                     fired.push((si, ai));
                 }
@@ -3910,6 +3922,15 @@ impl<'a> Game<'a> {
 
     /// Does player `p` control a permanent (other than `not`) with a static ability of this
     /// wording whose condition holds?
+    /// "You have hexproof" (Crystal Barricade), "you and other Heroes you control have
+    /// hexproof" (Captain America, Super-Soldier, while he has a shield counter): opponents
+    /// can't target this player.
+    pub fn player_hexproof(&self, p: usize) -> bool {
+        self.controls_static(p, None, |t| {
+            t.contains("you have hexproof") || t.contains("you and ") && t.contains("have hexproof")
+        })
+    }
+
     pub fn controls_static(&self, p: usize, not: Option<u32>, f: impl Fn(&str) -> bool) -> bool {
         self.perms.iter().enumerate().any(|(i, x)| {
             x.ctrl as usize == p

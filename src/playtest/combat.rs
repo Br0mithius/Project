@@ -453,6 +453,39 @@ impl<'a> Game<'a> {
             if let Some(bi) = self.idx(b) {
                 let snap = self.perms[bi].clone();
                 self.emit_about(Ev::Blocks, snap.ctrl as usize, &snap);
+                // "Whenever enchanted creature attacks or blocks" (Super-Soldier Serum):
+                // the Aura's or Equipment's attack trigger, for the block.
+                let mut add = Vec::new();
+                for x in self.perms.iter().filter(|x| x.attached == Some(b)) {
+                    let Some(r) = x.card else { continue };
+                    for (k, a) in self.abilities_of(x).iter().enumerate() {
+                        if matches!(a.trig, Trig::Event(Ev::EachAttacker, _))
+                            && (a
+                                .text
+                                .starts_with("whenever enchanted creature attacks or blocks")
+                                || a.text
+                                    .starts_with("whenever equipped creature attacks or blocks"))
+                        {
+                            add.push(Pending {
+                                ctrl: x.ctrl,
+                                source: Some(x.id),
+                                card: r,
+                                back: false,
+                                ability: k as u16,
+                                snapshot: None,
+                                subject: Some(b),
+                                teamwork: false,
+                                gift: false,
+                                from_graveyard: false,
+                                kicked: false,
+                                overloaded: false,
+                                x: None,
+                                cast: false,
+                            });
+                        }
+                    }
+                }
+                self.pending.extend(add);
             }
         }
         if self.auditing() {

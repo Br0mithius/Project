@@ -8848,3 +8848,185 @@ fn infestation_sage_leaves_an_insect() {
     assert!(tok.subtypes.iter().any(|s| s == "insect"));
     assert!(tok.is_creature() && tok.has(FLYING));
 }
+
+/// Rewrite History: "whenever one or more creatures you control become tapped" - for any
+/// reason, once for creatures tapped together.
+#[test]
+fn rewrite_history_sees_creatures_becoming_tapped() {
+    let db = db();
+    let d = prep(&[
+        db.get("Rewrite History").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let plan = put(&mut g, 0, 0);
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 1);
+    for id in [a, b] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+        g.became_tapped(id);
+    }
+    g.run_pending();
+    assert_eq!(
+        perm(&g, plan).other_counters,
+        1,
+        "two tapped together: once"
+    );
+    let theirs = put(&mut g, 1, 1);
+    let i = g.idx(theirs).unwrap();
+    g.perms[i].tapped = true;
+    g.became_tapped(theirs);
+    g.run_pending();
+    assert_eq!(
+        perm(&g, plan).other_counters,
+        1,
+        "not an opponent's creature"
+    );
+}
+
+/// Kiora of Salt and Sand: "untap target attacking creature. It can't be blocked this
+/// turn" - "it" is the target, not Kiora.
+#[test]
+fn kiora_makes_the_untapped_attacker_unblockable() {
+    let db = db();
+    let d = prep(&[
+        db.get("Kiora of Salt and Sand").unwrap().clone(),
+        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("7", "7"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let kiora = put(&mut g, 0, 0);
+    let giant = put(&mut g, 0, 1);
+    let i = g.idx(giant).unwrap();
+    g.perms[i].attacking = true;
+    g.perms[i].tapped = true;
+    g.players[0].loyalty_turn = true;
+    let k = ability(&d, 0, "whenever you attack");
+    fire(&mut g, kiora, k);
+    assert!(
+        perm(&g, giant).has(UNBLOCKABLE),
+        "the attacker can't be blocked"
+    );
+    assert!(!perm(&g, giant).tapped);
+    assert!(!perm(&g, kiora).has(UNBLOCKABLE), "not Kiora herself");
+}
+
+/// Medic's Kitesail: the equipped creature has "whenever this creature attacks, you gain 1
+/// life" - played as the Equipment's trigger for the creature it is attached to.
+#[test]
+fn medics_kitesail_gives_its_quoted_attack_trigger() {
+    let db = db();
+    let d = prep(&[
+        db.get("Medic's Kitesail").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let kite = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let other = put(&mut g, 0, 1);
+    let i = g.idx(kite).unwrap();
+    g.perms[i].attached = Some(bear);
+    g.recalc();
+    let k = ability_of(&g, kite, |a| {
+        a.text.contains("you gain 1 life") && a.trig != Trig::Static
+    });
+    assert!(matches!(
+        d.cards[0].abilities[k].trig,
+        Trig::Event(Ev::EachAttacker, _)
+    ));
+    // The creature without the Kitesail attacks: nothing. The equipped one: 1 life.
+    let snap = perm(&g, other).clone();
+    g.emit_about(Ev::EachAttacker, 0, &snap);
+    g.run_pending();
+    assert_eq!(g.players[0].life, 30);
+    let snap = perm(&g, bear).clone();
+    g.emit_about(Ev::EachAttacker, 0, &snap);
+    g.run_pending();
+    assert_eq!(g.players[0].life, 31);
+}
+
+/// Crystal Barricade ("you have hexproof"): an opponent's "target opponent" finds no one.
+#[test]
+fn crystal_barricade_gives_its_controller_hexproof() {
+    let db = db();
+    let d = prep(&[
+        db.get("Crystal Barricade").unwrap().clone(),
+        card(
+            "Drainer",
+            "{2}{B}",
+            "Creature — Vampire",
+            "When this creature enters, target opponent loses 3 life.",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 1, 0);
+    assert!(g.player_hexproof(1) && !g.player_hexproof(0));
+    put(&mut g, 0, 1);
+    assert_eq!(g.players[1].life, 30, "can't be targeted");
+    put(&mut g, 1, 1);
+    assert_eq!(
+        g.players[0].life, 27,
+        "its own controller's abilities target freely"
+    );
+}
+
+/// Captain America, Super-Soldier: "you and other Heroes you control have hexproof" while
+/// he has a shield counter.
+#[test]
+fn captain_america_super_soldier_gives_his_player_hexproof() {
+    let db = db();
+    let d = prep(&[db.get("Captain America, Super-Soldier").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cap = put(&mut g, 1, 0);
+    assert!(g.player_hexproof(1));
+    let i = g.idx(cap).unwrap();
+    g.perms[i].shield = 0;
+    assert!(!g.player_hexproof(1), "no shield counter: no hexproof");
+}
+
+/// Super-Soldier Serum: "whenever enchanted creature attacks or blocks" - also on a block.
+#[test]
+fn super_soldier_serum_attaches_equipment_on_a_block() {
+    let db = db();
+    let d = prep(&[
+        db.get("Super-Soldier Serum").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Blade",
+            "{1}",
+            "Artifact — Equipment",
+            "Equipped creature gets +1/+1.\nEquip {2}",
+            None,
+        ),
+        card(
+            "Berserker",
+            "{1}{R}",
+            "Creature — Human Berserker",
+            "This creature attacks each combat if able.",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let bear = put(&mut g, 0, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(bear);
+    let blade = put(&mut g, 0, 2);
+    let i = g.idx(blade).unwrap();
+    g.perms[i].attached = None;
+    g.recalc();
+    put(&mut g, 1, 3);
+    g.combat(1);
+    assert!(g.players[0].life == 30, "the Bear blocked");
+    assert_eq!(
+        perm(&g, blade).attached,
+        Some(bear),
+        "attached on the block"
+    );
+}
