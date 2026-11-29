@@ -292,3 +292,16 @@ field (25% = even): Stax-lite control 21.1% mean (best Storm 37.6%), Lifegain 18
 32.8), Spellslinger 17.9, Reactive control 16.8 (T'Challa 31.6), Teamwork 16.0 ... Villains
 6.8, Goblins 6.4, Elves 6.1, Wolves 5.7, Aristocrats 3.6. Control and lifegain shells lead;
 tribal and aristocrat first drafts are far behind (untuned drafts against a tuned field).
+
+## 2026-11-29: second audit round, and the builder's trust in measured values
+
+Audit of the 842 cards not in play: 639 reviewed (batches 6-14), 130 findings, none fixed
+yet; 203 cards not reviewed (`research/audit/README.md`). Valkyrie's Call (+8.7), Bilbo and
+Loki are overplayed by the engine; Identity Echo, Solitary Cell, M.O.D.O.K., Imprisoned in
+the Moon measure badly because the bot misplays them. Values of those cards, and the Bilbo
+field deck, are not to be trusted until fixed.
+Builder: the weight on a measured value is 1/(1+(se/tau)^2), tau = the true spread of card
+power. Re-estimated on the 40-life table: variance 1.96, noise 0.80, tau 1.08 (was 0.85).
+Builder benchmark (44 decks, 2,000 games, `research/data/builder_bench_tau.txt`): tau 1.08
++4.26 ± 0.20, tau 1.5 +5.84 ± 0.20 over the standard builder (mean 25.5%). Not yet
+confirmed on fresh pools or on the owner's pool (builder gate); default unchanged.

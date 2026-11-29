@@ -1,0 +1,516 @@
+diff --git a/src/playtest/ai.rs b/src/playtest/ai.rs
+index ec4cff3..443cc42 100644
+--- a/src/playtest/ai.rs
++++ b/src/playtest/ai.rs
+@@ -1251,10 +1251,10 @@ pub fn regrowth_choice(g: &Game, me: usize, creature: bool, r: &Restr, d: &Dyn)
+         })
+ }
+ 
+-pub fn recast_choice(g: &Game, me: usize) -> Option<usize> {
++pub fn recast_choice(g: &Game, me: usize, types: u16) -> Option<usize> {
+     let pl = &g.players[me];
+     (0..pl.graveyard.len())
+-        .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_INSTANT | T_SORCERY))
++        .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(types))
+         .max_by(|&a, &b| {
+             pl.cards[pl.graveyard[a] as usize]
+                 .value
+diff --git a/src/playtest/compile.rs b/src/playtest/compile.rs
+index b832145..f02c6fb 100644
+--- a/src/playtest/compile.rs
++++ b/src/playtest/compile.rs
+@@ -1162,6 +1162,9 @@ pub struct SimCard {
+     /// Only the first such spell each turn (Radagast: "the first creature spell you cast
+     /// each turn costs {2} less").
+     pub reduction_first: bool,
++    /// "Spells you cast from anywhere other than your hand cost {1} less" (Bilbo, Thief in
++    /// the Night): the reduction doesn't apply to spells cast from the hand.
++    pub reduction_not_hand: bool,
+     /// "Noncreature spells your opponents cast cost {1} more to cast" (Thalia).
+     pub opp_tax: Option<(u8, Filter)>,
+     /// "Creatures can't attack you unless their controller pays {2} for each creature"
+@@ -3879,8 +3882,11 @@ pub fn compile(card: &Card) -> SimCard {
+         });
+     let harmful_aura = types & T_AURA != 0
+         && abilities.iter().any(|a| {
+-            a.text.starts_with("enchanted creature")
++            // ("Enchanted permanent is a colorless land ... and loses all other card types
++            // and abilities": Imprisoned in the Moon.)
++            (a.text.starts_with("enchanted creature") || a.text.starts_with("enchanted permanent"))
+                 && (a.text.contains("can't attack")
++                    || a.text.contains("loses all other card types")
+                     || a.text.contains("can't block")
+                     || a.text.contains("doesn't untap")
+                     || a.text.contains("loses all abilities")
+@@ -4102,6 +4108,9 @@ pub fn compile(card: &Card) -> SimCard {
+         cost_reduction,
+         reduction_by_power: cost_change.as_ref().is_some_and(|c| c.1),
+         reduction_first: cost_change.as_ref().is_some_and(|c| c.2),
++        reduction_not_hand: abilities.iter().any(|a| {
++            a.trig == Trig::Static && a.text.contains("from anywhere other than your hand cost {")
++        }),
+         opp_tax,
+         attack_tax,
+         self_less,
+@@ -4122,7 +4131,13 @@ pub fn compile(card: &Card) -> SimCard {
+             None
+         },
+         attached_blank: types & (T_AURA | T_EQUIPMENT) != 0
+-            && attached_line("loses all abilities")
++            && (attached_line("loses all abilities")
++                // "Enchanted permanent is a colorless land ... and loses all other card
++                // types and abilities" (Imprisoned in the Moon).
++                || own_text.lines().map(str::trim).any(|l| {
++                    l.starts_with("enchanted ")
++                        && l.contains("loses all other card types and abilities")
++                }))
+             && !attached_line("base power and toughness"),
+         attached_no_untap: types & (T_AURA | T_EQUIPMENT) != 0
+             && (attached_line("doesn't untap during its controller's untap step")
+diff --git a/src/playtest/mod.rs b/src/playtest/mod.rs
+index b98ade1..6d5c22e 100644
+--- a/src/playtest/mod.rs
++++ b/src/playtest/mod.rs
+@@ -655,6 +655,9 @@ impl<'a> Game<'a> {
+             if card.reduction_first && self.players[p].creature_spells_turn > 0 {
+                 continue;
+             }
++            if card.reduction_not_hand && matches!(src, Src::Hand(_)) {
++                continue;
++            }
+             if let Some((n, f)) = &card.cost_reduction {
+                 // "{X} less, where X is ~'s power" (The Scarlet Witch).
+                 let n = if card.reduction_by_power {
+@@ -2880,7 +2883,11 @@ impl<'a> Game<'a> {
+             x.returns_on_death = 0;
+             x.crewed = false;
+             if x.threaten_from.is_some() && x.ctrl as usize == a {
+-                x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
++                if x.threaten_longer {
++                    x.threaten_longer = false;
++                } else {
++                    x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
++                }
+             }
+         }
+         // Cards that could be played "this turn" / "until the end of your next turn" can't
+diff --git a/src/playtest/resolve.rs b/src/playtest/resolve.rs
+index c31af1b..db30384 100644
+--- a/src/playtest/resolve.rs
++++ b/src/playtest/resolve.rs
+@@ -1649,6 +1649,16 @@ impl<'a> Game<'a> {
+                 self.spell_target_chosen(None, Some(o));
+             }
+         }
++        // An ability (not a spell) that targets a player: "whenever a player or permanent
++        // becomes the target of an ability you control" (Loki, God of Mischief).
++        if (ab.text.contains("target opponent") || ab.text.contains("target player"))
++            && !self.ext.cast_watch.as_ref().is_some_and(|w| w.live)
++        {
++            if let Some(&o) = self.opponents(me).first() {
++                self.actor = me as u8;
++                self.emit(Ev::Targeted, o, None);
++            }
++        }
+         for (k, text, card_restr) in picks {
+             if !self.players[me].alive {
+                 return;
+@@ -3509,8 +3519,29 @@ impl<'a> Game<'a> {
+                 // "Loses all abilities until end of turn" doesn't stop it attacking or blocking
+                 // (Flourishing Grapple): only what it's chosen for.
+                 let only_target = text.contains("loses all abilities until end of turn");
++                // "Tap up to one target creature. It loses all abilities for as long as ~
++                // remains on the battlefield" (The Wondrous Wasp): tapped once, and without
++                // abilities until the source leaves - it still untaps, attacks and blocks.
++                let blank_while_on = text
++                    .contains("loses all abilities for as long as ~ remains on the battlefield");
++                let src_on = ctx.src.filter(|&s| self.idx(s).is_some());
+                 for id in self.choose(ctx, target, true) {
+                     let Some(i) = self.idx(id) else { continue };
++                    if blank_while_on {
++                        if text.contains("tap ") && !self.perms[i].tapped {
++                            self.perms[i].tapped = true;
++                            self.became_tapped(id);
++                        }
++                        if let Some(src) = src_on {
++                            self.ext.while_on.push(WhileOn {
++                                src,
++                                target: id,
++                                what: WhileWhat::NoAbilities,
++                            });
++                        }
++                        self.recalc();
++                        continue;
++                    }
+                     let x = &mut self.perms[i];
+                     if only_target {
+                         continue;
+@@ -4900,10 +4931,24 @@ impl<'a> Game<'a> {
+                 for id in ids {
+                     let Some(i) = self.idx(id) else { continue };
+                     let old = self.perms[i].ctrl;
++                    // "If you control a Villain with greater mana value than that creature,
++                    // gain control of that creature until the end of your next turn instead"
++                    // (Evil's Thrall).
++                    let longer = text.contains("if you control a villain with greater mana value")
++                        && text.contains("until the end of your next turn instead")
++                        && {
++                            let mv = self.perms[i].mv;
++                            self.perms.iter().any(|y| {
++                                y.ctrl as usize == me
++                                    && y.mv > mv
++                                    && y.subtypes.iter().any(|s| s == "villain")
++                            })
++                        };
+                     let x = &mut self.perms[i];
+                     x.ctrl = me as u8;
+                     if ctx.until_eot || text.contains("until end of turn") {
+                         x.threaten_from = Some(old);
++                        x.threaten_longer = longer;
+                         x.tapped = false;
+                         x.temp_kw |= HASTE;
+                     } else {
+@@ -5877,7 +5922,12 @@ impl<'a> Game<'a> {
+                 let pick = if text.contains("~") && ctx.card.is_some() {
+                     None
+                 } else {
+-                    ai::recast_choice(self, me)
++                    // "An artifact, instant, or sorcery spell" (Bilbo, Thief in the Night).
++                    let mut types = T_INSTANT | T_SORCERY;
++                    if text.contains("cast an artifact, instant, or sorcery spell") {
++                        types |= T_ARTIFACT;
++                    }
++                    ai::recast_choice(self, me, types)
+                 };
+                 if let Some(k) = pick {
+                     let c = self.players[me].graveyard[k];
+@@ -5966,6 +6016,18 @@ impl<'a> Game<'a> {
+                 x.subtypes.push(what);
+             }
+         }
++        // "It has flying and is an Angel in addition to its other types" (Valkyrie's Call).
++        if let Some(what) = [" and is an ", " and is a "]
++            .iter()
++            .find_map(|w| t.split_once(w))
++            .map(|(_, r)| r)
++            .filter(|r| r.contains(" in addition to its other types"))
++            .and_then(|r| r.split_whitespace().next())
++        {
++            if !x.subtypes.iter().any(|s| s == what) {
++                x.subtypes.push(what.to_string());
++            }
++        }
+         if t.contains("they're an artifact") || t.contains("it's an artifact") {
+             x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
+         }
+diff --git a/src/playtest/state.rs b/src/playtest/state.rs
+index 2d00326..219a745 100644
+--- a/src/playtest/state.rs
++++ b/src/playtest/state.rs
+@@ -80,6 +80,9 @@ pub struct Perm {
+     pub loyalty_used: bool,
+     /// Returns to this player at end of turn (threaten effects).
+     pub threaten_from: Option<u8>,
++    /// The threaten effect lasts "until the end of your next turn" (Evil's Thrall with a
++    /// bigger Villain): it outlasts one end of turn.
++    pub threaten_longer: bool,
+     /// Cards exiled "until ~ leaves the battlefield".
+     pub holding: Vec<(u8, CardRef)>,
+     /// Cards this permanent exiled for a linked ability to find later ("search your
+@@ -480,6 +483,8 @@ pub enum WhileWhat {
+     Control(u8),
+     /// The target gained these keywords.
+     Kw(u32),
++    /// The target lost all its abilities (The Wondrous Wasp).
++    NoAbilities,
+ }
+ 
+ /// The spell being cast (see `GameExtra::cast_watch`).
+@@ -1025,6 +1030,12 @@ impl<'a> Game<'a> {
+                 }
+             }
+         }
++        // "It loses all abilities for as long as ~ remains on the battlefield".
++        for w in &self.ext.while_on {
++            if matches!(w.what, WhileWhat::NoAbilities) {
++                blanked.push(w.target);
++            }
++        }
+         for a in blanked {
+             if let Some(i) = self.idx(a) {
+                 let x = &mut self.perms[i];
+@@ -2691,6 +2702,7 @@ impl<'a> Game<'a> {
+             prepared,
+             loyalty_used: false,
+             threaten_from: None,
++            threaten_longer: false,
+             holding: Vec::new(),
+             exiled_with: Vec::new(),
+             holding_hand: Vec::new(),
+@@ -3178,6 +3190,22 @@ impl<'a> Game<'a> {
+                         continue;
+                     }
+                 }
++                if ev == Ev::Targeted {
++                    let tp = trigger_part(&a.text);
++                    // A player became the target: only for "a player or permanent becomes
++                    // the target".
++                    if subject.is_none() && !tp.contains("a player or permanent becomes") {
++                        continue;
++                    }
++                    // "Becomes the target of an ability you control" (Loki, God of
++                    // Mischief): an ability, not a spell, of this permanent's controller.
++                    if tp.contains("of an ability you control")
++                        && (self.actor != src.ctrl
++                            || self.ext.cast_watch.as_ref().is_some_and(|w| w.live))
++                    {
++                        continue;
++                    }
++                }
+                 // "Whenever a source you control deals noncombat damage to an opponent".
+                 if ev == Ev::NoncombatDamage
+                     && trigger_part(&a.text).contains("you control")
+@@ -3450,6 +3478,8 @@ impl<'a> Game<'a> {
+                     let x = &mut self.perms[i];
+                     x.kw = x.kw & !bits | printed & bits;
+                 }
++                // (`recalc` reads the list.)
++                WhileWhat::NoAbilities => {}
+             }
+         }
+     }
+@@ -3622,6 +3652,7 @@ impl<'a> Game<'a> {
+             prepared: false,
+             loyalty_used: false,
+             threaten_from: None,
++            threaten_longer: false,
+             holding: Vec::new(),
+             exiled_with: Vec::new(),
+             holding_hand: Vec::new(),
+diff --git a/src/playtest/tests.rs b/src/playtest/tests.rs
+index 1c7ecc5..2d37019 100644
+--- a/src/playtest/tests.rs
++++ b/src/playtest/tests.rs
+@@ -7982,3 +7982,222 @@ fn a_may_inside_a_quoted_ability_does_not_make_the_trigger_optional() {
+         .unwrap();
+     assert!(!a.optional);
+ }
++
++/// Valkyrie's Call: the returned creature "is an Angel in addition to its other types", so
++/// the Call (non-Angel creatures only) doesn't return it a second time.
++#[test]
++fn valkyries_call_returns_a_creature_once_as_an_angel() {
++    let db = db();
++    let d = prep(&[
++        db.get("Valkyrie's Call").unwrap().clone(),
++        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
++    ]);
++    let mut g = game(&[&d, &d]);
++    put(&mut g, 0, 0);
++    let ogre = put(&mut g, 0, 1);
++    g.destroy(g.idx(ogre).unwrap());
++    g.run_pending();
++    g.sba();
++    let i = g
++        .perms
++        .iter()
++        .position(|x| x.card == Some((0, 1)))
++        .expect("the Ogre returned");
++    let x = &g.perms[i];
++    assert_eq!((x.p, x.t), (4, 4));
++    assert!(x.has(FLYING));
++    assert!(x.subtypes.iter().any(|s| s == "angel"), "it is an Angel");
++    assert!(x.subtypes.iter().any(|s| s == "ogre"));
++    g.destroy(i);
++    g.run_pending();
++    g.sba();
++    assert!(
++        !g.perms.iter().any(|x| x.card == Some((0, 1))),
++        "an Angel now: the Call doesn't return it again"
++    );
++}
++
++/// Bilbo, Thief in the Night: "spells you cast from anywhere other than your hand cost {1}
++/// less" - not spells cast from the hand; and his attack trigger may pick an artifact.
++#[test]
++fn bilbo_only_reduces_spells_cast_from_outside_the_hand() {
++    let db = db();
++    let d = prep(&[
++        db.get("Bilbo, Thief in the Night").unwrap().clone(),
++        card("Bolt", "{2}{R}", "Instant", "You gain 1 life.", None),
++        Card::basic_land("Mountain", 'R'),
++        card("Relic", "{3}", "Artifact", "", None),
++    ]);
++    let mut g = game(&[&d, &d]);
++    g.active = 0;
++    put(&mut g, 0, 0);
++    lands(&mut g, 0, 3, 'R');
++    g.players[0].hand = vec![1];
++    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
++    assert_eq!(cost.total(), 3, "from the hand: the full cost");
++    g.players[0].graveyard = vec![1];
++    g.players[0].recast.push(1);
++    let cost = g
++        .cast_cost(0, Src::Graveyard(0), CastOpts::default())
++        .unwrap();
++    assert_eq!(cost.total(), 2, "from the graveyard: {{1}} less");
++    // The attack trigger: an artifact card may be cast from the graveyard too.
++    g.players[0].graveyard = vec![3];
++    g.players[0].recast.clear();
++    let k = ability(&d, 0, "whenever ~ attacks");
++    fire_card(&mut g, 0, k, None);
++    assert!(
++        g.players[0].recast.contains(&3) || g.perms.iter().any(|x| x.card == Some((0, 3))),
++        "the artifact may be cast from the graveyard"
++    );
++}
++
++/// Loki, God of Mischief: "whenever a player or permanent becomes the target of an ability
++/// you control" - not a spell, and not an opponent's ability.
++#[test]
++fn loki_draws_only_for_targets_of_his_controllers_abilities() {
++    let db = db();
++    let d = prep(&[
++        db.get("Loki, God of Mischief").unwrap().clone(),
++        card(
++            "Shock",
++            "{R}",
++            "Instant",
++            "Shock deals 1 damage to target creature.",
++            None,
++        ),
++        Card::basic_land("Mountain", 'R'),
++        card(
++            "Pinger",
++            "{1}{R}",
++            "Creature — Wizard",
++            "{T}: Pinger deals 1 damage to target creature.",
++            Some(("1", "1")),
++        ),
++        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("7", "7"))),
++    ]);
++    let mut g = game(&[&d, &d]);
++    g.active = 0;
++    put(&mut g, 0, 0);
++    lands(&mut g, 0, 1, 'R');
++    lands(&mut g, 1, 1, 'R');
++    put(&mut g, 1, 4);
++    let mine = put(&mut g, 0, 3);
++    let theirs = put(&mut g, 1, 3);
++    put(&mut g, 0, 4);
++    // Its controller's spell: no card.
++    g.players[0].hand = vec![1];
++    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
++    assert_eq!(g.players[0].hand.len(), 0, "a spell is not an ability");
++    // An opponent's ability: no card.
++    let k = ability(&d, 3, "deals 1 damage");
++    assert!(g.activate(1, theirs, k));
++    assert_eq!(g.players[0].hand.len(), 0, "not an ability Loki's player controls");
++    // Its controller's ability: a card, once a turn.
++    assert!(g.activate(0, mine, k));
++    assert_eq!(g.players[0].hand.len(), 1);
++}
++
++/// The Wondrous Wasp: the target is tapped once and loses all abilities while the Wasp
++/// remains on the battlefield; it isn't locked down, and gets its abilities back.
++#[test]
++fn wondrous_wasp_taps_once_and_blanks_while_it_remains() {
++    let db = db();
++    let d = prep(&[
++        db.get("The Wondrous Wasp").unwrap().clone(),
++        card(
++            "Drake",
++            "{2}{U}",
++            "Creature — Drake",
++            "Flying",
++            Some(("2", "2")),
++        ),
++    ]);
++    let mut g = game(&[&d, &d]);
++    g.active = 0;
++    let drake = put(&mut g, 1, 1);
++    let wasp = put(&mut g, 0, 0);
++    g.recalc();
++    let x = perm(&g, drake);
++    assert!(x.tapped, "tapped");
++    assert!(!x.has(FLYING), "it has lost its abilities");
++    assert!(!x.locked && !x.lock_effect, "it may untap, attack and block");
++    let i = g.idx(wasp).unwrap();
++    g.destroy(i);
++    g.run_pending();
++    g.recalc();
++    assert!(perm(&g, drake).has(FLYING), "the Wasp left");
++}
++
++/// Evil's Thrall: control lasts until end of turn - or until the end of your next turn if
++/// you control a Villain with greater mana value than the creature.
++#[test]
++fn evils_thrall_keeps_the_creature_longer_with_a_bigger_villain() {
++    let db = db();
++    let d = prep(&[
++        db.get("Evil's Thrall").unwrap().clone(),
++        Card::basic_land("Mountain", 'R'),
++        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
++        card(
++            "Mastermind",
++            "{3}{B}",
++            "Creature — Human Villain",
++            "",
++            Some(("3", "3")),
++        ),
++    ]);
++    for villain in [false, true] {
++        let mut g = game(&[&d, &d]);
++        g.active = 0;
++        lands(&mut g, 0, 3, 'R');
++        let ogre = put(&mut g, 1, 2);
++        if villain {
++            put(&mut g, 0, 3);
++        }
++        g.players[0].hand = vec![0];
++        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
++        assert_eq!(perm(&g, ogre).ctrl, 0);
++        g.cleanup(0);
++        assert_eq!(
++            perm(&g, ogre).ctrl,
++            if villain { 0 } else { 1 },
++            "at the end of this turn"
++        );
++        g.cleanup(1);
++        g.cleanup(0);
++        assert_eq!(perm(&g, ogre).ctrl, 1, "at the end of the next turn");
++    }
++}
++
++/// Imprisoned in the Moon ("enchanted permanent is a colorless land ... and loses all other
++/// card types and abilities") goes on an opponent's creature, which loses its abilities.
++#[test]
++fn imprisoned_in_the_moon_goes_on_an_opponents_creature() {
++    let db = db();
++    let d = prep(&[
++        db.get("Imprisoned in the Moon").unwrap().clone(),
++        Card::basic_land("Island", 'U'),
++        card(
++            "Dragon",
++            "{4}{R}{R}",
++            "Creature — Dragon",
++            "Flying",
++            Some(("6", "6")),
++        ),
++    ]);
++    assert!(d.cards[0].harmful_aura);
++    let mut g = game(&[&d, &d]);
++    g.active = 0;
++    lands(&mut g, 0, 3, 'U');
++    let mine = put(&mut g, 0, 2);
++    let theirs = put(&mut g, 1, 2);
++    g.players[0].hand = vec![0];
++    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
++    g.recalc();
++    let aura = g.perms.iter().find(|x| x.is(T_AURA)).expect("the Aura");
++    assert_eq!(aura.attached, Some(theirs), "not on its own Dragon");
++    assert!(perm(&g, mine).has(FLYING));
++    let x = perm(&g, theirs);
++    assert!(!x.has(FLYING), "it has no abilities");
++    assert!(x.locked, "and no longer attacks or blocks");
++}
