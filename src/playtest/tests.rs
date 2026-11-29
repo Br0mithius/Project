@@ -9252,3 +9252,73 @@ fn roads_go_ever_on_chapter_four_pumps_an_attacker() {
         "2 power and +1/+1 for each of two Plains"
     );
 }
+
+/// Niv-Mizzet, Visionary: "you draw that many cards" - the noncombat damage dealt.
+#[test]
+fn niv_mizzet_visionary_draws_the_damage_dealt() {
+    let db = db();
+    let d = prep(&[
+        db.get("Niv-Mizzet, Visionary").unwrap().clone(),
+        card(
+            "Ping",
+            "{R}",
+            "Sorcery",
+            "Ping deals 2 damage to each opponent.",
+            None,
+        ),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 1, 'R');
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 28);
+    assert_eq!(g.players[0].hand.len(), 2, "two damage: two cards");
+}
+
+/// Hexhaven Invigorator: "up to that many land cards" - the damage it was dealt.
+#[test]
+fn hexhaven_invigorator_fetches_as_many_lands_as_the_damage() {
+    let db = db();
+    let d = prep(&[
+        db.get("Hexhaven Invigorator").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let hex = put(&mut g, 0, 0);
+    let i = g.idx(hex).unwrap();
+    g.damage_perm(i, 3, false);
+    g.run_pending();
+    g.sba();
+    let lands = g.perms.iter().filter(|x| x.is(T_LAND)).count();
+    assert_eq!(lands, 3, "three damage: three lands");
+}
+
+/// Heroic Feast: "choose up to that many target creatures" - the life gained.
+#[test]
+fn heroic_feast_counters_as_many_creatures_as_life_gained() {
+    let db = db();
+    let d = prep(&[
+        db.get("Heroic Feast").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    for _ in 0..3 {
+        put(&mut g, 0, 1);
+    }
+    let counters = |g: &Game| g.perms.iter().map(|x| x.counters as i32).sum::<i32>();
+    g.gain_life(0, 1);
+    g.run_pending();
+    g.sba();
+    assert_eq!(counters(&g), 1, "one life: one creature");
+    g.gain_life(0, 2);
+    g.run_pending();
+    g.sba();
+    assert_eq!(counters(&g), 3, "two life: two creatures");
+}

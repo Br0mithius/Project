@@ -1215,7 +1215,16 @@ impl<'a> Game<'a> {
         if t.mass {
             return cands.iter().map(|&i| self.perms[i].id).collect();
         }
-        let n = t.count.max(1) as usize;
+        let mut n = t.count.max(1) as usize;
+        // "Choose up to that many target creatures" (Heroic Feast): the amount of the event.
+        if ctx.text.contains("up to that many target") {
+            if let Some(x) = ctx.x {
+                n = x.max(0) as usize;
+                if n == 0 {
+                    return Vec::new();
+                }
+            }
+        }
         let picks = self.h_targets(ctx, &cands, n, harmful);
         if let Some(&i) = picks.first() {
             self.last_ctrl = Some(self.perms[i].ctrl);
@@ -2810,7 +2819,10 @@ impl<'a> Game<'a> {
         if n > 0 && o != ctx.ctrl {
             self.players[o].px.noncombat_damaged_turn = true;
             self.actor = ctx.ctrl as u8;
+            // "You draw that many cards" (Niv-Mizzet, Visionary): the damage dealt.
+            let from = self.pending.len();
             self.emit(Ev::NoncombatDamage, o, None);
+            self.that_many(from, n);
         }
         // "Whenever one or more Heroes you control deal damage to a player" (The Thing, Ben
         // Grimm): noncombat damage from a permanent counts too.
@@ -4841,6 +4853,11 @@ impl<'a> Game<'a> {
                     3
                 } else if text.contains("up to x ") || text.contains("for x ") {
                     self.x_value(ctx, &Amount { n: 1, x: true }).clamp(0, 5)
+                } else if text.contains("up to that many land")
+                    || text.contains("for that many basic land")
+                {
+                    // Hexhaven Invigorator: as many as the damage dealt.
+                    ctx.x.unwrap_or(1).max(0)
                 } else {
                     1
                 };

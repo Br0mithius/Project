@@ -2301,7 +2301,10 @@ impl<'a> Game<'a> {
         let again = std::mem::replace(&mut self.players[p].gained_life_turn, true);
         self.players[p].life_gained_turn += n;
         let outer = std::mem::replace(&mut self.ext.life_gained_again, again);
+        // "Choose up to that many target creatures" (Heroic Feast): the life gained.
+        let from = self.pending.len();
         self.emit(Ev::GainLife, p, None);
+        self.that_many(from, n);
         self.ext.life_gained_again = outer;
     }
 
