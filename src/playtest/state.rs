@@ -517,6 +517,8 @@ pub struct GameExtra {
     /// +1/+1 until end of turn for each Plains you control" waiting (Roads Go Ever, Ever
     /// On, chapter IV), one entry each.
     pub attack_plains_pumps: Vec<u8>,
+    /// The counters being announced are loyalty counters (`Game::loyalty_added`).
+    pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
     pub discard_by: Option<u8>,
     /// The life gain being announced isn't that player's first this turn.
@@ -1406,6 +1408,18 @@ impl<'a> Game<'a> {
     }
 
     /// Checks a condition for player `p` (and the source permanent, if any).
+    /// A mode that ends "... if you control a creature with power 4 or greater" (Sylvan
+    /// Scavenging) does something only while that holds.
+    pub fn mode_condition_holds(&self, p: usize, text: &str) -> bool {
+        match text.find(" if you control ") {
+            Some(i) if i > 0 => {
+                let c = super::compile::cond_of(&text[i + 1..], true);
+                self.cond_holds(&c, p, None)
+            }
+            _ => true,
+        }
+    }
+
     pub fn cond_holds(&self, c: &Cond, p: usize, src: Option<usize>) -> bool {
         let pl = &self.players[p];
         let mine = || self.perms.iter().filter(move |x| x.ctrl as usize == p);
@@ -2626,6 +2640,32 @@ impl<'a> Game<'a> {
         let subject = self.perms[i].clone();
         self.leave_why = super::audit::LeaveWhy::Sacrificed;
         self.leave(i, Zone::Graveyard, false);
+        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability.
+        if let (Some(r), Tok::None) = (subject.card, subject.tok) {
+            let abilities = self.abilities_of(&subject);
+            for (ai, a) in abilities.iter().enumerate() {
+                if matches!(a.trig, Trig::Event(Ev::Sacrifice, _))
+                    && a.text.starts_with("when you sacrifice ~")
+                {
+                    self.pending.push(Pending {
+                        ctrl: subject.ctrl,
+                        source: None,
+                        card: r,
+                        back: subject.transformed,
+                        ability: ai as u16,
+                        snapshot: Some(subject.clone()),
+                        subject: None,
+                        teamwork: false,
+                        gift: false,
+                        from_graveyard: false,
+                        kicked: false,
+                        overloaded: false,
+                        x: None,
+                        cast: false,
+                    });
+                }
+            }
+        }
         self.emit_about(Ev::Sacrifice, p, &subject);
     }
 
@@ -3150,6 +3190,15 @@ impl<'a> Game<'a> {
         self.emit(Ev::Tapped, p, Some(id));
     }
 
+    /// Loyalty counters were put on permanent `i` by its controller: "whenever you put one
+    /// or more loyalty counters on a planeswalker" (Inspired Tethermage).
+    pub fn loyalty_added(&mut self, i: usize) {
+        let snap = self.perms[i].clone();
+        self.ext.loyalty_emit = true;
+        self.emit_about(Ev::Counters, snap.ctrl as usize, &snap);
+        self.ext.loyalty_emit = false;
+    }
+
     pub fn emit_about(&mut self, ev: Ev, p: usize, subject: &Perm) {
         self.emit_inner(ev, p, Some(subject));
     }
@@ -3268,6 +3317,17 @@ impl<'a> Game<'a> {
                 }
                 // "When you discard ~" is about the card being discarded (`put_discarded`).
                 if ev == Ev::Discard && a.text.starts_with("when you discard ~") {
+                    continue;
+                }
+                // "Whenever you put one or more loyalty counters on a planeswalker": only
+                // loyalty counters, and nothing else listens for those.
+                if ev == Ev::Counters
+                    && trigger_part(&a.text).contains("loyalty counter") != self.ext.loyalty_emit
+                {
+                    continue;
+                }
+                // "When you sacrifice ~" is about that permanent (`Game::sacrifice`).
+                if ev == Ev::Sacrifice && a.text.starts_with("when you sacrifice ~") {
                     continue;
                 }
                 if a.once_per_turn && ai < 32 && src.fired & (1 << ai) != 0 {

@@ -6375,6 +6375,7 @@ ABILITIES:
   Event(Counters, Filter { yours: Some(true), types: 8, not_types: 0, subtype: None, other: false, nontoken: false, token: false }): "whenever you put one or more loyalty counters on a planeswalker, put a +1/+1 counter on ~."
       -> Your Inspired Tethermage: 3/2 -> 4/3, +1/+1 counters +1
   Activated (6 mana): "{6}: empower jace 2."
+      -> Your Inspired Tethermage: 3/2 -> 4/3, +1/+1 counters +1
       -> You gets Jace token
 
 Inspiring Call | {2}{G} | Instant

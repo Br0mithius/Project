@@ -1637,7 +1637,10 @@ impl<'a> Game<'a> {
             // A mode with a cost of its own happens only if it's paid.
             let modes: Vec<usize> = modes
                 .into_iter()
-                .filter(|&m| self.pay_mode_cost(me, ab.mode_text(m).0))
+                .filter(|&m| {
+                    let t = ab.mode_text(m).0;
+                    self.mode_condition_holds(me, t) && self.pay_mode_cost(me, t)
+                })
                 .collect();
             modes
                 .into_iter()
@@ -1727,6 +1730,20 @@ impl<'a> Game<'a> {
                 ..ctx.clone()
             };
             self.apply(&inner, &ab.effects[k]);
+            // "Put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it,
+            // sacrifice ~" (Ordeal of Nylea): the creature the Aura is on.
+            if matches!(ab.effects[k], Effect::PlusCounters { .. })
+                && text.contains("then if it has three or more +1/+1 counters on it, sacrifice ~")
+            {
+                let aura = pend.source.and_then(|id| self.idx(id));
+                let full = aura
+                    .and_then(|i| self.perms[i].attached)
+                    .and_then(|id| self.idx(id))
+                    .is_some_and(|i| self.perms[i].counters >= 3);
+                if let (Some(i), true) = (aura, full) {
+                    self.sacrifice(i);
+                }
+            }
             // "Return up to one other target permanent you control to its owner's hand. If
             // you do, put a +1/+1 counter on ~" (Mirkwood Nurturer): nothing returned,
             // nothing more.
@@ -3065,11 +3082,20 @@ impl<'a> Game<'a> {
                 let outer = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
                 let ids = self.choose(ctx, target, harmful);
                 self.ext.own_pick = outer;
+                // "That player may search their library for that many basic land cards, put
+                // those cards onto the battlefield tapped" (Settle the Wreckage): one per
+                // creature exiled, tokens too.
+                let lands_back =
+                    text.contains("that player may search their library for that many basic land");
+                let mut lost: Vec<usize> = Vec::new();
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
                     let x = self.perms[i].clone();
                     if x.is_creature() && !shuffle {
                         self.ext.exiled_creatures += 1;
+                    }
+                    if lands_back {
+                        lost.push(x.ctrl as usize);
                     }
                     if shuffle {
                         self.leave(i, Zone::Library(false), false);
@@ -3097,6 +3123,9 @@ impl<'a> Game<'a> {
                             }
                         }
                     }
+                }
+                for p in lost {
+                    self.fetch_land(p, true, true, true);
                 }
             }
             // "Its owner may put it on the top of their library. If they do, ~ deals 2 damage
@@ -5383,6 +5412,9 @@ impl<'a> Game<'a> {
                     }
                 };
                 self.perms[i].loyalty += k;
+                if k > 0 {
+                    self.loyalty_added(i);
+                }
             }
             Effect::Amass(n) => {
                 // "Destroy up to one other target creature. Its controller amasses Goblins X,
@@ -5496,6 +5528,9 @@ impl<'a> Game<'a> {
                     if x.other_counters > 0 && !x.is(T_SAGA) {
                         self.add_other_counters(i, 1);
                     }
+                    if self.perms[i].is(T_PLANESWALKER) && self.perms[i].loyalty > 1 {
+                        self.loyalty_added(i);
+                    }
                     self.recalc();
                 } else if let Some(o) = self
                     .opponents(me)
@@ -5547,6 +5582,12 @@ impl<'a> Game<'a> {
                         }
                         if x.other_counters > 0 && !x.is(T_SAGA) {
                             self.add_other_counters(i, 1);
+                        }
+                        if self.perms[i].is(T_PLANESWALKER)
+                            && self.perms[i].loyalty > 1
+                            && self.perms[i].ctrl as usize == me
+                        {
+                            self.loyalty_added(i);
                         }
                     }
                     for o in self.opponents(me) {
@@ -6188,7 +6229,12 @@ impl<'a> Game<'a> {
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).
                         "finality" => {}
-                        "loyalty" => self.perms[i].loyalty += amt as i16,
+                        "loyalty" => {
+                            self.perms[i].loyalty += amt as i16;
+                            if amt > 0 {
+                                self.loyalty_added(i);
+                            }
+                        }
                         "shield" => self.perms[i].shield += amt as u8,
                         "stun" => self.perms[i].stun += amt as u8,
                         k if KEYWORDS.iter().any(|(w, _)| *w == k) => {
@@ -6221,7 +6267,29 @@ impl<'a> Game<'a> {
                     if text.contains("cast an artifact, instant, or sorcery spell") {
                         types |= T_ARTIFACT;
                     }
-                    ai::recast_choice(self, me, types)
+                    // "Target Zombie creature card from your graveyard" (Zul Ashur, Lich
+                    // Lord): only a creature card of that type.
+                    let head = text.split(" creature card from your graveyard").next();
+                    if let (Some(h), true) =
+                        (head, text.contains(" creature card from your graveyard"))
+                    {
+                        let w = h.rsplit(' ').next().unwrap_or("");
+                        let sub = (!["target", "a", "another"].contains(&w)).then_some(w);
+                        let pl = &self.players[me];
+                        (0..pl.graveyard.len())
+                            .filter(|&k| {
+                                let c = &pl.cards[pl.graveyard[k] as usize];
+                                c.is(T_CREATURE)
+                                    && sub.is_none_or(|w| c.subtypes.iter().any(|s| s == w))
+                            })
+                            .max_by(|&a, &b| {
+                                pl.cards[pl.graveyard[a] as usize]
+                                    .value
+                                    .total_cmp(&pl.cards[pl.graveyard[b] as usize].value)
+                            })
+                    } else {
+                        ai::recast_choice(self, me, types)
+                    }
                 };
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard[k];

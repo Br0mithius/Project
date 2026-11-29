@@ -2400,6 +2400,8 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
                 text,
                 &ab.effects[r.clone()],
             );
+            // "... if you control a creature with power 4 or greater": nothing otherwise.
+            let legal = legal && g.mode_condition_holds(ctx.ctrl, text);
             let val = match mode_cost(g, ctx.ctrl, text).filter(|_| legal) {
                 Some(c) => {
                     ab.effects[r.clone()]

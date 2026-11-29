@@ -2031,6 +2031,11 @@ impl<'a> Game<'a> {
                 self.players[p].loyalty_turn = true;
                 self.ext.last_loyalty_cost = (-*n).max(0) as u8;
                 self.emit(Ev::LoyaltyActivated, p, Some(id));
+                if *n > 0 {
+                    if let Some(i) = self.idx(id) {
+                        self.loyalty_added(i);
+                    }
+                }
             }
             _ => return false,
         }
@@ -2893,6 +2898,11 @@ impl<'a> Game<'a> {
         }
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
+        // "You may cast ... from your graveyard this turn", "gains flashback until end of
+        // turn": the permission ends with the turn.
+        for pl in self.players.iter_mut() {
+            pl.recast.clear();
+        }
         for id in std::mem::take(&mut self.ext.finality_this_turn) {
             if let Some(i) = self.idx(id) {
                 self.perms[i].finality = false;

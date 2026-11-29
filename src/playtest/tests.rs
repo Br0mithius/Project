@@ -9322,3 +9322,211 @@ fn heroic_feast_counters_as_many_creatures_as_life_gained() {
     g.sba();
     assert_eq!(counters(&g), 3, "two life: two creatures");
 }
+
+/// Sylvan Scavenging: the Raccoon mode only "if you control a creature with power 4 or
+/// greater".
+#[test]
+fn sylvan_scavenging_makes_a_raccoon_only_with_a_big_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sylvan Scavenging").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let s = put(&mut g, 0, 0);
+    let k = ability(&d, 0, "choose one");
+    fire(&mut g, s, k);
+    assert_eq!(g.perms.len(), 1, "no creature with power 4: no Raccoon");
+    let giant = put(&mut g, 0, 1);
+    let i = g.idx(giant).unwrap();
+    g.perms[i].counters = 0;
+    fire(&mut g, s, k);
+    assert!(
+        g.perms.len() == 3 || perm(&g, giant).counters == 1,
+        "with one: a Raccoon or a counter"
+    );
+    let text = d.cards[0].abilities[k].mode_text(1).0;
+    assert!(g.mode_condition_holds(0, text));
+    g.perms.retain(|x| x.id != giant);
+    assert!(!g.mode_condition_holds(0, text));
+}
+
+/// Settle the Wreckage: the player whose attackers were exiled fetches that many basic
+/// lands, tapped.
+#[test]
+fn settle_the_wreckage_gives_basic_lands_for_the_exiled_attackers() {
+    let db = db();
+    let d = prep(&[
+        db.get("Settle the Wreckage").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    lands(&mut g, 0, 4, 'W');
+    g.players[1].library = vec![1; 10];
+    let a = put(&mut g, 1, 2);
+    let b = put(&mut g, 1, 2);
+    put(&mut g, 1, 2);
+    for id in [a, b] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].attacking = true;
+    }
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(a).is_none() && g.idx(b).is_none());
+    let theirs: Vec<&Perm> = g
+        .perms
+        .iter()
+        .filter(|x| x.ctrl == 1 && x.is(T_LAND))
+        .collect();
+    assert_eq!(theirs.len(), 2, "two attackers exiled: two basic lands");
+    assert!(theirs.iter().all(|x| x.tapped));
+}
+
+/// Zul Ashur, Lich Lord: "you may cast target Zombie creature card from your graveyard
+/// this turn" - a Zombie creature card, and only this turn.
+#[test]
+fn zul_ashur_lets_a_zombie_be_cast_from_the_graveyard_this_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Zul Ashur, Lich Lord").unwrap().clone(),
+        card("Ghoul", "{1}{B}", "Creature — Zombie", "", Some(("2", "2"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let zul = put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'B');
+    g.players[0].graveyard = vec![1, 2, 3];
+    let k = ability(&d, 0, "you may cast target zombie");
+    assert!(g.activate(0, zul, k));
+    assert_eq!(g.players[0].recast, vec![1], "the Zombie, not the instant");
+    g.cleanup(0);
+    assert!(g.players[0].recast.is_empty(), "only this turn");
+    let i = g.idx(zul).unwrap();
+    g.perms[i].tapped = false;
+    assert!(g.activate(0, zul, k));
+    assert!(g.cast(0, Src::Graveyard(0), CastOpts::default()));
+    assert!(g.perms.iter().any(|x| x.card == Some((0, 1))));
+}
+
+/// Developer aid: `CARD="Name;Name" cargo test --release --lib dump_card -- --ignored
+/// --nocapture` prints how cards compile.
+#[test]
+#[ignore]
+fn dump_card() {
+    let db = db();
+    for name in std::env::var("CARD").unwrap_or_default().split(';') {
+        let Some(c) = db.get(name) else { continue };
+        let s = compile(c);
+        println!("## {} cost {:?} kw {:#x}", s.name, s.cost, s.kw);
+        for a in &s.abilities {
+            println!(
+                "  [{:?} | {:?} | opt {} | once/turn {}] {}\n      {:?}",
+                a.trig, a.cond, a.optional, a.once_per_turn, a.text, a.effects
+            );
+        }
+    }
+}
+
+/// Ordeal of Nylea: sacrificed once the creature has three +1/+1 counters, and only its own
+/// sacrifice fetches the two basic lands.
+#[test]
+fn ordeal_of_nylea_is_sacrificed_at_three_counters_and_fetches_lands() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ordeal of Nylea").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![2; 10];
+    let bear = put(&mut g, 0, 1);
+    let other = put(&mut g, 0, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(bear);
+    let ordeal = g.perms[i].id;
+    g.run_pending();
+    let lands = |g: &Game| g.perms.iter().filter(|x| x.is(T_LAND)).count();
+    // Another permanent is sacrificed: not the Ordeal's trigger.
+    let i = g.idx(other).unwrap();
+    g.sacrifice(i);
+    g.run_pending();
+    assert_eq!(lands(&g), 0, "only when the Ordeal itself is sacrificed");
+    let k = ability(&d, 0, "whenever enchanted creature attacks");
+    let attack = |g: &mut Game| {
+        let i = g.idx(ordeal).unwrap();
+        g.pending.push(Pending {
+            ctrl: 0,
+            source: Some(ordeal),
+            card: g.perms[i].card.unwrap(),
+            back: false,
+            ability: k as u16,
+            snapshot: None,
+            subject: Some(bear),
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+        });
+        g.run_pending();
+        g.sba();
+    };
+    attack(&mut g);
+    attack(&mut g);
+    assert_eq!(perm(&g, bear).counters, 2);
+    assert!(g.idx(ordeal).is_some(), "two counters: it stays");
+    attack(&mut g);
+    assert_eq!(perm(&g, bear).counters, 3);
+    assert!(g.idx(ordeal).is_none(), "three counters: sacrificed");
+    assert_eq!(lands(&g), 2, "two basic lands");
+    assert!(g.perms.iter().filter(|x| x.is(T_LAND)).all(|x| x.tapped));
+}
+
+/// Inspired Tethermage: "whenever you put one or more loyalty counters on a planeswalker" -
+/// empowering Jace and a plus loyalty ability, not +1/+1 counters.
+#[test]
+fn inspired_tethermage_grows_with_loyalty_counters() {
+    let db = db();
+    let d = prep(&[
+        db.get("Inspired Tethermage").unwrap().clone(),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let mage = put(&mut g, 0, 0);
+    lands(&mut g, 0, 6, 'G');
+    let k = ability(&d, 0, "empower jace 2");
+    assert!(g.activate(0, mage, k));
+    assert_eq!(perm(&g, mage).counters, 1, "Jace got loyalty counters");
+    let ajani = put(&mut g, 0, 1);
+    assert_eq!(
+        perm(&g, mage).counters,
+        1,
+        "entering with loyalty is not putting"
+    );
+    let plus = ability_of(&g, ajani, |a| matches!(a.trig, Trig::Loyalty(n) if n > 0));
+    assert!(g.activate(0, ajani, plus));
+    // Ajani's +1 puts a +1/+1 counter on a creature (the Tethermage): one more besides.
+    let c = perm(&g, mage).counters;
+    assert_eq!(c, 3, "Ajani's counter and one for his +1 loyalty");
+    let i = g.idx(ajani).unwrap();
+    g.add_counters(i, 1);
+    g.run_pending();
+    assert_eq!(perm(&g, mage).counters, c, "not for +1/+1 counters");
+}
