@@ -18,15 +18,16 @@ cd "$(dirname "$0")/.."
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 WAIT=${PC_WAIT:-180}
 say() { echo "[pc $(date +%H:%M)] $*"; }
+# Commits and merges made here are signed "pc-runner", so git needs no identity set up.
+git() { command git -c user.name="pc-runner" -c user.email="pc-runner@localhost" "$@"; }
 
 sync() { # pull, retrying a few times
-  for i in 1 2 3; do git pull -q --no-edit origin "$BRANCH" && return 0; sleep 5; done
+  for i in 1 2 3; do git pull -q --no-rebase --no-edit origin "$BRANCH" && return 0; sleep 5; done
   say "git pull failed"; return 1
 }
 send() { # commit one job's results and push
   git add -f "research/pc_results/$1" || return 1
-  git -c user.name="pc-runner" -c user.email="pc-runner@localhost" \
-    commit -q -m "PC results: $1" -- "research/pc_results/$1" || { say "nothing to commit for $1"; return 0; }
+  git commit -q -m "PC results: $1" -- "research/pc_results/$1" || { say "nothing to commit for $1"; return 0; }
   for i in 1 2 3; do
     sync && git push -q origin "HEAD:$BRANCH" && { say "pushed results of $1"; return 0; }
     sleep 5
@@ -47,7 +48,7 @@ run_jobs() { # run the named jobs, one after another
     cargo build --release --examples 2>&1 | tail -1
     if [ "${PIPESTATUS[0]}" != 0 ]; then say "BUILD FAILED - jobs not run"; return 1; fi
     for s in 5:run 6:run6; do # data folders for the Session 5 and 6 setups
-      d=${s#*:}; mkdir -p "$d" && cp data/* "$d"/ && cp research/s${s%%:*}_setup/* "$d"/
+      d=${s#*:}; mkdir -p "$d" && cp data/* "$d"/ 2>/dev/null; cp research/s${s%%:*}_setup/* "$d"/
     done
   fi
   for n in "$@"; do
@@ -65,6 +66,8 @@ run_jobs() { # run the named jobs, one after another
 if [ "${1:-}" = "--watch" ]; then
   [ -n "${PC_QUIET:-}" ] || say "watching for jobs every $((WAIT / 60)) min - close the window or press Ctrl+C to stop"
   if sync; then
+    # results of an earlier job whose push failed go out now
+    [ -z "$(git log --oneline "origin/$BRANCH..HEAD" 2>/dev/null)" ] || git push -q origin "HEAD:$BRANCH" && true
     jobs=$(open_jobs)
     if [ -n "$jobs" ]; then say "jobs to run: $jobs"; run_jobs $jobs; say "waiting for more jobs"; fi
   fi
