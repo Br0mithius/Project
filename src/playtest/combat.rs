@@ -165,6 +165,30 @@ impl<'a> Game<'a> {
     }
 
     /// One combat phase for the active player `a`.
+    /// 'Planeswalkers you control have "No more than one creature can attack this
+    /// planeswalker each combat"' (Tomik, Orzhov Lawmage): the other attackers stay home.
+    pub fn limit_walker_attackers(&self, declared: &mut Vec<(u32, Def)>) {
+        let mut guarded: Vec<u32> = Vec::new();
+        declared.retain(|(_, def)| match *def {
+            Def::Walker(w) => {
+                let protected = self.idx(w).is_some_and(|i| {
+                    self.controls_static(self.perms[i].ctrl as usize, None, |t| {
+                        t.contains("no more than one creature can attack ~ each combat")
+                    })
+                });
+                if !protected {
+                    true
+                } else if guarded.contains(&w) {
+                    false
+                } else {
+                    guarded.push(w);
+                    true
+                }
+            }
+            Def::Player(_) => true,
+        });
+    }
+
     pub fn combat(&mut self, a: usize) {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
@@ -186,6 +210,7 @@ impl<'a> Game<'a> {
             (Def::Player(d), Some(i)) => self.may_attack_player(i, d),
             _ => true,
         });
+        self.limit_walker_attackers(&mut declared);
         // "Creatures can't attack you unless their controller pays {2} for each": what
         // can't be paid for stays home.
         if self.rule_anywhere(R_ATTACK_TAX) {

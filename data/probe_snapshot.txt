@@ -2211,8 +2211,9 @@ ABILITIES:
   Loyalty(1): "[+1]: create a token that's a copy of target creature you control, except it has haste and "at the beginning of the end step, sacrifice ~.""
       -> You gets Dragon (token copy) 6/6 with flying, haste
   Loyalty(-4): "[-4]: ~ deals 8 damage divided as you choose among any number of target creatures and/or planeswalkers."
-      -> Opp B: graveyard +1
-      -> Opp B's Dragon left the battlefield
+      -> Opp A: graveyard +2
+      -> Opp A's Bear left the battlefield
+      -> Opp A's Dragon left the battlefield
 
 Chandra, Torch of Defiance | {2}{R}{R} | Legendary Planeswalker — Chandra
 TEXT: [+1]: Exile the top card of your library. You may cast that card. If you don't, Chandra, Torch of Defiance deals 2 damage to each opponent. / [+1]: Add {R}{R}. / [-3]: Chandra, Torch of Defiance deals 4 damage to target creature. / [-7]: You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."

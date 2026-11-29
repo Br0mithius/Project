@@ -177,7 +177,17 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
     (
         "becomes the chosen creature type",
         false,
-        "\"of the chosen type\" lords pump the type most of your creatures share; the card itself keeps its types",
+        "\"of the chosen type\" lords pump the type most of your creatures share; the card itself gets that type as it enters",
+    ),
+    (
+        "enters if an opponent makes you discard it",
+        true,
+        "Wilt-Leaf Liege: put onto the battlefield when an opponent's discard effect hits it",
+    ),
+    (
+        "protects planeswalkers",
+        true,
+        "Tomik: only one creature may attack each of its controller's planeswalkers",
     ),
     (
         "mana of any type for creatures",
@@ -202,20 +212,12 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
         "Jace's Machinations only: timing of Jace abilities",
     ),
     (
-        "enters if an opponent makes you discard it",
-        "Wilt-Leaf Liege only: opponents' discard rarely hits it",
-    ),
-    (
         "gives an opponent a token",
         "An Offer You Can't Refuse: the countered spell's controller gets two Treasures",
     ),
     (
         "must be blocked",
         "\"must be blocked this turn if able\" after a team pump: the pump is played, the forced blocks aren't",
-    ),
-    (
-        "protects planeswalkers",
-        "Tomik: only one creature can attack its planeswalkers",
     ),
     (
         "gets an emblem",
@@ -2600,6 +2602,18 @@ impl<'a> Game<'a> {
     /// A card player `p` just discarded goes to the graveyard: "whenever you discard"
     /// triggers, and the card's own "when you discard ~" (Titanbones).
     pub fn put_discarded(&mut self, p: usize, c: u16) {
+        // "If a spell or ability an opponent controls causes you to discard ~, put it onto
+        // the battlefield instead of putting it into your graveyard" (Wilt-Leaf Liege).
+        if self.ext.discard_by.is_some_and(|q| q as usize != p)
+            && self.players[p].cards[c as usize].abilities.iter().any(|a| {
+                a.text
+                    .contains("causes you to discard ~, put it onto the battlefield instead")
+            })
+        {
+            self.emit(Ev::Discard, p, None);
+            self.enter_card(p, c, p, false);
+            return;
+        }
         self.players[p].graveyard.push(c);
         self.emit(Ev::Discard, p, None);
         self.to_graveyard(p, &[c]);
@@ -3200,6 +3214,55 @@ impl<'a> Game<'a> {
                 if to.mass {
                     for id in self.choose(ctx, to, true) {
                         self.hurt(ctx, id, n);
+                    }
+                    return;
+                }
+                // "8 damage divided as you choose among any number of target creatures and/or
+                // planeswalkers" (Chandra, Flameshaper): lethal damage to the opponents' best
+                // ones in turn, what is left over to the first.
+                if text.contains("damage divided as you choose among any number of target")
+                    && matches!(
+                        to.kind,
+                        Kind::Creature | Kind::CreatureOrPlaneswalker | Kind::Planeswalker
+                    )
+                {
+                    let t1 = Target { count: 1, ..*to };
+                    let mut cands: Vec<usize> = self
+                        .candidates(ctx, &t1, true)
+                        .into_iter()
+                        .filter(|&i| self.perms[i].ctrl as usize != me)
+                        .collect();
+                    cands.sort_by(|&a, &b| {
+                        ai::perm_value(self, b).total_cmp(&ai::perm_value(self, a))
+                    });
+                    let mut left = n;
+                    let mut plan: Vec<(u32, i32)> = Vec::new();
+                    for &i in &cands {
+                        let x = &self.perms[i];
+                        let need = if x.is_creature() {
+                            (x.t - x.damage).max(1) as i32
+                        } else {
+                            x.loyalty.max(1) as i32
+                        };
+                        if need <= left && !(x.is_creature() && x.has(INDESTRUCTIBLE)) {
+                            plan.push((x.id, need));
+                            left -= need;
+                        }
+                    }
+                    if left > 0 {
+                        match plan.first_mut() {
+                            Some(first) => first.1 += left,
+                            None => plan.extend(cands.first().map(|&i| (self.perms[i].id, left))),
+                        }
+                    }
+                    for (id, k) in plan {
+                        let Some(i) = self.idx(id) else { continue };
+                        if !self.pay_ward(me, i) {
+                            continue;
+                        }
+                        self.actor = me as u8;
+                        self.emit_targeted(id);
+                        self.hurt(ctx, id, k);
                     }
                     return;
                 }
@@ -4061,7 +4124,10 @@ impl<'a> Game<'a> {
                         1
                     };
                     self.ext.short_discards = 0;
-                    for o in victims {
+                    // (An opponent's spell or ability makes them discard: Wilt-Leaf Liege.)
+                    let outer_by = self.ext.discard_by.replace(me as u8);
+                    let victims: Vec<usize> = victims.into_iter().collect();
+                    for &o in &victims {
                         let nonland = |g: &Game, o: usize| {
                             let pl = &g.players[o];
                             pl.hand
@@ -4071,11 +4137,10 @@ impl<'a> Game<'a> {
                         };
                         let before = nonland(self, o);
                         if whole_hand {
+                            // Card by card: each is a discard (Myojin of Night's Reach).
                             let hand = std::mem::take(&mut self.players[o].hand);
-                            let had = !hand.is_empty();
-                            self.players[o].graveyard.extend(hand);
-                            if had {
-                                self.emit(Ev::Discard, o, None);
+                            for c in hand {
+                                self.put_discarded(o, c);
                             }
                         } else if times > 1 {
                             for _ in 0..times.min(self.players[o].hand.len()) {
@@ -4090,6 +4155,7 @@ impl<'a> Game<'a> {
                             self.discard(o);
                         }
                     }
+                    self.ext.discard_by = outer_by;
                 } else {
                     self.discard(me);
                 }
@@ -5215,9 +5281,12 @@ impl<'a> Game<'a> {
                     // A delayed trigger: the next instant or sorcery this turn is copied
                     // (Loki: only one with mana value up to his power).
                     let limit = if text.contains("less than or equal to ~'s power") {
-                        self.src_perm(ctx).map(|x| x.p.max(0) as u8).unwrap_or(0)
+                        (
+                            self.src_perm(ctx).map(|x| x.p.max(0) as u8).unwrap_or(0),
+                            ctx.src,
+                        )
                     } else {
-                        u8::MAX
+                        (u8::MAX, None)
                     };
                     self.players[me].copy_next.push(limit);
                 } else if text.contains("when that mana is spent") {

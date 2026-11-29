@@ -1335,8 +1335,10 @@ impl<'a> Game<'a> {
             self.entering_x = x_paid;
             self.entering_kicked = kicked;
             self.ext.entering_cast = true;
+            self.ext.entering_from_hand = matches!(src, Src::Hand(_));
             let entered = self.enter_card(list, idx, p, commander_slot > 0);
             self.ext.entering_cast = false;
+            self.ext.entering_from_hand = false;
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
             let Some(i) = entered else {
                 self.run_pending();
@@ -1397,7 +1399,18 @@ impl<'a> Game<'a> {
                 } else {
                     c.mv
                 };
-                if let Some(k) = self.players[p].copy_next.iter().position(|&l| mv <= l) {
+                // ("Mana value less than or equal to Loki's power": his power now, as the
+                // spell is cast.)
+                let fits = |g: &Self, e: &(u8, Option<u32>)| {
+                    let limit = match e.1.and_then(|id| g.idx(id)) {
+                        Some(i) => g.perms[i].p.max(0) as u8,
+                        None => e.0,
+                    };
+                    mv <= limit
+                };
+                let pos = (0..self.players[p].copy_next.len())
+                    .find(|&k| fits(self, &self.players[p].copy_next[k]));
+                if let Some(k) = pos {
                     self.players[p].copy_next.remove(k);
                     self.copy_spell(p, ((list as u8, idx), back));
                 }
@@ -1999,7 +2012,19 @@ impl<'a> Game<'a> {
                     }
                 }
             }
-            Trig::PowerUp(_) => self.perms[i].powered = true,
+            Trig::PowerUp(_) => {
+                // "Each power-up ability of permanents you control can be activated an
+                // additional time" (Wonder Man, Hollywood Hero).
+                let again = !self.perms[i].powered_extra
+                    && self.controls_static(p, None, |t| {
+                        t.contains("each power-up ability of permanents you control can be activated an additional time")
+                    });
+                if again {
+                    self.perms[i].powered_extra = true;
+                } else {
+                    self.perms[i].powered = true;
+                }
+            }
             Trig::Loyalty(n) => {
                 self.perms[i].loyalty += *n as i16;
                 self.perms[i].loyalty_used = true;

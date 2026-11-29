@@ -1971,7 +1971,11 @@ fn spell_copies_and_token_copies() {
     let loki = put(&mut g, 0, 5);
     let k = ability(&d, 5, "next cast");
     fire_card(&mut g, 5, k, Some(loki));
-    assert_eq!(g.players[0].copy_next, vec![2], "up to Loki's power");
+    assert_eq!(
+        g.players[0].copy_next,
+        vec![(2, Some(loki))],
+        "up to Loki's power"
+    );
     assert!(
         !g.perms.iter().any(|x| x.tok != Tok::None),
         "no token copy of a creature"
@@ -9029,4 +9033,197 @@ fn super_soldier_serum_attaches_equipment_on_a_block() {
         Some(bear),
         "attached on the block"
     );
+}
+
+/// Chandra, Flameshaper: "8 damage divided as you choose among any number of target
+/// creatures and/or planeswalkers" - not all 8 on one.
+#[test]
+fn chandra_flameshaper_divides_her_damage() {
+    let db = db();
+    let d = prep(&[
+        db.get("Chandra, Flameshaper").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let chandra = put(&mut g, 0, 0);
+    let foes = [put(&mut g, 1, 1), put(&mut g, 1, 1), put(&mut g, 1, 2)];
+    let k = ability(&d, 0, "8 damage divided");
+    fire(&mut g, chandra, k);
+    assert!(
+        foes.iter().all(|&id| g.idx(id).is_none()),
+        "3 + 3 + 2: all three die"
+    );
+}
+
+/// Myojin of Night's Reach: the divinity counter only "if you cast it from your hand";
+/// "each opponent discards their hand" is a discard of each card.
+#[test]
+fn myojin_needs_the_hand_and_discards_card_by_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Myojin of Night's Reach").unwrap().clone(),
+        card(
+            "Grudge",
+            "{3}{B}",
+            "Creature — Spirit",
+            "When you discard this card, you gain 3 life.",
+            Some(("2", "2")),
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.ext.entering_cast = true;
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    assert_eq!(g.perms[i].other_counters, 0, "cast, but not from the hand");
+    g.ext.entering_from_hand = true;
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    assert_eq!(g.perms[i].other_counters, 1, "cast from the hand");
+    g.ext.entering_cast = false;
+    g.ext.entering_from_hand = false;
+    let myojin = g.perms[i].id;
+    g.players[1].hand = vec![1, 2];
+    let k = ability(&d, 0, "each opponent discards their hand");
+    fire(&mut g, myojin, k);
+    assert!(g.players[1].hand.is_empty());
+    assert_eq!(g.players[1].life, 33, "the discarded card's own ability");
+}
+
+/// Loki Laufeyson: "mana value less than or equal to Loki's power" is checked as the
+/// spell is cast, not when his ability resolved.
+#[test]
+fn loki_laufeyson_checks_his_power_when_the_spell_is_cast() {
+    let db = db();
+    let d = prep(&[
+        db.get("Loki Laufeyson").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        card("Feast", "{2}{W}", "Instant", "You gain 3 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let loki = put(&mut g, 0, 0);
+    lands(&mut g, 0, 3, 'W');
+    let k = ability(&d, 0, "when you next cast an instant or sorcery");
+    fire(&mut g, loki, k);
+    let i = g.idx(loki).unwrap();
+    g.add_counters(i, 2);
+    g.recalc();
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(
+        g.players[0].life, 36,
+        "power 4 now: the 3-mana spell is copied"
+    );
+}
+
+/// Wonder Man, Hollywood Hero: "each power-up ability of permanents you control can be
+/// activated an additional time".
+#[test]
+fn wonder_man_allows_a_second_power_up() {
+    let db = db();
+    let d = prep(&[
+        db.get("Wonder Man, Hollywood Hero").unwrap().clone(),
+        db.get("Loki Laufeyson").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let loki = put(&mut g, 0, 1);
+    lands(&mut g, 0, 15, 'R');
+    let k = ability_of(&g, loki, |a| matches!(a.trig, Trig::PowerUp(_)));
+    assert!(g.activate(0, loki, k));
+    assert!(g.activate(0, loki, k), "a second time with Wonder Man");
+    assert!(!g.activate(0, loki, k), "not a third");
+    assert_eq!(perm(&g, loki).counters, 4);
+}
+
+/// Tomik, Orzhov Lawmage: no more than one creature can attack each planeswalker of his
+/// controller.
+#[test]
+fn tomik_lets_only_one_creature_attack_a_planeswalker() {
+    let db = db();
+    let d = prep(&[
+        db.get("Tomik, Orzhov Lawmage").unwrap().clone(),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ajani = put(&mut g, 1, 1);
+    let a = put(&mut g, 0, 2);
+    let b = put(&mut g, 0, 2);
+    let c = put(&mut g, 0, 2);
+    let all = vec![
+        (a, Def::Walker(ajani)),
+        (b, Def::Walker(ajani)),
+        (c, Def::Player(1)),
+    ];
+    let mut declared = all.clone();
+    g.limit_walker_attackers(&mut declared);
+    assert_eq!(declared.len(), 3, "without Tomik: all attack");
+    put(&mut g, 1, 0);
+    let mut declared = all.clone();
+    g.limit_walker_attackers(&mut declared);
+    assert_eq!(declared.len(), 2, "one at Ajani, one at the player");
+    assert!(declared.iter().any(|x| x.0 == a) && declared.iter().any(|x| x.0 == c));
+}
+
+/// Wilt-Leaf Liege: discarded because of an opponent's spell, it is put onto the
+/// battlefield instead.
+#[test]
+fn wilt_leaf_liege_enters_when_an_opponent_makes_you_discard_it() {
+    let db = db();
+    let d = prep(&[
+        db.get("Wilt-Leaf Liege").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Rot",
+            "{2}{B}",
+            "Sorcery",
+            "Target opponent discards two cards.",
+            None,
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'B');
+    g.players[0].hand = vec![2];
+    g.players[1].hand = vec![0, 3];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.players[1].hand.is_empty());
+    assert!(
+        g.perms
+            .iter()
+            .any(|x| x.card == Some((1, 0)) && x.ctrl == 1),
+        "the Liege is on the battlefield"
+    );
+    assert!(!g.players[1].graveyard.contains(&0));
+    // Its owner's own discard: to the graveyard.
+    g.players[1].hand = vec![0];
+    g.discard(1);
+    assert!(g.players[1].graveyard.contains(&0));
+}
+
+/// Adaptive Automaton "is the chosen type in addition to its other types": the type most
+/// of its controller's creatures share.
+#[test]
+fn adaptive_automaton_is_the_chosen_type() {
+    let db = db();
+    let d = prep(&[
+        db.get("Adaptive Automaton").unwrap().clone(),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    let elf = put(&mut g, 0, 1);
+    let robot = put(&mut g, 0, 0);
+    g.recalc();
+    assert!(perm(&g, robot).subtypes.iter().any(|s| s == "elf"));
+    assert_eq!(perm(&g, elf).p, 2, "the other Elves still get +1/+1");
+    assert_eq!(perm(&g, robot).p, 2, "not itself");
 }

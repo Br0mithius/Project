@@ -68,6 +68,9 @@ pub struct Perm {
     /// 1 = commander, 2 = second commander (The Prismatic Piper / partner).
     pub commander: u8,
     pub powered: bool,
+    /// Its power-up was activated once and may be again ("each power-up ability of
+    /// permanents you control can be activated an additional time": Wonder Man).
+    pub powered_extra: bool,
     pub born: u32,
     /// Goaded by this player (until their next turn).
     pub goad: Option<u8>,
@@ -237,7 +240,7 @@ pub struct Player<'a> {
     pub last_spell: Option<(CardRef, bool)>,
     /// "When you next cast an instant or sorcery spell this turn, copy that spell": one
     /// entry per copy waiting, with the highest mana value it copies.
-    pub copy_next: Vec<u8>,
+    pub copy_next: Vec<(u8, Option<u32>)>,
     /// Instants and sorceries cast this turn (Thousand-Year Storm).
     pub inst_sorc_this_turn: u8,
     /// The last activated or triggered ability of a creature this player resolved (Echo).
@@ -510,6 +513,8 @@ pub struct GameExtra {
     /// A "destroy target ..." effect is choosing its targets: indestructible ones are no
     /// use (`ai::choose_victims`).
     pub destroying: bool,
+    /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
+    pub discard_by: Option<u8>,
     /// The life gain being announced isn't that player's first this turn.
     pub life_gained_again: bool,
     /// The combat damage event being sent is for damage dealt only to creatures and
@@ -559,6 +564,8 @@ pub struct GameExtra {
     pub cast_target: Option<(u8, Option<u32>)>,
     /// The permanent about to enter was cast (not put onto the battlefield).
     pub entering_cast: bool,
+    /// ... and it was cast from its owner's hand.
+    pub entering_from_hand: bool,
     /// The last permanent spell that resolved and entered ("if you cast it").
     pub last_cast_perm: Option<u32>,
     /// The spell last cast (stand-in permanent for "that player" in cast triggers).
@@ -2737,6 +2744,7 @@ impl<'a> Game<'a> {
             attached: None,
             commander: 0,
             powered: false,
+            powered_extra: false,
             born: self.round,
             goad: None,
             locked: false,
@@ -2845,6 +2853,35 @@ impl<'a> Game<'a> {
         if c.is(T_PLANESWALKER) {
             self.perms[i].loyalty = c.loyalty;
         }
+        // "As ~ enters, choose a creature type. ~ is the chosen type in addition to its
+        // other types" (Adaptive Automaton): the type most of its controller's other
+        // creatures share (the one its "of the chosen type" bonus is counted for).
+        if c.abilities
+            .iter()
+            .any(|a| a.trig == Trig::Static && a.text.contains("~ is the chosen type in addition"))
+        {
+            let id = self.perms[i].id;
+            let mut count: Vec<(String, usize)> = Vec::new();
+            for x in self
+                .perms
+                .iter()
+                .filter(|x| x.ctrl as usize == ctrl && x.id != id && x.is_creature())
+            {
+                for sub in &x.subtypes {
+                    match count.iter_mut().find(|e| &e.0 == sub) {
+                        Some(e) => e.1 += 1,
+                        None => count.push((sub.clone(), 1)),
+                    }
+                }
+            }
+            // (The first of the most common ones.)
+            let best = count.iter().map(|e| e.1).max().unwrap_or(0);
+            if let Some((sub, _)) = count.into_iter().find(|e| e.1 == best) {
+                if !self.perms[i].subtypes.contains(&sub) {
+                    self.perms[i].subtypes.push(sub);
+                }
+            }
+        }
         // "As ~ enters, choose a color" (Heraldic Banner, Uncharted Haven): chosen once.
         if c.chooses_color {
             self.perms[i].chosen_color = self.h_choose_color(ctrl, c);
@@ -2880,7 +2917,16 @@ impl<'a> Game<'a> {
             let Some(i) = self.idx(id) else { break };
             let ok = match cond {
                 Cond::Kicked => kicked,
-                Cond::WasCast => self.ext.entering_cast,
+                // ("If you cast it from your hand" - Myojin of Night's Reach - not from the
+                // command zone or a graveyard.)
+                Cond::WasCast => {
+                    self.ext.entering_cast
+                        && (self.ext.entering_from_hand
+                            || !c
+                                .abilities
+                                .iter()
+                                .any(|a| a.text.contains("if you cast it from your hand")))
+                }
                 Cond::Teamwork | Cond::Gift | Cond::CastFromGraveyard => false,
                 c => self.cond_holds(c, ctrl, Some(i)),
             };
@@ -3711,6 +3757,7 @@ impl<'a> Game<'a> {
             attached: None,
             commander: 0,
             powered: false,
+            powered_extra: false,
             born: 0,
             goad: None,
             locked: false,
