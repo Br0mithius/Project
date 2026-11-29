@@ -296,7 +296,15 @@ impl<'a> Game<'a> {
             } else {
                 &attacking
             };
-            if let Some(&i) = ai::choose_friends(self, a, pool, 1).first() {
+            let bot = ai::choose_friends(self, a, pool, 1).first().copied();
+            let pick = self.h_pick(
+                a,
+                &mine,
+                &format!("Which creature gets +{0}/+{0} until end of turn?", plains),
+                bot,
+                false,
+            );
+            if let Some(i) = pick {
                 self.perms[i].temp_p += plains;
                 self.perms[i].temp_t += plains;
             }
@@ -516,7 +524,12 @@ impl<'a> Game<'a> {
                     });
                     let need = if self.perms[ai_].has(MENACE) { 2 } else { 1 };
                     if free.len() >= need {
-                        for &bi in free.iter().take(need) {
+                        let bot: Vec<usize> = free.iter().take(need).copied().collect();
+                        let prompt = format!(
+                            "{} must be blocked: choose what blocks it",
+                            self.id_desc(at_id)
+                        );
+                        for bi in self.h_pick_n(d, &free, &prompt, &bot, need, need) {
                             attacks[k].blockers.push(self.perms[bi].id);
                         }
                     }

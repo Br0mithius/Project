@@ -535,3 +535,1019 @@ fn declining_herbies_land_still_draws() {
         "no land put onto the battlefield"
     );
 }
+
+// ---------------------------------------------------------------- choices the bots make by
+// rule, asked of the player at the table
+
+type Log = Rc<std::cell::RefCell<Vec<String>>>;
+
+fn creature(name: &str, p: &str, t: &str) -> Card {
+    card(name, "{1}{G}", "Creature — Bear", "", Some((p, t)))
+}
+
+/// An answer that goes against the bot wherever there is a choice: the first option it
+/// didn't suggest (nothing, when it suggested every option and nothing is allowed), noted
+/// in `log`. Yes to yes/no questions, the suggested number, costs paid automatically.
+fn contrary(ask: &Ask, log: &Log) -> Answer {
+    match ask {
+        Ask::Pick {
+            options,
+            suggested,
+            min,
+            ..
+        } => match (0..options.len()).find(|k| !suggested.contains(k)) {
+            Some(k) => {
+                log.borrow_mut().push(options[k].clone());
+                Answer::Pick(vec![k])
+            }
+            None if *min == 0 => {
+                log.borrow_mut().push("nothing".into());
+                Answer::Pick(vec![])
+            }
+            None => Answer::Pick(suggested.clone()),
+        },
+        Ask::YesNo { .. } => Answer::Yes(true),
+        Ask::Number { suggested, .. } => Answer::Num(*suggested),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    }
+}
+
+/// Seat 0 answers against the bot's advice (`contrary`); its first action is the one
+/// labelled `what` (none for ""), paid automatically.
+fn rebel(g: &mut Game, what: &'static str) -> Log {
+    let log: Log = Default::default();
+    let (l2, done) = (log.clone(), Cell::new(false));
+    human(g, move |ask, _| match ask {
+        Ask::Act { actions, .. } => match find(actions, what) {
+            Some(k) if !what.is_empty() && !done.replace(true) => Answer::AutoTap(k),
+            _ => Answer::Pass,
+        },
+        a => contrary(a, &l2),
+    });
+    log
+}
+
+fn picked(log: &Log, what: &str) -> bool {
+    log.borrow().iter().any(|s| s.contains(what))
+}
+
+fn option(options: &[String], what: &str) -> usize {
+    options
+        .iter()
+        .position(|o| o.contains(what))
+        .unwrap_or_else(|| panic!("no option {:?} in {:?}", what, options))
+}
+
+/// Puts the ability of permanent `id` whose text contains `what` on the stack and resolves it.
+fn fire(g: &mut Game, id: u32, what: &str) {
+    let i = g.idx(id).unwrap();
+    let k = g
+        .abilities_of(&g.perms[i])
+        .iter()
+        .position(|a| a.text.contains(what))
+        .unwrap_or_else(|| panic!("no ability with {:?}", what));
+    g.pending.push(Pending {
+        ctrl: g.perms[i].ctrl,
+        source: Some(id),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+}
+
+fn perm(g: &Game, id: u32) -> Perm {
+    g.perms[g.idx(id).expect("on the battlefield")].clone()
+}
+
+fn name_of(g: &Game, p: usize, c: u16) -> String {
+    g.players[p].cards[c as usize].name.clone()
+}
+
+#[test]
+fn duress_takes_the_card_the_player_chooses() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Duress").unwrap().clone(),
+    ]);
+    let d1 = prep(&[
+        card("Ring", "{2}", "Artifact", "", None),
+        card("Charm", "{1}{U}", "Instant", "Draw a card.", None),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![0, 1];
+    let log = rebel(&mut g, "Cast Duress");
+    g.human_main(0, false);
+    let gy = g.players[1].graveyard.clone();
+    assert_eq!(gy.len(), 1, "one card discarded");
+    assert!(
+        picked(&log, &name_of(&g, 1, gy[0])),
+        "the one not suggested"
+    );
+}
+
+#[test]
+fn fiery_annihilation_exiles_the_equipment_the_player_names() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        db.get("Fiery Annihilation").unwrap().clone(),
+    ]);
+    let d1 = prep(&[
+        creature("Giant", "7", "7"),
+        card("Sword", "{3}", "Artifact — Equipment", "Equip {2}", None),
+        card("Axe", "{1}", "Artifact — Equipment", "Equip {1}", None),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    for _ in 0..3 {
+        put(&mut g, 0, 0);
+    }
+    let giant = put(&mut g, 1, 0);
+    for idx in [1, 2] {
+        let e = put(&mut g, 1, idx);
+        let i = g.idx(e).unwrap();
+        g.perms[i].attached = Some(giant);
+    }
+    g.players[0].hand = vec![1];
+    let log = rebel(&mut g, "Cast Fiery");
+    g.human_main(0, false);
+    let left: Vec<String> = g
+        .perms
+        .iter()
+        .filter(|x| x.is(T_EQUIPMENT))
+        .map(|x| g.perm_name(x))
+        .collect();
+    assert_eq!(left.len(), 1, "one Equipment exiled: {:?}", log.borrow());
+    assert!(!picked(&log, &left[0]), "the one picked is the one gone");
+}
+
+#[test]
+fn chandras_damage_is_divided_by_the_player() {
+    let db = db();
+    let d0 = prep(&[db.get("Chandra, Flameshaper").unwrap().clone()]);
+    let d1 = prep(&[creature("Cub", "2", "2"), creature("Giant", "8", "8")]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let ch = put(&mut g, 0, 0);
+    let i = g.idx(ch).unwrap();
+    g.perms[i].loyalty = 6;
+    let cub = put(&mut g, 1, 0);
+    let giant = put(&mut g, 1, 1);
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => {
+            Answer::Pick(vec![option(options, "Cub"), option(options, "Giant")])
+        }
+        Ask::Number { .. } => Answer::Num(1),
+        _ => Answer::Pass,
+    });
+    let k = g
+        .abilities_of(&g.perms[i])
+        .iter()
+        .position(|a| a.trig == Trig::Loyalty(-4))
+        .unwrap();
+    assert!(g.activate(0, ch, k));
+    g.run_pending();
+    // The bot would kill the Cub and waste the rest; the player wounds both.
+    assert_eq!((perm(&g, cub).damage, perm(&g, giant).damage), (1, 7));
+}
+
+#[test]
+fn thirst_for_knowledge_keeps_the_artifact_if_the_player_says_so() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Thirst for Knowledge").unwrap().clone(),
+        card("Ring", "{2}", "Artifact", "", None),
+        creature("Cub", "2", "2"),
+    ]);
+    let mut g = game(&[&d0, &d0]);
+    for _ in 0..3 {
+        put(&mut g, 0, 0);
+    }
+    g.players[0].hand = vec![1, 2];
+    g.players[0].library = vec![3; 10];
+    let done = Cell::new(false);
+    let asks = human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast Thirst").unwrap())
+        }
+        Ask::Pick { prompt, .. } if prompt.contains("artifact card instead") => {
+            Answer::Pick(vec![])
+        }
+        Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Cub")]),
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    assert!(g.players[0].hand.contains(&2), "the Ring is kept");
+    assert_eq!(g.players[0].hand.len(), 2, "two cards discarded instead");
+    assert!(
+        asks.borrow()
+            .iter()
+            .any(|a| matches!(a, Ask::Pick { prompt, .. } if prompt.contains("artifact card")))
+    );
+}
+
+#[test]
+fn perforating_artist_lets_the_player_take_the_loss() {
+    let db = db();
+    let d0 = prep(&[creature("Cub", "2", "2"), creature("Spare", "1", "1")]);
+    let d1 = prep(&[db.get("Perforating Artist").unwrap().clone()]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1];
+    let artist = put(&mut g, 1, 0);
+    g.active = 1;
+    g.players[1].attacked_this_turn = true;
+    let life = g.players[0].life;
+    // Sacrifice nothing, discard nothing.
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { .. } => Answer::Pick(vec![]),
+        Ask::YesNo { suggested, .. } => Answer::Yes(!suggested),
+        _ => Answer::Pass,
+    });
+    fire(&mut g, artist, "loses 3 life");
+    assert_eq!(g.players[0].life, life - 3);
+    assert_eq!((named(&g, 0, "Cub"), g.players[0].hand.len()), (1, 1));
+    assert_eq!(asks.borrow().len(), 2, "sacrifice? discard?");
+}
+
+#[test]
+fn fblthp_finds_the_lands_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        db.get("Fblthp, Knows the Way").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        Card::basic_land("Island", 'U'),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![1, 1, 2, 2, 3, 3];
+    let log = rebel(&mut g, "");
+    g.entering_x = Some(2);
+    g.cur_x = Some(2);
+    put(&mut g, 0, 0);
+    let hand = g.players[0].hand.clone();
+    assert_eq!(hand.len(), 2);
+    assert_ne!(hand[0], hand[1], "different names");
+    assert!(hand.iter().all(|&c| picked(&log, &name_of(&g, 0, c))));
+}
+
+#[test]
+fn deadly_brew_returns_the_card_the_player_picks() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Forest", 'G'),
+        db.get("Deadly Brew").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        card("Ring", "{2}", "Artifact", "", None),
+        card("Orb", "{4}", "Artifact", "", None),
+    ]);
+    let d1 = prep(&[creature("Bruin", "3", "3")]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 3);
+    put(&mut g, 1, 0);
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![4, 5];
+    let log = rebel(&mut g, "Cast Deadly Brew");
+    g.human_main(0, false);
+    assert_eq!(named(&g, 0, "Cub") + named(&g, 1, "Bruin"), 0);
+    let hand = g.players[0].hand.clone();
+    assert_eq!(hand.len(), 1, "one card returned: {:?}", log.borrow());
+    assert!(hand[0] != 3 && picked(&log, &name_of(&g, 0, hand[0])));
+}
+
+#[test]
+fn call_damage_control_returns_the_card_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Call Damage Control").unwrap().clone(),
+        card("Ring", "{2}", "Artifact", "", None),
+        creature("Cub", "2", "2"),
+        card("Orb", "{4}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1];
+    g.players[0].graveyard = vec![2, 3, 4];
+    let log = rebel(&mut g, "Cast Call Damage Control");
+    g.human_main(0, false);
+    let hand = g.players[0].hand.clone();
+    assert_eq!(hand.len(), 1, "one mode, one card: {:?}", log.borrow());
+    assert!(picked(&log, &name_of(&g, 0, hand[0])));
+}
+
+#[test]
+fn taskmaster_copies_the_creature_the_player_names() {
+    let db = db();
+    let d = prep(&[
+        db.get("Taskmaster, Mercenary Mimic").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Wurm", "7", "7"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let task = put(&mut g, 0, 0);
+    put(&mut g, 1, 1);
+    g.players[1].graveyard = vec![2];
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick {
+            options, suggested, ..
+        } => {
+            assert!(options[suggested[0]].contains("Wurm"), "the bot's choice");
+            Answer::Pick(vec![option(options, "Cub")])
+        }
+        _ => Answer::Pass,
+    });
+    fire(&mut g, task, "becomes a copy");
+    assert_eq!((perm(&g, task).base_p, perm(&g, task).base_t), (2, 2));
+}
+
+#[test]
+fn last_light_fetches_the_dragon_the_player_wants() {
+    let db = db();
+    let dragon = |name: &str| {
+        card(
+            name,
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        )
+    };
+    let d = prep(&[
+        db.get("Last Light of Durin's Day").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        dragon("Smaug"),
+        dragon("Scatha"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let light = put(&mut g, 0, 0);
+    let i = g.idx(light).unwrap();
+    g.perms[i].other_counters = 5;
+    g.players[0].hand = vec![2];
+    g.players[0].library = vec![3; 5];
+    // Not the Dragon in hand: one from the library.
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { prompt, .. } if prompt.contains("from your hand") => Answer::Pick(vec![]),
+        Ask::Pick { .. } => Answer::Pick(vec![0]),
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 1);
+    assert_eq!((named(&g, 0, "Scatha"), named(&g, 0, "Smaug")), (1, 0));
+    assert_eq!(g.players[0].hand, vec![2]);
+}
+
+#[test]
+fn vision_quest_searches_where_the_player_says() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        Card::basic_land("Mountain", 'R'),
+        db.get("Vision Quest").unwrap().clone(),
+        card(
+            "Golem",
+            "{2}",
+            "Artifact Creature — Golem",
+            "",
+            Some(("3", "3")),
+        ),
+        card(
+            "Myr",
+            "{2}",
+            "Artifact Creature — Myr",
+            "",
+            Some(("1", "1")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    for idx in [0, 0, 1, 1] {
+        put(&mut g, 0, idx);
+    }
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![3];
+    g.players[0].library = vec![4; 5];
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast Vision Quest").unwrap())
+        }
+        Ask::Number { .. } => Answer::Num(2),
+        // The bot would take the Golem from the graveyard.
+        Ask::Pick {
+            prompt, suggested, ..
+        } if prompt.contains("from your graveyard") => {
+            assert_eq!(suggested, &vec![0]);
+            Answer::Pick(vec![])
+        }
+        Ask::Pick { .. } => Answer::Pick(vec![0]),
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    assert_eq!((named(&g, 0, "Myr"), named(&g, 0, "Golem")), (1, 0));
+    assert!(g.players[0].graveyard.contains(&3));
+}
+
+#[test]
+fn the_dueling_arena_prepares_the_creature_the_player_targets() {
+    let db = db();
+    let d = prep(&[
+        db.get("Hexhaven Dueling Arena").unwrap().clone(),
+        db.get("Blossom-Blessed Angel").unwrap().clone(),
+        db.get("Emergency Phytomedic").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let ids = [put(&mut g, 0, 1), put(&mut g, 0, 2)];
+    for _ in 0..4 {
+        put(&mut g, 0, 3);
+    }
+    for x in g.perms.iter_mut() {
+        x.prepared = false;
+    }
+    let log = rebel(&mut g, "{4}, {t}");
+    g.human_main(0, false);
+    let now: Vec<bool> = ids.iter().map(|&id| perm(&g, id).prepared).collect();
+    assert_eq!(now, vec![false, true], "{:?}", log.borrow());
+    assert!(picked(&log, "Phytomedic"));
+}
+
+#[test]
+fn thorin_attaches_what_the_player_chooses() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thorin, Mountain-king").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Knight", "4", "4"),
+        card("Sword", "{3}", "Artifact — Equipment", "Equip {2}", None),
+        card("Axe", "{1}", "Artifact — Equipment", "Equip {1}", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let cub = put(&mut g, 0, 1);
+    let knight = put(&mut g, 0, 2);
+    let sword = put(&mut g, 0, 3);
+    let axe = put(&mut g, 0, 4);
+    let i = g.idx(sword).unwrap();
+    g.perms[i].attached = Some(knight);
+    put(&mut g, 1, 2);
+    // The Cub, with the Sword off the Knight too (the bot only moves loose Equipment).
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick {
+            prompt, options, ..
+        } if prompt.contains("Attach to which") => Answer::Pick(vec![option(options, "Cub")]),
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("any number of Equipment") => {
+            assert_eq!(suggested.len(), 1);
+            Answer::Pick((0..options.len()).collect())
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    assert_eq!(perm(&g, sword).attached, Some(cub));
+    assert_eq!(perm(&g, axe).attached, Some(cub));
+}
+
+#[test]
+fn zul_ashur_lets_the_player_name_the_zombie() {
+    let db = db();
+    let zombie =
+        |name: &str, cost: &str| card(name, cost, "Creature — Zombie", "", Some(("2", "2")));
+    let d = prep(&[
+        db.get("Zul Ashur, Lich Lord").unwrap().clone(),
+        zombie("Ghoul", "{1}{B}"),
+        zombie("Lich", "{3}{B}"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].graveyard = vec![1, 2];
+    let log = rebel(&mut g, "zombie creature card");
+    g.human_main(0, false);
+    let recast = g.players[0].recast.clone();
+    assert_eq!(recast.len(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, &name_of(&g, 0, recast[0])));
+}
+
+#[test]
+fn mabel_removes_counters_from_the_permanent_the_player_targets() {
+    let db = db();
+    let d0 = prep(&[db.get("Mabel, Bitter Recluse").unwrap().clone()]);
+    let d1 = prep(&[creature("Cub", "2", "2"), creature("Bruin", "3", "3")]);
+    let mut g = game(&[&d0, &d1]);
+    let cub = put(&mut g, 1, 0);
+    let bruin = put(&mut g, 1, 1);
+    for (id, n) in [(cub, 1), (bruin, 3)] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].counters = n;
+    }
+    // The bot would strip the Bruin's three.
+    let log = rebel(&mut g, "");
+    put(&mut g, 0, 0);
+    assert!(picked(&log, "Cub"));
+    assert_eq!((perm(&g, cub).counters, perm(&g, bruin).counters), (0, 3));
+}
+
+#[test]
+fn soul_shackled_zombie_exiles_the_cards_the_player_names() {
+    let db = db();
+    let d0 = prep(&[db.get("Soul-Shackled Zombie").unwrap().clone()]);
+    let d1 = prep(&[
+        creature("Cub", "2", "2"),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.players[1].graveyard = vec![0, 1];
+    let life = g.players[1].life;
+    let n = Cell::new(0);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("graveyard") => {
+            n.set(n.get() + 1);
+            if n.get() == 1 {
+                assert!(
+                    options[suggested[0]].contains("Cub"),
+                    "a creature card first"
+                );
+                Answer::Pick(vec![option(options, "Bolt")])
+            } else {
+                Answer::Pick(vec![])
+            }
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    assert_eq!(g.players[1].graveyard, vec![0], "only the Bolt is exiled");
+    assert_eq!(g.players[1].life, life, "no creature card, no drain");
+}
+
+#[test]
+fn zimone_doubles_the_counters_the_player_points_at() {
+    let db = db();
+    let d = prep(&[
+        db.get("Zimone, Paradox Sculptor").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        Card::basic_land("Island", 'U'),
+        creature("Cub", "2", "2"),
+        creature("Bruin", "3", "3"),
+        creature("Kodiak", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    let ids = [put(&mut g, 0, 3), put(&mut g, 0, 4), put(&mut g, 0, 5)];
+    for (id, n) in ids.iter().zip([3, 2, 1]) {
+        let i = g.idx(*id).unwrap();
+        g.perms[i].counters = n;
+    }
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "double the number").unwrap())
+        }
+        Ask::Pick {
+            prompt, options, ..
+        } if prompt.contains("Double the counters") => {
+            Answer::Pick(vec![option(options, "Kodiak")])
+        }
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    let now: Vec<i16> = ids.iter().map(|&id| perm(&g, id).counters).collect();
+    assert_eq!(
+        now,
+        vec![3, 2, 2],
+        "only the Kodiak's, not the two biggest piles"
+    );
+}
+
+#[test]
+fn rick_jones_takes_the_milled_card_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        db.get("Rick Jones, Destined Sidekick").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Cap",
+            "{1}{W}",
+            "Creature — Human Hero",
+            "",
+            Some(("2", "2")),
+        ),
+        card("Halo", "{3}{W}", "Enchantment", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    for _ in 0..3 {
+        put(&mut g, 0, 1);
+    }
+    g.players[0].library = vec![2, 3, 2, 3];
+    let log = rebel(&mut g, "mill four");
+    g.human_main(0, false);
+    let hand = g.players[0].hand.clone();
+    assert_eq!(hand.len(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, &name_of(&g, 0, hand[0])));
+}
+
+#[test]
+fn gollums_odd_or_even_is_the_players_choice() {
+    let db = db();
+    let d = prep(&[db.get("Gollum, Riddle Master").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick {
+            options, suggested, ..
+        } => {
+            assert_eq!((options[0].as_str(), suggested[0]), ("Odd", 0));
+            Answer::Pick(vec![1])
+        }
+        _ => Answer::Pass,
+    });
+    let id = put(&mut g, 0, 0);
+    assert_eq!(g.ext.parity_chosen.last(), Some(&(id, false)));
+    assert_eq!(asks.borrow().len(), 1);
+}
+
+#[test]
+fn the_creature_type_is_the_players_choice() {
+    let db = db();
+    let d = prep(&[
+        db.get("Adaptive Automaton").unwrap().clone(),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+        card("Goblin", "{R}", "Creature — Goblin", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    let goblin = put(&mut g, 0, 2);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick {
+            options, suggested, ..
+        } => {
+            assert_eq!(options[suggested[0]], "elf");
+            Answer::Pick(vec![option(options, "goblin")])
+        }
+        _ => Answer::Pass,
+    });
+    let auto = put(&mut g, 0, 0);
+    assert_eq!(asks.borrow().len(), 1, "asked once");
+    assert!(perm(&g, auto).subtypes.iter().any(|s| s == "goblin"));
+    assert_eq!(perm(&g, goblin).p, 2, "the Goblin gets its +1/+1");
+}
+
+#[test]
+fn a_granted_loyalty_ability_is_an_action_paid_by_the_walker_the_player_names() {
+    let db = db();
+    let d = prep(&[
+        db.get("Way of the Wildspeaker").unwrap().clone(),
+        db.get("Chandra, Flameshaper").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let ch = put(&mut g, 0, 1);
+    let i = g.idx(ch).unwrap();
+    g.perms[i].loyalty = 6;
+    // The bot would have the Jace token (7) pay.
+    let log = rebel(&mut g, "4/4 green beast");
+    g.human_main(0, false);
+    assert!(picked(&log, "Chandra"), "{:?}", log.borrow());
+    assert_eq!(perm(&g, ch).loyalty, 2);
+    assert_eq!(g.perms.iter().filter(|x| x.is_creature()).count(), 1);
+}
+
+#[test]
+fn way_of_the_deathbringer_sacrifices_what_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        db.get("Way of the Deathbringer").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Knight", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    let log = rebel(&mut g, "you may sacrifice a creature");
+    g.human_main(0, false);
+    let left = [named(&g, 0, "Cub"), named(&g, 0, "Knight")];
+    assert_eq!(left.iter().sum::<usize>(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, if left[0] == 0 { "Cub" } else { "Knight" }));
+    assert_eq!(g.perms.iter().filter(|x| x.is_creature()).count(), 2);
+}
+
+#[test]
+fn yuriko_shuts_the_players_actions_during_combat() {
+    let db = db();
+    let d = prep(&[
+        db.get("Yuriko, Blade of the Mighty").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card("Opt", "{U}", "Instant", "Draw a card.\nCycling {1}", None),
+    ]);
+    for combat in [false, true] {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 1, 0);
+        put(&mut g, 0, 1);
+        put(&mut g, 0, 1);
+        g.players[0].hand = vec![2];
+        g.in_combat = combat;
+        let asks = human(&mut g, |_, _| Answer::Pass);
+        g.human_window(0, "a window", |_| {});
+        let labels: Vec<String> = asks
+            .borrow()
+            .iter()
+            .flat_map(|a| match a {
+                Ask::Act { actions, .. } => actions.iter().map(|x| x.label.clone()).collect(),
+                _ => Vec::new(),
+            })
+            .collect();
+        if combat {
+            assert!(labels.is_empty(), "nothing to do: {:?}", labels);
+        } else {
+            for what in ["Cast Opt", "Cycle Opt"] {
+                assert!(labels.iter().any(|l| l.starts_with(what)), "{:?}", labels);
+            }
+        }
+    }
+}
+
+#[test]
+fn an_aura_goes_on_the_permanent_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Tower", "", "Land", "{T}: Add {C}.", None),
+        db.get("New Horizons").unwrap().clone(),
+        creature("Cub", "2", "2"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    for _ in 0..4 {
+        put(&mut g, 0, 0);
+    }
+    let tower = put(&mut g, 0, 1);
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![2];
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast New Horizons").unwrap())
+        }
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("enchant which") => {
+            assert!(
+                options[suggested[0]].contains("Forest"),
+                "a basic for the bot"
+            );
+            Answer::Pick(vec![option(options, "Tower")])
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    let aura = g.perms.iter().find(|x| x.is(T_AURA)).expect("the Aura");
+    assert_eq!(aura.attached, Some(tower));
+}
+
+#[test]
+fn the_roads_pump_goes_to_the_creature_the_player_targets() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        creature("Cub", "2", "2"),
+        creature("Bruin", "3", "3"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    let cub = put(&mut g, 0, 1);
+    let bruin = put(&mut g, 0, 2);
+    g.ext.attack_plains_pumps.push(0);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Attack { .. } => Answer::Attacks(vec![(cub, 0)]),
+        Ask::Pick {
+            prompt,
+            options,
+            suggested,
+            ..
+        } if prompt.contains("gets +2/+2") => {
+            assert!(
+                options[suggested[0]].contains("Cub"),
+                "the attacker for the bot"
+            );
+            Answer::Pick(vec![option(options, "Bruin")])
+        }
+        _ => Answer::Pass,
+    });
+    g.active = 0;
+    g.combat(0);
+    assert_eq!((perm(&g, bruin).temp_p, perm(&g, cub).temp_p), (2, 0));
+}
+
+#[test]
+fn the_player_chooses_what_blocks_a_creature_that_must_be_blocked() {
+    let d0 = prep(&[creature("Cub", "2", "2"), creature("Knight", "4", "4")]);
+    let d1 = prep(&[card(
+        "Wurm",
+        "{5}{G}",
+        "Creature — Wurm",
+        "Trample",
+        Some(("8", "8")),
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let wurm = put(&mut g, 1, 0);
+    g.ext.must_be_blocked.push(wurm);
+    let log: Log = Default::default();
+    let l2 = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Block { .. } => Answer::Blocks(vec![]),
+        Ask::Pick { prompt, .. } if prompt.contains("must be blocked") => contrary(ask, &l2),
+        _ => Answer::Pass,
+    });
+    g.active = 1;
+    g.combat(1);
+    // The bot would throw the Cub in front of it.
+    assert!(picked(&log, "Knight"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Cub"), named(&g, 0, "Knight")), (1, 0));
+}
+
+#[test]
+fn command_beacon_is_an_action_for_the_player() {
+    let db = db();
+    let d = prep(&[
+        db.get("Command Beacon").unwrap().clone(),
+        creature("Cub", "2", "2"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].command = vec![(1, 1)];
+    rebel(&mut g, "put your commander");
+    g.human_main(0, false);
+    assert_eq!(g.players[0].hand, vec![1]);
+    assert!(g.players[0].command.is_empty());
+    assert_eq!(named(&g, 0, "Command Beacon"), 0);
+}
+
+#[test]
+fn returning_ones_own_permanent_is_the_players_pick() {
+    let db = db();
+    for (name, what) in [
+        ("Mischievous Pup", ""),
+        (
+            "Rescue Girl, First Responder",
+            "return another target permanent",
+        ),
+    ] {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            card("Ring", "{2}", "Artifact", "", None),
+            creature("Kodiak", "4", "4"),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        put(&mut g, 0, 1);
+        put(&mut g, 0, 2);
+        let log = rebel(&mut g, what);
+        put(&mut g, 0, 0);
+        if !what.is_empty() {
+            g.human_main(0, false);
+        }
+        let hand = g.players[0].hand.clone();
+        assert_eq!(hand.len(), 1, "{}: {:?}", name, log.borrow());
+        assert!(picked(&log, &name_of(&g, 0, hand[0])), "{}", name);
+    }
+}
+
+#[test]
+fn one_or_two_targets_may_be_just_one() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Velvetwing Butterflies").unwrap().clone(),
+    ]);
+    let d1 = prep(&[creature("Cub", "2", "2"), creature("Bruin", "3", "3")]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    let cub = put(&mut g, 1, 0);
+    let bruin = put(&mut g, 1, 1);
+    g.players[0].hand = vec![1];
+    let done = Cell::new(false);
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            Answer::AutoTap(find(actions, "Cast Gaze in Wonder").unwrap())
+        }
+        Ask::Pick {
+            options, min, max, ..
+        } => {
+            assert_eq!((*min, *max), (1, 2));
+            Answer::Pick(vec![option(options, "Bruin")])
+        }
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    assert!(perm(&g, bruin).tapped && !perm(&g, cub).tapped);
+}
+
+#[test]
+fn spider_woman_freezes_the_creature_the_player_targets() {
+    let db = db();
+    let d0 = prep(&[db.get("Spider-Woman, Secret Agent").unwrap().clone()]);
+    let d1 = prep(&[creature("Cub", "2", "2"), creature("Kodiak", "4", "4")]);
+    let mut g = game(&[&d0, &d1]);
+    let cub = put(&mut g, 1, 0);
+    put(&mut g, 1, 1);
+    let log = rebel(&mut g, "");
+    put(&mut g, 0, 0);
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert!(perm(&g, cub).tapped && g.cant_become_untapped(cub));
+}
+
+#[test]
+fn the_player_is_offered_the_new_counterspells() {
+    let db = db();
+    for name in [
+        "Thranduil's Decree",
+        "Voracious Greatshark",
+        "Bilbo's Gambit",
+    ] {
+        let d0 = prep(&[
+            Card::basic_land("Island", 'U'),
+            Card::basic_land("Plains", 'W'),
+            db.get(name).unwrap().clone(),
+        ]);
+        let d1 = prep(&[creature("Cub", "2", "2"), Card::basic_land("Forest", 'G')]);
+        let mut g = game(&[&d0, &d1]);
+        for idx in [0, 0, 0, 0, 1, 1] {
+            put(&mut g, 0, idx);
+        }
+        put(&mut g, 1, 1);
+        put(&mut g, 1, 1);
+        g.players[0].hand = vec![2];
+        g.players[1].hand = vec![0];
+        g.active = 1;
+        let asks = human(&mut g, |ask, _| match ask {
+            Ask::YesNo { prompt, .. } => {
+                assert!(prompt.contains("Counter it with"), "{}", prompt);
+                Answer::Yes(true)
+            }
+            Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+        assert_eq!(named(&g, 1, "Cub"), 0, "{}: countered", name);
+        assert!(!asks.borrow().is_empty(), "{}: asked", name);
+        match name {
+            "Thranduil's Decree" => assert_eq!(g.players[0].playable.len(), 1),
+            "Bilbo's Gambit" => assert_eq!(g.players[1].hand, vec![0]),
+            _ => assert_eq!(named(&g, 0, name), 1),
+        }
+    }
+}

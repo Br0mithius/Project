@@ -3098,6 +3098,8 @@ impl<'a> Game<'a> {
             let twice = c.loyalty > 0 && self.doubles(ctrl, "counter");
             self.perms[i].loyalty = c.loyalty * if twice { 2 } else { 1 };
         }
+        // (The type the player at the table named for it, asked once.)
+        let mut type_named: Option<String> = None;
         // "As ~ enters, choose a creature type. ~ is the chosen type in addition to its
         // other types" (Adaptive Automaton): the type most of its controller's other
         // creatures share (the one its "of the chosen type" bonus is counted for).
@@ -3121,7 +3123,11 @@ impl<'a> Game<'a> {
             }
             // (The first of the most common ones.)
             let best = count.iter().map(|e| e.1).max().unwrap_or(0);
-            if let Some((sub, _)) = count.into_iter().find(|e| e.1 == best) {
+            let bot = count.into_iter().find(|e| e.1 == best).map(|e| e.0);
+            if let Some(sub) = self.h_creature_type(ctrl, bot.as_deref()) {
+                if self.is_human(ctrl) {
+                    type_named = Some(sub.clone());
+                }
                 if !self.perms[i].subtypes.contains(&sub) {
                     self.perms[i].subtypes.push(sub);
                 }
@@ -3135,7 +3141,15 @@ impl<'a> Game<'a> {
             .any(|a| a.text.contains("enters, choose a creature type"))
         {
             let id = self.perms[i].id;
-            self.perms[i].chosen_type = self.chosen_type(ctrl, Some(id));
+            let bot = self.chosen_type(ctrl, Some(id));
+            self.perms[i].chosen_type = if self.is_human(ctrl) {
+                type_named
+                    .or_else(|| self.h_creature_type(ctrl, bot.map(crate::restrict::subtype_name)))
+                    .and_then(|s| crate::restrict::subtype_word(&s))
+                    .or(bot)
+            } else {
+                bot
+            };
         }
         if c.chooses_color {
             self.perms[i].chosen_color = self.h_choose_color(ctrl, c);
@@ -3157,7 +3171,17 @@ impl<'a> Game<'a> {
                 }
             }
             let id = self.perms[i].id;
-            self.ext.parity_chosen.push((id, odd >= even));
+            let odd = self.h_choose(
+                ctrl,
+                &format!(
+                    "{}: choose odd or even (opponents' spells of that mana value)",
+                    c.name
+                ),
+                || vec!["Odd".into(), "Even".into()],
+                Some(if odd >= even { 0 } else { 1 }),
+                false,
+            ) == Some(0);
+            self.ext.parity_chosen.push((id, odd));
         }
         let x = self.entering_x.take();
         let kicked = std::mem::take(&mut self.entering_kicked);

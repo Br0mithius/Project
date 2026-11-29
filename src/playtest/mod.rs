@@ -1423,7 +1423,15 @@ impl<'a> Game<'a> {
         self.ext.countered_caster = None;
         // A spell aimed at the caster's own creature (an Aura, a trick or protection):
         // opponents may remove the creature in response, and the spell fizzles.
-        let aimed = if !back && c.is(T_AURA) {
+        // (The player at the table says what their Aura enchants, once.)
+        let human_aura: Option<Option<u32>> =
+            (!back && c.is(T_AURA) && self.is_human(p)).then(|| {
+                self.h_aura_target(p, (list as u8, idx))
+                    .map(|t| self.perms[t].id)
+            });
+        let aimed = if let Some(t) = human_aura {
+            t
+        } else if !back && c.is(T_AURA) {
             ai::aura_target(self, p, (list as u8, idx)).map(|t| self.perms[t].id)
         } else if spell_types & (T_INSTANT | T_SORCERY) != 0 {
             self.focus
@@ -1490,7 +1498,11 @@ impl<'a> Game<'a> {
             }
             // Auras attach as they enter.
             if c.is(T_AURA) {
-                if let Some(t) = ai::aura_target(self, p, (list as u8, idx)) {
+                let target = match human_aura {
+                    Some(t) => t.and_then(|tid| self.idx(tid)),
+                    None => ai::aura_target(self, p, (list as u8, idx)),
+                };
+                if let Some(t) = target {
                     let tid = self.perms[t].id;
                     // An opponent's creature with ward: unpaid, the Aura spell is countered
                     // (it has nothing to enchant and goes to the graveyard).
@@ -2281,6 +2293,32 @@ impl<'a> Game<'a> {
                 } else {
                     let Some(h) = self.loyalty_host(p, *n) else {
                         return false;
+                    };
+                    // (The player at the table says which of their planeswalkers pays.)
+                    let h = if self.is_human(p) {
+                        let cands: Vec<usize> = (0..self.perms.len())
+                            .filter(|&i| {
+                                let x = &self.perms[i];
+                                x.ctrl as usize == p
+                                    && x.is(T_PLANESWALKER)
+                                    && !x.loyalty_used
+                                    && x.loyalty + *n as i16 >= 0
+                            })
+                            .collect();
+                        if cands.len() > 1 {
+                            self.h_pick(
+                                p,
+                                &cands,
+                                "Which planeswalker activates it?",
+                                Some(h),
+                                false,
+                            )
+                            .unwrap_or(h)
+                        } else {
+                            h
+                        }
+                    } else {
+                        h
                     };
                     (h, self.perms[h].id)
                 };

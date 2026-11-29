@@ -558,6 +558,14 @@ pub fn cover(pool: [u8; 6], floating: u8, cost: &Mana) -> ([u8; 6], u8, Mana) {
     (pool, floating, rest)
 }
 
+/// Where the cards of a choice are (`Game::h_card`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Pile {
+    Hand,
+    Graveyard,
+    Library,
+}
+
 impl<'a> Game<'a> {
     pub fn is_human(&self, p: usize) -> bool {
         self.human.as_ref().is_some_and(|h| h.seat == p)
@@ -1404,8 +1412,13 @@ impl<'a> Game<'a> {
                 cast(&mut out, Src::Prepared(x.id), r.1, true, " (prepared)");
             }
         }
+        // Yuriko, Blade of the Mighty: nothing but mana abilities during combat.
+        let locked = self.combat_lock();
         // Abilities of cards in hand and graveyard, cycling.
         for (h, &idx) in pl.hand.iter().enumerate() {
+            if locked {
+                break;
+            }
             let c = &pl.cards[idx as usize];
             for (k, ab) in c.abilities.iter().enumerate() {
                 if let Some(cost) = self.hand_activation_cost(p, h, k) {
@@ -1436,6 +1449,9 @@ impl<'a> Game<'a> {
             }
         }
         for (gk, &idx) in pl.graveyard.iter().enumerate() {
+            if locked {
+                break;
+            }
             let c = &pl.cards[idx as usize];
             for (k, ab) in c.abilities.iter().enumerate() {
                 if let Some(cost) = self.graveyard_activation_cost(p, gk, k) {
@@ -1504,7 +1520,7 @@ impl<'a> Game<'a> {
                     }
                 }
             }
-            if !x.crewed && x.card.is_some_and(|r| self.card(r).crew.is_some()) {
+            if !locked && !x.crewed && x.card.is_some_and(|r| self.card(r).crew.is_some()) {
                 let need = x.card.and_then(|r| self.card(r).crew).unwrap_or(2) as i16;
                 if !ai::crew_tappers(self, p, need, x.id).is_empty() {
                     out.push((
@@ -1894,7 +1910,14 @@ impl<'a> Game<'a> {
         }
         let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
         let max = n.min(cands.len());
-        let min = if up_to { 0 } else { max };
+        // "Tap one or two target creatures" (Gaze in Wonder): at least one.
+        let min = if up_to {
+            0
+        } else if ctx.text.contains("one or two target") {
+            max.min(1)
+        } else {
+            max
+        };
         let options: Vec<String> = cands
             .iter()
             .map(|&i| self.perm_desc(&self.perms[i]))
@@ -2401,6 +2424,272 @@ impl<'a> Game<'a> {
             return ai_pick;
         }
         self.pick_perm(cands, prompt, ai_pick, optional)
+    }
+
+    /// Between `min` and `max` of these permanents (`cands`, board indices): the bot's
+    /// choice, or what the player at the table picks.
+    pub(crate) fn h_pick_n(
+        &self,
+        me: usize,
+        cands: &[usize],
+        prompt: &str,
+        ai_picks: &[usize],
+        min: usize,
+        max: usize,
+    ) -> Vec<usize> {
+        if !self.is_human(me) || cands.is_empty() {
+            return ai_picks.to_vec();
+        }
+        let max = max.min(cands.len());
+        let min = min.min(max);
+        let options: Vec<String> = cands
+            .iter()
+            .map(|&i| self.perm_desc(&self.perms[i]))
+            .collect();
+        let suggested: Vec<usize> = ai_picks
+            .iter()
+            .filter_map(|i| cands.iter().position(|c| c == i))
+            .collect();
+        match self.ask(
+            Ask::Pick {
+                prompt: prompt.to_string(),
+                options,
+                min,
+                max,
+                suggested,
+            },
+            false,
+        ) {
+            Answer::Pick(v) => {
+                let mut out: Vec<usize> = Vec::new();
+                for i in v.iter().filter_map(|&k| cands.get(k).copied()) {
+                    if !out.contains(&i) && out.len() < max {
+                        out.push(i);
+                    }
+                }
+                if out.len() < min {
+                    return ai_picks.to_vec();
+                }
+                out
+            }
+            _ => ai_picks.to_vec(),
+        }
+    }
+
+    /// A choice among named options that the bots make by rule (`ai_pick`, an index into
+    /// the options): the player at the table is asked, with the bot's pick suggested.
+    /// `optional`: choosing nothing is allowed.
+    pub(crate) fn h_choose(
+        &self,
+        me: usize,
+        prompt: &str,
+        options: impl FnOnce() -> Vec<String>,
+        ai_pick: Option<usize>,
+        optional: bool,
+    ) -> Option<usize> {
+        if !self.is_human(me) {
+            return ai_pick;
+        }
+        let options = options();
+        if options.is_empty() {
+            return ai_pick;
+        }
+        let n = options.len();
+        match self.ask(
+            Ask::Pick {
+                prompt: prompt.into(),
+                options,
+                min: if optional { 0 } else { 1 },
+                max: 1,
+                suggested: ai_pick.into_iter().collect(),
+            },
+            false,
+        ) {
+            Answer::Pick(v) => match v.first() {
+                Some(&k) if k < n => Some(k),
+                None if optional => None,
+                _ => ai_pick,
+            },
+            _ => ai_pick,
+        }
+    }
+
+    /// One of the cards `cands` (slots of that pile) in player `owner`'s hand, graveyard or
+    /// library, chosen by player `me`: the bot's pick, or the choice of the player at the
+    /// table.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn h_card(
+        &self,
+        me: usize,
+        owner: usize,
+        pile: Pile,
+        cands: &[usize],
+        prompt: &str,
+        ai_pick: Option<usize>,
+        optional: bool,
+    ) -> Option<usize> {
+        if !self.is_human(me) || cands.is_empty() {
+            return ai_pick;
+        }
+        let pl = &self.players[owner];
+        let list = match pile {
+            Pile::Hand => &pl.hand,
+            Pile::Graveyard => &pl.graveyard,
+            Pile::Library => &pl.library,
+        };
+        self.h_choose(
+            me,
+            prompt,
+            || {
+                cands
+                    .iter()
+                    .map(|&k| pl.cards[list[k] as usize].name.clone())
+                    .collect()
+            },
+            ai_pick.and_then(|k| cands.iter().position(|&c| c == k)),
+            optional,
+        )
+        .and_then(|k| cands.get(k).copied())
+    }
+
+    /// "N damage divided as you choose among any number of targets": the bot's plan
+    /// (permanent id, damage), or the targets and amounts the player at the table names.
+    pub(crate) fn h_divide(
+        &self,
+        me: usize,
+        cands: &[usize],
+        total: i32,
+        plan: Vec<(u32, i32)>,
+    ) -> Vec<(u32, i32)> {
+        if !self.is_human(me) || cands.is_empty() || total <= 0 {
+            return plan;
+        }
+        let bot: Vec<usize> = plan.iter().filter_map(|&(id, _)| self.idx(id)).collect();
+        let picks = self.h_pick_n(
+            me,
+            cands,
+            &format!("Divide {} damage: choose the targets", total),
+            &bot,
+            0,
+            total as usize,
+        );
+        let mut left = total;
+        let mut out = Vec::new();
+        for (k, &i) in picks.iter().enumerate() {
+            let id = self.perms[i].id;
+            let after = (picks.len() - k - 1) as i32;
+            if after == 0 {
+                out.push((id, left));
+                break;
+            }
+            let suggested = plan
+                .iter()
+                .find(|e| e.0 == id)
+                .map_or(1, |e| e.1)
+                .clamp(1, left - after);
+            let n = match self.ask(
+                Ask::Number {
+                    prompt: format!(
+                        "Damage to {} ({} left)",
+                        self.perm_desc(&self.perms[i]),
+                        left
+                    ),
+                    min: 1,
+                    max: left - after,
+                    suggested,
+                },
+                false,
+            ) {
+                Answer::Num(n) => n.clamp(1, left - after),
+                _ => return plan,
+            };
+            out.push((id, n));
+            left -= n;
+        }
+        out
+    }
+
+    /// "As ~ enters, choose a creature type": the bot's type, or one the player at the
+    /// table names - among the types of the creatures in their deck and on their side.
+    pub(crate) fn h_creature_type(&self, p: usize, ai_pick: Option<&str>) -> Option<String> {
+        if !self.is_human(p) {
+            return ai_pick.map(str::to_string);
+        }
+        let mut types: Vec<String> = Vec::new();
+        let cards = self.players[p].cards.iter().filter(|c| c.is(T_CREATURE));
+        let perms = self
+            .perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && x.is_creature());
+        for s in cards
+            .flat_map(|c| c.subtypes.iter())
+            .chain(perms.flat_map(|x| x.subtypes.iter()))
+            .map(|s| s.as_str())
+            .chain(ai_pick)
+        {
+            if !s.contains(':') && !types.iter().any(|t| t == s) {
+                types.push(s.to_string());
+            }
+        }
+        types.sort();
+        let bot = ai_pick.and_then(|a| types.iter().position(|t| t == a));
+        let k = self.h_choose(p, "Choose a creature type", || types.clone(), bot, false)?;
+        types.get(k).cloned()
+    }
+
+    /// What an Aura spell enchants: the bot's target, or the one the player at the table
+    /// picks among what it could go on.
+    pub(crate) fn h_aura_target(&self, p: usize, card: CardRef) -> Option<usize> {
+        let ai_pick = ai::aura_target(self, p, card);
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        let c = self.card(card);
+        let any = ai::steals_attached(c) == Some(true);
+        let cands: Vec<usize> = (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                let mine = x.ctrl as usize == p;
+                if x.protection & PROT_ALL != 0
+                    || !mine && (x.has(HEXPROOF | SHROUD) || x.hexproof_from & c.colors != 0)
+                {
+                    return false;
+                }
+                if c.enchant_land {
+                    x.is(T_LAND)
+                } else if c.attached_sets.is_some_and(|s| s.creature && !s.blank) {
+                    mine && x.is(T_ARTIFACT | T_ENCHANTMENT) && !x.is(T_AURA) && !x.is_creature()
+                } else {
+                    x.is_creature() || any && !x.is(T_LAND)
+                }
+            })
+            .collect();
+        if cands.is_empty() {
+            return ai_pick;
+        }
+        self.pick_perm(
+            &cands,
+            &format!("{}: enchant which permanent?", c.name),
+            ai_pick,
+            false,
+        )
+    }
+
+    /// A yes/no question for player `p` that the bots answer by rule (`ai_pick`).
+    pub(crate) fn h_yes(&self, p: usize, prompt: &str, ai_pick: bool) -> bool {
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        match self.ask(
+            Ask::YesNo {
+                prompt: prompt.into(),
+                suggested: ai_pick,
+            },
+            false,
+        ) {
+            Answer::Yes(b) => b,
+            _ => ai_pick,
+        }
     }
 
     /// `p`'s creatures (board indices), optionally without the permanent `not`.
