@@ -413,3 +413,13 @@ audit fixes had left to the bot in a hand-played game now ask the player (33 new
 suite 484); bot-only games are unchanged (probe snapshot, and identical slot-test output).
 Still decided for the player: protection spells cast in response, paying for "counter
 unless you pay", crew choices, Tomik's attacker, Finale of Revelation's untaps.
+Play tab, second pass (commits 6870a72, cb59291, a8586fb; suite 507): 24 more choices go
+to the player - protection spells in response (asked, never cast unasked), crew, Tomik's
+attacker, Finale of Revelation's untaps, whose graveyard, hexproof players left out of
+targeted player choices, token copies, free spells from hand, additional-cost sacrifices,
+lands put onto the battlefield, and more. Bot-only games unchanged (probe snapshot; table
+half of a slot test identical). human_fuzz 26,000 more games, 0 failed. About fifteen
+single-card choices in resolve.rs are still the bot's (listed in the helper's report:
+"slays" targets, exchange-control pairs, Night Nurse, proliferate's fallback player...).
+Known gaps: with "sacrifice or pay" the player cannot choose the sacrifice when the mana
+is affordable; an Aura put onto the battlefield by a generic effect enters unattached.
