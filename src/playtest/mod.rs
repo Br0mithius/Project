@@ -1250,7 +1250,9 @@ impl<'a> Game<'a> {
             self.players[p].inst_sorc_this_turn =
                 self.players[p].inst_sorc_this_turn.saturating_add(1);
         }
+        self.ext.casting_from_hand = matches!(src, Src::Hand(_));
         self.on_cast(p, &probe_card);
+        self.ext.casting_from_hand = false;
         // "When you cast this spell, ..." on a permanent spell (Emrakul, the Exigent Doom:
         // untap all lands you control): a cast trigger, resolving before the spell - also
         // when the spell is then countered.
@@ -3058,6 +3060,11 @@ impl<'a> Game<'a> {
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
         self.ext.sac_on_combat_damage.clear();
+        for id in std::mem::take(&mut self.ext.temp_artifacts) {
+            if let Some(i) = self.idx(id) {
+                self.perms[i].types &= !T_ARTIFACT;
+            }
+        }
         // "You may cast ... from your graveyard this turn", "gains flashback until end of
         // turn": the permission ends with the turn.
         for pl in self.players.iter_mut() {

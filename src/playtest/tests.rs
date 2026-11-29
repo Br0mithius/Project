@@ -10443,3 +10443,103 @@ fn elrond_draws_when_a_creature_is_tapped_for_mana() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!(g.players[0].hand.len(), 1, "Elrond draws a card");
 }
+
+/// Baron Helmut Zemo connives for a black spell cast "from your hand" only.
+#[test]
+fn baron_zemo_connives_only_for_spells_cast_from_hand() {
+    let db = db();
+    let d = prep(&[
+        db.get("Baron Helmut Zemo").unwrap().clone(),
+        card("Ghoul", "{B}", "Creature — Zombie", "", Some(("1", "1"))),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let zemo = put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'B');
+    // From the graveyard (a permission to cast it from there): no connive.
+    g.players[0].graveyard = vec![1];
+    g.players[0].recast.push(1);
+    let lib = g.players[0].library.len();
+    assert!(g.cast(0, Src::Graveyard(0), CastOpts::default()));
+    assert_eq!(g.players[0].library.len(), lib, "not from the hand");
+    assert_eq!(perm(&g, zemo).counters, 0);
+    // From the hand: he connives (draws, then discards).
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].library.len(), lib - 1, "connive draws a card");
+}
+
+/// Fiery Annihilation: also exiles an Equipment attached to the damaged creature.
+#[test]
+fn fiery_annihilation_exiles_an_equipment_on_its_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Fiery Annihilation").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("4", "4"))),
+        card(
+            "Blade",
+            "{1}",
+            "Artifact — Equipment",
+            "Equipped creature gets +1/+1.\nEquip {1}",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    let giant = put(&mut g, 1, 2);
+    let blade = put(&mut g, 1, 3);
+    let loose = put(&mut g, 1, 3);
+    let i = g.idx(blade).unwrap();
+    g.perms[i].attached = Some(giant);
+    g.recalc();
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.sba();
+    assert!(g.idx(giant).is_none(), "5 damage kills the 5/5");
+    assert!(g.players[1].exile.contains(&2), "exiled instead of dying");
+    assert!(g.idx(blade).is_none(), "the attached Equipment is exiled");
+    assert!(g.players[1].exile.contains(&3));
+    assert!(
+        g.idx(loose).is_some(),
+        "not an Equipment that isn't attached to it"
+    );
+}
+
+/// Stone by Sunlight, second mode: the creature is also an artifact until end of turn.
+#[test]
+fn stone_by_sunlight_makes_the_creature_an_artifact_this_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Stone by Sunlight").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let bear = put(&mut g, 0, 1);
+    let ab = &d.cards[0].abilities[0];
+    let ctx = super::resolve::Ctx {
+        ctrl: 0,
+        src: None,
+        snap: None,
+        card: Some(&d.cards[0]),
+        card_ref: Some((0, 0)),
+        subject: None,
+        text: ab.mode_text(1).0,
+        until_eot: ab.until_eot,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    g.apply(&ctx, &ab.effects[1]);
+    g.recalc();
+    assert!(perm(&g, bear).has(INDESTRUCTIBLE));
+    assert!(perm(&g, bear).is(T_ARTIFACT), "an artifact too");
+    g.cleanup(0);
+    assert!(!perm(&g, bear).is(T_ARTIFACT), "until end of turn");
+}

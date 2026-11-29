@@ -3083,6 +3083,31 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            // "~ deals 5 damage to target creature. Exile up to one target Equipment attached
+            // to that creature" (Fiery Annihilation): the most valuable Equipment on the
+            // creature just damaged.
+            Effect::Exile { .. }
+                if text.contains("exile up to one target equipment attached to that creature") =>
+            {
+                let hosts: Vec<u32> = self
+                    .ext
+                    .dmg_hits
+                    .iter()
+                    .filter_map(|h| match h {
+                        ai::Hit::Perm(id) => Some(*id),
+                        _ => None,
+                    })
+                    .collect();
+                let gear = (0..self.perms.len())
+                    .filter(|&i| {
+                        let x = &self.perms[i];
+                        x.is(T_EQUIPMENT) && x.attached.is_some_and(|h| hosts.contains(&h))
+                    })
+                    .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+                if let Some(i) = gear {
+                    self.leave(i, Zone::Exile, false);
+                }
+            }
             Effect::Exile { target, until } => {
                 let harmful = target.whose != Whose::Yours;
                 // "Its owner shuffles it into their library" (Living Library, Chaos Warp).
@@ -4754,6 +4779,15 @@ impl<'a> Game<'a> {
                     let Some(i) = self.idx(id) else { continue };
                     if sac_after && !self.ext.sac_on_combat_damage.contains(&id) {
                         self.ext.sac_on_combat_damage.push(id);
+                    }
+                    // "Until end of turn, target creature becomes an artifact in addition to
+                    // its other types and gains indestructible" (Stone by Sunlight).
+                    if text.contains("becomes an artifact in addition to its other types and gains")
+                        && (*until_eot || ctx.until_eot)
+                        && !self.perms[i].is(T_ARTIFACT)
+                    {
+                        self.perms[i].types |= T_ARTIFACT;
+                        self.ext.temp_artifacts.push(id);
                     }
                     if *until_eot || ctx.until_eot {
                         self.perms[i].temp_kw |= bits;

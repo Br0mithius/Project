@@ -4582,7 +4582,9 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         } else {
             None
         };
+        g.ext.casting_from_hand = true;
         g.on_cast(o, counter);
+        g.ext.casting_from_hand = false;
         // Other effects on the counterspell (draw a card, etc.).
         for (k2, a) in counter.abilities.iter().enumerate() {
             // A modal counterspell used its counter mode.
