@@ -548,6 +548,24 @@ impl<'a> Game<'a> {
         } else {
             (c.cost, c.types, &c.subtypes)
         };
+        // "You may pay {B} rather than pay this spell's mana cost if there are thirteen or
+        // more creatures on the battlefield" (Blasphemous Edict).
+        if !back && !matches!(src, Src::Graveyard(_)) {
+            let alt = c.abilities.iter().find_map(|a| {
+                let rest = a.text.strip_prefix("you may pay ")?;
+                let (alt, cond) =
+                    rest.split_once(" rather than pay ~'s mana cost if there are ")?;
+                let n = cond.strip_suffix(" or more creatures on the battlefield.")?;
+                let n = compile::number_word(n)?;
+                Some((Mana::parse(&alt.to_uppercase()), n))
+            });
+            if let Some((alt, n)) = alt {
+                let creatures = self.perms.iter().filter(|x| x.is_creature()).count();
+                if creatures >= n as usize && alt.total() < cost.total() {
+                    cost = alt;
+                }
+            }
+        }
         let mut x = None;
         if cost.x {
             // X spells: spend about half the remaining mana on X ("copy it X times": one
@@ -1508,6 +1526,30 @@ impl<'a> Game<'a> {
         self.sba();
         (self.casting, self.cur_x) = outer;
         true
+    }
+
+    /// Token copies made "with haste and 'at the beginning of the end step, sacrifice this
+    /// token'" go at the beginning of the end step.
+    pub(crate) fn sacrifice_end_step_tokens(&mut self) {
+        let doomed: Vec<u32> = self
+            .perms
+            .iter()
+            .filter(|x| x.sac_at_end)
+            // ("If you don't control a planeswalker, sacrifice this creature": Face Yourself.)
+            .filter(|x| {
+                !self.ext.sac_unless_walker.contains(&x.id)
+                    || !self
+                        .perms
+                        .iter()
+                        .any(|y| y.ctrl == x.ctrl && y.is(T_PLANESWALKER))
+            })
+            .map(|x| x.id)
+            .collect();
+        for id in doomed {
+            if let Some(i) = self.idx(id) {
+                self.sacrifice(i);
+            }
+        }
     }
 
     /// The planeswalker of player `p` that activates a loyalty ability granted to their
@@ -2849,19 +2891,7 @@ impl<'a> Game<'a> {
             self.cleanup(a);
             return;
         }
-        // Token copies made "with haste and 'at the beginning of the end step, sacrifice this
-        // token'" go now.
-        let doomed: Vec<u32> = self
-            .perms
-            .iter()
-            .filter(|x| x.sac_at_end)
-            .map(|x| x.id)
-            .collect();
-        for id in doomed {
-            if let Some(i) = self.idx(id) {
-                self.sacrifice(i);
-            }
-        }
+        self.sacrifice_end_step_tokens();
         self.run_pending();
         self.phase_triggers(a, Phase::End);
         if self

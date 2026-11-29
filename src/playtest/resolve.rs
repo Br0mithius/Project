@@ -5488,10 +5488,52 @@ impl<'a> Game<'a> {
                         .filter(|&t| t != s)
                         .map(|t| self.perms[t].clone())
                 };
+                // "Until your next turn, ~ becomes a copy of up to one target creature on the
+                // battlefield or creature card in a graveyard" (Taskmaster, Mercenary Mimic,
+                // at each of his controller's first main phases): the last copy has ended -
+                // he is his printed self again - and the new one may be a creature card in a
+                // graveyard with a bigger body than anything on the battlefield.
+                let until_next = text.contains(
+                    "until your next turn, ~ becomes a copy of up to one target creature",
+                );
+                let mut model = model;
+                if until_next {
+                    if let Some(c) = self.perms[s].card.map(|r| self.card(r)) {
+                        let (p, t, kw) = (c.power, c.toughness, c.kw);
+                        let x = &mut self.perms[s];
+                        (x.base_p, x.base_t, x.kw) = (p, t, kw);
+                    }
+                    // "Up to one": the biggest other body, if bigger than his own.
+                    let own = self.perms[s].base_p + self.perms[s].base_t;
+                    model = (0..self.perms.len())
+                        .filter(|&i| i != s && self.perms[i].is_creature())
+                        .max_by_key(|&i| self.perms[i].base_p + self.perms[i].base_t)
+                        .map(|i| self.perms[i].clone())
+                        .filter(|m| m.base_p + m.base_t > own);
+                    if text.contains("or creature card in a graveyard") {
+                        let size = model.as_ref().map_or(own, |m| m.base_p + m.base_t);
+                        let best = self
+                            .players
+                            .iter()
+                            .flat_map(|pl| pl.graveyard.iter().map(|&c| &pl.cards[c as usize]))
+                            .filter(|c| c.is(T_CREATURE))
+                            .max_by_key(|c| c.power + c.toughness);
+                        if let Some(c) = best.filter(|c| c.power + c.toughness > size) {
+                            let mut m = self.perms[s].clone();
+                            (m.base_p, m.base_t, m.kw) = (c.power, c.toughness, c.kw);
+                            model = Some(m);
+                        }
+                    }
+                    self.recalc();
+                }
                 let Some(m) = model else { return };
                 let eot = text.contains("until end of turn");
                 let x = &mut self.perms[s];
-                if eot {
+                if until_next {
+                    x.base_p = m.base_p;
+                    x.base_t = m.base_t;
+                    x.kw = m.kw;
+                } else if eot {
                     x.temp_base = Some((m.base_p, m.base_t));
                     x.temp_kw |= m.kw;
                     if m.is_creature() {
@@ -6804,6 +6846,7 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         let text = ctx.text;
         let mut models: Vec<(CardRef, Option<Perm>)> = Vec::new();
+        let mut token_models: Vec<Perm> = Vec::new();
         let card_of = |x: &Perm| x.card.map(|r| (r, Some(x.clone())));
         if text.contains("for each nontoken creature you control") {
             models.extend(
@@ -6829,6 +6872,14 @@ impl<'a> Game<'a> {
                         .iter()
                         .filter(|x| x.ctrl as usize == o && x.is_creature())
                         .filter_map(card_of),
+                );
+                // That player's plain creature tokens are copied too.
+                token_models.extend(
+                    self.perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == o && x.is_creature())
+                        .filter(|x| x.card.is_none() && x.tok == Tok::Creature)
+                        .cloned(),
                 );
             }
         } else if text.contains("from a graveyard") && text.contains("copy of it") {
@@ -6911,6 +6962,32 @@ impl<'a> Game<'a> {
             });
         let n = if self.doubles(me, "token") { n * 2 } else { n };
         let mut made = Vec::new();
+        // 'Except it has haste and "At the beginning of the end step, if you don't control a
+        // planeswalker, sacrifice this creature"' (Face Yourself): kept while its controller
+        // has a planeswalker.
+        let unless_walker = sac_at_end && text.contains("if you don't control a planeswalker");
+        for m in &token_models {
+            for _ in 0..n.min(10) {
+                let t = self.make_token(
+                    me,
+                    m.base_p as i32,
+                    m.base_t as i32,
+                    m.kw | if haste { HASTE } else { 0 },
+                    m.subtypes.clone(),
+                );
+                let x = &mut self.perms[t];
+                x.tok_src = m.tok_src;
+                x.colors = m.colors;
+                x.types = m.types;
+                x.sac_at_end = sac_at_end;
+                let id = x.id;
+                if unless_walker {
+                    self.ext.sac_unless_walker.push(id);
+                }
+                made.push(id);
+                self.after_enter(t);
+            }
+        }
         for (r, model) in &models {
             for _ in 0..n.min(10) {
                 let t = self.new_perm(me, me, Some(*r), Tok::Other);
@@ -6938,6 +7015,9 @@ impl<'a> Game<'a> {
                 }
                 x.sac_at_end = sac_at_end;
                 let id = x.id;
+                if unless_walker {
+                    self.ext.sac_unless_walker.push(id);
+                }
                 made.push(id);
                 self.after_enter(t);
                 // Its own enters abilities trigger too.

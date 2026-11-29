@@ -10193,3 +10193,111 @@ fn way_of_the_wildspeaker_grants_its_loyalty_ability() {
     );
     assert_eq!(perm(&g, jace).loyalty, 5);
 }
+
+/// Blasphemous Edict: {B} instead of its mana cost with thirteen or more creatures on the
+/// battlefield.
+#[test]
+fn blasphemous_edict_costs_one_black_with_thirteen_creatures() {
+    let db = db();
+    let d = prep(&[db.get("Blasphemous Edict").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].hand = vec![0];
+    for _ in 0..12 {
+        token(&mut g, 1, 1);
+    }
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 5, "twelve creatures: the full cost");
+    token(&mut g, 0, 1);
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 1, "thirteen: just {{B}}");
+    assert_eq!(cost.pips[2], 1);
+}
+
+/// Face Yourself: the target player's plain creature tokens are copied too, and the copies
+/// are sacrificed at the end step only "if you don't control a planeswalker".
+#[test]
+fn face_yourself_copies_tokens_and_keeps_them_with_a_planeswalker() {
+    let db = db();
+    let d = prep(&[
+        db.get("Face Yourself").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+    ]);
+    let cast = |walker: bool| {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 7, 'R');
+        put(&mut g, 1, 2);
+        token(&mut g, 1, 2);
+        if walker {
+            put(&mut g, 0, 3);
+        }
+        g.players[0].hand = vec![0];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let mine = |g: &Game| {
+            g.perms
+                .iter()
+                .filter(|x| x.ctrl == 0 && x.is_creature())
+                .count()
+        };
+        assert_eq!(mine(&g), 2, "a copy of the Ogre and of the token");
+        g.sacrifice_end_step_tokens();
+        mine(&g)
+    };
+    assert_eq!(cast(false), 0, "no planeswalker: sacrificed");
+    assert_eq!(cast(true), 2, "with a planeswalker: they stay");
+}
+
+/// Taskmaster, Mercenary Mimic: each copy lasts until his controller's next turn (keywords
+/// don't pile up), and a creature card in a graveyard can be copied.
+#[test]
+fn taskmaster_copies_anew_each_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Taskmaster, Mercenary Mimic").unwrap().clone(),
+        card(
+            "Drake",
+            "{4}{U}",
+            "Creature — Drake",
+            "Flying",
+            Some(("5", "5")),
+        ),
+        card(
+            "Wurm",
+            "{4}{G}{G}",
+            "Creature — Wurm",
+            "Trample",
+            Some(("7", "7")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let task = put(&mut g, 0, 0);
+    let drake = put(&mut g, 1, 1);
+    let k = ability(&d, 0, "becomes a copy");
+    fire(&mut g, task, k);
+    let x = perm(&g, task);
+    assert_eq!((x.base_p, x.base_t), (5, 5));
+    assert!(x.has(FLYING));
+    // Next turn the Drake is gone and a Wurm is in a graveyard: a copy of the Wurm, and no
+    // more flying.
+    let i = g.idx(drake).unwrap();
+    g.leave(i, Zone::Exile, false);
+    g.players[1].graveyard = vec![2];
+    fire(&mut g, task, k);
+    let x = perm(&g, task);
+    assert_eq!(
+        (x.base_p, x.base_t),
+        (7, 7),
+        "the creature card in a graveyard"
+    );
+    assert!(x.has(TRAMPLE) && !x.has(FLYING), "the earlier copy ended");
+    // Nothing to copy: his printed self.
+    g.players[1].graveyard.clear();
+    fire(&mut g, task, k);
+    let x = perm(&g, task);
+    assert_eq!((x.base_p, x.base_t), (3, 5));
+    assert!(!x.has(TRAMPLE));
+}

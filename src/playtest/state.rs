@@ -540,6 +540,9 @@ pub struct GameExtra {
     pub sac_on_combat_damage: Vec<u32>,
     /// "As ~ enters, choose odd or even" (Gollum, Riddle Master): (permanent, odd chosen).
     pub parity_chosen: Vec<(u32, bool)>,
+    /// Token copies sacrificed at the end step only "if you don't control a planeswalker"
+    /// (Face Yourself).
+    pub sac_unless_walker: Vec<u32>,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).

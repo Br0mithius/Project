@@ -1361,7 +1361,7 @@ fn counter_mana_of(abilities: &[SimAbility]) -> Option<(i16, u8, u8)> {
     })
 }
 
-fn number_word(w: &str) -> Option<u8> {
+pub(crate) fn number_word(w: &str) -> Option<u8> {
     Some(match w {
         "a" | "an" | "one" | "first" => 1,
         "two" | "second" => 2,
