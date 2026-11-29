@@ -4031,6 +4031,14 @@ impl<'a> Game<'a> {
                 self.draw(me, n);
             }
             Effect::Draw { amount, you } => {
+                // "Shuffle your graveyard into your library, draw X cards, ... and you have no
+                // maximum hand size for the rest of the game" (Finale of Revelation).
+                if text.contains("shuffle your graveyard into your library, draw ") {
+                    self.apply_rule(ctx, "reshuffles the graveyard");
+                }
+                if text.contains("you have no maximum hand size for the rest of the game") {
+                    self.players[me].px.no_max_hand = true;
+                }
                 let n = self.x_value(ctx, amount).max(0) as u32;
                 self.last_drawn = n as i32;
                 // "Draw a card. Until end of turn, Ms. Marvel gains "Ms. Marvel's base power is
@@ -5300,6 +5308,23 @@ impl<'a> Game<'a> {
                             .into_iter()
                             .collect()
                     }
+                } else if let Some(n) = text
+                    .split("untap up to ")
+                    .nth(1)
+                    .filter(|r| {
+                        r.split_whitespace()
+                            .nth(1)
+                            .is_some_and(|w| w.trim_end_matches([',', '.']) == "lands")
+                    })
+                    .and_then(word_number)
+                {
+                    // "Untap up to five lands" (Finale of Revelation): that many of yours.
+                    self.perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me && x.is(T_LAND) && x.tapped)
+                        .take(n)
+                        .map(|x| x.id)
+                        .collect()
                 } else {
                     let t2 = Target {
                         whose: Whose::Yours,

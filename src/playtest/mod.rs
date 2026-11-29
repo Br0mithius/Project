@@ -1493,6 +1493,14 @@ impl<'a> Game<'a> {
                 }
                 Src::Graveyard(_) => self.players[p].exile.push(idx),
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
+                // "Exile ~." as the spell's last line (Finale of Revelation): not to the
+                // graveyard.
+                _ if abilities.iter().any(|a| {
+                    a.trig == Trig::Spell && a.text.trim_end_matches('.') == "exile ~"
+                }) =>
+                {
+                    self.players[list].exile.push(idx)
+                }
                 _ => self.players[list].graveyard.push(idx),
             }
         }
@@ -1500,6 +1508,21 @@ impl<'a> Game<'a> {
         self.sba();
         (self.casting, self.cur_x) = outer;
         true
+    }
+
+    /// The planeswalker of player `p` that activates a loyalty ability granted to their
+    /// planeswalkers ('Planeswalkers you control have "[-4]: ..."'): one that hasn't used a
+    /// loyalty ability this turn and can pay, the one with the most loyalty.
+    pub fn loyalty_host(&self, p: usize, n: i8) -> Option<usize> {
+        (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                x.ctrl as usize == p
+                    && x.is(T_PLANESWALKER)
+                    && !x.loyalty_used
+                    && x.loyalty + n as i16 >= 0
+            })
+            .max_by_key(|&i| self.perms[i].loyalty)
     }
 
     /// The fodder an activated "sacrifice a ..." cost would use.
@@ -1895,6 +1918,12 @@ impl<'a> Game<'a> {
                 }
                 Some((cost, None))
             }
+            // 'Planeswalkers you control have "[-4]: ..."' (Way of the Wildspeaker): on the
+            // granting permanent; one of its controller's planeswalkers pays.
+            Trig::Loyalty(n) if !x.is(T_PLANESWALKER) => {
+                self.loyalty_host(p, *n)?;
+                Some((Mana::default(), None))
+            }
             Trig::Loyalty(n) => {
                 if x.loyalty_used || x.loyalty + (*n as i16) < 0 {
                     return None;
@@ -2084,6 +2113,15 @@ impl<'a> Game<'a> {
                 }
             }
             Trig::Loyalty(n) => {
+                // A granted loyalty ability: the planeswalker that pays for it.
+                let (i, id) = if self.perms[i].is(T_PLANESWALKER) {
+                    (i, id)
+                } else {
+                    let Some(h) = self.loyalty_host(p, *n) else {
+                        return false;
+                    };
+                    (h, self.perms[h].id)
+                };
                 self.perms[i].loyalty += *n as i16;
                 self.perms[i].loyalty_used = true;
                 self.players[p].loyalty_turn = true;
@@ -2941,7 +2979,9 @@ impl<'a> Game<'a> {
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
         // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
         // size is ten" (The Ten Rings).
-        let max = if self.controls_static(a, None, |t| t.contains("no maximum hand size")) {
+        let max = if self.players[a].px.no_max_hand
+            || self.controls_static(a, None, |t| t.contains("no maximum hand size"))
+        {
             usize::MAX
         } else if self.controls_static(a, None, |t| t.contains("maximum hand size is ten")) {
             10

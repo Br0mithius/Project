@@ -683,6 +683,8 @@ pub struct GameExtra {
 /// Per-player facts beyond the core zones and counts.
 #[derive(Debug, Clone, Default)]
 pub struct PlayerExtra {
+    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
+    pub no_max_hand: bool,
     /// Dealt noncombat damage this turn.
     pub noncombat_damaged_turn: bool,
     /// Cards milled from this player's library this turn.

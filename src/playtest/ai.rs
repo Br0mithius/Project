@@ -3475,6 +3475,25 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 ability_now(g, p, a, Some(x.id)) - unused_team_pump(g, p, a, Some(x.id), post);
             let mut plan_cost = cost.total();
             match &a.trig {
+                // A loyalty ability this permanent grants to planeswalkers: paid by the
+                // one with the most loyalty, when it does something worth it.
+                Trig::Loyalty(n) if !x.is(T_PLANESWALKER) => {
+                    let Some(h) = g.loyalty_host(p, *n) else {
+                        continue;
+                    };
+                    let after = g.perms[h].loyalty + *n as i16;
+                    v += if *n > 0 {
+                        0.8 * *n as f32
+                    } else if after == 0 {
+                        -2.0
+                    } else {
+                        0.0
+                    };
+                    if v > 0.3 {
+                        out.push((v, 0, Act::Activate(x.id, k)));
+                    }
+                    continue;
+                }
                 Trig::Loyalty(n) => {
                     let after = x.loyalty + *n as i16;
                     v += if *n > 0 {

@@ -869,6 +869,8 @@ ABILITIES:
       -> You gets Jace token
   Static: "planeswalkers you control have "[-10]: put a +1/+1 counter on target creature for each land you control.""
       (static: shown under "On entering")
+  Loyalty(-10): "[-10]: put a +1/+1 counter on target creature for each land you control."
+      -> Your Dragon: 6/6 -> 11/11, +1/+1 counters +5
 
 Avengers Assemble! | {4}{W} | Enchantment
 TEXT: Flash / Heroes you control get +2/+2. / At the beginning of each end step, if you attacked with a Hero this turn or a Hero entered the battlefield under your control this turn, draw a card.
@@ -4422,7 +4424,7 @@ ABILITIES:
       if the condition holds -> You: hand +3, library -3
   Spell [only if XAtLeast(10)]: "if x is 10 or more, shuffle your graveyard into your library, draw x cards, untap up to five lands, and you have no maximum hand size for the rest of the game"
       -> (nothing changes)
-      if the condition holds -> You: hand +3, library -3
+      if the condition holds -> You: hand +3, library -1, graveyard -2
   Spell: "exile ~."
       -> (nothing changes)
 
@@ -6931,6 +6933,8 @@ ABILITIES:
       if the condition holds -> Your Kiora of Salt and Sand: gains unblockable, can't be blocked
   Static: "planeswalkers you control have "[-8]: create an 8/8 blue leviathan creature token with hexproof.""
       (static: shown under "On entering")
+  Loyalty(-8): "[-8]: create an 8/8 blue leviathan creature token with hexproof."
+      -> You gets 8/8 leviathan token 8/8 with hexproof
 
 Kiora, the Rising Tide | {2}{U} | Legendary Creature — Merfolk Noble | 3/2
 TEXT: When Kiora enters, draw two cards, then discard two cards. / Threshold — Whenever Kiora attacks, if there are seven or more cards in your graveyard, you may create Scion of the Deep, a legendary 8/8 blue Octopus creature token.
@@ -10149,6 +10153,10 @@ ABILITIES:
       (no effects read)
   Static: "planeswalkers you control have "[+2]: ~ deals 1 damage to each opponent and you gain 1 life.""
       (static: shown under "On entering")
+  Loyalty(2): "[+2]: ~ deals 1 damage to each opponent and you gain 1 life."
+      -> You: life +1
+      -> Opp A: life -1
+      -> Opp B: life -1
 
 Sanguine Indulgence | {3}{B} | Sorcery
 TEXT: This spell costs {3} less to cast if you've gained 3 or more life this turn. / Return up to two target creature cards from your graveyard to your hand.
@@ -13635,6 +13643,8 @@ ABILITIES:
       -> You gets Jace token
   Static: "planeswalkers you control have "[-3]: when you next cast an instant or sorcery spell this turn, copy that spell. you may choose new targets for the copy.""
       (static: shown under "On entering")
+  Loyalty(-3) [may]: "[-3]: when you next cast an instant or sorcery spell this turn, copy that spell. you may choose new targets for the copy."
+      -> (nothing changes)
 
 Way of the Deathbringer | {2}{B} | Legendary Enchantment
 TEXT: When Way of the Deathbringer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and "[-3]: Draw a card.") / Planeswalkers you control have "[-2]: You may sacrifice a creature. If you do, create a 4/4 green Beast creature token with trample."
@@ -13646,6 +13656,9 @@ ABILITIES:
       -> You gets Jace token
   Static [may pays Sacrifice { types: 1, other: false } for effects 1..]: "planeswalkers you control have "[-2]: you may sacrifice a creature. if you do, create a 4/4 green beast creature token with trample.""
       (static: shown under "On entering")
+  Loyalty(-2) [may; may pays Sacrifice { types: 1, other: false } for effects 0..]: "[-2]: you may sacrifice a creature. if you do, create a 4/4 green beast creature token with trample."
+      -> (nothing changes)
+      if the cost is paid -> You gets 4/4 beast token 4/4 with trample
 
 Way of the Healer | {3}{W} | Legendary Enchantment
 TEXT: When Way of the Healer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and "[-3]: Draw a card.") / Planeswalkers you control have "[-2]: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Surveil 1."
@@ -13657,6 +13670,8 @@ ABILITIES:
       -> You gets Jace token
   Static: "planeswalkers you control have "[-2]: create a 2/2 colorless wizard soldier creature token named cadet. surveil 1.""
       (static: shown under "On entering")
+  Loyalty(-2): "[-2]: create a 2/2 colorless wizard soldier creature token named cadet. surveil 1."
+      -> You gets 2/2 soldier wizard token 2/2
 
 Way of the Mentor | {2}{W} | Legendary Enchantment
 TEXT: When Way of the Mentor enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and "[-3]: Draw a card.") / Whenever you gain life, put a loyalty counter on each planeswalker you control.
@@ -13713,6 +13728,8 @@ ABILITIES:
       -> You gets Jace token
   Static: "planeswalkers you control have "[+1]: add {r}.""
       (static: shown under "On entering")
+  Loyalty(1): "[+1]: add {r}."
+      -> (nothing changes)
 
 Way of the Warlord | {2}{R} | Legendary Enchantment
 TEXT: When Way of the Warlord enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and "[-3]: Draw a card.") / Planeswalkers you control have "[-4]: This planeswalker deals 2 damage to up to one target creature or planeswalker and 2 damage to target player."
@@ -13724,6 +13741,9 @@ ABILITIES:
       -> You gets Jace token
   Static: "planeswalkers you control have "[-4]: ~ deals 2 damage to up to one target creature or planeswalker and 2 damage to target player.""
       (static: shown under "On entering")
+  Loyalty(-4): "[-4]: ~ deals 2 damage to up to one target creature or planeswalker and 2 damage to target player."
+      -> Opp B: life -2, graveyard +1
+      -> Opp B's Bear left the battlefield
 
 Way of the Wildspeaker | {4}{G} | Legendary Enchantment
 TEXT: When Way of the Wildspeaker enters, empower Jace 7. (Put seven loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and "[-3]: Draw a card.") / Planeswalkers you control have "[-4]: Create a 4/4 green Beast creature token with trample."
@@ -13735,6 +13755,8 @@ ABILITIES:
       -> You gets Jace token
   Static: "planeswalkers you control have "[-4]: create a 4/4 green beast creature token with trample.""
       (static: shown under "On entering")
+  Loyalty(-4): "[-4]: create a 4/4 green beast creature token with trample."
+      -> You gets 4/4 beast token 4/4 with trample
 
 We Say Thee Nay! | {1}{U} | Instant — Arcane
 TEXT: Teamwork 2 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 2 or more.) / Counter target spell unless its controller pays {2}. Counter that spell unless its controller pays {4} instead if this spell was cast using teamwork.

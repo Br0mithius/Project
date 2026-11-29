@@ -3830,6 +3830,40 @@ pub fn compile(card: &Card) -> SimCard {
             }
         }
     }
+    // 'Planeswalkers you control have "[-4]: Create a 4/4 green Beast creature token with
+    // trample."' (Way of the Wildspeaker and the other Ways, Kiora of Salt and Sand, Sanctum
+    // Lurker): the quoted loyalty ability is compiled onto this card; one of its
+    // controller's planeswalkers pays the loyalty (`Game::loyalty_host`).
+    if types & T_PLANESWALKER == 0 {
+        for line in crate::card::strip_reminder(&card.oracle_text)
+            .split("// Back face:")
+            .next()
+            .unwrap_or("")
+            .lines()
+        {
+            let l = line.trim();
+            if !l
+                .to_lowercase()
+                .starts_with("planeswalkers you control have \"[")
+            {
+                continue;
+            }
+            let Some(q) = l.split('"').nth(1) else {
+                continue;
+            };
+            let granted = Card {
+                name: "\u{1}".into(),
+                type_line: "Planeswalker".into(),
+                oracle_text: q.replace("This planeswalker", "\u{1}"),
+                ..Default::default()
+            };
+            abilities.extend(
+                compile_abilities(&abilities::parse(&granted))
+                    .into_iter()
+                    .filter(|a| matches!(a.trig, Trig::Loyalty(_))),
+            );
+        }
+    }
     // "Enchanted creature loses all abilities and is a 1/1 Skeleton", "... loses all
     // abilities and doesn't untap": it can still attack and block (`AttachedSets`,
     // `attached_blank`, `attached_no_untap`), it isn't locked.

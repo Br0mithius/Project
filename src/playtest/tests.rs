@@ -10104,3 +10104,92 @@ fn gollum_riddle_master_triggers_on_the_chosen_parity() {
     assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
     assert_ne!(state(&g), before, "an even spell: one of the modes");
 }
+
+/// Finale of Revelation: exiled after resolving; with X of 10 or more the graveyard is
+/// shuffled back first, up to five lands untap and the hand size limit is gone.
+#[test]
+fn finale_of_revelation_exiles_itself_and_does_everything_at_ten() {
+    let db = db();
+    let d = prep(&[
+        db.get("Finale of Revelation").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'U');
+    g.players[0].hand = vec![0];
+    let x = |n| CastOpts {
+        x: Some(n),
+        ..CastOpts::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x(3)));
+    assert_eq!(g.players[0].hand.len(), 3, "X = 3");
+    assert!(g.players[0].exile.contains(&0), "exiled");
+    assert!(!g.players[0].graveyard.contains(&0));
+    assert!(!g.players[0].px.no_max_hand);
+    // X = 10.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 12, 'U');
+    g.players[0].library = vec![1; 6];
+    g.players[0].graveyard = vec![1; 6];
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), x(10)));
+    assert_eq!(
+        g.players[0].hand.len(),
+        10,
+        "ten cards: the graveyard was shuffled in"
+    );
+    assert!(g.players[0].graveyard.is_empty());
+    assert_eq!(g.players[0].library.len(), 2);
+    assert_eq!(
+        g.perms.iter().filter(|x| !x.tapped).count(),
+        5,
+        "five lands untapped"
+    );
+    assert!(g.players[0].px.no_max_hand);
+    g.cleanup(0);
+    assert_eq!(g.players[0].hand.len(), 10, "no maximum hand size");
+}
+
+/// 'Planeswalkers you control have "[-4]: Create a 4/4 green Beast creature token with
+/// trample."' (Way of the Wildspeaker): a planeswalker pays the loyalty, once a turn.
+#[test]
+fn way_of_the_wildspeaker_grants_its_loyalty_ability() {
+    let db = db();
+    let d = prep(&[db.get("Way of the Wildspeaker").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let way = put(&mut g, 0, 0);
+    let jace = g
+        .perms
+        .iter()
+        .find(|x| x.tok == Tok::Jace)
+        .expect("empower Jace 7")
+        .id;
+    assert_eq!(perm(&g, jace).loyalty, 7);
+    let k = ability_of(&g, way, |a| a.trig == Trig::Loyalty(-4));
+    assert!(g.activate(0, way, k));
+    assert_eq!(perm(&g, jace).loyalty, 3, "Jace paid");
+    let beast = g
+        .perms
+        .iter()
+        .find(|x| x.is_creature())
+        .expect("a Beast token");
+    assert_eq!((beast.p, beast.t), (4, 4));
+    assert!(beast.has(TRAMPLE));
+    assert!(!g.activate(0, way, k), "one loyalty ability a turn");
+    // Next turn Jace has 3 loyalty: -4 can't be paid.
+    let i = g.idx(jace).unwrap();
+    g.perms[i].loyalty_used = false;
+    assert!(!g.activate(0, way, k));
+    // The bot uses it when a planeswalker can pay.
+    g.perms[i].loyalty = 9;
+    ai::main_phase(&mut g, 0, false);
+    assert_eq!(
+        g.perms.iter().filter(|x| x.is_creature()).count(),
+        2,
+        "the bot makes another Beast"
+    );
+    assert_eq!(perm(&g, jace).loyalty, 5);
+}
