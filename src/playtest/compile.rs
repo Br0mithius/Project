@@ -2962,6 +2962,11 @@ fn sim_rules(text: &str, effects: &mut Vec<Effect>) {
         && !text.contains("loses all abilities")
     {
         effects.retain(|e| !matches!(e, Effect::Rule(l) if l == "sets base power/toughness"));
+        // "Target creature has base power and toughness 0/0 until end of turn" (Multiply by
+        // Zero): only its base size - counters and other bonuses still apply - not -20/-20.
+        if text.contains("target creature has base power and toughness 0/0") {
+            effects.retain(|e| !matches!(e, Effect::Shrink { .. }));
+        }
         // "Target artifact or creature becomes an artifact creature with base power and
         // toughness 4/4 and gains flying" (I Am Iron Man): the keywords go to the same
         // permanent, given with its new size (`Game::set_base_pt`).
@@ -3068,10 +3073,17 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                 cond: cond.clone(),
                 // (A "may" only inside a quoted ability the effect grants - Mole Man's
                 // Moloid token - doesn't make the ability itself optional.)
-                optional: a.optional && {
-                    let outside: String = a.text.split('"').step_by(2).collect();
-                    !a.text.contains('"') || outside.contains(" may ")
-                },
+                // (Nor does "each player sacrifices ... If you sacrificed a permanent this
+                // way, you may return another permanent card" - Deadly Brew: the sacrifice
+                // happens.)
+                optional: a.optional
+                    && {
+                        let outside: String = a.text.split('"').step_by(2).collect();
+                        !a.text.contains('"') || outside.contains(" may ")
+                    }
+                    && !a
+                        .text
+                        .contains("if you sacrificed a permanent this way, you may return another"),
                 once: a.once,
                 modal: a.modal,
                 modes,

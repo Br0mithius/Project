@@ -274,25 +274,47 @@ impl<'a> Game<'a> {
     /// The same, for damage from source `src`: "double all damage equipped creature would
     /// deal" (Mjolnir) only doubles what the equipped creature deals.
     pub fn doubles_from(&self, p: usize, kind: &str, src: Option<u32>) -> bool {
-        self.perms.iter().any(|x| {
-            x.ctrl as usize == p
-                && self.abilities_of(x).iter().any(|a| {
-                    a.effects
-                        .iter()
-                        .any(|e| matches!(e, Effect::Doubler(k) if k.contains(kind)))
-                        // "Artifact tokens ... that many Dragons instead" (Draconic Visitor)
-                        // replaces tokens one for one: `artifact_tokens_become`.
-                        && !a.text.contains("artifact tokens would be created")
-                        && (!a.text.contains("equipped creature")
-                            || src.is_some() && x.attached == src)
-                        // "If a creature you control would deal damage" (Gratuitous
-                        // Violence): creatures only, not spells or other permanents.
-                        && (!a.text.contains("if a creature you control would deal damage")
-                            || src
-                                .and_then(|id| self.idx(id))
-                                .is_some_and(|i| self.perms[i].is_creature()))
-                })
-        })
+        self.doublers(p, kind, src, None) > 0
+    }
+
+    /// What damage from player `p`'s source `src` to something player `to` controls (or to
+    /// that player) is multiplied by: each doubling effect doubles it again (two Twinflame
+    /// Tyrants: four times), and "to an opponent or a permanent an opponent controls"
+    /// (Twinflame Tyrant) doesn't double damage to its controller's own things.
+    pub fn damage_times(&self, p: usize, src: Option<u32>, to: usize) -> i32 {
+        1 << self.doublers(p, "damage", src, Some(to)).min(8)
+    }
+
+    /// How many doubling effects of `kind` apply (see `doubles_from`, `damage_times`).
+    fn doublers(&self, p: usize, kind: &str, src: Option<u32>, to: Option<usize>) -> u32 {
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p)
+            .map(|x| {
+                self.abilities_of(x)
+                    .iter()
+                    .filter(|a| {
+                        a.effects
+                            .iter()
+                            .any(|e| matches!(e, Effect::Doubler(k) if k.contains(kind)))
+                            // "Artifact tokens ... that many Dragons instead" (Draconic Visitor)
+                            // replaces tokens one for one: `artifact_tokens_become`.
+                            && !a.text.contains("artifact tokens would be created")
+                            && (!a.text.contains("equipped creature")
+                                || src.is_some() && x.attached == src)
+                            // "To an opponent or a permanent an opponent controls".
+                            && (!a.text.contains("to an opponent or a permanent an opponent controls")
+                                || to.is_none_or(|t| t != p))
+                            // "If a creature you control would deal damage" (Gratuitous
+                            // Violence): creatures only, not spells or other permanents.
+                            && (!a.text.contains("if a creature you control would deal damage")
+                                || src
+                                    .and_then(|id| self.idx(id))
+                                    .is_some_and(|i| self.perms[i].is_creature()))
+                    })
+                    .count() as u32
+            })
+            .sum()
     }
 
     /// "If one or more artifact tokens would be created under your control, that many 5/5
@@ -1686,6 +1708,7 @@ impl<'a> Game<'a> {
         });
         self.reborn = None;
         self.last_countered.clear();
+        self.ext.return_modes_used = 0;
         // "Reveal the top card of your library. If it's an artifact card, draw a card."
         self.focus_card = ab
             .gate
@@ -2748,11 +2771,7 @@ impl<'a> Game<'a> {
         let deathtouch = src
             .as_ref()
             .is_some_and(|s| s.has(DEATHTOUCH) && s.is_creature());
-        let n = if self.doubles_from(ctx.ctrl, "damage", ctx.src) {
-            n * 2
-        } else {
-            n
-        };
+        let n = n * self.damage_times(ctx.ctrl, ctx.src, owner);
         if self.perms[i].protection & ctx.card.map(|c| c.colors).unwrap_or(0) != 0 {
             return;
         }
@@ -2841,11 +2860,7 @@ impl<'a> Game<'a> {
             return;
         }
         let n = n + self.damage_bonus(ctx.ctrl, o);
-        let n = if self.doubles_from(ctx.ctrl, "damage", ctx.src) {
-            n * 2
-        } else {
-            n
-        };
+        let n = n * self.damage_times(ctx.ctrl, ctx.src, o);
         self.damage_player(ctx.ctrl, o, n, 0);
         if n > 0 && o != ctx.ctrl {
             self.players[o].px.noncombat_damaged_turn = true;
@@ -2909,6 +2924,25 @@ impl<'a> Game<'a> {
             );
         }
         if that && !t.contains("exile") {
+            // The creature the trigger is about (the Villain that died, the enchanted
+            // creature): its own card, wherever it is in its owner's graveyard - a token
+            // returns nothing.
+            let died = ctx
+                .subject
+                .and_then(|id| self.dead.iter().rev().find(|d| d.id == id));
+            if let Some(d) = died {
+                let Some(r) = d.card.filter(|_| d.tok == Tok::None) else {
+                    return Some(None);
+                };
+                let o = r.0 as usize;
+                return Some(
+                    self.players[o]
+                        .graveyard
+                        .iter()
+                        .rposition(|&c| c == r.1)
+                        .map(|k| (o, k)),
+                );
+            }
             // The creature that just died went to the top of its owner's graveyard.
             let me = ctx.ctrl;
             let pl = &self.players[me];
@@ -3565,6 +3599,10 @@ impl<'a> Game<'a> {
                     };
                     let (pa, da) = (self.perms[a].p, self.perms[a].has(DEATHTOUCH));
                     let (pb, db) = (self.perms[b].p, self.perms[b].has(DEATHTOUCH));
+                    // Damage doublers (Twinflame Tyrant) double fight and bite damage too.
+                    let (ca, cb) = (self.perms[a].ctrl as usize, self.perms[b].ctrl as usize);
+                    let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
+                    let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
                     self.damage_perm(b, pa, da);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
@@ -3861,6 +3899,7 @@ impl<'a> Game<'a> {
                     })
                     .unwrap_or(1);
                 self.ext.you_sacrificed = false;
+                self.ext.you_sacrificed_card = None;
                 for o in victims {
                     let types = if text.contains("creature or planeswalker") {
                         T_CREATURE | T_PLANESWALKER
@@ -3871,6 +3910,13 @@ impl<'a> Game<'a> {
                     };
                     for _ in 0..n {
                         if let Some(i) = self.h_sacrifice(o, types, &ctx.card_restr) {
+                            if o == me {
+                                let x = &self.perms[i];
+                                self.ext.you_sacrificed_card = x
+                                    .card
+                                    .filter(|r| r.0 as usize == me && x.tok == Tok::None)
+                                    .map(|r| r.1);
+                            }
                             self.sacrifice(i);
                             self.ext.you_sacrificed |= o == me;
                         }
@@ -5042,6 +5088,36 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            // "If you sacrificed a permanent this way, you may return another permanent card
+            // from your graveyard to your hand" (Deadly Brew): only then, and not the card
+            // just sacrificed.
+            Effect::Regrowth
+                if text
+                    .contains("if you sacrificed a permanent this way, you may return another") =>
+            {
+                if !self.ext.you_sacrificed {
+                    return;
+                }
+                let pl = &self.players[me];
+                let skip = self
+                    .ext
+                    .you_sacrificed_card
+                    .and_then(|c| pl.graveyard.iter().rposition(|&x| x == c));
+                let pick = (0..pl.graveyard.len())
+                    .filter(|&k| Some(k) != skip)
+                    .filter(|&k| pl.cards[pl.graveyard[k] as usize].is_permanent())
+                    .max_by(|&a, &b| {
+                        let va = pl.cards[pl.graveyard[a] as usize].value;
+                        let vb = pl.cards[pl.graveyard[b] as usize].value;
+                        va.total_cmp(&vb)
+                    });
+                if let Some(k) = pick {
+                    let c = self.players[me].graveyard.remove(k);
+                    self.players[me].hand.push(c);
+                    self.focus_card = Some((me as u8, c));
+                    self.emit(Ev::LeavesGraveyard, me, None);
+                }
+            }
             Effect::Regrowth => {
                 let creature = text.contains("creature card");
                 let itself = self.returns_itself(ctx);
@@ -5069,8 +5145,29 @@ impl<'a> Game<'a> {
                     self.players[me].graveyard.len().checked_sub(1)
                 } else if text.contains("return those cards") {
                     // Modes that only name the targets (Call Damage Control: an artifact, a
-                    // creature, an enchantment or a land card): the best permanent card.
-                    self.best_permanent_in_graveyard(me)
+                    // creature, an enchantment or a land card): the best card of a kind
+                    // not yet taken - each mode once.
+                    let used = self.ext.return_modes_used;
+                    let pl = &self.players[me];
+                    let kinds = |k: usize| {
+                        pl.cards[pl.graveyard[k] as usize].types
+                            & (T_ARTIFACT | T_CREATURE | T_ENCHANTMENT | T_LAND)
+                            & !used
+                    };
+                    let pick =
+                        (0..pl.graveyard.len())
+                            .filter(|&k| kinds(k) != 0)
+                            .max_by(|&a, &b| {
+                                let va = pl.cards[pl.graveyard[a] as usize].value;
+                                let vb = pl.cards[pl.graveyard[b] as usize].value;
+                                va.total_cmp(&vb)
+                            });
+                    if let Some(k) = pick {
+                        // (A card of two kinds uses up one of them.)
+                        let m = kinds(k);
+                        self.ext.return_modes_used |= m & m.wrapping_neg();
+                    }
+                    pick
                 } else {
                     let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
                     self.h_regrowth(me, creature, &ctx.card_restr, &d)
@@ -6391,6 +6488,19 @@ impl<'a> Game<'a> {
             let what = rest.split(' ').next().unwrap_or("").to_string();
             if !what.is_empty() {
                 x.subtypes.push(what);
+            }
+        }
+        // "That creature is a Hero in addition to its other types" (Thunderbolts
+        // Conspiracy).
+        if let Some(what) = ["that creature is a ", "that creature is an "]
+            .iter()
+            .find_map(|w| t.split_once(w))
+            .map(|(_, r)| r)
+            .filter(|r| r.contains(" in addition to its other types"))
+            .and_then(|r| r.split_whitespace().next())
+        {
+            if !x.subtypes.iter().any(|s| s == what) {
+                x.subtypes.push(what.to_string());
             }
         }
         // "It has flying and is an Angel in addition to its other types" (Valkyrie's Call).

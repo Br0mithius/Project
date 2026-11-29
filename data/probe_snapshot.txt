@@ -1954,7 +1954,7 @@ Call Damage Control | {1}{G} | Sorcery
 TEXT: Choose up to two. Return those cards from your graveyard to your hand. / • Target artifact card. / • Target creature card. / • Target enchantment card. / • Target land card.
 ABILITIES:
   Spell: "choose up to two. return those cards from your graveyard to your hand."
-      -> You: hand +2, graveyard -2
+      -> You: hand +1, graveyard -1
 
 Campus Crier | {1}{W} | Creature — Human Advisor | 3/1
 TEXT: {1}, Exile this card from your graveyard: Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and ["-3]: Draw a card.")
@@ -2946,7 +2946,7 @@ ABILITIES:
 Deadly Brew | {B}{G} | Sorcery
 TEXT: Each player sacrifices a creature or planeswalker. If you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand.
 ABILITIES:
-  Spell [may]: "each player sacrifices a creature or planeswalker. if you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand."
+  Spell: "each player sacrifices a creature or planeswalker. if you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand."
       -> You: hand +1
       -> Opp A: graveyard +1
       -> Opp B: graveyard +1
@@ -12589,9 +12589,10 @@ ABILITIES:
       -> You: library -1, graveyard +1
 
 Thunderbolts Conspiracy | {3}{B} | Enchantment
-TEXT: Whenever a Villain you control dies, return it to the battlefield under its owner's control with a finality counter on it. That creature is a Hero in addition to its other types. (If a creature with a finality counter on it would die, exile it instead.)
+TEXT: Flash / Whenever a Villain you control dies, return it to the battlefield under its owner's control with a finality counter on it. That creature is a Hero in addition to its other types. (If a creature with a finality counter on it would die, exile it instead.)
+SIM: keywords flash
 On entering:
-      itself: 
+      itself: flash
       -> (nothing changes)
 ABILITIES:
   Event(Death, Filter { yours: Some(true), types: 0, not_types: 0, subtype: Some("villain"), other: false, nontoken: false, token: false, restr: Restr(subtype villain) }): "whenever a villain you control dies, return it to the battlefield under its owner's control with a finality counter on it. that creature is a hero in addition to its other types."

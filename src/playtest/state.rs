@@ -529,6 +529,12 @@ pub struct GameExtra {
     /// activation; `eot_hit_firing` while combat damage is setting them off.
     pub eot_hit_triggers: Vec<(u32, u16)>,
     pub eot_hit_firing: bool,
+    /// The card you sacrificed to the "each player sacrifices" effect resolving (Deadly
+    /// Brew: "return another permanent card").
+    pub you_sacrificed_card: Option<u16>,
+    /// Card types the modes of "choose up to two. Return those cards" already took in this
+    /// resolution (Call Damage Control).
+    pub return_modes_used: u16,
     /// The counters being announced are loyalty counters (`Game::loyalty_added`).
     pub loyalty_emit: bool,
     /// The player whose spell or ability is making others discard (Wilt-Leaf Liege).
@@ -2458,9 +2464,12 @@ impl<'a> Game<'a> {
         let mut fall = Vec::new();
         for x in self.perms.iter_mut() {
             if x.attached == Some(id) {
-                x.attached = None;
+                // (An Aura still knows what it was on as it goes: "when enchanted creature
+                // dies".)
                 if x.is(T_AURA) {
                     fall.push(x.id);
+                } else {
+                    x.attached = None;
                 }
             }
         }
@@ -2505,7 +2514,13 @@ impl<'a> Game<'a> {
             if to_gy && perm.tok == Tok::None {
                 let abilities = self.abilities_of(&perm);
                 for (ai, a) in abilities.iter().enumerate() {
-                    if a.trig == Trig::Dies {
+                    // "When enchanted creature dies" (Ferocity of the Hunt): only when the
+                    // Aura goes because its creature died, and about that creature.
+                    let of_host = a.text.starts_with("when enchanted creature dies");
+                    let host = perm.attached.filter(|&id| {
+                        self.idx(id).is_none() && self.dead.iter().any(|d| d.id == id)
+                    });
+                    if a.trig == Trig::Dies && (!of_host || host.is_some()) {
                         self.pending.push(Pending {
                             ctrl: perm.ctrl,
                             source: None,
@@ -2513,7 +2528,7 @@ impl<'a> Game<'a> {
                             back: perm.transformed,
                             ability: ai as u16,
                             snapshot: Some(perm.clone()),
-                            subject: None,
+                            subject: host.filter(|_| of_host),
                             teamwork: false,
                             gift: false,
                             from_graveyard: false,

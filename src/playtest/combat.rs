@@ -723,12 +723,8 @@ impl<'a> Game<'a> {
             .collect();
         // Damage doublers (Gratuitous Violence, Twinflame Tyrant) double combat damage to
         // creatures and planeswalkers too.
-        let doubled = |g: &Self, ctrl: u8, src: u32, n: i16| {
-            if g.doubles_from(ctrl as usize, "damage", Some(src)) {
-                n.saturating_mul(2)
-            } else {
-                n
-            }
+        let doubled = |g: &Self, ctrl: u8, src: u32, n: i16, to: usize| {
+            n.saturating_mul(g.damage_times(ctrl as usize, Some(src), to) as i16)
         };
         let mut lifelink: Vec<(usize, i32, u32)> = Vec::new();
         let outer_cause = self.cause;
@@ -741,8 +737,8 @@ impl<'a> Game<'a> {
             let Some(&(ctrl, kw, colors, _, _, _)) = src_info.get(&src) else {
                 continue;
             };
-            let n = doubled(self, ctrl, src, n);
             let Some(ti) = self.idx(target) else { continue };
+            let n = doubled(self, ctrl, src, n, self.perms[ti].ctrl as usize);
             // "Prevent all combat damage that would be dealt to and dealt by ~" (Fog Bank).
             if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0
                 || self.perms[ti].has(NO_COMBAT_DAMAGE_TO)
@@ -801,8 +797,8 @@ impl<'a> Game<'a> {
             let Some(&(ctrl, kw, colors, _, _, _)) = src_info.get(&src) else {
                 continue;
             };
-            let n = doubled(self, ctrl, src, n);
             let Some(wi) = self.idx(w) else { continue };
+            let n = doubled(self, ctrl, src, n, self.perms[wi].ctrl as usize);
             if self.perms[wi].protection & colors != 0
                 || kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0
             {
@@ -840,11 +836,7 @@ impl<'a> Game<'a> {
             if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 {
                 continue;
             }
-            let n = if self.doubles_from(ctrl as usize, "damage", Some(src)) {
-                n * 2
-            } else {
-                n
-            };
+            let n = n * self.damage_times(ctrl as usize, Some(src), p);
             if trample && self.log.is_some() {
                 let d = self.id_desc(src);
                 self.note(|| format!("  {} tramples over for {}", d, n));

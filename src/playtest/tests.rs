@@ -5041,17 +5041,66 @@ fn milled_and_returned_cards_are_the_kind_named() {
     assert_eq!((left, life), (1, 32));
     let (hand, left, _) = rescue(vec![4, 3, 4]);
     assert_eq!((hand, left), (vec![3u16], 1));
-    // Call Damage Control returns permanent cards only: the Dragon and the Bear, not Shock.
+    // Call Damage Control ("choose up to two": an artifact, a creature, an enchantment or a
+    // land card) returns one card per mode: the Dragon and a land, not the second creature
+    // card and not Shock.
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 2, 'G');
-    g.players[0].graveyard = vec![4, 3, 5];
+    g.players[0].graveyard = vec![4, 3, 5, 0];
     g.players[0].hand = vec![2];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     g.run_pending();
     let mut hand = g.players[0].hand.clone();
     hand.sort();
-    assert_eq!(hand, vec![3, 5], "the two creature cards back");
+    assert_eq!(hand, vec![0, 5], "one creature card and one land card");
     assert!(g.players[0].graveyard.contains(&4), "Shock stays");
+    assert!(
+        g.players[0].graveyard.contains(&3),
+        "only one creature card"
+    );
+}
+
+/// Deadly Brew: the return needs a permanent of yours sacrificed this way, and takes
+/// "another" permanent card - not the one just sacrificed.
+#[test]
+fn deadly_brew_returns_another_card_only_if_you_sacrificed() {
+    let db = db();
+    let d = prep(&[
+        db.get("Deadly Brew").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let brew = |with_creature: bool, graveyard: Vec<u16>| {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 1, 'B');
+        lands(&mut g, 0, 1, 'G');
+        if with_creature {
+            put(&mut g, 0, 3);
+        }
+        g.players[0].graveyard = graveyard;
+        g.players[0].hand = vec![0];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.players[0].hand.clone()
+    };
+    assert!(
+        brew(false, vec![4]).is_empty(),
+        "nothing sacrificed: no return"
+    );
+    assert!(
+        brew(true, vec![]).is_empty(),
+        "the Dragon just sacrificed is not 'another' card"
+    );
+    assert_eq!(brew(true, vec![4]), vec![4], "another permanent card");
 }
 
 #[test]
@@ -9744,4 +9793,190 @@ fn the_bot_activates_lyra_when_she_is_unblocked() {
     g.combat(0);
     assert_eq!(g.players[1].life, 27);
     assert_eq!(g.players[0].hand.len(), 2);
+}
+
+/// Thunderbolts Conspiracy: has flash; "return it" is the Villain that died (not another
+/// creature card, and nothing for a token), back as a Hero with a finality counter.
+#[test]
+fn thunderbolts_conspiracy_returns_the_villain_that_died() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thunderbolts Conspiracy").unwrap().clone(),
+        card(
+            "Thug",
+            "{1}{B}",
+            "Creature — Human Villain",
+            "",
+            Some(("2", "2")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    assert!(d.cards[0].kw & FLASH != 0, "flash (official text)");
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    // A Villain token dies: no card returns.
+    g.players[0].graveyard = vec![2];
+    let t = token(&mut g, 0, 1);
+    let i = g.idx(t).unwrap();
+    g.perms[i].subtypes.push("villain".into());
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((0, 2))),
+        "a token died: the Bear stays in the graveyard"
+    );
+    // The Thug dies, and other cards land on top of it.
+    let thug = put(&mut g, 0, 1);
+    let i = g.idx(thug).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.players[0].graveyard.extend([2, 2]);
+    g.run_pending();
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 1)))
+        .expect("the Thug is back");
+    assert!(back.finality);
+    assert!(back.subtypes.iter().any(|s| s == "hero"));
+    assert!(!g.perms.iter().any(|x| x.card == Some((0, 2))));
+}
+
+/// Ferocity of the Hunt: "when enchanted creature dies, return that card" - that creature's
+/// card, and only when it died.
+#[test]
+fn ferocity_of_the_hunt_returns_the_enchanted_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ferocity of the Hunt").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ogre = put(&mut g, 0, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(ogre);
+    let aura = g.perms[i].id;
+    g.run_pending();
+    // The Aura alone is destroyed: nothing returns.
+    g.players[0].graveyard = vec![2];
+    let i = g.idx(aura).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    g.sba();
+    assert!(!g.perms.iter().any(|x| x.card == Some((0, 2))));
+    // The enchanted creature dies, with other creature cards above it in the graveyard.
+    g.players[0].graveyard.clear();
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(ogre);
+    g.run_pending();
+    let i = g.idx(ogre).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.players[0].graveyard.extend([2, 2]);
+    g.sba();
+    g.run_pending();
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 1)))
+        .expect("the Ogre is back");
+    assert!(back.tapped);
+    assert!(!g.perms.iter().any(|x| x.card == Some((0, 2))));
+}
+
+/// Multiply by Zero: "target creature has base power and toughness 0/0 until end of turn" -
+/// +1/+1 counters still count.
+#[test]
+fn multiply_by_zero_sets_only_the_base_size() {
+    let db = db();
+    let d = prep(&[
+        db.get("Multiply by Zero").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    let bear = put(&mut g, 1, 2);
+    let i = g.idx(bear).unwrap();
+    g.add_counters(i, 2);
+    g.recalc();
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.sba();
+    let x = perm(&g, bear);
+    assert_eq!((x.p, x.t), (2, 2), "0/0 with two +1/+1 counters");
+    // A creature with nothing else dies.
+    let plain = put(&mut g, 1, 2);
+    let i = g.idx(bear).unwrap();
+    g.leave(i, Zone::Exile, false);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.sba();
+    assert!(g.idx(plain).is_none(), "a 0/0 dies");
+}
+
+/// Twinflame Tyrant: doubles damage only to opponents and their permanents, doubles fight
+/// damage, and two Tyrants double twice.
+#[test]
+fn twinflame_tyrant_doubles_damage_to_opponents_only() {
+    let db = db();
+    let d = prep(&[
+        db.get("Twinflame Tyrant").unwrap().clone(),
+        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("2", "9"))),
+        card(
+            "Quake",
+            "{R}",
+            "Sorcery",
+            "Quake deals 1 damage to each creature and each player.",
+            None,
+        ),
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Brawl",
+            "{G}",
+            "Sorcery",
+            "Target creature you control fights target creature you don't control.",
+            None,
+        ),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let tyrant = put(&mut g, 0, 0);
+    let mine = put(&mut g, 0, 1);
+    let theirs = put(&mut g, 1, 1);
+    lands(&mut g, 0, 1, 'R');
+    lands(&mut g, 0, 1, 'G');
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(perm(&g, mine).damage, 1, "my own creature: not doubled");
+    assert_eq!(perm(&g, tyrant).damage, 1);
+    assert_eq!(g.players[0].life, 29, "myself: not doubled");
+    assert_eq!(
+        perm(&g, theirs).damage,
+        2,
+        "an opponent's creature: doubled"
+    );
+    assert_eq!(g.players[1].life, 28);
+    // A fight: my creature's damage is doubled, theirs is not.
+    let i = g.idx(tyrant).unwrap();
+    g.leave(i, Zone::Exile, false);
+    for id in [mine, theirs] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].damage = 0;
+    }
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    let i = g.idx(mine).unwrap();
+    assert_eq!(g.damage_times(0, Some(g.perms[i].id), 1), 4, "two Tyrants");
+    assert_eq!(g.damage_times(0, Some(g.perms[i].id), 0), 1);
+    g.players[0].hand = vec![4];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(
+        perm(&g, theirs).damage == 8 || perm(&g, theirs).damage == 12,
+        "fight damage is doubled twice: {}",
+        perm(&g, theirs).damage
+    );
 }
