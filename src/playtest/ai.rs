@@ -466,6 +466,13 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
             } else if g.ext.destroying && g.perms[i].has(INDESTRUCTIBLE) {
                 // "Destroy target creature" does nothing to an indestructible one.
                 0.0
+            } else if g.ext.shrinking.is_some_and(|n| {
+                let x = &g.perms[i];
+                x.is_creature() && x.t - x.damage > n
+            }) {
+                // "-3/-3 until end of turn" on a creature that survives it: only when
+                // there is nothing it kills (Last Gasp, Dark Deed).
+                0.2 * weight(g, me, owner) * removal_discount(g, me, i)
             } else {
                 // As removal is valued: less on a commander or a player about to die.
                 weight(g, me, owner) * removal_discount(g, me, i)
@@ -490,6 +497,21 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
 }
 
 pub fn choose_friends(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usize> {
+    // One of our own permanents to give up: the least valuable, not the best.
+    if g.ext.own_pick != 0 {
+        let cheap = g.ext.own_pick == 2;
+        let mut v: Vec<(f32, usize)> = cands
+            .iter()
+            .filter(|&&i| {
+                let x = &g.perms[i];
+                x.ctrl as usize == me
+                    && (!cheap || !x.is_token() && !x.is(T_LAND) && x.mv <= 2 && x.commander == 0)
+            })
+            .map(|&i| (perm_value(g, i), i))
+            .collect();
+        v.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        return v.into_iter().take(n).map(|(_, i)| i).collect();
+    }
     let mut v: Vec<(f32, usize)> = cands
         .iter()
         .map(|&i| {
@@ -3453,7 +3475,13 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     // A card discarded to pay for it is a card lost.
                     if *discard {
                         let pl = &g.players[p];
-                        v -= discard_choice(g, p)
+                        // ("Discard a legendary card": that card, not the worst in hand -
+                        // Solitary Cell.)
+                        let slot = match g.discard_for_cost(p, &a.text) {
+                            Some(Some(h)) => Some(h),
+                            _ => discard_choice(g, p),
+                        };
+                        v -= slot
                             .map(|h| card_worth(g, p, &pl.cards[pl.hand[h] as usize]) * 0.8)
                             .unwrap_or(0.0);
                     }
@@ -3469,7 +3497,16 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                         v -= perm_value(g, i) * 0.5;
                     }
                     if a.text.contains("pay") && a.text.contains("life") {
-                        v -= 0.5;
+                        // Life is cheap while plentiful and dear when low ("Pay 3 life: ~
+                        // connives" - M.O.D.O.K. - mustn't be paid down to nothing).
+                        let life_now = g.players[p].life;
+                        let danger = danger_before_turn(g, p, p).max(6);
+                        v -= match &a.trig {
+                            Trig::Activated { life, .. } if *life > 0 => {
+                                life_cost(life_now, life_now - *life as i32, danger).max(0.5)
+                            }
+                            _ => 0.5,
+                        };
                     }
                     // Tapping helpers and spending counters aren't free either.
                     v -= 0.3 * extra.tap_others as f32 + 0.2 * extra.remove as f32;
@@ -4324,6 +4361,22 @@ fn soft_counter_tax(text: &str) -> Option<u32> {
         .ok()
 }
 
+/// The text of a counterspell's "counter target ..." part: the mode that says it for a
+/// modal spell (Icy Reception), else the ability with the effect.
+fn counter_text(c: &SimCard) -> &str {
+    c.abilities
+        .iter()
+        .find(|a| a.effects.contains(&Effect::CounterSpell))
+        .map(|a| {
+            a.mode_texts
+                .iter()
+                .find(|m| m.contains("counter target"))
+                .unwrap_or(&a.text)
+                .as_str()
+        })
+        .unwrap_or("")
+}
+
 /// Opponents may counter a spell `caster` just cast. True if it was countered.
 /// Opponents may counter the spell `card` (whose card list it's in, index) `caster` cast.
 pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) -> bool {
@@ -4344,12 +4397,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             if !is_counter(c) {
                 return false;
             }
-            let t = c
-                .abilities
-                .iter()
-                .find(|a| a.effects.contains(&Effect::CounterSpell))
-                .map(|a| a.text.as_str())
-                .unwrap_or("");
+            let t = counter_text(c);
             if t.contains("noncreature spell") && spell_types & T_CREATURE != 0 {
                 return false;
             }
@@ -4360,6 +4408,12 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
                 return false;
             }
             if t.contains("instant or sorcery spell") && spell_types & (T_INSTANT | T_SORCERY) == 0
+            {
+                return false;
+            }
+            // "Counter target creature or legendary spell" (Icy Reception).
+            if t.contains("counter target creature or legendary spell")
+                && spell_types & (T_CREATURE | T_LEGENDARY) == 0
             {
                 return false;
             }
@@ -4391,12 +4445,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         // there are creatures to tap): useless against a caster who can still pay.
         let (unless, teamwork) = {
             let c = &g.players[o].cards[g.players[o].hand[h] as usize];
-            let text = c
-                .abilities
-                .iter()
-                .find(|a| a.effects.contains(&Effect::CounterSpell))
-                .map(|a| a.text.as_str())
-                .unwrap_or("");
+            let text = counter_text(c);
             let n = soft_counter_tax(text);
             let tw = c.teamwork.filter(|_| text.contains("cast using teamwork"));
             match (n, tw) {
@@ -4449,12 +4498,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         }
         let counter_idx = g.players[o].hand[h];
         let counter = &g.players[o].cards[counter_idx as usize];
-        let text = counter
-            .abilities
-            .iter()
-            .find(|a| a.effects.contains(&Effect::CounterSpell))
-            .map(|a| a.text.clone())
-            .unwrap_or_default();
+        let text = counter_text(counter).to_string();
         let Some(cost) = g.cast_cost(o, Src::Hand(h), CastOpts::default()) else {
             continue;
         };

@@ -2826,7 +2826,8 @@ Dark Deed | {1}{B} | Instant
 TEXT: Target creature gets -4/-4 until end of turn.
 ABILITIES:
   Spell: "target creature gets -4/-4 until end of turn."
-      -> Opp A's Dragon: 6/6 -> 2/2
+      -> Opp A: graveyard +1
+      -> Opp A's Knight left the battlefield
 
 Dark Fortress |  | Land
 TEXT: {T}: Add {C}. / {T}: Add {B} or {R}. Activate only if this land entered this turn or if you control a basic land.
@@ -3532,7 +3533,7 @@ Duress | {B} | Sorcery
 TEXT: Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.
 ABILITIES:
   Spell: "target opponent reveals their hand. you choose a noncreature, nonland card from it. that player discards that card."
-      -> Opp B: hand -1, graveyard +1
+      -> (nothing changes)
 
 Duskwatch Hunter | {2}{B/G} | Creature — Wolf | 3/1
 TEXT: This creature can't be blocked by tokens. / When this creature enters, put a +1/+1 counter on target creature.
@@ -5142,7 +5143,8 @@ Gnashing of Teeth | {1}{B}{B} | Sorcery
 TEXT: Choose one — / • Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead. / • Creatures target player controls get -1/-1 until end of turn.
 ABILITIES:
   Spell: "choose one —"
-      mode 1: Opp A's Dragon: 6/6 -> 1/1
+      mode 1: Opp A: exile +1
+      mode 1: Opp A's Knight left the battlefield
       mode 2: Opp B's Bear: 2/2 -> 1/1
       mode 2: Opp B's Ogre: 3/3 -> 2/2
       mode 2: Opp B's Knight: 4/4 -> 3/3
@@ -6210,7 +6212,7 @@ On entering:
 ABILITIES:
   Activated (4 mana, sorcery speed): "{3}{r}: exile target creature or planeswalker you control. reveal cards from the top of your library until you reveal a creature or planeswalker card. put that card onto the battlefield and the rest on the bottom of your library in a random order. activate only as a sorcery."
       -> You: library -1, exile +1
-      -> Your Dragon left the battlefield
+      -> Your Bear left the battlefield
       -> You gets Ogre 3/3
 
 Immersturm Predator | {2}{B}{R} | Creature — Vampire Dragon | 3/3
@@ -6581,10 +6583,8 @@ ABILITIES:
       -> Your Jennifer Walters: 2/3 -> 6/6, becomes The Sensational She-Hulk, gains reach, trample
   Back: Static [only if MyTurn]: "your opponents can't cast spells during your turn."
       (no effects read)
-  Back: Event(Damaged, Filter { yours: None, types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [may; once each turn]: "whenever a creature you control is dealt damage, you may have ~ deal that much damage to any target. do this only once each turn."
-      -> Opp A: graveyard +1
+  Back: Event(Damaged, Filter { yours: Some(true), types: 1, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [may; once each turn]: "whenever a creature you control is dealt damage, you may have ~ deal that much damage to any target. do this only once each turn."
       -> Opp B: graveyard +1
-      -> Opp A's Ogre left the battlefield
       -> Opp B's Ogre left the battlefield
 
 Jessica Jones, Private Eye | {2}{R} | Legendary Creature — Human Detective Hero | 2/3
@@ -7175,7 +7175,8 @@ Last Gasp | {1}{B} | Instant
 TEXT: Target creature gets -3/-3 until end of turn.
 ABILITIES:
   Spell: "target creature gets -3/-3 until end of turn."
-      -> Opp A's Dragon: 6/6 -> 3/3
+      -> Opp A: graveyard +1
+      -> Opp A's Ogre left the battlefield
 
 Last Light of Durin's Day | {1}{R} | Enchantment
 TEXT: Whenever a Mountain you control enters, put a quest counter on this enchantment. If it has six of more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto the battlefield. If you search your library this way, shuffle. / Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
@@ -7998,11 +7999,11 @@ TEXT: When this creature enters, return up to one other target permanent you con
 On entering:
       itself: 4/3 
       -> You: hand +1
-      -> Your Dragon left the battlefield
+      -> Your Relic left the battlefield
 ABILITIES:
   Enters: "when ~ enters, return up to one other target permanent you control to its owner's hand. if you do, put a +1/+1 counter on ~."
       -> You: hand +1
-      -> Your Dragon left the battlefield
+      -> Your Relic left the battlefield
       -> Your Mirkwood Nurturer: 3/2 -> 4/3, +1/+1 counters +1
 
 Mirkwood Pathmaker | {2}{G} | Creature — Elf Ranger | */*
@@ -8030,11 +8031,11 @@ SIM: keywords flash
 On entering:
       itself: 3/1 flash
       -> You: hand +1
-      -> Your Dragon left the battlefield
+      -> Your Relic left the battlefield
 ABILITIES:
   Enters: "when ~ enters, return up to one other target permanent you control to its owner's hand."
       -> You: hand +1
-      -> Your Dragon left the battlefield
+      -> Your Relic left the battlefield
 
 Mister Fantastic, Reed Richards | {3}{U} | Legendary Creature — Human Scientist Hero | 2/4
 TEXT: Reach / Whenever one or more tokens you control enter, you may draw a card.
@@ -8141,7 +8142,8 @@ TEXT: Target creature gets -2/-2 until end of turn. You gain 2 life.
 ABILITIES:
   Spell: "target creature gets -2/-2 until end of turn. you gain 2 life."
       -> You: life +2
-      -> Opp A's Dragon: 6/6 -> 4/4
+      -> Opp A: graveyard +1
+      -> Opp A's Bear left the battlefield
 
 Moment of Glory | {W} | Sorcery
 TEXT: Put a +1/+1 counter on target creature you control. If this spell was cast from a graveyard, also put a +1/+1 counter on each other creature you control. / Flashback {4}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
@@ -9935,7 +9937,8 @@ ABILITIES:
   Activated (2 life) [once each turn]: "pay 2 life: add two mana of any one color. spend this mana only to cast equipment spells or activate equip abilities. activate only once each turn."
       -> (nothing changes)
   Activated (tap, sacrifice another, sorcery speed): "{t}, sacrifice an equipment attached to ~: target creature gets -4/-4 until end of turn. activate only as a sorcery."
-      -> Opp A's Dragon: 6/6 -> 2/2
+      -> Opp A: graveyard +1
+      -> Opp A's Knight left the battlefield
 
 Room of Refuge |  | Land — Cave
 TEXT: This land enters tapped. As it enters, choose a color. / {T}: Add one mana of the chosen color. / {5}, {T}, Sacrifice this land: Put two +1/+1 counters on target creature. Activate only as a sorcery.
@@ -10929,7 +10932,8 @@ Stab | {B} | Instant
 TEXT: Target creature gets -2/-2 until end of turn.
 ABILITIES:
   Spell: "target creature gets -2/-2 until end of turn."
-      -> Opp A's Dragon: 6/6 -> 4/4
+      -> Opp A: graveyard +1
+      -> Opp A's Bear left the battlefield
 
 Stark Industries |  | Land
 TEXT: This land enters tapped. / When this land enters, you gain 1 life. / {T}: Add {U} or {R}.
@@ -12343,7 +12347,8 @@ TEXT: Choose one — / • Counter target noncreature spell unless its controlle
 ABILITIES:
   Spell: "choose one —"
       mode 1: (nothing changes)
-      mode 2: Opp A's Dragon: 6/6 -> 4/4
+      mode 2: Opp A: graveyard +1
+      mode 2: Opp A's Bear left the battlefield
       mode 3: You: hand +1, library -4, graveyard +3
 
 Theorix Metamage | {2}{U/B} | Creature — Shade Wizard | 2/3
@@ -13809,7 +13814,8 @@ SIM: teamwork 3
 ABILITIES:
   Spell: "choose one. if ~ was cast using teamwork, choose both instead."
       mode 1: Your Dragon: gains deathtouch
-      mode 2: Opp A's Dragon: 6/6 -> 4/4
+      mode 2: Opp A: graveyard +1
+      mode 2: Opp A's Bear left the battlefield
 
 Wildborn Preserver | {1}{G} | Creature — Elf Archer | 2/2
 TEXT: Flash / Reach / Whenever another non-Human creature you control enters, you may pay {X}. When you do, put X +1/+1 counters on Wildborn Preserver.

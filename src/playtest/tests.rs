@@ -8208,3 +8208,275 @@ fn imprisoned_in_the_moon_goes_on_an_opponents_creature() {
     assert!(!x.has(FLYING), "it has no abilities");
     assert!(x.locked, "and no longer attacks or blocks");
 }
+
+/// Identity Echo ("exile target creature or planeswalker you control" for a random one):
+/// the bot gives up its least valuable creature, not its best.
+#[test]
+fn identity_echo_exiles_the_least_valuable_creature() {
+    let db = db();
+    let d = prep(&[
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        db.get("Identity Echo").unwrap().clone(),
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+        card("Squire", "{W}", "Creature — Human", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let echo = put(&mut g, 0, 1);
+    let dragon = put(&mut g, 0, 2);
+    let squire = put(&mut g, 0, 3);
+    let k = ability_of(&g, echo, |a| a.text.contains("exile target creature"));
+    fire(&mut g, echo, k);
+    assert!(g.idx(dragon).is_some(), "the Dragon stays");
+    assert!(g.idx(squire).is_none(), "the Squire is exiled");
+    assert!(
+        g.perms.iter().any(|x| x.card == Some((0, 0))),
+        "an Ogre from the library"
+    );
+}
+
+/// M.O.D.O.K. ("Pay 3 life: ~ connives"): the life payment is priced against the life
+/// total, so the bot stops paying when life runs low.
+#[test]
+fn modok_stops_paying_life_when_it_is_low() {
+    let db = db();
+    let d = prep(&[
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        db.get("M.O.D.O.K.").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    g.players[0].life = 7;
+    ai::main_phase(&mut g, 0, false);
+    assert_eq!(g.players[0].life, 7, "no life paid at 7");
+}
+
+/// Solitary Cell ("{1}, {T}, Discard a legendary card: Draw a card"): priced by the
+/// legendary card it would discard, not by the worst card in hand.
+#[test]
+fn solitary_cell_does_not_throw_away_a_good_legendary_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Solitary Cell").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Ancient Dragon",
+            "{5}{G}{G}",
+            "Legendary Creature — Dragon",
+            "Flying, trample\nWhen Ancient Dragon enters, draw three cards.",
+            Some(("8", "8")),
+        ),
+        card("Pebble", "{7}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'R');
+    g.players[0].hand = vec![2, 3];
+    ai::main_phase(&mut g, 0, false);
+    assert!(
+        g.players[0].hand.contains(&2),
+        "the legendary Dragon is kept"
+    );
+}
+
+/// Mirkwood Nurturer ("return up to one other target permanent you control to its owner's
+/// hand"): the bot never returns its best permanent; a cheap one, or nothing.
+#[test]
+fn mirkwood_nurturer_does_not_bounce_the_best_permanent() {
+    let db = db();
+    let d = prep(&[
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+        db.get("Mirkwood Nurturer").unwrap().clone(),
+        card(
+            "Scout",
+            "{G}",
+            "Creature — Elf",
+            "When this creature enters, you gain 1 life.",
+            Some(("1", "1")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let dragon = put(&mut g, 0, 0);
+    let nurturer = put(&mut g, 0, 1);
+    assert!(g.idx(dragon).is_some(), "the Dragon stays");
+    assert_eq!(
+        perm(&g, nurturer).counters,
+        0,
+        "nothing returned: no counter"
+    );
+    // With a cheap creature worth replaying: that one.
+    let scout = put(&mut g, 0, 2);
+    let k = ability(&d, 1, "return up to one");
+    fire(&mut g, nurturer, k);
+    assert!(g.idx(dragon).is_some());
+    assert!(g.idx(scout).is_none(), "the Scout is returned");
+    assert!(g.players[0].hand.contains(&2));
+    assert_eq!(perm(&g, nurturer).counters, 1);
+}
+
+/// Last Gasp ("target creature gets -3/-3 until end of turn"): the bot aims at the best
+/// creature it kills, not at a bigger one that survives.
+#[test]
+fn last_gasp_kills_what_it_can() {
+    let db = db();
+    let d = prep(&[
+        db.get("Last Gasp").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Giant",
+            "{5}{W}{W}",
+            "Creature — Giant",
+            "Vigilance",
+            Some(("7", "7")),
+        ),
+        card(
+            "Knight",
+            "{1}{W}",
+            "Creature — Knight",
+            "",
+            Some(("3", "3")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    let giant = put(&mut g, 1, 2);
+    let knight = put(&mut g, 1, 3);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(knight).is_none(), "the Knight dies");
+    assert_eq!(perm(&g, giant).temp_t, 0, "not wasted on the Giant");
+}
+
+/// The Sensational She-Hulk: "whenever a creature you control is dealt damage, ... deal
+/// that much damage to any target" - only her controller's creatures, and that much.
+#[test]
+fn she_hulk_answers_damage_to_her_controllers_creatures_with_that_much() {
+    let db = db();
+    let d = prep(&[
+        db.get("Jennifer Walters").unwrap().clone(),
+        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("7", "7"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let jen = put(&mut g, 0, 0);
+    let i = g.idx(jen).unwrap();
+    g.perms[i].transformed = true;
+    g.recalc();
+    let mine = put(&mut g, 0, 1);
+    let theirs = put(&mut g, 1, 1);
+    let hurt = |g: &Game| (30 - g.players[1].life) + g.perms[g.idx(theirs).unwrap()].damage as i32;
+    // An opponent's creature is dealt damage: nothing.
+    let i = g.idx(theirs).unwrap();
+    g.damage_perm(i, 1, false);
+    g.run_pending();
+    g.sba();
+    assert_eq!(hurt(&g), 1, "not a creature She-Hulk's player controls");
+    // Her controller's creature is dealt 2 damage: 2 damage to any target.
+    let i = g.idx(mine).unwrap();
+    g.damage_perm(i, 2, false);
+    g.run_pending();
+    g.sba();
+    assert_eq!(hurt(&g), 3, "that much damage (2)");
+}
+
+/// Icy Reception: "counter target creature or legendary spell" - not any spell.
+#[test]
+fn icy_reception_only_counters_creature_or_legendary_spells() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Insight", "{4}{G}{G}", "Sorcery", "Draw four cards.", None),
+        card(
+            "Huge",
+            "{4}{G}{G}",
+            "Creature — Wurm",
+            "Trample\nWhen this creature enters, draw two cards.",
+            Some(("8", "8")),
+        ),
+    ]);
+    let d1 = prep_db(&db, &["Island", "Icy Reception"]);
+    let mut g = game(&[&d0, &d1]);
+    lands(&mut g, 0, 6, 'G');
+    lands(&mut g, 1, 2, 'U');
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(
+        g.players[1].hand.contains(&1),
+        "a nonlegendary sorcery can't be countered by it"
+    );
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(
+        !g.players[1].hand.contains(&1),
+        "a creature spell can be countered"
+    );
+}
+
+/// Inspiring Call: "draw a card for each creature you control with a +1/+1 counter on it".
+#[test]
+fn inspiring_call_draws_for_each_creature_with_a_counter() {
+    let db = db();
+    let d = prep(&[
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        db.get("Inspiring Call").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    for k in 0..3 {
+        let id = put(&mut g, 0, 0);
+        if k < 2 {
+            let i = g.idx(id).unwrap();
+            g.add_counters(i, 1);
+        }
+    }
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].hand.len(), 2, "two creatures with counters");
+}
+
+/// Duress: "you choose a noncreature, nonland card from it".
+#[test]
+fn duress_cannot_take_a_creature_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Duress").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+        card("Sip", "{W}", "Sorcery", "You gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'B');
+    g.players[0].hand = vec![0];
+    g.players[1].hand = vec![2, 3];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].hand, vec![2], "the sorcery, not the Dragon");
+}

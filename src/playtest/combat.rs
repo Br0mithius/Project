@@ -723,11 +723,8 @@ impl<'a> Game<'a> {
                 lifelink.push((ctrl as usize, dealt as i32, src));
             }
         }
-        for id in self.ext.defer_damaged.take().unwrap_or_default() {
-            if let Some(i) = self.idx(id) {
-                let snap = self.perms[i].clone();
-                self.emit_about(Ev::Damaged, snap.ctrl as usize, &snap);
-            }
+        for (id, n) in self.ext.defer_damaged.take().unwrap_or_default() {
+            self.emit_damaged(id, n);
         }
         let mut dealt: Vec<u32> = Vec::new();
         for (p, n, src, trample) in to_players {

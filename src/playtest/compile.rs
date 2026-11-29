@@ -2103,6 +2103,14 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                     },
                 ),
                 Event::Discard => (Ev::Discard, trigger_part(t)),
+                // "Whenever a creature you control is dealt damage" (The Sensational
+                // She-Hulk): only yours.
+                Event::Damaged
+                    if trigger_part(t).contains(" you control")
+                        || trigger_part(t).contains(" an opponent controls") =>
+                {
+                    (Ev::Damaged, trigger_part(t))
+                }
                 Event::Damaged => (Ev::Damaged, "~"),
                 Event::Counters => (Ev::Counters, trigger_part(t)),
                 Event::Sacrifice => (Ev::Sacrifice, trigger_part(t)),

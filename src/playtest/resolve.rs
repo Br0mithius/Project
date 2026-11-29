@@ -502,7 +502,9 @@ impl<'a> Game<'a> {
                 .next()
                 .unwrap_or("")
                 .trim();
-            if p.contains("+1/+1 counter on ~") || p.contains("counter on it") {
+            if p.contains("+1/+1 counter on ~")
+                || p.contains("counter on it") && !p.contains("with a +1/+1 counter on it")
+            {
                 return Some(s.counters.max(0) as i32);
             }
             if p.ends_with(" counter on ~") || p.ends_with(" counters on ~") {
@@ -645,7 +647,11 @@ impl<'a> Game<'a> {
                     .count() as i32,
             );
         }
-        if p.contains("+1/+1 counter on ~") || p.contains("counter on it") {
+        // ("Each creature you control with a +1/+1 counter on it" - Inspiring Call - counts
+        // creatures, below.)
+        if p.contains("+1/+1 counter on ~")
+            || p.contains("counter on it") && !p.contains("with a +1/+1 counter on it")
+        {
             return Some(src_perm.map_or(0, |x| x.counters.max(0) as i32));
         }
         // "For each fellowship counter on ~": its other counters.
@@ -1691,6 +1697,15 @@ impl<'a> Game<'a> {
                 ..ctx.clone()
             };
             self.apply(&inner, &ab.effects[k]);
+            // "Return up to one other target permanent you control to its owner's hand. If
+            // you do, put a +1/+1 counter on ~" (Mirkwood Nurturer): nothing returned,
+            // nothing more.
+            if matches!(ab.effects[k], Effect::Bounce(_))
+                && self.ext.last_bounced == 0
+                && ab.text.contains("to its owner's hand. if you do,")
+            {
+                break;
+            }
             // Back from the graveyard by its own ability: the rest is about the new permanent.
             if let Some(id) = self.reborn.take() {
                 ctx.src = Some(id);
@@ -2479,6 +2494,17 @@ impl<'a> Game<'a> {
             order
                 .into_iter()
                 .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap())
+        } else if text.contains("noncreature, nonland card") {
+            // "You choose a noncreature, nonland card from it" (Duress).
+            let pl = &self.players[o];
+            (0..pl.hand.len())
+                .filter(|&h| !pl.cards[pl.hand[h] as usize].is(T_LAND | T_CREATURE))
+                .max_by(|&a, &b| {
+                    pl.cards[pl.hand[a] as usize]
+                        .value
+                        .partial_cmp(&pl.cards[pl.hand[b] as usize].value)
+                        .unwrap()
+                })
         } else {
             ai::best_card_in_hand(self, o)
         };
@@ -2953,7 +2979,13 @@ impl<'a> Game<'a> {
                     return;
                 }
                 self.ext.exiled_creatures = 0;
-                for id in self.choose(ctx, target, harmful) {
+                // "Exile target creature or planeswalker you control" with nothing bringing
+                // it back (Identity Echo): the bot gives up its least valuable one.
+                let give_up = !harmful && !target.mass && !*until && !text.contains("return");
+                let outer = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
+                let ids = self.choose(ctx, target, harmful);
+                self.ext.own_pick = outer;
+                for id in ids {
                     let Some(i) = self.idx(id) else { continue };
                     let x = self.perms[i].clone();
                     if x.is_creature() && !shuffle {
@@ -3389,7 +3421,14 @@ impl<'a> Game<'a> {
                 // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 (until the end
                 // of this turn here), not a -1/-1 counter.
                 let temporary = *until_eot || text.contains("until your next turn");
-                for id in self.choose(ctx, to, harmful) {
+                // (The bot aims a single -N/-N at the best creature it kills.)
+                let outer = std::mem::replace(
+                    &mut self.ext.shrinking,
+                    (harmful && temporary && !to.mass && to.count <= 1 && np >= 0).then_some(n),
+                );
+                let ids = self.choose(ctx, to, harmful);
+                self.ext.shrinking = outer;
+                for id in ids {
                     if let Some(i) = self.idx(id) {
                         // "Target creature gets -5/-5 until end of turn. If that creature would
                         // die this turn, exile it instead" (Gnashing of Teeth).
@@ -3477,7 +3516,18 @@ impl<'a> Game<'a> {
                 // while they can spare the life.
                 let top_for_damage = text.contains("may put it on the top of their library");
                 let mut n = 0;
-                for id in self.choose(ctx, t, harmful) {
+                // "Return up to one other target permanent you control to its owner's hand"
+                // (Mirkwood Nurturer): the bot picks a cheap permanent or nothing, never
+                // its best.
+                let cheap = !harmful
+                    && !t.mass
+                    && to == Zone::Hand
+                    && text.contains("return up to one")
+                    && text.contains("you control to its owner's hand");
+                let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
+                let ids = self.choose(ctx, t, harmful);
+                self.ext.own_pick = outer;
+                for id in ids {
                     if let Some(i) = self.idx(id) {
                         if top_for_damage {
                             let o = self.perms[i].owner as usize;

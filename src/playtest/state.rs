@@ -508,6 +508,14 @@ pub struct GameExtra {
     /// A "destroy target ..." effect is choosing its targets: indestructible ones are no
     /// use (`ai::choose_victims`).
     pub destroying: bool,
+    /// A single-target "gets -N/-N until end of turn" is choosing its target: a creature
+    /// that would survive it is a poor one (`ai::choose_victims`).
+    pub shrinking: Option<i16>,
+    /// One of our own permanents is being chosen to be given up (`ai::choose_friends`):
+    /// 1 = the least valuable (exiled for good: Identity Echo), 2 = a cheap one worth
+    /// replaying or nothing ("return up to one other target permanent you control to its
+    /// owner's hand": Mirkwood Nurturer).
+    pub own_pick: u8,
     /// Playtest lab: (our seat, how much more every opponent weighs it as a target).
     pub hated: Option<(usize, f32)>,
     /// Counts the turns (for "you may play that card this turn / until your next turn").
@@ -619,7 +627,7 @@ pub struct GameExtra {
     pub must_target: u8,
     /// Combat damage is being dealt: permanents dealt damage, for one "is dealt damage"
     /// event each once it's all dealt (simultaneous damage is one event).
-    pub defer_damaged: Option<Vec<u32>>,
+    pub defer_damaged: Option<Vec<(u32, i32)>>,
     /// The resolving spell or ability targeted something whose ward wasn't paid: it's
     /// countered (the rest of its effects don't happen).
     pub ward_countered: bool,
@@ -2623,14 +2631,31 @@ impl<'a> Game<'a> {
         }
         let id = x.id;
         if let Some(ids) = self.ext.defer_damaged.as_mut() {
-            if !ids.contains(&id) {
-                ids.push(id);
+            match ids.iter_mut().find(|e| e.0 == id) {
+                Some(e) => e.1 += n as i32,
+                None => ids.push((id, n as i32)),
             }
             return n;
         }
-        let snap = self.perms[i].clone();
-        self.emit_about(Ev::Damaged, snap.ctrl as usize, &snap);
+        self.emit_damaged(id, n as i32);
         n
+    }
+
+    /// "Whenever ... is dealt damage" for permanent `id`, dealt `n` damage: the triggers
+    /// that say "that much" / "that many" know how much.
+    pub fn emit_damaged(&mut self, id: u32, n: i32) {
+        let Some(i) = self.idx(id) else { return };
+        let snap = self.perms[i].clone();
+        let from = self.pending.len();
+        self.emit_about(Ev::Damaged, snap.ctrl as usize, &snap);
+        for k in from..self.pending.len() {
+            let says = self
+                .pending_ability(&self.pending[k])
+                .is_some_and(|a| a.text.contains("that much") || a.text.contains("that many"));
+            if says {
+                self.pending[k].x = Some(n);
+            }
+        }
     }
 
     /// Creates a new permanent and returns its index.
