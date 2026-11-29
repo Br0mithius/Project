@@ -6351,11 +6351,17 @@ impl<'a> Game<'a> {
                     if x.hone > 0 {
                         x.hone += 1;
                     }
-                    if x.other_counters > 0 && !x.is(T_SAGA) {
+                    let other = x.other_counters > 0 && !x.is(T_SAGA);
+                    let id = x.id;
+                    if other {
                         self.add_other_counters(i, 1);
                     }
-                    if self.perms[i].is(T_PLANESWALKER) && self.perms[i].loyalty > 1 {
-                        self.loyalty_added(i);
+                    // Adding the counter can remove permanents (a trigger it sets off), so
+                    // the permanent is looked up again by id.
+                    if let Some(i) = self.perms.iter().position(|q| q.id == id) {
+                        if self.perms[i].is(T_PLANESWALKER) && self.perms[i].loyalty > 1 {
+                            self.loyalty_added(i);
+                        }
                     }
                     self.recalc();
                 } else if let Some(o) = self
