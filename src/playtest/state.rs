@@ -115,6 +115,8 @@ pub struct Perm {
     pub retyped: bool,
     /// The colour chosen "as ~ enters" (Heraldic Banner, Uncharted Haven): one WUBRG bit.
     pub chosen_color: u8,
+    /// The creature type chosen "as ~ enters" (Banner of Kinship): a `restrict` subtype id.
+    pub chosen_type: Option<u16>,
     /// Combat damage it dealt to a player in the last combat damage step ("put that many
     /// incubation counters on it": Drake Hatcher).
     pub hit_amount: i16,
@@ -567,6 +569,13 @@ pub struct GameExtra {
     /// The creature tokens the last "create ..." effect made ("put a +1/+1 counter on each
     /// of them": Recursive Recruitment).
     pub last_tokens: Vec<u32>,
+    /// Creatures that must be blocked this turn if able (Joraga Invocation).
+    pub must_be_blocked: Vec<u32>,
+    /// A spell with split second is being cast and resolved (Samut's instants and
+    /// sorceries): nobody answers it with a spell (`ai::protect`, `redirect`, ...).
+    pub split_second: bool,
+    /// Equipment the last "attach any number of target Equipment" attached (Thorin).
+    pub attached_this_way: i32,
     pub effect_ctrl: Option<u8>,
     /// Counts effect applications and turns: discards made by one effect (or one cleanup
     /// step) are one event.
@@ -2998,6 +3007,7 @@ impl<'a> Game<'a> {
             all_types: false,
             modes_this_turn: 0,
             chosen_color: 0,
+            chosen_type: None,
             cc_until_cast: None,
             retyped: false,
             hit_amount: 0,
@@ -3118,6 +3128,15 @@ impl<'a> Game<'a> {
             }
         }
         // "As ~ enters, choose a color" (Heraldic Banner, Uncharted Haven): chosen once.
+        // "As ~ enters, choose a creature type" (Banner of Kinship): the type most of its
+        // controller's creatures share now, kept from then on.
+        if c.abilities
+            .iter()
+            .any(|a| a.text.contains("enters, choose a creature type"))
+        {
+            let id = self.perms[i].id;
+            self.perms[i].chosen_type = self.chosen_type(ctrl, Some(id));
+        }
         if c.chooses_color {
             self.perms[i].chosen_color = self.h_choose_color(ctrl, c);
         }
@@ -3458,6 +3477,18 @@ impl<'a> Game<'a> {
     /// Cards `cards` of player `p` were just put into their graveyard (died, discarded,
     /// milled): one event for all of them ("whenever one or more creature cards are put into
     /// your graveyard from anywhere"), about a creature card among them if there is one.
+    /// "During combat, players can't cast spells or activate abilities that aren't mana
+    /// abilities" (Yuriko, Blade of the Mighty): in force now?
+    pub fn combat_lock(&self) -> bool {
+        self.in_combat
+            && self.perms.iter().any(|x| {
+                !x.blank
+                    && !x.no_abilities
+                    && x.tok == Tok::None
+                    && x.card.is_some_and(|r| self.card(r).combat_lock)
+            })
+    }
+
     /// "If an instant or sorcery card would be put into a graveyard from anywhere, exile it
     /// instead" (Dryad Militant): is such a permanent on the battlefield?
     pub fn instants_exiled(&self) -> bool {
@@ -4220,6 +4251,7 @@ impl<'a> Game<'a> {
             all_types: false,
             modes_this_turn: 0,
             chosen_color: 0,
+            chosen_type: None,
             cc_until_cast: None,
             retyped: false,
             hit_amount: 0,

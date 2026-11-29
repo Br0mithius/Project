@@ -188,6 +188,11 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
         "Wilt-Leaf Liege: put onto the battlefield when an opponent's discard effect hits it",
     ),
     (
+        "must be blocked",
+        false,
+        "combat: a defender with a free creature that can block it must block it (Joraga Invocation)",
+    ),
+    (
         "protects planeswalkers",
         true,
         "Tomik: only one creature may attack each of its controller's planeswalkers",
@@ -213,10 +218,6 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
     (
         "loyalty abilities at instant speed",
         "Jace's Machinations only: timing of Jace abilities",
-    ),
-    (
-        "must be blocked",
-        "\"must be blocked this turn if able\" after a team pump: the pump is played, the forced blocks aren't",
     ),
     (
         "gets an emblem",
@@ -817,6 +818,15 @@ impl<'a> Game<'a> {
                 .iter()
                 .filter(|x| x.ctrl as usize == me && x.is_creature())
                 .collect();
+            // The type the source chose as it entered (Banner of Kinship), if it did.
+            if let Some(t) = src_perm.and_then(|x| x.chosen_type) {
+                let name = restrict::subtype_name(t);
+                return Some(
+                    mine.iter()
+                        .filter(|x| x.subtypes.iter().any(|s| s == name))
+                        .count() as i32,
+                );
+            }
             let best = mine
                 .iter()
                 .flat_map(|x| x.subtypes.iter())
@@ -1046,6 +1056,10 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 if x.protection & src_colors != 0 && !mine {
+                    continue;
+                }
+                // Protection from everything: no one can target it, its controller either.
+                if x.protection & PROT_ALL != 0 {
                     continue;
                 }
                 // "Hexproof from black", "hexproof from instants" (Knight of Grace, Elenda).
@@ -1919,11 +1933,28 @@ impl<'a> Game<'a> {
                         }
                     }
                 }
+                // (Markers of abilities gained with an earlier type stay; a new type that
+                // comes with an ability leaves its own - see `compile`'s granted triggers.)
+                let mut kept: Vec<String> = x
+                    .subtypes
+                    .iter()
+                    .filter(|s| s.starts_with("gained:"))
+                    .cloned()
+                    .collect();
                 x.subtypes = words
                     .iter()
                     .filter(|w| !w.contains('/'))
                     .map(|w| w.to_string())
                     .collect();
+                if ab.text.contains(" and gains \"") {
+                    if let Some(w) = x.subtypes.last() {
+                        let m = format!("gained:{}", w);
+                        if !kept.contains(&m) {
+                            kept.push(m);
+                        }
+                    }
+                }
+                x.subtypes.extend(kept);
                 self.recalc();
             }
         }
@@ -2839,7 +2870,7 @@ impl<'a> Game<'a> {
             .as_ref()
             .is_some_and(|s| s.has(DEATHTOUCH) && s.is_creature());
         let n = n * self.damage_times(ctx.ctrl, ctx.src, owner);
-        if self.perms[i].protection & ctx.card.map(|c| c.colors).unwrap_or(0) != 0 {
+        if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
             return;
         }
         // Crystal Barricade: noncombat damage to its controller's other creatures.
@@ -3318,6 +3349,13 @@ impl<'a> Game<'a> {
                     && !text.contains("planeswalker you control deals") =>
             {
                 self.last_excess = 0;
+                // "When one or more Equipment become attached to that creature this way"
+                // (Thorin): none attached, no damage.
+                if text.contains("equipment become attached to that creature this way")
+                    && self.ext.attached_this_way == 0
+                {
+                    return;
+                }
                 // (The counter just put on it counts towards its power.)
                 self.recalc();
                 // "Put a +1/+1 counter on target creature you control. Then that creature
@@ -4892,6 +4930,14 @@ impl<'a> Game<'a> {
                 }
                 let double = text.contains("double target creature's power")
                     || text.contains("double its power");
+                // "... and must be blocked this turn if able" (Joraga Invocation).
+                if text.contains("must be blocked this turn if able") {
+                    for &id in &ids {
+                        if !self.ext.must_be_blocked.contains(&id) {
+                            self.ext.must_be_blocked.push(id);
+                        }
+                    }
+                }
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
                     let (power, toughness) = if double {
@@ -6575,6 +6621,65 @@ impl<'a> Game<'a> {
                 }
                 self.recalc();
             }
+            // "Attach any number of target Equipment you control to target creature you
+            // control. When one or more Equipment become attached to that creature this way,
+            // that creature deals damage equal to its power ..." (Thorin, Mountain-king): the
+            // bot's best creature gets every Equipment that isn't on a creature; the damage
+            // half (`Effect::Damage`) needs at least one.
+            Effect::Attach
+                if text.contains(
+                    "attach any number of target equipment you control to target creature you control",
+                ) =>
+            {
+                self.ext.attached_this_way = 0;
+                let mine = self.own_creatures(me, None);
+                let best = ai::choose_friends(self, me, &mine, 1).first().copied();
+                let Some(c) = self.h_pick(me, &mine, "Attach to which creature?", best, false)
+                else {
+                    return;
+                };
+                let cid = self.perms[c].id;
+                let gear: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| {
+                        let x = &self.perms[i];
+                        x.ctrl as usize == me
+                            && x.is(T_EQUIPMENT)
+                            && !x.is_creature()
+                            && x.attached.is_none_or(|h| self.idx(h).is_none())
+                    })
+                    .collect();
+                for &e in &gear {
+                    self.perms[e].attached = Some(cid);
+                }
+                self.ext.attached_this_way = gear.len() as i32;
+                self.targeted = true;
+                self.last_targets = vec![cid];
+                self.recalc();
+            }
+            // "Return ~ from your graveyard to the battlefield ... Then you may attach an
+            // Equipment you control to him" (Winter Soldier, Icy Assassin): to him only; the
+            // bot moves an Equipment that isn't on a creature.
+            Effect::Attach if text.contains("you may attach an equipment you control to him") => {
+                let Some(h) = self.perms.iter().rposition(|x| {
+                    x.ctrl as usize == me && x.card.is_some() && x.card == ctx.card_ref
+                }) else {
+                    return;
+                };
+                let hid = self.perms[h].id;
+                let gear: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| {
+                        let x = &self.perms[i];
+                        x.ctrl as usize == me && x.is(T_EQUIPMENT) && x.attached != Some(hid)
+                    })
+                    .collect();
+                let free = ai::unattached_equipment(self, me).filter(|e| gear.contains(e));
+                if let Some(e) =
+                    self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true)
+                {
+                    self.perms[e].attached = Some(hid);
+                    self.recalc();
+                }
+            }
             // "You may put an artifact card from your hand onto the battlefield. If it's an
             // Equipment, attach it to ~" (The Invincible Iron Man): the best artifact card
             // in hand, for free; only that card is attached, and only to the source.
@@ -8151,6 +8256,14 @@ impl<'a> Game<'a> {
                     x.base_p = pt.0;
                     x.base_t = pt.1;
                     x.kw |= kw;
+                    // "... with vigilance and all creature types" (Soulstone Sanctuary).
+                    if with.contains("all creature types") {
+                        for t in CHANGELING_TYPES {
+                            if !x.subtypes.iter().any(|s| s == t) {
+                                x.subtypes.push(t.to_string());
+                            }
+                        }
+                    }
                     // 'Gains "power and toughness are each equal to the number of lands
                     // you control"': followed from now on, as lands come and go.
                     if rest.contains("equal to the number of lands you control") {

@@ -21,6 +21,9 @@ pub const HEXPROOF: u32 = 1 << 11;
 pub const DEFENDER: u32 = 1 << 12;
 pub const UNBLOCKABLE: u32 = 1 << 13;
 pub const FLASH: u32 = 1 << 14;
+/// In `SimCard::protection` / `Perm::protection`: protection from everything (Progenitus) -
+/// colourless sources, blockers and spells too, and its controller's own.
+pub const PROT_ALL: u8 = 1 << 5;
 pub const PROWESS: u32 = 1 << 15;
 pub const FEAR: u32 = 1 << 16;
 pub const INTIMIDATE: u32 = 1 << 17;
@@ -1193,6 +1196,11 @@ pub struct SimCard {
     /// "If an ability of equipped creature triggers, that ability triggers an additional
     /// time" (Wizard's Staff).
     pub equipped_triggers_twice: bool,
+    /// "During combat, players can't cast spells or activate abilities that aren't mana
+    /// abilities" (Yuriko, Blade of the Mighty).
+    pub combat_lock: bool,
+    /// "Instant and sorcery spells you control have split second" (Samut).
+    pub gives_split_second: bool,
     /// "Enchant land" (New Horizons): it goes on a land, not a creature.
     pub enchant_land: bool,
     /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
@@ -3239,8 +3247,11 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
             _ => match head.split("becomes a ").nth(1) {
                 Some(kind) if head.contains("if ~ is a ") => {
                     let kind = kind.split(" and").next().unwrap_or(kind);
+                    // (A marker the permanent keeps once it has become that type: the
+                    // ability has no duration and stays when its types change again -
+                    // Kellan the Rogue keeps what Kellan the Detective gained.)
                     match kind.split_whitespace().last() {
-                        Some(w) => Cond::SourceSubtype(w.to_string()),
+                        Some(w) => Cond::SourceSubtype(format!("gained:{}", w)),
                         None => continue,
                     }
                 }
@@ -3809,7 +3820,15 @@ pub fn compile(card: &Card) -> SimCard {
     let protection = kw_words
         .iter()
         .filter(|k| k.starts_with("protection"))
-        .fold(0, |m, k| m | color_bits(k));
+        .fold(0, |m, k| {
+            // "Protection from everything" (Progenitus): every colour and `PROT_ALL`.
+            m | color_bits(k)
+                | if k.contains("from everything") {
+                    0b11111 | PROT_ALL
+                } else {
+                    0
+                }
+        });
     let mut abilities = compile_abilities(parsed);
     // 'Equipped creature gets +1/+0 and has flying and "Whenever this creature attacks, you
     // gain 1 life."' (Medic's Kitesail, Hunter's Axe): the quoted trigger is played as the
@@ -3898,6 +3917,14 @@ pub fn compile(card: &Card) -> SimCard {
                     && !a.text.contains("can't block"))
     }) {
         a.effects.retain(|e| !matches!(e, Effect::Lock { .. }));
+    }
+    // "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until
+    // end of turn" (Carnelian Orb of Dragonkind): the spell's creature gets the haste as it
+    // is cast (`Game::cast`), not the Orb.
+    for a in abilities.iter_mut().filter(|a| {
+        a.text.contains("if that mana is spent on a ") && a.text.contains("spell, it gains")
+    }) {
+        a.effects.retain(|e| !matches!(e, Effect::Grant { .. }));
     }
     // "{T}, Sacrifice ~: Put your commander into your hand from the command zone" (Command
     // Beacon): the parser reads no effect there.
@@ -4312,6 +4339,11 @@ pub fn compile(card: &Card) -> SimCard {
         equipped_triggers_twice: own_text.contains(
             "if an ability of equipped creature triggers, that ability triggers an additional time",
         ),
+        combat_lock: own_text.contains(
+            "during combat, players can't cast spells or activate abilities that aren't mana abilities",
+        ),
+        gives_split_second: own_text
+            .contains("instant and sorcery spells you control have split second"),
         enchant_land: types & T_AURA != 0 && own_text.lines().any(|l| l.trim() == "enchant land"),
         attached_land_mana: if types & T_AURA != 0
             && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")

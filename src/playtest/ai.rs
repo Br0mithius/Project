@@ -845,7 +845,11 @@ pub fn equip_target(g: &Game, me: usize, equip_id: u32) -> Option<usize> {
     (0..g.perms.len())
         .filter(|&i| {
             let x = &g.perms[i];
-            x.ctrl as usize == me && x.is_creature() && !x.has(DEFENDER) && !x.locked
+            x.ctrl as usize == me
+                && x.is_creature()
+                && !x.has(DEFENDER)
+                && !x.locked
+                && x.protection & PROT_ALL == 0
         })
         .map(|i| {
             let x = &g.perms[i];
@@ -919,6 +923,7 @@ pub fn aura_target(g: &Game, p: usize, card: CardRef) -> Option<usize> {
         .filter(|&i| {
             let x = &g.perms[i];
             (x.is_creature() || any && !x.is(T_LAND))
+                && x.protection & PROT_ALL == 0
                 && !(x.ctrl as usize != p
                     && (x.has(HEXPROOF | SHROUD) || x.hexproof_from & c.colors != 0))
         })
@@ -1562,6 +1567,9 @@ fn response_likely(g: &Game, p: usize, c: &SimCard) -> bool {
 /// `target` (worth `waste` card points to them) by removing the creature in response
 /// (`exp::RESPOND_KILL`). True if the creature is gone: the spell fizzles.
 pub fn respond_kill_target(g: &mut Game, caster: usize, target: u32, waste: f32) -> bool {
+    if g.ext.split_second {
+        return false;
+    }
     let n = g.players.len();
     for k in 1..n {
         let o = (caster + k) % n;
@@ -4746,7 +4754,7 @@ fn is_redirect(c: &SimCard) -> bool {
 /// owner's), the caster's own counting a bit more. The new target's id, if it did.
 pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usize]) -> Option<u32> {
     let i = g.idx(id)?;
-    if perm_value(g, i) < 3.0 || g.is_human(owner) {
+    if perm_value(g, i) < 3.0 || g.is_human(owner) || g.ext.split_second {
         return None;
     }
     let h = hand_find(g, owner, is_redirect)?;
@@ -4786,6 +4794,9 @@ pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usiz
 
 /// The owner of a targeted permanent answers with a protection spell if it's worth it.
 pub fn protect(g: &mut Game, owner: usize, id: u32) -> bool {
+    if g.ext.split_second {
+        return false;
+    }
     let Some(i) = g.idx(id) else { return false };
     if perm_value(g, i) < 3.5 {
         return false;

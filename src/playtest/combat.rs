@@ -140,7 +140,7 @@ impl<'a> Game<'a> {
         if at.has(SKULK) && bl.p > at.p {
             return false;
         }
-        if at.protection & bl.colors != 0 {
+        if at.protection & bl.colors != 0 || at.protection & PROT_ALL != 0 {
             return false;
         }
         !self.evades(a, b)
@@ -488,6 +488,40 @@ impl<'a> Game<'a> {
                     at.blockers.push(b);
                 }
             }
+            // "Must be blocked this turn if able" (Joraga Invocation): an attacker left
+            // unblocked gets one of the defender's free creatures that can block it (two
+            // for menace), the least valuable first.
+            if !self.ext.must_be_blocked.is_empty() {
+                for k in 0..attacks.len() {
+                    let at_id = attacks[k].attacker;
+                    if !attacks[k].blockers.is_empty()
+                        || self.def_player(attacks[k].def) != Some(d)
+                        || !self.ext.must_be_blocked.contains(&at_id)
+                    {
+                        continue;
+                    }
+                    let Some(ai_) = self.idx(at_id) else { continue };
+                    let mut free: Vec<usize> = (0..self.perms.len())
+                        .filter(|&bi| {
+                            let b = &self.perms[bi];
+                            b.ctrl as usize == d
+                                && self.can_block(bi, ai_)
+                                && !attacks.iter().any(|x| x.blockers.contains(&b.id))
+                        })
+                        .collect();
+                    free.sort_by(|&a, &b| {
+                        ai::perm_value(self, a)
+                            .partial_cmp(&ai::perm_value(self, b))
+                            .unwrap()
+                    });
+                    let need = if self.perms[ai_].has(MENACE) { 2 } else { 1 };
+                    if free.len() >= need {
+                        for &bi in free.iter().take(need) {
+                            attacks[k].blockers.push(self.perms[bi].id);
+                        }
+                    }
+                }
+            }
         }
         // Menace needs two or more blockers: a lone blocker's block was never legal (it
         // doesn't block, nor trigger "whenever ~ blocks").
@@ -759,7 +793,7 @@ impl<'a> Game<'a> {
                 }
                 continue;
             }
-            if self.perms[ti].protection & colors != 0 {
+            if self.perms[ti].protection & (colors | PROT_ALL) != 0 {
                 if self.log.is_some() {
                     let (s, t) = (self.id_desc(src), self.id_desc(target));
                     self.note(|| format!("  {} -> {}: {} damage prevented (protection)", s, t, n));
@@ -809,7 +843,7 @@ impl<'a> Game<'a> {
             };
             let Some(wi) = self.idx(w) else { continue };
             let n = doubled(self, ctrl, src, n, self.perms[wi].ctrl as usize);
-            if self.perms[wi].protection & colors != 0
+            if self.perms[wi].protection & (colors | PROT_ALL) != 0
                 || kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0
             {
                 continue;

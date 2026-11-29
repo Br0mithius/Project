@@ -2065,10 +2065,10 @@ On entering:
       -> (nothing changes)
 ABILITIES:
   Activated (tap): "{t}: add {r}. if that mana is spent on a dragon creature spell, it gains haste until end of turn."
-      -> Your Carnelian Orb of Dragonkind: gains haste
+      -> (nothing changes)
 
 Carnivorous Cultivator | {1}{G} | Creature — Elf Warlock | 2/3
-TEXT: Deathtouch / This creature enters prepared. / Whenever this creature deals combat damage to a player, return target land card from your graveyard to your hand. /  / // Back face: Enroot {G} / Instant / Search your library for a land card, put it into your graveyard, then shuffle.
+TEXT: Deathtouch / This creature enters prepared. / Whenever this creature deals combat damage to a player, return target land card from your graveyard to your hand. /  / // Back face: Enroot {G} / Sorcery / Search your library for a land card, put it into your graveyard, then shuffle.
 SIM: keywords deathtouch
 On entering:
       itself: 2/3 deathtouch
@@ -6821,7 +6821,7 @@ ABILITIES:
   Activated (3 mana) [only if SourceSubtype("detective")]: "{2}{r}: if ~ is a detective, it becomes a 3/2 human faerie rogue and gains double strike."
       -> (nothing changes)
       if the condition holds -> Your Kellan, Planar Trailblazer: gains double strike
-  CombatDamage [only if SourceSubtype("detective"); may]: "whenever ~ deals combat damage to a player, exile the top card of your library. you may play that card this turn."
+  CombatDamage [only if SourceSubtype("gained:detective"); may]: "whenever ~ deals combat damage to a player, exile the top card of your library. you may play that card this turn."
       -> (nothing changes)
       if the condition holds -> You: library -1, exile +1, cards playable from exile +1
 
@@ -9171,7 +9171,7 @@ ABILITIES:
 
 Progenitus | {W}{W}{U}{U}{B}{B}{R}{R}{G}{G} | Legendary Creature — Hydra Avatar | 10/10
 TEXT: Protection from everything / If Progenitus would be put into a graveyard from anywhere, reveal Progenitus and shuffle it into its owner's library instead.
-SIM: protection from colours 0b11111
+SIM: protection from colours 0b111111
 On entering:
       itself: 10/10 
       -> (nothing changes)
@@ -12452,8 +12452,7 @@ On entering:
 ABILITIES:
   Enters [only if Control("equipment", false)]: "when ~ enters, attach any number of target equipment you control to target creature you control. when one or more equipment become attached to that creature this way, that creature deals damage equal to its power to up to one target creature."
       -> (nothing changes)
-      if the condition holds -> Opp B: graveyard +1
-      if the condition holds -> Opp B's Dragon left the battlefield
+      if the condition holds -> (nothing changes)
 
 Thornweald Archer | {1}{G} | Creature — Elf Archer | 2/1
 TEXT: Reach, deathtouch

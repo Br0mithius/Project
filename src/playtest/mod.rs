@@ -415,6 +415,10 @@ impl<'a> Game<'a> {
 
     /// What casting from `src` costs right now (tax, reductions, extras), if it's allowed.
     pub fn cast_cost(&self, p: usize, src: Src, opts: CastOpts) -> Option<Mana> {
+        // Yuriko, Blade of the Mighty: no spells during combat.
+        if self.combat_lock() {
+            return None;
+        }
         self.cast_plan(p, src, opts).map(|c| c.0)
     }
 
@@ -994,6 +998,9 @@ impl<'a> Game<'a> {
         let Some((idx, back)) = self.spell_card(p, src, opts) else {
             return false;
         };
+        if self.combat_lock() {
+            return false;
+        }
         let Some((cost, x, extra)) = self.cast_plan(p, src, opts) else {
             return false;
         };
@@ -1076,6 +1083,29 @@ impl<'a> Game<'a> {
         } else {
             Vec::new()
         };
+        // "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste
+        // until end of turn" (Carnelian Orb of Dragonkind): the untapped Orbs now; one
+        // tapped by the payment gives the creature haste as it enters.
+        let haste_rocks: Vec<u32> = if c.is(T_CREATURE) && !back {
+            self.perms
+                .iter()
+                .filter(|x| {
+                    x.ctrl as usize == p
+                        && !x.tapped
+                        && self.abilities_of(x).iter().any(|a| {
+                            a.text
+                                .split("if that mana is spent on a ")
+                                .nth(1)
+                                .and_then(|r| r.split(" creature spell, it gains haste").next())
+                                .filter(|_| a.text.contains(" creature spell, it gains haste"))
+                                .is_some_and(|kind| c.has_subtype(kind))
+                        })
+                })
+                .map(|x| x.id)
+                .collect()
+        } else {
+            Vec::new()
+        };
         let treasures = |g: &Game| {
             g.perms
                 .iter()
@@ -1128,6 +1158,9 @@ impl<'a> Game<'a> {
                 self.h_scry(p, 1, false);
             }
         }
+        let hasty = haste_rocks
+            .iter()
+            .any(|&id| self.idx(id).is_some_and(|i| self.perms[i].tapped));
         if let Some(i) = goggles.and_then(|id| self.idx(id)) {
             if !self.perms[i].tapped {
                 // Its {R} went into this spell instead of another source's.
@@ -1258,6 +1291,16 @@ impl<'a> Game<'a> {
             },
             ..c.clone()
         };
+        // "Instant and sorcery spells you control have split second" (Samut): while it's
+        // being cast and resolved nobody answers with a spell or an ability.
+        let split_second = spell_types & (T_INSTANT | T_SORCERY) != 0
+            && self.perms.iter().any(|x| {
+                x.ctrl as usize == p
+                    && !x.blank
+                    && !x.no_abilities
+                    && x.card.is_some_and(|r| self.card(r).gives_split_second)
+            });
+        let outer_split = std::mem::replace(&mut self.ext.split_second, split_second);
         let outer = (self.casting, self.cur_x);
         self.casting = Some(((list as u8, idx), back));
         self.cur_x = x_paid;
@@ -1374,6 +1417,7 @@ impl<'a> Game<'a> {
             self.run_pending();
             self.ext.countered_caster = None;
             (self.casting, self.cur_x) = outer;
+            self.ext.split_second = outer_split;
             return true;
         }
         self.ext.countered_caster = None;
@@ -1410,6 +1454,7 @@ impl<'a> Game<'a> {
                 }
                 self.run_pending();
                 (self.casting, self.cur_x) = outer;
+                self.ext.split_second = outer_split;
                 return true;
             }
         }
@@ -1427,10 +1472,15 @@ impl<'a> Game<'a> {
                 self.run_pending();
                 self.sba();
                 (self.casting, self.cur_x) = outer;
+                self.ext.split_second = outer_split;
                 return true;
             };
             let id = self.perms[i].id;
             self.perms[i].commander = commander_slot;
+            if hasty {
+                self.perms[i].temp_kw |= HASTE;
+                self.recalc();
+            }
             // ("Enters with X +1/+1 counters", "a divinity counter": see `enter_card`.)
             for pend in self.pending.iter_mut().filter(|x| x.source == Some(id)) {
                 pend.teamwork = teamwork;
@@ -1554,6 +1604,7 @@ impl<'a> Game<'a> {
         self.run_pending();
         self.sba();
         (self.casting, self.cur_x) = outer;
+        self.ext.split_second = outer_split;
         true
     }
 
@@ -1818,6 +1869,11 @@ impl<'a> Game<'a> {
         let ab = self.abilities_of(x).get(k)?;
         if ab.from_graveyard {
             return None; // used from the graveyard only
+        }
+        // Yuriko, Blade of the Mighty: no abilities during combat (mana abilities are paid
+        // from `sources`, not activated here).
+        if self.combat_lock() {
+            return None;
         }
         // Sorcerous Spyglass naming this card.
         if self.rule_anywhere(R_NAMES_CARD) && self.named_shut(x) {
@@ -2614,6 +2670,9 @@ impl<'a> Game<'a> {
         let Some(r) = self.perms[v].card else {
             return false;
         };
+        if self.combat_lock() {
+            return false;
+        }
         let need = self.card(r).crew.unwrap_or(2) as i16;
         let helpers = ai::crew_tappers(self, p, need, vehicle_id);
         if helpers.is_empty() {
@@ -2644,7 +2703,7 @@ impl<'a> Game<'a> {
             return false;
         };
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
-        if !self.pay(p, &mana) {
+        if self.combat_lock() || !self.pay(p, &mana) {
             return false;
         }
         let card = self.players[p].hand.remove(h);
@@ -3107,6 +3166,7 @@ impl<'a> Game<'a> {
             pl.recast.clear();
         }
         self.ext.blocked_only_by_haste.clear();
+        self.ext.must_be_blocked.clear();
         for id in std::mem::take(&mut self.ext.finality_this_turn) {
             if let Some(i) = self.idx(id) {
                 self.perms[i].finality = false;

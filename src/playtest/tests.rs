@@ -12050,3 +12050,291 @@ fn jace_token_surveils_and_small_bot_choices() {
         "not her controller's best permanent"
     );
 }
+
+/// Kellan keeps the trigger he gained as a Detective after becoming a Rogue; Soulstone
+/// Sanctuary gets every creature type; Banner of Kinship keeps the type chosen as it
+/// entered; Carnivorous Cultivator's Enroot is a sorcery.
+#[test]
+fn kellan_soulstone_sanctuary_and_banner_of_kinship() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        db.get("Kellan, Planar Trailblazer").unwrap().clone(),
+        db.get("Soulstone Sanctuary").unwrap().clone(),
+        db.get("Banner of Kinship").unwrap().clone(),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+        card("Goblin", "{R}", "Creature — Goblin", "", Some(("1", "1"))),
+        db.get("Carnivorous Cultivator").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'R');
+    let kellan = put(&mut g, 0, 1);
+    let k1 = ability_of(&g, kellan, |a| a.text.contains("if ~ is a scout"));
+    let k2 = ability_of(&g, kellan, |a| a.text.contains("if ~ is a detective"));
+    g.activate(0, kellan, k2);
+    assert!(
+        !perm(&g, kellan).subtypes.iter().any(|s| s == "rogue"),
+        "not a Detective yet"
+    );
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    assert!(g.activate(0, kellan, k1));
+    assert!(perm(&g, kellan).subtypes.iter().any(|s| s == "detective"));
+    assert!(g.activate(0, kellan, k2));
+    let x = perm(&g, kellan);
+    assert!(x.subtypes.iter().any(|s| s == "rogue"));
+    assert!(!x.subtypes.iter().any(|s| s == "detective"));
+    assert_eq!((x.p, x.t), (3, 2));
+    assert!(x.has(DOUBLE_STRIKE));
+    let i = g.idx(kellan).unwrap();
+    let trig = g
+        .abilities_of(&g.perms[i])
+        .iter()
+        .find(|a| a.trig == Trig::CombatDamage)
+        .expect("the gained trigger");
+    assert!(
+        g.cond_holds(&trig.cond, 0, Some(i)),
+        "the Rogue keeps what the Detective gained"
+    );
+    // Soulstone Sanctuary.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'R');
+    let land = put(&mut g, 0, 2);
+    let k = ability_of(&g, land, |a| a.text.contains("becomes a 3/3"));
+    assert!(g.activate(0, land, k));
+    let x = perm(&g, land);
+    assert!(x.is_creature() && x.subtypes.iter().any(|s| s == "elf"));
+    // Banner of Kinship: two Elves when it enters; three Goblins later don't change it.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let elf = put(&mut g, 0, 4);
+    put(&mut g, 0, 4);
+    let banner = put(&mut g, 0, 3);
+    assert_eq!(perm(&g, banner).other_counters, 2);
+    assert_eq!(perm(&g, elf).p, 3);
+    let goblin = put(&mut g, 0, 5);
+    put(&mut g, 0, 5);
+    put(&mut g, 0, 5);
+    g.recalc();
+    assert_eq!(perm(&g, elf).p, 3, "Elves are still the chosen type");
+    assert_eq!(perm(&g, goblin).p, 1);
+    // Enroot.
+    let back = d.cards[6].back.as_ref().expect("a back face");
+    assert!(back.types & T_SORCERY != 0 && back.types & T_INSTANT == 0);
+}
+
+/// Progenitus: no blocker, no target, no damage. Joraga Invocation: creatures must be
+/// blocked if able.
+#[test]
+fn progenitus_and_joraga_invocation() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Progenitus").unwrap().clone(),
+        db.get("Joraga Invocation").unwrap().clone(),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+        card(
+            "Charm",
+            "{G}",
+            "Instant",
+            "Target creature you control gets +2/+2 until end of turn.",
+            None,
+        ),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Golem",
+            "{3}",
+            "Artifact Creature — Golem",
+            "",
+            Some(("3", "3")),
+        ),
+        card(
+            "Zap",
+            "{2}",
+            "Artifact",
+            "{T}: This artifact deals 5 damage to target creature.",
+            None,
+        ),
+        card(
+            "Wall",
+            "{1}{B}",
+            "Creature — Wall",
+            "Defender",
+            Some(("0", "9")),
+        ),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let prog = put(&mut g, 0, 1);
+    let golem = put(&mut g, 1, 1);
+    let (p, b) = (g.idx(prog).unwrap(), g.idx(golem).unwrap());
+    assert!(!g.can_block(b, p), "a colourless creature can't block it");
+    // An opponent's colourless source can't target it.
+    let zap = put(&mut g, 1, 2);
+    let k = ability_of(&g, zap, |a| a.text.contains("deals 5 damage"));
+    g.active = 1;
+    g.activate(1, zap, k);
+    assert_eq!(perm(&g, prog).damage, 0);
+    // Nor can its controller's spell.
+    g.active = 0;
+    lands(&mut g, 0, 1, 'G');
+    g.players[0].hand = vec![4];
+    g.cast(0, Src::Hand(0), CastOpts::default());
+    assert_eq!(perm(&g, prog).p, 10);
+    // Joraga Invocation: the Wall would never block a 4/4 Elf by itself.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'G');
+    let elf = put(&mut g, 0, 3);
+    let wall = put(&mut g, 1, 3);
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(perm(&g, elf).p, 4);
+    let i = g.idx(wall).unwrap();
+    g.perms[i].base_t = 1;
+    g.recalc();
+    g.combat(0);
+    assert!(
+        g.idx(wall).is_none(),
+        "the 0/1 Wall had to block the 4/4 and died"
+    );
+    assert_eq!(g.players[1].life, 30);
+}
+
+/// Samut gives instants and sorceries split second: no protection spell in answer. Yuriko:
+/// no spells or abilities during combat. Carnelian Orb of Dragonkind: the Dragon cast with
+/// its mana has haste. Thorin attaches the free Equipment and his creature deals damage;
+/// Winter Soldier's Equipment goes on him.
+#[test]
+fn samut_yuriko_carnelian_orb_thorin_and_winter_soldier() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Samut, Tyrant of Naktamun").unwrap().clone(),
+        card(
+            "Murder",
+            "{1}{B}{B}",
+            "Sorcery",
+            "Destroy target creature.",
+            None,
+        ),
+        db.get("Yuriko, Blade of the Mighty").unwrap().clone(),
+        db.get("Carnelian Orb of Dragonkind").unwrap().clone(),
+        db.get("Ancestor Dragon").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        db.get("Thorin, Mountain-king").unwrap().clone(),
+        db.get("Basilisk Collar").unwrap().clone(),
+        db.get("Winter Soldier, Icy Assassin").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Huge",
+            "{4}{G}{G}",
+            "Creature — Wurm",
+            "Trample",
+            Some(("8", "8")),
+        ),
+        card(
+            "Shelter",
+            "{G}",
+            "Instant",
+            "Target creature you control gains hexproof and indestructible until end of turn.",
+            None,
+        ),
+        card(
+            "Pinger",
+            "{1}{G}",
+            "Creature — Elf",
+            "{T}: You gain 1 life.",
+            Some(("1", "1")),
+        ),
+    ]);
+    // Without Samut the Wurm is protected; with her it isn't.
+    for samut in [false, true] {
+        let mut g = game(&[&d0, &d1]);
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        lands(&mut g, 1, 1, 'G');
+        if samut {
+            put(&mut g, 0, 1);
+        }
+        let wurm = put(&mut g, 1, 1);
+        g.players[0].hand = vec![2];
+        g.players[1].hand = vec![2];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        assert_eq!(g.idx(wurm).is_none(), samut, "split second: no answer");
+    }
+    // Yuriko: during combat nothing can be cast or activated.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    put(&mut g, 0, 3);
+    lands(&mut g, 1, 1, 'G');
+    let pinger = put(&mut g, 1, 3);
+    g.players[1].hand = vec![2];
+    let k = ability_of(&g, pinger, |a| a.text.contains("you gain 1 life"));
+    assert!(g.can_cast(1, Src::Hand(0), CastOpts::default()));
+    assert!(g.activation_plan(1, g.idx(pinger).unwrap(), k).is_some());
+    g.in_combat = true;
+    assert!(!g.can_cast(1, Src::Hand(0), CastOpts::default()));
+    assert!(g.activation_plan(1, g.idx(pinger).unwrap(), k).is_none());
+    assert!(
+        g.can_pay(1, &Mana::parse("{G}")),
+        "mana abilities still work"
+    );
+    g.in_combat = false;
+    // Carnelian Orb of Dragonkind.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'W');
+    let orb = put(&mut g, 0, 4);
+    g.players[0].hand = vec![5];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(perm(&g, orb).tapped, "the Orb's mana was needed");
+    assert!(!perm(&g, orb).has(HASTE));
+    let dragon = g.perms.iter().find(|x| x.card == Some((0, 5))).unwrap();
+    assert!(dragon.has(HASTE), "the Dragon has haste");
+    // Thorin: the Collar goes on his controller's creature, which deals damage.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let collar = put(&mut g, 0, 8);
+    let elf = put(&mut g, 1, 3);
+    let thorin = put(&mut g, 0, 7);
+    assert!(perm(&g, collar).attached.is_some(), "attached");
+    assert!(g.idx(elf).is_none(), "that creature dealt damage");
+    let _ = thorin;
+    // ... with no Equipment nothing is dealt.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let elf = put(&mut g, 1, 3);
+    put(&mut g, 0, 7);
+    assert!(g.idx(elf).is_some());
+    // Winter Soldier returns and takes the free Equipment himself, not the Bear.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'W');
+    lands(&mut g, 0, 2, 'B');
+    put(&mut g, 0, 10);
+    let collar = put(&mut g, 0, 8);
+    g.players[0].graveyard = vec![9];
+    let k = d0.cards[9]
+        .abilities
+        .iter()
+        .position(|a| a.text.contains("return ~ from your graveyard"))
+        .unwrap();
+    assert!(g.activate_from_graveyard(0, 0, k));
+    let soldier = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 9)))
+        .expect("returned")
+        .id;
+    assert_eq!(perm(&g, collar).attached, Some(soldier));
+    assert_eq!(perm(&g, soldier).p, 4, "+2/+0 for the Equipment");
+}

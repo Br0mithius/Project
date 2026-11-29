@@ -3025,7 +3025,7 @@
     "mana_cost": "{1}{G}",
     "cmc": 2,
     "type_line": "Creature — Elf Warlock",
-    "oracle_text": "Deathtouch\nThis creature enters prepared.\nWhenever this creature deals combat damage to a player, return target land card from your graveyard to your hand.\n\n// Back face: Enroot {G}\nInstant\nSearch your library for a land card, put it into your graveyard, then shuffle.",
+    "oracle_text": "Deathtouch\nThis creature enters prepared.\nWhenever this creature deals combat damage to a player, return target land card from your graveyard to your hand.\n\n// Back face: Enroot {G}\nSorcery\nSearch your library for a land card, put it into your graveyard, then shuffle.",
     "power": "2",
     "toughness": "3",
     "rarity": "rare",

@@ -73,6 +73,13 @@ impl<'a> Game<'a> {
 
     /// "Choose a creature type": the one most of `p`'s other creatures share.
     pub fn chosen_type(&self, p: usize, src: Option<u32>) -> Option<u16> {
+        // The type its source chose as it entered (Banner of Kinship).
+        if let Some(t) = src
+            .and_then(|id| self.idx(id))
+            .and_then(|i| self.perms[i].chosen_type)
+        {
+            return Some(t);
+        }
         let mut counts: Vec<(u16, u32)> = Vec::new();
         for x in self
             .perms
