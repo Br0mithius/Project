@@ -1,6 +1,0 @@
-relay test at 2026-11-29T14:28Z
-threads: 4
-system: Linux x86_64
-rustc: rustc 1.97.0 (2d8144b78 2026-07-07)
-tools built: 0
-repo at: 6e405f8 PC job runner: run open jobs and send results back t
