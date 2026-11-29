@@ -372,3 +372,11 @@ was -7.76 with the old values and tau 0.85. 52 of 59 cards in common; the build 
 Samson and Stony-Voiced Goblins where the list has Thor Odinson and Panther Pounce - the
 same direction the paired slot tests point. Most of the old gap was stale card values, not
 the scoring.
+
+## 2026-11-29: card values shipped at SIM_VERSION 5
+
+`data/sim_card_values_default.tsv` replaced: 1,793 rows, 1,183 cards, all measured on the
+audited engine against the tuned field (league decks and the Thanos host here, 1,500
+games; Session 5 pool twice, here and on the owner's PC, averaged; Session 6 pool on the
+PC). Older rows no longer count. The field decks themselves are being re-tuned on the PC;
+values measured against the re-tuned field would be version 6 if the field moves much.

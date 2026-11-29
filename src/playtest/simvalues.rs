@@ -30,7 +30,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    limits and return-on-death tricks played.
 // 4: 40 starting life, the card audit against official text and rulings (67 fixes), and
 //    bots that hold small mid-game attacks back.
-pub const SIM_VERSION: u32 = 4;
+// 5: second audit round (146 more fixes across the 842 cards outside the owner's pool and
+//    opponents), measured against the tuned peer field.
+pub const SIM_VERSION: u32 = 5;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
