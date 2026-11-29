@@ -245,3 +245,18 @@ Confirmation on fresh games, 10,000: She-Hulk + Beorn's +1.94 ± 0.38 overall bu
   the table stand-ins, 39% vs the field).
 - SIM_VERSION 4: values measured at 30 life / before the audit / before the hold rule stop
   counting. Whole-database re-measure and a rebuilt, tuned peer field follow.
+
+## 2026-11-28/29: peer field rebuilt and tuned
+
+Whole database re-measured at 40 life (1,183 cards, SIM_VERSION 4, shipped). New field
+(`peer_field_real`, 282 commander builds from realistic pools, top 12 against the real
+table, two per archetype): King T'Challa, Bard King of Dale, Kwia, Bard the Bowman,
+Vraska, Thanos, Black Widow, Elenda, Jane Foster Thor, Storm, Bifur, Bilbo. Each then
+tuned inside its own pool against the table and the rest of the field (`tune_peers`,
+REFINE effort, final check on fresh games; log `research/data/peer_field_rebuild_2026-11-28.txt`):
+T'Challa kept, Bard KoD +4.3, Kwia +7.2, Bard the Bowman no change, Vraska +5.6, Thanos
++5.5, Black Widow +5.4, Elenda +2.9, Jane Foster +15.6, Storm +4.3, Bifur +6.5, Bilbo +8.2
+(all ± 0.2-0.3). First drafts were 3-8 points short of what their pools allow.
+Builder faults this shows: the Voltron draft left out Sol Ring and The Mind Stone (+9.1);
+Felidar Retreat, Evil's Thrall, Dáin were swapped in again and again.
+Card values in the shipped table were measured against the OLD field.

@@ -1,0 +1,44 @@
+282 decks built (rares 66 mythics 14 sampled): average 5.0 mythics, 14.0 rares, 2.5 Equipment
+ 68.7%  King T'Challa                      general                mythic  6 rare 13 equipment 0
+ 68.2%  Bard, King of Dale                 general                mythic  6 rare 13 equipment 2
+ 68.0%  Kwia Vigorbloom                    Lifegain               mythic  5 rare 13 equipment 1
+ 56.8%  Bard the Bowman                    Card draw / second card mythic  4 rare 13 equipment 0
+ 56.0%  Vraska, Soul of Stone              Spellslinger           mythic  7 rare 10 equipment 0
+ 53.3%  Thanos, the Mad Titan              Stax-lite control      mythic  4 rare  8 equipment 0
+ 51.8%  Black Widow, Double Agent          Midrange value         mythic  7 rare 12 equipment 1
+ 50.0%  Elenda, Saint of Dusk              Lifegain               mythic  6 rare 13 equipment 2
+ 45.8%  The Mighty Thor, Jane Foster       Voltron                mythic  4 rare 11 equipment 10
+ 44.5%  Storm, Windrider                   Stax-lite control      mythic  3 rare  9 equipment 1
+ 44.0%  Bifur, Melodic Rider               Storied                mythic  6 rare 13 equipment 2
+ 43.8%  Bilbo, Thief in the Night          Adventure              mythic  2 rare 16 equipment 2
+[1/12] King T'Challa: +0.3 ± 0.3 pts (1 steps, 1885 s, total 31 min) - kept as it was
+    Wiccan, Rising Magician -> Confusticate and Bebother, Lyra, Tolarian Archangel -> Soul-Guide Lantern, Lyra Dawnbringer -> Secret Invasion, Plains -> Island (+2.4 ± 0.6)
+[2/12] Bard, King of Dale: +4.3 ± 0.3 pts (1 steps, 1953 s, total 64 min)
+    Drogskol Reaver -> Ruric Thar, Biomagus, Plains -> Island, Karn, Gilded Guardian -> Bard the Bowman (+4.3 ± 0.5)
+[3/12] Kwia Vigorbloom: +7.2 ± 0.3 pts (2 steps, 2322 s, total 103 min)
+    Vigorbloom Vanguard -> Felidar Retreat, Charming Prince -> Part in Friendship, Plains -> Forest (+5.4 ± 0.5)
+    Blossom-Blessed Angel -> Ghalta the Unstoppable, Karn, Gilded Guardian -> Rampaging Baloths, Linden, the Steadfast Queen -> Dáin, Lord of the Iron Hills (+2.4 ± 0.5)
+[4/12] Bard the Bowman: no change (0 steps, 609 s, total 10 min) - kept as it was
+[5/12] Vraska, Soul of Stone: +5.6 ± 0.3 pts (1 steps, 2776 s, total 56 min)
+    Shivan Dragon -> Hedron Archive, Thor Odinson -> Austere Command, Charming Prince -> Hero in Training (+5.0 ± 0.5)
+[6/12] Thanos, the Mad Titan: +5.5 ± 0.2 pts (2 steps, 1745 s, total 86 min)
+    Red Hulk -> Evil's Thrall, Inspiring Overseer -> The Arkenstone (+5.2 ± 0.5)
+    Stone-Giant of High Pass -> Red Hulk, Justice, Vance Astrovik -> Inspiring Overseer (+2.3 ± 0.5)
+[7/12] Black Widow, Double Agent: +5.4 ± 0.3 pts (2 steps, 1983 s, total 33 min)
+    Steel Hellkite -> Felidar Retreat, Swamp -> Plains (+3.3 ± 0.4)
+    Giant's Boulder -> Dáin, Lord of the Iron Hills, Swamp -> Plains (+2.7 ± 0.4)
+[8/12] Elenda, Saint of Dusk: +2.9 ± 0.2 pts (2 steps, 4183 s, total 103 min)
+    start from the auto-build (Lifegain) (+1.3 ± 0.3)
+    Extended Absence -> Felidar Retreat, Cat Collector -> Dáin, Lord of the Iron Hills (+2.8 ± 0.4)
+[9/12] The Mighty Thor, Jane Foster: +15.6 ± 0.3 pts (3 steps, 3786 s, total 63 min)
+    start from the auto-build as Aggro / go-wide (+2.8 ± 0.4)
+    Jazal Goldmane -> Sol Ring, Steel Hellkite -> The Mind Stone (+9.1 ± 0.5)
+    Justice, Vance Astrovik -> The Black Arrow, Karn, Gilded Guardian -> Dwarven Shortsword (+3.9 ± 0.5)
+[10/12] Storm, Windrider: +4.3 ± 0.3 pts (1 steps, 1087 s, total 81 min)
+    Cat Collector -> Verdant Kraken, Plains -> Forest (+3.6 ± 0.4)
+[11/12] Bifur, Melodic Rider: +6.5 ± 0.2 pts (3 steps, 3512 s, total 59 min)
+    start from the auto-build (Storied) (+0.4 ± 0.2)
+    Smaug the Magnificent -> Evil's Thrall, Plains -> Mountain, Jazal Goldmane -> Felidar Retreat (+6.2 ± 0.4)
+    Iron Hills Stalwart -> Fumigate (+0.9 ± 0.3)
+[12/12] Bilbo, Thief in the Night: +8.2 ± 0.2 pts (1 steps, 1605 s, total 85 min)
+    Karn, Gilded Guardian -> Cosmic Cube, Lake-town Mariners -> Extravagant Replication, Most Decrepit Old Bird -> Shipwreck Dowser (+8.7 ± 0.5)
