@@ -3622,7 +3622,9 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
                 c if c.contains("cast a noncreature spell this turn") => {
                     Cond::CastNoncreatureThisTurn
                 }
-                c if c.contains("legendary creature") => Cond::Control("legendary".into(), false),
+                c if c.contains("legendary creature") => {
+                    Cond::Control("legendary creature".into(), false)
+                }
                 c => cond_from(&format!("if {}", c)),
             };
             if !matches!(cond, Cond::Chance(_)) {

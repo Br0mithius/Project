@@ -357,6 +357,25 @@ impl<'a> Game<'a> {
                 .filter(|p| p.alive && p.graveyard.len() >= need)
                 .count() as i32;
         }
+        // "Whenever you cast a noncreature spell with one or more blue mana symbols in its
+        // mana cost, create that many" (Namor the Sub-Mariner): the symbols of that colour
+        // in the cost of the spell being cast.
+        if t.contains(" mana symbols in its mana cost, ") && t.contains("that many") {
+            if let Some((r, back)) = self.casting {
+                let colour = ["white", "blue", "black", "red", "green"]
+                    .iter()
+                    .position(|c| t.contains(&format!("more {} mana symbols", c)));
+                let card = self.card(r);
+                let cost = match (&card.back, back) {
+                    (Some(b), true) => b.cost,
+                    _ => card.cost,
+                };
+                if let Some(k) = colour {
+                    let hybrid = cost.hybrid.iter().filter(|&&h| h & (1 << k) != 0).count();
+                    return cost.pips[k] as i32 + hybrid as i32;
+                }
+            }
+        }
         // X paid for the spell or ability ("draw X cards").
         if let Some(x) = ctx.x {
             if !t.contains("where x is") && !t.contains("for each") {
@@ -1706,6 +1725,16 @@ impl<'a> Game<'a> {
             {
                 break;
             }
+            // "Exile up to two target cards from a single graveyard. If at least one
+            // creature card was exiled this way, ..." (Soul-Shackled Zombie).
+            if matches!(&ab.effects[k], Effect::Rule(l) if l == "exiles a graveyard card")
+                && self.ext.exiled_creatures == 0
+                && ab
+                    .text
+                    .contains("if at least one creature card was exiled this way")
+            {
+                break;
+            }
             // Back from the graveyard by its own ability: the rest is about the new permanent.
             if let Some(id) = self.reborn.take() {
                 ctx.src = Some(id);
@@ -1763,6 +1792,21 @@ impl<'a> Game<'a> {
                 .is_some_and(|x| x.is_creature())
         {
             self.players[me].last_ability = Some(pend.clone());
+        }
+        // ("Copy target activated or triggered ability you control from an artifact source":
+        // Scientist Supreme of A.I.M.)
+        if ab.trig != Trig::Spell
+            && !ab.effects.contains(&Effect::Copy)
+            && pend
+                .snapshot
+                .as_ref()
+                .or(pend
+                    .source
+                    .and_then(|id| self.idx(id))
+                    .map(|i| &self.perms[i]))
+                .is_some_and(|x| x.is(T_ARTIFACT))
+        {
+            self.players[me].last_artifact_ability = Some(pend.clone());
         }
         // "If ~ is a Scout, it becomes a Human Faerie Detective" (Kellan): its new types
         // (and size) count for the next "if ~ is a Detective".
@@ -3734,8 +3778,29 @@ impl<'a> Game<'a> {
                 };
                 self.draw(me, d.max(0) as u32);
                 self.last_drawn = d;
-                let skip = text.contains("unless you attacked this turn")
+                let mut skip = text.contains("unless you attacked this turn")
                     && self.players[me].attacked_this_turn;
+                // "Then discard two cards unless you discard an artifact card" (Thirst for
+                // Knowledge): one artifact card instead, when that loses less.
+                if text.contains("unless you discard an artifact card") {
+                    let pl = &self.players[me];
+                    let worth = |h: usize| ai::card_worth(self, me, &pl.cards[pl.hand[h] as usize]);
+                    let artifact = (0..pl.hand.len())
+                        .filter(|&h| pl.cards[pl.hand[h] as usize].is(T_ARTIFACT))
+                        .min_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
+                    let mut all: Vec<f32> = (0..pl.hand.len()).map(worth).collect();
+                    all.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                    let two: f32 = all.iter().take(k.max(0) as usize).sum();
+                    if let Some(h) = artifact.filter(|&h| worth(h) <= two) {
+                        let c = self.players[me].hand.remove(h);
+                        if self.log.is_some() {
+                            let name = self.players[me].cards[c as usize].name.clone();
+                            self.note(|| format!("  P{} discards {} (an artifact)", me, name));
+                        }
+                        self.put_discarded(me, c);
+                        skip = true;
+                    }
+                }
                 if !skip {
                     for _ in 0..k {
                         self.discard(me);
@@ -4157,7 +4222,14 @@ impl<'a> Game<'a> {
                     .filter(|_| text.contains('"') || text.contains(", a legendary "))
                     .filter(|&r| self.card(r).token.is_some());
                 let dragons = self.artifact_tokens_become(me).filter(|_| artifact);
-                for _ in 0..n.min(20) {
+                // (A cap on runaway counts; "X is your life total" - Ajani, Caller of the
+                // Pride - is a real 30 or 40.)
+                let cap = if text.contains("x is your life total") {
+                    60
+                } else {
+                    20
+                };
+                for _ in 0..n.min(cap) {
                     if let Some((p, t, kw, subs)) = dragons.clone() {
                         let i = self.make_token(me, p, t, kw, subs);
                         made.push(self.perms[i].id);
@@ -4628,6 +4700,33 @@ impl<'a> Game<'a> {
                         || text.contains(", exile them"));
                 if elsewhere {
                     let n = if text.contains("up to two") { 2 } else { 1 };
+                    // "Up to two basic Plains cards, exile them" (Roads Go Ever, Ever On):
+                    // only that land type, and remembered as exiled with the source.
+                    let land_type = ["plains", "island", "swamp", "mountain", "forest"]
+                        .into_iter()
+                        .find(|w| text.contains(&format!("basic {} card", w)));
+                    if let (Some(w), true) = (land_type, text.contains(", exile them")) {
+                        for _ in 0..n {
+                            let pl = &self.players[me];
+                            let Some(k) = pl.library.iter().position(|&c| {
+                                let card = &pl.cards[c as usize];
+                                card.is(T_LAND)
+                                    && card.is(T_BASIC)
+                                    && card.subtypes.iter().any(|s| s == w)
+                            }) else {
+                                break;
+                            };
+                            let c = self.players[me].library.remove(k);
+                            self.players[me].exile.push(c);
+                            if let Some(s) = self.src_idx(ctx) {
+                                self.perms[s].exiled_with.push((me as u8, (me as u8, c)));
+                            }
+                        }
+                        let mut lib = std::mem::take(&mut self.players[me].library);
+                        self.rng.shuffle(&mut lib);
+                        self.players[me].library = lib;
+                        return;
+                    }
                     for _ in 0..n {
                         let before = self.players[me].hand.len();
                         self.fetch_land(me, false, false, basic);
@@ -5110,7 +5209,13 @@ impl<'a> Game<'a> {
                     // Pyromancer's Goggles: copies when its mana casts a red spell (`cast`).
                 } else if text.contains("activated or triggered ability") {
                     // Echo: copy the last ability of a creature of ours.
-                    if let Some(last) = self.players[me].last_ability.clone() {
+                    // ("From an artifact source": the last ability of an artifact of ours.)
+                    let last = if text.contains("from an artifact source") {
+                        self.players[me].last_artifact_ability.clone()
+                    } else {
+                        self.players[me].last_ability.clone()
+                    };
+                    if let Some(last) = last {
                         self.pending.push(Pending {
                             ctrl: me as u8,
                             ..last
@@ -5292,32 +5397,51 @@ impl<'a> Game<'a> {
                 }
             }
             Effect::Proliferate => {
-                // By id: plan counters can fire abilities that change the board.
-                let ids: Vec<u32> = self
-                    .perms
-                    .iter()
-                    .filter(|x| x.ctrl as usize == me)
-                    .map(|x| x.id)
-                    .collect();
-                for id in ids {
-                    let Some(i) = self.idx(id) else { continue };
-                    let x = &mut self.perms[i];
-                    if x.counters > 0 {
-                        x.counters += 1;
+                // "Proliferate X times, where X is the number of planeswalker types among
+                // planeswalkers you control" (Tam, the Possibility).
+                let times = if text
+                    .contains("proliferate x times, where x is the number of planeswalker types")
+                {
+                    let mut kinds: Vec<&String> = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me && x.is(T_PLANESWALKER))
+                        .flat_map(|x| x.subtypes.iter())
+                        .collect();
+                    kinds.sort();
+                    kinds.dedup();
+                    kinds.len()
+                } else {
+                    1
+                };
+                for _ in 0..times {
+                    // By id: plan counters can fire abilities that change the board.
+                    let ids: Vec<u32> = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me)
+                        .map(|x| x.id)
+                        .collect();
+                    for id in ids {
+                        let Some(i) = self.idx(id) else { continue };
+                        let x = &mut self.perms[i];
+                        if x.counters > 0 {
+                            x.counters += 1;
+                        }
+                        if x.is(T_PLANESWALKER) && x.loyalty > 0 {
+                            x.loyalty += 1;
+                        }
+                        if x.hone > 0 {
+                            x.hone += 1;
+                        }
+                        if x.other_counters > 0 && !x.is(T_SAGA) {
+                            self.add_other_counters(i, 1);
+                        }
                     }
-                    if x.is(T_PLANESWALKER) && x.loyalty > 0 {
-                        x.loyalty += 1;
-                    }
-                    if x.hone > 0 {
-                        x.hone += 1;
-                    }
-                    if x.other_counters > 0 && !x.is(T_SAGA) {
-                        self.add_other_counters(i, 1);
-                    }
-                }
-                for o in self.opponents(me) {
-                    if self.players[o].poison > 0 {
-                        self.players[o].poison += 1;
+                    for o in self.opponents(me) {
+                        if self.players[o].poison > 0 {
+                            self.players[o].poison += 1;
+                        }
                     }
                 }
             }
@@ -6598,18 +6722,27 @@ impl<'a> Game<'a> {
                     .src_perm(ctx)
                     .map(|x| x.exiled_with)
                     .unwrap_or_default();
-                for (owner, r) in held {
+                // "Put a card exiled with ~ into its owner's hand": one card; the others
+                // stay for the next time (Roads Go Ever, Ever On, chapters II and III).
+                let mut returned = None;
+                for (k, (owner, r)) in held.into_iter().enumerate() {
                     let pl = &mut self.players[owner as usize];
                     if let Some(pos) = pl.exile.iter().position(|&c| c == r.1) {
                         pl.exile.remove(pos);
                         pl.hand.push(r.1);
                         if label == "returns an exiled card" {
+                            returned = Some(k);
                             break;
                         }
                     }
                 }
                 if let Some(s) = self.src_idx(ctx) {
-                    self.perms[s].exiled_with.clear();
+                    match returned {
+                        Some(k) if label == "returns an exiled card" => {
+                            self.perms[s].exiled_with.drain(..=k);
+                        }
+                        _ => self.perms[s].exiled_with.clear(),
+                    }
                 }
             }
             "recycles a graveyard card" => {
@@ -7088,21 +7221,44 @@ impl<'a> Game<'a> {
                     return;
                 };
                 if label == "exiles a graveyard" {
-                    let gy = std::mem::take(&mut self.players[o].graveyard);
-                    let n = gy.len();
-                    self.note(|| format!("  P{}'s graveyard is exiled ({} cards)", o, n));
-                    self.players[o].exile.extend(gy);
+                    // "Exile each opponent's graveyard" (Soul-Guide Lantern): all of them.
+                    let whose = if text.contains("each opponent's graveyard") {
+                        self.opponents(me)
+                    } else {
+                        vec![o]
+                    };
+                    for o in whose {
+                        let gy = std::mem::take(&mut self.players[o].graveyard);
+                        let n = gy.len();
+                        self.note(|| format!("  P{}'s graveyard is exiled ({} cards)", o, n));
+                        self.players[o].exile.extend(gy);
+                        if n > 0 {
+                            self.emit(Ev::LeavesGraveyard, o, None);
+                        }
+                    }
+                    return;
                 } else {
                     let n = if text.contains("up to two") { 2 } else { 1 };
+                    // "If at least one creature card was exiled this way" (Soul-Shackled
+                    // Zombie): a creature card first; the count is kept for the rest.
+                    let wants_creature = text.contains("creature card was exiled this way");
+                    self.ext.exiled_creatures = 0;
                     for _ in 0..n {
                         let pl = &self.players[o];
-                        let best = (0..pl.graveyard.len()).max_by(|&a, &b| {
-                            let va = pl.cards[pl.graveyard[a] as usize].value;
-                            let vb = pl.cards[pl.graveyard[b] as usize].value;
-                            va.partial_cmp(&vb).unwrap()
-                        });
+                        let worth = |k: usize| {
+                            let c = &pl.cards[pl.graveyard[k] as usize];
+                            let first = wants_creature
+                                && self.ext.exiled_creatures == 0
+                                && c.is(T_CREATURE);
+                            c.value + if first { 1000.0 } else { 0.0 }
+                        };
+                        let best = (0..pl.graveyard.len())
+                            .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
                         if let Some(k) = best {
                             let c = self.players[o].graveyard.remove(k);
+                            if self.players[o].cards[c as usize].is(T_CREATURE) {
+                                self.ext.exiled_creatures += 1;
+                            }
                             self.players[o].exile.push(c);
                         }
                     }

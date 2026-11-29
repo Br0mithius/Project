@@ -242,6 +242,8 @@ pub struct Player<'a> {
     pub inst_sorc_this_turn: u8,
     /// The last activated or triggered ability of a creature this player resolved (Echo).
     pub last_ability: Option<Pending>,
+    /// The same for an artifact source (Scientist Supreme of A.I.M.).
+    pub last_artifact_ability: Option<Pending>,
     pub mulligans: u8,
     pub px: PlayerExtra,
     /// Extra turns to take after this one (Kang).
@@ -508,6 +510,11 @@ pub struct GameExtra {
     /// A "destroy target ..." effect is choosing its targets: indestructible ones are no
     /// use (`ai::choose_victims`).
     pub destroying: bool,
+    /// The life gain being announced isn't that player's first this turn.
+    pub life_gained_again: bool,
+    /// The combat damage event being sent is for damage dealt only to creatures and
+    /// planeswalkers: "deals combat damage to a player" triggers don't see it.
+    pub combat_damage_no_player: bool,
     /// A single-target "gets -N/-N until end of turn" is choosing its target: a creature
     /// that would survive it is a poor one (`ai::choose_victims`).
     pub shrinking: Option<i16>,
@@ -2278,9 +2285,13 @@ impl<'a> Game<'a> {
         if self.auditing() {
             self.audit_life(p, before, true);
         }
-        self.players[p].gained_life_turn = true;
+        // "Whenever you gain life for the first time each turn" (Cat Collector, Vanguard
+        // Seraph): not a later gain, even for a permanent that wasn't there for the first.
+        let again = std::mem::replace(&mut self.players[p].gained_life_turn, true);
         self.players[p].life_gained_turn += n;
+        let outer = std::mem::replace(&mut self.ext.life_gained_again, again);
         self.emit(Ev::GainLife, p, None);
+        self.ext.life_gained_again = outer;
     }
 
     fn no_lifegain(&self) -> bool {
@@ -2648,11 +2659,18 @@ impl<'a> Game<'a> {
         let snap = self.perms[i].clone();
         let from = self.pending.len();
         self.emit_about(Ev::Damaged, snap.ctrl as usize, &snap);
+        self.that_many(from, n);
+    }
+
+    /// The triggers waiting from `from` on that say "that much" / "that many" about the
+    /// event that set them off (damage dealt) learn the amount `n`.
+    pub fn that_many(&mut self, from: usize, n: i32) {
         for k in from..self.pending.len() {
-            let says = self
-                .pending_ability(&self.pending[k])
-                .is_some_and(|a| a.text.contains("that much") || a.text.contains("that many"));
-            if says {
+            let says = self.pending_ability(&self.pending[k]).is_some_and(|a| {
+                (a.text.contains("that much") || a.text.contains("that many"))
+                    && !a.text.contains("where x is")
+            });
+            if says && self.pending[k].x.is_none() {
                 self.pending[k].x = Some(n);
             }
         }
@@ -3212,6 +3230,18 @@ impl<'a> Game<'a> {
                 let mine = src.ctrl as usize == p;
                 if let Some(y) = f.yours {
                     if y != mine {
+                        continue;
+                    }
+                }
+                if ev == Ev::GainLife
+                    && self.ext.life_gained_again
+                    && trigger_part(&a.text).contains("gain life for the first time")
+                {
+                    continue;
+                }
+                if ev == Ev::CombatDamageAny && self.ext.combat_damage_no_player {
+                    let tp = trigger_part(&a.text);
+                    if tp.contains("player") || tp.contains("opponent") {
                         continue;
                     }
                 }
@@ -3897,6 +3927,7 @@ impl<'a> Game<'a> {
         // one from an earlier turn.
         for pl in self.players.iter_mut() {
             pl.last_ability = None;
+            pl.last_artifact_ability = None;
         }
         self.ext.resolutions.clear();
         for pl in self.players.iter_mut() {

@@ -2182,6 +2182,11 @@ impl<'a> Game<'a> {
             (1, all)
         } else if t.contains("one or both") {
             (1, 2.min(all))
+        } else if t.contains("choose up to x") {
+            (
+                0,
+                (ctx.x.or(self.cur_x).unwrap_or(1).max(0) as usize).min(all),
+            )
         } else if t.contains("up to two") {
             (0, 2.min(all))
         } else if t.contains("up to three") {

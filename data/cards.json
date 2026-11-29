@@ -9561,7 +9561,7 @@
     "mana_cost": "{B}",
     "cmc": 1,
     "type_line": "Creature — Elf Warlock",
-    "oracle_text": "When this creature dies, create a 1/1 black and green Insect token with flying.",
+    "oracle_text": "When this creature dies, create a 1/1 black and green Insect creature token with flying.",
     "power": "1",
     "toughness": "1",
     "rarity": "common",

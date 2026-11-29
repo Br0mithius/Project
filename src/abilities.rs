@@ -161,6 +161,9 @@ fn read_target(phrase: &str, mass: bool) -> Target {
     } else if p.starts_with("nonland permanent") || p.starts_with("noncreature, nonland permanent")
     {
         Kind::NonlandPermanent
+    } else if p.starts_with("noncreature artifact or noncreature enchantment") {
+        // (Guerrilla Gorilla.)
+        Kind::ArtifactOrEnchantment
     } else if p.starts_with("noncreature artifact") {
         Kind::Artifact
     } else if p.starts_with("noncreature enchantment") {

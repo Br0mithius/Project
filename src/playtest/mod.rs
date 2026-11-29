@@ -230,6 +230,7 @@ impl<'a> Game<'a> {
                 copy_next: Vec::new(),
                 inst_sorc_this_turn: 0,
                 last_ability: None,
+                last_artifact_ability: None,
                 mulligans: 0,
                 px: Default::default(),
                 extra_turns: 0,

@@ -643,6 +643,8 @@ impl<'a> Game<'a> {
         // All of this step's damage is dealt at once: one "is dealt damage" event per
         // permanent (Red Hulk's Enrage triggers once, not once per blocker).
         self.ext.defer_damaged = Some(Vec::new());
+        // Combat damage dealt to creatures and planeswalkers: (source, amount).
+        let mut to_others: Vec<(u32, i32)> = Vec::new();
         for (target, n, src) in to_perms {
             let Some(&(ctrl, kw, colors, _, _, _)) = src_info.get(&src) else {
                 continue;
@@ -693,6 +695,9 @@ impl<'a> Game<'a> {
             let Some(ti) = self.idx(target) else { continue };
             // Prevented damage (shield counters, "prevent all damage") gives no life.
             let dealt = self.damage_perm(ti, n, kw & DEATHTOUCH != 0);
+            if dealt > 0 {
+                to_others.push((src, dealt as i32));
+            }
             if let Some(si) = self.idx(src) {
                 self.perms[si].dealt_damage = true;
             }
@@ -712,6 +717,9 @@ impl<'a> Game<'a> {
                 continue;
             }
             let dealt = self.damage_perm(wi, n, false);
+            if dealt > 0 {
+                to_others.push((src, dealt as i32));
+            }
             if self.log.is_some() {
                 let d = self.id_desc(w);
                 self.note(|| format!("  {} combat damage to planeswalker {}", dealt, d));
@@ -727,6 +735,12 @@ impl<'a> Game<'a> {
             self.emit_damaged(id, n);
         }
         let mut dealt: Vec<u32> = Vec::new();
+        // All the combat damage each source dealt this step ("put that many +1/+1 counters
+        // on it": Quilled Greatwurm).
+        let mut totals: std::collections::HashMap<u32, i32> = std::collections::HashMap::new();
+        for &(src, n) in &to_others {
+            *totals.entry(src).or_insert(0) += n;
+        }
         for (p, n, src, trample) in to_players {
             let Some(&(ctrl, kw, _, cmd, toxic, owner)) = src_info.get(&src) else {
                 continue;
@@ -768,6 +782,7 @@ impl<'a> Game<'a> {
             if kw & LIFELINK != 0 {
                 lifelink.push((ctrl as usize, n, src));
             }
+            *totals.entry(src).or_insert(0) += n;
             if let Some(si) = self.idx(src) {
                 self.perms[si].hit_turn |= 1 << p.min(7);
                 self.perms[si].ever_hit = true;
@@ -782,10 +797,28 @@ impl<'a> Game<'a> {
         }
         // "Whenever ~ deals combat damage to a player."
         let from = self.pending.len();
+        // "Whenever a creature you control deals combat damage" (not "to a player"): also
+        // for damage dealt only to creatures and planeswalkers.
+        let mut seen: Vec<u32> = dealt.clone();
+        for &(id, _) in &to_others {
+            if seen.contains(&id) {
+                continue;
+            }
+            seen.push(id);
+            let Some(i) = self.idx(id) else { continue };
+            let x = self.perms[i].clone();
+            let k0 = self.pending.len();
+            self.ext.combat_damage_no_player = true;
+            self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
+            self.ext.combat_damage_no_player = false;
+            self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
+        }
         for id in dealt {
             let Some(i) = self.idx(id) else { continue };
             let x = self.perms[i].clone();
+            let k0 = self.pending.len();
             self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
+            self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
                 if ab.trig == Trig::CombatDamage {
                     self.pending.push(Pending {

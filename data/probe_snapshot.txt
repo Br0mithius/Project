@@ -345,6 +345,16 @@ ABILITIES:
       -> You gets 2/2 cat token 2/2
       -> You gets 2/2 cat token 2/2
       -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
+      -> You gets 2/2 cat token 2/2
 
 Alesha, Who Laughs at Fate | {1}{B}{R} | Legendary Creature — Human Warrior | 2/2
 TEXT: First strike / Whenever Alesha attacks, put a +1/+1 counter on it. / Raid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.
@@ -6280,13 +6290,13 @@ ABILITIES:
       -> You gets Infernal Vessel 4/3
 
 Infestation Sage | {B} | Creature — Elf Warlock | 1/1
-TEXT: When this creature dies, create a 1/1 black and green Insect token with flying.
+TEXT: When this creature dies, create a 1/1 black and green Insect creature token with flying.
 On entering:
       itself: 1/1 
       -> (nothing changes)
 ABILITIES:
-  Dies: "when ~ dies, create a 1/1 black and green insect token with flying."
-      -> You gets 1/1 token 1/1 with flying
+  Dies: "when ~ dies, create a 1/1 black and green insect creature token with flying."
+      -> You gets 1/1 insect token 1/1 with flying
 
 Infinite Coursework | {2}{U} | Enchantment — Aura
 TEXT: Enchant creature / When this Aura enters, tap enchanted creature. It becomes unprepared. / Enchanted creature loses all abilities and doesn't untap during its controller's untap step.
@@ -10741,6 +10751,7 @@ ABILITIES:
   Enters: "when ~ enters, exile target card from a graveyard."
       -> Opp B: graveyard -1, exile +1
   Activated (tap, sacrifice it): "{t}, sacrifice ~: exile each opponent's graveyard."
+      -> Opp A: graveyard -2, exile +2
       -> Opp B: graveyard -2, exile +2
   Activated (1 mana, tap, sacrifice it): "{1}, {t}, sacrifice ~: draw a card."
       -> You: hand +1, library -1
@@ -12132,9 +12143,9 @@ TEXT: The Ruinous Wrecking Crew enters with X +1/+1 counters on it. / When The R
 SIM: X = 3
 On entering:
       itself: 5/5 
-      -> You: graveyard +1
+      -> You: library -1, graveyard +2
       -> Opp A: graveyard +1
-      -> Opp B: graveyard +1
+      -> Opp B: life -2, graveyard +1
       -> Your Bear left the battlefield
       -> Opp A's Bear left the battlefield
       -> Opp B's Bear left the battlefield
@@ -14095,7 +14106,7 @@ ABILITIES:
 
 Wrath of the Bloodmane | {2}{R} | Instant
 TEXT: This spell costs {1} less to cast if you control a legendary creature. / Wrath of the Bloodmane deals 4 damage to target creature or planeswalker.
-SIM: costs 1 less if Control("legendary", false)
+SIM: costs 1 less if Control("legendary creature", false)
 ABILITIES:
   Spell: "~ deals 4 damage to target creature or planeswalker."
       -> Opp B: graveyard +1

@@ -2408,6 +2408,17 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
     // "Choose one or both" / "one or more" (Decoy Ploy, Pinecone Strike): the best mode and
     // every other one that does something.
     let any_number = any_number_of_modes(ab);
+    // "Choose up to X —" (The Ruinous Wrecking Crew): up to X different modes, each only
+    // if it does something.
+    if ab.text.contains("choose up to x") {
+        let x = ctx.x.or(g.cur_x).unwrap_or(1).max(0) as usize;
+        return v
+            .into_iter()
+            .take(x)
+            .filter(|(val, _)| *val > 0.0)
+            .map(|(_, m)| m)
+            .collect();
+    }
     let chosen: Vec<usize> = v
         .into_iter()
         .enumerate()

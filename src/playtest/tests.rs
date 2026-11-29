@@ -8480,3 +8480,371 @@ fn duress_cannot_take_a_creature_card() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!(g.players[1].hand, vec![2], "the sorcery, not the Dragon");
 }
+
+/// Namor the Sub-Mariner: "create that many" Merfolk - one per blue mana symbol in the
+/// cost of the noncreature spell cast.
+#[test]
+fn namor_makes_a_merfolk_for_each_blue_symbol() {
+    let db = db();
+    let d = prep(&[
+        db.get("Namor the Sub-Mariner").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card("Twin Sip", "{U}{U}", "Sorcery", "You gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'U');
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let merfolk = g
+        .perms
+        .iter()
+        .filter(|x| x.is_token() && x.subtypes.iter().any(|s| s == "merfolk"))
+        .count();
+    assert_eq!(merfolk, 2, "two blue symbols: two Merfolk");
+}
+
+/// The Ruinous Wrecking Crew: "choose up to X" - as many different modes as X allows.
+#[test]
+fn ruinous_wrecking_crew_chooses_up_to_x_modes() {
+    let db = db();
+    let d = prep(&[db.get("The Ruinous Wrecking Crew").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let crew = put(&mut g, 0, 0);
+    let tok = token(&mut g, 1, 1);
+    let k = ability(&d, 0, "choose up to x");
+    g.pending.push(Pending {
+        ctrl: 0,
+        source: Some(crew),
+        card: (0, 0),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: Some(3),
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].life <= 28, "the opponent loses 2 life");
+    assert!(g.idx(tok).is_none(), "and the token is destroyed");
+}
+
+/// Roads Go Ever, Ever On: chapter I exiles up to two basic Plains (only Plains), linked
+/// to the Saga; chapters II and III each put one of them into its owner's hand.
+#[test]
+fn roads_go_ever_on_exiles_plains_and_returns_them_one_by_one() {
+    let db = db();
+    let d = prep(&[
+        db.get("Roads Go Ever, Ever On").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![2, 2, 1, 1, 1, 2, 2];
+    let saga = put(&mut g, 0, 0);
+    if g.players[0].exile.is_empty() {
+        let k = ability(&d, 0, "search your library");
+        fire(&mut g, saga, k);
+    }
+    assert_eq!(g.players[0].exile, vec![1, 1], "two Plains, no Forest");
+    let k = ability(&d, 0, "ii, iii");
+    fire(&mut g, saga, k);
+    assert_eq!(g.players[0].hand, vec![1], "chapter II: one Plains");
+    assert_eq!(g.players[0].exile, vec![1]);
+    fire(&mut g, saga, k);
+    assert_eq!(g.players[0].hand, vec![1, 1], "chapter III: the other");
+}
+
+/// Scientist Supreme of A.I.M.: copies an ability "from an artifact source", not the last
+/// ability of a creature.
+#[test]
+fn scientist_supreme_copies_an_artifacts_ability() {
+    let db = db();
+    let d = prep(&[
+        db.get("Scientist Supreme of A.I.M.").unwrap().clone(),
+        card("Idol", "{2}", "Artifact", "{T}: You gain 2 life.", None),
+        card(
+            "Cleric",
+            "{1}{W}",
+            "Creature — Cleric",
+            "{T}: You gain 5 life.",
+            Some(("1", "1")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let sci = put(&mut g, 0, 0);
+    let idol = put(&mut g, 0, 1);
+    let cleric = put(&mut g, 0, 2);
+    fire(&mut g, idol, ability(&d, 1, "gain 2 life"));
+    fire(&mut g, cleric, ability(&d, 2, "gain 5 life"));
+    assert_eq!(g.players[0].life, 37);
+    fire(&mut g, sci, ability(&d, 0, "copy target"));
+    assert_eq!(g.players[0].life, 39, "the Idol's ability is copied");
+}
+
+/// Soul-Shackled Zombie drains only "if at least one creature card was exiled this way".
+#[test]
+fn soul_shackled_zombie_drains_only_for_a_creature_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Soul-Shackled Zombie").unwrap().clone(),
+        card("Sip", "{W}", "Sorcery", "You gain 1 life.", None),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    for creature in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[1].graveyard = if creature { vec![1, 2] } else { vec![1] };
+        put(&mut g, 0, 0);
+        assert!(g.players[1].graveyard.is_empty());
+        let (me, opp) = if creature { (32, 28) } else { (30, 30) };
+        assert_eq!((g.players[0].life, g.players[1].life), (me, opp));
+    }
+}
+
+/// Soul-Guide Lantern: "exile each opponent's graveyard" - every opponent's.
+#[test]
+fn soul_guide_lantern_exiles_every_opponents_graveyard() {
+    let db = db();
+    let d = prep(&[
+        db.get("Soul-Guide Lantern").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    let lantern = put(&mut g, 0, 0);
+    g.players[0].graveyard = vec![1];
+    g.players[1].graveyard = vec![1, 1];
+    g.players[2].graveyard = vec![1, 1];
+    fire(&mut g, lantern, ability(&d, 0, "each opponent's graveyard"));
+    assert!(g.players[1].graveyard.is_empty() && g.players[2].graveyard.is_empty());
+    assert_eq!(g.players[0].graveyard, vec![1], "not its controller's");
+}
+
+/// Quilled Greatwurm: "whenever a creature you control deals combat damage during your
+/// turn, put that many +1/+1 counters on it" - any combat damage, that many counters.
+#[test]
+fn quilled_greatwurm_counts_the_combat_damage_dealt() {
+    let db = db();
+    let d = prep(&[
+        db.get("Quilled Greatwurm").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Wall",
+            "{1}{W}",
+            "Creature — Wall",
+            "Defender",
+            Some(("0", "4")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let wall = put(&mut g, 1, 2);
+    // Blocked: 2 damage to the Wall.
+    let at = vec![Attack {
+        attacker: bear,
+        def: Def::Player(1),
+        blockers: vec![wall],
+        blocked: true,
+    }];
+    g.damage_step(0, &at, false);
+    assert_eq!(perm(&g, bear).counters, 2, "2 combat damage to a creature");
+    // Unblocked, now a 4/4: 4 damage to the player.
+    let at = attack_on(&[bear], 1);
+    g.damage_step(0, &at, false);
+    assert_eq!(
+        perm(&g, bear).counters,
+        6,
+        "4 more for 4 damage to a player"
+    );
+}
+
+/// Cat Collector: "whenever you gain life for the first time during each of your turns" -
+/// not a later gain, even if the Collector wasn't there for the first.
+#[test]
+fn cat_collector_only_sees_the_first_life_gain_of_the_turn() {
+    let db = db();
+    let d = prep(&[db.get("Cat Collector").unwrap().clone()]);
+    let cats = |g: &Game| {
+        g.perms
+            .iter()
+            .filter(|x| x.is_token() && x.subtypes.iter().any(|s| s == "cat"))
+            .count()
+    };
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.gain_life(0, 1);
+    put(&mut g, 0, 0);
+    g.gain_life(0, 1);
+    g.run_pending();
+    assert_eq!(cats(&g), 0, "the second life gain of the turn");
+    g.players[0].gained_life_turn = false; // a new turn
+    for x in g.perms.iter_mut() {
+        x.fired = 0;
+    }
+    g.gain_life(0, 1);
+    g.run_pending();
+    assert_eq!(cats(&g), 1, "the first life gain of the turn");
+}
+
+/// Wrath of the Bloodmane costs {1} less "if you control a legendary creature" - not for
+/// any legendary permanent.
+#[test]
+fn wrath_of_the_bloodmane_needs_a_legendary_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Wrath of the Bloodmane").unwrap().clone(),
+        card("Crown", "{2}", "Legendary Artifact", "", None),
+        card(
+            "King",
+            "{2}{W}",
+            "Legendary Creature — Human Noble",
+            "",
+            Some(("2", "2")),
+        ),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    put(&mut g, 1, 2);
+    g.players[0].hand = vec![0];
+    put(&mut g, 0, 1);
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(
+        cost.total(),
+        3,
+        "a legendary artifact isn't a legendary creature"
+    );
+    put(&mut g, 0, 2);
+    let cost = g.cast_cost(0, Src::Hand(0), CastOpts::default()).unwrap();
+    assert_eq!(cost.total(), 2);
+}
+
+/// Tam, the Possibility: "proliferate X times, where X is the number of planeswalker types
+/// among planeswalkers you control".
+#[test]
+fn tam_proliferates_once_for_each_planeswalker_type() {
+    let db = db();
+    let d = prep(&[
+        db.get("Tam, the Possibility").unwrap().clone(),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+        db.get("Chandra, Flameshaper").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let tam = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 0, 3);
+    let i = g.idx(ogre).unwrap();
+    g.add_counters(i, 1);
+    let k = ability(&d, 0, "proliferate x times");
+    fire(&mut g, tam, k);
+    assert_eq!(perm(&g, ogre).counters, 1, "no planeswalkers: zero times");
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    fire(&mut g, tam, k);
+    assert_eq!(perm(&g, ogre).counters, 3, "Ajani and Chandra: twice");
+}
+
+/// Thirst for Knowledge: "discard two cards unless you discard an artifact card".
+#[test]
+fn thirst_for_knowledge_may_discard_one_artifact_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thirst for Knowledge").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card("Relic", "{3}", "Artifact", "", None),
+        card(
+            "Dragon",
+            "{4}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("6", "6")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'U');
+    g.players[0].library = vec![3; 10];
+    g.players[0].hand = vec![0, 2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(
+        g.players[0].hand,
+        vec![3, 3, 3],
+        "only the Relic is discarded"
+    );
+    assert!(g.players[0].graveyard.contains(&2));
+}
+
+/// Guerrilla Gorilla: "destroy target noncreature artifact or noncreature enchantment".
+#[test]
+fn guerrilla_gorilla_can_destroy_a_noncreature_enchantment() {
+    let db = db();
+    let d = prep(&[
+        db.get("Guerrilla Gorilla").unwrap().clone(),
+        card("Glory", "{1}{W}", "Enchantment", "", None),
+        card(
+            "Golem",
+            "{3}",
+            "Artifact Creature — Golem",
+            "",
+            Some(("3", "3")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ape = put(&mut g, 0, 0);
+    let golem = put(&mut g, 1, 2);
+    let k = ability(&d, 0, "destroy target");
+    fire(&mut g, ape, k);
+    assert!(
+        g.idx(golem).is_some(),
+        "an artifact creature isn't a target"
+    );
+    let glory = put(&mut g, 1, 1);
+    fire(&mut g, ape, k);
+    assert!(g.idx(glory).is_none(), "the enchantment is destroyed");
+}
+
+/// Ajani, Caller of the Pride: "create X 2/2 Cats, where X is your life total" - all 30.
+#[test]
+fn ajani_makes_a_cat_for_each_point_of_life() {
+    let db = db();
+    let d = prep(&[db.get("Ajani, Caller of the Pride").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ajani = put(&mut g, 0, 0);
+    let k = ability(&d, 0, "x is your life total");
+    fire(&mut g, ajani, k);
+    let cats = g.perms.iter().filter(|x| x.is_token()).count();
+    assert_eq!(cats, 30);
+}
+
+/// Infestation Sage's token is an Insect creature (the card text had lost "creature").
+#[test]
+fn infestation_sage_leaves_an_insect() {
+    let db = db();
+    let d = prep(&[db.get("Infestation Sage").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let sage = put(&mut g, 0, 0);
+    g.destroy(g.idx(sage).unwrap());
+    g.run_pending();
+    g.sba();
+    let tok = g.perms.iter().find(|x| x.is_token()).expect("a token");
+    assert!(tok.subtypes.iter().any(|s| s == "insect"));
+    assert!(tok.is_creature() && tok.has(FLYING));
+}
