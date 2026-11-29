@@ -170,7 +170,7 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
     (
         "grants an ability",
         false,
-        "a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; quoted loyalty / activated abilities given to other permanents are not",
+        "a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not",
     ),
     (
         "casting restriction",
