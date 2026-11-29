@@ -4506,11 +4506,14 @@ impl<'a> Game<'a> {
                 } else if text.contains("two target players each draw") {
                     // You and the opponent it helps least.
                     self.draw(me, n);
-                    if let Some(o) = self.opponents(me).into_iter().min_by(|&a, &b| {
+                    let o = self.opponents(me).into_iter().min_by(|&a, &b| {
                         ai::threat(self, a)
                             .partial_cmp(&ai::threat(self, b))
                             .unwrap()
-                    }) {
+                    });
+                    if let Some(o) =
+                        self.h_opponent_or(me, o, "Which other player draws?", true)
+                    {
                         self.draw(o, n);
                     }
                 } else if text.contains("each player may discard their hand and draw") {
@@ -8660,6 +8663,7 @@ impl<'a> Game<'a> {
                         .partial_cmp(&ai::threat(self, b))
                         .unwrap()
                 });
+                let to = self.h_opponent_or(me, to, "Which opponent gains control of it?", false);
                 if let (Some(i), Some(o)) = (self.src_idx(ctx), to) {
                     self.perms[i].ctrl = o as u8;
                     self.recalc();
@@ -8721,11 +8725,13 @@ impl<'a> Game<'a> {
             // The Sentry: The Void, a 5/5 flying indestructible token, for the opponent it
             // helps least.
             "an opponent creates a creature token" => {
-                let Some(o) = self.opponents(me).into_iter().min_by(|&a, &b| {
+                let o = self.opponents(me).into_iter().min_by(|&a, &b| {
                     ai::threat(self, a)
                         .partial_cmp(&ai::threat(self, b))
                         .unwrap()
-                }) else {
+                });
+                let Some(o) = self.h_opponent_or(me, o, "Which opponent creates the token?", true)
+                else {
                     return;
                 };
                 let rest = text.split("creates ").nth(1).unwrap_or("");

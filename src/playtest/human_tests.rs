@@ -2303,3 +2303,84 @@ fn the_player_takes_the_revealed_card_they_want() {
     assert!(picked(&log, "Cub"), "{:?}", log.borrow());
     assert_eq!((named(&g, 0, "Cub"), named(&g, 0, "Kodiak")), (1, 0));
 }
+
+#[test]
+fn thor_exiles_the_graveyard_card_the_player_picks() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thor, God of Thunder").unwrap().clone(),
+        card("Charm", "{1}{U}", "Instant", "Draw a card.", None),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].graveyard = vec![1, 2];
+    let log: Log = Default::default();
+    let l2 = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { prompt, .. } if prompt.contains("from your graveyard") => contrary(ask, &l2),
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    let ex = g.players[0].exile.clone();
+    assert_eq!(ex.len(), 1, "{:?}", log.borrow());
+    assert!(picked(&log, &name_of(&g, 0, ex[0])));
+    assert_eq!(g.players[0].playable.len(), 1);
+}
+
+#[test]
+fn the_player_names_the_opponent_an_effect_helps() {
+    let db = db();
+    // The Sentry's token, Gleaming Splendor's other card, Wishclaw Talisman's new owner.
+    for (name, what) in [
+        ("The Sentry, Golden Guardian", ""),
+        ("Gleaming Splendor", "each draw a card"),
+        ("Wishclaw Talisman", "search your library"),
+    ] {
+        let d0 = prep(&[
+            db.get(name).unwrap().clone(),
+            Card::basic_land("Plains", 'W'),
+        ]);
+        let d1 = prep(&[creature("Cub", "2", "2")]);
+        let mut g = game(&[&d0, &d1, &d1]);
+        g.active = 0;
+        for _ in 0..3 {
+            put(&mut g, 0, 1);
+        }
+        let hands = [g.players[1].hand.len(), g.players[2].hand.len()];
+        let log: Log = Default::default();
+        let (l2, done) = (log.clone(), Cell::new(false));
+        human(&mut g, move |ask, _| match ask {
+            Ask::Act { actions, .. } => match find(actions, what) {
+                Some(k) if !what.is_empty() && !done.replace(true) => Answer::AutoTap(k),
+                _ => Answer::Pass,
+            },
+            Ask::Pick { prompt, .. } if prompt.contains("Which o") => contrary(ask, &l2),
+            Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        put(&mut g, 0, 0);
+        if !what.is_empty() {
+            g.human_main(0, false);
+        }
+        assert_eq!(log.borrow().len(), 1, "{}: asked once", name);
+        let o = if picked(&log, "P1") { 1 } else { 2 };
+        match name {
+            "The Sentry, Golden Guardian" => {
+                assert!(g.perms.iter().any(|x| x.ctrl as usize == o && x.is_token()))
+            }
+            "Gleaming Splendor" => {
+                assert_eq!(g.players[o].hand.len(), hands[o - 1] + 1)
+            }
+            _ => assert_eq!(named(&g, o, name), 1),
+        }
+    }
+}

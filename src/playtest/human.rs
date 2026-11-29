@@ -2109,6 +2109,47 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// An opponent the bots pick by a rule of their own (`ai_pick`): the player at the table
+    /// names one (`target`: not one with hexproof).
+    pub(crate) fn h_opponent_or(
+        &self,
+        me: usize,
+        ai_pick: Option<usize>,
+        prompt: &str,
+        target: bool,
+    ) -> Option<usize> {
+        if !self.is_human(me) {
+            return ai_pick;
+        }
+        let mut opps = self.opponents(me);
+        if target {
+            opps.retain(|&o| !self.player_hexproof(o));
+        }
+        if opps.len() <= 1 {
+            return ai_pick;
+        }
+        self.h_choose(
+            me,
+            prompt,
+            || {
+                opps.iter()
+                    .map(|&o| {
+                        format!(
+                            "P{} {} ({} life)",
+                            o,
+                            self.commander_label(o),
+                            self.players[o].life
+                        )
+                    })
+                    .collect()
+            },
+            ai_pick.and_then(|o| opps.iter().position(|&x| x == o)),
+            false,
+        )
+        .and_then(|k| opps.get(k).copied())
+        .or(ai_pick)
+    }
+
     /// Thanos: odd (true) or even.
     pub(crate) fn h_parity(&self, me: usize, src: Option<u32>) -> (bool, f32) {
         let ai_pick = ai::best_parity(self, me, src);
