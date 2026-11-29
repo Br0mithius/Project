@@ -551,6 +551,24 @@ pub struct GameExtra {
     /// The targets of the resolution before the one in progress.
     pub prev_targets: Vec<u32>,
     /// The spell being announced as cast comes from its caster's hand.
+    /// The player whose effect is resolving (`Game::apply`): who "puts" the counters it
+    /// places ("whenever you put a +1/+1 counter on a creature": Ant-Man, Knight of
+    /// Wundagore).
+    /// Creatures that can't be blocked this turn except by creatures with haste (Speed,
+    /// Young Avenger).
+    pub blocked_only_by_haste: Vec<u32>,
+    pub effect_ctrl: Option<u8>,
+    /// Counts effect applications and turns: discards made by one effect (or one cleanup
+    /// step) are one event.
+    pub effect_serial: u32,
+    /// "Whenever a player discards one or more cards" (Tinybones, Pocket Nuisance) already
+    /// triggered for this (source, ability, player) in this event (`effect_serial`).
+    pub discard_seen: Vec<(u32, u16, u8, u32)>,
+    /// Who put the counters being announced, and whether they're +1/+1 counters.
+    pub counters_by: u8,
+    pub counters_plus: bool,
+    /// ... and the permanent is entering with them (not a trigger of its own).
+    pub counters_entering: bool,
     pub casting_from_hand: bool,
     /// ... it's a prepared creature's spell copy ("whenever you cast a prepared spell":
     /// Codie, Ravenous Codex).
@@ -1407,6 +1425,37 @@ impl<'a> Game<'a> {
                 });
             if on != x.all_types {
                 flips.push((i, on));
+            }
+        }
+        // "As long as ~ has three or more +1/+1 counters on it, it ... is a Knight in addition
+        // to its other types" (Skyknight Squire).
+        let mut subs: Vec<(usize, bool, &'a str)> = Vec::new();
+        for (i, x) in self.perms.iter().enumerate() {
+            let Some(c) = x.card.map(|r| self.card(r)) else {
+                continue;
+            };
+            let Some(sub) = c.static_subtype.as_deref() else {
+                continue;
+            };
+            if c.subtypes.iter().any(|s| s == sub) {
+                continue;
+            }
+            let on = !x.blank
+                && !x.no_abilities
+                && self.abilities_of(x).iter().any(|a| {
+                    a.trig == Trig::Static
+                        && a.text.contains(" in addition to its other types")
+                        && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
+                });
+            if on != x.subtypes.iter().any(|s| s == sub) {
+                subs.push((i, on, sub));
+            }
+        }
+        for (i, on, sub) in subs {
+            if on {
+                self.perms[i].subtypes.push(sub.to_string());
+            } else {
+                self.perms[i].subtypes.retain(|s| s != sub);
             }
         }
         for (i, on) in flips {
@@ -3012,7 +3061,9 @@ impl<'a> Game<'a> {
             self.perms[i].tapped = true;
         }
         if c.is(T_PLANESWALKER) {
-            self.perms[i].loyalty = c.loyalty;
+            // (Doubling Season: it enters with twice the loyalty counters.)
+            let twice = c.loyalty > 0 && self.doubles(ctrl, "counter");
+            self.perms[i].loyalty = c.loyalty * if twice { 2 } else { 1 };
         }
         // "As ~ enters, choose a creature type. ~ is the chosen type in addition to its
         // other types" (Adaptive Automaton): the type most of its controller's other
@@ -3137,12 +3188,32 @@ impl<'a> Game<'a> {
                     };
                     let k = k + self.extra_counters(ctrl, k);
                     self.perms[i].counters += k as i16;
+                    // Counters put on it by its controller as it enters: "whenever one or
+                    // more +1/+1 counters are put on another creature you control" sees them
+                    // (Wildwood Scourge), "as long as you've put ... this turn" too.
+                    self.perms[i].countered_turn = true;
+                    let snap = self.perms[i].clone();
+                    self.ext.counters_by = ctrl as u8;
+                    self.ext.counters_plus = true;
+                    self.ext.counters_entering = true;
+                    self.emit_about(Ev::Counters, ctrl, &snap);
+                    self.ext.counters_entering = false;
                 }
                 "shield" => {
+                    let k = if self.doubles(ctrl, "counter") {
+                        k * 2
+                    } else {
+                        k
+                    };
                     let k = k + i32::from(self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0);
                     self.perms[i].shield += k as u8
                 }
                 _ => {
+                    let k = if self.doubles(ctrl, "counter") {
+                        k * 2
+                    } else {
+                        k
+                    };
                     let k = k + i32::from(self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0);
                     self.perms[i].other_counters += k as i16;
                     if kind == "hone" {
@@ -3329,6 +3400,8 @@ impl<'a> Game<'a> {
     pub fn loyalty_added(&mut self, i: usize) {
         let snap = self.perms[i].clone();
         self.ext.loyalty_emit = true;
+        self.ext.counters_by = self.ext.effect_ctrl.unwrap_or(snap.ctrl);
+        self.ext.counters_plus = false;
         self.emit_about(Ev::Counters, snap.ctrl as usize, &snap);
         self.ext.loyalty_emit = false;
     }
@@ -3410,6 +3483,7 @@ impl<'a> Game<'a> {
     fn emit_inner(&mut self, ev: Ev, p: usize, subject: Option<&Perm>) {
         let mut add = Vec::new();
         let mut fired = Vec::new();
+        let mut seen_add: Vec<(u32, u16, u8, u32)> = Vec::new();
         let bit = ev_bit(ev);
         for (si, src) in self.perms.iter().enumerate() {
             // Only cards that listen for this kind of event (tokens without a card don't, but
@@ -3510,7 +3584,15 @@ impl<'a> Game<'a> {
                 if ev == Ev::Sacrifice && a.text.starts_with("when you sacrifice ~") {
                     continue;
                 }
-                if a.once_per_turn && ai < 32 && src.fired & (1 << ai) != 0 {
+                // "Whenever an opponent casts their first noncreature spell each turn" (The
+                // Queen of Dale): each opponent's own first one - once for each of them, and
+                // not a later spell when the first came before this was here.
+                let their_first = ev == Ev::Cast
+                    && trigger_part(&a.text).contains("their first noncreature spell each turn");
+                if their_first && self.players[p].noncreature_spells_turn != 1 {
+                    continue;
+                }
+                if a.once_per_turn && !their_first && ai < 32 && src.fired & (1 << ai) != 0 {
                     continue;
                 }
                 if a.second_draw && ev == Ev::Draw && self.players[p].drawn_this_turn != 2 {
@@ -3521,7 +3603,28 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 let mine = src.ctrl as usize == p;
-                if let Some(y) = f.yours {
+                if ev == Ev::Counters {
+                    let tp = trigger_part(&a.text);
+                    // "+1/+1 counters are put on ..." (Wildwood Scourge): not other kinds.
+                    if tp.contains("+1/+1 counter") && !self.ext.counters_plus {
+                        continue;
+                    }
+                    // A permanent entering with counters isn't yet there for its own
+                    // "whenever counters are put on ~".
+                    if self.ext.counters_entering && subject.is_some_and(|s| s.id == src.id) {
+                        continue;
+                    }
+                    if tp.contains("you put") {
+                        // "Whenever you put a +1/+1 counter on a creature" (Ant-Man, Knight
+                        // of Wundagore): who puts it, on anyone's creature unless it says
+                        // "you control".
+                        if self.ext.counters_by != src.ctrl || tp.contains("you control") && !mine {
+                            continue;
+                        }
+                    } else if f.yours.is_some_and(|y| y != mine) {
+                        continue;
+                    }
+                } else if let Some(y) = f.yours {
                     if y != mine {
                         continue;
                     }
@@ -3625,7 +3728,14 @@ impl<'a> Game<'a> {
                     {
                         continue;
                     }
-                    if f.not_types != 0 && s.types & f.not_types != 0 {
+                    // ("An Equipment spell or a spell that targets ..." - Danitha: an
+                    // Equipment that is also a creature spell counts.)
+                    if f.not_types != 0
+                        && s.types & f.not_types != 0
+                        && !(ev == Ev::Cast
+                            && f.targets & TGT_OR_EQUIPMENT != 0
+                            && s.is(T_EQUIPMENT))
+                    {
                         continue;
                     }
                     // "A spell that targets a creature you control" (or "an Equipment spell"):
@@ -3695,7 +3805,16 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                if a.once_per_turn && ai < 32 {
+                // "Whenever a player discards one or more cards" (Tinybones, Pocket
+                // Nuisance): once for each player in one discard event.
+                if ev == Ev::Discard && trigger_part(&a.text).contains("discards one or more") {
+                    let key = (src.id, ai as u16, p as u8, self.ext.effect_serial);
+                    if self.ext.discard_seen.contains(&key) || seen_add.contains(&key) {
+                        continue;
+                    }
+                    seen_add.push(key);
+                }
+                if a.once_per_turn && !their_first && ai < 32 {
                     fired.push((si, ai));
                 }
                 add.push(Pending {
@@ -3723,6 +3842,7 @@ impl<'a> Game<'a> {
         for (si, ai) in fired {
             self.perms[si].fired |= 1 << ai;
         }
+        self.ext.discard_seen.extend(seen_add);
         // (A target of the spell is being announced: the cast itself already set off the
         // emblems and graveyard cards.)
         if ev == Ev::Cast && self.ext.cast_target.is_some() {
@@ -4243,6 +4363,8 @@ impl<'a> Game<'a> {
     /// Turn bookkeeping for `GameExtra` / `PlayerExtra` at the start of a turn.
     pub fn begin_turn_extra(&mut self) {
         self.ext.turn_no += 1;
+        self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
+        self.ext.discard_seen.clear();
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.
         for pl in self.players.iter_mut() {

@@ -1145,6 +1145,9 @@ pub struct SimCard {
     pub changeling: bool,
     /// "... and is all creature types" while a condition holds (Undercover Skrull).
     pub all_types_static: bool,
+    /// "As long as ..., it ... is a Knight in addition to its other types" (Skyknight
+    /// Squire): the subtype it has while that static ability's condition holds.
+    pub static_subtype: Option<String>,
     /// "If ~ would be put into a graveyard from anywhere, ... shuffle it into its owner's
     /// library instead" (Darksteel Colossus).
     pub shuffles_from_graveyard: bool,
@@ -3890,6 +3893,19 @@ pub fn compile(card: &Card) -> SimCard {
     }) {
         a.effects.retain(|e| !matches!(e, Effect::Lock { .. }));
     }
+    // "As long as you've put one or more +1/+1 counters on ~ this turn, he has flying"
+    // (Beast), "as long as an opponent was dealt noncombat damage this turn, ~ has flying and
+    // haste" (Whiplash Wordsmith): "this turn" belongs to the condition - the keywords last
+    // while it holds, they aren't a one-off until end of turn.
+    for a in abilities.iter_mut().filter(|a| {
+        a.trig == Trig::Static && a.cond != Cond::Always && a.text.starts_with("as long as ")
+    }) {
+        for e in a.effects.iter_mut() {
+            if let Effect::Grant { until_eot, .. } | Effect::Pump { until_eot, .. } = e {
+                *until_eot = false;
+            }
+        }
+    }
     // A line about what it's attached to ("enchanted creature loses all abilities").
     let attached_line = |s: &str| {
         own_text.lines().map(str::trim).any(|l| {
@@ -4225,6 +4241,15 @@ pub fn compile(card: &Card) -> SimCard {
         living_weapon: kw_words.iter().any(|k| k == "living weapon"),
         changeling: kw_words.iter().any(|k| k == "changeling"),
         all_types_static: own_text.contains("is all creature types"),
+        static_subtype: abilities
+            .iter()
+            .filter(|a| a.trig == Trig::Static && a.text.starts_with("as long as "))
+            .find_map(|a| {
+                let rest = a.text.split(" is a ").nth(1)?;
+                let (sub, tail) = rest.split_once(' ')?;
+                tail.starts_with("in addition to its other types")
+                    .then(|| sub.to_string())
+            }),
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
         chooses_color: own_text.contains("enters, choose a color"),

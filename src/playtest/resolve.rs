@@ -2165,10 +2165,15 @@ impl<'a> Game<'a> {
         // Yoshimaru, Doc Samson: "that many plus one".
         let n = n + self.extra_counters(p, n);
         self.perms[i].counters += n as i16;
-        if n > 0 {
+        // Who put them: the player whose effect is resolving, else its controller. ("As
+        // long as you've put one or more +1/+1 counters on ~ this turn": Beast.)
+        let by = self.ext.effect_ctrl.unwrap_or(p as u8);
+        if n > 0 && by as usize == p {
             self.perms[i].countered_turn = true;
         }
         let snap = self.perms[i].clone();
+        self.ext.counters_by = by;
+        self.ext.counters_plus = true;
         self.emit_about(Ev::Counters, p, &snap);
     }
 
@@ -2256,6 +2261,8 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        self.ext.counters_by = self.ext.effect_ctrl.unwrap_or(x.ctrl);
+        self.ext.counters_plus = false;
         self.emit_about(Ev::Counters, x.ctrl as usize, &x);
     }
 
@@ -2624,6 +2631,20 @@ impl<'a> Game<'a> {
             order
                 .into_iter()
                 .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap())
+        } else if text.contains("nonland permanent card from it") {
+            // "You choose a nonland permanent card from it" (Solve for Disappointment).
+            let pl = &self.players[o];
+            (0..pl.hand.len())
+                .filter(|&h| {
+                    let c = &pl.cards[pl.hand[h] as usize];
+                    c.is_permanent() && !c.is(T_LAND)
+                })
+                .max_by(|&a, &b| {
+                    pl.cards[pl.hand[a] as usize]
+                        .value
+                        .partial_cmp(&pl.cards[pl.hand[b] as usize].value)
+                        .unwrap()
+                })
         } else if text.contains("noncreature, nonland card") {
             // "You choose a noncreature, nonland card from it" (Duress).
             let pl = &self.players[o];
@@ -2983,12 +3004,17 @@ impl<'a> Game<'a> {
 
     /// Applies one effect.
     pub fn apply(&mut self, ctx: &Ctx, e: &Effect) {
+        let by = std::mem::replace(&mut self.ext.effect_ctrl, Some(ctx.ctrl as u8));
+        self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
         if !self.auditing() {
-            return self.apply_inner(ctx, e);
+            self.apply_inner(ctx, e);
+            self.ext.effect_ctrl = by;
+            return;
         }
         let outer = std::mem::replace(&mut self.effect_kind, super::audit::effect_kind(e));
         self.apply_inner(ctx, e);
         self.effect_kind = outer;
+        self.ext.effect_ctrl = by;
     }
 
     fn apply_inner(&mut self, ctx: &Ctx, e: &Effect) {
@@ -4899,6 +4925,14 @@ impl<'a> Game<'a> {
                         self.perms[i].types |= T_ARTIFACT;
                         self.ext.temp_artifacts.push(id);
                     }
+                    // "Can't be blocked this turn except by creatures with haste" (Speed,
+                    // Young Avenger): not unblockable outright.
+                    if text.contains("can't be blocked this turn except by creatures with haste") {
+                        if !self.ext.blocked_only_by_haste.contains(&id) {
+                            self.ext.blocked_only_by_haste.push(id);
+                        }
+                        continue;
+                    }
                     if *until_eot || ctx.until_eot {
                         self.perms[i].temp_kw |= bits;
                     } else {
@@ -4962,6 +4996,24 @@ impl<'a> Game<'a> {
                         } else {
                             T_CREATURE
                         };
+                        // At a comfortable life total the bot takes the loss rather than give
+                        // up a real permanent or a card (Perforating Artist); something
+                        // nearly worthless still goes first.
+                        let cheap = ai::fodder(self, o, types, u32::MAX)
+                            .filter(|&i| ai::perm_value(self, i) < 1.0);
+                        if !self.is_human(o)
+                            && cheap.is_none()
+                            && self.players[o].life - n >= 15
+                            && n <= 3
+                        {
+                            if text.contains("damage") {
+                                self.hurt_player(ctx, o, n);
+                            } else {
+                                self.lose_life(o, n);
+                            }
+                            total += n;
+                            continue;
+                        }
                         if text.contains("sacrifices") {
                             if let Some(i) = self.h_fodder(o, types, u32::MAX) {
                                 self.sacrifice(i);
@@ -5790,6 +5842,12 @@ impl<'a> Game<'a> {
                             .position(|x| x.ctrl as usize == me && x.tok == Tok::Jace)
                             .unwrap_or(i)
                     }
+                };
+                // (Doubling Season doubles the loyalty counters an effect puts on him.)
+                let k = if self.doubles(me, "counter") {
+                    k * 2
+                } else {
+                    k
                 };
                 self.perms[i].loyalty += k;
                 if k > 0 {
@@ -6762,6 +6820,13 @@ impl<'a> Game<'a> {
                     } else {
                         1
                     };
+                    // Doubling Season: twice as many of any kind an effect puts on a
+                    // permanent its controller controls.
+                    let amt = if self.doubles(self.perms[i].ctrl as usize, "counter") {
+                        amt * 2
+                    } else {
+                        amt
+                    };
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).
                         "finality" => {}
@@ -7510,6 +7575,25 @@ impl<'a> Game<'a> {
                     .max_by_key(|&i| self.perms[i].p);
                 if let (true, Some(i)) = (n > 0, best) {
                     self.add_counters(i, n);
+                }
+                // The other kinds too (Graft Surgeon: "put its counters on ..."): shield,
+                // stun, keyword counters and the rest.
+                if let (Some(old), Some(i)) = (ctx.snap.as_ref(), best) {
+                    let id = self.perms[i].id;
+                    let printed = old.card.map_or(0, |r| self.card(r).kw);
+                    if old.other_counters > 0 {
+                        self.add_other_counters(i, old.other_counters);
+                    }
+                    if let Some(i) = self.idx(id) {
+                        let x = &mut self.perms[i];
+                        x.hone += old.hone.max(0);
+                        x.shield += old.shield;
+                        x.stun += old.stun;
+                        if old.tok == Tok::None && !old.no_abilities {
+                            x.kw |= old.kw & !printed;
+                        }
+                        self.recalc();
+                    }
                 }
             }
             "heals himself" => {

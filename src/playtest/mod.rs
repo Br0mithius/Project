@@ -1350,6 +1350,10 @@ impl<'a> Game<'a> {
                     });
                 }
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
+                // An instant or sorcery cast from a graveyard (flashback, also when granted:
+                // Sphinx of Forgotten Lore, Stingcaster Mage) is exiled when it leaves the
+                // stack, countered or not.
+                Src::Graveyard(_) if !permanent => self.players[p].exile.push(idx),
                 _ => {
                     self.players[list].graveyard.push(idx);
                     self.shuffle_away_from_graveyard(list, idx);
@@ -1384,6 +1388,9 @@ impl<'a> Game<'a> {
                 match src {
                     Src::Prepared(_) => {}
                     _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
+                    Src::Graveyard(_) if spell_types & (T_INSTANT | T_SORCERY) != 0 => {
+                        self.players[p].exile.push(idx)
+                    }
                     _ => {
                         self.players[list].graveyard.push(idx);
                         self.shuffle_away_from_graveyard(list, idx);
@@ -3080,6 +3087,7 @@ impl<'a> Game<'a> {
         for pl in self.players.iter_mut() {
             pl.recast.clear();
         }
+        self.ext.blocked_only_by_haste.clear();
         for id in std::mem::take(&mut self.ext.finality_this_turn) {
             if let Some(i) = self.idx(id) {
                 self.perms[i].finality = false;

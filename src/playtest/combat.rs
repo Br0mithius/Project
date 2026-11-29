@@ -125,6 +125,9 @@ impl<'a> Game<'a> {
         if at.has(UNBLOCKABLE) {
             return false;
         }
+        if !bl.has(HASTE) && self.ext.blocked_only_by_haste.contains(&at.id) {
+            return false;
+        }
         if at.has(FLYING) && !bl.has(FLYING | REACH) {
             return false;
         }

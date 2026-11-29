@@ -11247,3 +11247,429 @@ fn vision_quest_finds_a_card_in_the_graveyard() {
     assert!(golem.counters >= 3);
     assert!(!g.players[0].graveyard.contains(&2));
 }
+
+/// The other loyalty abilities granted to planeswalkers (Way of the Pyromancer, Healer,
+/// Warlord, Deathbringer, Cryomancer; Avatar of Burgeoning Echoes) work like Way of the
+/// Wildspeaker's.
+#[test]
+fn granted_loyalty_abilities_of_the_other_ways() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        db.get("Way of the Pyromancer").unwrap().clone(),
+        db.get("Way of the Healer").unwrap().clone(),
+        db.get("Way of the Warlord").unwrap().clone(),
+        db.get("Way of the Deathbringer").unwrap().clone(),
+        db.get("Way of the Cryomancer").unwrap().clone(),
+        db.get("Avatar of Burgeoning Echoes").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Ping",
+            "{R}",
+            "Sorcery",
+            "Ping deals 1 damage to each opponent.",
+            None,
+        ),
+    ]);
+    let jace = |g: &Game| g.perms.iter().find(|x| x.tok == Tok::Jace).unwrap().id;
+    // Pyromancer: [+1]: Add {R}.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let way = put(&mut g, 0, 1);
+    let j = jace(&g);
+    assert_eq!(perm(&g, j).loyalty, 2);
+    let k = ability_of(&g, way, |a| a.trig == Trig::Loyalty(1));
+    assert!(g.activate(0, way, k));
+    assert_eq!(perm(&g, j).loyalty, 3);
+    assert!(g.can_pay(0, &Mana::parse("{1}")), "the mana is in the pool");
+    // Healer: [-2]: a Cadet and surveil 1.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let way = put(&mut g, 0, 2);
+    let j = jace(&g);
+    let k = ability_of(&g, way, |a| a.trig == Trig::Loyalty(-2));
+    assert!(g.activate(0, way, k));
+    assert_eq!(perm(&g, j).loyalty, 3);
+    let cadet = g.perms.iter().find(|x| x.is_creature()).expect("a Cadet");
+    assert_eq!((cadet.p, cadet.t), (2, 2));
+    // Warlord: [-4]: 2 damage to a creature or planeswalker and 2 to a player.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let way = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 7);
+    let j = jace(&g);
+    let k = ability_of(&g, way, |a| a.trig == Trig::Loyalty(-4));
+    assert!(g.activate(0, way, k));
+    assert_eq!(perm(&g, j).loyalty, 1);
+    assert!(g.idx(bear).is_none(), "the Bear took 2");
+    assert_eq!(g.players[1].life, 28);
+    // Deathbringer: [-2]: you may sacrifice a creature; if you do, a 4/4 Beast.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let way = put(&mut g, 0, 4);
+    let j = jace(&g);
+    let k = ability_of(&g, way, |a| a.trig == Trig::Loyalty(-2));
+    assert!(g.activate(0, way, k));
+    assert_eq!(perm(&g, j).loyalty, 3);
+    assert!(
+        !g.perms.iter().any(|x| x.is_creature()),
+        "nothing to sacrifice: no Beast"
+    );
+    let i = g.idx(j).unwrap();
+    g.perms[i].loyalty_used = false;
+    let bear = token(&mut g, 0, 1);
+    assert!(g.activate(0, way, k));
+    assert!(g.idx(bear).is_none(), "the 1/1 token was sacrificed");
+    let beast = g.perms.iter().find(|x| x.is_creature()).expect("a Beast");
+    assert_eq!((beast.p, beast.t), (4, 4));
+    // Cryomancer: [-3]: the next instant or sorcery this turn is copied.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let way = put(&mut g, 0, 5);
+    lands(&mut g, 0, 1, 'R');
+    let k = ability_of(&g, way, |a| a.trig == Trig::Loyalty(-3));
+    assert!(g.activate(0, way, k));
+    g.players[0].hand = vec![8, 8];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 28, "copied once");
+    // Avatar of Burgeoning Echoes: [-10]: a +1/+1 counter for each land you control.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let avatar = put(&mut g, 0, 6);
+    lands(&mut g, 0, 5, 'R');
+    let j = jace(&g);
+    assert_eq!(perm(&g, j).loyalty, 10, "empower Jace 2 for each land");
+    let bear = put(&mut g, 0, 7);
+    let k = ability_of(&g, avatar, |a| a.trig == Trig::Loyalty(-10));
+    assert!(g.activate(0, avatar, k));
+    assert!(g.idx(j).is_none(), "Jace is spent");
+    let most = g
+        .perms
+        .iter()
+        .filter(|x| x.is_creature())
+        .map(|x| x.counters)
+        .max()
+        .unwrap();
+    assert_eq!(most, 5);
+    let _ = bear;
+}
+
+/// "Whenever you put a +1/+1 counter on a creature" (Ant-Man, Knight of Wundagore) is about
+/// who puts it; Beast flies only when his controller put the counters. Wildwood Scourge
+/// sees a creature entering with +1/+1 counters and ignores other kinds.
+#[test]
+fn counters_are_put_by_the_player_whose_effect_it_is() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Knight of Wundagore").unwrap().clone(),
+        card(
+            "Bolster",
+            "{G}",
+            "Sorcery",
+            "Put a +1/+1 counter on target creature.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Beast, Erudite Aerialist").unwrap().clone(),
+        db.get("Wildwood Scourge").unwrap().clone(),
+        db.get("Graft Surgeon").unwrap().clone(),
+        card(
+            "Shielder",
+            "{W}",
+            "Sorcery",
+            "Put a shield counter on target creature you control.",
+            None,
+        ),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    // P1 puts a counter on P0's Bear: P0's Knight doesn't grow, P1's does.
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let k0 = put(&mut g, 0, 1);
+    let k1 = put(&mut g, 1, 1);
+    let bear = put(&mut g, 0, 3);
+    let i = g.idx(bear).unwrap();
+    g.ext.effect_ctrl = Some(1);
+    g.add_counters(i, 1);
+    g.ext.effect_ctrl = None;
+    g.run_pending();
+    assert_eq!(perm(&g, bear).counters, 1);
+    assert_eq!(
+        perm(&g, k0).counters,
+        0,
+        "its controller didn't put the counter"
+    );
+    assert_eq!(perm(&g, k1).counters, 1, "the player who put it");
+    // Beast: only counters his controller put.
+    let beast = put(&mut g, 0, 4);
+    let i = g.idx(beast).unwrap();
+    g.ext.effect_ctrl = Some(1);
+    g.add_counters(i, 1);
+    g.ext.effect_ctrl = None;
+    g.recalc();
+    assert!(!perm(&g, beast).has(FLYING));
+    let i = g.idx(beast).unwrap();
+    g.add_counters(i, 1);
+    g.recalc();
+    assert!(perm(&g, beast).has(FLYING));
+    // Wildwood Scourge: a Graft Surgeon entering with its counter; not a shield counter.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.entering_x = Some(2);
+    let scourge = put(&mut g, 0, 5);
+    assert_eq!(perm(&g, scourge).counters, 2);
+    let surgeon = put(&mut g, 0, 6);
+    assert_eq!(perm(&g, surgeon).counters, 1);
+    assert_eq!(perm(&g, scourge).counters, 3, "it entered with a counter");
+    lands(&mut g, 0, 1, 'W');
+    g.players[0].hand = vec![7];
+    let bear = put(&mut g, 0, 3);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(
+        g.perms.iter().map(|x| x.shield as i32).sum::<i32>(),
+        1,
+        "a shield counter"
+    );
+    assert_eq!(perm(&g, scourge).counters, 3, "not a +1/+1 counter");
+    // Graft Surgeon dies: all its counters move.
+    let i = g.idx(surgeon).unwrap();
+    g.perms[i].shield = 1;
+    g.perms[i].stun = 0;
+    let before: i32 = g.perms.iter().map(|x| x.shield as i32).sum();
+    let i = g.idx(surgeon).unwrap();
+    g.perms[i].shield = 0;
+    g.perms[i].other_counters = 2;
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    let got = g
+        .perms
+        .iter()
+        .find(|x| x.is_creature() && x.other_counters == 2)
+        .expect("the other counters moved too");
+    assert!(got.counters >= 1);
+    let _ = (bear, before);
+    // Skyknight Squire is a Knight while it has three or more +1/+1 counters.
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Skyknight Squire").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let squire = put(&mut g, 0, 1);
+    assert!(!perm(&g, squire).subtypes.iter().any(|s| s == "knight"));
+    let i = g.idx(squire).unwrap();
+    g.add_counters(i, 3);
+    g.recalc();
+    assert!(perm(&g, squire).subtypes.iter().any(|s| s == "knight"));
+    assert!(perm(&g, squire).has(FLYING));
+    let i = g.idx(squire).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    assert!(!perm(&g, squire).subtypes.iter().any(|s| s == "knight"));
+}
+
+/// Doubling Season doubles loyalty a planeswalker enters with and other kinds of counters.
+#[test]
+fn doubling_season_doubles_every_kind_of_counter() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Doubling Season").unwrap().clone(),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+        card(
+            "Shielder",
+            "{W}",
+            "Sorcery",
+            "Put a shield counter on target creature you control.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Way of the Healer").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    let ajani = put(&mut g, 0, 2);
+    assert_eq!(
+        perm(&g, ajani).loyalty,
+        2 * d.cards[2].loyalty,
+        "twice its printed loyalty"
+    );
+    let bear = put(&mut g, 0, 4);
+    lands(&mut g, 0, 1, 'W');
+    g.players[0].hand = vec![3];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(perm(&g, bear).shield, 2);
+    put(&mut g, 0, 5);
+    let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).unwrap();
+    assert_eq!(jace.loyalty, 10, "empower Jace 5, doubled");
+}
+
+/// Danitha draws for an Equipment that is also a creature spell. The Queen of Dale recruits
+/// for each opponent's first noncreature spell. Tinybones, Pocket Nuisance deals 1 damage
+/// once for a player who discards two cards at once.
+#[test]
+fn cast_and_discard_triggers_count_the_right_events() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Danitha, Sword of Hope").unwrap().clone(),
+        card(
+            "Living Blade",
+            "{1}",
+            "Artifact Creature — Equipment Construct",
+            "Equip {2}",
+            Some(("1", "1")),
+        ),
+        db.get("The Queen of Dale").unwrap().clone(),
+        card("Hymn", "{W}", "Sorcery", "You gain 1 life.", None),
+        db.get("Tinybones, Pocket Nuisance").unwrap().clone(),
+        card(
+            "Mind Rot",
+            "{W}",
+            "Sorcery",
+            "Target opponent discards two cards.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    lands(&mut g, 0, 1, 'W');
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].hand.len(), 1, "Danitha drew a card");
+    // The Queen of Dale: two opponents each cast their first noncreature spell.
+    let rules = Rules {
+        starting_life: 30,
+        ..Rules::default()
+    };
+    let mut g = Game::new(&[&d, &d, &d], &rules, Rng::new(7));
+    g.round = 3;
+    g.active = 1;
+    for p in g.players.iter_mut() {
+        p.hand.clear();
+        p.library = vec![4; 30];
+    }
+    put(&mut g, 0, 3);
+    for p in 1..3 {
+        lands(&mut g, p, 2, 'W');
+        g.players[p].hand = vec![4, 4];
+        assert!(g.cast(p, Src::Hand(0), CastOpts::default()));
+        assert!(g.cast(p, Src::Hand(0), CastOpts::default()));
+    }
+    assert_eq!(
+        g.players[0].graveyard.len(),
+        2,
+        "recruited once for each opponent's first noncreature spell"
+    );
+    // Tinybones: two cards discarded at once are one event.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 5);
+    assert_eq!(g.players[1].life, 30, "nothing to discard on entering");
+    lands(&mut g, 0, 1, 'W');
+    g.players[0].hand = vec![6];
+    g.players[1].hand = vec![0, 0, 0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].hand.len(), 1);
+    assert_eq!(g.players[1].life, 29, "one trigger for the two cards");
+}
+
+/// A flashback spell that is countered is exiled. Solve for Disappointment takes a nonland
+/// permanent card only. Speed's creature can still be blocked by creatures with haste.
+#[test]
+fn countered_flashback_is_exiled_and_solve_takes_a_permanent() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Wrath",
+            "{2}{B}{B}",
+            "Sorcery",
+            "Destroy all creatures.\nFlashback {2}{B}{B}",
+            None,
+        ),
+        db.get("Solve for Disappointment").unwrap().clone(),
+        db.get("Speed, Young Avenger").unwrap().clone(),
+        card(
+            "Dash",
+            "{B}",
+            "Sorcery",
+            "Target creature with haste can't be blocked this turn except by creatures with haste.",
+            None,
+        ),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Cancel",
+            "{1}{U}{U}",
+            "Instant",
+            "Counter target spell.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("4", "4"))),
+        card(
+            "Edict",
+            "{9}",
+            "Sorcery",
+            "Each player sacrifices thirteen creatures.",
+            None,
+        ),
+        card(
+            "Raider",
+            "{1}{R}",
+            "Creature — Goblin",
+            "Haste",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    lands(&mut g, 1, 3, 'U');
+    for _ in 0..3 {
+        put(&mut g, 1, 2);
+    }
+    g.players[0].graveyard = vec![1];
+    g.players[1].hand = vec![1];
+    assert!(g.cast(0, Src::Graveyard(0), CastOpts::default()));
+    assert_eq!(g.perms.iter().filter(|x| x.is_creature()).count(), 3);
+    assert!(
+        g.players[0].exile.contains(&1),
+        "exiled, not back in the graveyard"
+    );
+    assert!(g.players[0].graveyard.is_empty());
+    // Solve for Disappointment: the sorcery in hand is worth more but isn't a permanent.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    g.players[0].hand = vec![2];
+    g.players[1].hand = vec![3, 0, 2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(
+        g.players[1].hand,
+        vec![3, 0],
+        "the creature card was discarded"
+    );
+    // Speed: only creatures with haste may block.
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let speed = put(&mut g, 0, 3);
+    lands(&mut g, 0, 1, 'B');
+    lands(&mut g, 0, 1, 'R');
+    let bear = put(&mut g, 1, 2);
+    let raider = put(&mut g, 1, 4);
+    g.players[0].hand = vec![4];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let (s, b, r) = (
+        g.idx(speed).unwrap(),
+        g.idx(bear).unwrap(),
+        g.idx(raider).unwrap(),
+    );
+    assert!(!g.perms[s].has(UNBLOCKABLE));
+    assert!(!g.can_block(b, s), "no haste: can't block");
+    assert!(g.can_block(r, s), "a creature with haste can");
+}
