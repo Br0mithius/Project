@@ -275,3 +275,20 @@ Card values in the shipped table were measured against the OLD field.
   `swap_pass_new_field_s6.txt`, 8,000 games): nothing reaches 2.5 standard errors (best:
   Stony-Voiced Goblins for HULK SMASH! +0.72 ± 0.30; the same card failed confirmation in
   the Session 5 list). List unchanged.
+
+## 2026-11-29: synergy packages and archetype strength (new field, 40 life)
+
+`synergy_research` (`research/data/synergy_and_archetypes_2026-11-29.txt`), updated
+Session 5 list, 6,000 paired games per variant. Interaction = package value minus the sum
+of the cards alone: Villains (Visions, Doom, Red Hulk, Arbiter) -0.05 ± 0.85; wipes
+(Fumigate, Massacre Wurm, Zetalpa) +0.50 ± 0.71; flicker (Mind Stone, Cloudblazer, Captain
+Marvel) -0.80 ± 0.68; Storm + cheap interaction -0.25 ± 0.93; four mana rocks -0.70 ± 0.97
+(Thought Vessel as the fourth rock -0.27 ± 0.49); Beorn's + She-Hulk + Attercop -1.05 ±
+0.64. No package is worth more together than apart in this list; values add up or overlap
+slightly. Copies: Visions of Villainy +1.97, +1.83, +1.27; Surveillance Room +1.38 then
++0.15 ± 0.49; Web Up +0.55, +1.57.
+Archetype strength, 142 first-draft decks, 800 games each against the table and the tuned
+field (25% = even): Stax-lite control 21.1% mean (best Storm 37.6%), Lifegain 18.0 (Kwia
+32.8), Spellslinger 17.9, Reactive control 16.8 (T'Challa 31.6), Teamwork 16.0 ... Villains
+6.8, Goblins 6.4, Elves 6.1, Wolves 5.7, Aristocrats 3.6. Control and lifegain shells lead;
+tribal and aristocrat first drafts are far behind (untuned drafts against a tuned field).
