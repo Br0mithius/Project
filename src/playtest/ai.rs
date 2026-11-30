@@ -15,6 +15,14 @@ use crate::restrict::{Dyn, Restr};
 
 // ------------------------------------------------------------ values
 
+/// `tune` with its own cell: `tuned!("MSH_X", 1.0)`.
+macro_rules! tuned {
+    ($name:literal, $default:expr) => {{
+        static CELL: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+        tune($name, $default, &CELL)
+    }};
+}
+
 fn kw_value(kw: u32, p: f32) -> f32 {
     let mut v = 0.0;
     let has = |b: u32| kw & b != 0;
@@ -197,7 +205,38 @@ fn weight_from(g: &Game, me: usize, o: usize, behind: f32) -> f32 {
     let low = if g.players[o].life <= 10 { 0.4 } else { 0.0 };
     // The odds `o` wins, against those of the likeliest winner among our opponents: early on
     // they're all about even, and one who merely developed first isn't singled out.
-    1.0 + behind.exp() + (g.players[me].grudge[o] / 15.0).min(0.5) + low
+    let pl = &g.players[me];
+    let grudge = if o < 8 && exp_on(g, me, exp::THREAT_RETALIATE) {
+        ((pl.grudge[o] + pl.hurt[o]) / tuned!("MSH_RETALIATE_PER", 6.0))
+            .min(tuned!("MSH_RETALIATE_CAP", 1.5))
+    } else {
+        (pl.grudge[o] / 15.0).min(0.5)
+    };
+    1.0 + behind.exp() + grudge + low
+}
+
+/// (`exp::THREAT_RETALIATE`) the permanents of seats that play the flag, before an action
+/// of `p`'s: (id, controller, worth). Empty when no other seat plays it.
+fn hurt_watch(g: &Game, p: usize) -> Vec<(u32, u8, f32)> {
+    let on: Vec<bool> = (0..g.players.len())
+        .map(|o| o != p && g.players[o].alive && exp_on(g, o, exp::THREAT_RETALIATE))
+        .collect();
+    if !on.contains(&true) {
+        return Vec::new();
+    }
+    (0..g.perms.len())
+        .filter(|&i| on[g.perms[i].ctrl as usize] && !g.perms[i].is(T_LAND))
+        .map(|i| (g.perms[i].id, g.perms[i].ctrl, perm_value(g, i)))
+        .collect()
+}
+
+/// After that action: what is gone was removed by `p` (`Player::hurt`).
+fn hurt_note(g: &mut Game, p: usize, watch: &[(u32, u8, f32)]) {
+    for &(id, o, v) in watch {
+        if p < 8 && g.idx(id).is_none() {
+            g.players[o as usize].hurt[p] += v;
+        }
+    }
 }
 
 fn perm_value_uncached(g: &Game, i: usize) -> f32 {
@@ -475,20 +514,23 @@ pub fn choose_opponent(g: &Game, me: usize, n: i32) -> Option<usize> {
 }
 
 /// (Experiments) the attack planner's weights `wts` for `opps`, with one opponent
-/// preferred: the one closest to dying at 15 life or less (`exp::FINISH_WEAK`), or the one
-/// with the most dangerous board (`exp::HIT_LEADER`). The preferred one counts 1.5x the
-/// highest weight, the others 0.75x their own.
+/// preferred: the one closest to dying at 15 life or less (`exp::FINISH_WEAK`). The
+/// preferred one counts 1.5x the highest weight, the others 0.75x their own.
 fn attack_bias(g: &Game, me: usize, opps: &[usize], wts: &mut [f32]) {
     let pick = if exp_on(g, me, exp::FINISH_WEAK) {
         (0..opps.len())
             .filter(|&k| g.players[opps[k]].life <= 15)
             .min_by_key(|&k| g.players[opps[k]].life)
-    } else if exp_on(g, me, exp::HIT_LEADER) {
-        (0..opps.len())
-            .max_by(|&a, &b| threat(g, opps[a]).partial_cmp(&threat(g, opps[b])).unwrap())
     } else {
         None
     };
+    if exp_on(g, me, exp::ENEMY_OF_ENEMY) {
+        for (j, w) in wts.iter_mut().enumerate() {
+            if enemy_of_enemy(g, me, opps[j]) {
+                *w *= tuned!("MSH_ENEMY_OF_ENEMY", 0.6);
+            }
+        }
+    }
     let Some(k) = pick else {
         return;
     };
@@ -1560,6 +1602,22 @@ fn is_fog(c: &SimCard) -> bool {
 /// Experimental behaviours (bit flags), off in the standard AI: a seat plays one when its
 /// deck's `Prepared::ai_flags` has it, or every seat when `MSH_AI_EXP` (a number) does.
 pub mod exp {
+    // ---- Retired candidates (code and tests deleted; the bit went to a new flag, so old
+    // result files that name these numbers mean the retired rule). Measured 2026-11-30 on
+    // the Session 5 Thanos list, 10,000 paired games, one seat changed, new defaults
+    // (`research/data/bot_rules_2026-11-29.txt`):
+    //   HIT_LEADER (256): attacks weigh the biggest board 1.5x.            -0.04 ± 0.28
+    //   BLOCK_TRADE (2048): blocks trade up to 1.5 points down.           -0.04 ± 0.14
+    //   BLOCK_SHY (4096): blocks only when nothing dies or to survive.    -5.07 ± 0.31
+    //   BOLD_ATTACK (16384): half the crack-back margin.                  -0.01 ± 0.08
+    //   REMOVAL_PICKY (32768): the removal target floor a third higher.   +0.00 ± 0.04
+    //   REMOVAL_EAGER (65536): that floor a third lower.                  -0.02 ± 0.03
+    //   COMMANDER_FIRST (1 << 19): the commander before any other spell.  -3.97 ± 0.34
+    //   TAP_OUT (1 << 25): no mana held up for instant-speed cards.       -0.17 ± 0.09
+    //   FOCUS_FIRE (1 << 26): all non-lethal attackers at one opponent.   -0.08 ± 0.13
+    // Lesson: thresholds on who to attack, block trades, the removal bar and the attack
+    // margin are flat; a rule must be conditioned on what the card or the position is.
+
     /// Instant-speed removal (instants, flash locks) is only spent on a target worth a
     /// removal card: one that isn't waits for a better target, an attacker or the end of
     /// a turn, which a sorcery can't. Measured (`policy_ab`, the Session 5 Thanos lock-out
@@ -1635,13 +1693,6 @@ pub mod exp {
     /// life or less - plus `alarm`; the attack goes where the predicted blocks leave the
     /// most value.) Measured: (pending)
     pub const FINISH_WEAK: u32 = 128;
-    /// The opposite pull: the attack planner weighs the opponent with the most dangerous
-    /// board (the highest `threat`: board value, hand, life) at 1.5x the table's highest
-    /// attack weight and the others at 0.75x, even when another is nearer to dying
-    /// (`attack_bias`). Distinct from the default, whose leader is the highest `win_score`
-    /// (mostly life and lands) and whose damage counts for more against a low life total.
-    /// Attacks only. Measured: (pending)
-    pub const HIT_LEADER: u32 = 256;
     /// The keep rule until 2026-11-30: a two-land hand is kept with a mana rock, a
     /// landcycler or any castable 1-3 drop. The default now keeps a two-lander only with a
     /// mana rock (mana value 3 or less) AND another spell of mana value 2 or less the lands
@@ -1654,46 +1705,16 @@ pub mod exp {
     /// A looser keep (`keepable`): any hand with 2-5 lands is kept. Measured against the
     /// old rule: -0.16 ± 0.08, 0.00, -0.08 (Session 5, Will, JD).
     pub const MULL_LOOSE: u32 = 1024;
-    /// Blocks trade more readily: a blocker that kills the attacker blocks when it is worth
-    /// up to 1.5 points MORE than the attacker (`Blocking::value_pass`, step 2). The default
-    /// wants it worth half a point less there, and its protect pass already takes an even
-    /// trade (and one a little down: by what the damage kept off us is worth, 0.15 a point
-    /// at a healthy life total) - so the flag is one notch past even. Measured: (pending)
-    pub const BLOCK_TRADE: u32 = 2048;
-    /// Blocks only when nothing of ours dies, or to survive: no trades or double blocks
-    /// that lose a blocker, no gang blocks, and chump blocks and trades only when the
-    /// unblocked damage is lethal or leaves us within the next round's reach (the default
-    /// also trades evenly or up, and chumps whenever the life saved is worth more than the
-    /// blocker).
-    /// Measured: (pending)
-    pub const BLOCK_SHY: u32 = 4096;
     /// Attacks keep 1.5x the default margin against the crack-back: attackers stay home
     /// until the expected swing back leaves us above 37.5% of our life (at least 7.5),
     /// where the default is a quarter (at least 5). Measured: (pending)
     pub const CAUTIOUS_ATTACK: u32 = 8192;
-    /// Attacks keep half the default margin against the crack-back: 12.5% of our life (at
-    /// least 2.5). Measured: (pending)
-    pub const BOLD_ATTACK: u32 = 16384;
-    /// The bar for spending a removal card on a permanent (`worth_removing`) a third
-    /// higher: value 8 (6), power 5 (4), evasive power 3 (2), engine 2.7 / 2 (2 / 1.5),
-    /// biggest threat from 5.3 (4), and 3.3 (2.5) once the card would rot.
-    /// Measured: (pending)
-    pub const REMOVAL_PICKY: u32 = 32768;
-    /// That bar a third lower: value 4, power 3, evasive power 1, engine 1.3 / 1, biggest
-    /// threat from 2.7, and 1.7 once the card would rot. Measured: (pending)
-    pub const REMOVAL_EAGER: u32 = 65536;
     /// The bar for countering a spell (`respond_to_spell`: threat 4.5, 3.5 with a second
     /// counter in hand, +1 for a lone counter against a spell of mana value 2 or less) a
     /// third higher. Measured: (pending)
     pub const COUNTER_PICKY: u32 = 1 << 17;
     /// That bar a third lower. Measured: (pending)
     pub const COUNTER_EAGER: u32 = 1 << 18;
-    /// The commander is cast as soon as the turn's mana (less what is held up) pays for
-    /// it, before any other spell - even when the plan for the mana rates other spells
-    /// higher. (Default: the commander is one option among the others, rated +1.5; it is
-    /// cast first when it is in the best plan, since the plan's most valuable action goes
-    /// first and it doesn't wait for combat.) Measured: (pending)
-    pub const COMMANDER_FIRST: u32 = 1 << 19;
     /// The commander waits (up to round 8, and while the hand holds another spell) for a
     /// turn when it comes with something else: its power-up the same turn (Thanos's
     /// odd/even at the reduced cost), or another play the mana also pays for.
@@ -1731,18 +1752,117 @@ pub mod exp {
     /// notch further. Unlike `HOLD_SPARE` nothing changes about when the removal itself is
     /// cast.) Measured: (pending)
     pub const HOLD_UP_INTERACTION: u32 = 1 << 24;
-    /// The other direction: no mana is held up for instant-speed cards at all in the main
-    /// phases (`holdup` off; attack taxes are still kept). In a four-player game an answer
-    /// held up helps the two opponents it isn't aimed at as much as us, while the
-    /// development given up is ours alone. Measured: (pending)
-    pub const TAP_OUT: u32 = 1 << 25;
-    /// All of a turn's non-lethal attackers go at one opponent: the group plan's target
-    /// (or the first one an attacker picks), the others stay home rather than poke a
-    /// second player. The default sends each remaining attacker wherever it gains most on
-    /// its own, which spreads damage over three 40-life players, kills nobody sooner and
-    /// gives two opponents a reason to hit back (`crack_back` doubles the weight of an
-    /// opponent we hit; `grudge` raises their `weight` on us). Measured: (pending)
-    pub const FOCUS_FIRE: u32 = 1 << 26;
+
+    // ---- Third batch (2026-11-30; all off, none measured). Tunable numbers are read once
+    // from the environment (`tune`), so a sweep needs no rebuild.
+
+    /// The power-up wait (on by default, see `NO_POWERUP_WAIT`) stops at round 8: with
+    /// this flag it lasts to round `MSH_POWERUP_ROUND` (default 12) instead. The same
+    /// cut-off moves for `COMMANDER_LATE`. Is waiting longer better? Measured: (pending)
+    pub const POWERUP_LATE_ROUND: u32 = 1 << 28;
+    /// The power-up wait applies to every cast from the command zone, re-casts after the
+    /// commander died included (the code never looked at the commander tax). With this
+    /// flag a RE-CAST is exempt: a commander that has been cast before comes back as soon
+    /// as the mana pays for it and its tax (the power-up, two mana dearer each time, may
+    /// never fit; the board it left needs it now). Measured: (pending)
+    pub const POWERUP_RECAST: u32 = 1 << 29;
+    /// Retaliation counts for more: the opponent who hurt us in the last round or so is
+    /// weighed up (`weight`, so attacks, removal and "target opponent" all lean at it).
+    /// The default already keeps a tally (`Player::grudge`: the power of the attackers
+    /// sent at us and the damage dealt to us, fading 20% a turn) worth up to +0.5 weight
+    /// at 15 points a +1. With the flag the tally also holds the worth of our permanents
+    /// that opponent's spells and abilities removed (`Player::hurt`, same fading, kept
+    /// only for seats that play the flag) and counts +1 per `MSH_RETALIATE_PER` points
+    /// (default 6) up to `MSH_RETALIATE_CAP` (default 1.5). Measured: (pending)
+    pub const THREAT_RETALIATE: u32 = 1 << 30;
+    /// KILL_COMMANDERS / SPARE_COMMANDERS, one bit for want of two: removal counts an
+    /// opposing commander `MSH_KILL_COMMANDERS` points of permanent value dearer (default
+    /// +2: commanders are their decks' engines and cost two more mana each re-cast), so
+    /// it is preferred over a slightly more valuable non-commander. (Default: a commander
+    /// is worth +2.5 as a permanent but removing it counts 0.85x, "it comes back".) A
+    /// NEGATIVE value is the opposite rule, SPARE_COMMANDERS: the commander counts that
+    /// much less and is no longer worth a removal card just for being one, so it is
+    /// removed only when nothing else is worth it. Measured: (pending)
+    pub const KILL_COMMANDERS: u32 = 256;
+    /// Chump blocks (a block that loses the blocker and doesn't kill the attacker) are
+    /// made only when the unblocked damage would leave us at `MSH_CHUMP_LIFE` (default 15)
+    /// or less - and then readily: life at or under that line counts 1.5 a point. The
+    /// default has no life line: it chumps when the life saved is worth more than the
+    /// blocker by `life_cost`, whose dear band is `danger` (80% of the power of the
+    /// opponents who act before our next turn, at least 3): 1.5 a point at or under it,
+    /// 0.5 up to twice it, 0.15 above. So the default chumps at 30 life in front of big
+    /// boards and doesn't at 12 when the boards behind the attacker are small.
+    /// (`alarm` is not part of blocking: it is the attack planner's "about to win" term.)
+    /// Measured: (pending)
+    pub const CHUMP_LATE: u32 = 2048;
+    /// Land choice puts this turn's play first: the land that gets the most cast this
+    /// turn is played, and the usual order (colours the hand is missing, tapped lands on
+    /// idle turns) only breaks ties. The default counts each missing colour 10 and a
+    /// tapped land on a busy turn only -6, so a tapped land that fixes a colour for a
+    /// seven-drop is played over the untapped land that casts a two-drop now.
+    /// Measured: (pending)
+    pub const LAND_TEMPO: u32 = 4096;
+    /// Counterspells are saved for board wipes (mass destroy / exile), commanders cast
+    /// from the command zone and spells of mana value `MSH_COUNTER_MV` (default 6) or
+    /// more; anything else resolves whatever its threat. Not a threshold on the threat
+    /// (`COUNTER_PICKY`): it is conditioned on what the spell is. Measured: (pending)
+    pub const COUNTER_WIPES_ONLY: u32 = 16384;
+    /// X_BIG / X_SMALL, one bit for want of two: an X instant or sorcery is planned at
+    /// one size only, `MSH_X_SHARE` percent of the spare mana (default 100 = all of it,
+    /// X_BIG; 33 is X_SMALL). The default plans both half and all of the spare mana and
+    /// keeps the better plan (`x_variants`). Measured: (pending)
+    pub const X_SIZE: u32 = 32768;
+    /// In rounds 1 to `MSH_DRAW_ROUND` (default 6) a spell or permanent that draws its
+    /// controller cards comes before every other spell of the turn (as `RAMP_FIRST` did
+    /// for ramp): cards beat board early in a four-player game. Measured: (pending)
+    pub const DRAW_FIRST: u32 = 65536;
+    /// (Own, overextension.) While its board is the table's best by `MSH_RESERVE_AHEAD`
+    /// (default 1.5x the best opponent's, with three or more creatures of its own), the
+    /// seat keeps its last creature card in hand: with three opponents a board wipe is
+    /// three times as likely, and the leader's board is what it is aimed at. Different in
+    /// kind from the list above: it is about what stays in HAND against mass removal, not
+    /// about attacks, blocks, targets or mana. Measured: (pending)
+    pub const RESERVE_AHEAD: u32 = 1 << 19;
+    /// (Own, the end game.) With ONE opponent left the multiplayer rules stop: removal
+    /// counts in full (no 0.75 "a one-for-one helps the other two" discount) and the
+    /// middle-rounds attack hold is off (nobody else is left to profit from our tapped
+    /// creatures). Different in kind: it conditions the rules on how many players are
+    /// left, where every measured rule so far was tuned at a table of four.
+    /// Measured: (pending)
+    pub const DUEL_MODE: u32 = 1 << 25;
+    /// (Own, alliances of convenience.) An opponent whose own main enemy is OUR main
+    /// enemy (its highest `weight` is on our highest-`weight` opponent, not on us) is
+    /// doing our work: its permanents count `MSH_ENEMY_OF_ENEMY` (default 0.6x) for our
+    /// removal and it counts as much less in the attack planner's weights. Different in
+    /// kind from FINISH_WEAK / HIT_LEADER / FOCUS_FIRE (who is weakest or biggest) and
+    /// from THREAT_RETALIATE (who hurt us): it reads who the OTHER players are aiming at.
+    /// Measured: (pending)
+    pub const ENEMY_OF_ENEMY: u32 = 1 << 26;
+}
+
+/// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
+/// it can be swept without a rebuild. (Tests set one for their thread with `TUNE_TEST`.)
+fn tune(name: &'static str, default: f32, cell: &std::sync::OnceLock<f32>) -> f32 {
+    #[cfg(test)]
+    if let Some(v) = TUNE_TEST.with(|t| {
+        let t = t.borrow();
+        t.iter().rev().find(|x| x.0 == name).map(|x| x.1)
+    }) {
+        return v;
+    }
+    *cell.get_or_init(|| {
+        std::env::var(name)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(default)
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: experiment tunables for this thread (name, value), instead of the environment.
+    pub static TUNE_TEST: std::cell::RefCell<Vec<(&'static str, f32)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// A response window is likely on the opponents' turns: some opponent controls an
@@ -2032,19 +2152,13 @@ pub(crate) fn worth_removing(g: &Game, p: usize, i: usize) -> bool {
     }
     let x = &g.perms[i];
     let v = perm_value(g, i);
-    // (Experiments) the bar a third higher or lower.
-    let k: f32 = if exp_on(g, p, exp::REMOVAL_PICKY) {
-        4.0 / 3.0
-    } else if exp_on(g, p, exp::REMOVAL_EAGER) {
-        2.0 / 3.0
-    } else {
-        1.0
-    };
-    let n = |x: i32| (x as f32 * k).round() as i32;
+    // (Experiment, SPARE_COMMANDERS) a commander isn't worth the card just for being one.
+    let cmd = x.commander > 0
+        && !(exp_on(g, p, exp::KILL_COMMANDERS) && tuned!("MSH_KILL_COMMANDERS", 2.0) < 0.0);
     if floor_relaxed(g, p) {
-        return v >= 2.5 * k || x.commander > 0;
+        return v >= 2.5 || cmd;
     }
-    if x.commander > 0 || x.is(T_PLANESWALKER) || v >= 6.0 * k {
+    if cmd || x.is(T_PLANESWALKER) || v >= 6.0 {
         return true;
     }
     let abilities = g.abilities_of(x);
@@ -2052,18 +2166,18 @@ pub(crate) fn worth_removing(g: &Game, p: usize, i: usize) -> bool {
         let power = x.p.max(0) as i32 * if x.has(DOUBLE_STRIKE) { 2 } else { 1 };
         let evasive = x.has(FLYING | MENACE | UNBLOCKABLE | FEAR | INTIMIDATE | SKULK);
         let life = g.players[p].life;
-        if power >= n(4)
-            || evasive && power >= n(2)
-            || engine_value(abilities) >= 2.0 * k
-            || power >= n(3) && power * 5 >= life
+        if power >= 4
+            || evasive && power >= 2
+            || engine_value(abilities) >= 2.0
+            || power >= 3 && power * 5 >= life
         {
             return true;
         }
-    } else if engine_value(abilities) >= 1.5 * k {
+    } else if engine_value(abilities) >= 1.5 {
         return true;
     }
     // The table's biggest threat: the most valuable permanent any opponent has.
-    v >= 4.0 * k
+    v >= 4.0
         && !g.perms.iter().enumerate().any(|(j, y)| {
             j != i
                 && y.ctrl as usize != p
@@ -2080,9 +2194,25 @@ fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
     let o = x.ctrl as usize;
     let mut f = 1.0;
     if x.commander > 0 {
-        // It comes back, but for two more mana each time: a real tempo gain still.
-        f *= 0.85;
+        if exp_on(g, p, exp::KILL_COMMANDERS) {
+            // (Experiment) so many points of permanent value dearer (cheaper if negative).
+            let v = perm_value(g, i).max(0.2);
+            f *= ((v + tuned!("MSH_KILL_COMMANDERS", 2.0)) / v).max(0.05);
+        } else {
+            // It comes back, but for two more mana each time: a real tempo gain still.
+            f *= 0.85;
+        }
     }
+    // (Experiments) one opponent left: a one-for-one is just that; an opponent busy with
+    // our main enemy is spared.
+    if exp_on(g, p, exp::ENEMY_OF_ENEMY) && enemy_of_enemy(g, p, o) {
+        f *= tuned!("MSH_ENEMY_OF_ENEMY", 0.6);
+    }
+    let table = if exp_on(g, p, exp::DUEL_MODE) && g.opponents(p).len() == 1 {
+        1.0
+    } else {
+        0.75
+    };
     // Our creatures that can attack now, against their life.
     let clock: i32 = g
         .perms
@@ -2103,7 +2233,19 @@ fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
     // gains from changing either (0.6, 1.0, full or quarter hold-back: all within
     // ±0.15). An older test that changed every seat at once read higher values as worse,
     // because the opponents' removal got better too.
-    f * 0.75
+    f * table
+}
+
+/// (`exp::ENEMY_OF_ENEMY`) `o` is busy with `me`'s main enemy: at a table of three or
+/// more, `o`'s highest `weight` is on the opponent `me` weighs highest (and that isn't `o`).
+fn enemy_of_enemy(g: &Game, me: usize, o: usize) -> bool {
+    if o == me || !g.players[o].alive || g.opponents(me).len() < 2 {
+        return false;
+    }
+    match (archenemy(g, me), archenemy(g, o)) {
+        (Some(a), Some(b)) => a == b && a != o,
+        _ => false,
+    }
 }
 
 /// What an effect would do for player `p` right now (card points).
@@ -3295,6 +3437,8 @@ fn choose_land(g: &Game, p: usize) -> Option<usize> {
                 have | c.produces,
             ) > now + 0.3
     });
+    // (Experiment) what the land gets cast this turn comes first.
+    let tempo = exp_on(g, p, exp::LAND_TEMPO);
     lands.into_iter().max_by_key(|&h| {
         let c = &pl.cards[pl.hand[h] as usize];
         let fixes = (c.produces & missing).count_ones() as i32 * 10;
@@ -3303,7 +3447,17 @@ fn choose_land(g: &Game, p: usize) -> Option<usize> {
             (true, false) => 3,
             _ => 0,
         };
-        fixes + tapped + c.produces.count_ones() as i32
+        let gain = if tempo && !c.enters_tapped {
+            let with = spells_worth(
+                &spells,
+                mana + c.mana_amount.max(1) as u32,
+                have | c.produces,
+            );
+            ((with - now) * 100.0) as i32
+        } else {
+            0
+        };
+        (gain, fixes + tapped + c.produces.count_ones() as i32)
     })
 }
 
@@ -3446,6 +3600,11 @@ fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts
     };
     let spare = g.mana_available(p).saturating_sub(base.total());
     let (half, all) = ((spare / 2).max(1), spare.max(1));
+    // (Experiment) one size only: a share of the spare mana.
+    if exp_on(g, p, exp::X_SIZE) {
+        let share = tuned!("MSH_X_SHARE", 100.0).clamp(1.0, 100.0);
+        return vec![((spare as f32 * share / 100.0) as u32).max(1)];
+    }
     if half == all {
         vec![all]
     } else {
@@ -4083,6 +4242,13 @@ fn pip_mask(m: &Mana) -> u8 {
 }
 
 fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
+    let watch = hurt_watch(g, p);
+    let ok = do_act_inner(g, p, act);
+    hurt_note(g, p, &watch);
+    ok
+}
+
+fn do_act_inner(g: &mut Game, p: usize, act: Act) -> bool {
     match act {
         Act::Cast(src, opts) => g.cast(p, src, opts),
         Act::Activate(id, k) => g.activate(p, id, k),
@@ -4097,9 +4263,6 @@ fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
 /// than what it would cost to tap out.
 /// Mana to keep open for the best instant-speed card in hand, and that card's hand slot.
 fn holdup(g: &Game, p: usize, opts: &[(f32, u32, Act)], avail: u32) -> (u32, Option<usize>) {
-    if exp_on(g, p, exp::TAP_OUT) {
-        return (0, None);
-    }
     let pl = &g.players[p];
     let rmhold = false;
     // Only a card the untapped mana can pay for, colours included: a counterspell's {U}{U}
@@ -4244,6 +4407,43 @@ fn is_ramp_act(g: &Game, p: usize, act: &Act) -> bool {
                         .iter()
                         .any(|e| matches!(e, Effect::FetchLand { battlefield: true }))
             }))
+}
+
+/// (`exp::DRAW_FIRST`) casting a card that draws its controller cards: as a spell, as it
+/// enters, or with an ability of the permanent.
+fn is_draw_act(g: &Game, p: usize, act: &Act) -> bool {
+    let Act::Cast(src, opts) = *act else {
+        return false;
+    };
+    let Some((idx, back)) = g.spell_card(p, src, opts) else {
+        return false;
+    };
+    let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
+    !c.is(T_LAND)
+        && spell_abilities(c, back).iter().any(|a| {
+            (c.is_permanent() || a.trig == Trig::Spell)
+                && a.effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::Draw { you: true, .. }))
+        })
+}
+
+/// (`exp::RESERVE_AHEAD`) `p` has three or more creatures and the table's most valuable
+/// board by `MSH_RESERVE_AHEAD` (default 1.5x the best opponent's).
+fn far_ahead(g: &Game, p: usize) -> bool {
+    let board = |o: usize| -> f32 {
+        (0..g.perms.len())
+            .filter(|&i| g.perms[i].ctrl as usize == o && !g.perms[i].is(T_LAND))
+            .map(|i| perm_value(g, i))
+            .sum()
+    };
+    let creatures = g
+        .perms
+        .iter()
+        .filter(|x| x.ctrl as usize == p && x.is_creature())
+        .count();
+    let best = g.opponents(p).iter().map(|&o| board(o)).fold(0.0, f32::max);
+    creatures >= 3 && board(p) >= tuned!("MSH_RESERVE_AHEAD", 1.5) * best.max(1.0)
 }
 
 /// The turn's plan: the best set of actions whose colours the mana can pay, and the one to
@@ -4504,7 +4704,14 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         // A commander with a power-up waits for a turn it comes with the power-up or another
         // play (every commander with the COMMANDER_LATE experiment).
         let late = exp_on(g, p, exp::COMMANDER_LATE);
-        if (late || !exp_on(g, p, exp::NO_POWERUP_WAIT)) && g.round <= 8 {
+        // (Experiments) the wait lasts longer; a re-cast doesn't wait.
+        let wait_to = if exp_on(g, p, exp::POWERUP_LATE_ROUND) {
+            tuned!("MSH_POWERUP_ROUND", 12.0) as u32
+        } else {
+            8
+        };
+        let recast_goes = exp_on(g, p, exp::POWERUP_RECAST);
+        if (late || !exp_on(g, p, exp::NO_POWERUP_WAIT)) && g.round <= wait_to {
             let is_cmd = |o: &(f32, u32, Act)| matches!(o.2, Act::Cast(Src::Command(_), _));
             let pl = &g.players[p];
             let waits_for = pl.hand.iter().any(|&c| !pl.cards[c as usize].is(T_LAND));
@@ -4517,6 +4724,11 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                     let Act::Cast(src, _) = o.2 else {
                         return true;
                     };
+                    if let (true, Src::Command(k)) = (recast_goes, src) {
+                        if pl.casts[(pl.command[k].1 as usize).min(2)] > 0 {
+                            return true;
+                        }
+                    }
                     // Only a commander that has a power-up waits.
                     if !late && twin_powerup_cost(g, p, &o.2).is_none() {
                         return true;
@@ -4539,6 +4751,19 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             });
             if opts.is_empty() {
                 return;
+            }
+        }
+        // (Experiment) ahead on board, the last creature card stays in hand.
+        if exp_on(g, p, exp::RESERVE_AHEAD) && far_ahead(g, p) {
+            let pl = &g.players[p];
+            let is_creature = |h: usize| pl.cards[pl.hand[h] as usize].is(T_CREATURE);
+            if (0..pl.hand.len()).filter(|&h| is_creature(h)).count() == 1 {
+                opts.retain(
+                    |o| !matches!(o.2, Act::Cast(Src::Hand(h), c) if !c.back && is_creature(h)),
+                );
+                if opts.is_empty() {
+                    return;
+                }
             }
         }
         // (Combat AI: mana for the attack taxes our planned swing pays.)
@@ -4619,18 +4844,18 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         }
         // The whole turn is planned together; before combat, only its pre-combat parts happen.
         let budget = avail.saturating_sub(reserve);
-        // (Experiments) the commander, or early ramp, ahead of everything else the mana
-        // could pay for: rated out of reach of the other options.
-        if exp_on(g, p, exp::COMMANDER_FIRST) {
-            for o in opts.iter_mut() {
-                if o.0 > 0.3 && matches!(o.2, Act::Cast(Src::Command(_), _)) {
-                    o.0 += 100.0;
-                }
-            }
-        }
+        // (Experiments) early ramp ahead of everything else the mana could pay for: rated
+        // out of reach of the other options.
         if g.round <= 4 && exp_on(g, p, exp::RAMP_FIRST) {
             for o in opts.iter_mut() {
                 if o.0 > 0.3 && is_ramp_act(g, p, &o.2) {
+                    o.0 += 50.0;
+                }
+            }
+        }
+        if exp_on(g, p, exp::DRAW_FIRST) && g.round <= tuned!("MSH_DRAW_ROUND", 6.0) as u32 {
+            for o in opts.iter_mut() {
+                if o.0 > 0.3 && is_draw_act(g, p, &o.2) {
                     o.0 += 50.0;
                 }
             }
@@ -4710,7 +4935,9 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
         g.note(|| format!("AI P{} instant-speed {}{} ({})", p, name, at, why));
     }
     g.focus = focus;
+    let watch = hurt_watch(g, p);
     let ok = g.cast(p, Src::Hand(h), CastOpts::default());
+    hurt_note(g, p, &watch);
     g.focus = None;
     ok
 }
@@ -4757,6 +4984,22 @@ fn spell_threat(g: &Game, o: usize, caster: usize, card: CardRef, back: bool) ->
         }
     }
     v
+}
+
+/// (`exp::COUNTER_WIPES_ONLY`) the spell `caster` is casting is its commander, cast from
+/// the command zone: a commander slot that has been cast and is now in none of the places
+/// a commander waits (the command zone, the battlefield, the hand after Command Beacon).
+fn commander_on_stack(g: &Game, caster: usize) -> bool {
+    let pl = &g.players[caster];
+    (1..=2u8).any(|slot| {
+        pl.casts[slot as usize] > 0
+            && !pl.command.iter().any(|x| x.1 == slot)
+            && !pl.px.commander_in_hand.iter().any(|x| x.1 == slot)
+            && !g
+                .perms
+                .iter()
+                .any(|x| x.owner as usize == caster && x.commander == slot)
+    })
 }
 
 /// "Counter target spell unless its controller pays {N}": N (None for a hard counter).
@@ -4884,6 +5127,17 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         // A lone counter is kept for something bigger than a cheap spell.
         if counters_in_hand <= 1 && g.card(card).mv <= 2 {
             threshold += 1.0;
+        }
+        // (Experiment) only a board wipe, a commander or a big spell is worth a counter.
+        if exp_on(g, o, exp::COUNTER_WIPES_ONLY) && !g.is_human(o) {
+            let c = g.card(card);
+            let wipe = effects_of(c, back).any(
+                |e| matches!(e, Effect::Destroy(t) | Effect::Exile { target: t, .. } if t.mass),
+            );
+            let big = c.mv as f32 >= tuned!("MSH_COUNTER_MV", 6.0);
+            if !(wipe || big || commander_on_stack(g, caster)) {
+                continue;
+            }
         }
         if exp_on(g, o, exp::COUNTER_PICKY) {
             threshold *= 4.0 / 3.0;
@@ -5926,9 +6180,20 @@ impl Blocking<'_, '_> {
         k: usize,
         tk: (f32, i32, i32, bool),
     ) -> f32 {
+        self.score_at(terms, k, tk, self.danger)
+    }
+
+    /// `score_with`, life priced as if `danger` could come at us before our next turn.
+    fn score_at(
+        &self,
+        terms: &[(f32, i32, i32, bool)],
+        k: usize,
+        tk: (f32, i32, i32, bool),
+        danger: i32,
+    ) -> f32 {
         let (value, after, lethal) = self.total_with(terms, k, tk);
         let life = self.g.players[self.d].life;
-        value - life_cost(life, after, self.danger) - if lethal { 1000.0 } else { 0.0 }
+        value - life_cost(life, after, danger) - if lethal { 1000.0 } else { 0.0 }
     }
 
     /// Value blocks on `atts` (most valuable first): kill and survive, good trades, double
@@ -5936,9 +6201,6 @@ impl Blocking<'_, '_> {
     fn value_pass(&self, plan: &mut BlockPlan, atts: &[usize]) {
         let g = self.g;
         let wary = self.wary;
-        // (Experiments) even trades taken; or no block that loses a creature.
-        let even = exp_on(g, self.d, exp::BLOCK_TRADE);
-        let shy = exp_on(g, self.d, exp::BLOCK_SHY);
         // (attacker dies, blocker dies) when `b` alone blocks `a` (the same combat model as
         // everywhere else: combat power, double strike).
         let duel = |a: usize, b: usize| -> (bool, bool) {
@@ -5978,13 +6240,8 @@ impl Blocking<'_, '_> {
                 .iter()
                 .copied()
                 .filter(|&b| {
-                    let (ad, bd) = duel(a, b);
-                    ad && !(shy && bd)
-                        && if even {
-                            perm_value(g, b) <= av + 1.5
-                        } else {
-                            perm_value(g, b) + 0.5 <= av
-                        }
+                    let (ad, _) = duel(a, b);
+                    ad && perm_value(g, b) + 0.5 <= av
                 })
                 .min_by(|&x, &y| perm_value(g, x).partial_cmp(&perm_value(g, y)).unwrap());
             if let (Some(b), false) = (trade, menace) {
@@ -6018,7 +6275,7 @@ impl Blocking<'_, '_> {
                             continue;
                         }
                         let c = clash(g, a, &[b1, b2]);
-                        if !c.att_dies || shy && !c.dead.is_empty() {
+                        if !c.att_dies {
                             continue;
                         }
                         // The attacker kills what it can (the most valuable first); the
@@ -6047,7 +6304,7 @@ impl Blocking<'_, '_> {
                     continue;
                 }
                 // 3b. No pair can: gang-block a big threat with three of the cheapest seven.
-                if av >= 8.0 && can.len() >= 3 && !shy {
+                if av >= 8.0 && can.len() >= 3 {
                     if let Some((bl, loss)) = self.gang_block(a, &can, av) {
                         if self.log {
                             plan.why.push(format!(
@@ -6187,21 +6444,26 @@ impl Blocking<'_, '_> {
         open.sort_by_key(|&a| -dmg_of(g, &g.perms[a]));
         let mut terms = self.terms(plan);
         let mut cur = self.score_of(&terms);
-        // (Experiment) chump blocks and trades only to survive.
-        let shy = exp_on(g, self.d, exp::BLOCK_SHY);
+        // (Experiment) chump blocks only at or under a life line, and readily there.
+        let line = chump_line(g, self.d);
         for a in open {
             let k = self.atts.iter().position(|&x| x == a).unwrap();
             let mut best: Option<(f32, Pick, (f32, i32, i32, bool))> = None;
-            let free_only = shy && {
-                let (_, after, lethal) = self.total(&terms);
-                !lethal && after > self.danger.max(3)
-            };
             for bl in self.options(plan, a) {
-                if free_only && !clash(g, a, bl.list()).dead.is_empty() {
-                    continue;
-                }
                 let t = self.term(a, bl.list());
-                let s = self.score_with(&terms, k, t);
+                let mut s = self.score_with(&terms, k, t);
+                if let Some(n) = line {
+                    let c = clash(g, a, bl.list());
+                    if !c.dead.is_empty() && !c.att_dies {
+                        let (_, after, lethal) = self.total(&terms);
+                        if !lethal && after > n {
+                            continue;
+                        }
+                        let d = self.danger.max(n);
+                        s = cur + self.score_at(&terms, k, t, d)
+                            - self.score_at(&terms, usize::MAX, t, d);
+                    }
+                }
                 if best.as_ref().is_none_or(|x| s > x.0) {
                     best = Some((s, bl, t));
                 }
@@ -6255,15 +6517,15 @@ impl Blocking<'_, '_> {
         cur: &mut f32,
     ) {
         let g = self.g;
-        let shy = exp_on(g, self.d, exp::BLOCK_SHY);
+        let line = chump_line(g, self.d);
         for (k, &a) in self.atts.iter().enumerate() {
             if !g.perms[a].has(TRAMPLE) || !plan.blocked(a) || terms[k].1 == 0 {
                 continue;
             }
-            if shy && {
+            if line.is_some_and(|n| {
                 let (_, after, lethal) = self.total(terms);
-                !lethal && after > self.danger.max(3)
-            } {
+                !lethal && after > n
+            }) {
                 continue;
             }
             let mut can = self.can(plan, a);
@@ -6396,6 +6658,12 @@ pub fn declare_blocks_why(
         .collect()
 }
 
+/// (`exp::CHUMP_LATE`) the life total at or under which `d` chump-blocks, if it plays the
+/// experiment (`MSH_CHUMP_LIFE`, default 15).
+fn chump_line(g: &Game, d: usize) -> Option<i32> {
+    exp_on(g, d, exp::CHUMP_LATE).then(|| tuned!("MSH_CHUMP_LIFE", 15.0) as i32)
+}
+
 /// The blocking AI's plan against `attacks` (None when nothing attacks), with its score.
 /// `skip`: a creature of `d`'s that won't block (one the attacker plans to stop, see
 /// `group_value`).
@@ -6444,7 +6712,9 @@ fn plan_blocks(
     let terms = bk.protect_pass(&mut plan);
     let mut score = bk.score_of(&terms);
     let (_, after, lethal) = bk.total(&terms);
-    if lethal || after <= bk.danger.max(3) {
+    // (`exp::CHUMP_LATE`: survival blocks, chumps mostly, only at or under the life line.)
+    let line_ok = chump_line(g, d).is_none_or(|n| lethal || after <= n);
+    if (lethal || after <= bk.danger.max(3)) && line_ok {
         let (alt, terms) = bk.survival_plan();
         let s = bk.score_of(&terms);
         if s > score + 0.5 {
@@ -6959,7 +7229,9 @@ pub fn declare_attacks_why(
     mut why: Option<&mut Vec<String>>,
 ) -> Vec<(u32, Def)> {
     let out = declare_attacks_inner(g, me, why.as_deref_mut());
-    if exp_on(g, me, exp::NO_HOLD_MID) {
+    if exp_on(g, me, exp::NO_HOLD_MID)
+        || exp_on(g, me, exp::DUEL_MODE) && g.opponents(me).len() == 1
+    {
         return out;
     }
     // (from, to, most attackers): `MSH_HOLD_MID=5,10,3`.
@@ -7252,21 +7524,12 @@ fn declare_attacks_inner(
     let mut spent: u32 = best_plan
         .as_ref()
         .map_or(0, |(_, o, group)| tax_of(*o) * group.len() as u32);
-    // (Experiment) one opponent takes the whole non-lethal attack.
-    let focus_on = exp_on(g, me, exp::FOCUS_FIRE);
-    let mut focus: Option<usize> = best_plan.as_ref().map(|b| b.1).filter(|_| focus_on);
     for &a in &ready {
         if out.iter().any(|(id, _)| *id == g.perms[a].id) {
             continue;
         }
         let at = &g.perms[a];
-        let mut choices: Vec<usize> = opps.iter().copied().filter(|&o| goad_ok(a, o)).collect();
-        if let Some(f) = focus {
-            // (A creature that must attack and can't attack that one goes where it can.)
-            if choices.contains(&f) || !g.must_attack(a) {
-                choices.retain(|&o| o == f);
-            }
-        }
+        let choices: Vec<usize> = opps.iter().copied().filter(|&o| goad_ok(a, o)).collect();
         let mut best: Option<(f32, Def)> = None;
         let mut gains_s: Vec<String> = Vec::new();
         for &o in &choices {
@@ -7327,9 +7590,6 @@ fn declare_attacks_inner(
         }
         if let Some((v, d)) = best {
             if v > 0.2 || g.must_attack(a) {
-                if focus_on && focus.is_none() {
-                    focus = g.def_player(d);
-                }
                 if let Def::Player(o) = d {
                     spent += tax_of(o);
                     match sent.iter_mut().find(|s| s.0 == o) {
@@ -7377,8 +7637,6 @@ fn declare_attacks_inner(
     let mut floor = 5f32.max(my_life as f32 * 0.25);
     if exp_on(g, me, exp::CAUTIOUS_ATTACK) {
         floor *= 1.5;
-    } else if exp_on(g, me, exp::BOLD_ATTACK) {
-        floor *= 0.5;
     }
     let worst =
         my_life as f32 + lifelink(&committed) - crack_back(g, me, &sw, &committed, &hand_def);
