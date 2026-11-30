@@ -121,3 +121,32 @@ flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0
 flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
 flags 512: +0.26 ± 0.28 win-rate pts  (table +0.02 ± 0.43, peer field +0.36 ± 0.36)
 flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+
+# mulligans, after the two rules became the default
+== league_data/decks/Brom - Thanos Session 5 (tested).txt: new defaults; seat only 512 strict mulligans, 1024 loose
+table (8000 games): base win rate 63.71%
+peer field (8000 games): base win rate 29.62%
+flags 512: +0.46 ± 0.22 win-rate pts  (table +0.91 ± 0.30, peer field +0.26 ± 0.28)
+flags 1024: -0.16 ± 0.08 win-rate pts  (table -0.29 ± 0.13, peer field -0.10 ± 0.10)
+   every seat strict (MSH_AI_EXP=512); the test seat goes standard
+table (8000 games): base win rate 64.30%
+peer field (8000 games): base win rate 29.74%
+flags 2147483648: -0.28 ± 0.22 win-rate pts  (table -0.62 ± 0.30, peer field -0.14 ± 0.29)
+== league_data/decks/Will.txt: new defaults; seat only 512 strict mulligans, 1024 loose
+table (8000 games): base win rate 31.85%
+peer field (8000 games): base win rate 4.12%
+flags 512: +0.17 ± 0.12 win-rate pts  (table +0.26 ± 0.30, peer field +0.12 ± 0.12)
+flags 1024: -0.00 ± 0.03 win-rate pts  (table -0.04 ± 0.06, peer field +0.01 ± 0.03)
+   every seat strict (MSH_AI_EXP=512); the test seat goes standard
+table (8000 games): base win rate 31.00%
+peer field (8000 games): base win rate 4.11%
+flags 2147483648: -0.17 ± 0.13 win-rate pts  (table -0.40 ± 0.29, peer field -0.08 ± 0.14)
+== league_data/decks/JD.txt: new defaults; seat only 512 strict mulligans, 1024 loose
+table (8000 games): base win rate 40.20%
+peer field (8000 games): base win rate 8.54%
+flags 512: +0.04 ± 0.16 win-rate pts  (table +0.68 ± 0.33, peer field -0.24 ± 0.18)
+flags 1024: -0.08 ± 0.04 win-rate pts  (table -0.11 ± 0.10, peer field -0.06 ± 0.05)
+   every seat strict (MSH_AI_EXP=512); the test seat goes standard
+table (8000 games): base win rate 39.11%
+peer field (8000 games): base win rate 8.06%
+flags 2147483648: +0.05 ± 0.17 win-rate pts  (table -0.47 ± 0.33, peer field +0.28 ± 0.19)

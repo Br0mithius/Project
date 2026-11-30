@@ -447,3 +447,8 @@ with a test that it flips a decision), judged by `policy_ab` only. Data:
 Lesson: a rule that helps one deck can hurt another (the every-seat test caught it); rules
 about the commander must be conditioned on what the commander is.
 Card values (version 5) and the slot tests predate these defaults: re-measurement queued.
+Mulligans re-tested on the new defaults (8,000 paired games): strict, one seat - Session 5
++0.46 ± 0.22, Will +0.17 ± 0.12, JD +0.04 ± 0.16; with every seat strict, a seat going
+standard -0.28 ± 0.22, -0.17 ± 0.13, +0.05 ± 0.17. Loose: -0.16 ± 0.08, 0.00, -0.08. So
+strict is small, positive and stable; the earlier +2.3 for a seat going standard did not
+reproduce and is unexplained. Decision waits for the PC's six-deck measurement.
