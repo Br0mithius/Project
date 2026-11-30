@@ -121,3 +121,11 @@ Plains>Path of Ancestry            +0.70 ± 0.25  (table +0.88 ± 0.30, peer fie
 Plains>Command Beacon              -0.13 ± 0.21  (table -0.23 ± 0.25, peer field -0.09 ± 0.27)
 Plains>Rogue's Passage             -0.42 ± 0.19  (table -0.32 ± 0.24, peer field -0.46 ± 0.25)
 Plains>Bojuka Bog                  +0.11 ± 0.24  (table -0.38 ± 0.29, peer field +0.32 ± 0.31)
+
+# packages on the updated lists and final bots
+in place of Thought Vessel (20000 games each; points of win rate, + = better than Thought Vessel):
+Thought Vessel>Sanguine Indulgence|Stasis Snare>Plunder the Trollshaws|Web Up>Decoy Ploy|Vampire Nighthawk>Call Damage Control +3.16 ± 0.31  (table +0.91 ± 0.36, peer field +4.12 ± 0.41)
+Thought Vessel>Sanguine Indulgence|Stasis Snare>Plunder the Trollshaws|Web Up>Decoy Ploy|Vampire Nighthawk>Call Damage Control|Avengers: Under Siege>River's Rebuke +4.69 ± 0.32  (table +1.16 ± 0.37, peer field +6.20 ± 0.43)
+in place of HULK SMASH! (20000 games each; points of win rate, + = better than HULK SMASH!):
+HULK SMASH!>Sanguine Indulgence|Vampire Nighthawk>Plunder the Trollshaws|Thought Vessel>Decoy Ploy|Attercop>Call Damage Control +4.34 ± 0.30  (table +0.99 ± 0.35, peer field +5.78 ± 0.39)
+HULK SMASH!>Sanguine Indulgence|Vampire Nighthawk>Plunder the Trollshaws|Thought Vessel>Decoy Ploy|Attercop>Call Damage Control|Beorn's Hospitality>River's Rebuke +5.79 ± 0.31  (table +1.50 ± 0.37, peer field +7.62 ± 0.41)

@@ -17,6 +17,20 @@ Cuts tested. Session 5: Panther Pounce, Thought Vessel, Stasis Snare, one Web Up
 Vampire Nighthawk, Avengers: Under Siege). Session 6: Iron Man, Master of Machines, HULK
 SMASH!, Vampire Nighthawk, Thought Vessel (then Attercop, Beorn's Hospitality).
 
+### Re-tested on the lists and bots as of 30 Nov, afternoon (20,000 fresh games)
+
+After Goblins and Rage into the Valley went into the lists and the fourth bot default:
+
+| Budget | Picks | Session 5 | Session 6 |
+|---|---|---|---|
+| 8 VP | the four commons | +3.16 ± 0.31 (table +0.91, field +4.12) | +4.34 ± 0.30 (table +0.99, field +5.78) |
+| 16 VP | + River's Rebuke | +4.69 ± 0.32 (table +1.16, field +6.20) | +5.79 ± 0.31 (table +1.50, field +7.62) |
+
+Cuts: Session 5 Thought Vessel, Stasis Snare, one Web Up, Vampire Nighthawk (then Avengers:
+Under Siege); Session 6 HULK SMASH!, Vampire Nighthawk, Thought Vessel, Attercop (then
+Beorn's Hospitality). Most of the gain is against the wider field; against the owner's
+table of Drake, Will and JD it is about one point.
+
 ## Each card alone in the weakest slot (two sets of games each)
 
 | Card | VP | Session 5 | Session 6 |
