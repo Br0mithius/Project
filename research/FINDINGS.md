@@ -575,3 +575,14 @@ keeps, power-up decks draw first. Card values (version 6) predate the last one: 
 Propaganda in the Session 5 list (12,000 games, final bots): +5.40 ± 0.28; with the bots
 pricing the attack tax at 0.1 a mana +5.51; with the tax's cost ignored altogether +3.43
 ± 0.27. The value does not rest on timid bots: at least 3.4 points, probably about 5.
+
+## 2026-11-30: Play tab, third pass
+
+Commits d8191f0, 81174cc, f7ae0fe (suite 557): 28 more choices go to the player - the
+fifteen single-card ones left over (Night Nurse, exchange of control, "keeps one of each
+type", Impulse, ...), "sacrifice or pay" asked before the cast, and from the sweep: combat
+damage among several blockers, trample assignment, teamwork tappers, tap/discard/exile
+costs, "look at the top N", Etali's free spells. Bot-only games identical (slot-test
+output byte for byte); human_fuzz 26,000 games, 0 failed. Left: reactive redirects (Bolt
+Bend) are never offered to the human; two-pile digs use the bot's split; restricted mana
+(Desolation of Smaug) cannot pay coloured pips from the floating pool, for bots too.
