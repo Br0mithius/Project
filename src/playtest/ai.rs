@@ -4856,7 +4856,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         if exp_on(g, p, exp::DRAW_FIRST) && g.round <= tuned!("MSH_DRAW_ROUND", 6.0) as u32 {
             for o in opts.iter_mut() {
                 if o.0 > 0.3 && is_draw_act(g, p, &o.2) {
-                    o.0 += 50.0;
+                    o.0 += tuned!("MSH_DRAW_BONUS", 50.0);
                 }
             }
         }
