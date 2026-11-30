@@ -586,3 +586,7 @@ costs, "look at the top N", Etali's free spells. Bot-only games identical (slot-
 output byte for byte); human_fuzz 26,000 games, 0 failed. Left: reactive redirects (Bolt
 Bend) are never offered to the human; two-pile digs use the bot's split; restricted mana
 (Desolation of Smaug) cannot pay coloured pips from the floating pool, for bots too.
+Session 5, Panther Pounce -> a second Stony-Voiced Goblins: +0.47 ± 0.15 on 40,000 fresh
+games (final bots), after +0.18 ± 0.17 and +0.32 ± 0.12: about +0.33 ± 0.08 over three
+sets. SESSION 5 LIST CHANGED: Panther Pounce -> second Goblins. Rage into the Valley
++0.02, Pet Avengers -0.28 in that slot.
