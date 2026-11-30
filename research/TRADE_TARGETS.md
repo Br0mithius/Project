@@ -93,8 +93,11 @@ so Session 5 runs about a point lower.
   +1.43; +1.0 and +2.3 against the owner's table), Riddles in the Dark (+0.06, +1.24).
 - Lands for a Plains: Temple of Malady (+0.88, +0.63), Temple of Malice (+0.62, +0.72),
   Temple of Deceit, Temple of Silence, Temple of Mystery about +0.5.
-- Mythics: only Finale of Revelation (Session 6) earns 16 VP. Inside Information measures
-  about zero (-0.12, -0.63, +0.41) but the bot casts it with X of 1 or 2 and mana unused;
-  it is undervalued until the bot sizes X by the life it can pay.
+- Mythics: Finale of Revelation earns 16 VP in Session 6 only. Inside Information measured
+  about zero (-0.12, -0.63, +0.41) while the bot cast it with X of 1 or 2; with X sized by
+  the life the deck can pay (bot fix of 30 Nov, 20,000 games): Session 5 +0.16 ± 0.22
+  (table -1.15, field +0.73), Session 6 +1.46 ± 0.21 (table +0.54, field +1.85). Same
+  runs: Finale of Revelation +0.03 / +1.78, Smaug +0.86 / +1.89. So in Session 6 it is in
+  the same class as Finale; in Session 5 neither mythic is worth the slot.
 - Most rares and mythics make the deck worse (Uncover the Moon-Letters -4.4, Scientist
   Supreme of A.I.M. -3.9, Tom, Bert, and William -3.8).

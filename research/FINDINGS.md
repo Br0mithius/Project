@@ -632,3 +632,15 @@ ADOPTED as defaults for decks whose commander has a power-up (`exp::NO_POWERUP_S
 switches them off). Lesson from the logs: Thanos dying in combat is not a leak - each
 re-cast re-arms the power-up, and making him cautious costs two points.
 Card values (version 7) predate these three rules.
+
+## 2026-11-30: rares and mythics; Inside Information and how the bot sizes X
+
+All 107 testable rares and mythics of the trade pool in both lists
+(`research/data/trade_rares_mythics_2026-11-30.txt`): good in both - Smaug, River's
+Rebuke, Mazemind Tome; Session 6 only - Finale of Revelation, Drogskol Reaver, Riddles in
+the Dark; Temples of Malady and Malice as land upgrades; most of the rest negative.
+Inside Information ("exile the top X cards of an opponent's library, play them this turn,
+pay life instead of mana") was rated the same at every X, so the bot cast it at X = 1 or 2
+with mana left over at 60+ life. Now each card exiled counts, up to what the life total
+pays for (`MSH_IMPULSE_CARD`, 2.2 a card): X = 6 or 7 in logged games. The card's value
+(20,000 games): Session 5 -0.4 -> +0.16 ± 0.22, Session 6 +0.41 -> +1.46 ± 0.21.

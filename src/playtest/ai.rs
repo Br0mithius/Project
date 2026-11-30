@@ -2594,6 +2594,24 @@ fn effect_now_with(
             });
             if any { effect_value(e) } else { 0.0 }
         }
+        // "Exile the top X cards of target opponent's library. You may play those cards this
+        // turn ... pay life equal to its mana value rather than pay its mana cost" (Inside
+        // Information): worth more with every card exiled, as far as our life pays for them
+        // (about 3.5 life a spell, keeping 15). Rated flat, the bot cast it at X = 1 or 2
+        // with mana left over, at 60+ life.
+        Effect::Dig
+            if super::resolve::impulse_of(text)
+                .is_some_and(|i| i.n == 0 && i.opponent && g.ext.value_x.get().is_some()) =>
+        {
+            let x = g.ext.value_x.get().unwrap_or(1).max(1) as f32;
+            let pays = super::resolve::impulse_of(text).is_some_and(|i| i.pay_life);
+            let afford = if pays {
+                ((g.players[p].life - 15).max(0) as f32 / 3.5).max(1.0)
+            } else {
+                x
+            };
+            x.min(afford) * tuned!("MSH_IMPULSE_CARD", 2.2)
+        }
         _ => effect_value(e),
     }
 }
