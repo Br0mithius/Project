@@ -7106,7 +7106,13 @@ fn crack_back(
 /// What paying `tax` more mana in attack taxes (after `spent` already) costs `me`: at least
 /// 0.35 a mana, or what that mana would have cast after combat.
 fn tax_price(g: &Game, me: usize, spent: u32, tax: u32) -> f32 {
-    let flat = tax as f32 * 0.35;
+    // (`MSH_TAX_PRICE=<per mana>`, every seat: 0 makes attackers ignore the tax's cost - a
+    // check on how much a Propaganda's measured value rests on this price.)
+    let price = tuned!("MSH_TAX_PRICE", 0.35);
+    if price <= 0.0 {
+        return 0.0;
+    }
+    let flat = tax as f32 * price;
     if tax == 0 {
         return flat;
     }
