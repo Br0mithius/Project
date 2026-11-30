@@ -1,0 +1,3 @@
+Plains>Temple of Plenty            +0.24 ± 0.29  (table +1.05 ± 0.34, peer field -0.11 ± 0.39)
+Plains>Temple of Silence           +0.32 ± 0.29  (table +1.16 ± 0.35, peer field -0.04 ± 0.39)
+Plains>Temple of Triumph           +0.13 ± 0.29  (table +0.81 ± 0.35, peer field -0.16 ± 0.39)
