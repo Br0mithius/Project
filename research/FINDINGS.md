@@ -572,3 +572,6 @@ every deck it had measured +1.85 / +1.08 (Session 5), +0.78 / +0.83 (Session 6),
 1.68; but it cost T'Challa 1.38, which is why it is limited to power-up commanders.
 Bot defaults changed this round: power-up wait, own wipe losses 4x, strict two-land
 keeps, power-up decks draw first. Card values (version 6) predate the last one: queued.
+Propaganda in the Session 5 list (12,000 games, final bots): +5.40 ± 0.28; with the bots
+pricing the attack tax at 0.1 a mana +5.51; with the tax's cost ignored altogether +3.43
+± 0.27. The value does not rest on timid bots: at least 3.4 points, probably about 5.

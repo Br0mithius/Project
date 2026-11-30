@@ -40,9 +40,11 @@ Teachings, Nullpriest of Oblivion, Desecration Demon, Myojin of Night's Reach ab
 ## Shop (30 VP an item, one per session) and skill tree (5 VP)
 
 Session 5 list, 12,000 games, one set of games each (not yet confirmed):
-Propaganda (shop) +6.87 ± 0.29 - by far the largest number measured for any card, and
-likely overstated: it depends on how willingly the bots pay the attack tax, which has not
-been checked against real play. Austere Command (shop) +1.46. Skill tree: Fellwar Stone
+Propaganda (shop) +6.87 ± 0.29, +5.40 ± 0.28 on the final bots - by far the largest
+number measured for any card. Checked against how willingly the bots pay the attack tax
+(`MSH_TAX_PRICE`): +5.51 when they price the tax at a third of the default, +3.43 ± 0.27
+when they ignore its cost altogether. So it is worth at least 3.4 points and probably
+about 5: real, not an artefact. Austere Command (shop) +1.46. Skill tree: Fellwar Stone
 +1.20, Exotic Orchard (for a Plains) +0.88, Path of Ancestry +0.70. Monologue Tax +0.82.
 About zero: Blasphemous Act, Worn Powerstone, Bojuka Bog, Chromatic Lantern, Command
 Beacon. Negative: Counterspell -0.64, Pongify -0.71, Phyrexian Arena -0.97, Beast Within
