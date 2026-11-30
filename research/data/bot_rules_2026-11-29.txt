@@ -1,0 +1,123 @@
+# early look, Session 5 list, 8,000 paired games, one seat
+table (8000 games): base win rate 63.49%
+peer field (8000 games): base win rate 26.75%
+flags 1048576: +1.30 ± 0.37 win-rate pts  (table +0.46 ± 0.48, peer field +1.66 ± 0.48)
+flags 8388608: +1.32 ± 0.23 win-rate pts  (table +0.60 ± 0.26, peer field +1.62 ± 0.31)
+flags 9437184: +2.51 ± 0.41 win-rate pts  (table +1.14 ± 0.51, peer field +3.10 ± 0.54)
+flags 128: +0.16 ± 0.16 win-rate pts  (table -0.33 ± 0.20, peer field +0.36 ± 0.21)
+flags 8192: +0.18 ± 0.10 win-rate pts  (table +0.09 ± 0.15, peer field +0.21 ± 0.13)
+flags 2048: +0.01 ± 0.15 win-rate pts  (table -0.20 ± 0.20, peer field +0.10 ± 0.20)
+flags 512: +0.48 ± 0.21 win-rate pts  (table +0.82 ± 0.29, peer field +0.33 ± 0.28)
+flags 67108864: +0.14 ± 0.14 win-rate pts  (table +0.15 ± 0.16, peer field +0.14 ± 0.19)
+
+# every seat plays COMMANDER_LATE + own losses 3x; the test seat goes standard
+== league_data/decks/Brom - Thanos Session 5 (tested).txt (every seat plays 9437184; the test seat stops)
+table (8000 games): base win rate 65.22%
+peer field (8000 games): base win rate 27.70%
+flags 2147483648: -1.47 ± 0.41 win-rate pts  (table -1.78 ± 0.52, peer field -1.34 ± 0.54)
+== league_data/decks/Will.txt (every seat plays 9437184; the test seat stops)
+table (8000 games): base win rate 27.85%
+peer field (8000 games): base win rate 4.11%
+flags 2147483648: +1.20 ± 0.26 win-rate pts  (table +4.71 ± 0.57, peer field -0.30 ± 0.27)
+== league_data/decks/Drake.txt (every seat plays 9437184; the test seat stops)
+table (8000 games): base win rate 14.72%
+peer field (8000 games): base win rate 1.75%
+flags 2147483648: +0.68 ± 0.17 win-rate pts  (table +1.90 ± 0.41, peer field +0.15 ± 0.17)
+
+# the rules separately on other decks
+== league_data/decks/Will.txt
+table (8000 games): base win rate 31.98%
+peer field (8000 games): base win rate 4.21%
+flags 1048576: -1.33 ± 0.26 win-rate pts  (table -3.95 ± 0.57, peer field -0.21 ± 0.28)
+flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 512: +0.15 ± 0.12 win-rate pts  (table +0.20 ± 0.29, peer field +0.12 ± 0.12)
+== league_data/decks/Drake.txt
+table (8000 games): base win rate 16.12%
+peer field (8000 games): base win rate 1.72%
+flags 1048576: -0.57 ± 0.17 win-rate pts  (table -1.68 ± 0.42, peer field -0.10 ± 0.16)
+flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 512: +0.33 ± 0.10 win-rate pts  (table +0.59 ± 0.24, peer field +0.21 ± 0.09)
+== league_data/decks/JD.txt
+table (8000 games): base win rate 39.76%
+peer field (8000 games): base win rate 8.10%
+flags 1048576: +0.27 ± 0.30 win-rate pts  (table -0.12 ± 0.54, peer field +0.44 ± 0.36)
+flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 512: +0.16 ± 0.17 win-rate pts  (table +0.49 ± 0.33, peer field +0.01 ± 0.19)
+
+# power-up commanders only (134217728), and with own losses 3x (142606336)
+== league_data/decks/Brom - Thanos Session 5 (tested).txt (seat only: 134217728 wait-for-power-up, 142606336 with wipe-later)
+table (8000 games): base win rate 63.49%
+peer field (8000 games): base win rate 26.75%
+flags 134217728: +1.30 ± 0.37 win-rate pts  (table +0.46 ± 0.48, peer field +1.66 ± 0.48)
+flags 142606336: +2.51 ± 0.41 win-rate pts  (table +1.14 ± 0.51, peer field +3.10 ± 0.54)
+== league_data/decks/Brom - Thanos Session 6 singleton (tested).txt (seat only: 134217728 wait-for-power-up, 142606336 with wipe-later)
+table (8000 games): base win rate 59.89%
+peer field (8000 games): base win rate 24.76%
+flags 134217728: +0.54 ± 0.37 win-rate pts  (table +0.70 ± 0.49, peer field +0.47 ± 0.48)
+flags 142606336: +1.73 ± 0.40 win-rate pts  (table +1.54 ± 0.52, peer field +1.81 ± 0.52)
+== league_data/decks/Will.txt (seat only: 134217728 wait-for-power-up, 142606336 with wipe-later)
+table (8000 games): base win rate 31.98%
+peer field (8000 games): base win rate 4.21%
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 142606336: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== league_data/decks/Drake.txt (seat only: 134217728 wait-for-power-up, 142606336 with wipe-later)
+table (8000 games): base win rate 16.12%
+peer field (8000 games): base win rate 1.72%
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 142606336: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+
+# every-seat test of the narrowed rules; field decks
+== league_data/decks/Brom - Thanos Session 5 (tested).txt: every seat plays 142606336 (+ strict mulligans 143118848 second line); the test seat goes standard
+flags 2147483648: -3.12 ± 0.41 win-rate pts  (table -1.88 ± 0.52, peer field -3.65 ± 0.53)
+flags 2147483648: +2.29 ± 0.47 win-rate pts  (table +3.27 ± 0.62, peer field +1.86 ± 0.61)
+== league_data/decks/Brom - Thanos Session 6 singleton (tested).txt: every seat plays 142606336 (+ strict mulligans 143118848 second line); the test seat goes standard
+flags 2147483648: -2.15 ± 0.40 win-rate pts  (table -1.45 ± 0.52, peer field -2.45 ± 0.52)
+flags 2147483648: +2.32 ± 0.45 win-rate pts  (table +1.72 ± 0.63, peer field +2.58 ± 0.59)
+== field deck 1 (1 King T'Challa): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.61 ± 0.25 win-rate pts  (table +0.96 ± 0.27, peer field +0.46 ± 0.33)
+flags 512: +0.96 ± 0.30 win-rate pts  (table +1.02 ± 0.40, peer field +0.94 ± 0.39)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 2 (1 Bard, King of Dale): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: -0.30 ± 0.20 win-rate pts  (table +0.62 ± 0.21, peer field -0.70 ± 0.28)
+flags 512: +0.05 ± 0.28 win-rate pts  (table +0.04 ± 0.38, peer field +0.06 ± 0.37)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 3 (1 Kwia Vigorbloom): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 512: +0.57 ± 0.26 win-rate pts  (table +1.48 ± 0.35, peer field +0.18 ± 0.34)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 4 (1 Bard the Bowman): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.01 ± 0.01 win-rate pts  (table +0.00 ± 0.00, peer field +0.02 ± 0.02)
+flags 512: +0.51 ± 0.28 win-rate pts  (table +0.26 ± 0.37, peer field +0.62 ± 0.37)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 5 (1 Vraska, Soul of Stone): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +1.10 ± 0.30 win-rate pts  (table +0.60 ± 0.40, peer field +1.32 ± 0.39)
+flags 512: -0.12 ± 0.28 win-rate pts  (table +0.34 ± 0.45, peer field -0.32 ± 0.36)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 6 (1 Thanos, the Mad Titan): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.70 ± 0.32 win-rate pts  (table +0.48 ± 0.40, peer field +0.80 ± 0.42)
+flags 512: -0.46 ± 0.25 win-rate pts  (table -0.54 ± 0.38, peer field -0.42 ± 0.32)
+flags 134217728: +1.75 ± 0.51 win-rate pts  (table +2.42 ± 0.68, peer field +1.46 ± 0.68)
+== field deck 7 (1 Black Widow, Double Agent): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.25 ± 0.17 win-rate pts  (table +0.52 ± 0.22, peer field +0.14 ± 0.22)
+flags 512: +0.10 ± 0.25 win-rate pts  (table +0.42 ± 0.41, peer field -0.04 ± 0.30)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 8 (1 Elenda, Saint of Dusk): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.51 ± 0.18 win-rate pts  (table +1.18 ± 0.28, peer field +0.22 ± 0.22)
+flags 512: +0.50 ± 0.27 win-rate pts  (table +0.82 ± 0.44, peer field +0.36 ± 0.33)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 9 (1 The Mighty Thor, Jane Foster): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 512: +0.32 ± 0.29 win-rate pts  (table +0.82 ± 0.39, peer field +0.10 ± 0.38)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 10 (1 Storm, Windrider): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +1.06 ± 0.30 win-rate pts  (table +1.70 ± 0.39, peer field +0.78 ± 0.40)
+flags 512: +0.03 ± 0.30 win-rate pts  (table -0.40 ± 0.41, peer field +0.22 ± 0.38)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 11 (1 Bifur, Melodic Rider): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.44 ± 0.15 win-rate pts  (table +1.32 ± 0.26, peer field +0.06 ± 0.18)
+flags 512: +0.09 ± 0.23 win-rate pts  (table +0.96 ± 0.46, peer field -0.28 ± 0.27)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== field deck 12 (1 Bilbo, Thief in the Night): seat only, wipe-later 8388608, strict mulligans 512, wait-for-power-up 134217728
+flags 8388608: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+flags 512: +0.26 ± 0.28 win-rate pts  (table +0.02 ± 0.43, peer field +0.36 ± 0.36)
+flags 134217728: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)

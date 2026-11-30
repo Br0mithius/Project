@@ -423,3 +423,27 @@ single-card choices in resolve.rs are still the bot's (listed in the helper's re
 "slays" targets, exchange-control pairs, Night Nurse, proliferate's fallback player...).
 Known gaps: with "sacrifice or pay" the player cannot choose the sacrifice when the mana
 is affordable; an Aura put onto the battlefield by a generic effect enters unattached.
+
+## 2026-11-29/30: bot rules, second round - two adopted
+
+Twenty candidate rules written as off-by-default flags (`ai::exp`, bits 128 to 2^26, each
+with a test that it flips a decision), judged by `policy_ab` only. Data:
+`research/data/bot_rules_2026-11-29.txt`.
+- Own losses to our own mass effect weighted 3x (was 2x): Session 5 list +1.32 ± 0.23;
+  on the twelve field decks +0.55 on average over the eight it changes. ADOPTED.
+- The commander waits for its power-up mana or a second play (to round 8): Thanos +1.30 ±
+  0.37, but Will's Smaug -1.33 ± 0.26 and Drake's Tatyova -0.57 ± 0.17, and with every seat
+  playing it Will's seat gained 1.20 and Drake's 0.68 by stopping. Narrowed to commanders
+  that have a power-up: Session 5 +1.30, Session 6 +0.54 ± 0.37, the field's Thanos +1.75
+  ± 0.51, no effect on any other deck. ADOPTED in that form.
+- Both: Session 5 +2.51 ± 0.41, Session 6 +1.73 ± 0.40; with every seat playing both, a
+  Thanos seat that goes back loses 3.12 ± 0.41 / 2.15 ± 0.40.
+- Stricter mulligans: +0.48, +0.15, +0.33, +0.16 on four league decks and +0.24 on average
+  over the field, but -0.46 ± 0.25 on the field's Thanos deck, and with every seat playing
+  it plus the two rules above a Thanos seat that goes standard GAINED 2.3. Unexplained; not
+  adopted, to be taken apart.
+- Lost clearly in the smoke test: always casting the commander first (-3.5), blocking only
+  when forced (-4.1). The rest await the PC's six-deck measurement.
+Lesson: a rule that helps one deck can hurt another (the every-seat test caught it); rules
+about the commander must be conditioned on what the commander is.
+Card values (version 5) and the slot tests predate these defaults: re-measurement queued.

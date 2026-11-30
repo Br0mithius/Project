@@ -449,9 +449,12 @@ fn wipe_flags_move_the_advantage_a_wipe_needs() {
         g.players[0].hand.is_empty()
     };
     assert!(!run(0, 1, 1), "default: one for one, no");
-    assert!(run(exp::WIPE_SOONER, 1, 1), "sooner: one for one, yes");
-    assert!(run(0, 2, 3), "default: two for three, yes");
-    assert!(!run(exp::WIPE_LATER, 2, 3), "later: two for three, no");
+    assert!(
+        run(exp::WIPE_SOONER, 2, 3),
+        "sooner (own losses 2x): two for three, yes"
+    );
+    assert!(!run(0, 2, 3), "default (3x): two for three, no");
+    assert!(!run(exp::WIPE_LATER, 2, 3), "later (4x): two for three, no");
 }
 
 #[test]

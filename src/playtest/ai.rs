@@ -346,7 +346,12 @@ pub fn perm_mv(g: &Game, x: &Perm) -> u8 {
 /// table at 1 (16,000 paired games each, a Thanos deck with Fumigate / the control build /
 /// the base build): 1.25 +0.16/+0.10/+0.10, 1.5 +0.33/+0.19/+0.17, 2 +0.64/+0.34/+0.31,
 /// 3 +0.82/+0.62/+0.39 (± 0.15-0.2), 5 +0.02/+0.23/-0.37 win-rate points.
-const OWN_MASS_LOSS: f32 = 2.0;
+/// 2026-11-29, 40 life and the tuned field: 3 against 2, one seat changed - the Thanos
+/// Session 5 list +1.32 ± 0.23 (8,000 paired games), the twelve field decks +0.55 on
+/// average over the eight it changes (5,000 games each; best Vraska +1.10, Storm +1.06,
+/// worst Bard, King of Dale -0.30 ± 0.20); with every seat at 3 and the power-up wait, a
+/// Thanos seat that goes back loses 3.12 ± 0.41 / 2.15 ± 0.40. Now 3.
+const OWN_MASS_LOSS: f32 = 3.0;
 
 /// Thanos's power-up: "Choose odd or even. Destroy each other creature with mana value of the
 /// chosen quality." The parity (true = odd) that's best for `p` - opponents' creatures lost,
@@ -497,9 +502,9 @@ fn attack_bias(g: &Game, me: usize, opps: &[usize], wts: &mut [f32]) {
 /// `OWN_MASS_LOSS`, or the experiments' (`exp::WIPE_SOONER`, `exp::WIPE_LATER`).
 fn own_mass_loss(g: &Game, p: usize) -> f32 {
     if exp_on(g, p, exp::WIPE_SOONER) {
-        1.25
+        2.0
     } else if exp_on(g, p, exp::WIPE_LATER) {
-        3.0
+        4.0
     } else {
         OWN_MASS_LOSS
     }
@@ -1680,11 +1685,17 @@ pub mod exp {
     /// odd/even at the reduced cost), or another play the mana also pays for.
     /// Measured: (pending)
     pub const COMMANDER_LATE: u32 = 1 << 20;
-    /// COMMANDER_LATE for commanders with a power-up only (Thanos): the others are cast as
-    /// by default. COMMANDER_LATE measured +1.30 +/- 0.37 for the Thanos list but -1.33 +/-
-    /// 0.26 for Will's Smaug and -0.57 +/- 0.17 for Drake's Tatyova (8,000 paired games):
-    /// a commander that is its deck's engine wants to be out early. Measured: (pending)
-    pub const POWERUP_WAIT: u32 = 1 << 27;
+    /// Turns OFF the power-up wait (on by default since 2026-11-29): up to round 8, and
+    /// while the hand holds another spell, a commander WITH a power-up (Thanos) is only cast
+    /// with its power-up the same turn or when another play also fits the mana.
+    /// For every commander (COMMANDER_LATE) it measured +1.30 +/- 0.37 for the Thanos list
+    /// but -1.33 +/- 0.26 for Will's Smaug and -0.57 +/- 0.17 for Drake's Tatyova (8,000
+    /// paired games): a commander that is its deck's engine wants to be out early. For
+    /// power-up commanders only: Session 5 list +1.30 +/- 0.37, Session 6 +0.54 +/- 0.37,
+    /// the field's Thanos deck +1.75 +/- 0.51, no change to any deck without a power-up;
+    /// with the wipe weight at 3 as well +2.51 +/- 0.41 and +1.73 +/- 0.40, and with every
+    /// seat playing both, a Thanos seat that goes back loses 3.12 +/- 0.41 / 2.15 +/- 0.40.
+    pub const NO_POWERUP_WAIT: u32 = 1 << 27;
     /// In rounds 1-4 mana rocks, mana creatures and ramp spells (a land onto the
     /// battlefield) come before every other spell of the turn, whether or not the rest
     /// still fits. (Default: a rock that taps for mana at once is already cast first when
@@ -1692,10 +1703,10 @@ pub mod exp {
     /// what the flag adds is ramp chosen over a higher-rated play.) Measured: (pending)
     pub const RAMP_FIRST: u32 = 1 << 21;
     /// Board wipes (and Thanos's odd/even) are cast at a smaller advantage: our own losses
-    /// to our mass effect count 1.25x their worth instead of 2x (`OWN_MASS_LOSS`).
-    /// Measured: (pending)
+    /// to our mass effect count 2x their worth instead of 3x (`OWN_MASS_LOSS`) - the
+    /// default until 2026-11-29, measured worse there.
     pub const WIPE_SOONER: u32 = 1 << 22;
-    /// Board wipes wait for a bigger advantage: our own losses count 3x.
+    /// Board wipes wait for a bigger advantage: our own losses count 4x.
     /// Measured: (pending)
     pub const WIPE_LATER: u32 = 1 << 23;
     /// Mana is left open for a counterspell or instant-speed removal in hand more readily:
@@ -4475,10 +4486,10 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 return;
             }
         }
-        // (Experiment) the commander waits for a turn it comes with its power-up or another
-        // play.
+        // A commander with a power-up waits for a turn it comes with the power-up or another
+        // play (every commander with the COMMANDER_LATE experiment).
         let late = exp_on(g, p, exp::COMMANDER_LATE);
-        if (late || exp_on(g, p, exp::POWERUP_WAIT)) && g.round <= 8 {
+        if (late || !exp_on(g, p, exp::NO_POWERUP_WAIT)) && g.round <= 8 {
             let is_cmd = |o: &(f32, u32, Act)| matches!(o.2, Act::Cast(Src::Command(_), _));
             let pl = &g.players[p];
             let waits_for = pl.hand.iter().any(|&c| !pl.cards[c as usize].is(T_LAND));
@@ -4491,7 +4502,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                     let Act::Cast(src, _) = o.2 else {
                         return true;
                     };
-                    // (POWERUP_WAIT) only a commander that has a power-up waits.
+                    // Only a commander that has a power-up waits.
                     if !late && twin_powerup_cost(g, p, &o.2).is_none() {
                         return true;
                     }
