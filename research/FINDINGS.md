@@ -503,3 +503,8 @@ Pounce -> second Goblins +0.18 ± 0.17, -> Doc Samson -0.04 ± 0.18: no change. 
 Iron Man -> Rage into the Valley +0.34 ± 0.17 (table +0.91 ± 0.20, field +0.09), after
 +0.42 ± 0.12 on the list before Goblins (table +0.93): likely real and aimed at the
 owner's table; the PC's 60,000-game run on the new list decides. -> Pet Avengers -0.01.
+Attack hold re-checked on the new bots (8,000 paired games, the seat's hold off): Session
+5 -0.64 ± 0.39, Drake -0.63 ± 0.16, Storm -0.48 ± 0.27, T'Challa -0.91 ± 0.35, Will -0.03,
+JD +0.07: still earns its place. Chump only at 15 life or less: +0.11, +0.01, +0.11,
+-0.08, +0.33, -0.23 (T'Challa negative twice); every seat playing it, a seat going back
+-0.15, -0.02, +0.04. Too small and not uniform: not adopted.
