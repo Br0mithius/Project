@@ -226,6 +226,7 @@ impl<'a> Game<'a> {
                 pool: 0,
                 extra_combats: 0,
                 grudge: [0.0; 8],
+                hurt: [0.0; 8],
                 last_spell: None,
                 copy_next: Vec::new(),
                 inst_sorc_this_turn: 0,
@@ -3050,6 +3051,9 @@ impl<'a> Game<'a> {
             pl.toughness_damage_turn = false;
             for g in pl.grudge.iter_mut() {
                 *g *= 0.8;
+            }
+            for h in pl.hurt.iter_mut() {
+                *h *= 0.8;
             }
         }
         // "Until your next turn" attack modifiers end.

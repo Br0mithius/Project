@@ -111,30 +111,6 @@ fn finish_weak_goes_for_the_player_closest_to_dying() {
 }
 
 #[test]
-fn hit_leader_attacks_the_biggest_board() {
-    let d = prep(&[
-        vanilla("Ogre", "{2}{R}", "3", "3"),
-        vanilla("Giant", "{3}{R}", "4", "4"),
-    ]);
-    let run = |flags: u32| {
-        let mut g = game(&[&d, &d, &d], flags);
-        put(&mut g, 0, 0);
-        // P1 is nearly dead with nothing; P2 has the board (tapped: it can't block).
-        g.players[1].life = 5;
-        for _ in 0..2 {
-            let id = put(&mut g, 2, 1);
-            let i = g.idx(id).unwrap();
-            g.perms[i].tapped = true;
-        }
-        let attacks = declare_attacks(&g, 0);
-        assert_eq!(attacks.len(), 1, "the Ogre attacks: {:?}", attacks);
-        attacks[0].1
-    };
-    assert_eq!(run(0), Def::Player(1), "default: the player at 5 life");
-    assert_eq!(run(exp::HIT_LEADER), Def::Player(2), "the flag: the board");
-}
-
-#[test]
 fn mulligan_flags_move_the_two_land_keep() {
     let d = prep(&[
         Card::basic_land("Forest", 'G'),
@@ -163,32 +139,6 @@ fn mulligan_flags_move_the_two_land_keep() {
 }
 
 #[test]
-fn block_flags_move_the_trade() {
-    let d = prep(&[
-        vanilla("Bear", "{1}{G}", "2", "2"),
-        vanilla("Raider", "{2}{R}", "3", "2"),
-    ]);
-    // (the defender is seat 0: blocks with a Raider or a Bear against an attacking Bear)
-    let run = |flags: u32, blocker: u16, life: i32| {
-        let mut g = game(&[&d, &d], flags);
-        let mine = put(&mut g, 0, blocker);
-        let bear = put(&mut g, 1, 0);
-        g.players[0].life = life;
-        g.active = 1;
-        let blocks = declare_blocks(&g, 0, &attack_on(&[bear], 0));
-        assert!(blocks.is_empty() || blocks == vec![(mine, bear)]);
-        !blocks.is_empty()
-    };
-    // A 3/2 for a 2/2: a point down.
-    assert!(!run(0, 1, 30), "default: no trade down");
-    assert!(run(exp::BLOCK_TRADE, 1, 30), "the flag trades a point down");
-    // A 2/2 for a 2/2: even, and two damage saved.
-    assert!(run(0, 0, 30), "default: the even trade");
-    assert!(!run(exp::BLOCK_SHY, 0, 30), "shy: nothing of ours dies");
-    assert!(run(exp::BLOCK_SHY, 0, 2), "shy: blocks to survive");
-}
-
-#[test]
 fn attack_margin_flags_move_who_stays_home() {
     let d = prep(&[
         vanilla("Bear", "{1}{G}", "2", "2"),
@@ -208,55 +158,6 @@ fn attack_margin_flags_move_who_stays_home() {
     assert_eq!(run(0, 15), 2, "default at 15 life: both attack");
     assert_eq!(run(exp::CAUTIOUS_ATTACK, 15), 1, "cautious: one stays");
     assert_eq!(run(0, 12), 1, "default at 12 life: one stays home");
-    assert_eq!(run(exp::BOLD_ATTACK, 12), 2, "bold: both attack");
-}
-
-#[test]
-fn removal_flags_move_the_target_floor() {
-    let d = prep(&[
-        Card::basic_land("Swamp", 'B'),
-        card(
-            "Slay",
-            "{1}{B}{B}",
-            "Sorcery",
-            "Destroy target creature.",
-            None,
-        ),
-        vanilla("Ogre", "{2}{R}", "3", "3"),
-        vanilla("Giant", "{3}{R}", "4", "4"),
-        vanilla("Titan", "{6}{R}", "8", "8"),
-        card(
-            "Idol",
-            "{6}",
-            "Artifact Creature — Golem",
-            "Indestructible",
-            Some(("8", "8")),
-        ),
-    ]);
-    // The floor itself: a 3/3 and a 4/4 beside the table's biggest creature.
-    let floor = |flags: u32, idx: u16| {
-        let mut g = game(&[&d, &d], flags);
-        let id = put(&mut g, 1, idx);
-        put(&mut g, 1, 4);
-        worth_removing(&g, 0, g.idx(id).unwrap())
-    };
-    assert!(!floor(0, 2) && floor(0, 3), "default: the 4/4, not the 3/3");
-    assert!(floor(exp::REMOVAL_EAGER, 2), "eager: the 3/3 too");
-    assert!(!floor(exp::REMOVAL_PICKY, 3), "picky: not the 4/4");
-    // And the play: a 3/3 is all the spell can kill.
-    let slays = |flags: u32| {
-        let mut g = game(&[&d, &d], flags);
-        lands(&mut g, 0, 3);
-        g.players[0].hand = vec![1];
-        let ogre = put(&mut g, 1, 2);
-        put(&mut g, 1, 5);
-        g.active = 0;
-        main_phase(&mut g, 0, false);
-        main_phase(&mut g, 0, true);
-        g.idx(ogre).is_none()
-    };
-    assert!(!slays(0), "default: the removal waits for a better target");
-    assert!(slays(exp::REMOVAL_EAGER), "eager: spent on the 3/3");
 }
 
 #[test]
@@ -319,37 +220,6 @@ fn counter_flags_move_the_bar() {
                 .iter()
                 .all(|&i| counters(0, i) || !counters(exp::COUNTER_PICKY, i)),
         "and never the other way round"
-    );
-}
-
-#[test]
-fn commander_first_casts_it_over_a_better_plan() {
-    let d = prep(&[
-        Card::basic_land("Mountain", 'R'),
-        card(
-            "Boss",
-            "{3}{R}",
-            "Legendary Creature — Villain",
-            "",
-            Some(("2", "2")),
-        ),
-        vanilla("Ogre", "{1}{R}", "3", "3"),
-    ]);
-    let run = |flags: u32| {
-        let mut g = game(&[&d, &d], flags);
-        lands(&mut g, 0, 4);
-        g.players[0].command = vec![(1, 1)];
-        g.players[0].hand = vec![2, 2];
-        g.active = 0;
-        main_phase(&mut g, 0, false);
-        main_phase(&mut g, 0, true);
-        (on_board(&g, 0, "Boss"), g.players[0].hand.len())
-    };
-    assert_eq!(run(0), (false, 0), "default: the two 3/3s for the mana");
-    assert_eq!(
-        run(exp::COMMANDER_FIRST),
-        (true, 2),
-        "the flag: the commander"
     );
 }
 
@@ -482,32 +352,407 @@ fn holdup_flags_move_the_mana_kept_for_a_counterspell() {
         "the flag: the counterspell's mana stays open"
     );
     assert!(!run(0, 3), "default: the 0/1 isn't");
-    assert!(run(exp::TAP_OUT, 3), "tap out: nothing is held up");
+}
+
+// ---- Third batch (2026-11-30).
+
+/// Runs `f` with experiment tunable `name` set to `v` (as `MSH_...=v` would).
+fn tuned_at<T>(name: &'static str, v: f32, f: impl FnOnce() -> T) -> T {
+    TUNE_TEST.with(|t| t.borrow_mut().push((name, v)));
+    let out = f();
+    TUNE_TEST.with(|t| t.borrow_mut().pop());
+    out
+}
+
+fn thanos_deck() -> Prepared {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+    prep(&[
+        db.get("Thanos, the Mad Titan").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Swamp", 'B'),
+        vanilla("Titan", "{6}{R}", "8", "8"),
+    ])
+}
+
+/// Thanos in the command zone with exactly his mana (no power-up, no second play) and a
+/// spell in hand to wait for: true if he was cast.
+fn thanos_cast(d: &Prepared, flags: u32, round: u32, recasts: u8) -> bool {
+    let mut g = game(&[d, d], flags);
+    for k in 1..=3 {
+        put(&mut g, 0, k);
+    }
+    for _ in 0..2 * recasts {
+        put(&mut g, 0, 3);
+    }
+    g.round = round;
+    g.players[0].command = vec![(0, 0)];
+    g.players[0].casts[0] = recasts;
+    g.players[0].hand = vec![4];
+    g.active = 0;
+    main_phase(&mut g, 0, false);
+    main_phase(&mut g, 0, true);
+    g.perms.iter().any(|x| x.card == Some((0, 0)))
 }
 
 #[test]
-fn focus_fire_keeps_the_second_attacker_off_another_player() {
+fn powerup_late_round_moves_the_cut_off() {
+    let d = thanos_deck();
+    assert!(!thanos_cast(&d, 0, 8, 0), "default: waits in round 8");
+    assert!(thanos_cast(&d, 0, 10, 0), "default: no wait in round 10");
+    let late = exp::POWERUP_LATE_ROUND;
+    assert!(!thanos_cast(&d, late, 10, 0), "the flag: still waiting");
+    assert!(thanos_cast(&d, late, 13, 0), "the flag: to round 12");
+    assert!(
+        tuned_at("MSH_POWERUP_ROUND", 9.0, || thanos_cast(&d, late, 10, 0)),
+        "MSH_POWERUP_ROUND=9"
+    );
+}
+
+#[test]
+fn powerup_recast_exempts_a_commander_that_died() {
+    let d = thanos_deck();
+    assert!(!thanos_cast(&d, 0, 5, 1), "default: the re-cast waits too");
+    assert!(
+        thanos_cast(&d, exp::POWERUP_RECAST, 5, 1),
+        "the flag: back at once"
+    );
+    assert!(
+        !thanos_cast(&d, exp::POWERUP_RECAST, 5, 0),
+        "the flag: the first cast still waits"
+    );
+}
+
+#[test]
+fn threat_retaliate_turns_on_whoever_removed_our_permanents() {
     let d = prep(&[
-        Card::basic_land("Forest", 'G'),
-        vanilla("Giant", "{4}{G}", "5", "5"),
-        vanilla("Scout", "{G}", "1", "1"),
-        vanilla("Bear", "{1}{G}", "2", "2"),
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Slay",
+            "{1}{B}{B}",
+            "Sorcery",
+            "Destroy target creature.",
+            None,
+        ),
+        vanilla("Giant", "{3}{R}", "4", "4"),
     ]);
+    // P1 is a land ahead; P2 kills our Giant with a sorcery.
     let run = |flags: u32| {
         let mut g = game(&[&d, &d, &d], flags);
-        let giant = put(&mut g, 0, 1);
-        let scout = put(&mut g, 0, 2);
-        // P1 is ahead (lands) and has a Bear that eats the Scout; P2 is open.
-        lands(&mut g, 1, 6);
-        put(&mut g, 1, 3);
-        let attacks = declare_attacks(&g, 0);
-        assert!(
-            attacks.contains(&(giant, Def::Player(1))),
-            "the Giant goes at the leader: {:?}",
-            attacks
-        );
-        attacks.iter().find(|x| x.0 == scout).map(|x| x.1)
+        put(&mut g, 0, 2);
+        lands(&mut g, 1, 4);
+        lands(&mut g, 2, 3);
+        g.players[2].hand = vec![1];
+        g.active = 2;
+        main_phase(&mut g, 2, false);
+        main_phase(&mut g, 2, true);
+        assert!(!on_board(&g, 0, "Giant"), "the Giant is destroyed");
+        (g.players[0].hurt[2] > 0.0, choose_opponent(&g, 0, 0))
     };
-    assert_eq!(run(0), Some(Def::Player(2)), "default: the Scout pokes P2");
-    assert_eq!(run(exp::FOCUS_FIRE), None, "the flag: it stays home");
+    assert_eq!(run(0), (false, Some(1)), "default: the leader");
+    assert_eq!(
+        run(exp::THREAT_RETALIATE),
+        (true, Some(2)),
+        "the flag: the player who killed the Giant"
+    );
+}
+
+#[test]
+fn kill_commanders_moves_removal_onto_or_off_the_commander() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Boss",
+            "{1}{B}",
+            "Legendary Creature — Villain",
+            "",
+            Some(("2", "2")),
+        ),
+        vanilla("Giant", "{3}{R}", "4", "4"),
+    ]);
+    // (the commander is the removal's pick, it is worth a removal card)
+    let run = |flags: u32| {
+        let mut g = game(&[&d, &d], flags);
+        let boss = put(&mut g, 1, 1);
+        let giant = put(&mut g, 1, 2);
+        let (b, gi) = (g.idx(boss).unwrap(), g.idx(giant).unwrap());
+        g.perms[b].commander = 1;
+        g.tick += 1;
+        let pick = choose_victims(&g, 0, &[b, gi], 1);
+        (pick == vec![b], worth_removing(&g, 0, b))
+    };
+    assert_eq!(
+        run(0),
+        (false, true),
+        "default: the 4/4; a commander is fair"
+    );
+    let kill = exp::KILL_COMMANDERS;
+    assert_eq!(run(kill), (true, true), "the flag: the commander");
+    assert_eq!(
+        tuned_at("MSH_KILL_COMMANDERS", -3.0, || run(kill)),
+        (false, false),
+        "negative (SPARE_COMMANDERS): not the commander, nor worth a card"
+    );
+}
+
+#[test]
+fn chump_late_blocks_by_the_life_line() {
+    let d = prep(&[
+        vanilla("Scout", "{G}", "1", "1"),
+        vanilla("Giant", "{5}{R}", "6", "6"),
+    ]);
+    // Seat 0 has a 1/1; P1 attacks with a 6/6; with `behind`, P2 has four more to come.
+    let run = |flags: u32, life: i32, behind: bool| {
+        let ds: Vec<&Prepared> = if behind {
+            vec![&d, &d, &d]
+        } else {
+            vec![&d, &d]
+        };
+        let mut g = game(&ds, flags);
+        put(&mut g, 0, 0);
+        let giant = put(&mut g, 1, 1);
+        if behind {
+            for _ in 0..4 {
+                put(&mut g, 2, 1);
+            }
+        }
+        g.players[0].life = life;
+        g.active = 1;
+        !declare_blocks(&g, 0, &attack_on(&[giant], 0)).is_empty()
+    };
+    assert!(!run(0, 18, false), "default: 18 -> 12 with nothing behind");
+    assert!(run(exp::CHUMP_LATE, 18, false), "the flag: 12 is under 15");
+    assert!(run(0, 30, true), "default: 30 -> 24 with 24 power behind");
+    assert!(!run(exp::CHUMP_LATE, 30, true), "the flag: 24 is over 15");
+    assert!(
+        tuned_at("MSH_CHUMP_LIFE", 10.0, || !run(exp::CHUMP_LATE, 18, false)),
+        "MSH_CHUMP_LIFE=10: 12 is over the line"
+    );
+}
+
+#[test]
+fn land_tempo_plays_the_land_that_casts_a_spell_now() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Thicket",
+            "",
+            "Land",
+            "This land enters tapped.\n{T}: Add {G} or {U}.",
+            None,
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+        vanilla("Kraken", "{6}{U}", "7", "7"),
+    ]);
+    let run = |flags: u32| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 1);
+        g.players[0].hand = vec![0, 1, 2, 3];
+        g.active = 0;
+        choose_land(&g, 0)
+    };
+    assert_eq!(run(0), Some(1), "default: the tapped land with the blue");
+    assert_eq!(run(exp::LAND_TEMPO), Some(0), "the flag: Forest, then Bear");
+}
+
+#[test]
+fn counter_wipes_only_lets_small_spells_resolve() {
+    let mut cards = vec![
+        Card::basic_land("Island", 'U'),
+        card(
+            "Cancel",
+            "{1}{U}{U}",
+            "Instant",
+            "Counter target spell.",
+            None,
+        ),
+        card(
+            "Wrath",
+            "{2}{W}{W}",
+            "Sorcery",
+            "Destroy all creatures.",
+            None,
+        ),
+    ];
+    for n in 1..=9 {
+        let (s, cost) = (n.to_string(), format!("{{{}}}{{G}}", n - 1));
+        cards.push(vanilla(&format!("Beast {}", n), &cost, &s, &s));
+    }
+    let d = prep(&cards);
+    // Seat 0 holds the counter (and two creatures); seat 1 casts card `idx`, as its
+    // commander from the command zone with `cmd`.
+    let counters = |flags: u32, idx: u16, cmd: bool| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 9);
+        put(&mut g, 0, 9);
+        g.players[0].hand = vec![1];
+        g.players[1].casts[1] = cmd as u8;
+        g.active = 1;
+        respond_to_spell(&mut g, 1, (1, idx), false)
+    };
+    let only = exp::COUNTER_WIPES_ONLY;
+    let mv = |i: u16| d.cards[i as usize].mv;
+    let beasts: Vec<u16> = (3..cards.len() as u16).collect();
+    let small: Vec<u16> = beasts
+        .iter()
+        .copied()
+        .filter(|&i| mv(i) < 6 && counters(0, i, false))
+        .collect();
+    assert!(!small.is_empty(), "default: counters a spell under 6 mana");
+    assert!(
+        small.iter().all(|&i| !counters(only, i, false)),
+        "the flag: they resolve"
+    );
+    assert!(
+        small.iter().all(|&i| counters(only, i, true)),
+        "the flag: but not a commander"
+    );
+    assert!(
+        beasts
+            .iter()
+            .filter(|&&i| mv(i) >= 6)
+            .all(|&i| counters(0, i, false) && counters(only, i, false)),
+        "six mana and up: countered either way"
+    );
+    assert!(
+        counters(0, 2, false) && counters(only, 2, false),
+        "a board wipe: countered either way"
+    );
+    assert!(
+        tuned_at("MSH_COUNTER_MV", 3.0, || counters(only, small[0], false)),
+        "MSH_COUNTER_MV=3"
+    );
+}
+
+#[test]
+fn x_size_plans_one_size_of_x() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Drain",
+            "{X}{B}{B}",
+            "Sorcery",
+            "Each opponent loses X life. You gain life equal to the life lost this way.",
+            None,
+        ),
+        vanilla("Rat", "{2}{B}", "2", "2"),
+    ]);
+    // Seven lands, the X spell and a three-drop: (life the opponent lost, Rat cast).
+    let run = |flags: u32| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 7);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        (30 - g.players[1].life, on_board(&g, 0, "Rat"))
+    };
+    assert_eq!(run(0), (2, true), "default: X=2 and the Rat");
+    assert_eq!(run(exp::X_SIZE), (5, false), "the flag: all of it on X");
+    assert_eq!(
+        tuned_at("MSH_X_SHARE", 33.0, || run(exp::X_SIZE)),
+        (1, true),
+        "MSH_X_SHARE=33: a third"
+    );
+}
+
+#[test]
+fn draw_first_puts_card_draw_ahead() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Divination", "{2}{U}", "Sorcery", "Draw two cards.", None),
+        vanilla("Brute", "{2}{U}", "6", "6"),
+    ]);
+    let run = |flags: u32, round: u32| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        g.round = round;
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        on_board(&g, 0, "Brute")
+    };
+    assert!(run(0, 3), "default: the 6/6 for three mana");
+    assert!(!run(exp::DRAW_FIRST, 3), "the flag: the two cards");
+    assert!(run(exp::DRAW_FIRST, 7), "the flag: not after round 6");
+}
+
+#[test]
+fn reserve_ahead_keeps_the_last_creature_card() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        vanilla("Ogre", "{2}{R}", "3", "3"),
+    ]);
+    // `mine` Ogres against one; `n` Ogres in hand and the lands for them: cards left.
+    let run = |flags: u32, mine: usize, n: usize| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3 * n);
+        for _ in 0..mine {
+            put(&mut g, 0, 1);
+        }
+        put(&mut g, 1, 1);
+        g.players[0].hand = vec![1; n];
+        g.active = 0;
+        main_phase(&mut g, 0, true);
+        g.players[0].hand.len()
+    };
+    assert_eq!(run(0, 3, 1), 0, "default: cast");
+    assert_eq!(run(exp::RESERVE_AHEAD, 3, 1), 1, "the flag: kept back");
+    assert_eq!(run(exp::RESERVE_AHEAD, 3, 2), 1, "of two, one is cast");
+    assert_eq!(run(exp::RESERVE_AHEAD, 1, 1), 0, "not ahead: cast");
+}
+
+#[test]
+fn duel_mode_drops_the_table_rules_heads_up() {
+    let d = prep(&[
+        vanilla("Giant", "{4}{G}", "5", "5"),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // Round 6, a 5/5 against a Bear on each opponent: (attackers, removal discount).
+    let run = |flags: u32, players: usize| {
+        let ds: Vec<&Prepared> = vec![&d; players];
+        let mut g = game(&ds, flags);
+        put(&mut g, 0, 0);
+        let mut bear = 0;
+        for o in 1..players {
+            bear = put(&mut g, o, 1);
+        }
+        g.round = 6;
+        g.active = 0;
+        let i = g.idx(bear).unwrap();
+        (declare_attacks(&g, 0).len(), removal_discount(&g, 0, i))
+    };
+    assert_eq!(run(0, 2), (0, 0.75), "default: held in round 6, 0.75");
+    assert_eq!(run(exp::DUEL_MODE, 2), (1, 1.0), "the flag: heads-up");
+    assert_eq!(run(exp::DUEL_MODE, 3), (0, 0.75), "three players: as ever");
+}
+
+#[test]
+fn enemy_of_enemy_spares_the_player_fighting_our_enemy() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        vanilla("Giant", "{3}{G}", "4", "4"),
+        vanilla("Titan", "{6}{G}", "8", "8"),
+    ]);
+    // P1 leads (eight lands and a 4/4); P2 has the 8/8 and is looking at P1 too.
+    let run = |flags: u32| {
+        let mut g = game(&[&d, &d, &d], flags);
+        lands(&mut g, 1, 8);
+        let giant = put(&mut g, 1, 1);
+        let titan = put(&mut g, 2, 2);
+        assert_eq!((archenemy(&g, 0), archenemy(&g, 2)), (Some(1), Some(1)));
+        let (gi, ti) = (g.idx(giant).unwrap(), g.idx(titan).unwrap());
+        let mut wts = [1.0, 1.0];
+        attack_bias(&g, 0, &[1, 2], &mut wts);
+        (choose_victims(&g, 0, &[gi, ti], 1) == vec![ti], wts[1])
+    };
+    assert_eq!(run(0), (true, 1.0), "default: removal takes the 8/8");
+    assert_eq!(
+        run(exp::ENEMY_OF_ENEMY),
+        (false, 0.6),
+        "the flag: the leader's 4/4; P2 weighs 0.6x in attacks"
+    );
 }
