@@ -2298,6 +2298,10 @@ fn effect_now_with(
         about: None,
     };
     let d = g.dyn_values(&card_restr, Some(&ctx), p, src);
+    // An amount the text counts from the board ("draw a card for each creature you
+    // control"): what it counts now, in place of the typical 3.
+    let counted = counted_now(g, &ctx, e);
+    let e = counted.as_ref().unwrap_or(e);
     // Removal (not theft or locks): see `removal_discount`.
     let removal = matches!(
         e,
@@ -2349,9 +2353,39 @@ fn effect_now_with(
     match e {
         Effect::Destroy(_) if text.contains("odd or even") => best_parity(g, p, src).1,
         Effect::Destroy(t) => opp_value(t, &|x| !x.has(INDESTRUCTIBLE)),
+        // "For each opponent, exile up to one target nonland permanent that player controls"
+        // (Celebrate the Mountain-king): the best of each opponent, not of the table.
+        Effect::Exile { target, .. }
+            if !target.mass
+                && text.contains("for each opponent, exile up to one target")
+                && tuned!("MSH_EXILE_EACH_OPP", 1.0) != 0.0 =>
+        {
+            let cands = g.candidates(&ctx, target, true);
+            g.opponents(p)
+                .into_iter()
+                .map(|o| {
+                    cands
+                        .iter()
+                        .filter(|&&i| g.perms[i].ctrl as usize == o)
+                        .map(|&i| {
+                            perm_value(g, i) * weight(g, p, o) * 0.8 * removal_discount(g, p, i)
+                        })
+                        .fold(0.0, f32::max)
+                })
+                .sum()
+        }
         Effect::Exile { target, .. } => opp_value(target, &|_| true),
         Effect::Damage { amount, to } => {
-            let n = amount.n.max(1) as i16;
+            // A bite ("target creature you control deals damage equal to its power to ..."):
+            // our biggest creature's power (as `resolve` picks it), twice it for "twice its
+            // power", one more after "put a +1/+1 counter on" it; nothing without a creature.
+            let n = match bite_power(g, p, text) {
+                Some(n) => n,
+                None => amount.n.max(1) as i16,
+            };
+            if n <= 0 {
+                return 0.0;
+            }
             let creatures = opp_value(to, &|x| {
                 x.is_creature() && x.t - x.damage <= n && !x.has(INDESTRUCTIBLE)
                     || x.is(T_PLANESWALKER) && x.loyalty <= n
@@ -2381,8 +2415,22 @@ fn effect_now_with(
             opp_value(target, &|x| x.is_creature()) * if *lasting { 0.8 } else { 0.2 }
         }
         Effect::Fight(t) => {
-            let mine = best_fighter(g, p).map(|i| g.perms[i].p).unwrap_or(0);
-            if mine == 0 {
+            let Some(f) = best_fighter(g, p) else {
+                return 0.0;
+            };
+            let mine = g.perms[f].p;
+            // "Target creature you control gets +X/+X until end of turn. Then it fights up
+            // to one target creature you don't control" (Primal Might): it fights X bigger,
+            // at the X the cast is planned with, and (as `resolve` picks the fight) only a
+            // creature it kills and survives.
+            if text.contains("gets +x/+x until end of turn. then it fights up to one")
+                && tuned!("MSH_FIGHT_X", 1.0) != 0.0
+            {
+                let x = g.ext.value_x.get().unwrap_or(3).max(0) as i16;
+                let (power, tough) = (mine + x, g.perms[f].t - g.perms[f].damage + x);
+                return opp_value(t, &|y| y.t - y.damage <= power && y.p < tough);
+            }
+            if mine <= 0 {
                 0.0
             } else {
                 opp_value(t, &|x| x.t <= mine)
@@ -2513,7 +2561,15 @@ fn effect_now_with(
         }
         Effect::FetchLand { battlefield } => {
             if *battlefield {
-                if g.round <= 6 { 2.5 } else { 1.0 }
+                // "Search your library for two basic land cards, put them onto the
+                // battlefield" (Grow from the Ashes, kicked): two lands.
+                let lands =
+                    if text.contains("for two basic land cards, put them onto the battlefield") {
+                        2.0
+                    } else {
+                        1.0
+                    };
+                lands * if g.round <= 6 { 2.5 } else { 1.0 }
             } else if lands_total(g, p) < 5 {
                 1.2
             } else {
@@ -2565,6 +2621,79 @@ fn effect_now_with(
         Effect::Untap(_) => 0.4,
         // Nothing to find, nothing gained.
         Effect::Tutor if tutor_choice(g, p, text, &card_restr).is_none() => 0.0,
+        // "~ becomes a Bear creature in addition to its other types and gains 'power and
+        // toughness are each equal to the number of lands you control'" (Beorn's Hospitality),
+        // "becomes a 3/3 creature ... It's still a land" (Soulstone Sanctuary): a body for
+        // the rest of the game, valued as a creature spell's body is (`spell_value`), less
+        // for the removal it now answers to. Rated as a one-turn attacker (1.0), a
+        // seven-mana 8/8 was never worth its mana.
+        Effect::Rule(l)
+            if l == "becomes a creature"
+                && !text.contains("until end of turn")
+                && tuned!("MSH_LASTING_BODY", 0.8) > 0.0 =>
+        {
+            let Some(x) = src.and_then(|id| g.idx(id)).map(|i| &g.perms[i]) else {
+                return 0.0;
+            };
+            if x.is_creature() {
+                return 0.0;
+            }
+            let rest = text.split(" become").nth(1).unwrap_or("");
+            let (bp, bt) = match rest.split("equal to the number of ").nth(1) {
+                Some(what) => {
+                    let n = g.count_of(p, src, what).unwrap_or(0) as f32;
+                    (n, n)
+                }
+                None => rest
+                    .split_whitespace()
+                    .find_map(|w| {
+                        let (a, b) = w.split_once('/')?;
+                        Some((a.parse::<f32>().ok()?, b.parse::<f32>().ok()?))
+                    })
+                    .unwrap_or((0.0, 0.0)),
+            };
+            (bp + 0.6 * bt) * tuned!("MSH_LASTING_BODY", 0.8)
+        }
+        // "Create a token that's a copy of target creature" (Rite of Replication), "for each
+        // nontoken creature you control, create a token that's a copy of that creature"
+        // (Multiversal Incursion): what is copied, as `Effect::Copy` values it - a quarter
+        // of that for a token sacrificed at the end of the turn. (They were a flat half
+        // point a token.)
+        Effect::ItemTokens { amount, kind }
+            if kind == "copy"
+                && tuned!("MSH_COPY_TOKENS", 1.0) != 0.0
+                && copy_models(g, p, text).is_some() =>
+        {
+            let models = copy_models(g, p, text).unwrap_or_default();
+            let temp = if text.contains("at the beginning of the end step")
+                && text.contains("sacrifice")
+            {
+                0.25
+            } else {
+                1.0
+            };
+            let each = if text.contains("for each") {
+                1.0
+            } else {
+                amount.n.max(1) as f32
+            };
+            models.iter().map(|&i| perm_value(g, i) * 0.7).sum::<f32>() * each * temp
+        }
+        // "Each opponent discards their hand" (Myojin of Night's Reach): every card they
+        // hold, not the flat point of "each opponent discards a card".
+        Effect::Discard { opponents: true }
+            if text.contains("discards their hand")
+                && !text.contains("each player")
+                && tuned!("MSH_HAND_DISCARD_CARD", 0.5) > 0.0 =>
+        {
+            let lost = |o: usize| g.players[o].hand.len() as f32;
+            let cards: f32 = if text.contains("each opponent") {
+                g.opponents(p).into_iter().map(lost).sum()
+            } else {
+                g.opponents(p).into_iter().map(lost).fold(0.0, f32::max)
+            };
+            cards * tuned!("MSH_HAND_DISCARD_CARD", 0.5)
+        }
         Effect::Rule(l) => rule_now(g, p, l, src),
         Effect::Attach => {
             if equip_target(g, p, 0).is_some() {
@@ -2612,7 +2741,216 @@ fn effect_now_with(
             };
             x.min(afford) * tuned!("MSH_IMPULSE_CARD", 2.2)
         }
-        _ => effect_value(e),
+        _ => {
+            note_catch_all(e);
+            effect_value(e)
+        }
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The valuation scan (`ai_valuation_scan.rs`): the effects rated by the catch-all of
+    /// `effect_now_with` / `rule_now` (a flat number whatever the board) while it is `Some`.
+    pub(crate) static CATCH_ALL: std::cell::RefCell<Option<Vec<String>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Records an effect that fell to the flat catch-all rating (tests only: the valuation scan).
+#[cfg(test)]
+fn note_catch_all(e: &Effect) {
+    CATCH_ALL.with(|c| {
+        if let Some(v) = c.borrow_mut().as_mut() {
+            v.push(match e {
+                Effect::Rule(l) => format!("Rule:{}", l),
+                other => {
+                    let d = format!("{:?}", other);
+                    d.split([' ', '(', '{']).next().unwrap_or("").to_string()
+                }
+            });
+        }
+    });
+}
+
+#[cfg(not(test))]
+#[inline(always)]
+fn note_catch_all(_: &Effect) {}
+
+/// An effect whose amount the text counts from the game ("for each creature you control",
+/// "where X is the number of artifacts your opponents control", "equal to your life
+/// total"), with the amount as it counts now (`Game::x_value`, what resolving it would
+/// use) in place of the reader's typical 3. `None` when the amount is fixed, is already the
+/// count, or isn't known before the effect happens (cards discarded "this way", "that
+/// creature's power", the X a spell is being planned with).
+fn counted_now(g: &Game, ctx: &Ctx, e: &Effect) -> Option<Effect> {
+    let text = ctx.text;
+    if g.ext.value_x.get().is_some() || tuned!("MSH_COUNTED_AMOUNTS", 1.0) == 0.0 {
+        return None;
+    }
+    if !["for each ", "number of ", "where x is ", " equal to "]
+        .iter()
+        .any(|w| text.contains(w))
+    {
+        return None;
+    }
+    // Known only as it resolves, or of a thing that isn't there yet.
+    if [
+        "this way",
+        "sacrificed",
+        "that creature",
+        "that spell",
+        "that permanent",
+        "that card",
+        "that player",
+        "that many",
+        "excess",
+        "exiled with",
+    ]
+    .iter()
+    .any(|w| text.contains(w))
+    {
+        return None;
+    }
+    // Of the permanent itself, before it is one (a spell in hand).
+    if ctx.src.and_then(|id| g.idx(id)).is_none()
+        && [
+            " on ~", " on it", "attached", "~'s ", " its ", " his ", " her ",
+        ]
+        .iter()
+        .any(|w| text.contains(w))
+    {
+        return None;
+    }
+    let amount = match e {
+        Effect::Draw { amount, .. }
+        | Effect::Mill { amount }
+        | Effect::Tokens { amount, .. }
+        | Effect::PlusCounters { amount, .. }
+        | Effect::Damage { amount, .. }
+        | Effect::Shrink { amount, .. }
+        | Effect::Drain { amount, .. }
+        | Effect::Scry(amount)
+        | Effect::GainLife(amount)
+        | Effect::AddMana(amount)
+        | Effect::Amass(amount) => *amount,
+        Effect::ItemTokens { amount, kind } if kind != "copy" => *amount,
+        Effect::Pump { .. } if text.contains("+x/") || text.contains("/+x") => {
+            crate::abilities::Amount { n: 3, x: true }
+        }
+        _ => return None,
+    };
+    if !amount.x {
+        return None;
+    }
+    let mut n = g.x_value(ctx, &amount);
+    // "When ~ enters, ... for each Goblin you control", valued from the hand: the card
+    // itself will be there to count.
+    if let Some(r) = g.ext.value_card.get() {
+        if text.starts_with("when ~ enters") && counts_itself(g.card(r), text) {
+            n += if text.contains("for each ") {
+                (amount.n / 3).max(1)
+            } else {
+                1
+            };
+        }
+    }
+    let mut out = e.clone();
+    match &mut out {
+        Effect::ItemTokens { amount, .. } => amount.n = n,
+        other => crate::abilities::set_x(other, n, text),
+    }
+    (out != *e).then_some(out)
+}
+
+/// Would the permanent `c` be one of the things its own "for each <things> you control" /
+/// "the number of <things> you control" counts once it is on the battlefield? Only for a
+/// plain phrase: card types, "legendary", "nontoken" and creature types, nothing "other",
+/// "with ..." or "among ...".
+fn counts_itself(c: &SimCard, text: &str) -> bool {
+    let Some(rest) = text
+        .split("for each ")
+        .nth(1)
+        .or_else(|| text.split("number of ").nth(1))
+    else {
+        return false;
+    };
+    let phrase = rest.split(['.', ',', ';']).next().unwrap_or("");
+    let Some(noun) = phrase.strip_suffix(" you control") else {
+        return false;
+    };
+    let mut words = noun.split_whitespace().peekable();
+    if words.peek().is_none() {
+        return false;
+    }
+    words.all(|w| {
+        let w = w.strip_suffix('s').unwrap_or(w);
+        match w {
+            "creature" => c.is(T_CREATURE),
+            "artifact" => c.is(T_ARTIFACT),
+            "enchantment" => c.is(T_ENCHANTMENT),
+            "permanent" | "nontoken" => true,
+            "legendary" => c.is(T_LEGENDARY),
+            "other" | "another" | "with" | "among" | "named" => false,
+            sub => c.has_subtype(sub),
+        }
+    })
+}
+
+/// A bite's damage ("target creature you control deals damage equal to its power to target
+/// creature you don't control"): the power of our biggest creature, which `resolve` has
+/// deal it. `None` for other damage.
+fn bite_power(g: &Game, p: usize, text: &str) -> Option<i16> {
+    if !(text.contains("creature you control deals damage equal to")
+        || text.contains("that creature deals damage equal to its power"))
+        || text.contains("planeswalker you control deals")
+        || tuned!("MSH_BITE_POWER", 1.0) == 0.0
+    {
+        return None;
+    }
+    let Some(i) = best_fighter(g, p) else {
+        return Some(0);
+    };
+    let mut n = g.perms[i].p.max(0);
+    if text.contains("put a +1/+1 counter on target creature you control. then that creature") {
+        n += 1;
+    }
+    if text.contains("twice its power") {
+        n *= 2;
+    }
+    Some(n)
+}
+
+/// The creatures a "create a token that's a copy of ..." effect would copy for `p` (as
+/// `Game::token_copies` picks them), or `None` when it copies something not on the
+/// battlefield yet (the card itself, a card in a graveyard).
+fn copy_models(g: &Game, p: usize, text: &str) -> Option<Vec<usize>> {
+    let creatures = |o: usize, tokens: bool| -> Vec<usize> {
+        (0..g.perms.len())
+            .filter(|&i| {
+                let x = &g.perms[i];
+                x.ctrl as usize == o && x.is_creature() && (tokens || !x.is_token())
+            })
+            .collect()
+    };
+    if text.contains("for each nontoken creature you control") {
+        Some(creatures(p, false))
+    } else if text.contains("for each creature target player controls") {
+        let worth = |v: &Vec<usize>| v.iter().map(|&i| perm_value(g, i)).sum::<f32>();
+        (0..g.players.len())
+            .filter(|&o| g.players[o].alive)
+            .map(|o| creatures(o, true))
+            .max_by(|a, b| worth(a).total_cmp(&worth(b)))
+    } else if (text.contains("copy of target") || text.contains("copies of target"))
+        && !text.contains("nonland permanent")
+        && !text.contains("card")
+    {
+        Some(
+            best_to_copy(g, p, !text.contains("you control"))
+                .into_iter()
+                .collect(),
+        )
+    } else {
+        None
     }
 }
 
@@ -2744,7 +3082,11 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
                 -0.15 * n as f32
             }
         }
-        _ => effect_value(&Effect::Rule(label.to_string())),
+        _ => {
+            let e = Effect::Rule(label.to_string());
+            note_catch_all(&e);
+            effect_value(&e)
+        }
     }
 }
 
@@ -3058,6 +3400,18 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             v += 2.5 + c.loyalty as f32 * 0.5;
         }
         v += engine_value(&c.abilities);
+        // An X permanent planned at an X (`x_variants`): "enters with X +1/+1 counters"
+        // was counted at the typical 3 above; each counter more or less is a point of power
+        // and of toughness (as a body is valued).
+        let planned_x = g.ext.value_x.get().filter(|_| c.cost.x);
+        if let Some(x) = planned_x {
+            if c.abilities
+                .iter()
+                .any(|a| a.trig == Trig::Static && a.text.contains("enters with x +1/+1 counter"))
+            {
+                v += 1.6 * (x as f32 - 3.0);
+            }
+        }
         if exp_on(g, p, exp::EARLY_ENGINE) {
             let yearly: f32 = c
                 .abilities
@@ -3118,14 +3472,35 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                 }
             }
         }
+        // "When ~ enters, if it was kicked, ...": only when the kicker can be paid too (as a
+        // kicked spell is valued below, and as `cast_opts` kicks). Counted always, a
+        // Nullpriest of Oblivion cast for two mana was valued with its reanimation.
+        let kick_ok = c
+            .kicker
+            .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
+            || tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) == 0.0;
         for a in c.abilities.iter().filter(|a| a.trig == Trig::Enters) {
             if g.cond_holds(&a.cond, p, None)
-                || matches!(
-                    a.cond,
-                    Cond::Teamwork | Cond::Gift | Cond::Kicked | Cond::Chance(_)
-                )
+                || matches!(a.cond, Cond::Teamwork | Cond::Gift | Cond::Chance(_))
+                || a.cond == Cond::Kicked && kick_ok
             {
+                // "When ~ enters, it deals X damage" (Ajani's Anguish): at the planned X.
+                let at_x;
+                let a = match planned_x {
+                    Some(x) => {
+                        let mut c = a.clone();
+                        for e in c.effects.iter_mut() {
+                            crate::abilities::set_x(e, x, &a.text);
+                        }
+                        at_x = c;
+                        &at_x
+                    }
+                    None => a,
+                };
+                // (What its text counts includes the card itself, once it has entered.)
+                let outer = g.ext.value_card.replace(Some((p as u8, idx)));
                 let now = ability_now(g, p, a, None);
+                g.ext.value_card.set(outer);
                 // A cost paid as it resolves: counted only if it would be paid.
                 v += match &a.pay {
                     Some(pc) => match pay_price(g, p, None, pc) {
@@ -3174,6 +3549,15 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                 Cond::Kicked => c
                     .kicker
                     .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total()),
+                // "If this spell was kicked, ... instead": not both halves (Rite of
+                // Replication counted six copies).
+                Cond::Not(inner)
+                    if **inner == Cond::Kicked
+                        && tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) != 0.0 =>
+                {
+                    !c.kicker
+                        .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
+                }
                 other => g.cond_holds(other, p, None),
             };
             if ok {
@@ -3188,6 +3572,28 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                             crate::abilities::set_x(e, x, &a.text);
                         }
                         v += ability_now_with(g, p, &at_x, None, true);
+                    }
+                    // Cast for its overload cost (as `cast_opts` does when the mana is
+                    // there): "target" reads "each" (Vandalblast: every artifact the
+                    // opponents control, not the best one).
+                    None if c
+                        .overload
+                        .is_some_and(|ov| g.mana_available(p) >= ov.total())
+                        && tuned!("MSH_OVERLOAD_MASS", 1.0) != 0.0 =>
+                    {
+                        let mut each = a.clone();
+                        each.text = each.text.replace("target", "each");
+                        for e in each.effects.iter_mut() {
+                            match e {
+                                Effect::Destroy(t)
+                                | Effect::Bounce(t)
+                                | Effect::Exile { target: t, .. }
+                                | Effect::Damage { to: t, .. }
+                                | Effect::Shrink { to: t, .. } => t.mass = true,
+                                _ => {}
+                            }
+                        }
+                        v += ability_now_with(g, p, &each, None, true);
                     }
                     None => v += ability_now_with(g, p, a, None, true),
                 }
@@ -3594,15 +4000,16 @@ fn powerup_cost_on_entry(g: &Game, p: usize, c: &SimCard, full: &Mana) -> Mana {
     cost.minus_generic(spare + less)
 }
 
-/// The Xs to plan an instant or sorcery with X in its cost at: about half the mana to
-/// spare (the engine's default) and all of it (one if they're the same). Empty for other
-/// spells, X permanents, "copy it X times" (`barrage_plan`) and an X the engine sizes
-/// itself ("mana value X or less").
+/// The Xs to plan a spell with X in its cost at: about half the mana to spare (the engine's
+/// default) and all of it (one if they're the same). Empty for other spells, "copy it X
+/// times" (`barrage_plan`) and an X the engine sizes itself ("mana value X or less").
+/// (X permanents too: a Hydra that "enters with X +1/+1 counters" was valued the same at
+/// any X and always cast with half the mana.)
 fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts) -> Vec<u32> {
     let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
     if back
         || !c.cost.x
-        || c.is_permanent()
+        || c.is_permanent() && tuned!("MSH_X_PERMANENTS", 1.0) == 0.0
         || opts.x.is_some()
         || copies_x_times(c)
         || c.abilities
@@ -3923,6 +4330,23 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             if !g.can_pay_for(p, &cost, Purpose::Ability { src: x.id }) {
                 continue;
             }
+            // An ability with {X} in its cost: valued at the X it would be paid with (all the
+            // spare mana, `Game::choose_x`), not at the typical 3 - "{X}{X}, {T}: Draw X
+            // cards" (Bruce Banner) counted as three cards at any X, for all the mana.
+            let at_x;
+            let a = match (&a.trig, g.activation_plan(p, i, k).and_then(|pl| pl.1)) {
+                (Trig::Activated { extra, .. }, Some(n))
+                    if extra.x > 0 && tuned!("MSH_X_ABILITIES", 1.0) != 0.0 =>
+                {
+                    let mut c = a.clone();
+                    for e in c.effects.iter_mut() {
+                        crate::abilities::set_x(e, n, &a.text);
+                    }
+                    at_x = c;
+                    &at_x
+                }
+                _ => a,
+            };
             // (Combat AI: a team pump until end of turn only helps the creatures that attack.)
             let mut v =
                 ability_now(g, p, a, Some(x.id)) - unused_team_pump(g, p, a, Some(x.id), post);
@@ -8048,3 +8472,7 @@ fn try_trick(g: &mut Game, p: usize, h: usize, attacks: &[Attack]) -> bool {
 #[cfg(test)]
 #[path = "ai_exp_tests.rs"]
 mod exp_tests;
+
+#[cfg(test)]
+#[path = "ai_valuation_scan.rs"]
+mod valuation_scan;

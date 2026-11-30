@@ -686,6 +686,9 @@ pub struct GameExtra {
     pub ward_extra: std::cell::Cell<u32>,
     /// The X the AI is valuing an X spell at (`ai::spell_value`); None: the card's estimate.
     pub value_x: std::cell::Cell<Option<i32>>,
+    /// The permanent card whose "when ~ enters" abilities the AI is valuing from the hand
+    /// (`ai::spell_value`): it will be on the battlefield to be counted when they resolve.
+    pub value_card: std::cell::Cell<Option<CardRef>>,
     /// `ai::post_combat_loss` is planning the rest of the turn: the spells it values don't
     /// price their own mana against that plan again (it would recurse without end).
     pub planning_rest: std::cell::Cell<bool>,
