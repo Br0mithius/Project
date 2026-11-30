@@ -1,0 +1,4 @@
+in place of Panther Pounce (60000 games each; points of win rate, + = better than Panther Pounce):
+Stony-Voiced Goblins               +0.32 ± 0.12  (table +0.19 ± 0.14, peer field +0.37 ± 0.16)
+Doc Samson, Super Psychiatrist     -0.08 ± 0.13  (table +0.16 ± 0.15, peer field -0.19 ± 0.17)
+Stony-Voiced Goblins>Thor Odinson  -0.52 ± 0.12  (table -0.41 ± 0.15, peer field -0.56 ± 0.17)

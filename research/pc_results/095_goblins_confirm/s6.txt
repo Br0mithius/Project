@@ -1,0 +1,4 @@
+in place of Iron Man, Master of Machines (60000 games each; points of win rate, + = better than Iron Man, Master of Machines):
+Rage into the Valley               +0.24 ± 0.12  (table +0.71 ± 0.14, peer field +0.04 ± 0.15)
+Pet Avengers                       +0.10 ± 0.11  (table +0.38 ± 0.13, peer field -0.03 ± 0.14)
+Stony-Voiced Goblins>Thor Odinson  -0.65 ± 0.12  (table -0.33 ± 0.15, peer field -0.78 ± 0.16)
