@@ -2520,6 +2520,13 @@ fn effect_now_with(
                 0.3
             }
         }
+        // "If this spell was cast using teamwork, instead choose target creature card" (Too
+        // Evil to Stay Dead): cast that way, any creature card.
+        Effect::Reanimate if g.ext.value_teamwork.get() && text.starts_with("choose target") => {
+            reanimate_choice(g, p, false, &Default::default(), &d)
+                .map(|(o, k)| g.players[o].cards[g.players[o].graveyard[k] as usize].value)
+                .unwrap_or(0.0)
+        }
         Effect::Reanimate => reanimate_choice(g, p, text.contains("a graveyard"), &card_restr, &d)
             .map(|(o, k)| g.players[o].cards[g.players[o].graveyard[k] as usize].value)
             .unwrap_or(0.0),
@@ -2611,6 +2618,17 @@ fn effect_now_with(
                 x
             };
             x.min(afford) * tuned!("MSH_IMPULSE_CARD", 2.2)
+        }
+        // "Look at the top four cards ... separate them into a face-down pile and a face-up
+        // pile. An opponent chooses one of the piles. Put that pile into your hand": about
+        // half of them, the lesser half (Riddles in the Dark). Rated as a flat "dig" (one
+        // card's worth) it sat in hand under every one-card cantrip.
+        Effect::Dig if text.contains(" pile") && text.contains("into your hand") => {
+            let n = ["two", "three", "four", "five", "six", "seven"]
+                .iter()
+                .position(|w| text.contains(&format!("top {} cards", w)))
+                .map_or(4, |k| k as i32 + 2);
+            draw_value(g, p, (n / 2).max(1)) * tuned!("MSH_PILE_SHARE", 0.8)
         }
         _ => effect_value(e),
     }
@@ -3535,10 +3553,40 @@ pub(crate) fn both_modes_targetable(g: &Game, p: usize, c: &SimCard) -> bool {
         })
 }
 
+/// "Choose target creature card in your graveyard with mana value 4 or less. If this spell
+/// was cast using teamwork, instead choose target creature card" (Too Evil to Stay Dead):
+/// is the creature teamwork reaches worth clearly more than the one it reaches without?
+/// Then the creatures are tapped for it before combat too. (Teamwork was only ever used
+/// after combat and the spell was valued without it: 0 of 13 casts used it, and the card
+/// stayed in hand with only big creatures in the graveyard.)
+fn teamwork_reaches_more(g: &Game, p: usize, c: &SimCard) -> bool {
+    c.abilities
+        .iter()
+        .filter(|a| {
+            a.trig == Trig::Spell
+                && a.text.starts_with("choose target")
+                && a.effects.iter().any(|e| matches!(e, Effect::Reanimate))
+        })
+        .any(|a| {
+            let d = g.dyn_values(&a.card_restr, None, p, None);
+            let worth = |r: &Restr| {
+                reanimate_choice(g, p, false, r, &d)
+                    .map(|(o, k)| g.players[o].cards[g.players[o].graveyard[k] as usize].value)
+            };
+            match (worth(&Default::default()), worth(&a.card_restr)) {
+                (Some(any), Some(small)) => any >= small + tuned!("MSH_TEAMWORK_REANIMATE", 2.0),
+                (Some(_), None) => true,
+                _ => false,
+            }
+        })
+}
+
 fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
     let c = &g.players[p].cards[idx as usize];
     let teamwork = c.teamwork.is_some_and(|n| {
-        post && !teamwork_tappers(g, p, n as i16).is_empty() && both_modes_targetable(g, p, c)
+        (post || teamwork_reaches_more(g, p, c))
+            && !teamwork_tappers(g, p, n as i16).is_empty()
+            && both_modes_targetable(g, p, c)
     });
     let mut o = CastOpts {
         back,
@@ -3696,7 +3744,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 }
                 return;
             }
+            let outer = g.ext.value_teamwork.replace(opts.teamwork);
             let v = adjust(spell_value(g, p, idx, back, commander));
+            g.ext.value_teamwork.set(outer);
             out.push((v, cost.total(), Act::Cast(src, opts)));
             // "Copy it X times" (Photon Blast Barrage): also with only the copies for the
             // best kill, the rest of the mana left for other spells (planned as a twin of

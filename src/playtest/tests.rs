@@ -3862,6 +3862,122 @@ fn enrage_triggers_once_per_combat_damage_step() {
 }
 
 #[test]
+fn lifelink_on_two_blockers_is_one_life_gain() {
+    // Thanos (lifelink) double-blocked gains his life once: Drogskol Reaver draws one card.
+    let db = db();
+    let d = deck(
+        &db,
+        &["Thanos, the Mad Titan", "Ultron Drone", "Drogskol Reaver"],
+    );
+    let mut g = game(&[&d, &d]);
+    let thanos = put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    let a = put(&mut g, 1, 1);
+    let b = put(&mut g, 1, 1);
+    let at = vec![Attack {
+        attacker: thanos,
+        def: Def::Player(1),
+        blockers: vec![a, b],
+        blocked: true,
+    }];
+    let hand = g.players[0].hand.len();
+    let life = g.players[0].life;
+    g.damage_step(0, &at, false);
+    g.run_pending();
+    assert_eq!(g.players[0].life, life + 4, "all four damage gained");
+    assert_eq!(g.players[0].hand.len(), hand + 1, "one life gain, one card");
+}
+
+#[test]
+fn two_piles_give_the_lesser_half_of_the_cards_looked_at() {
+    // Riddles in the Dark: the top four cards in two piles, an opponent picks the pile we
+    // get. Dragon, Bear, Bear, Forest: the split is Dragon against the rest or close to it,
+    // and we never get both the Dragon and a Bear with nothing from cards five to eight.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Riddles in the Dark").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'U');
+    // (The top of the library is the end of the list.)
+    g.players[0].library = vec![3, 3, 3, 3, 0, 2, 2, 3];
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    let pl = &g.players[0];
+    assert_eq!(
+        pl.library,
+        vec![3, 3, 3, 3],
+        "only the top four are touched"
+    );
+    let mut seen: Vec<u16> = pl.hand.iter().chain(pl.graveyard.iter()).copied().collect();
+    seen.sort_unstable();
+    assert_eq!(seen, vec![0, 1, 2, 2, 3], "the four cards and the spell");
+    let worth = |c: &u16| ai::card_worth(&g, 0, &pl.cards[*c as usize]).max(0.1);
+    let hand: f32 = pl.hand.iter().map(worth).sum();
+    let gy: f32 = pl.graveyard.iter().filter(|c| **c != 1).map(worth).sum();
+    assert!(!pl.hand.is_empty(), "a pile, not nothing");
+    assert!(hand <= gy, "the opponent hands over the lesser pile");
+}
+
+#[test]
+fn too_evil_to_stay_dead_taps_for_teamwork_to_reach_the_big_creature() {
+    // Only a 7-mana Dragon in the graveyard: without teamwork there is no creature card of
+    // mana value 4 or less to return, with it (an untapped 4/4) the Dragon comes back.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Too Evil to Stay Dead").unwrap().clone(),
+        card(
+            "Knight",
+            "{3}{W}",
+            "Creature — Knight",
+            "",
+            Some(("4", "4")),
+        ),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'B');
+    g.players[0].graveyard = vec![3];
+    g.players[0].hand = vec![1];
+    ai::main_phase(&mut g, 0, false);
+    assert_eq!(g.players[0].hand, vec![1], "not cast: no helper, no target");
+    g.players[0].hand = vec![1];
+    g.players[0].graveyard = vec![3];
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    let knight = put(&mut g, 0, 2);
+    ai::main_phase(&mut g, 0, false);
+    g.run_pending();
+    assert!(
+        g.perms.iter().any(|x| x.card == Some((0, 3))),
+        "the Dragon is back"
+    );
+    assert!(
+        perm(&g, knight).tapped,
+        "the Knight was tapped for teamwork"
+    );
+}
+
+#[test]
 fn the_master_of_lake_town_mills_whoever_lost_life() {
     let db = db();
     let d = deck(&db, &["The Master of Lake-town", "Island"]);

@@ -7540,12 +7540,50 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                // Two piles, an opponent picks which one you keep: about half the cards.
-                let keep = if text.contains("pile") {
-                    (n / 2).max(1)
-                } else {
-                    1
-                };
+                // "Separate them into a face-down pile and a face-up pile. An opponent chooses
+                // one of the piles. Put that pile into your hand and the other into your
+                // graveyard" (Riddles in the Dark, Curator of Destinies): the split that
+                // makes the lesser pile as good as it can be, and the opponent hands over
+                // the lesser one. (Played as "the best card of the top four, twice", it
+                // gave the two best nonland cards of the top eight.)
+                if text.contains(" pile") {
+                    let len = self.players[me].library.len();
+                    let top: Vec<u16> = self.players[me].library.drain(len - n.min(len)..).collect();
+                    let worth: Vec<f32> = top
+                        .iter()
+                        .map(|&c| ai::card_worth(self, me, &self.players[me].cards[c as usize]).max(0.1))
+                        .collect();
+                    let total: f32 = worth.iter().sum();
+                    let pile = |mask: u32| -> f32 {
+                        (0..top.len())
+                            .filter(|k| mask >> k & 1 == 1)
+                            .map(|k| worth[k])
+                            .sum()
+                    };
+                    let split = (0..1u32 << top.len())
+                        .max_by(|&a, &b| {
+                            let la = pile(a).min(total - pile(a));
+                            let lb = pile(b).min(total - pile(b));
+                            la.total_cmp(&lb)
+                        })
+                        .unwrap_or(0);
+                    let kept = if pile(split) <= total - pile(split) {
+                        split
+                    } else {
+                        !split
+                    };
+                    let to_gy = text.contains("into your graveyard");
+                    for (k, c) in top.into_iter().enumerate() {
+                        if kept >> k & 1 == 1 {
+                            self.players[me].hand.push(c);
+                        } else if to_gy {
+                            self.players[me].graveyard.push(c);
+                        } else {
+                            self.players[me].library.insert(0, c);
+                        }
+                    }
+                    return;
+                }
                 let lib_before = self.players[me].library.len();
                 // "You may reveal a Dwarf or Equipment card from among them and put it into
                 // your hand": only such a card.
@@ -7555,19 +7593,16 @@ impl<'a> Game<'a> {
                     .and_then(|r| r.split(" from among").next())
                     .map(restrict::Restr::read)
                     .unwrap_or_default();
-                // (The player at the table picks the card; two piles stay the bot's split.)
-                let asked = self.is_human(me) && !text.contains("pile");
-                for _ in 0..keep {
-                    if asked {
-                        let may = text.contains("you may reveal");
-                        self.h_dig(me, n, text.contains("land"), &reveal, may);
-                    } else {
-                        ai::dig(self, me, n, text.contains("land"), &reveal);
-                    }
+                // (The player at the table picks the card.)
+                if self.is_human(me) {
+                    let may = text.contains("you may reveal");
+                    self.h_dig(me, n, text.contains("land"), &reveal, may);
+                } else {
+                    ai::dig(self, me, n, text.contains("land"), &reveal);
                 }
                 // "Put the rest / the other into your graveyard": the cards looked at go there.
                 if text.contains("into your graveyard") {
-                    let looked = n.min(lib_before).saturating_sub(keep);
+                    let looked = n.min(lib_before).saturating_sub(1);
                     for _ in 0..looked {
                         if !self.players[me].library.is_empty() {
                             let c = self.players[me].library.remove(0);
