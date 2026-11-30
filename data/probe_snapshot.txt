@@ -11861,18 +11861,12 @@ On entering:
       -> (nothing changes)
 ABILITIES:
   PowerUp(Mana { generic: 0, pips: [1, 1, 1, 1, 1], x: false, colorless: 1, hybrid: [0, 0, 0] }) [once]: "{c}{w}{u}{b}{r}{g}: put two +1/+1 counters on ~. choose odd or even. destroy each other creature with mana value of the chosen quality."
-      -> You: graveyard +3
-      -> Opp A: graveyard +3
-      -> Opp B: graveyard +3
-      -> Your Bear left the battlefield
-      -> Your Knight left the battlefield
-      -> Your Dragon left the battlefield
-      -> Opp A's Bear left the battlefield
-      -> Opp A's Knight left the battlefield
-      -> Opp A's Dragon left the battlefield
-      -> Opp B's Bear left the battlefield
-      -> Opp B's Knight left the battlefield
-      -> Opp B's Dragon left the battlefield
+      -> You: graveyard +1
+      -> Opp A: graveyard +1
+      -> Opp B: graveyard +1
+      -> Your Ogre left the battlefield
+      -> Opp A's Ogre left the battlefield
+      -> Opp B's Ogre left the battlefield
       -> Your Thanos, the Mad Titan: 4/4 -> 6/6, +1/+1 counters +2
 
 The Arkenstone | {5} | Legendary Artifact

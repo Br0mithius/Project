@@ -452,3 +452,8 @@ Mulligans re-tested on the new defaults (8,000 paired games): strict, one seat -
 standard -0.28 ± 0.22, -0.17 ± 0.13, +0.05 ± 0.17. Loose: -0.16 ± 0.08, 0.00, -0.08. So
 strict is small, positive and stable; the earlier +2.3 for a seat going standard did not
 reproduce and is unexplained. Decision waits for the PC's six-deck measurement.
+Own wipe losses, the peak (8,000 paired games, one seat; Session 5, Session 6, field
+T'Challa, Vraska, Storm, Bard King of Dale): 4x against 3x +0.46, +0.39, +0.25, +0.24,
++1.13, +0.18; 5.5x against 4x -0.22, -0.19, +0.22, -0.50, +0.91, -0.12; 8x against 4x
+-0.86, -0.52, +0.21, -1.46, +0.57, -0.45. The peak is at 4 (Storm alone wants more): the
+default is 4x. Power-up wait switched off, same run: -1.73 ± 0.38 and -1.13 ± 0.37.

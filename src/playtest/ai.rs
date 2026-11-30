@@ -350,8 +350,11 @@ pub fn perm_mv(g: &Game, x: &Perm) -> u8 {
 /// Session 5 list +1.32 ± 0.23 (8,000 paired games), the twelve field decks +0.55 on
 /// average over the eight it changes (5,000 games each; best Vraska +1.10, Storm +1.06,
 /// worst Bard, King of Dale -0.30 ± 0.20); with every seat at 3 and the power-up wait, a
-/// Thanos seat that goes back loses 3.12 ± 0.41 / 2.15 ± 0.40. Now 3.
-const OWN_MASS_LOSS: f32 = 3.0;
+/// Thanos seat that goes back loses 3.12 ± 0.41 / 2.15 ± 0.40.
+/// Then 4 against 3 (8,000 paired games, one seat): Session 5 +0.46 ± 0.23, Session 6
+/// +0.39 ± 0.23, field T'Challa +0.25, Vraska +0.24, Storm +1.13 ± 0.24, Bard King of
+/// Dale +0.18. Now 4.
+const OWN_MASS_LOSS: f32 = 4.0;
 
 /// Thanos's power-up: "Choose odd or even. Destroy each other creature with mana value of the
 /// chosen quality." The parity (true = odd) that's best for `p` - opponents' creatures lost,
@@ -502,9 +505,16 @@ fn attack_bias(g: &Game, me: usize, opps: &[usize], wts: &mut [f32]) {
 /// `OWN_MASS_LOSS`, or the experiments' (`exp::WIPE_SOONER`, `exp::WIPE_LATER`).
 fn own_mass_loss(g: &Game, p: usize) -> f32 {
     if exp_on(g, p, exp::WIPE_SOONER) {
-        2.0
+        3.0
     } else if exp_on(g, p, exp::WIPE_LATER) {
-        4.0
+        // `MSH_WIPE_LATER=<weight>` tries another weight without a rebuild.
+        static W: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+        *W.get_or_init(|| {
+            std::env::var("MSH_WIPE_LATER")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(5.5)
+        })
     } else {
         OWN_MASS_LOSS
     }
@@ -1703,10 +1713,11 @@ pub mod exp {
     /// what the flag adds is ramp chosen over a higher-rated play.) Measured: (pending)
     pub const RAMP_FIRST: u32 = 1 << 21;
     /// Board wipes (and Thanos's odd/even) are cast at a smaller advantage: our own losses
-    /// to our mass effect count 2x their worth instead of 3x (`OWN_MASS_LOSS`) - the
-    /// default until 2026-11-29, measured worse there.
+    /// to our mass effect count 3x their worth instead of 4x (`OWN_MASS_LOSS`), measured
+    /// worse (as was 2x, the default until 2026-11-29).
     pub const WIPE_SOONER: u32 = 1 << 22;
-    /// Board wipes wait for a bigger advantage: our own losses count 4x.
+    /// Board wipes wait for a bigger advantage: our own losses count 5.5x (or
+    /// `MSH_WIPE_LATER`).
     /// Measured: (pending)
     pub const WIPE_LATER: u32 = 1 << 23;
     /// Mana is left open for a counterspell or instant-speed removal in hand more readily:
