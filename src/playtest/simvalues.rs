@@ -35,7 +35,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 6: bots that wait for a power-up commander's mana, weigh their own losses to a mass effect
 //    4x and keep two-land hands only with a rock and an early play; the field re-tuned on
 //    the audited engine.
-pub const SIM_VERSION: u32 = 6;
+// 7: a deck whose commander has a power-up draws cards first through round 6.
+pub const SIM_VERSION: u32 = 7;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
