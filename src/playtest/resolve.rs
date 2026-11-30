@@ -1613,8 +1613,10 @@ impl<'a> Game<'a> {
             if let Some(spell) = self.casting {
                 self.note(|| format!("P{} copies the spell {} times (X = {})", me, times, times));
                 // Where the instances go: several on a creature one doesn't kill.
+                // (The player at the table aims each instance themselves.)
                 self.ext.barrage = ctx
                     .card
+                    .filter(|_| !self.is_human(me))
                     .map(|c| ai::barrage_plan(self, me, c, times as u32 + 1).0)
                     .unwrap_or_default();
                 for _ in 0..times {
@@ -7553,8 +7555,15 @@ impl<'a> Game<'a> {
                     .and_then(|r| r.split(" from among").next())
                     .map(restrict::Restr::read)
                     .unwrap_or_default();
+                // (The player at the table picks the card; two piles stay the bot's split.)
+                let asked = self.is_human(me) && !text.contains("pile");
                 for _ in 0..keep {
-                    ai::dig(self, me, n, text.contains("land"), &reveal);
+                    if asked {
+                        let may = text.contains("you may reveal");
+                        self.h_dig(me, n, text.contains("land"), &reveal, may);
+                    } else {
+                        ai::dig(self, me, n, text.contains("land"), &reveal);
+                    }
                 }
                 // "Put the rest / the other into your graveyard": the cards looked at go there.
                 if text.contains("into your graveyard") {
@@ -8762,7 +8771,8 @@ impl<'a> Game<'a> {
                 self.pending.clear();
             }
             // In our combat, before blocks: the defender's blocker that would cost us most.
-            "can't block this turn" if ai::net_target(self, me).is_some() => {
+            // (The player at the table targets it themselves: the arm below.)
+            "can't block this turn" if !self.is_human(me) && ai::net_target(self, me).is_some() => {
                 if let Some(i) = ai::net_target(self, me).and_then(|(id, _)| self.idx(id)) {
                     self.perms[i].temp_kw |= CANT_BLOCK;
                     if self.log.is_some() {
@@ -9757,6 +9767,40 @@ impl<'a> Game<'a> {
             mv += c.mv as u32;
             picks.push(pl.graveyard[k]);
         }
+        // The player at the table picks the cards: one of each card type at most, within
+        // the total mana value (the bot's cards if their choice isn't allowed).
+        if self.is_human(me) {
+            let could: Vec<usize> = (0..pl.graveyard.len())
+                .filter(|&k| !pl.cards[pl.graveyard[k] as usize].is(T_LAND))
+                .collect();
+            let bot: Vec<usize> = (0..could.len())
+                .filter(|&j| picks.contains(&pl.graveyard[could[j]]))
+                .collect();
+            let chosen = self.h_choose_n(
+                me,
+                &format!(
+                    "Copy and cast which cards? (one of each card type, total mana value {} or less)",
+                    total
+                ),
+                could
+                    .iter()
+                    .map(|&k| pl.cards[pl.graveyard[k] as usize].name.clone())
+                    .collect(),
+                &bot,
+                0,
+                could.len(),
+            );
+            let (mut types, mut sum, mut ok) = (0u16, 0u32, true);
+            for &j in &chosen {
+                let c = &pl.cards[pl.graveyard[could[j]] as usize];
+                ok &= c.types & main & types == 0;
+                types |= c.types & main;
+                sum += c.mv as u32;
+            }
+            if ok && sum <= total {
+                picks = chosen.iter().map(|&j| pl.graveyard[could[j]]).collect();
+            }
+        }
         for c in picks {
             if let Some(k) = self.players[me].graveyard.iter().rposition(|&x| x == c) {
                 self.players[me].graveyard.remove(k);
@@ -9815,7 +9859,24 @@ impl<'a> Game<'a> {
             })
             .collect();
         picks.sort_by(|&a, &b| self.card(b).value.partial_cmp(&self.card(a).value).unwrap());
+        let could = picks.clone();
         picks.truncate(spec.spells);
+        // (The player at the table says which of them they cast, if any.)
+        if self.is_human(me) && !could.is_empty() {
+            let bot: Vec<usize> = (0..picks.len()).collect();
+            picks = self
+                .h_choose_n(
+                    me,
+                    "Cast which of these without paying? (any of them, or none)",
+                    could.iter().map(|&r| self.card(r).name.clone()).collect(),
+                    &bot,
+                    0,
+                    spec.spells,
+                )
+                .into_iter()
+                .map(|k| could[k])
+                .collect();
+        }
         for r in &picks {
             self.players[me].playable.push(Playable {
                 card: *r,
@@ -10038,6 +10099,29 @@ impl<'a> Game<'a> {
         }
         let Some((i, _)) = ai::counter_to_remove(self, me) else {
             return false;
+        };
+        // (The player at the table says which creature, or none.)
+        let i = if self.is_human(me) {
+            let cands: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| {
+                    let x = &self.perms[i];
+                    x.ctrl as usize == me
+                        && x.is_creature()
+                        && (x.counters != 0 || x.stun > 0 || x.other_counters > 0)
+                })
+                .collect();
+            match self.h_pick(
+                me,
+                &cands,
+                "Remove a counter from which creature? (or none)",
+                Some(i),
+                true,
+            ) {
+                Some(i) => i,
+                None => return false,
+            }
+        } else {
+            i
         };
         let x = &mut self.perms[i];
         if x.counters < 0 {

@@ -1185,6 +1185,7 @@ impl<'a> Game<'a> {
         if opts.teamwork {
             if let Some(n) = c.teamwork {
                 let helpers = ai::teamwork_tappers(self, p, n as i16);
+                let helpers = self.h_teamwork(p, n as i16, helpers);
                 if !helpers.is_empty() {
                     teamwork = true;
                     for id in helpers {
@@ -1869,6 +1870,75 @@ impl<'a> Game<'a> {
         c.iter().take(e.tap_others as usize).map(|x| x.id).collect()
     }
 
+    /// `tap_helpers`, or the permanents the player at the table taps for the cost.
+    fn h_tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
+        let bot = self.tap_helpers(p, src_id, e);
+        if !self.is_human(p) || bot.is_empty() {
+            return bot;
+        }
+        let cands: Vec<usize> = (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                x.ctrl as usize == p
+                    && x.id != src_id
+                    && !x.tapped
+                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
+                    && e.tap_subtype
+                        .as_ref()
+                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
+            })
+            .collect();
+        if cands.len() <= bot.len() {
+            return bot;
+        }
+        let ai_picks: Vec<usize> = bot.iter().filter_map(|&id| self.idx(id)).collect();
+        let n = bot.len();
+        self.h_pick_n(
+            p,
+            &cands,
+            &format!("Tap which {} permanent(s) for the cost?", n),
+            &ai_picks,
+            n,
+            n,
+        )
+        .into_iter()
+        .map(|i| self.perms[i].id)
+        .collect()
+    }
+
+    /// `gy_cost`, or the graveyard cards the player at the table exiles for the cost.
+    fn h_gy_cost(&self, p: usize, e: &ActCost, skip: Option<usize>) -> Option<Vec<usize>> {
+        let bot = self.gy_cost(p, e, skip)?;
+        if !self.is_human(p) || e.black_pips > 0 || bot.is_empty() {
+            return Some(bot);
+        }
+        let pl = &self.players[p];
+        let mut left: Vec<usize> = (0..pl.graveyard.len())
+            .filter(|&k| Some(k) != skip)
+            .filter(|&k| !e.exile_creatures || pl.cards[pl.graveyard[k] as usize].is(T_CREATURE))
+            .collect();
+        if left.len() <= bot.len() {
+            return Some(bot);
+        }
+        let mut out = Vec::new();
+        for &suggested in &bot {
+            let Some(k) = self.h_card(
+                p,
+                p,
+                human::Pile::Graveyard,
+                &left,
+                "Exile which card from your graveyard for the cost?",
+                Some(suggested).filter(|k| left.contains(k)),
+                false,
+            ) else {
+                return Some(bot);
+            };
+            left.retain(|&x| x != k);
+            out.push(k);
+        }
+        Some(out)
+    }
+
     /// Graveyard cards a cost would exile ("exile another creature card from your graveyard",
     /// "black cards with fifteen or more black mana symbols"), not counting graveyard slot
     /// `skip` (the card using the ability). None if there aren't enough.
@@ -2302,13 +2372,13 @@ impl<'a> Game<'a> {
                     2 => self.add_other_counters(i, 1),
                     _ => {}
                 }
-                for t in self.tap_helpers(p, id, extra) {
+                for t in self.h_tap_helpers(p, id, extra) {
                     if let Some(j) = self.idx(t) {
                         self.perms[j].tapped = true;
                         self.became_tapped(t);
                     }
                 }
-                if let Some(slots) = self.gy_cost(p, extra, None) {
+                if let Some(slots) = self.h_gy_cost(p, extra, None) {
                     if !slots.is_empty() {
                         self.exile_from_graveyard(p, slots);
                     }
@@ -2318,7 +2388,9 @@ impl<'a> Game<'a> {
                 }
                 if extra.sac_or_discard {
                     let fodder = self.sac_fodder(p, id, &ab.text);
-                    match self.sac_or_discard(p, fodder, extra.discard_nonland) {
+                    let how = self.sac_or_discard(p, fodder, extra.discard_nonland);
+                    let types = Self::sac_types(&ab.text);
+                    match self.h_sac_or_discard(p, id, types, extra.discard_nonland, how) {
                         Some(Ok(f)) => self.sacrifice(f),
                         Some(Err(h)) => self.discard_slot(p, h),
                         None => {}
@@ -2327,6 +2399,22 @@ impl<'a> Game<'a> {
                     if *discard {
                         match self.discard_for_cost(p, &ab.text) {
                             Some(Some(h)) => {
+                                // (The player at the table picks among the cards that fit.)
+                                let h = if self.is_human(p) {
+                                    let fit = self.legendary_discards(p, &ab.text);
+                                    self.h_card(
+                                        p,
+                                        p,
+                                        human::Pile::Hand,
+                                        &fit,
+                                        "Discard which card for the cost?",
+                                        Some(h),
+                                        false,
+                                    )
+                                    .unwrap_or(h)
+                                } else {
+                                    h
+                                };
                                 let c = self.players[p].hand.remove(h);
                                 self.put_discarded(p, c);
                             }
@@ -2527,7 +2615,7 @@ impl<'a> Game<'a> {
         let Some(gk) = self.players[p].graveyard.iter().rposition(|&c| c == idx) else {
             return false;
         };
-        let mut slots = self.gy_cost(p, extra, Some(gk)).unwrap_or_default();
+        let mut slots = self.h_gy_cost(p, extra, Some(gk)).unwrap_or_default();
         if extra.from_graveyard {
             slots.push(gk);
         }
@@ -2657,18 +2745,11 @@ impl<'a> Game<'a> {
         true
     }
 
-    /// The card a "discard a card" cost would discard: Some(None) = any (the worst), Some(Some
-    /// (slot)) = that one ("discard a legendary card with the same name as a legendary
-    /// permanent you control"), None = it can't be paid.
-    pub fn discard_for_cost(&self, p: usize, text: &str) -> Option<Option<usize>> {
+    /// The hand slots that pay "discard a legendary card (with the same name as a legendary
+    /// permanent you control)".
+    fn legendary_discards(&self, p: usize, text: &str) -> Vec<usize> {
         let pl = &self.players[p];
-        if pl.hand.is_empty() {
-            return None;
-        }
         let cost = text.split(": ").next().unwrap_or("");
-        if !cost.contains("discard a legendary card") {
-            return Some(None);
-        }
         let same_name = cost.contains("with the same name as a legendary permanent you control");
         (0..pl.hand.len())
             .filter(|&h| {
@@ -2681,6 +2762,23 @@ impl<'a> Game<'a> {
                                 && x.card.is_some_and(|r| self.card(r).name == c.name)
                         }))
             })
+            .collect()
+    }
+
+    /// The card a "discard a card" cost would discard: Some(None) = any (the worst), Some(Some
+    /// (slot)) = that one ("discard a legendary card with the same name as a legendary
+    /// permanent you control"), None = it can't be paid.
+    pub fn discard_for_cost(&self, p: usize, text: &str) -> Option<Option<usize>> {
+        let pl = &self.players[p];
+        if pl.hand.is_empty() {
+            return None;
+        }
+        let cost = text.split(": ").next().unwrap_or("");
+        if !cost.contains("discard a legendary card") {
+            return Some(None);
+        }
+        self.legendary_discards(p, text)
+            .into_iter()
             .min_by(|&a, &b| {
                 let va = pl.cards[pl.hand[a] as usize].value;
                 let vb = pl.cards[pl.hand[b] as usize].value;
