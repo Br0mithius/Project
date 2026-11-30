@@ -1680,6 +1680,11 @@ pub mod exp {
     /// odd/even at the reduced cost), or another play the mana also pays for.
     /// Measured: (pending)
     pub const COMMANDER_LATE: u32 = 1 << 20;
+    /// COMMANDER_LATE for commanders with a power-up only (Thanos): the others are cast as
+    /// by default. COMMANDER_LATE measured +1.30 +/- 0.37 for the Thanos list but -1.33 +/-
+    /// 0.26 for Will's Smaug and -0.57 +/- 0.17 for Drake's Tatyova (8,000 paired games):
+    /// a commander that is its deck's engine wants to be out early. Measured: (pending)
+    pub const POWERUP_WAIT: u32 = 1 << 27;
     /// In rounds 1-4 mana rocks, mana creatures and ramp spells (a land onto the
     /// battlefield) come before every other spell of the turn, whether or not the rest
     /// still fits. (Default: a rock that taps for mana at once is already cast first when
@@ -4472,7 +4477,8 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         }
         // (Experiment) the commander waits for a turn it comes with its power-up or another
         // play.
-        if exp_on(g, p, exp::COMMANDER_LATE) && g.round <= 8 {
+        let late = exp_on(g, p, exp::COMMANDER_LATE);
+        if (late || exp_on(g, p, exp::POWERUP_WAIT)) && g.round <= 8 {
             let is_cmd = |o: &(f32, u32, Act)| matches!(o.2, Act::Cast(Src::Command(_), _));
             let pl = &g.players[p];
             let waits_for = pl.hand.iter().any(|&c| !pl.cards[c as usize].is(T_LAND));
@@ -4485,6 +4491,10 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                     let Act::Cast(src, _) = o.2 else {
                         return true;
                     };
+                    // (POWERUP_WAIT) only a commander that has a power-up waits.
+                    if !late && twin_powerup_cost(g, p, &o.2).is_none() {
+                        return true;
+                    }
                     // Listed twice: the second is the cast with its power-up.
                     let twin = opts
                         .iter()
