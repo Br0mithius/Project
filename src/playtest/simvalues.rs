@@ -32,7 +32,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    bots that hold small mid-game attacks back.
 // 5: second audit round (146 more fixes across the 842 cards outside the owner's pool and
 //    opponents), measured against the tuned peer field.
-pub const SIM_VERSION: u32 = 5;
+// 6: bots that wait for a power-up commander's mana, weigh their own losses to a mass effect
+//    4x and keep two-land hands only with a rock and an early play; the field re-tuned on
+//    the audited engine.
+pub const SIM_VERSION: u32 = 6;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
