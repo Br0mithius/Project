@@ -598,3 +598,15 @@ Values re-measured on the final bots on the owner's PC (166 min) and shipped: 1,
 nonland cards that measure at or above a plain 3-drop in the Thanos host, each in the
 Session 5 list's weakest slot at 6,000 paired games - trade targets beyond the top 185
 already screened by the noisy host values.
+
+## 2026-11-30: engine bug - a bounced commander stopped being the commander
+
+Found in logged games by the fourth bot-rule batch: a commander returned to its owner's
+hand was an ordinary card from then on (cast from hand, and when it died it went to the
+graveyard for good). Fixed: it is tracked in the hand as Command Beacon's is. Every result
+involving bounce is suspect until re-measured - River's Rebuke above all (it returns a
+player's whole board, commander included), also Harbinger of the Tides, Jace's bounce,
+Rescue Girl. Not handled: a tracked commander discarded from hand.
+Fourth batch of bot-rule candidates merged (fourteen deck-aware flags, seventeen dead ones
+retired, suite 556); observations from the logs: Thanos dies in combat often (six of seven
+deaths as an attacker, three to double blocks) and each re-cast re-arms the power-up.

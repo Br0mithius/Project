@@ -2720,7 +2720,16 @@ impl<'a> Game<'a> {
                             in_graveyard = Some((owner, r.1));
                         }
                         Zone::Exile => pl.exile.push(r.1),
-                        Zone::Hand => pl.hand.push(r.1),
+                        Zone::Hand => {
+                            pl.hand.push(r.1);
+                            // A commander returned to its owner's hand is still the
+                            // commander (cast from the hand without tax; it goes to the
+                            // command zone when it next dies). Without this a bounced
+                            // commander was an ordinary card for the rest of the game.
+                            if perm.commander > 0 {
+                                pl.px.commander_in_hand.push((r.1, perm.commander));
+                            }
+                        }
                         Zone::Library(top) => {
                             if top {
                                 pl.library.push(r.1)
