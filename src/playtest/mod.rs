@@ -1214,13 +1214,14 @@ impl<'a> Game<'a> {
         match src {
             Src::Hand(h) => {
                 self.players[p].hand.remove(h);
-                // A commander put into the hand by Command Beacon: no tax, still the
-                // commander.
+                // A commander put into the hand by Command Beacon or returned to it from
+                // the battlefield: no tax, still the commander (either face, as from the
+                // command zone).
                 let px = &mut self.players[p].px;
                 if let Some(k) = px
                     .commander_in_hand
                     .iter()
-                    .position(|x| x.0 == idx && !back && list == p)
+                    .position(|x| x.0 == idx && list == p)
                 {
                     commander_slot = px.commander_in_hand.remove(k).1;
                 }

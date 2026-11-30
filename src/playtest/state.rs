@@ -752,8 +752,9 @@ pub struct GameExtra {
 pub struct PlayerExtra {
     /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
     pub no_max_hand: bool,
-    /// Commanders put into this player's hand from the command zone (Command Beacon):
-    /// (card, commander slot) - still the commander when cast from there.
+    /// Commanders in this player's hand - put there from the command zone (Command Beacon)
+    /// or returned from the battlefield: (card, commander slot) - still the commander when
+    /// cast from there, and sent to the command zone if discarded (`commanders_left_hand`).
     pub commander_in_hand: Vec<(u16, u8)>,
     /// Dealt noncombat damage this turn.
     pub noncombat_damaged_turn: bool,
@@ -2726,6 +2727,7 @@ impl<'a> Game<'a> {
                             // commander (cast from the hand without tax; it goes to the
                             // command zone when it next dies). Without this a bounced
                             // commander was an ordinary card for the rest of the game.
+                            // (Leaving the hand uncast: `commanders_left_hand`.)
                             if perm.commander > 0 {
                                 pl.px.commander_in_hand.push((r.1, perm.commander));
                             }
@@ -4363,7 +4365,61 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// A commander tracked in its owner's hand (bounced, or Command Beacon's) that is no
+    /// longer there without having been cast: discarded, exiled or put into the library, it
+    /// goes to the command zone (as it would from the battlefield); put straight onto the
+    /// battlefield, the permanent is the commander; anywhere else the entry is dropped, so
+    /// the same card coming back to the hand later is not taken for a commander by a stale
+    /// entry.
+    fn commanders_left_hand(&mut self) {
+        for p in 0..self.players.len() {
+            let mut k = 0;
+            while k < self.players[p].px.commander_in_hand.len() {
+                let (c, slot) = self.players[p].px.commander_in_hand[k];
+                if self.players[p].hand.contains(&c) {
+                    k += 1;
+                    continue;
+                }
+                self.players[p].px.commander_in_hand.remove(k);
+                if !self.players[p].alive {
+                    continue;
+                }
+                let pl = &mut self.players[p];
+                let from = if let Some(i) = pl.graveyard.iter().rposition(|&x| x == c) {
+                    pl.graveyard.remove(i);
+                    pl.recast.retain(|&x| x != c);
+                    "graveyard"
+                } else if let Some(i) = pl.exile.iter().rposition(|&x| x == c) {
+                    pl.exile.remove(i);
+                    "exile"
+                } else if let Some(i) = pl.library.iter().rposition(|&x| x == c) {
+                    pl.library.remove(i);
+                    "library"
+                } else {
+                    if let Some(perm) = self.perms.iter_mut().find(|x| {
+                        x.card == Some((p as u8, c))
+                            && x.owner as usize == p
+                            && x.tok == Tok::None
+                            && x.commander == 0
+                    }) {
+                        perm.commander = slot;
+                    }
+                    continue;
+                };
+                pl.command.push((c, slot));
+                let name = &self.players[p].cards[c as usize].name;
+                self.note(|| {
+                    format!(
+                        "  {} (P{}) -> command zone (from the {}, out of the hand)",
+                        name, p, from
+                    )
+                });
+            }
+        }
+    }
+
     pub fn sba(&mut self) {
+        self.commanders_left_hand();
         loop {
             self.recalc();
             let mut changed = false;

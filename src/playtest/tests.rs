@@ -3968,6 +3968,102 @@ fn a_bounced_commander_is_still_the_commander() {
     assert!(g.players[1].px.commander_in_hand.is_empty());
 }
 
+/// The whole trip: bounced, cast from the hand (no tax, same slot), killed - back in the
+/// command zone, with the tax only the casts from the command zone raised.
+#[test]
+fn a_bounced_commander_recast_from_hand_dies_to_the_command_zone() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'G');
+    g.players[0].command = vec![(1, 1)];
+    assert!(g.cast(0, Src::Command(0), CastOpts::default()));
+    let casts = g.players[0].casts;
+    assert_eq!(casts[1], 1);
+    let i = g.perms.iter().position(|x| x.commander == 1).unwrap();
+    g.leave(i, Zone::Hand, false);
+    g.sba();
+    assert!(g.players[0].command.is_empty());
+    let h = g.players[0].hand.iter().position(|&c| c == 1).unwrap();
+    // From the hand it costs its printed cost: no tax.
+    let cost = g
+        .cast_cost(0, Src::Hand(h), CastOpts::default())
+        .unwrap()
+        .total();
+    assert_eq!(cost, 2);
+    for l in g.perms.iter_mut() {
+        l.tapped = false;
+    }
+    assert!(g.cast(0, Src::Hand(h), CastOpts::default()));
+    assert_eq!(
+        g.players[0].casts, casts,
+        "no tax for the cast from the hand"
+    );
+    assert!(g.players[0].px.commander_in_hand.is_empty());
+    let i = g
+        .perms
+        .iter()
+        .position(|x| x.commander == 1)
+        .expect("still the commander");
+    g.destroy(i);
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].graveyard.contains(&1));
+    assert_eq!(g.players[0].casts, casts);
+}
+
+/// A commander discarded from the hand goes to the command zone, and its hand entry goes
+/// with it; one put into the library from the hand likewise.
+#[test]
+fn a_commander_leaving_the_hand_uncast_goes_to_the_command_zone() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let cmd = put(&mut g, 0, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    g.leave(i, Zone::Hand, false);
+    let h = g.players[0].hand.iter().position(|&c| c == 1).unwrap();
+    g.discard_slot(0, h);
+    g.run_pending();
+    g.sba();
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].graveyard.contains(&1));
+    assert!(g.players[0].px.commander_in_hand.is_empty());
+    // Hand -> library (a wheel): the same.
+    g.players[0].command.clear();
+    g.players[0].hand.push(1);
+    g.players[0].px.commander_in_hand.push((1, 1));
+    let hand = std::mem::take(&mut g.players[0].hand);
+    g.players[0].library.extend(hand);
+    g.sba();
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].library.contains(&1));
+    // Put onto the battlefield from the hand uncast: the permanent is the commander.
+    g.players[0].command.clear();
+    g.players[0].hand.push(1);
+    g.players[0].px.commander_in_hand.push((1, 1));
+    g.players[0].hand.pop();
+    let id = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, id).commander, 1);
+    assert!(g.players[0].px.commander_in_hand.is_empty());
+}
+
 #[test]
 fn infinity_stone_and_graveyard_hate() {
     let db = db();
