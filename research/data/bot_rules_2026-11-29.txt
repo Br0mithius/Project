@@ -393,3 +393,20 @@ flags 1024: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 �
 flags 1024: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
 == 1 Gandalf, Goblins' Bane: the power-up draw-first rule switched off for one seat (1024)
 flags 1024: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+
+# fourth batch, Session 5 list, 8,000 paired games (128 engine precious, 256 engine re-arm, 2048 engine safe attack, 4096 life floor cap, 8192 lifelink swing, 16384 save power-up, 32768 parity commander, 131072 wipe before engine, 524288 blocker removal, 1048576 end-of-turn draw, 2097152 deathtouch sentry, 16777216 power-up rock first, 33554432 rich no chump)
+table (8000 games): base win rate 74.18%
+peer field (8000 games): base win rate 34.81%
+flags 128: +0.06 ± 0.08 win-rate pts  (table -0.06 ± 0.08, peer field +0.11 ± 0.10)
+flags 256: +0.47 ± 0.24 win-rate pts  (table +1.81 ± 0.28, peer field -0.11 ± 0.32)
+flags 2048: -2.00 ± 0.26 win-rate pts  (table -2.55 ± 0.30, peer field -1.76 ± 0.35)
+flags 4096: +0.01 ± 0.01 win-rate pts  (table +0.00 ± 0.00, peer field +0.01 ± 0.01)
+flags 8192: +0.62 ± 0.33 win-rate pts  (table +0.03 ± 0.44, peer field +0.88 ± 0.44)
+flags 16384: +0.41 ± 0.16 win-rate pts  (table +0.06 ± 0.09, peer field +0.56 ± 0.23)
+flags 32768: -0.19 ± 0.26 win-rate pts  (table -0.39 ± 0.23, peer field -0.11 ± 0.36)
+flags 131072: -0.12 ± 0.15 win-rate pts  (table -0.24 ± 0.13, peer field -0.06 ± 0.21)
+flags 524288: -0.12 ± 0.21 win-rate pts  (table -0.34 ± 0.18, peer field -0.03 ± 0.29)
+flags 1048576: -0.44 ± 0.25 win-rate pts  (table -0.61 ± 0.23, peer field -0.36 ± 0.34)
+flags 2097152: -1.29 ± 0.30 win-rate pts  (table -1.50 ± 0.36, peer field -1.20 ± 0.40)
+flags 16777216: +0.26 ± 0.24 win-rate pts  (table +0.25 ± 0.26, peer field +0.26 ± 0.32)
+flags 33554432: -0.20 ± 0.09 win-rate pts  (table -0.28 ± 0.09, peer field -0.18 ± 0.12)

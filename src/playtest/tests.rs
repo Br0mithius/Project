@@ -3938,6 +3938,36 @@ fn combat_damage_bookkeeping() {
     assert_eq!(g.players[2].cmd_damage[1][1], 0);
 }
 
+/// A commander returned to its owner's hand stays the commander: it is tracked in the hand
+/// (as Command Beacon's is), so the next cast keeps its slot and its next death goes to the
+/// command zone.
+#[test]
+fn a_bounced_commander_is_still_the_commander() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let cmd = put(&mut g, 0, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    let card_idx = g.perms[i].card.unwrap().1;
+    g.leave(i, Zone::Hand, false);
+    assert!(g.players[0].hand.contains(&card_idx));
+    assert_eq!(g.players[0].px.commander_in_hand, vec![(card_idx, 1)]);
+    // An ordinary creature bounced the same way is not tracked.
+    let other = put(&mut g, 1, 1);
+    let j = g.idx(other).unwrap();
+    g.leave(j, Zone::Hand, false);
+    assert!(g.players[1].px.commander_in_hand.is_empty());
+}
+
 #[test]
 fn infinity_stone_and_graveyard_hate() {
     let db = db();
