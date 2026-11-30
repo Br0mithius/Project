@@ -4853,7 +4853,15 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 }
             }
         }
-        if exp_on(g, p, exp::DRAW_FIRST) && g.round <= tuned!("MSH_DRAW_ROUND", 6.0) as u32 {
+        // (`MSH_DRAW_CMD=1`: not on a turn the commander can be cast - it keeps its place.)
+        let cmd_now = tuned!("MSH_DRAW_CMD", 0.0) > 0.0
+            && opts
+                .iter()
+                .any(|o| o.0 > 0.3 && matches!(o.2, Act::Cast(Src::Command(_), _)));
+        if exp_on(g, p, exp::DRAW_FIRST)
+            && !cmd_now
+            && g.round <= tuned!("MSH_DRAW_ROUND", 6.0) as u32
+        {
             for o in opts.iter_mut() {
                 if o.0 > 0.3 && is_draw_act(g, p, &o.2) {
                     o.0 += tuned!("MSH_DRAW_BONUS", 50.0);
