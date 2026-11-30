@@ -31,6 +31,17 @@ Under Siege); Session 6 HULK SMASH!, Vampire Nighthawk, Thought Vessel, Attercop
 Beorn's Hospitality). Most of the gain is against the wider field; against the owner's
 table of Drake, Will and JD it is about one point.
 
+### Packages aimed at the owner's table (20,000 fresh games, one run)
+
+| Budget | Picks | Session 5 | Session 6 |
+|---|---|---|---|
+| 10 VP | Plunder the Trollshaws, Mazemind Tome | +2.65 ± 0.28 (table +1.78, field +3.03) | +2.92 ± 0.26 (table +3.12, field +2.84) |
+| 26 VP | + Drogskol Reaver, Smaug | +1.74 ± 0.31 (table +3.62, field +0.94) | +2.96 ± 0.30 (table +4.28, field +2.40) |
+
+Against Drake, Will and JD the 26 VP package is the best measured (+3.6 and +4.3), but it
+gives up most of the gain against the wider field. Which package to buy depends on who is
+actually at the table; the stand-ins for the three are from earlier sessions.
+
 ## Each card alone in the weakest slot (two sets of games each)
 
 | Card | VP | Session 5 | Session 6 |

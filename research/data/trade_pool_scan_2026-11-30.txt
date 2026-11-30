@@ -129,3 +129,11 @@ Thought Vessel>Sanguine Indulgence|Stasis Snare>Plunder the Trollshaws|Web Up>De
 in place of HULK SMASH! (20000 games each; points of win rate, + = better than HULK SMASH!):
 HULK SMASH!>Sanguine Indulgence|Vampire Nighthawk>Plunder the Trollshaws|Thought Vessel>Decoy Ploy|Attercop>Call Damage Control +4.34 ± 0.30  (table +0.99 ± 0.35, peer field +5.78 ± 0.39)
 HULK SMASH!>Sanguine Indulgence|Vampire Nighthawk>Plunder the Trollshaws|Thought Vessel>Decoy Ploy|Attercop>Call Damage Control|Beorn's Hospitality>River's Rebuke +5.79 ± 0.31  (table +1.50 ± 0.37, peer field +7.62 ± 0.41)
+
+# table-focused packages
+in place of Thought Vessel (20000 games each; points of win rate, + = better than Thought Vessel):
+Thought Vessel>Plunder the Trollshaws|Stasis Snare>Mazemind Tome +2.65 ± 0.28  (table +1.78 ± 0.31, peer field +3.03 ± 0.37)
+Thought Vessel>Plunder the Trollshaws|Stasis Snare>Mazemind Tome|Web Up>Drogskol Reaver|Vampire Nighthawk>Smaug, Wicked Worm +1.74 ± 0.31  (table +3.62 ± 0.36, peer field +0.94 ± 0.41)
+in place of HULK SMASH! (20000 games each; points of win rate, + = better than HULK SMASH!):
+HULK SMASH!>Plunder the Trollshaws|Vampire Nighthawk>Mazemind Tome +2.92 ± 0.26  (table +3.12 ± 0.30, peer field +2.84 ± 0.35)
+HULK SMASH!>Plunder the Trollshaws|Vampire Nighthawk>Mazemind Tome|Thought Vessel>Drogskol Reaver|Attercop>Smaug, Wicked Worm +2.96 ± 0.30  (table +4.28 ± 0.36, peer field +2.40 ± 0.40)
