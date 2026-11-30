@@ -38,3 +38,28 @@ games, not further bot self-review runs. Everything is judged by paired win-rate
 Bot rules: propose a rule, then `policy_ab` twice (one seat adopting it; every seat using
 it and one seat dropping it), keep it only if both hold. Cards and lists: `slot_test`,
 `measure_pool`, confirmation on fresh games. The review code stays in the repo, unused.
+
+## 2026-11-30: where things stand
+
+Done since the 28th: second audit round (169 findings, about 146 fixed); peer field
+re-tuned twice; card values at version 6 (version 7 queued on the owner's PC); four bot
+defaults adopted by paired win rate, one seat and every seat (a power-up commander waits
+for its mana; own wipe losses 4x; strict two-land keeps; power-up decks draw first), about
+5 points of piloting for the Thanos lists; 40-odd other candidates measured and dropped;
+Play tab: 52 decisions returned to the player, human fuzz (about 150,000 games, one crash
+fixed); a job runner for the owner's PC (`scripts/pc.sh --watch`, `research/pc_jobs/`).
+Lists: Session 5 Thor -> Stony-Voiced Goblins; Session 6 Thor -> Goblins and Iron Man ->
+Rage into the Valley. The owner's pool is close to exhausted.
+
+Open, in order of expected gain:
+1. Trade pool (`research/TRADE_TARGETS.md`): four 2-VP commons are worth 4.5 to 5.7 points,
+   River's Rebuke 1 to 1.5 more. Market locked since 26 Nov: re-scan when a round opens.
+2. The real table: the owner's win/loss by pod and current lists for Drake, Will and JD
+   (Javi now plays Super-Skrull). Every "table" number rests on stand-ins from earlier
+   sessions.
+3. After version 7 values: re-run the slot tests of both lists and the trade packages.
+4. Bot rules: general thresholds are flat; look for deck-aware rules (what the commander
+   is, what the deck holds), each judged both ways.
+5. Play tab: about fifteen single-card choices still made for the player; "sacrifice or
+   pay" when the mana is affordable.
+6. Audit leftovers that need subsystems (about ten cards).
