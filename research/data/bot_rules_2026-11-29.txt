@@ -259,3 +259,20 @@ flags 512: +0.63 ± 0.18 win-rate pts  (table +0.92 ± 0.31, peer field +0.50 ±
 flags 8192: +0.04 ± 0.10 win-rate pts  (table +0.00 ± 0.14, peer field +0.06 ± 0.13)
 flags 2097152: +0.02 ± 0.19 win-rate pts  (table +0.00 ± 0.28, peer field +0.03 ± 0.24)
 flags 2105856: +0.60 ± 0.26 win-rate pts  (table +0.63 ± 0.41, peer field +0.59 ± 0.33)
+
+# third batch, Session 5 list (flags: 268435456 power-up to round 12, 536870912 re-casts exempt, 1073741824 retaliate, 256 kill commanders, 2048 chump late, 4096 land tempo, 65536 draw first, 524288 reserve when ahead, 33554432 duel mode, 67108864 enemy of enemy)
+== Session 5 list, 10,000 paired games, one seat
+table (10000 games): base win rate 64.56%
+peer field (10000 games): base win rate 30.79%
+flags 268435456: -0.06 ± 0.14 win-rate pts  (table +0.21 ± 0.14, peer field -0.17 ± 0.18)
+flags 536870912: -0.45 ± 0.18 win-rate pts  (table -0.28 ± 0.18, peer field -0.52 ± 0.24)
+flags 1073741824: -0.71 ± 0.34 win-rate pts  (table -0.40 ± 0.38, peer field -0.85 ± 0.46)
+flags 256: +0.12 ± 0.24 win-rate pts  (table +0.06 ± 0.29, peer field +0.15 ± 0.32)
+flags 2048: +0.20 ± 0.10 win-rate pts  (table +0.22 ± 0.11, peer field +0.19 ± 0.14)
+flags 4096: -0.28 ± 0.24 win-rate pts  (table +0.15 ± 0.31, peer field -0.47 ± 0.31)
+flags 65536: +1.08 ± 0.36 win-rate pts  (table +1.36 ± 0.46, peer field +0.96 ± 0.48)
+flags 524288: -0.48 ± 0.14 win-rate pts  (table -0.51 ± 0.14, peer field -0.47 ± 0.18)
+flags 33554432: -0.02 ± 0.05 win-rate pts  (table -0.02 ± 0.06, peer field -0.02 ± 0.06)
+flags 67108864: -0.68 ± 0.26 win-rate pts  (table -0.68 ± 0.30, peer field -0.68 ± 0.35)
+-- spare commanders (MSH_KILL_COMMANDERS=-3)
+flags 256: -0.03 ± 0.15 win-rate pts  (table -0.33 ± 0.19, peer field +0.10 ± 0.20)
