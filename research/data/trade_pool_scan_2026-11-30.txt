@@ -1,0 +1,35 @@
+# trade-pool scan 2026-11-30: cards in the live pool, in the weakest slot of each tested list
+in place of Panther Pounce (12000 games each; points of win rate, + = better than Panther Pounce):
+River's Rebuke                     +1.75 ± 0.28  (table +1.02 ± 0.34, peer field +2.07 ± 0.38)
+Decoy Ploy                         +0.96 ± 0.26  (table -0.32 ± 0.31, peer field +1.51 ± 0.35)
+Lyra Dawnbringer                   +0.25 ± 0.29  (table -0.45 ± 0.34, peer field +0.55 ± 0.39)
+Plunder the Trollshaws             +0.94 ± 0.26  (table +1.14 ± 0.31, peer field +0.85 ± 0.35)
+My Precious                        -1.03 ± 0.27  (table -2.32 ± 0.33, peer field -0.48 ± 0.37)
+Nullpriest of Oblivion             +0.19 ± 0.28  (table -0.22 ± 0.34, peer field +0.37 ± 0.38)
+Sanguine Indulgence                +1.62 ± 0.27  (table +0.31 ± 0.31, peer field +2.18 ± 0.36)
+Mystical Teachings                 -0.24 ± 0.27  (table -0.28 ± 0.32, peer field -0.22 ± 0.36)
+in place of Iron Man, Master of Machines (12000 games each; points of win rate, + = better than Iron Man, Master of Machines):
+River's Rebuke                     +1.79 ± 0.28  (table +1.48 ± 0.34, peer field +1.92 ± 0.37)
+Decoy Ploy                         +1.26 ± 0.26  (table +0.33 ± 0.31, peer field +1.66 ± 0.34)
+Lyra Dawnbringer                   +1.04 ± 0.27  (table +0.96 ± 0.34, peer field +1.08 ± 0.35)
+Plunder the Trollshaws             +1.84 ± 0.27  (table +1.94 ± 0.32, peer field +1.79 ± 0.36)
+My Precious                        -0.34 ± 0.26  (table -1.74 ± 0.32, peer field +0.26 ± 0.34)
+Nullpriest of Oblivion             +0.04 ± 0.27  (table +0.28 ± 0.32, peer field -0.06 ± 0.35)
+Sanguine Indulgence                +1.54 ± 0.26  (table +1.04 ± 0.31, peer field +1.75 ± 0.35)
+Mystical Teachings                 +0.38 ± 0.26  (table +0.63 ± 0.31, peer field +0.28 ± 0.35)
+
+# confirmation on fresh seeds, singly and together
+in place of Panther Pounce (20000 games each; points of win rate, + = better than Panther Pounce):
+River's Rebuke                     +2.06 ± 0.22  (table +1.14 ± 0.26, peer field +2.45 ± 0.30)
+Sanguine Indulgence                +2.12 ± 0.21  (table +0.83 ± 0.24, peer field +2.67 ± 0.28)
+Plunder the Trollshaws             +1.23 ± 0.20  (table +1.18 ± 0.23, peer field +1.25 ± 0.27)
+Decoy Ploy                         +1.64 ± 0.21  (table +0.46 ± 0.24, peer field +2.14 ± 0.28)
+Panther Pounce>River's Rebuke|Thought Vessel>Sanguine Indulgence +3.29 ± 0.27  (table +1.36 ± 0.33, peer field +4.12 ± 0.36)
+Panther Pounce>River's Rebuke|Thought Vessel>Sanguine Indulgence|Stasis Snare>Plunder the Trollshaws +4.85 ± 0.29  (table +3.72 ± 0.36, peer field +5.34 ± 0.39)
+in place of Iron Man, Master of Machines (20000 games each; points of win rate, + = better than Iron Man, Master of Machines):
+River's Rebuke                     +1.59 ± 0.22  (table +0.89 ± 0.26, peer field +1.89 ± 0.29)
+Sanguine Indulgence                +1.17 ± 0.20  (table +0.80 ± 0.24, peer field +1.33 ± 0.27)
+Plunder the Trollshaws             +1.57 ± 0.21  (table +1.72 ± 0.24, peer field +1.50 ± 0.28)
+Decoy Ploy                         +1.21 ± 0.20  (table +0.41 ± 0.24, peer field +1.54 ± 0.27)
+Iron Man, Master of Machines>River's Rebuke|Vampire Nighthawk>Sanguine Indulgence +2.71 ± 0.25  (table +1.33 ± 0.31, peer field +3.29 ± 0.34)
+Iron Man, Master of Machines>River's Rebuke|Vampire Nighthawk>Sanguine Indulgence|HULK SMASH!>Plunder the Trollshaws +5.33 ± 0.28  (table +3.89 ± 0.35, peer field +5.95 ± 0.37)

@@ -508,3 +508,17 @@ Attack hold re-checked on the new bots (8,000 paired games, the seat's hold off)
 JD +0.07: still earns its place. Chump only at 15 life or less: +0.11, +0.01, +0.11,
 -0.08, +0.33, -0.23 (T'Challa negative twice); every seat playing it, a seat going back
 -0.15, -0.02, +0.04. Too small and not uniform: not adopted.
+
+## 2026-11-30: trade-pool scan - four cards worth 1 to 2 points each
+
+The strongest unowned cards by measured value (Thanos host), checked against the live
+trade pool by name; eight were in it. In the weakest slot of each list, 12,000 games, then
+20,000 on fresh seeds (`research/data/trade_pool_scan_2026-11-30.txt`):
+River's Rebuke (8 VP) Session 5 +1.75 / +2.06 ± 0.22, Session 6 +1.79 / +1.59;
+Sanguine Indulgence (2 VP) +1.62 / +2.12, +1.54 / +1.17; Plunder the Trollshaws (2 VP)
++0.94 / +1.23, +1.84 / +1.57; Decoy Ploy (2 VP) +0.96 / +1.64, +1.26 / +1.21.
+Lyra Dawnbringer (16 VP) +0.25, +1.04; Mystical Teachings, Nullpriest about zero; My
+Precious negative. Together (fresh seeds): Rebuke + Indulgence +3.29 ± 0.27 (S5), +2.71 ±
+0.25 (S6); with Plunder as well +4.85 ± 0.29 and +5.33 ± 0.28. All four resolve as printed
+in the probe. The trade market's four rounds are locked and finalized (26 Nov), so none
+can be picked now: these are the targets for the next round or shop (12 VP for the three).
