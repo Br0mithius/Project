@@ -850,12 +850,17 @@ pub fn best_to_copy(g: &Game, me: usize, any: bool) -> Option<usize> {
 }
 
 /// What a token copy of creature `i` is worth to `me`: the creature again - but a copy of
-/// our own legend only replaces it (the legend rule): its arrival again and a spent
-/// power-up back, as a blink is worth.
+/// our own legend only replaces it (the legend rule): its arrival again, nothing more. Not
+/// a spent power-up back, as a blink gives: the original goes, and a commander replaced by
+/// a token of itself is a commander to cast again (valued with the power-up, the bot copied
+/// Thanos in 25 of 33 casts of Self-Reflection and the card cost 2.7 points of win rate).
 pub fn copy_gain(g: &Game, me: usize, i: usize) -> f32 {
     let x = &g.perms[i];
     if x.ctrl as usize == me && x.is(T_LEGENDARY) {
-        blink_gain(g, i).max(0.0)
+        if x.commander > 0 {
+            return 0.0;
+        }
+        x.card.map_or(0.0, |r| arrival_value(g.card(r)))
     } else {
         perm_value(g, i)
     }

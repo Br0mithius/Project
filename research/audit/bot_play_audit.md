@@ -20,9 +20,34 @@ Verdicts: OK / MISPLAY / RULE ERROR / NOT SEEN; FIXED names the commit.
 | Riddles in the Dark, Curator of Destinies | RULE ERROR, over-played: resolved as "the best nonland card of the top four, twice" (two best of eight cards, lands sifted to the bottom); now two piles, the lesser pile kept. MISPLAY: rated a flat 0.6, under every one-card cantrip: cast in 10 of 24 games, now 15 of 24 | options "Riddles in the Dark v0.6 c3" beside "Visions of Villainy v2.8 c2" | d8a56f8 |
 | Too Evil to Stay Dead | MISPLAY: never cast with teamwork (0 of 13 casts; "v0.0" in 173 option rows while only big creatures were in the graveyard). Now valued and cast with teamwork when it reaches a clearly better creature: 9 of 17 casts (Thor, Doctor Doom, Captain Marvel, Arbiter of Woe) | "resolves Too Evil ...: choose target creature card ... mana value 4 or less" on every cast | d8a56f8 |
 | Self-Reflection (Electroduplicate, Rite of Replication, Chandra, Extravagant Replication) | RULE ERROR, over-played: a token copy of our own legend ignored the legend rule (two Zetalpas, two Thanoses). MISPLAY: rated a flat 0.5 whatever it copied: cast in 7 of 26 games | dB2 R16: "Thanos token 4/4" then "attacks with ... Thanos 8/8" | 813d132 |
-| The Mind Stone (any blink) | MISPLAY: blinked Web Up / Stasis Snare / Celebrate to exile the same permanent again in 14 of 30 such blinks (55 blinks in 40 games); a blink now counts an exile-until permanent only for a better catch | s5: "Web Up -> exile ... + Drakuseth enters ... Web Up exile targets Drakuseth" three turns running | (this commit) |
-| Undying Malice, Fake Your Own Death, Divine Resilience, Take Up the Shield, Valorous Stance (Will, JD) | MISPLAY in the answer to our deck: protection was only cast in answer to a target, never to a board wipe (Thanos's power-up, Fumigate): Fake Your Own Death cast in 9 of 53 games, Undying Malice 2 of 41. Now each other player saves their best creature from a wipe (`MSH_WIPE_PROTECT`, 0 = off) | stats of seats 2 and 3 over 120 games | (this commit) |
-| Nick Fury, Agent of S.H.I.E.L.D. (JD's commander) | MISPLAY: his power-up was never an option - 0 activations in 120 games, 488 casts. The "save the power-up for a real effect" default of 30 Nov (measured on Thanos) holds every commander's power-up worth under 8 points, and Fury's (two counters and a Hero/Equipment/Vehicle from the top seven) never reaches 8. The hold now applies only to a power-up that removes something | no "Nick Fury ...: {w}{u}{b}{r}{g}" in any P3 options line | (this commit) |
+| The Mind Stone (any blink) | MISPLAY: blinked Web Up / Stasis Snare / Celebrate to exile the same permanent again in 14 of 30 such blinks (55 blinks in 40 games); a blink now counts an exile-until permanent only for a better catch | s5: "Web Up -> exile ... + Drakuseth enters ... Web Up exile targets Drakuseth" three turns running | 52d65ba |
+| Undying Malice, Fake Your Own Death, Divine Resilience, Take Up the Shield, Valorous Stance (Will, JD) | MISPLAY in the answer to our deck: protection was only cast in answer to a target, never to a board wipe (Thanos's power-up, Fumigate): Fake Your Own Death cast in 9 of 53 games, Undying Malice 2 of 41. Now each other player saves their best creature from a wipe (`MSH_WIPE_PROTECT`, 0 = off) | stats of seats 2 and 3 over 120 games | 52d65ba |
+| Nick Fury, Agent of S.H.I.E.L.D. (JD's commander) | MISPLAY: his power-up was never an option - 0 activations in 120 games, 488 casts. The "save the power-up for a real effect" default of 30 Nov (measured on Thanos) holds every commander's power-up worth under 8 points, and Fury's (two counters and a Hero/Equipment/Vehicle from the top seven) never reaches 8. The hold now applies only to a power-up that removes something | no "Nick Fury ...: {w}{u}{b}{r}{g}" in any P3 options line | 90c9c96 |
+
+After the fixes (the same 80 games of the two lists): the Thanos seat wins 31 of 40 with
+each list (was 38 and 35); Nick Fury powers up 134 times; a protection spell answers a wipe
+14 times (Undying Malice 6, Fake Your Own Death 4, Divine Resilience 4); the Mind Stone
+re-exiles the same card in 1 of 10 exile-enchantment blinks.
+
+Slot tests after the fixes (6,000 games each, win-rate points; Session 5 against Thought
+Vessel, Session 6 against HULK SMASH!):
+
+| Card | Session 5 | Session 6 |
+|---|---|---|
+| Plains (a blank for comparison) | -0.03 +- 0.40 | +0.49 +- 0.41 |
+| Decoy Ploy | +0.24 +- 0.41 (table -1.03) | +0.45 +- 0.38 (table -0.18) |
+| Sanguine Indulgence | +0.68 +- 0.41 (table -0.45) | - |
+| River's Rebuke | +0.48 +- 0.43 (table -1.18) | - |
+| Riddles in the Dark | -0.76 +- 0.41 | +1.38 +- 0.39 (table +1.67) |
+| Too Evil to Stay Dead | +0.57 +- 0.41 | +0.78 +- 0.39 (table +1.23) |
+| Drogskol Reaver | -1.17 +- 0.42 (table +0.35) | +0.79 +- 0.40 (table +1.97) |
+| Self-Reflection | +0.42 +- 0.40 (table -0.82) | +0.94 +- 0.38 |
+
+Self-Reflection, second fix (this commit's parent run measured it at -2.69 and -1.61): rated
+by what it copies, the bot copied its own powered-up Thanos in 25 of 33 casts - the
+commander went to the command zone under the legend rule and a token stayed. A copy of our
+own legend now counts only its arrival again, a copy of the commander nothing: it copies
+Doctor Doom (two more Doombots), Arbiter of Woe, Massacre Wurm, Cloudblazer.
 
 ## Reported, not fixed
 
