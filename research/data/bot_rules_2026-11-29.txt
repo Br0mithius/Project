@@ -204,3 +204,21 @@ flags 8388608: +0.57 ± 0.33 win-rate pts  (table +1.01 ± 0.40, peer field +0.3
 flags 8388608: -0.45 ± 0.21 win-rate pts  (table -0.24 ± 0.23, peer field -0.54 ± 0.29)
 
 [exited with code 0]
+
+# the other candidates, Session 5 list, 10,000 paired games, one seat, new defaults
+table (10000 games): base win rate 63.78%
+peer field (10000 games): base win rate 30.23%
+flags 128: -0.11 ± 0.14 win-rate pts  (table -0.24 ± 0.19, peer field -0.05 ± 0.19)
+flags 256: -0.04 ± 0.28 win-rate pts  (table +0.70 ± 0.33, peer field -0.36 ± 0.38)
+flags 512: +0.67 ± 0.19 win-rate pts  (table +0.81 ± 0.26, peer field +0.61 ± 0.25)
+flags 1024: -0.09 ± 0.07 win-rate pts  (table -0.30 ± 0.11, peer field +0.00 ± 0.09)
+flags 2048: -0.04 ± 0.14 win-rate pts  (table +0.16 ± 0.17, peer field -0.12 ± 0.19)
+flags 4096: -5.07 ± 0.31 win-rate pts  (table -5.28 ± 0.40, peer field -4.98 ± 0.41)
+flags 8192: +0.25 ± 0.11 win-rate pts  (table +0.03 ± 0.14, peer field +0.35 ± 0.14)
+flags 16384: -0.01 ± 0.08 win-rate pts  (table +0.00 ± 0.11, peer field -0.01 ± 0.11)
+flags 32768: +0.00 ± 0.04 win-rate pts  (table -0.01 ± 0.04, peer field +0.01 ± 0.06)
+flags 65536: -0.02 ± 0.03 win-rate pts  (table -0.01 ± 0.05, peer field -0.03 ± 0.03)
+flags 524288: -3.97 ± 0.34 win-rate pts  (table -3.18 ± 0.40, peer field -4.31 ± 0.45)
+flags 2097152: +0.35 ± 0.16 win-rate pts  (table +0.11 ± 0.19, peer field +0.46 ± 0.22)
+flags 33554432: -0.17 ± 0.09 win-rate pts  (table +0.15 ± 0.10, peer field -0.31 ± 0.11)
+flags 67108864: -0.08 ± 0.13 win-rate pts  (table -0.12 ± 0.15, peer field -0.07 ± 0.17)
