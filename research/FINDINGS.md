@@ -551,3 +551,12 @@ about right; the gains this week were all in specific places (commander timing w
 power-up, own-loss weight on wipes, two-land keeps). Draw first is being tested for
 power-up commanders only, where the commander is waiting anyway.
 Shop and skill tree: see `research/TRADE_TARGETS.md` (Propaganda +6.87, to be checked).
+
+## 2026-11-30: swap confirmations from the PC (60,000 games, fresh seeds)
+
+Undoing Goblins-for-Thor: Session 5 -0.52 ± 0.12, Session 6 -0.65 ± 0.12 (third
+confirmation). Session 6, Iron Man -> Rage into the Valley +0.24 ± 0.12 (table +0.71 ±
+0.14), after +0.34 ± 0.17 and +0.42 ± 0.12: about +0.33 ± 0.08 over three sets of games,
+nearly all of it against the owner's table. SESSION 6 LIST CHANGED: Iron Man, Master of
+Machines -> Rage into the Valley. Session 5, Panther Pounce -> a second Goblins +0.32 ±
+0.12 after +0.18 ± 0.17: not yet enough, list unchanged. Pet Avengers, Doc Samson: zero.
