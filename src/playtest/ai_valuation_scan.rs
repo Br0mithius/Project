@@ -1018,11 +1018,13 @@ fn token_copies_are_worth_what_they_copy() {
         cast_value(&d, Cfg { mine: 6, ..BASE }),
     );
     assert!(six > one + 10.0, "{} {}", one, six);
-    // Sacrificed at the end of the turn: a quarter.
+    // Sacrificed at the end of the turn: clearly less than one that stays. (Self-Reflection
+    // has its own rating from the log audit - a copy of our own legend only replaces it -
+    // so the two are no longer in a fixed ratio.)
     let lasting = cast_value(&db_deck("Self-Reflection"), BASE);
     let brief = cast_value(&db_deck("Electroduplicate"), BASE);
     assert!(
-        (brief - lasting * 0.25).abs() < 0.01,
+        brief > 0.0 && brief < lasting * 0.6,
         "{} {}",
         lasting,
         brief

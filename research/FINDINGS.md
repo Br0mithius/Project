@@ -644,3 +644,29 @@ pay life instead of mana") was rated the same at every X, so the bot cast it at 
 with mana left over at 60+ life. Now each card exiled counts, up to what the life total
 pays for (`MSH_IMPULSE_CARD`, 2.2 a card): X = 6 or 7 in logged games. The card's value
 (20,000 games): Session 5 -0.4 -> +0.16 ± 0.22, Session 6 +0.41 -> +1.46 ± 0.21.
+
+## 2026-12-01: two audits of the bots' play
+
+1. Valuation scan (`src/playtest/ai_valuation_scan.rs`; re-run with `cargo test --release
+   --lib valuation_scan -- --ignored --nocapture`; output `research/audit/
+   bot_valuation_scan.txt`): every card valued at several X, on boards differing in what it
+   counts, with and without kicker. Eleven ratings now respond: counted amounts use the
+   real count (Smaug, Lunar Insight, about twenty more), "damage equal to its power" bites
+   were rated 0 (HULK SMASH!, Bite Down, Punishing Punch), Primal Might and X creatures
+   scale with X, Beorn's Hospitality's lasting Bear 1.2 -> 13.0, Celebrate the Mountain-king
+   counts one permanent per opponent 9.7 -> 25.0, kicker bonuses only when affordable
+   (Nullpriest 13.3 -> 3.9), token copies by what they copy, Myojin's discard by cards held.
+   Each has an `MSH_...` switch. Real but not fixed: Thor's dig, Riddles-style digs at
+   depth, "sacrificed creature's power", the planner always kicking when it can.
+2. Log audit (`research/audit/bot_play_audit.md`, 40 logged games per list): rule errors -
+   lifelink gained once per thing damaged, not once per source (Drogskol Reaver
+   over-drew); the two-pile digs took the two best of eight cards (Riddles in the Dark);
+   token copies of our own legend ignored the legend rule. Misplays - Too Evil to Stay
+   Dead never used teamwork; The Mind Stone's blink re-exiled the same card; protection
+   spells never answered a wipe or Thanos's power-up (Will, JD); Nick Fury's power-up was
+   never an option (the "save the power-up" default of 30 Nov held any power-up under 8
+   points: now only one that removes something). The table plays better against our deck
+   after these: every "table" number measured before is stale, and the trade packages
+   must be re-run. Trade targets re-read: Decoy Ploy no better than a Plains in the slot;
+   Drogskol Reaver was inflated by the lifelink bug; Too Evil to Stay Dead under-stated.
+Both merged (suite 574).

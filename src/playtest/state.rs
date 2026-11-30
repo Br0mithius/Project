@@ -689,6 +689,8 @@ pub struct GameExtra {
     /// The permanent card whose "when ~ enters" abilities the AI is valuing from the hand
     /// (`ai::spell_value`): it will be on the battlefield to be counted when they resolve.
     pub value_card: std::cell::Cell<Option<CardRef>>,
+    /// The AI is valuing a spell it would cast using teamwork (`ai::options`).
+    pub value_teamwork: std::cell::Cell<bool>,
     /// `ai::post_combat_loss` is planning the rest of the turn: the spells it values don't
     /// price their own mana against that plan again (it would recurse without end).
     pub planning_rest: std::cell::Cell<bool>,
@@ -3327,10 +3329,11 @@ impl<'a> Game<'a> {
             // Legend rule: keep the newer one. Same name, not just the same card: a deck
             // may hold a copy of its commander (the league isn't singleton yet).
             if c.is(T_LEGENDARY) {
+                // (A token copy of it counts: Self-Reflection's Zetalpa token.)
                 if let Some(old) = self.perms.iter().position(|x| {
                     x.id != id
                         && x.ctrl as usize == ctrl
-                        && x.tok == Tok::None
+                        && (x.tok == Tok::None || x.tok == Tok::Other && x.is(T_LEGENDARY))
                         && x.card
                             .is_some_and(|o| o == r || self.card(o).name == c.name)
                 }) {
@@ -3424,6 +3427,31 @@ impl<'a> Game<'a> {
             }) {
                 self.leave_why = super::audit::LeaveWhy::LegendRule;
                 self.leave(old, Zone::Graveyard, true);
+            }
+        }
+        // So does a token that's a copy of a legendary permanent ("create a token that's a
+        // copy of target creature you control": Self-Reflection on Thanos or Zetalpa): with
+        // the original it is two legends of one name. The older one goes, as above - unless
+        // the copy is gone at end of turn anyway (Electroduplicate), then the copy does.
+        // (Both stayed: two Zetalpas, two Thanoses.)
+        if let (Tok::Other, Some(r), true) = (snap.tok, snap.card, snap.is(T_LEGENDARY)) {
+            let name = &self.card(r).name;
+            if let Some(old) = self.perms.iter().position(|x| {
+                x.id != id
+                    && x.ctrl as usize == ctrl
+                    && x.is(T_LEGENDARY)
+                    && matches!(x.tok, Tok::None | Tok::Other)
+                    && x.card.is_some_and(|o| o == r || &self.card(o).name == name)
+            }) {
+                let goes = if snap.sac_at_end && !self.perms[old].sac_at_end {
+                    self.idx(id)
+                } else {
+                    Some(old)
+                };
+                if let Some(k) = goes {
+                    self.leave_why = super::audit::LeaveWhy::LegendRule;
+                    self.leave(k, Zone::Graveyard, true);
+                }
             }
         }
         if snap.is(T_LAND) && !hushed {

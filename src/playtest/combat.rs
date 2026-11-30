@@ -984,7 +984,17 @@ impl<'a> Game<'a> {
             }
             dealt.push(src);
         }
+        // One source's lifelink is one life gain however many things it damaged at once
+        // (two blockers, or a blocker and the player with trample): "whenever you gain
+        // life" triggers once for it (Drogskol Reaver), not once per thing damaged.
+        let mut merged: Vec<(usize, i32, u32)> = Vec::new();
         for (p, n, src) in lifelink {
+            match merged.iter_mut().find(|m| m.0 == p && m.2 == src) {
+                Some(m) => m.1 += n,
+                None => merged.push((p, n, src)),
+            }
+        }
+        for (p, n, src) in merged {
             self.cause = super::audit::Cause::Combat(src, p as u8);
             self.gain_life(p, n);
             self.cause = outer_cause;

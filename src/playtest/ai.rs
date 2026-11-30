@@ -842,7 +842,28 @@ pub fn best_to_copy(g: &Game, me: usize, any: bool) -> Option<usize> {
                 && g.perms[i].card.is_some()
                 && (any || g.perms[i].ctrl as usize == me)
         })
-        .max_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
+        .max_by(|&a, &b| {
+            copy_gain(g, me, a)
+                .partial_cmp(&copy_gain(g, me, b))
+                .unwrap()
+        })
+}
+
+/// What a token copy of creature `i` is worth to `me`: the creature again - but a copy of
+/// our own legend only replaces it (the legend rule): its arrival again, nothing more. Not
+/// a spent power-up back, as a blink gives: the original goes, and a commander replaced by
+/// a token of itself is a commander to cast again (valued with the power-up, the bot copied
+/// Thanos in 25 of 33 casts of Self-Reflection and the card cost 2.7 points of win rate).
+pub fn copy_gain(g: &Game, me: usize, i: usize) -> f32 {
+    let x = &g.perms[i];
+    if x.ctrl as usize == me && x.is(T_LEGENDARY) {
+        if x.commander > 0 {
+            return 0.0;
+        }
+        x.card.map_or(0.0, |r| arrival_value(g.card(r)))
+    } else {
+        perm_value(g, i)
+    }
 }
 
 fn arrival_value(c: &SimCard) -> f32 {
@@ -870,6 +891,38 @@ fn blink_gain(g: &Game, i: usize) -> f32 {
     let x = &g.perms[i];
     let c = g.card(x.card.unwrap());
     let mut v = arrival_value(c);
+    // "Exile target ... until ~ leaves the battlefield" (Web Up, Stasis Snare, Celebrate the
+    // Mountain-king) gives its catch back first: only a better catch is a gain. (The Mind
+    // Stone blinked Web Up to exile the same creature again in 14 of 30 such blinks.)
+    let held: f32 = x
+        .holding
+        .iter()
+        .filter(|(owner, _)| *owner != x.ctrl)
+        .map(|&(_, r)| g.card(r).value.max(0.0))
+        .sum();
+    if held > 0.0 {
+        let until: f32 = c
+            .abilities
+            .iter()
+            .filter(|a| a.trig == Trig::Enters)
+            .flat_map(|a| a.effects.iter())
+            .filter(|e| matches!(e, Effect::Exile { until: true, .. }))
+            .map(effect_value)
+            .sum();
+        let best = |o: usize| {
+            (0..g.perms.len())
+                .filter(|&k| g.perms[k].ctrl as usize == o && !g.perms[k].is(T_LAND))
+                .map(|k| perm_value(g, k))
+                .fold(0.0, f32::max)
+        };
+        let opps = g.opponents(x.ctrl as usize);
+        let now: f32 = if x.holding.len() > 1 {
+            opps.iter().map(|&o| best(o)).sum()
+        } else {
+            opps.iter().map(|&o| best(o)).fold(0.0, f32::max)
+        };
+        v -= until * (1.0 - ((now - held) / now.max(0.1)).clamp(0.0, 1.0));
+    }
     if x.powered {
         // Paid again at full cost on a later turn: about half of what it would do now.
         v += c
@@ -2053,6 +2106,75 @@ fn is_protection(c: &SimCard) -> bool {
         })
 }
 
+/// A protection spell that saves a creature from "destroy": it comes back when it dies
+/// (Undying Malice, Fake Your Own Death) or it is indestructible (Divine Resilience, Take Up
+/// the Shield) - not hexproof, which a board wipe ignores.
+fn saves_from_destroy(c: &SimCard) -> bool {
+    c.is(T_INSTANT)
+        && effects_of(c, false).any(|e| match e {
+            Effect::Rule(l) => l == "returns when it dies",
+            Effect::Grant { keywords, to, .. } => {
+                !to.mass
+                    && to.whose != Whose::Theirs
+                    && keywords.iter().any(|k| k == "indestructible")
+            }
+            _ => false,
+        })
+}
+
+/// A board wipe of `caster`'s is about to destroy the creatures `ids` ("destroy all
+/// creatures", Thanos's odd or even - the parity not chosen yet): each other player saves
+/// their best one of them with a protection spell in hand, as they would a targeted one
+/// (`protect`). Not a commander (it has the command zone) or a token. (Game logs: against a
+/// deck of board wipes, Undying Malice and Fake Your Own Death were cast in 11 of 94 games
+/// they were drawn, only ever in answer to a target.) `MSH_WIPE_PROTECT`: the least such a
+/// creature is worth; 0 turns the answer off.
+pub fn protect_from_wipe(g: &mut Game, caster: usize, ids: &[u32], by: &str) {
+    let min = tuned!("MSH_WIPE_PROTECT", 6.0);
+    if min <= 0.0 || g.ext.split_second {
+        return;
+    }
+    let n = g.players.len();
+    for k in 1..n {
+        let o = (caster + k) % n;
+        if !g.players[o].alive {
+            continue;
+        }
+        let best = ids
+            .iter()
+            .filter_map(|&id| g.idx(id))
+            .filter(|&i| {
+                let x = &g.perms[i];
+                x.ctrl as usize == o
+                    && x.is_creature()
+                    && x.commander == 0
+                    && !x.is_token()
+                    && !x.has(INDESTRUCTIBLE)
+                    && x.shield == 0
+            })
+            .max_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap());
+        let Some(i) = best.filter(|&i| perm_value(g, i) >= min) else {
+            continue;
+        };
+        let Some(h) = hand_find(g, o, saves_from_destroy) else {
+            continue;
+        };
+        let id = g.perms[i].id;
+        if g.is_human(o) {
+            let prompt = format!(
+                "{} is about to destroy your {}. Protect it with {}?",
+                by,
+                g.perm_desc(&g.perms[i]),
+                g.players[o].cards[g.players[o].hand[h] as usize].name
+            );
+            if !g.h_yes(o, &prompt, true) {
+                continue;
+            }
+        }
+        cast_instant(g, o, h, Some(id), "save it from a board wipe");
+    }
+}
+
 fn is_trick(c: &SimCard) -> bool {
     c.is(T_INSTANT)
         && effects_of(c, false).any(|e| match e {
@@ -2576,6 +2698,13 @@ fn effect_now_with(
                 0.3
             }
         }
+        // "If this spell was cast using teamwork, instead choose target creature card" (Too
+        // Evil to Stay Dead): cast that way, any creature card.
+        Effect::Reanimate if g.ext.value_teamwork.get() && text.starts_with("choose target") => {
+            reanimate_choice(g, p, false, &Default::default(), &d)
+                .map(|(o, k)| g.players[o].cards[g.players[o].graveyard[k] as usize].value)
+                .unwrap_or(0.0)
+        }
         Effect::Reanimate => reanimate_choice(g, p, text.contains("a graveyard"), &card_restr, &d)
             .map(|(o, k)| g.players[o].cards[g.players[o].graveyard[k] as usize].value)
             .unwrap_or(0.0),
@@ -2600,6 +2729,23 @@ fn effect_now_with(
             }
             .map(|i| blink_gain(g, i) * 0.8)
             .unwrap_or(0.0)
+        }
+        // "Create a token that's a copy of target creature (you control)" (Self-Reflection,
+        // Electroduplicate, Rite of Replication): the creature it would copy; little of it
+        // if the token is sacrificed at end of turn. (Rated as a flat 0.5 "item token", the
+        // spell was cast only when nothing else was: 7 of 26 games.)
+        Effect::ItemTokens { amount, kind }
+            if kind == "copy" && text.contains("copy of target creature") =>
+        {
+            let fleeting =
+                text.contains("at the beginning of the end step") && text.contains("sacrifice");
+            best_to_copy(g, p, !text.contains("you control"))
+                .map(|i| {
+                    copy_gain(g, p, i)
+                        * amount.n.clamp(1, 5) as f32
+                        * if fleeting { 0.3 } else { 0.7 }
+                })
+                .unwrap_or(0.0)
         }
         Effect::Copy => best_to_copy(g, p, true)
             .map(|i| perm_value(g, i) * 0.7)
@@ -2740,6 +2886,17 @@ fn effect_now_with(
                 x
             };
             x.min(afford) * tuned!("MSH_IMPULSE_CARD", 2.2)
+        }
+        // "Look at the top four cards ... separate them into a face-down pile and a face-up
+        // pile. An opponent chooses one of the piles. Put that pile into your hand": about
+        // half of them, the lesser half (Riddles in the Dark). Rated as a flat "dig" (one
+        // card's worth) it sat in hand under every one-card cantrip.
+        Effect::Dig if text.contains(" pile") && text.contains("into your hand") => {
+            let n = ["two", "three", "four", "five", "six", "seven"]
+                .iter()
+                .position(|w| text.contains(&format!("top {} cards", w)))
+                .map_or(4, |k| k as i32 + 2);
+            draw_value(g, p, (n / 2).max(1)) * tuned!("MSH_PILE_SHARE", 0.8)
         }
         _ => {
             note_catch_all(e);
@@ -3941,10 +4098,40 @@ pub(crate) fn both_modes_targetable(g: &Game, p: usize, c: &SimCard) -> bool {
         })
 }
 
+/// "Choose target creature card in your graveyard with mana value 4 or less. If this spell
+/// was cast using teamwork, instead choose target creature card" (Too Evil to Stay Dead):
+/// is the creature teamwork reaches worth clearly more than the one it reaches without?
+/// Then the creatures are tapped for it before combat too. (Teamwork was only ever used
+/// after combat and the spell was valued without it: 0 of 13 casts used it, and the card
+/// stayed in hand with only big creatures in the graveyard.)
+fn teamwork_reaches_more(g: &Game, p: usize, c: &SimCard) -> bool {
+    c.abilities
+        .iter()
+        .filter(|a| {
+            a.trig == Trig::Spell
+                && a.text.starts_with("choose target")
+                && a.effects.iter().any(|e| matches!(e, Effect::Reanimate))
+        })
+        .any(|a| {
+            let d = g.dyn_values(&a.card_restr, None, p, None);
+            let worth = |r: &Restr| {
+                reanimate_choice(g, p, false, r, &d)
+                    .map(|(o, k)| g.players[o].cards[g.players[o].graveyard[k] as usize].value)
+            };
+            match (worth(&Default::default()), worth(&a.card_restr)) {
+                (Some(any), Some(small)) => any >= small + tuned!("MSH_TEAMWORK_REANIMATE", 2.0),
+                (Some(_), None) => true,
+                _ => false,
+            }
+        })
+}
+
 fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
     let c = &g.players[p].cards[idx as usize];
     let teamwork = c.teamwork.is_some_and(|n| {
-        post && !teamwork_tappers(g, p, n as i16).is_empty() && both_modes_targetable(g, p, c)
+        (post || teamwork_reaches_more(g, p, c))
+            && !teamwork_tappers(g, p, n as i16).is_empty()
+            && both_modes_targetable(g, p, c)
     });
     let mut o = CastOpts {
         back,
@@ -3977,6 +4164,26 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
         }
     }
     o
+}
+
+/// A once-only power-up worth saving for a better board (`SAVE_POWERUP`): one that removes
+/// something (Thanos's odd or even). One that only builds (Nick Fury: two counters and a
+/// Hero, Equipment or Vehicle from the top seven) gains nothing by waiting - held to the
+/// same 8 points, Fury's was never used: 0 activations in 120 games of JD's deck.
+fn powerup_worth_saving(a: &SimAbility) -> bool {
+    a.effects.iter().any(|e| {
+        matches!(
+            e,
+            Effect::Destroy(_)
+                | Effect::Exile { .. }
+                | Effect::Damage { .. }
+                | Effect::Shrink { .. }
+                | Effect::Bounce(_)
+                | Effect::Edict { .. }
+                | Effect::GainControl(_)
+                | Effect::Fight(_)
+        )
+    })
 }
 
 /// A power-up's cost the turn its creature entered (reduced by the creature's mana cost:
@@ -4103,7 +4310,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 }
                 return;
             }
+            let outer = g.ext.value_teamwork.replace(opts.teamwork);
             let v = adjust(spell_value(g, p, idx, back, commander));
+            g.ext.value_teamwork.set(outer);
             out.push((v, cost.total(), Act::Cast(src, opts)));
             // "Copy it X times" (Photon Blast Barrage): also with only the copies for the
             // best kill, the rest of the mana left for other spells (planned as a twin of
@@ -4141,6 +4350,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     let now = ability_now(g, p, a, None);
                     // (Experiment) a commander's once-only power-up waits for a real effect.
                     if commander
+                        && powerup_worth_saving(a)
                         && (exp_on(g, p, exp::SAVE_POWERUP) || !exp_on(g, p, exp::NO_POWERUP_STYLE))
                         && now < tuned!("MSH_POWERUP_MIN", 8.0)
                     {
@@ -4435,6 +4645,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.
                     if x.commander > 0
+                        && powerup_worth_saving(a)
                         && (exp_on(g, p, exp::SAVE_POWERUP) || !exp_on(g, p, exp::NO_POWERUP_STYLE))
                         && v < tuned!("MSH_POWERUP_MIN", 8.0)
                     {
