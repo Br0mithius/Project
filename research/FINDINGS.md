@@ -476,3 +476,20 @@ Thor Odinson's slot, Session 5 list, on the new bots and the re-tuned field (20,
 fresh seed): Doc Samson -0.03 ± 0.21 (table +0.68 ± 0.23, field -0.34 ± 0.28), Goblins
 +0.17 ± 0.22, Iron Man -0.14 ± 0.19, Pet Avengers -0.17 ± 0.20. The earlier +0.3 to +0.5
 for Doc Samson and Goblins is gone: Thor stays, the list is unchanged.
+
+## 2026-11-30: slot tests on the new bots and field (owner's PC, 60,000 games each)
+
+Session 5 list, Thor Odinson's slot: Stony-Voiced Goblins +0.49 ± 0.12 (table +0.60 ±
+0.15, field +0.44 ± 0.17), Doc Samson +0.03 ± 0.12, Iron Man -0.07, Pet Avengers -0.16.
+Session 6 list: Thor -> Goblins +0.64 ± 0.12 (table +0.38, field +0.75), Iron Man ->
+Goblins +0.43 ± 0.12, Iron Man -> Rage into the Valley +0.42 ± 0.12 (table +0.93),
+Vampire Nighthawk -> Goblins +0.40 ± 0.11, Iron Man -> Pet Avengers +0.11.
+Goblins for Thor is 4 and 5 standard errors on two lists; on the audited engine it has
+measured +0.53 ± 0.17, +0.17 ± 0.22 and +0.49 ± 0.12 for Session 5. Confirmation on fresh
+seeds queued (with the second Goblins and Rage into the Valley) before the lists change.
+Draw-first, third batch: forced (+50) Session 5 +1.08 ± 0.36, Session 6 +0.83, Storm
++1.65, Elenda +0.50, Vraska +0.34, Drake +0.27, JD +0.18, Will +0.07, but King T'Challa
+-1.38 ± 0.44. A small bonus (1.5 or 4) loses the Thanos gain. Leaving the commander's
+turn alone: T'Challa -0.46 ± 0.34, Session 5 +0.33 ± 0.32, Session 6 +0.62, Storm +0.47,
+Elenda +0.57, the rest zero. Deck-dependent; not adopted. Chump only at 15 life or less:
++0.13 on average over nine decks (seven positive); undecided.
