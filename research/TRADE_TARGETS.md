@@ -38,6 +38,12 @@ table of Drake, Will and JD it is about one point.
 | 10 VP | Plunder the Trollshaws, Mazemind Tome | +2.65 ± 0.28 (table +1.78, field +3.03) | +2.92 ± 0.26 (table +3.12, field +2.84) |
 | 26 VP | + Drogskol Reaver, Smaug | +1.74 ± 0.31 (table +3.62, field +0.94) | +2.96 ± 0.30 (table +4.28, field +2.40) |
 
+Mixed (same games set-up): the four commons + Mazemind Tome (16 VP) Session 5 +3.57 ±
+0.32 (table +1.49, field +4.47), Session 6 +5.36 ± 0.31 (table +2.19, field +6.71); with
+River's Rebuke too (24 VP) +4.59 (table +1.46, field +5.93) and +6.68 (table +2.28, field
++8.56). For 16 VP the commons with River's Rebuke are better for Session 5 (+4.69) and
+the commons with the Tome about as good for Session 6 (+5.36 against +5.79).
+
 Against Drake, Will and JD the 26 VP package is the best measured (+3.6 and +4.3), but it
 gives up most of the gain against the wider field. Which package to buy depends on who is
 actually at the table; the stand-ins for the three are from earlier sessions.
