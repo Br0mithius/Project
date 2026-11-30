@@ -338,12 +338,21 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
         "precious: he stays home"
     );
     assert_eq!(
-        run(exp::ENGINE_PRECIOUS, true, 6),
+        run(exp::ENGINE_PRECIOUS | exp::NO_POWERUP_STYLE, true, 6),
         (1, 1.0),
         "precious: not once the power-up is used"
     );
     // Used power-up, a 4/1 to trade with.
-    assert_eq!(run(0, true, 17), (0, 1.0), "default: not for a 4/1");
+    assert_eq!(
+        run(exp::NO_POWERUP_STYLE, true, 17),
+        (0, 1.0),
+        "the old rule: not for a 4/1"
+    );
+    assert_eq!(
+        run(0, true, 17).1,
+        0.4,
+        "default: the spent commander counts 0.4"
+    );
     assert_eq!(
         tuned_at("MSH_ENGINE_REARM", 0.1, || run(exp::ENGINE_REARM, true, 17)),
         (1, 0.1),
@@ -446,9 +455,13 @@ fn save_powerup_waits_for_something_to_destroy() {
         main_phase(&mut g, 0, true);
         g.idx(thanos).is_some_and(|i| g.perms[i].powered)
     };
-    assert!(run(0, false), "default: six mana for the two counters");
-    assert!(!run(exp::SAVE_POWERUP, false), "the flag: saved");
-    assert!(run(exp::SAVE_POWERUP, true), "the flag: an 8/8 to destroy");
+    let old = exp::NO_POWERUP_STYLE;
+    assert!(
+        run(old, false),
+        "the old rule: six mana for the two counters"
+    );
+    assert!(!run(0, false), "default: saved");
+    assert!(run(0, true), "default: an 8/8 to destroy");
 }
 
 #[test]

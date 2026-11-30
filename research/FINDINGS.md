@@ -614,3 +614,21 @@ River's Rebuke re-tested on the fixed engine (20,000 fresh games): Session 5 +1.
 in Thought Vessel's slot (table -0.87, field +1.97), Session 6 +1.73 ± 0.22 in HULK
 SMASH!'s (table +0.87, field +2.10). It holds: the bug was not what made it good. Same
 runs: Sanguine Indulgence +0.78 / +1.48, Plunder the Trollshaws +0.72 / +1.74.
+
+## 2026-11-30: fourth bot batch - three more defaults for power-up commanders
+
+Fourteen deck-aware candidates, Session 5 list, 8,000 paired games: re-arm (a spent
+power-up commander counts 0.4 of its worth in combat while the re-cast is affordable)
++0.47 ± 0.24, lifelink attackers swing through the middle-rounds hold +0.62 ± 0.33, the
+power-up saved for a real effect +0.41 ± 0.16, rocks first +0.26; keeping the commander
+home from double blocks and tricks -2.00 ± 0.26, deathtouch sentry -1.29 ± 0.30,
+end-of-turn draw -0.44, no chump while rich -0.20, the rest zero. The three positives on
+Session 5 / Session 6 / the field's Thanos (10,000 games): re-arm +0.50 / +0.19 / +1.78,
+swing +0.60 / +0.57 / +1.14, save +0.40 / +0.48 / +0.13, all three +1.15 ± 0.34 / +1.27 ±
+0.34 / +2.30 ± 0.32. Every seat playing them, a Thanos seat going back: -1.43 ± 0.34,
+-1.51 ± 0.34. Lifelink swing on decks without a power-up: T'Challa -0.28 ± 0.14, JD -0.33
+± 0.14, Elenda +0.33, others zero - so it is limited to power-up commanders.
+ADOPTED as defaults for decks whose commander has a power-up (`exp::NO_POWERUP_STYLE`
+switches them off). Lesson from the logs: Thanos dying in combat is not a leak - each
+re-cast re-arms the power-up, and making him cautious costs two points.
+Card values (version 7) predate these three rules.

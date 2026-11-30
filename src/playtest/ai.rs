@@ -1782,6 +1782,18 @@ pub mod exp {
     /// (the power-up's full cost plus the commander tax): dying re-arms the once-only
     /// power-up, so the spent commander trades freely. Measured: (pending)
     pub const ENGINE_REARM: u32 = 256;
+    /// Turns OFF three defaults adopted 2026-11-30 for a deck whose commander has a
+    /// power-up: the spent commander trades freely (ENGINE_REARM), the power-up is saved for
+    /// a real effect (SAVE_POWERUP), and the middle-rounds hold lets a lifelink attacker of
+    /// power 3+ swing (LIFELINK_SWING, which stays a flag for every other deck: it measured
+    /// -0.28 ± 0.14 for King T'Challa and -0.33 ± 0.14 for JD, +0.33 for Elenda, zero
+    /// elsewhere). One seat, 10,000 paired games: re-arm Session 5 +0.50 ± 0.21 / +0.47,
+    /// Session 6 +0.19, the field's Thanos +1.78 ± 0.20; lifelink swing +0.60 / +0.62,
+    /// +0.57, +1.14; save power-up +0.40 / +0.41, +0.48, +0.13; all three +1.15 ± 0.34,
+    /// +1.27 ± 0.34, +2.30 ± 0.32. Every seat playing them, a Thanos seat going back:
+    /// -1.43 ± 0.34 and -1.51 ± 0.34. (The cautious opposites lost: keeping the commander
+    /// home from double blocks -2.00 ± 0.26, a deathtouch sentry -1.29 ± 0.30.)
+    pub const NO_POWERUP_STYLE: u32 = 1 << 28;
     /// A power-up commander stays home when the defender's blockers could kill it: the
     /// `MSH_ENGINE_GANG` (default 2) strongest untapped creatures that can block it deal
     /// its toughness or more together - with `MSH_ENGINE_TRICK` (default 2) more when the
@@ -3704,7 +3716,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     let now = ability_now(g, p, a, None);
                     // (Experiment) a commander's once-only power-up waits for a real effect.
                     if commander
-                        && exp_on(g, p, exp::SAVE_POWERUP)
+                        && (exp_on(g, p, exp::SAVE_POWERUP) || !exp_on(g, p, exp::NO_POWERUP_STYLE))
                         && now < tuned!("MSH_POWERUP_MIN", 8.0)
                     {
                         continue;
@@ -3981,7 +3993,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.
                     if x.commander > 0
-                        && exp_on(g, p, exp::SAVE_POWERUP)
+                        && (exp_on(g, p, exp::SAVE_POWERUP) || !exp_on(g, p, exp::NO_POWERUP_STYLE))
                         && v < tuned!("MSH_POWERUP_MIN", 8.0)
                     {
                         continue;
@@ -4408,7 +4420,7 @@ fn engine_loss(g: &Game, i: usize) -> f32 {
     let x = &g.perms[i];
     let p = x.ctrl as usize;
     let precious = exp_on(g, p, exp::ENGINE_PRECIOUS);
-    let rearm = exp_on(g, p, exp::ENGINE_REARM);
+    let rearm = exp_on(g, p, exp::ENGINE_REARM) || !exp_on(g, p, exp::NO_POWERUP_STYLE);
     if !(precious || rearm) || !powerup_engine(g, i) {
         return 1.0;
     }
@@ -7445,7 +7457,9 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
         return out;
     }
     // (Experiment) a lifelink attacker's chip is a swing of twice its power: it goes.
-    if exp_on(g, me, exp::LIFELINK_SWING) {
+    if exp_on(g, me, exp::LIFELINK_SWING)
+        || (!exp_on(g, me, exp::NO_POWERUP_STYLE) && powerup_commander(g, me))
+    {
         let min = tuned!("MSH_LIFELINK_POWER", 3.0) as i32;
         let swing = |id: u32| {
             g.idx(id)
