@@ -1764,10 +1764,10 @@ pub mod exp {
 
     // ---- Fourth batch (2026-11-30; all off, none measured): rules conditioned on what the
     // deck or the card is. From six logged games of the Session 5 Thanos list against
-    // Drake, Will and JD (seeds 1-6): Thanos died in combat nine times - five of them as
-    // an attacker that a double block or a big blocker killed (once as a 10/10 with five
-    // counters, for a 3.4-point attack) - and was cast up to five times a game; every
-    // re-cast re-armed his once-only power-up at the reduced cost.
+    // Drake, Will and JD (seeds 1-6): Thanos died in combat seven times - six of them as
+    // an attacker (three to double blocks, once as a 10/10 with five counters for a
+    // 3.4-point attack) - and was cast seventeen times, five in one game; every re-cast
+    // re-armed his once-only power-up at the reduced cost (fifteen power-ups in all).
 
     /// (Protecting the engine.) Our own commander with a power-up it has NOT used yet
     /// (Thanos before his odd/even) counts `MSH_ENGINE_PRECIOUS` (default 2.5) times its
@@ -1794,7 +1794,8 @@ pub mod exp {
     /// starting total: attackers stay home until the expected swing back leaves us above
     /// a quarter of min(life, `MSH_LIFE_BASE`, default 40), where the default takes a
     /// quarter of all of it - at 80 life it keeps 20. Only a deck that gains life gets
-    /// there (the Thanos list ends its games at 60-90). Measured: (pending)
+    /// there (the Thanos list ends its games at 60-90). Smoke test, 1,500 games: no game
+    /// changed at 40, and barely any at `MSH_LIFE_BASE=20`. Measured: (pending)
     pub const LIFE_FLOOR_CAP: u32 = 4096;
     /// The middle-rounds attack hold (`NO_HOLD_MID`) doesn't hold an attack that has a
     /// lifelink attacker of power `MSH_LIFELINK_POWER` (default 3) or more: its chip is a
