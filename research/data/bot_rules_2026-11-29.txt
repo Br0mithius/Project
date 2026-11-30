@@ -276,3 +276,99 @@ flags 33554432: -0.02 ± 0.05 win-rate pts  (table -0.02 ± 0.06, peer field -0.
 flags 67108864: -0.68 ± 0.26 win-rate pts  (table -0.68 ± 0.30, peer field -0.68 ± 0.35)
 -- spare commanders (MSH_KILL_COMMANDERS=-3)
 flags 256: -0.03 ± 0.15 win-rate pts  (table -0.33 ± 0.19, peer field +0.10 ± 0.20)
+
+# attack hold off (64) and chump late (2048) on the new bots; every-seat chump late (Session 5, Storm, Drake)
+== 1 Thanos, the Mad Titan: the middle-rounds attack hold switched off for one seat (64); chump late (2048)
+flags 64: -0.64 ± 0.39 win-rate pts  (table -1.25 ± 0.52, peer field -0.38 ± 0.52)
+flags 2048: +0.11 ± 0.12 win-rate pts  (table +0.20 ± 0.12, peer field +0.08 ± 0.16)
+== 1 Smaug, Wicked Worm: the middle-rounds attack hold switched off for one seat (64); chump late (2048)
+flags 64: -0.03 ± 0.21 win-rate pts  (table -0.36 ± 0.46, peer field +0.11 ± 0.23)
+flags 2048: +0.01 ± 0.05 win-rate pts  (table +0.03 ± 0.09, peer field +0.00 ± 0.06)
+== 1 Tatyova, Benthic Druid: the middle-rounds attack hold switched off for one seat (64); chump late (2048)
+flags 64: -0.63 ± 0.16 win-rate pts  (table -1.44 ± 0.41, peer field -0.29 ± 0.15)
+flags 2048: +0.11 ± 0.07 win-rate pts  (table +0.19 ± 0.17, peer field +0.08 ± 0.08)
+== 1 Nick Fury, Agent of S.H.I.E.L.D.: the middle-rounds attack hold switched off for one seat (64); chump late (2048)
+flags 64: +0.07 ± 0.24 win-rate pts  (table +0.10 ± 0.45, peer field +0.06 ± 0.28)
+flags 2048: -0.08 ± 0.09 win-rate pts  (table -0.05 ± 0.14, peer field -0.09 ± 0.12)
+== 1 Storm, Windrider: the middle-rounds attack hold switched off for one seat (64); chump late (2048)
+flags 64: -0.48 ± 0.27 win-rate pts  (table -1.45 ± 0.35, peer field -0.06 ± 0.36)
+flags 2048: +0.33 ± 0.13 win-rate pts  (table +0.19 ± 0.13, peer field +0.39 ± 0.18)
+== 1 King T'Challa: the middle-rounds attack hold switched off for one seat (64); chump late (2048)
+flags 64: -0.91 ± 0.35 win-rate pts  (table -1.62 ± 0.41, peer field -0.60 ± 0.46)
+flags 2048: -0.23 ± 0.17 win-rate pts  (table +0.19 ± 0.14, peer field -0.41 ± 0.23)
+== every seat chump-late; the test seat goes standard
+flags 2147483648: -0.15 ± 0.11 win-rate pts  (table -0.26 ± 0.13, peer field -0.10 ± 0.15)
+flags 2147483648: -0.02 ± 0.13 win-rate pts  (table -0.22 ± 0.13, peer field +0.08 ± 0.17)
+flags 2147483648: +0.04 ± 0.07 win-rate pts  (table -0.01 ± 0.17, peer field +0.06 ± 0.07)
+
+# draw first variants
+== 1 Thanos, the Mad Titan: draw first 65536, chump late 2048, both 67584
+flags 65536: +0.83 ± 0.32 win-rate pts  (table +1.29 ± 0.43, peer field +0.63 ± 0.42)
+flags 2048: +0.28 ± 0.10 win-rate pts  (table +0.21 ± 0.11, peer field +0.31 ± 0.13)
+flags 67584: +1.04 ± 0.33 win-rate pts  (table +1.71 ± 0.44, peer field +0.76 ± 0.43)
+== 1 Smaug, Wicked Worm: draw first 65536, chump late 2048, both 67584
+flags 65536: +0.07 ± 0.19 win-rate pts  (table -0.13 ± 0.40, peer field +0.16 ± 0.21)
+flags 2048: +0.08 ± 0.05 win-rate pts  (table +0.10 ± 0.08, peer field +0.07 ± 0.06)
+flags 67584: +0.14 ± 0.19 win-rate pts  (table +0.00 ± 0.41, peer field +0.20 ± 0.21)
+== 1 Tatyova, Benthic Druid: draw first 65536, chump late 2048, both 67584
+flags 65536: +0.27 ± 0.13 win-rate pts  (table +0.76 ± 0.32, peer field +0.06 ± 0.12)
+flags 2048: +0.10 ± 0.06 win-rate pts  (table +0.19 ± 0.14, peer field +0.06 ± 0.07)
+flags 67584: +0.28 ± 0.13 win-rate pts  (table +0.89 ± 0.33, peer field +0.02 ± 0.13)
+== 1 Nick Fury, Agent of S.H.I.E.L.D.: draw first 65536, chump late 2048, both 67584
+flags 65536: +0.18 ± 0.24 win-rate pts  (table +0.66 ± 0.45, peer field -0.03 ± 0.28)
+flags 2048: -0.08 ± 0.08 win-rate pts  (table -0.07 ± 0.12, peer field -0.08 ± 0.10)
+flags 67584: +0.19 ± 0.24 win-rate pts  (table +0.76 ± 0.45, peer field -0.06 ± 0.29)
+== 1 King T'Challa: draw first 65536, chump late 2048, both 67584
+flags 65536: -1.38 ± 0.44 win-rate pts  (table -1.39 ± 0.53, peer field -1.38 ± 0.58)
+flags 2048: -0.17 ± 0.15 win-rate pts  (table +0.16 ± 0.13, peer field -0.31 ± 0.21)
+flags 67584: -1.56 ± 0.44 win-rate pts  (table -1.20 ± 0.53, peer field -1.72 ± 0.59)
+== 1 Storm, Windrider: draw first 65536, chump late 2048, both 67584
+flags 65536: +1.65 ± 0.40 win-rate pts  (table +1.15 ± 0.54, peer field +1.86 ± 0.53)
+flags 2048: +0.42 ± 0.12 win-rate pts  (table +0.34 ± 0.12, peer field +0.45 ± 0.16)
+flags 67584: +1.99 ± 0.41 win-rate pts  (table +1.47 ± 0.54, peer field +2.21 ± 0.53)
+== 1 Elenda, Saint of Dusk: draw first 65536, chump late 2048, both 67584
+flags 65536: +0.50 ± 0.35 win-rate pts  (table +0.48 ± 0.51, peer field +0.51 ± 0.44)
+flags 2048: +0.04 ± 0.13 win-rate pts  (table +0.15 ± 0.14, peer field -0.01 ± 0.17)
+flags 67584: +0.38 ± 0.35 win-rate pts  (table +0.52 ± 0.51, peer field +0.32 ± 0.45)
+== 1 Vraska, Soul of Stone: draw first 65536, chump late 2048, both 67584
+flags 65536: +0.34 ± 0.36 win-rate pts  (table +0.36 ± 0.52, peer field +0.33 ± 0.47)
+flags 2048: +0.27 ± 0.13 win-rate pts  (table +0.39 ± 0.15, peer field +0.22 ± 0.18)
+flags 67584: +0.55 ± 0.37 win-rate pts  (table +0.95 ± 0.53, peer field +0.38 ± 0.48)
+== draw bonus 1.5 (rounds 1-6): 1 Thanos, the Mad Titan
+flags 65536: -0.11 ± 0.14 win-rate pts  (table +0.11 ± 0.18, peer field -0.21 ± 0.19)
+== draw bonus 1.5 (rounds 1-6): 1 King T'Challa
+flags 65536: +0.28 ± 0.26 win-rate pts  (table +0.06 ± 0.29, peer field +0.38 ± 0.35)
+== draw bonus 1.5 (rounds 1-6): 1 Storm, Windrider
+flags 65536: +0.30 ± 0.23 win-rate pts  (table +0.13 ± 0.30, peer field +0.37 ± 0.30)
+== draw bonus 1.5 (rounds 1-6): 1 Tatyova, Benthic Druid
+flags 65536: +0.16 ± 0.07 win-rate pts  (table +0.43 ± 0.18, peer field +0.05 ± 0.06)
+== draw bonus 1.5 (rounds 1-6): 1 Thanos, the Mad Titan
+flags 65536: +0.06 ± 0.14 win-rate pts  (table +0.12 ± 0.19, peer field +0.04 ± 0.18)
+== draw bonus 4 (rounds 1-6): 1 Thanos, the Mad Titan
+flags 65536: -0.04 ± 0.23 win-rate pts  (table +0.19 ± 0.29, peer field -0.14 ± 0.31)
+== draw bonus 4 (rounds 1-6): 1 King T'Challa
+flags 65536: -0.13 ± 0.36 win-rate pts  (table -0.30 ± 0.42, peer field -0.05 ± 0.48)
+== draw bonus 4 (rounds 1-6): 1 Storm, Windrider
+flags 65536: +0.45 ± 0.30 win-rate pts  (table +0.05 ± 0.40, peer field +0.62 ± 0.40)
+== draw bonus 4 (rounds 1-6): 1 Tatyova, Benthic Druid
+flags 65536: +0.27 ± 0.10 win-rate pts  (table +0.72 ± 0.25, peer field +0.07 ± 0.09)
+== draw bonus 4 (rounds 1-6): 1 Thanos, the Mad Titan
+flags 65536: +0.28 ± 0.20 win-rate pts  (table -0.01 ± 0.27, peer field +0.41 ± 0.26)
+== draw first, except on a turn the commander can be cast: 1 King T'Challa
+flags 65536: -0.46 ± 0.34 win-rate pts  (table -0.94 ± 0.42, peer field -0.26 ± 0.45)
+== draw first, except on a turn the commander can be cast: 1 Thanos, the Mad Titan
+flags 65536: +0.33 ± 0.32 win-rate pts  (table +0.18 ± 0.41, peer field +0.39 ± 0.43)
+== draw first, except on a turn the commander can be cast: 1 Thanos, the Mad Titan
+flags 65536: +0.62 ± 0.27 win-rate pts  (table +0.70 ± 0.38, peer field +0.59 ± 0.36)
+== draw first, except on a turn the commander can be cast: 1 Storm, Windrider
+flags 65536: +0.47 ± 0.32 win-rate pts  (table -0.19 ± 0.44, peer field +0.75 ± 0.42)
+== draw first, except on a turn the commander can be cast: 1 Tatyova, Benthic Druid
+flags 65536: +0.05 ± 0.07 win-rate pts  (table +0.08 ± 0.18, peer field +0.03 ± 0.07)
+== draw first, except on a turn the commander can be cast: 1 Smaug, Wicked Worm
+flags 65536: -0.03 ± 0.15 win-rate pts  (table -0.16 ± 0.34, peer field +0.03 ± 0.16)
+== draw first, except on a turn the commander can be cast: 1 Nick Fury, Agent of S.H.I.E.L.D.
+flags 65536: +0.08 ± 0.21 win-rate pts  (table +0.61 ± 0.39, peer field -0.15 ± 0.25)
+== draw first, except on a turn the commander can be cast: 1 Elenda, Saint of Dusk
+flags 65536: +0.57 ± 0.28 win-rate pts  (table +0.62 ± 0.42, peer field +0.55 ± 0.35)
+== draw first, except on a turn the commander can be cast: 1 Vraska, Soul of Stone
+flags 65536: -0.03 ± 0.26 win-rate pts  (table -0.15 ± 0.40, peer field +0.02 ± 0.34)

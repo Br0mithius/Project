@@ -476,3 +476,49 @@ Thor Odinson's slot, Session 5 list, on the new bots and the re-tuned field (20,
 fresh seed): Doc Samson -0.03 ± 0.21 (table +0.68 ± 0.23, field -0.34 ± 0.28), Goblins
 +0.17 ± 0.22, Iron Man -0.14 ± 0.19, Pet Avengers -0.17 ± 0.20. The earlier +0.3 to +0.5
 for Doc Samson and Goblins is gone: Thor stays, the list is unchanged.
+
+## 2026-11-30: slot tests on the new bots and field (owner's PC, 60,000 games each)
+
+Session 5 list, Thor Odinson's slot: Stony-Voiced Goblins +0.49 ± 0.12 (table +0.60 ±
+0.15, field +0.44 ± 0.17), Doc Samson +0.03 ± 0.12, Iron Man -0.07, Pet Avengers -0.16.
+Session 6 list: Thor -> Goblins +0.64 ± 0.12 (table +0.38, field +0.75), Iron Man ->
+Goblins +0.43 ± 0.12, Iron Man -> Rage into the Valley +0.42 ± 0.12 (table +0.93),
+Vampire Nighthawk -> Goblins +0.40 ± 0.11, Iron Man -> Pet Avengers +0.11.
+Goblins for Thor is 4 and 5 standard errors on two lists; on the audited engine it has
+measured +0.53 ± 0.17, +0.17 ± 0.22 and +0.49 ± 0.12 for Session 5. Confirmation on fresh
+seeds queued (with the second Goblins and Rage into the Valley) before the lists change.
+Draw-first, third batch: forced (+50) Session 5 +1.08 ± 0.36, Session 6 +0.83, Storm
++1.65, Elenda +0.50, Vraska +0.34, Drake +0.27, JD +0.18, Will +0.07, but King T'Challa
+-1.38 ± 0.44. A small bonus (1.5 or 4) loses the Thanos gain. Leaving the commander's
+turn alone: T'Challa -0.46 ± 0.34, Session 5 +0.33 ± 0.32, Session 6 +0.62, Storm +0.47,
+Elenda +0.57, the rest zero. Deck-dependent; not adopted. Chump only at 15 life or less:
++0.13 on average over nine decks (seven positive); undecided.
+Goblins for Thor Odinson confirmed on fresh seeds (here, 30,000 games): Session 5 +0.51 ±
+0.18, Session 6 +0.56 ± 0.17; with the PC's runs +0.50 ± 0.10 and +0.61 ± 0.10. BOTH
+TESTED LISTS CHANGED: Thor Odinson -> Stony-Voiced Goblins. Single runs, to be confirmed
+(queued, 60,000 games): Session 5 a second Goblins for Panther Pounce (both swaps +0.80 ±
+0.21); Session 6 Rage into the Valley for Iron Man (both swaps +1.13 ± 0.20).
+Next swaps on the updated lists (here, 30,000 games, fresh seeds): Session 5 Panther
+Pounce -> second Goblins +0.18 ± 0.17, -> Doc Samson -0.04 ± 0.18: no change. Session 6
+Iron Man -> Rage into the Valley +0.34 ± 0.17 (table +0.91 ± 0.20, field +0.09), after
++0.42 ± 0.12 on the list before Goblins (table +0.93): likely real and aimed at the
+owner's table; the PC's 60,000-game run on the new list decides. -> Pet Avengers -0.01.
+Attack hold re-checked on the new bots (8,000 paired games, the seat's hold off): Session
+5 -0.64 ± 0.39, Drake -0.63 ± 0.16, Storm -0.48 ± 0.27, T'Challa -0.91 ± 0.35, Will -0.03,
+JD +0.07: still earns its place. Chump only at 15 life or less: +0.11, +0.01, +0.11,
+-0.08, +0.33, -0.23 (T'Challa negative twice); every seat playing it, a seat going back
+-0.15, -0.02, +0.04. Too small and not uniform: not adopted.
+
+## 2026-11-30: trade-pool scan - four cards worth 1 to 2 points each
+
+The strongest unowned cards by measured value (Thanos host), checked against the live
+trade pool by name; eight were in it. In the weakest slot of each list, 12,000 games, then
+20,000 on fresh seeds (`research/data/trade_pool_scan_2026-11-30.txt`):
+River's Rebuke (8 VP) Session 5 +1.75 / +2.06 ± 0.22, Session 6 +1.79 / +1.59;
+Sanguine Indulgence (2 VP) +1.62 / +2.12, +1.54 / +1.17; Plunder the Trollshaws (2 VP)
++0.94 / +1.23, +1.84 / +1.57; Decoy Ploy (2 VP) +0.96 / +1.64, +1.26 / +1.21.
+Lyra Dawnbringer (16 VP) +0.25, +1.04; Mystical Teachings, Nullpriest about zero; My
+Precious negative. Together (fresh seeds): Rebuke + Indulgence +3.29 ± 0.27 (S5), +2.71 ±
+0.25 (S6); with Plunder as well +4.85 ± 0.29 and +5.33 ± 0.28. All four resolve as printed
+in the probe. The trade market's four rounds are locked and finalized (26 Nov), so none
+can be picked now: these are the targets for the next round or shop (12 VP for the three).
