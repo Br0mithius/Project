@@ -1,5 +1,5 @@
-# Stony-Voiced Goblins for Thor Odinson, both lists: fresh games (another seed), 60,000 each,
-# with the second copy for the Session 5 list and the runner-up swaps for comparison.
+# After Thor Odinson -> Stony-Voiced Goblins went into both lists (confirmed twice each):
+# the next swaps on fresh games, 60,000 each, with the undo of the Goblins swap as a check.
 D=league_data/decks
-SEED=4242 ./target/release/examples/slot_test run "$D/Brom - Thanos Session 5 (tested).txt" "Thor Odinson" 60000 "Stony-Voiced Goblins" "Thor Odinson>Stony-Voiced Goblins|Panther Pounce>Stony-Voiced Goblins" "Thor Odinson>Stony-Voiced Goblins|Thought Vessel>Stony-Voiced Goblins" | tee "$OUT/s5.txt"
-SEED=4243 ./target/release/examples/slot_test run6 "$D/Brom - Thanos Session 6 singleton (tested).txt" "Thor Odinson" 60000 "Stony-Voiced Goblins" "Rage into the Valley" "Thor Odinson>Stony-Voiced Goblins|Iron Man, Master of Machines>Rage into the Valley" | tee "$OUT/s6.txt"
+SEED=4242 ./target/release/examples/slot_test run "$D/Brom - Thanos Session 5 (tested).txt" "Panther Pounce" 60000 "Stony-Voiced Goblins" "Doc Samson, Super Psychiatrist" "Stony-Voiced Goblins>Thor Odinson" | tee "$OUT/s5.txt"
+SEED=4243 ./target/release/examples/slot_test run6 "$D/Brom - Thanos Session 6 singleton (tested).txt" "Iron Man, Master of Machines" 60000 "Rage into the Valley" "Pet Avengers" "Stony-Voiced Goblins>Thor Odinson" | tee "$OUT/s6.txt"

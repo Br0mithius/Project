@@ -493,3 +493,8 @@ Draw-first, third batch: forced (+50) Session 5 +1.08 ± 0.36, Session 6 +0.83, 
 turn alone: T'Challa -0.46 ± 0.34, Session 5 +0.33 ± 0.32, Session 6 +0.62, Storm +0.47,
 Elenda +0.57, the rest zero. Deck-dependent; not adopted. Chump only at 15 life or less:
 +0.13 on average over nine decks (seven positive); undecided.
+Goblins for Thor Odinson confirmed on fresh seeds (here, 30,000 games): Session 5 +0.51 ±
+0.18, Session 6 +0.56 ± 0.17; with the PC's runs +0.50 ± 0.10 and +0.61 ± 0.10. BOTH
+TESTED LISTS CHANGED: Thor Odinson -> Stony-Voiced Goblins. Single runs, to be confirmed
+(queued, 60,000 games): Session 5 a second Goblins for Panther Pounce (both swaps +0.80 ±
+0.21); Session 6 Rage into the Valley for Iron Man (both swaps +1.13 ± 0.20).
