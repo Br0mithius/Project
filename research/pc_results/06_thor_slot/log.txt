@@ -1,0 +1,5 @@
+in place of Thor Odinson (60000 games each; points of win rate, + = better than Thor Odinson):
+Doc Samson, Super Psychiatrist     +0.03 ± 0.12  (table +0.61 ± 0.14, peer field -0.22 ± 0.16)
+Stony-Voiced Goblins               +0.49 ± 0.12  (table +0.60 ± 0.15, peer field +0.44 ± 0.17)
+Iron Man, Master of Machines       -0.07 ± 0.11  (table -0.10 ± 0.12, peer field -0.06 ± 0.15)
+Pet Avengers                       -0.16 ± 0.12  (table +0.09 ± 0.13, peer field -0.26 ± 0.16)
