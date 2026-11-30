@@ -1,1 +1,2 @@
 *.sh text eol=lf
+research/pc_jobs/*.txt text eol=lf

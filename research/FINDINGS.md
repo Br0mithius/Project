@@ -590,3 +590,11 @@ Session 5, Panther Pounce -> a second Stony-Voiced Goblins: +0.47 ± 0.15 on 40,
 games (final bots), after +0.18 ± 0.17 and +0.32 ± 0.12: about +0.33 ± 0.08 over three
 sets. SESSION 5 LIST CHANGED: Panther Pounce -> second Goblins. Rage into the Valley
 +0.02, Pet Avengers -0.28 in that slot.
+
+## 2026-11-30: card values at SIM_VERSION 7; unowned-card scan queued
+
+Values re-measured on the final bots on the owner's PC (166 min) and shipped: 1,795 rows,
+1,183 cards. Queued on the PC (`research/pc_jobs/12_unowned_scan.sh`): all 661 unowned
+nonland cards that measure at or above a plain 3-drop in the Thanos host, each in the
+Session 5 list's weakest slot at 6,000 paired games - trade targets beyond the top 185
+already screened by the noisy host values.
