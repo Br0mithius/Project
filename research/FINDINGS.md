@@ -498,3 +498,8 @@ Goblins for Thor Odinson confirmed on fresh seeds (here, 30,000 games): Session 
 TESTED LISTS CHANGED: Thor Odinson -> Stony-Voiced Goblins. Single runs, to be confirmed
 (queued, 60,000 games): Session 5 a second Goblins for Panther Pounce (both swaps +0.80 ±
 0.21); Session 6 Rage into the Valley for Iron Man (both swaps +1.13 ± 0.20).
+Next swaps on the updated lists (here, 30,000 games, fresh seeds): Session 5 Panther
+Pounce -> second Goblins +0.18 ± 0.17, -> Doc Samson -0.04 ± 0.18: no change. Session 6
+Iron Man -> Rage into the Valley +0.34 ± 0.17 (table +0.91 ± 0.20, field +0.09), after
++0.42 ± 0.12 on the list before Goblins (table +0.93): likely real and aimed at the
+owner's table; the PC's 60,000-game run on the new list decides. -> Pet Avengers -0.01.
