@@ -152,14 +152,12 @@ fn mulligan_flags_move_the_two_land_keep() {
     let rock_only = [0, 0, 3, 1, 1, 1, 1];
     let rock_and_drop = [0, 0, 3, 2, 1, 1, 1];
     let nothing = [0, 0, 1, 1, 1, 1, 1];
-    assert!(keeps(0, &two_drop) && keeps(0, &rock_only) && !keeps(0, &nothing));
-    assert!(!keeps(exp::MULL_STRICT, &two_drop), "strict: no rock");
-    assert!(
-        !keeps(exp::MULL_STRICT, &rock_only),
-        "strict: no early play"
-    );
-    assert!(keeps(exp::MULL_STRICT, &rock_and_drop), "strict: both");
-    assert!(keeps(exp::MULL_STRICT, &[0, 0, 0, 1, 1, 1, 1]), "3 lands");
+    let old = exp::MULL_OLD;
+    assert!(keeps(old, &two_drop) && keeps(old, &rock_only) && !keeps(old, &nothing));
+    assert!(!keeps(0, &two_drop), "default: no rock");
+    assert!(!keeps(0, &rock_only), "default: no early play");
+    assert!(keeps(0, &rock_and_drop), "default: both");
+    assert!(keeps(0, &[0, 0, 0, 1, 1, 1, 1]), "3 lands");
     assert!(keeps(exp::MULL_LOOSE, &nothing), "loose: any two-lander");
     assert!(!keeps(exp::MULL_LOOSE, &[0, 1, 1, 1, 1, 1, 1]), "1 land");
 }

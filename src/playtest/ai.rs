@@ -1400,9 +1400,10 @@ fn finds_land(find: &str) -> bool {
     find == "land" || ["plains", "island", "swamp", "mountain", "forest"].contains(&find)
 }
 
-/// A keepable hand, as a typical player keeps one: 3-5 lands (tapped or not); 2 lands with a
-/// mana rock, a landcycler or a 1-3 drop the lands can cast; 6 lands only once a mulligan
-/// has been taken. (The old rule also wanted an untapped land and a castable early play on
+/// A keepable hand: 3-5 lands (tapped or not); 2 lands with a mana rock AND a play by turn
+/// two (until 2026-11-30 a rock, a landcycler or a castable 1-3 drop was enough, as a typical
+/// player keeps - `exp::MULL_OLD` - which measured worse on every deck tried); 6 lands only
+/// once a mulligan has been taken. (The old rule also wanted an untapped land and a castable early play on
 /// the free hand: 25% of a 26-land deck's hands went back, against ~15% for a human.)
 pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
     let pl = &g.players[p];
@@ -1415,7 +1416,7 @@ pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
         3..=5 => true,
         6 => attempt > 0,
         2 if exp_on(g, p, exp::MULL_LOOSE) => true,
-        2 if exp_on(g, p, exp::MULL_STRICT) => hand.iter().enumerate().any(|(i, r)| {
+        2 if !exp_on(g, p, exp::MULL_OLD) => hand.iter().enumerate().any(|(i, r)| {
             rock(r)
                 && hand
                     .iter()
@@ -1474,8 +1475,8 @@ pub fn mulligan(g: &mut Game, p: usize) {
             } else if attempt == 2 {
                 "not keepable, kept anyway (third hand)"
             } else {
-                "not keepable (needs 3-5 lands, 6 after a mulligan, or 2 with a mana rock, a \
-                 landcycler or a 1-3 drop they can cast): mulligan"
+                "not keepable (needs 3-5 lands, 6 after a mulligan, or 2 with a mana rock and a \
+                 play by turn two): mulligan"
             };
             g.note(|| {
                 format!(
@@ -1641,14 +1642,17 @@ pub mod exp {
     /// (mostly life and lands) and whose damage counts for more against a low life total.
     /// Attacks only. Measured: (pending)
     pub const HIT_LEADER: u32 = 256;
-    /// A stricter keep (`keepable`): a two-land hand is kept only with a mana rock (mana
-    /// value 3 or less) AND another spell of mana value 2 or less the lands can cast (the
-    /// default keeps it with either, or a landcycler, or any castable 1-3 drop).
-    /// Measured: (pending)
-    pub const MULL_STRICT: u32 = 512;
-    /// A looser keep (`keepable`): any hand with 2-5 lands is kept (the default sends a
-    /// two-lander back without a rock, a landcycler or a castable 1-3 drop).
-    /// Measured: (pending)
+    /// The keep rule until 2026-11-30: a two-land hand is kept with a mana rock, a
+    /// landcycler or any castable 1-3 drop. The default now keeps a two-lander only with a
+    /// mana rock (mana value 3 or less) AND another spell of mana value 2 or less the lands
+    /// can cast. Measured, the stricter keep on one seat (10,000 paired games; Session 5 on
+    /// three sets of games): Session 5 +0.67 / +0.46 / +0.48, Session 6 +0.27, Will +0.13,
+    /// Drake +0.27, JD +0.09, field T'Challa +0.86, Storm +0.58, Elenda +0.63 (each ± 0.1 to
+    /// 0.2): positive on all eight. With every seat strict, a seat going back: Session 5
+    /// -0.28 ± 0.22, Will -0.17 ± 0.13, JD +0.05 ± 0.17.
+    pub const MULL_OLD: u32 = 512;
+    /// A looser keep (`keepable`): any hand with 2-5 lands is kept. Measured against the
+    /// old rule: -0.16 ± 0.08, 0.00, -0.08 (Session 5, Will, JD).
     pub const MULL_LOOSE: u32 = 1024;
     /// Blocks trade more readily: a blocker that kills the attacker blocks when it is worth
     /// up to 1.5 points MORE than the attacker (`Blocking::value_pass`, step 2). The default

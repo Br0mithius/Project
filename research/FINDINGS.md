@@ -457,3 +457,18 @@ T'Challa, Vraska, Storm, Bard King of Dale): 4x against 3x +0.46, +0.39, +0.25, 
 +1.13, +0.18; 5.5x against 4x -0.22, -0.19, +0.22, -0.50, +0.91, -0.12; 8x against 4x
 -0.86, -0.52, +0.21, -1.46, +0.57, -0.45. The peak is at 4 (Storm alone wants more): the
 default is 4x. Power-up wait switched off, same run: -1.73 ± 0.38 and -1.13 ± 0.37.
+
+## 2026-11-30: remaining bot-rule candidates; stricter mulligans adopted
+
+Session 5 list, 10,000 paired games, one seat, on the new defaults: stricter mulligans
++0.67 ± 0.19, ramp first +0.35 ± 0.16, bigger attack margin +0.25 ± 0.11; finish the
+weakest -0.11, hit the leader -0.04, looser mulligans -0.09, more blocking trades -0.04,
+smaller attack margin -0.01, removal pickier/eager 0.00/-0.02, focus fire -0.08, never
+hold mana -0.17 ± 0.09; commander first -3.97 ± 0.34, block only when forced -5.07 ± 0.31.
+The three positives on seven more decks: stricter mulligans positive on all (Session 6
++0.27, Will +0.13, Drake +0.27, JD +0.09, T'Challa +0.86, Storm +0.58, Elenda +0.63), and
+stable with every seat playing it. ADOPTED: a two-land hand is kept only with a mana rock
+and a play by turn two (`exp::MULL_OLD` restores the old rule). Ramp first and the bigger
+attack margin are zero on most decks (ramp first Storm +0.65, margin Storm -0.29): not
+adopted. Bot defaults changed in this round: power-up wait, own wipe losses 4x, stricter
+mulligans; about +3.5 points for the Session 5 list's seat, no deck measured worse.

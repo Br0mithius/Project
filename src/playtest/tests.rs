@@ -1035,13 +1035,13 @@ fn keep_rule_matches_a_typical_player() {
         keeps(&[0, 0, 0, 1, 1, 1, 1], 0),
         "3 lands, nothing early: keep"
     );
+    // Two lands: only with a mana rock and a play by turn two (measured better than
+    // keeping on either alone, on eight decks).
+    assert!(!keeps(&[0, 0, 2, 1, 1, 1, 1], 0), "2 lands and a 2-drop");
+    assert!(!keeps(&[0, 0, 3, 1, 1, 1, 1], 0), "2 lands and a mana rock");
     assert!(
-        keeps(&[0, 0, 2, 1, 1, 1, 1], 0),
-        "2 lands and a 2-drop: keep"
-    );
-    assert!(
-        keeps(&[0, 0, 3, 1, 1, 1, 1], 0),
-        "2 lands and a mana rock: keep"
+        keeps(&[0, 0, 3, 2, 1, 1, 1], 0),
+        "2 lands, a mana rock and a 2-drop: keep"
     );
     assert!(!keeps(&[0, 0, 1, 1, 1, 1, 1], 0), "2 lands, only 7-drops");
     assert!(!keeps(&[0, 2, 2, 3, 1, 1, 1], 0), "1 land");
