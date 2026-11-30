@@ -2784,6 +2784,27 @@ fn note_catch_all(_: &Effect) {}
 /// creature's power", the X a spell is being planned with).
 fn counted_now(g: &Game, ctx: &Ctx, e: &Effect) -> Option<Effect> {
     let text = ctx.text;
+    let amount = match e {
+        Effect::Draw { amount, .. }
+        | Effect::Mill { amount }
+        | Effect::Tokens { amount, .. }
+        | Effect::PlusCounters { amount, .. }
+        | Effect::Damage { amount, .. }
+        | Effect::Shrink { amount, .. }
+        | Effect::Drain { amount, .. }
+        | Effect::Scry(amount)
+        | Effect::GainLife(amount)
+        | Effect::AddMana(amount)
+        | Effect::Amass(amount) => *amount,
+        Effect::ItemTokens { amount, kind } if kind != "copy" => *amount,
+        Effect::Pump { .. } if text.contains("+x/") || text.contains("/+x") => {
+            crate::abilities::Amount { n: 3, x: true }
+        }
+        _ => return None,
+    };
+    if !amount.x {
+        return None;
+    }
     if g.ext.value_x.get().is_some() || tuned!("MSH_COUNTED_AMOUNTS", 1.0) == 0.0 {
         return None;
     }
@@ -2819,27 +2840,6 @@ fn counted_now(g: &Game, ctx: &Ctx, e: &Effect) -> Option<Effect> {
         .iter()
         .any(|w| text.contains(w))
     {
-        return None;
-    }
-    let amount = match e {
-        Effect::Draw { amount, .. }
-        | Effect::Mill { amount }
-        | Effect::Tokens { amount, .. }
-        | Effect::PlusCounters { amount, .. }
-        | Effect::Damage { amount, .. }
-        | Effect::Shrink { amount, .. }
-        | Effect::Drain { amount, .. }
-        | Effect::Scry(amount)
-        | Effect::GainLife(amount)
-        | Effect::AddMana(amount)
-        | Effect::Amass(amount) => *amount,
-        Effect::ItemTokens { amount, kind } if kind != "copy" => *amount,
-        Effect::Pump { .. } if text.contains("+x/") || text.contains("/+x") => {
-            crate::abilities::Amount { n: 3, x: true }
-        }
-        _ => return None,
-    };
-    if !amount.x {
         return None;
     }
     let mut n = g.x_value(ctx, &amount);
