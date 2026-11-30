@@ -1,0 +1,38 @@
+# Trade targets for the Thanos lists (scan of 30 Nov)
+
+The trade market's four rounds were locked and finalised on 26 Nov, so nothing here can be
+picked until a new round opens; the pool may have changed by then (re-scan first). Every
+number is win-rate points for the list (30% the owner's table, 70% the peer field), on the
+audited engine and the bots of 30 Nov. Data: `research/data/trade_pool_scan_2026-11-30.txt`.
+
+## What a VP budget buys (20,000 fresh games, both swaps lists tested exactly as written)
+
+| Budget | Picks | Session 5 | Session 6 |
+|---|---|---|---|
+| 8 VP | Sanguine Indulgence, Plunder the Trollshaws, Decoy Ploy, Call Damage Control | +4.45 ± 0.31 | +5.71 ± 0.29 |
+| 16 VP | those four + River's Rebuke | +6.01 ± 0.32 | +6.78 ± 0.31 |
+| 24 VP | those five + Mazemind Tome | +6.04 ± 0.33 | +7.87 ± 0.31 |
+
+Cuts tested. Session 5: Panther Pounce, Thought Vessel, Stasis Snare, one Web Up (then
+Vampire Nighthawk, Avengers: Under Siege). Session 6: Iron Man, Master of Machines, HULK
+SMASH!, Vampire Nighthawk, Thought Vessel (then Attercop, Beorn's Hospitality).
+
+## Each card alone in the weakest slot (two sets of games each)
+
+| Card | VP | Session 5 | Session 6 |
+|---|---|---|---|
+| Sanguine Indulgence | 2 | +1.62 / +2.12 | +1.54 / +1.17 |
+| Plunder the Trollshaws | 2 | +0.94 / +1.23 | +1.84 / +1.57 |
+| Decoy Ploy | 2 | +0.96 / +1.64 | +1.26 / +1.21 |
+| Call Damage Control | 2 | +1.35 / +1.26 | +1.28 |
+| River's Rebuke | 8 | +1.75 / +2.06 | +1.79 / +1.59 |
+| Mazemind Tome | 8 | +0.89 / +1.39 | +2.17 |
+| Smaug, Wicked Worm | 8 | +1.63 / +1.63 | +1.42 |
+| Drogskol Reaver | 8 | +0.65 / +0.93 | +1.87 |
+| Finale of Revelation | 16 | +1.19 / +1.44 | +2.35 |
+| Head of the Hunt | 8 | +1.02 / +1.19 | +0.77 |
+| Lyra Dawnbringer | 16 | +0.25 | +1.04 |
+
+Not worth their cost here: Swords to Plowshares (shop, 30 VP) -0.46, Swiftfoot Boots
+-0.89, Cultivate -0.19, Mind Stone (skill tree, 5 VP) +0.47, My Precious -1.03, Mystical
+Teachings, Nullpriest of Oblivion, Desecration Demon, Myojin of Night's Reach about zero.

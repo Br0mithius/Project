@@ -522,3 +522,18 @@ Precious negative. Together (fresh seeds): Rebuke + Indulgence +3.29 ± 0.27 (S5
 0.25 (S6); with Plunder as well +4.85 ± 0.29 and +5.33 ± 0.28. All four resolve as printed
 in the probe. The trade market's four rounds are locked and finalized (26 Nov), so none
 can be picked now: these are the targets for the next round or shop (12 VP for the three).
+
+## 2026-11-30: card values shipped at SIM_VERSION 6
+
+Re-measured on the owner's PC (171 min) with the new bot defaults and against the
+re-tuned field: 1,795 rows, 1,183 cards (league decks, the Thanos host, both pools).
+`data/sim_card_values_default.tsv` replaced; older rows no longer count.
+Trade pool, second scan (37 more cards; confirmed on fresh seeds in both lists): Smaug
++1.63 / +1.42, Call Damage Control +1.26 / +1.28, Finale of Revelation +1.44 / +2.35,
+Head of the Hunt +1.19 / +0.77, Mazemind Tome +1.39 / +2.17, Drogskol Reaver +0.93 /
++1.87. Packages (20,000 fresh games): the four 2-VP commons (Sanguine Indulgence, Plunder
+the Trollshaws, Decoy Ploy, Call Damage Control) Session 5 +4.45 ± 0.31, Session 6 +5.71
+± 0.29; with River's Rebuke +6.01 and +6.78; with Mazemind Tome too +6.04 and +7.87.
+Shopping list by budget in `research/TRADE_TARGETS.md`. The owner's own pool is close to
+exhausted (fresh pool values: nothing in the Session 5 list is below the best outside
+card); the upside is in the trade pool.
