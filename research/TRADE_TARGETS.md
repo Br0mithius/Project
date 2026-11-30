@@ -17,6 +17,37 @@ Cuts tested. Session 5: Panther Pounce, Thought Vessel, Stasis Snare, one Web Up
 Vampire Nighthawk, Avengers: Under Siege). Session 6: Iron Man, Master of Machines, HULK
 SMASH!, Vampire Nighthawk, Thought Vessel (then Attercop, Beorn's Hospitality).
 
+### Re-tested on the lists and bots as of 30 Nov, afternoon (20,000 fresh games)
+
+After Goblins and Rage into the Valley went into the lists and the fourth bot default:
+
+| Budget | Picks | Session 5 | Session 6 |
+|---|---|---|---|
+| 8 VP | the four commons | +3.16 ± 0.31 (table +0.91, field +4.12) | +4.34 ± 0.30 (table +0.99, field +5.78) |
+| 16 VP | + River's Rebuke | +4.69 ± 0.32 (table +1.16, field +6.20) | +5.79 ± 0.31 (table +1.50, field +7.62) |
+
+Cuts: Session 5 Thought Vessel, Stasis Snare, one Web Up, Vampire Nighthawk (then Avengers:
+Under Siege); Session 6 HULK SMASH!, Vampire Nighthawk, Thought Vessel, Attercop (then
+Beorn's Hospitality). Most of the gain is against the wider field; against the owner's
+table of Drake, Will and JD it is about one point.
+
+### Packages aimed at the owner's table (20,000 fresh games, one run)
+
+| Budget | Picks | Session 5 | Session 6 |
+|---|---|---|---|
+| 10 VP | Plunder the Trollshaws, Mazemind Tome | +2.65 ± 0.28 (table +1.78, field +3.03) | +2.92 ± 0.26 (table +3.12, field +2.84) |
+| 26 VP | + Drogskol Reaver, Smaug | +1.74 ± 0.31 (table +3.62, field +0.94) | +2.96 ± 0.30 (table +4.28, field +2.40) |
+
+Mixed (same games set-up): the four commons + Mazemind Tome (16 VP) Session 5 +3.57 ±
+0.32 (table +1.49, field +4.47), Session 6 +5.36 ± 0.31 (table +2.19, field +6.71); with
+River's Rebuke too (24 VP) +4.59 (table +1.46, field +5.93) and +6.68 (table +2.28, field
++8.56). For 16 VP the commons with River's Rebuke are better for Session 5 (+4.69) and
+the commons with the Tome about as good for Session 6 (+5.36 against +5.79).
+
+Against Drake, Will and JD the 26 VP package is the best measured (+3.6 and +4.3), but it
+gives up most of the gain against the wider field. Which package to buy depends on who is
+actually at the table; the stand-ins for the three are from earlier sessions.
+
 ## Each card alone in the weakest slot (two sets of games each)
 
 | Card | VP | Session 5 | Session 6 |
@@ -40,9 +71,11 @@ Teachings, Nullpriest of Oblivion, Desecration Demon, Myojin of Night's Reach ab
 ## Shop (30 VP an item, one per session) and skill tree (5 VP)
 
 Session 5 list, 12,000 games, one set of games each (not yet confirmed):
-Propaganda (shop) +6.87 ± 0.29 - by far the largest number measured for any card, and
-likely overstated: it depends on how willingly the bots pay the attack tax, which has not
-been checked against real play. Austere Command (shop) +1.46. Skill tree: Fellwar Stone
+Propaganda (shop) +6.87 ± 0.29, +5.40 ± 0.28 on the final bots - by far the largest
+number measured for any card. Checked against how willingly the bots pay the attack tax
+(`MSH_TAX_PRICE`): +5.51 when they price the tax at a third of the default, +3.43 ± 0.27
+when they ignore its cost altogether. So it is worth at least 3.4 points and probably
+about 5: real, not an artefact. Austere Command (shop) +1.46. Skill tree: Fellwar Stone
 +1.20, Exotic Orchard (for a Plains) +0.88, Path of Ancestry +0.70. Monologue Tax +0.82.
 About zero: Blasphemous Act, Worn Powerstone, Bojuka Bog, Chromatic Lantern, Command
 Beacon. Negative: Counterspell -0.64, Pongify -0.71, Phyrexian Arena -0.97, Beast Within

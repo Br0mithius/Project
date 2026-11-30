@@ -18,7 +18,7 @@ use super::combat::{Attack, Def};
 use super::compile::*;
 use super::resolve::Ctx;
 use super::state::*;
-use super::{CastOpts, Game, Prepared, Src};
+use super::{CastOpts, ExtraPay, Game, Prepared, Src};
 use crate::abilities::{Kind, Target};
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
@@ -448,6 +448,9 @@ pub struct HumanLink {
     /// rolls comes after the reshuffle in every line (after it, a line that draws this turn
     /// would draw the recorded game's cards every time and the others random ones).
     pub fork: Cell<Option<(usize, u64)>>,
+    /// "Sacrifice a creature or pay {3}{B}": how the player said they pay it for the spell
+    /// being cast (the card, and true to sacrifice) - `Game::h_extra_pref`.
+    sac_pref: Cell<Option<((usize, u16), bool)>>,
 }
 
 impl HumanLink {
@@ -462,6 +465,7 @@ impl HumanLink {
             phase: RefCell::new("Start of game".into()),
             transcript: RefCell::new(Vec::new()),
             fork: Cell::new(None),
+            sac_pref: Cell::new(None),
         }
     }
 }
@@ -1593,7 +1597,10 @@ impl<'a> Game<'a> {
                     };
                     opts.x = Some(n as u16);
                 }
-                self.cast(p, src, opts)
+                self.ask_sacrifice_or_pay(p, src, opts);
+                let ok = self.cast(p, src, opts);
+                self.link().sac_pref.set(None);
+                ok
             }
             HAct::Activate(id, k) => self.activate(p, id, k),
             HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
@@ -1609,6 +1616,293 @@ impl<'a> Game<'a> {
             self.note(|| "  (that couldn't be done: not paid, or no longer legal)".into());
         }
         ok
+    }
+
+    /// "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}": when
+    /// the player at the table could do either, they say which before the spell is cast
+    /// (the plan is fixed, and the mana paid, before the sacrifice is asked for).
+    fn ask_sacrifice_or_pay(&mut self, p: usize, src: Src, opts: CastOpts) {
+        let Some((idx, back)) = self.spell_card(p, src, opts) else {
+            return;
+        };
+        let list = self.spell_list(p, src);
+        let c = &self.players[list].cards[idx as usize];
+        let extra = if back {
+            c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
+        } else {
+            c.extra_cost.as_ref()
+        };
+        let (Some(ExtraCost::SacrificeOrPay(t, m)), false) = (extra, opts.free) else {
+            return;
+        };
+        if ai::sac_for_cost(self, p, *t).is_none() {
+            return;
+        }
+        let bot_sacrifices = matches!(
+            self.cast_plan(p, src, opts),
+            Some((_, _, Some(ExtraPay::Sacrifice(_))))
+        );
+        // Could the mana be paid as well?
+        let card = (list, idx);
+        self.link().sac_pref.set(Some((card, false)));
+        let why = Purpose::Spell {
+            card: (list as u8, idx),
+            from_hand: matches!(src, Src::Hand(_)),
+        };
+        let with_mana = self
+            .cast_cost(p, src, opts)
+            .map(|cost| self.act_option(p, String::new(), Some(cost), why, None))
+            .is_some_and(|o| o.payable || o.auto_ok);
+        self.link().sac_pref.set(None);
+        if !with_mana {
+            return;
+        }
+        let prompt = format!(
+            "{}: sacrifice a permanent rather than pay {}?",
+            c.name,
+            mana_str(m)
+        );
+        let sac = self.h_yes(p, &prompt, bot_sacrifices);
+        self.link().sac_pref.set(Some((card, sac)));
+    }
+
+    /// "Counter target spell unless its controller pays {N}" (P`o`'s `counter` against
+    /// `caster`'s `spell`): a bot pays whenever it can; a person at the table who can pay
+    /// says whether they do. True if it was paid.
+    pub(crate) fn pay_soft_counter(
+        &mut self,
+        caster: usize,
+        o: usize,
+        counter: &str,
+        spell: &str,
+        n: u32,
+    ) -> bool {
+        let pays = !self.is_human(caster)
+            || self.mana_available(caster) < n
+            || self.h_yes(
+                caster,
+                &format!(
+                    "P{}'s {} counters {} unless you pay {{{}}}. Pay?",
+                    o, counter, spell, n
+                ),
+                true,
+            );
+        let paid = pays && self.pay(caster, &Mana::generic(n));
+        self.note(|| {
+            format!(
+                "  P{} {} {{{}}}",
+                caster,
+                if paid {
+                    "pays"
+                } else if pays {
+                    "can't pay"
+                } else {
+                    "doesn't pay"
+                },
+                n
+            )
+        });
+        paid
+    }
+
+    /// "Sacrifice an artifact or discard a (nonland) card" as a cost: the bot's way (`how`,
+    /// `Game::sac_or_discard`), or what the player at the table gives up.
+    pub(crate) fn h_sac_or_discard(
+        &self,
+        p: usize,
+        src_id: u32,
+        types: u16,
+        nonland: bool,
+        how: Option<Result<usize, usize>>,
+    ) -> Option<Result<usize, usize>> {
+        if !self.is_human(p) || how.is_none() {
+            return how;
+        }
+        let pl = &self.players[p];
+        let mut ways: Vec<Result<usize, usize>> = Vec::new();
+        let mut options = Vec::new();
+        for (i, x) in self.perms.iter().enumerate() {
+            if x.ctrl as usize == p
+                && x.id != src_id
+                && (x.types & types != 0 || types & T_CREATURE != 0 && x.is_creature())
+            {
+                ways.push(Ok(i));
+                options.push(format!("Sacrifice {}", self.perm_desc(x)));
+            }
+        }
+        for h in 0..pl.hand.len() {
+            let c = &pl.cards[pl.hand[h] as usize];
+            if !nonland || !c.is(T_LAND) {
+                ways.push(Err(h));
+                options.push(format!("Discard {}", c.name));
+            }
+        }
+        let bot = how.and_then(|w| ways.iter().position(|x| *x == w));
+        match self.h_choose(p, "Pay the cost how?", || options, bot, false) {
+            Some(k) => ways.get(k).copied().or(how),
+            None => how,
+        }
+    }
+
+    /// Teamwork ("tap any number of creatures you control with total power N or more"):
+    /// the creatures the bot would tap, or the ones the player at the table taps.
+    pub(crate) fn h_teamwork(&self, p: usize, n: i16, helpers: Vec<u32>) -> Vec<u32> {
+        if !self.is_human(p) || helpers.is_empty() {
+            return helpers;
+        }
+        let cands: Vec<usize> = (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                x.ctrl as usize == p && x.is_creature() && !x.tapped
+            })
+            .collect();
+        let bot: Vec<usize> = helpers.iter().filter_map(|&id| self.idx(id)).collect();
+        let picks = self.h_pick_n(
+            p,
+            &cands,
+            &format!("Teamwork: tap which creatures? (total power {} or more)", n),
+            &bot,
+            1,
+            cands.len(),
+        );
+        let total: i16 = picks.iter().map(|&i| self.perms[i].p.max(0)).sum();
+        if total < n {
+            return helpers;
+        }
+        picks.into_iter().map(|i| self.perms[i].id).collect()
+    }
+
+    /// "Look at the top N cards of your library. Put one of them into your hand and the
+    /// rest on the bottom" for the player at the table (`ai::dig` for a bot): they pick
+    /// among the cards that fit (none of them, when the card says "you may").
+    pub(crate) fn h_dig(&mut self, p: usize, n: usize, lands_ok: bool, r: &Restr, may: bool) {
+        let n = n.min(self.players[p].library.len());
+        if n == 0 {
+            return;
+        }
+        let len = self.players[p].library.len();
+        let top: Vec<u16> = self.players[p].library.drain(len - n..).collect();
+        let d = self.dyn_values(r, None, p, None);
+        let fit: Vec<usize> = (0..top.len())
+            .filter(|&k| Game::card_ok(r, &self.players[p].cards[top[k] as usize], &d))
+            .collect();
+        let worth = |k: usize| {
+            let c = &self.players[p].cards[top[k] as usize];
+            if c.is(T_LAND) && !lands_ok {
+                -1.0
+            } else {
+                ai::card_worth(self, p, c)
+            }
+        };
+        let best = fit
+            .iter()
+            .copied()
+            .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
+        let pick = self
+            .h_choose(
+                p,
+                if may {
+                    "Put which of these cards into your hand? (or none)"
+                } else {
+                    "Put which of these cards into your hand?"
+                },
+                || {
+                    fit.iter()
+                        .map(|&k| self.players[p].cards[top[k] as usize].name.clone())
+                        .collect()
+                },
+                best.and_then(|b| fit.iter().position(|&k| k == b)),
+                may,
+            )
+            .and_then(|k| fit.get(k).copied());
+        for (i, c) in top.into_iter().enumerate() {
+            if Some(i) == pick {
+                self.players[p].hand.push(c);
+            } else {
+                self.players[p].library.insert(0, c);
+            }
+        }
+    }
+
+    /// Combat damage of the attacker `x` (power `power`) among its `blockers` (board
+    /// indices, in the bot's order), one amount each: the player at the table divides it
+    /// (CR 510.1c). With trample what isn't assigned goes on to the defender, once every
+    /// blocker has lethal damage; without it the last blocker takes what is left.
+    pub(crate) fn h_combat_damage(&self, x: &Perm, blockers: &[usize], power: i16) -> Vec<i16> {
+        let trample = x.has(TRAMPLE);
+        let mut left = power;
+        let mut all_lethal = true;
+        let mut out: Vec<i16> = Vec::new();
+        for (k, &bi) in blockers.iter().enumerate() {
+            let b = &self.perms[bi];
+            let lethal = if x.has(DEATHTOUCH) {
+                1
+            } else {
+                (b.t - b.damage).max(0)
+            };
+            let last = k + 1 == blockers.len();
+            let give = if left <= 0 {
+                0
+            } else if last && (!trample || !all_lethal) {
+                left
+            } else {
+                let bot = left.min(lethal);
+                match self.ask(
+                    Ask::Number {
+                        prompt: format!(
+                            "{}: combat damage to {} ({} left to assign, {} is lethal{})",
+                            self.perm_name(x),
+                            self.perm_desc(b),
+                            left,
+                            lethal,
+                            if last { "; the rest tramples over" } else { "" }
+                        ),
+                        min: 0,
+                        max: left as i32,
+                        suggested: bot as i32,
+                    },
+                    false,
+                ) {
+                    Answer::Num(n) => n.clamp(0, left as i32) as i16,
+                    _ => bot,
+                }
+            };
+            if give < lethal {
+                all_lethal = false;
+            }
+            out.push(give);
+            left -= give;
+        }
+        // Trample without lethal damage on every blocker: nothing goes through.
+        if trample && !all_lethal && left > 0 {
+            if let Some(g) = out.last_mut() {
+                *g += left;
+            }
+        }
+        out
+    }
+
+    /// How the player at the table said they pay a "sacrifice or pay" cost
+    /// (`ask_sacrifice_or_pay`); the engine's plan `how` otherwise.
+    pub(crate) fn h_extra_pref(
+        &self,
+        p: usize,
+        card: (usize, u16),
+        e: &ExtraCost,
+        how: ExtraPay,
+    ) -> ExtraPay {
+        let Some(h) = self.human.as_ref().filter(|h| h.seat == p) else {
+            return how;
+        };
+        match (e, h.sac_pref.get()) {
+            (ExtraCost::SacrificeOrPay(t, m), Some((c, sac))) if c == card => {
+                match ai::sac_for_cost(self, p, *t) {
+                    Some(i) if sac => ExtraPay::Sacrifice(self.perms[i].id),
+                    _ => ExtraPay::Mana(*m),
+                }
+            }
+            _ => how,
+        }
     }
 
     /// The human's main phase (`post`: after combat).
@@ -2608,6 +2902,49 @@ impl<'a> Game<'a> {
                 _ => ai_pick,
             },
             _ => ai_pick,
+        }
+    }
+
+    /// Between `min` and `max` of these named options, for the player at the table (the
+    /// bot's picks `ai_picks`, indices into the options, when they answer otherwise).
+    pub(crate) fn h_choose_n(
+        &self,
+        me: usize,
+        prompt: &str,
+        options: Vec<String>,
+        ai_picks: &[usize],
+        min: usize,
+        max: usize,
+    ) -> Vec<usize> {
+        if !self.is_human(me) || options.is_empty() {
+            return ai_picks.to_vec();
+        }
+        let n = options.len();
+        let max = max.min(n);
+        let min = min.min(max);
+        match self.ask(
+            Ask::Pick {
+                prompt: prompt.into(),
+                options,
+                min,
+                max,
+                suggested: ai_picks.to_vec(),
+            },
+            false,
+        ) {
+            Answer::Pick(v) => {
+                let mut out: Vec<usize> = Vec::new();
+                for k in v {
+                    if k < n && !out.contains(&k) && out.len() < max {
+                        out.push(k);
+                    }
+                }
+                if out.len() < min {
+                    return ai_picks.to_vec();
+                }
+                out
+            }
+            _ => ai_picks.to_vec(),
         }
     }
 

@@ -3372,7 +3372,7 @@ impl<'a> Game<'a> {
             // (Sorcerous Spyglass): the opponents' most valuable permanent with activated
             // abilities.
             if c.rules & R_NAMES_CARD != 0 {
-                let named = (0..self.perms.len())
+                let cands: Vec<usize> = (0..self.perms.len())
                     .filter(|&j| {
                         let y = &self.perms[j];
                         y.ctrl as usize != ctrl
@@ -3384,11 +3384,21 @@ impl<'a> Game<'a> {
                                 ) && !a.effects.iter().any(|e| matches!(e, Effect::AddMana(_)))
                             })
                     })
-                    .max_by(|&a, &b| {
-                        super::ai::perm_value(self, a)
-                            .partial_cmp(&super::ai::perm_value(self, b))
-                            .unwrap()
-                    })
+                    .collect();
+                let named = cands.iter().copied().max_by(|&a, &b| {
+                    super::ai::perm_value(self, a)
+                        .partial_cmp(&super::ai::perm_value(self, b))
+                        .unwrap()
+                });
+                // (The player at the table names the card: one of these, or another name.)
+                let named = self
+                    .h_pick(
+                        ctrl,
+                        &cands,
+                        &format!("{}: name which card? (or none of these)", c.name),
+                        named,
+                        true,
+                    )
                     .and_then(|j| self.perms[j].card);
                 if let Some(e) = self.idx(id) {
                     self.perms[e].named = named;

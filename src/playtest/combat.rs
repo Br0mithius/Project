@@ -777,6 +777,11 @@ impl<'a> Game<'a> {
                         Def::Walker(w) => to_walkers.push((w, power, x.id)),
                     }
                 } else {
+                    // (The player at the table divides the damage among several blockers,
+                    // and between a blocker and the defender with trample.)
+                    let asked = (self.is_human(x.ctrl as usize)
+                        && (blockers.len() > 1 || x.has(TRAMPLE) && !blockers.is_empty()))
+                    .then(|| self.h_combat_damage(&x, &blockers, power));
                     let mut left = power;
                     for (k, &bi) in blockers.iter().enumerate() {
                         let b = &self.perms[bi];
@@ -786,7 +791,9 @@ impl<'a> Game<'a> {
                             (b.t - b.damage).max(0)
                         };
                         let last = k + 1 == blockers.len();
-                        let give = if last && !x.has(TRAMPLE) {
+                        let give = if let Some(v) = &asked {
+                            v[k]
+                        } else if last && !x.has(TRAMPLE) {
                             left
                         } else {
                             left.min(lethal)
