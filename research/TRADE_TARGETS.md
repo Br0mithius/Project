@@ -36,3 +36,14 @@ SMASH!, Vampire Nighthawk, Thought Vessel (then Attercop, Beorn's Hospitality).
 Not worth their cost here: Swords to Plowshares (shop, 30 VP) -0.46, Swiftfoot Boots
 -0.89, Cultivate -0.19, Mind Stone (skill tree, 5 VP) +0.47, My Precious -1.03, Mystical
 Teachings, Nullpriest of Oblivion, Desecration Demon, Myojin of Night's Reach about zero.
+
+## Shop (30 VP an item, one per session) and skill tree (5 VP)
+
+Session 5 list, 12,000 games, one set of games each (not yet confirmed):
+Propaganda (shop) +6.87 ± 0.29 - by far the largest number measured for any card, and
+likely overstated: it depends on how willingly the bots pay the attack tax, which has not
+been checked against real play. Austere Command (shop) +1.46. Skill tree: Fellwar Stone
++1.20, Exotic Orchard (for a Plains) +0.88, Path of Ancestry +0.70. Monologue Tax +0.82.
+About zero: Blasphemous Act, Worn Powerstone, Bojuka Bog, Chromatic Lantern, Command
+Beacon. Negative: Counterspell -0.64, Pongify -0.71, Phyrexian Arena -0.97, Beast Within
+-1.00, Chaos Warp -1.28, Feed the Swarm -2.10, Crux of Fate -0.35, Rogue's Passage -0.42.

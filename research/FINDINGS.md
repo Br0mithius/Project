@@ -537,3 +537,17 @@ the Trollshaws, Decoy Ploy, Call Damage Control) Session 5 +4.45 ± 0.31, Sessio
 Shopping list by budget in `research/TRADE_TARGETS.md`. The owner's own pool is close to
 exhausted (fresh pool values: nothing in the Session 5 list is below the best outside
 card); the upside is in the trade pool.
+
+## 2026-11-30: seven-deck bot-rule measurement (owner's PC, 12,000 paired games each)
+
+`research/pc_results/10_bot_rules/result.txt`. Mean over Session 5, Session 6, Drake,
+Will, JD, Andrew, Spencer: draw first +0.44 (Session 5 +1.85 ± 0.33, Session 6 +0.78,
+Drake +0.30; Andrew -0.15, Spencer -0.06; field T'Challa -1.38 earlier), chump late +0.08,
+wipes at 5.5x +0.08, duel mode +0.05, power-up to round 12 +0.05, enemy of enemy +0.06,
+spare commanders +0.03; everything else zero or negative (reserve when ahead -0.24,
+retaliate -0.19, land tempo -0.09, finish weak -0.08, kill commanders -0.06). No rule is
+positive across decks: nothing adopted from this batch. The bots' general settings are
+about right; the gains this week were all in specific places (commander timing with a
+power-up, own-loss weight on wipes, two-land keeps). Draw first is being tested for
+power-up commanders only, where the commander is waiting anyway.
+Shop and skill tree: see `research/TRADE_TARGETS.md` (Propaganda +6.87, to be checked).
