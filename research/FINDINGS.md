@@ -560,3 +560,15 @@ confirmation). Session 6, Iron Man -> Rage into the Valley +0.24 ± 0.12 (table 
 nearly all of it against the owner's table. SESSION 6 LIST CHANGED: Iron Man, Master of
 Machines -> Rage into the Valley. Session 5, Panther Pounce -> a second Goblins +0.32 ±
 0.12 after +0.18 ± 0.17: not yet enough, list unchanged. Pet Avengers, Doc Samson: zero.
+
+## 2026-11-30: fourth bot default - a power-up commander's deck draws first
+
+Through round 6 a deck whose commander has a power-up rates its card-drawing plays first
+(the commander is waiting for its power-up mana anyway). Built in and switched off for one
+seat (10,000 paired games): Session 5 -1.60 ± 0.36, Session 6 -1.29 ± 0.32, the field's
+Thanos deck -1.10 ± 0.34; T'Challa, Will, Andrew exactly zero (no power-up). As a flag for
+every deck it had measured +1.85 / +1.08 (Session 5), +0.78 / +0.83 (Session 6), +0.71
+(field Thanos), and with every seat drawing first a Thanos seat that stops lost 2.01 and
+1.68; but it cost T'Challa 1.38, which is why it is limited to power-up commanders.
+Bot defaults changed this round: power-up wait, own wipe losses 4x, strict two-land
+keeps, power-up decks draw first. Card values (version 6) predate the last one: queued.

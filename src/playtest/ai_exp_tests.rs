@@ -134,8 +134,7 @@ fn mulligan_flags_move_the_two_land_keep() {
     assert!(!keeps(0, &rock_only), "default: no early play");
     assert!(keeps(0, &rock_and_drop), "default: both");
     assert!(keeps(0, &[0, 0, 0, 1, 1, 1, 1]), "3 lands");
-    assert!(keeps(exp::MULL_LOOSE, &nothing), "loose: any two-lander");
-    assert!(!keeps(exp::MULL_LOOSE, &[0, 1, 1, 1, 1, 1, 1]), "1 land");
+    assert!(!keeps(0, &[0, 1, 1, 1, 1, 1, 1]), "1 land");
 }
 
 #[test]

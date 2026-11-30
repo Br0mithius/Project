@@ -1457,7 +1457,6 @@ pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
     match lands.len() {
         3..=5 => true,
         6 => attempt > 0,
-        2 if exp_on(g, p, exp::MULL_LOOSE) => true,
         2 if !exp_on(g, p, exp::MULL_OLD) => hand.iter().enumerate().any(|(i, r)| {
             rock(r)
                 && hand
@@ -1702,9 +1701,17 @@ pub mod exp {
     /// 0.2): positive on all eight. With every seat strict, a seat going back: Session 5
     /// -0.28 ± 0.22, Will -0.17 ± 0.13, JD +0.05 ± 0.17.
     pub const MULL_OLD: u32 = 512;
-    /// A looser keep (`keepable`): any hand with 2-5 lands is kept. Measured against the
-    /// old rule: -0.16 ± 0.08, 0.00, -0.08 (Session 5, Will, JD).
-    pub const MULL_LOOSE: u32 = 1024;
+    /// (Retired: MULL_LOOSE, any hand with 2-5 lands kept: -0.16 ± 0.08, 0.00, -0.08
+    /// against the old rule for Session 5, Will, JD.)
+    /// Turns OFF "a power-up commander's deck draws first" (on by default since
+    /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
+    /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
+    /// waiting for its power-up mana anyway, so digging costs it nothing. DRAW_FIRST for
+    /// every deck measured Session 5 +1.85 ± 0.33 / +1.08 ± 0.36, Session 6 +0.78 / +0.83,
+    /// the field's Thanos deck +0.71 ± 0.31, but King T'Challa -1.38 ± 0.44, Andrew -0.15,
+    /// Spencer -0.06 (decks that want their commander out early); with every seat drawing
+    /// first, a Thanos seat that stops loses 2.01 ± 0.37 / 1.68 ± 0.33.
+    pub const NO_POWERUP_DRAW: u32 = 1024;
     /// Attacks keep 1.5x the default margin against the crack-back: attackers stay home
     /// until the expected swing back leaves us above 37.5% of our life (at least 7.5),
     /// where the default is a quarter (at least 5). Measured: (pending)
@@ -4409,6 +4416,20 @@ fn is_ramp_act(g: &Game, p: usize, act: &Act) -> bool {
             }))
 }
 
+/// `p`'s commander (in the command zone or on the battlefield) has a power-up.
+fn powerup_commander(g: &Game, p: usize) -> bool {
+    let has = |c: &SimCard| {
+        c.abilities
+            .iter()
+            .any(|a| matches!(a.trig, Trig::PowerUp(_)))
+    };
+    let pl = &g.players[p];
+    pl.command.iter().any(|&(c, _)| has(&pl.cards[c as usize]))
+        || g.perms.iter().any(|x| {
+            x.ctrl as usize == p && x.commander > 0 && x.card.is_some_and(|r| has(g.card(r)))
+        })
+}
+
 /// (`exp::DRAW_FIRST`) casting a card that draws its controller cards: as a spell, as it
 /// enters, or with an ability of the permanent.
 fn is_draw_act(g: &Game, p: usize, act: &Act) -> bool {
@@ -4858,7 +4879,8 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             && opts
                 .iter()
                 .any(|o| o.0 > 0.3 && matches!(o.2, Act::Cast(Src::Command(_), _)));
-        if exp_on(g, p, exp::DRAW_FIRST)
+        if (exp_on(g, p, exp::DRAW_FIRST)
+            || (!exp_on(g, p, exp::NO_POWERUP_DRAW) && powerup_commander(g, p)))
             && !cmd_now
             && g.round <= tuned!("MSH_DRAW_ROUND", 6.0) as u32
         {

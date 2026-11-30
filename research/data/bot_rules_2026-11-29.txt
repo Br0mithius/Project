@@ -372,3 +372,24 @@ flags 65536: +0.08 ± 0.21 win-rate pts  (table +0.61 ± 0.39, peer field -0.15 
 flags 65536: +0.57 ± 0.28 win-rate pts  (table +0.62 ± 0.42, peer field +0.55 ± 0.35)
 == draw first, except on a turn the commander can be cast: 1 Vraska, Soul of Stone
 flags 65536: -0.03 ± 0.26 win-rate pts  (table -0.15 ± 0.40, peer field +0.02 ± 0.34)
+
+# draw first: field Thanos deck; every seat, a Thanos seat goes standard
+== field Thanos deck: draw first 65536
+flags 65536: +0.71 ± 0.31 win-rate pts  (table +1.02 ± 0.42, peer field +0.57 ± 0.40)
+== every seat draw-first; a Thanos seat goes standard (Session 5, Session 6)
+flags 2147483648: -2.01 ± 0.37 win-rate pts  (table -2.52 ± 0.47, peer field -1.79 ± 0.49)
+flags 2147483648: -1.68 ± 0.33 win-rate pts  (table -1.62 ± 0.44, peer field -1.71 ± 0.44)
+
+# built in for power-up commanders; switched off for one seat (1024)
+== 1 Thanos, the Mad Titan: the power-up draw-first rule switched off for one seat (1024)
+flags 1024: -1.60 ± 0.36 win-rate pts  (table -1.68 ± 0.44, peer field -1.57 ± 0.48)
+== 1 Thanos, the Mad Titan: the power-up draw-first rule switched off for one seat (1024)
+flags 1024: -1.29 ± 0.32 win-rate pts  (table -0.84 ± 0.40, peer field -1.49 ± 0.43)
+== 1 Thanos, the Mad Titan: the power-up draw-first rule switched off for one seat (1024)
+flags 1024: -1.10 ± 0.34 win-rate pts  (table -1.81 ± 0.44, peer field -0.79 ± 0.44)
+== 1 King T'Challa: the power-up draw-first rule switched off for one seat (1024)
+flags 1024: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== 1 Smaug, Wicked Worm: the power-up draw-first rule switched off for one seat (1024)
+flags 1024: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== 1 Gandalf, Goblins' Bane: the power-up draw-first rule switched off for one seat (1024)
+flags 1024: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
