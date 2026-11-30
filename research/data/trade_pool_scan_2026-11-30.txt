@@ -145,3 +145,13 @@ Thought Vessel>Sanguine Indulgence|Stasis Snare>Plunder the Trollshaws|Web Up>De
 in place of HULK SMASH! (20000 games each; points of win rate, + = better than HULK SMASH!):
 HULK SMASH!>Sanguine Indulgence|Vampire Nighthawk>Plunder the Trollshaws|Thought Vessel>Decoy Ploy|Attercop>Call Damage Control|Beorn's Hospitality>Mazemind Tome +5.36 ± 0.31  (table +2.19 ± 0.37, peer field +6.71 ± 0.41)
 HULK SMASH!>Sanguine Indulgence|Vampire Nighthawk>Plunder the Trollshaws|Thought Vessel>Decoy Ploy|Attercop>Call Damage Control|Beorn's Hospitality>Mazemind Tome|Murdock's Crusade>River's Rebuke +6.68 ± 0.32  (table +2.28 ± 0.38, peer field +8.56 ± 0.42)
+
+# after the commander-bounce fix (20,000 fresh games; Session 5 for Thought Vessel, Session 6 for HULK SMASH!)
+in place of Thought Vessel (20000 games each; points of win rate, + = better than Thought Vessel):
+River's Rebuke                     +1.12 ± 0.23  (table -0.87 ± 0.25, peer field +1.97 ± 0.32)
+Sanguine Indulgence                +0.78 ± 0.22  (table -0.86 ± 0.23, peer field +1.48 ± 0.30)
+Plunder the Trollshaws             +0.72 ± 0.23  (table +0.20 ± 0.24, peer field +0.94 ± 0.31)
+in place of HULK SMASH! (20000 games each; points of win rate, + = better than HULK SMASH!):
+River's Rebuke                     +1.73 ± 0.22  (table +0.87 ± 0.24, peer field +2.10 ± 0.29)
+Sanguine Indulgence                +1.48 ± 0.20  (table +0.97 ± 0.22, peer field +1.71 ± 0.27)
+Plunder the Trollshaws             +1.74 ± 0.21  (table +1.89 ± 0.24, peer field +1.68 ± 0.29)

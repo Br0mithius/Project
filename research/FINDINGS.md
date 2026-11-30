@@ -610,3 +610,7 @@ Rescue Girl. Not handled: a tracked commander discarded from hand.
 Fourth batch of bot-rule candidates merged (fourteen deck-aware flags, seventeen dead ones
 retired, suite 556); observations from the logs: Thanos dies in combat often (six of seven
 deaths as an attacker, three to double blocks) and each re-cast re-arms the power-up.
+River's Rebuke re-tested on the fixed engine (20,000 fresh games): Session 5 +1.12 ± 0.23
+in Thought Vessel's slot (table -0.87, field +1.97), Session 6 +1.73 ± 0.22 in HULK
+SMASH!'s (table +0.87, field +2.10). It holds: the bug was not what made it good. Same
+runs: Sanguine Indulgence +0.78 / +1.48, Plunder the Trollshaws +0.72 / +1.74.
