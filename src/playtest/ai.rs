@@ -842,7 +842,23 @@ pub fn best_to_copy(g: &Game, me: usize, any: bool) -> Option<usize> {
                 && g.perms[i].card.is_some()
                 && (any || g.perms[i].ctrl as usize == me)
         })
-        .max_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
+        .max_by(|&a, &b| {
+            copy_gain(g, me, a)
+                .partial_cmp(&copy_gain(g, me, b))
+                .unwrap()
+        })
+}
+
+/// What a token copy of creature `i` is worth to `me`: the creature again - but a copy of
+/// our own legend only replaces it (the legend rule): its arrival again and a spent
+/// power-up back, as a blink is worth.
+pub fn copy_gain(g: &Game, me: usize, i: usize) -> f32 {
+    let x = &g.perms[i];
+    if x.ctrl as usize == me && x.is(T_LEGENDARY) {
+        blink_gain(g, i).max(0.0)
+    } else {
+        perm_value(g, i)
+    }
 }
 
 fn arrival_value(c: &SimCard) -> f32 {
@@ -2551,6 +2567,23 @@ fn effect_now_with(
             }
             .map(|i| blink_gain(g, i) * 0.8)
             .unwrap_or(0.0)
+        }
+        // "Create a token that's a copy of target creature (you control)" (Self-Reflection,
+        // Electroduplicate, Rite of Replication): the creature it would copy; little of it
+        // if the token is sacrificed at end of turn. (Rated as a flat 0.5 "item token", the
+        // spell was cast only when nothing else was: 7 of 26 games.)
+        Effect::ItemTokens { amount, kind }
+            if kind == "copy" && text.contains("copy of target creature") =>
+        {
+            let fleeting =
+                text.contains("at the beginning of the end step") && text.contains("sacrifice");
+            best_to_copy(g, p, !text.contains("you control"))
+                .map(|i| {
+                    copy_gain(g, p, i)
+                        * amount.n.clamp(1, 5) as f32
+                        * if fleeting { 0.3 } else { 0.7 }
+                })
+                .unwrap_or(0.0)
         }
         Effect::Copy => best_to_copy(g, p, true)
             .map(|i| perm_value(g, i) * 0.7)

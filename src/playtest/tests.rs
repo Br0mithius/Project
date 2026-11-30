@@ -3978,6 +3978,61 @@ fn too_evil_to_stay_dead_taps_for_teamwork_to_reach_the_big_creature() {
 }
 
 #[test]
+fn a_token_copy_of_our_legend_meets_the_legend_rule() {
+    // Self-Reflection: a copy of Zetalpa and Zetalpa are two legends of one name - one
+    // goes. The bot copies the plain Knight instead when it has one.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Self-Reflection").unwrap().clone(),
+        db.get("Zetalpa, Primal Dawn").unwrap().clone(),
+        card(
+            "Knight",
+            "{3}{W}",
+            "Creature — Knight",
+            "",
+            Some(("4", "4")),
+        ),
+    ]);
+    let zetalpas = |g: &Game| {
+        g.perms
+            .iter()
+            .filter(|x| x.ctrl == 0 && x.card == Some((0, 2)))
+            .count()
+    };
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'U');
+    put(&mut g, 0, 2);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert_eq!(zetalpas(&g), 1, "the legend rule leaves one Zetalpa");
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'U');
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert_eq!(zetalpas(&g), 1);
+    let knights = g.perms.iter().filter(|x| x.card == Some((0, 3))).count();
+    assert_eq!(knights, 2, "the Knight is the one worth copying");
+    // And the spell is worth casting for the Knight (it was rated a flat 0.5).
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'U');
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![1];
+    ai::main_phase(&mut g, 0, false);
+    ai::main_phase(&mut g, 0, true);
+    g.run_pending();
+    let knights = g.perms.iter().filter(|x| x.card == Some((0, 3))).count();
+    assert_eq!(knights, 2, "cast for a second Knight");
+}
+
+#[test]
 fn the_master_of_lake_town_mills_whoever_lost_life() {
     let db = db();
     let d = deck(&db, &["The Master of Lake-town", "Island"]);
