@@ -472,3 +472,7 @@ and a play by turn two (`exp::MULL_OLD` restores the old rule). Ramp first and t
 attack margin are zero on most decks (ramp first Storm +0.65, margin Storm -0.29): not
 adopted. Bot defaults changed in this round: power-up wait, own wipe losses 4x, stricter
 mulligans; about +3.5 points for the Session 5 list's seat, no deck measured worse.
+Thor Odinson's slot, Session 5 list, on the new bots and the re-tuned field (20,000 games,
+fresh seed): Doc Samson -0.03 ± 0.21 (table +0.68 ± 0.23, field -0.34 ± 0.28), Goblins
++0.17 ± 0.22, Iron Man -0.14 ± 0.19, Pet Avengers -0.17 ± 0.20. The earlier +0.3 to +0.5
+for Doc Samson and Goblins is gone: Thor stays, the list is unchanged.
