@@ -3755,6 +3755,26 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
     o
 }
 
+/// A once-only power-up worth saving for a better board (`SAVE_POWERUP`): one that removes
+/// something (Thanos's odd or even). One that only builds (Nick Fury: two counters and a
+/// Hero, Equipment or Vehicle from the top seven) gains nothing by waiting - held to the
+/// same 8 points, Fury's was never used: 0 activations in 120 games of JD's deck.
+fn powerup_worth_saving(a: &SimAbility) -> bool {
+    a.effects.iter().any(|e| {
+        matches!(
+            e,
+            Effect::Destroy(_)
+                | Effect::Exile { .. }
+                | Effect::Damage { .. }
+                | Effect::Shrink { .. }
+                | Effect::Bounce(_)
+                | Effect::Edict { .. }
+                | Effect::GainControl(_)
+                | Effect::Fight(_)
+        )
+    })
+}
+
 /// A power-up's cost the turn its creature entered (reduced by the creature's mana cost:
 /// its coloured pips off matching pips, the rest off generic; Hulk's discount too).
 fn powerup_cost_on_entry(g: &Game, p: usize, c: &SimCard, full: &Mana) -> Mana {
@@ -3918,6 +3938,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     let now = ability_now(g, p, a, None);
                     // (Experiment) a commander's once-only power-up waits for a real effect.
                     if commander
+                        && powerup_worth_saving(a)
                         && (exp_on(g, p, exp::SAVE_POWERUP) || !exp_on(g, p, exp::NO_POWERUP_STYLE))
                         && now < tuned!("MSH_POWERUP_MIN", 8.0)
                     {
@@ -4195,6 +4216,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.
                     if x.commander > 0
+                        && powerup_worth_saving(a)
                         && (exp_on(g, p, exp::SAVE_POWERUP) || !exp_on(g, p, exp::NO_POWERUP_STYLE))
                         && v < tuned!("MSH_POWERUP_MIN", 8.0)
                     {

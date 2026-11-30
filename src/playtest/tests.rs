@@ -4126,6 +4126,37 @@ fn a_protection_spell_answers_a_board_wipe() {
 }
 
 #[test]
+fn nick_fury_uses_his_power_up() {
+    // A commander's power-up that only builds isn't "saved for a real effect": with the
+    // five colours to pay for it, Nick Fury powers up.
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Nick Fury, Agent of S.H.I.E.L.D.",
+            "Plains",
+            "Island",
+            "Swamp",
+            "Mountain",
+            "Forest",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 30];
+    for k in 1..=5 {
+        put(&mut g, 0, k);
+    }
+    let fury = put(&mut g, 0, 0);
+    let i = g.idx(fury).unwrap();
+    g.perms[i].commander = 1;
+    ai::main_phase(&mut g, 0, false);
+    ai::main_phase(&mut g, 0, true);
+    g.run_pending();
+    assert_eq!(perm(&g, fury).counters, 2, "powered up");
+}
+
+#[test]
 fn the_master_of_lake_town_mills_whoever_lost_life() {
     let db = db();
     let d = deck(&db, &["The Master of Lake-town", "Island"]);
