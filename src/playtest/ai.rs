@@ -886,6 +886,38 @@ fn blink_gain(g: &Game, i: usize) -> f32 {
     let x = &g.perms[i];
     let c = g.card(x.card.unwrap());
     let mut v = arrival_value(c);
+    // "Exile target ... until ~ leaves the battlefield" (Web Up, Stasis Snare, Celebrate the
+    // Mountain-king) gives its catch back first: only a better catch is a gain. (The Mind
+    // Stone blinked Web Up to exile the same creature again in 14 of 30 such blinks.)
+    let held: f32 = x
+        .holding
+        .iter()
+        .filter(|(owner, _)| *owner != x.ctrl)
+        .map(|&(_, r)| g.card(r).value.max(0.0))
+        .sum();
+    if held > 0.0 {
+        let until: f32 = c
+            .abilities
+            .iter()
+            .filter(|a| a.trig == Trig::Enters)
+            .flat_map(|a| a.effects.iter())
+            .filter(|e| matches!(e, Effect::Exile { until: true, .. }))
+            .map(effect_value)
+            .sum();
+        let best = |o: usize| {
+            (0..g.perms.len())
+                .filter(|&k| g.perms[k].ctrl as usize == o && !g.perms[k].is(T_LAND))
+                .map(|k| perm_value(g, k))
+                .fold(0.0, f32::max)
+        };
+        let opps = g.opponents(x.ctrl as usize);
+        let now: f32 = if x.holding.len() > 1 {
+            opps.iter().map(|&o| best(o)).sum()
+        } else {
+            opps.iter().map(|&o| best(o)).fold(0.0, f32::max)
+        };
+        v -= until * (1.0 - ((now - held) / now.max(0.1)).clamp(0.0, 1.0));
+    }
     if x.powered {
         // Paid again at full cost on a later turn: about half of what it would do now.
         v += c
@@ -2067,6 +2099,75 @@ fn is_protection(c: &SimCard) -> bool {
             }
             _ => false,
         })
+}
+
+/// A protection spell that saves a creature from "destroy": it comes back when it dies
+/// (Undying Malice, Fake Your Own Death) or it is indestructible (Divine Resilience, Take Up
+/// the Shield) - not hexproof, which a board wipe ignores.
+fn saves_from_destroy(c: &SimCard) -> bool {
+    c.is(T_INSTANT)
+        && effects_of(c, false).any(|e| match e {
+            Effect::Rule(l) => l == "returns when it dies",
+            Effect::Grant { keywords, to, .. } => {
+                !to.mass
+                    && to.whose != Whose::Theirs
+                    && keywords.iter().any(|k| k == "indestructible")
+            }
+            _ => false,
+        })
+}
+
+/// A board wipe of `caster`'s is about to destroy the creatures `ids` ("destroy all
+/// creatures", Thanos's odd or even - the parity not chosen yet): each other player saves
+/// their best one of them with a protection spell in hand, as they would a targeted one
+/// (`protect`). Not a commander (it has the command zone) or a token. (Game logs: against a
+/// deck of board wipes, Undying Malice and Fake Your Own Death were cast in 11 of 94 games
+/// they were drawn, only ever in answer to a target.) `MSH_WIPE_PROTECT`: the least such a
+/// creature is worth; 0 turns the answer off.
+pub fn protect_from_wipe(g: &mut Game, caster: usize, ids: &[u32], by: &str) {
+    let min = tuned!("MSH_WIPE_PROTECT", 6.0);
+    if min <= 0.0 || g.ext.split_second {
+        return;
+    }
+    let n = g.players.len();
+    for k in 1..n {
+        let o = (caster + k) % n;
+        if !g.players[o].alive {
+            continue;
+        }
+        let best = ids
+            .iter()
+            .filter_map(|&id| g.idx(id))
+            .filter(|&i| {
+                let x = &g.perms[i];
+                x.ctrl as usize == o
+                    && x.is_creature()
+                    && x.commander == 0
+                    && !x.is_token()
+                    && !x.has(INDESTRUCTIBLE)
+                    && x.shield == 0
+            })
+            .max_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap());
+        let Some(i) = best.filter(|&i| perm_value(g, i) >= min) else {
+            continue;
+        };
+        let Some(h) = hand_find(g, o, saves_from_destroy) else {
+            continue;
+        };
+        let id = g.perms[i].id;
+        if g.is_human(o) {
+            let prompt = format!(
+                "{} is about to destroy your {}. Protect it with {}?",
+                by,
+                g.perm_desc(&g.perms[i]),
+                g.players[o].cards[g.players[o].hand[h] as usize].name
+            );
+            if !g.h_yes(o, &prompt, true) {
+                continue;
+            }
+        }
+        cast_instant(g, o, h, Some(id), "save it from a board wipe");
+    }
 }
 
 fn is_trick(c: &SimCard) -> bool {

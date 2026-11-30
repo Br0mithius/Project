@@ -4033,6 +4033,99 @@ fn a_token_copy_of_our_legend_meets_the_legend_rule() {
 }
 
 #[test]
+fn a_blink_prefers_a_new_arrival_to_exiling_the_same_card_again() {
+    // The Mind Stone's blink: Web Up holding the opponents' best permanent only gives it
+    // back and takes it again; Cloudblazer draws two more cards.
+    let db = db();
+    let d = prep(&[
+        db.get("Web Up").unwrap().clone(),
+        db.get("Cloudblazer").unwrap().clone(),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 1, 2);
+    put(&mut g, 1, 3);
+    let web = put(&mut g, 0, 0);
+    g.run_pending();
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((1, 2))),
+        "Web Up took the Dragon"
+    );
+    let blazer = put(&mut g, 0, 1);
+    let pick = ai::blink_choice_now(&g, 0, None, !T_LAND).map(|i| g.perms[i].id);
+    assert_eq!(pick, Some(blazer), "not Web Up ({}) again", web);
+    // With nothing caught (the Dragon's owner got it back some other way), Web Up is the
+    // better blink again.
+    let i = g.idx(web).unwrap();
+    g.perms[i].holding.clear();
+    put(&mut g, 1, 2);
+    let pick = ai::blink_choice_now(&g, 0, None, !T_LAND).map(|i| g.perms[i].id);
+    assert_eq!(pick, Some(web));
+}
+
+#[test]
+fn a_protection_spell_answers_a_board_wipe() {
+    // Fumigate against a player holding Undying Malice with a Swamp untapped: their Dragon
+    // comes back. Thanos's odd-or-even is answered the same way, before the parity is known.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Fumigate").unwrap().clone(),
+        db.get("Undying Malice").unwrap().clone(),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        Card::basic_land("Swamp", 'B'),
+        db.get("Thanos, the Mad Titan").unwrap().clone(),
+    ]);
+    let dragons = |g: &Game| g.perms.iter().filter(|x| x.card == Some((1, 3))).count();
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 5, 'W');
+    lands(&mut g, 1, 1, 'B');
+    put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].hand.is_empty(), "Undying Malice was cast");
+    assert_eq!(dragons(&g), 1, "the Dragon died and came back");
+    // Without the mana for it, the Dragon just dies.
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 5, 'W');
+    put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert_eq!((dragons(&g), g.players[1].hand.len()), (0, 1));
+    // Thanos's power-up (the Dragon's mana value is 7: odd goes).
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 1, 'B');
+    put(&mut g, 1, 3);
+    let thanos = put(&mut g, 0, 5);
+    g.players[1].hand = vec![2];
+    let k = ability(&d, 5, "odd or even");
+    fire_card(&mut g, 5, k, Some(thanos));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].hand.is_empty(), "answered before the parity");
+    assert_eq!(dragons(&g), 1);
+}
+
+#[test]
 fn the_master_of_lake_town_mills_whoever_lost_life() {
     let db = db();
     let d = deck(&db, &["The Master of Lake-town", "Island"]);

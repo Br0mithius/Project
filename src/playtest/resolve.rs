@@ -3180,6 +3180,15 @@ impl<'a> Game<'a> {
             Effect::Destroy(_) if text.contains("odd or even") => {
                 // Thanos: pick the parity that hurts the table most and spares the most of
                 // our own; "each other creature" never includes the source.
+                // (The others answer before the parity is known.)
+                let all: Vec<u32> = self
+                    .perms
+                    .iter()
+                    .filter(|x| x.is_creature() && Some(x.id) != ctx.src)
+                    .map(|x| x.id)
+                    .collect();
+                let by = self.source_label(ctx);
+                ai::protect_from_wipe(self, me, &all, &by);
                 let (odd, net) = self.h_parity(me, ctx.src);
                 if self.log.is_some() {
                     let (o, e) = ai::parity_values_peek(self, me, ctx.src);
@@ -3234,6 +3243,11 @@ impl<'a> Game<'a> {
                 let outer = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
                 let ids = self.choose(ctx, t, harmful);
                 self.ext.destroying = outer;
+                // "Destroy all creatures" (Fumigate): the others save their best one.
+                if t.mass && harmful {
+                    let by = self.source_label(ctx);
+                    ai::protect_from_wipe(self, me, &ids, &by);
+                }
                 for id in ids {
                     if let Some(i) = self.idx(id) {
                         self.focus_card = self.perms[i].card.filter(|_| !t.mass);
