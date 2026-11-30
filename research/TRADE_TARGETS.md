@@ -80,3 +80,21 @@ about 5: real, not an artefact. Austere Command (shop) +1.46. Skill tree: Fellwa
 About zero: Blasphemous Act, Worn Powerstone, Bojuka Bog, Chromatic Lantern, Command
 Beacon. Negative: Counterspell -0.64, Pongify -0.71, Phyrexian Arena -0.97, Beast Within
 -1.00, Chaos Warp -1.28, Feed the Swarm -2.10, Crux of Fate -0.35, Rogue's Passage -0.42.
+
+## Every rare and mythic in the trade pool (30 Nov)
+
+All 14 mythics and 95 rares, in both lists: `research/data/trade_rares_mythics_2026-11-30.txt`
+(Lord of Atlantis and Glamdring are not in the card list and were not tested). Session 5
+numbers are against Thought Vessel (a card the deck uses), Session 6 against HULK SMASH!,
+so Session 5 runs about a point lower.
+- Good in both: Smaug, Wicked Worm (S5 +1.02, S6 +1.79), River's Rebuke (+0.94, +1.95),
+  Mazemind Tome (+0.74, +1.97).
+- Good in Session 6 only: Finale of Revelation (+0.12, +1.62), Drogskol Reaver (-0.52,
+  +1.43; +1.0 and +2.3 against the owner's table), Riddles in the Dark (+0.06, +1.24).
+- Lands for a Plains: Temple of Malady (+0.88, +0.63), Temple of Malice (+0.62, +0.72),
+  Temple of Deceit, Temple of Silence, Temple of Mystery about +0.5.
+- Mythics: only Finale of Revelation (Session 6) earns 16 VP. Inside Information measures
+  about zero (-0.12, -0.63, +0.41) but the bot casts it with X of 1 or 2 and mana unused;
+  it is undervalued until the bot sizes X by the life it can pay.
+- Most rares and mythics make the deck worse (Uncover the Moon-Letters -4.4, Scientist
+  Supreme of A.I.M. -3.9, Tom, Bert, and William -3.8).
