@@ -5305,25 +5305,8 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             let n = if teamwork.is_some() { 4 } else { n };
             // (A person at the table chooses: pay, or let the spell be countered. As it
             // stands a bot holds such a counter whenever the caster could pay - see above.)
-            let pays = !g.is_human(caster)
-                || g.mana_available(caster) < n
-                || g.h_yes(
-                    caster,
-                    &format!(
-                        "P{}'s {} counters {} unless you pay {{{}}}. Pay?",
-                        o, counter.name, spell.name, n
-                    ),
-                    true,
-                );
-            paid_off = pays && g.pay(caster, &Mana::generic(n));
-            g.note(|| {
-                format!(
-                    "  P{} {} {{{}}}",
-                    caster,
-                    if paid_off { "pays" } else { "can't pay" },
-                    n
-                )
-            });
+            let (cn, sn) = (counter.name.clone(), spell.name.clone());
+            paid_off = g.pay_soft_counter(caster, o, &cn, &sn, n);
         }
         if g.stats.is_some() {
             let opps = g.opponents(o);

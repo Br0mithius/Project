@@ -2893,3 +2893,85 @@ fn sorcerous_spyglass_names_the_card_the_player_picks() {
     let name = g.card(perm(&g, glass).named.unwrap()).name.clone();
     assert!(picked(&log, &name), "{} / {:?}", name, log.borrow());
 }
+
+#[test]
+fn the_player_chooses_to_sacrifice_or_to_pay_an_additional_cost() {
+    let db = db();
+    for sacrifice in [false, true] {
+        let d0 = prep(&[
+            Card::basic_land("Swamp", 'B'),
+            db.get("Eaten Alive").unwrap().clone(),
+            creature("Cub", "2", "2"),
+        ]);
+        let d1 = prep(&[creature("Giant", "7", "7")]);
+        let mut g = game(&[&d0, &d1]);
+        g.active = 0;
+        for _ in 0..5 {
+            put(&mut g, 0, 0);
+        }
+        put(&mut g, 0, 2);
+        put(&mut g, 1, 0);
+        g.players[0].hand = vec![1];
+        let asked: Log = Default::default();
+        let (a2, done) = (asked.clone(), Cell::new(false));
+        human(&mut g, move |ask, _| match ask {
+            Ask::Act { actions, .. } => match find(actions, "Cast Eaten Alive") {
+                Some(k) if !done.replace(true) => Answer::AutoTap(k),
+                _ => Answer::Pass,
+            },
+            Ask::YesNo { prompt, .. } => {
+                a2.borrow_mut().push(prompt.clone());
+                Answer::Yes(sacrifice)
+            }
+            Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        g.human_main(0, false);
+        assert!(
+            picked(&asked, "rather than pay {3}{B}"),
+            "{:?}",
+            asked.borrow()
+        );
+        assert_eq!(named(&g, 1, "Giant"), 0, "cast either way");
+        let tapped = g.perms.iter().filter(|x| x.tapped).count();
+        assert_eq!(
+            (named(&g, 0, "Cub"), tapped),
+            if sacrifice { (0, 1) } else { (1, 5) }
+        );
+    }
+}
+
+#[test]
+fn a_soft_counter_asks_the_player_whether_they_pay() {
+    // (A bot holds such a counter while the caster could pay, so the question is asked
+    // here directly.)
+    for (lands, pay, line) in [
+        (3, false, "P0 doesn't pay {3}"),
+        (3, true, "P0 pays {3}"),
+        (2, true, "P0 can't pay {3}"),
+    ] {
+        let d = prep(&[Card::basic_land("Forest", 'G')]);
+        let mut g = game(&[&d, &d]);
+        for _ in 0..lands {
+            put(&mut g, 0, 0);
+        }
+        let asked: Log = Default::default();
+        let a2 = asked.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::YesNo { prompt, .. } => {
+                a2.borrow_mut().push(prompt.clone());
+                Answer::Yes(pay)
+            }
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        let paid = g.pay_soft_counter(0, 1, "Icy Reception", "Bear", 3);
+        assert_eq!(paid, pay && lands == 3);
+        assert_eq!(asked.borrow().len(), usize::from(lands == 3), "{}", line);
+        let tapped = g.perms.iter().filter(|x| x.tapped).count();
+        assert_eq!(tapped, if paid { 3 } else { 0 });
+        let log = g.log.as_ref().unwrap();
+        assert!(log.iter().any(|l| l.contains(line)), "{:?}", log);
+    }
+}

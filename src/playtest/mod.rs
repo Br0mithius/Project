@@ -781,6 +781,7 @@ impl<'a> Game<'a> {
         let mut pay = None;
         if let Some(e) = extra {
             let how = self.extra_payment(p, e, &cost, matches!(src, Src::Hand(_)))?;
+            let how = self.h_extra_pref(p, (list, idx), e, how);
             if let ExtraPay::Mana(m) = &how {
                 cost = add_mana(cost, m);
             }

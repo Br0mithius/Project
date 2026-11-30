@@ -18,7 +18,7 @@ use super::combat::{Attack, Def};
 use super::compile::*;
 use super::resolve::Ctx;
 use super::state::*;
-use super::{CastOpts, Game, Prepared, Src};
+use super::{CastOpts, ExtraPay, Game, Prepared, Src};
 use crate::abilities::{Kind, Target};
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
@@ -448,6 +448,9 @@ pub struct HumanLink {
     /// rolls comes after the reshuffle in every line (after it, a line that draws this turn
     /// would draw the recorded game's cards every time and the others random ones).
     pub fork: Cell<Option<(usize, u64)>>,
+    /// "Sacrifice a creature or pay {3}{B}": how the player said they pay it for the spell
+    /// being cast (the card, and true to sacrifice) - `Game::h_extra_pref`.
+    sac_pref: Cell<Option<((usize, u16), bool)>>,
 }
 
 impl HumanLink {
@@ -462,6 +465,7 @@ impl HumanLink {
             phase: RefCell::new("Start of game".into()),
             transcript: RefCell::new(Vec::new()),
             fork: Cell::new(None),
+            sac_pref: Cell::new(None),
         }
     }
 }
@@ -1593,7 +1597,10 @@ impl<'a> Game<'a> {
                     };
                     opts.x = Some(n as u16);
                 }
-                self.cast(p, src, opts)
+                self.ask_sacrifice_or_pay(p, src, opts);
+                let ok = self.cast(p, src, opts);
+                self.link().sac_pref.set(None);
+                ok
             }
             HAct::Activate(id, k) => self.activate(p, id, k),
             HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
@@ -1609,6 +1616,116 @@ impl<'a> Game<'a> {
             self.note(|| "  (that couldn't be done: not paid, or no longer legal)".into());
         }
         ok
+    }
+
+    /// "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}": when
+    /// the player at the table could do either, they say which before the spell is cast
+    /// (the plan is fixed, and the mana paid, before the sacrifice is asked for).
+    fn ask_sacrifice_or_pay(&mut self, p: usize, src: Src, opts: CastOpts) {
+        let Some((idx, back)) = self.spell_card(p, src, opts) else {
+            return;
+        };
+        let list = self.spell_list(p, src);
+        let c = &self.players[list].cards[idx as usize];
+        let extra = if back {
+            c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
+        } else {
+            c.extra_cost.as_ref()
+        };
+        let (Some(ExtraCost::SacrificeOrPay(t, m)), false) = (extra, opts.free) else {
+            return;
+        };
+        if ai::sac_for_cost(self, p, *t).is_none() {
+            return;
+        }
+        let bot_sacrifices = matches!(
+            self.cast_plan(p, src, opts),
+            Some((_, _, Some(ExtraPay::Sacrifice(_))))
+        );
+        // Could the mana be paid as well?
+        let card = (list, idx);
+        self.link().sac_pref.set(Some((card, false)));
+        let why = Purpose::Spell {
+            card: (list as u8, idx),
+            from_hand: matches!(src, Src::Hand(_)),
+        };
+        let with_mana = self
+            .cast_cost(p, src, opts)
+            .map(|cost| self.act_option(p, String::new(), Some(cost), why, None))
+            .is_some_and(|o| o.payable || o.auto_ok);
+        self.link().sac_pref.set(None);
+        if !with_mana {
+            return;
+        }
+        let prompt = format!(
+            "{}: sacrifice a permanent rather than pay {}?",
+            c.name,
+            mana_str(m)
+        );
+        let sac = self.h_yes(p, &prompt, bot_sacrifices);
+        self.link().sac_pref.set(Some((card, sac)));
+    }
+
+    /// "Counter target spell unless its controller pays {N}" (P`o`'s `counter` against
+    /// `caster`'s `spell`): a bot pays whenever it can; a person at the table who can pay
+    /// says whether they do. True if it was paid.
+    pub(crate) fn pay_soft_counter(
+        &mut self,
+        caster: usize,
+        o: usize,
+        counter: &str,
+        spell: &str,
+        n: u32,
+    ) -> bool {
+        let pays = !self.is_human(caster)
+            || self.mana_available(caster) < n
+            || self.h_yes(
+                caster,
+                &format!(
+                    "P{}'s {} counters {} unless you pay {{{}}}. Pay?",
+                    o, counter, spell, n
+                ),
+                true,
+            );
+        let paid = pays && self.pay(caster, &Mana::generic(n));
+        self.note(|| {
+            format!(
+                "  P{} {} {{{}}}",
+                caster,
+                if paid {
+                    "pays"
+                } else if pays {
+                    "can't pay"
+                } else {
+                    "doesn't pay"
+                },
+                n
+            )
+        });
+        paid
+    }
+
+    /// How the player at the table said they pay a "sacrifice or pay" cost
+    /// (`ask_sacrifice_or_pay`); the engine's plan `how` otherwise.
+    pub(crate) fn h_extra_pref(
+        &self,
+        p: usize,
+        card: (usize, u16),
+        e: &ExtraCost,
+        how: ExtraPay,
+    ) -> ExtraPay {
+        let Some(h) = self.human.as_ref().filter(|h| h.seat == p) else {
+            return how;
+        };
+        match (e, h.sac_pref.get()) {
+            (ExtraCost::SacrificeOrPay(t, m), Some((c, sac))) if c == card => {
+                match ai::sac_for_cost(self, p, *t) {
+                    Some(i) if sac => ExtraPay::Sacrifice(self.perms[i].id),
+                    _ => ExtraPay::Mana(*m),
+                }
+            }
+            _ => how,
+        }
     }
 
     /// The human's main phase (`post`: after combat).
