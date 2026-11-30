@@ -1,0 +1,9 @@
+  600 / 1153 done (74 min)
+  800 / 1153 done (87 min)
+  1000 / 1153 done (101 min)
+  1153 / 1153 done (111 min)
+1173 cards measured over 16 decks.
+40 pool cards, 936000 deck-games
+70 measurements
+37 pool cards, 936000 deck-games
+70 measurements
