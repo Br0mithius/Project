@@ -55,6 +55,19 @@ Candidates tested:
 - Thanos's power-up before combat when it clears blockers for attackers (logs show it
   after combat).
 
+## Data quality (1 Dec, in progress)
+
+How measurements are collected, combined and read, so simulated numbers track real ones.
+- Card values combined per deck, not pooled: 29 of 131 multi-deck cards vary strongly by
+  deck. Deck-aware values (variant 512) pass both Thanos gates; benchmark is PC job 24.
+- No hand-set minimums once measured values drive the build (variant 256, PC job 23).
+- Sequential halving in the optimiser (MSH_HALVING, PC job 22).
+- Game log for a card-interaction model (MSH_GAMELOG): collect on the PC, then fit.
+- Next: a second copy's worth (diminishing returns: the builder plays two Rage into the
+  Valley where the tested list has one), a measured basic-land colour choice (Plains vs
+  Swamp, +0.8 in the owner's list), and a control-variate test on paired data.
+- Needs the owner: real results by pod (calibration) and the pod's current lists.
+
 ## Phase 3: check against reality (needs the owner)
 
 - Current lists of Drake, Will and JD (stand-ins are from earlier sessions; Javi now plays
