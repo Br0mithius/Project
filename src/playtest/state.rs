@@ -2137,6 +2137,13 @@ impl<'a> Game<'a> {
         srcs: &[(usize, u8, u8, bool)],
         filter: Option<(usize, u32)>,
     ) -> Option<(Vec<usize>, u8, u32)> {
+        // Not enough mana in all: no assignment can pay (each source pays at most its own
+        // mana, the pool only generic). Checked first because the AI asks about many
+        // spells it can't afford, each with every filter tried in turn.
+        let supply = srcs.iter().map(|s| s.2 as u32).sum::<u32>() + self.players[p].pool as u32;
+        if supply < cost.total() + filter.map_or(0, |(_, fee)| fee) {
+            return None;
+        }
         let mut used = vec![false; srcs.len()];
         // Ramos' ten mana of mixed colours can pay several coloured pips at once.
         // (Likewise a land's "two mana of any one color" under New Horizons.)
