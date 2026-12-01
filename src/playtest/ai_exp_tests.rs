@@ -430,3 +430,184 @@ fn powerup_rock_first_puts_the_rock_before_the_draw() {
         "no power-up commander: as ever"
     );
 }
+
+// ---- Phase 2 (2026-12-01): deck-specific candidates.
+
+#[test]
+fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Finale", "{X}{U}{U}", "Sorcery", "Draw X cards.", None),
+        vanilla("Brute", "{1}{U}", "5", "5"),
+        card("Waste", "", "Land", "{T}: Add {C}.", None),
+        card(
+            "Room",
+            "",
+            "Land",
+            "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.",
+            None,
+        ),
+    ]);
+    // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
+    let run = |flags: u32| {
+        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
+        lands(&mut g, 0, 5);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        on_board(&g, 0, "Brute")
+    };
+    assert!(run(0), "default: X = 1 and the 5/5, the bonus on both Xs");
+    assert!(!run(exp::FINALE_X), "the flag: X = 3, the bonus only there");
+    // One Island, three Wastes and Surveillance Room's filter: X = 3 can't get the second
+    // {U} (the filter spends a Waste), X = 2 can.
+    let xs = |flags: u32| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 0);
+        for _ in 0..3 {
+            put(&mut g, 0, 3);
+        }
+        put(&mut g, 0, 4);
+        g.players[0].hand = vec![1];
+        g.active = 0;
+        let mut v: Vec<u16> = options(&g, 0, true)
+            .iter()
+            .filter_map(|o| match o.2 {
+                Act::Cast(_, co) => co.x,
+                _ => None,
+            })
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(
+        xs(0),
+        vec![1],
+        "default: X = 3 unpayable, only X = 1 offered"
+    );
+    assert_eq!(xs(exp::FINALE_X), vec![1, 2], "the flag: X = 2 offered too");
+}
+
+#[test]
+fn dig_depth_rates_a_dig_by_what_the_library_holds() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Seek",
+            "{1}{G}",
+            "Sorcery",
+            "Look at the top four cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+            None,
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // Two Forests and the dig in hand; true if it was cast.
+    let run = |flags: u32, creatures: bool| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        if creatures {
+            g.players[0].library = vec![2; 30];
+        }
+        g.players[0].hand = vec![1];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        !g.players[0].hand.contains(&1)
+    };
+    assert!(
+        run(0, false),
+        "default: a flat 1.0, cast into a library of lands"
+    );
+    assert!(!run(exp::DIG_DEPTH, false), "the flag: no creature to find");
+    assert!(
+        run(exp::DIG_DEPTH, true),
+        "the flag: a creature is sure to be there"
+    );
+}
+
+#[test]
+fn sac_power_values_the_draw_by_the_fodder() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Altar",
+            "{3}",
+            "Artifact",
+            "{1}, Sacrifice another creature: Draw cards equal to the sacrificed creature's power.",
+            None,
+        ),
+        vanilla("Wall", "{B}", "0", "3"),
+        vanilla("Rat", "{B}", "1", "1"),
+    ]);
+    // The altar, mana and one creature to feed it; true if it was fed.
+    let run = |flags: u32, fodder: u16| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 1);
+        put(&mut g, 0, fodder);
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        !on_board(&g, 0, if fodder == 2 { "Wall" } else { "Rat" })
+    };
+    assert!(run(0, 2), "default: a typical amount, the 0/3 is fed");
+    assert!(!run(exp::SAC_POWER, 2), "the flag: power 0 draws nothing");
+    assert!(run(exp::SAC_POWER, 3), "the flag: the 1/1 draws a card");
+}
+
+#[test]
+fn kick_choice_offers_the_unkicked_cast() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Kicky",
+            "{1}{G}",
+            "Creature — Beast",
+            "Kicker {3}\nIf Kicky was kicked, it enters with two +1/+1 counters on it.",
+            Some(("3", "3")),
+        ),
+        vanilla("Ogre", "{2}{G}", "3", "3"),
+    ]);
+    assert!(d.cards[1].kicker.is_some());
+    // Five Forests, the kicker creature and a 3-mana 3/3; true if both were cast.
+    let run = |flags: u32| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 5);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        on_board(&g, 0, "Kicky") && on_board(&g, 0, "Ogre")
+    };
+    assert!(!run(0), "default: kicked, only one of them");
+    assert!(run(exp::KICK_CHOICE), "the flag: unkicked, and the 3/3");
+}
+
+#[test]
+fn powerup_precombat_clears_the_blocker_before_combat() {
+    let d = engine_deck();
+    // Thanos in hand, six lands for him and his power-up, our 2/2 ready to attack, their
+    // 8/8 (odd) in the way. True if the 8/8 is gone after the main phase before combat.
+    let run = |flags: u32, attacker: bool| {
+        let mut g = game(&[&d, &d], flags);
+        for _ in 0..5 {
+            put(&mut g, 0, 8);
+        }
+        put(&mut g, 0, 9);
+        if attacker {
+            put(&mut g, 0, 7);
+        }
+        put(&mut g, 1, 4);
+        g.players[0].hand = vec![0];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        !on_board(&g, 1, "Titan")
+    };
+    assert!(!run(0, true), "default: Thanos waits for after combat");
+    assert!(run(exp::POWERUP_PRECOMBAT, true), "the flag: before combat");
+    assert!(
+        !run(exp::POWERUP_PRECOMBAT, false),
+        "the flag: no attacker, no hurry"
+    );
+}
