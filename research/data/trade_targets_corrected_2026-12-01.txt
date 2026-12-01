@@ -61,3 +61,14 @@ Attercop>Rage into the Valley      -0.11 ± 0.22  (table +0.24 ± 0.23, peer fie
 Thought Vessel>Fellwar Stone       +1.14 ± 0.18  (table +1.73 ± 0.19, peer field +0.89 ± 0.25)
 Thought Vessel>Confiscate          +0.66 ± 0.23  (table -0.55 ± 0.24, peer field +1.18 ± 0.31)
 Thought Vessel>River's Rebuke      +0.56 ± 0.23  (table -0.38 ± 0.24, peer field +0.96 ± 0.32)
+
+# 1 Dec: second run of Web Up -> Rage into the Valley (S5), and Session 6's weakest slot (Panther Pounce)
+in place of Web Up (20000 games each; points of win rate, + = better than Web Up):
+Rage into the Valley               +0.05 ± 0.23  (table +1.16 ± 0.24, peer field -0.43 ± 0.31)
+in place of Panther Pounce (20000 games each; points of win rate, + = better than Panther Pounce):
+She-Hulk, Jade Defender            -0.52 ± 0.22  (table -0.16 ± 0.24, peer field -0.68 ± 0.29)
+Iron Man, Master of Machines       -0.47 ± 0.21  (table -0.31 ± 0.24, peer field -0.54 ± 0.29)
+Ravening Warg                      -0.96 ± 0.21  (table -0.65 ± 0.23, peer field -1.10 ± 0.28)
+Agents of HYDRA                    -0.96 ± 0.20  (table -0.43 ± 0.22, peer field -1.18 ± 0.27)
+Pet Avengers                       -0.45 ± 0.21  (table -0.09 ± 0.24, peer field -0.61 ± 0.29)
+Kree Sentinel>Iron Man, Master of Machines -0.29 ± 0.20  (table -0.14 ± 0.22, peer field -0.35 ± 0.27)

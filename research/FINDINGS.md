@@ -691,3 +691,10 @@ both -1.19 ± 0.27; Session 6 Goblins -> Thor -0.51 ± 0.21, Rage into the Valle
 Man -0.40 ± 0.22. All four swaps hold. Top trade picks confirmed: Smaug in Session 5 +1.32
 ± 0.23 (second run, after +1.28); Session 6 Mazemind Tome +2.04 ± 0.22 (after +1.68),
 Plunder the Trollshaws +1.84 ± 0.22 (after +1.58).
+Own-pool swaps on the corrected simulator: Session 5 Web Up -> Rage into the Valley +0.50
+± 0.23, then +0.05 ± 0.23 on fresh games (table +0.98 and +1.16, field +0.29 and -0.43):
+not enough overall; it helps only against the owner's table. Session 6, Panther Pounce
+(weakest in the pool scan, +0.23) against She-Hulk -0.52, Iron Man -0.47, Pet Avengers
+-0.45, Ravening Warg -0.96, Agents of HYDRA -0.96; Kree Sentinel -> Iron Man -0.29. Pounce
+stays: the single-card pool values were misleading here. Both lists are at the best the
+owner's own pool allows; the upside is in trade-pool cards.
