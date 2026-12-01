@@ -1,0 +1,2 @@
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 24.59%
+variant 192: +0.29 ± 0.22 win-rate pts mean over the panel (4 of 44 decks changed; best +8.5 Storm, Windrider #2, worst -0.4 Thanos, the Mad Titan #1)
