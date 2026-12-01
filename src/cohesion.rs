@@ -379,11 +379,28 @@ pub fn is_filler(card: &Card) -> bool {
     !card.is_land() && jobs(card).is_empty()
 }
 
+/// Win-rate points over a vanilla 3-drop (less one standard error) at which a measured card
+/// counts as doing a job (variant 64).
+pub const MEASURED_JOB_FLOOR: f32 = 0.5;
+
 /// `coll` without filler: the pool a cohesive build may draw from (lands kept).
 pub fn without_filler(coll: &Collection, db: &crate::db::CardDb) -> Collection {
     // Rebuilt with `Collection::new`, not by editing `counts`: ownership lookups go
     // through the collection's index, which must drop the filler too.
-    coll.filtered(|name| db.get(name).is_none_or(|card| !is_filler(card)))
+    // (Variant 64) a card playtests measured clearly above a vanilla 3-drop is not filler,
+    // whatever job the reading finds: Rage into the Valley (+1.6), She-Hulk, Jade Defender,
+    // Rapid Rescue and Beorn's Hospitality were kept out of Thanos's build this way.
+    let measured = |card: &Card| {
+        crate::analysis::variant_on(64)
+            && db
+                .sim_values
+                .power(&card.name)
+                .is_some_and(|p| p.value - p.se >= MEASURED_JOB_FLOOR)
+    };
+    coll.filtered(|name| {
+        db.get(name)
+            .is_none_or(|card| !is_filler(card) || measured(card))
+    })
 }
 
 #[cfg(test)]
