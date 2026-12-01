@@ -1847,6 +1847,10 @@ pub mod exp {
     /// -1.43 ± 0.34 and -1.51 ± 0.34. (The cautious opposites lost: keeping the commander
     /// home from double blocks -2.00 ± 0.26, a deathtouch sentry -1.29 ± 0.30.)
     pub const NO_POWERUP_STYLE: u32 = 1 << 28;
+    /// Not a behaviour of its own: this seat rates cards as before the valuation audit of
+    /// 2026-12-01 (the eleven `MSH_...` rating switches off for it), so the audit's ratings
+    /// can be judged one seat against the rest like any rule.
+    pub const OLD_RATINGS: u32 = 1 << 29;
     /// A power-up commander stays home when the defender's blockers could kill it: the
     /// `MSH_ENGINE_GANG` (default 2) strongest untapped creatures that can block it deal
     /// its toughness or more together - with `MSH_ENGINE_TRICK` (default 2) more when the
@@ -2480,7 +2484,8 @@ fn effect_now_with(
         Effect::Exile { target, .. }
             if !target.mass
                 && text.contains("for each opponent, exile up to one target")
-                && tuned!("MSH_EXILE_EACH_OPP", 1.0) != 0.0 =>
+                && (tuned!("MSH_EXILE_EACH_OPP", 1.0) != 0.0
+                    && !exp_on(g, p, exp::OLD_RATINGS)) =>
         {
             let cands = g.candidates(&ctx, target, true);
             g.opponents(p)
@@ -2546,7 +2551,7 @@ fn effect_now_with(
             // at the X the cast is planned with, and (as `resolve` picks the fight) only a
             // creature it kills and survives.
             if text.contains("gets +x/+x until end of turn. then it fights up to one")
-                && tuned!("MSH_FIGHT_X", 1.0) != 0.0
+                && (tuned!("MSH_FIGHT_X", 1.0) != 0.0 && !exp_on(g, p, exp::OLD_RATINGS))
             {
                 let x = g.ext.value_x.get().unwrap_or(3).max(0) as i16;
                 let (power, tough) = (mine + x, g.perms[f].t - g.perms[f].damage + x);
@@ -2776,7 +2781,7 @@ fn effect_now_with(
         Effect::Rule(l)
             if l == "becomes a creature"
                 && !text.contains("until end of turn")
-                && tuned!("MSH_LASTING_BODY", 0.8) > 0.0 =>
+                && (tuned!("MSH_LASTING_BODY", 0.8) > 0.0 && !exp_on(g, p, exp::OLD_RATINGS)) =>
         {
             let Some(x) = src.and_then(|id| g.idx(id)).map(|i| &g.perms[i]) else {
                 return 0.0;
@@ -2807,7 +2812,7 @@ fn effect_now_with(
         // point a token.)
         Effect::ItemTokens { amount, kind }
             if kind == "copy"
-                && tuned!("MSH_COPY_TOKENS", 1.0) != 0.0
+                && (tuned!("MSH_COPY_TOKENS", 1.0) != 0.0 && !exp_on(g, p, exp::OLD_RATINGS))
                 && copy_models(g, p, text).is_some() =>
         {
             let models = copy_models(g, p, text).unwrap_or_default();
@@ -2830,7 +2835,8 @@ fn effect_now_with(
         Effect::Discard { opponents: true }
             if text.contains("discards their hand")
                 && !text.contains("each player")
-                && tuned!("MSH_HAND_DISCARD_CARD", 0.5) > 0.0 =>
+                && (tuned!("MSH_HAND_DISCARD_CARD", 0.5) > 0.0
+                    && !exp_on(g, p, exp::OLD_RATINGS)) =>
         {
             let lost = |o: usize| g.players[o].hand.len() as f32;
             let cards: f32 = if text.contains("each opponent") {
@@ -2962,7 +2968,9 @@ fn counted_now(g: &Game, ctx: &Ctx, e: &Effect) -> Option<Effect> {
     if !amount.x {
         return None;
     }
-    if g.ext.value_x.get().is_some() || tuned!("MSH_COUNTED_AMOUNTS", 1.0) == 0.0 {
+    if g.ext.value_x.get().is_some()
+        || (tuned!("MSH_COUNTED_AMOUNTS", 1.0) == 0.0 || exp_on(g, ctx.ctrl, exp::OLD_RATINGS))
+    {
         return None;
     }
     if !["for each ", "number of ", "where x is ", " equal to "]
@@ -3060,7 +3068,7 @@ fn bite_power(g: &Game, p: usize, text: &str) -> Option<i16> {
     if !(text.contains("creature you control deals damage equal to")
         || text.contains("that creature deals damage equal to its power"))
         || text.contains("planeswalker you control deals")
-        || tuned!("MSH_BITE_POWER", 1.0) == 0.0
+        || (tuned!("MSH_BITE_POWER", 1.0) == 0.0 || exp_on(g, p, exp::OLD_RATINGS))
     {
         return None;
     }
@@ -3635,7 +3643,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
         let kick_ok = c
             .kicker
             .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
-            || tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) == 0.0;
+            || (tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) == 0.0 || exp_on(g, p, exp::OLD_RATINGS));
         for a in c.abilities.iter().filter(|a| a.trig == Trig::Enters) {
             if g.cond_holds(&a.cond, p, None)
                 || matches!(a.cond, Cond::Teamwork | Cond::Gift | Cond::Chance(_))
@@ -3710,7 +3718,8 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                 // Replication counted six copies).
                 Cond::Not(inner)
                     if **inner == Cond::Kicked
-                        && tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) != 0.0 =>
+                        && (tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) != 0.0
+                            && !exp_on(g, p, exp::OLD_RATINGS)) =>
                 {
                     !c.kicker
                         .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
@@ -3736,7 +3745,8 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                     None if c
                         .overload
                         .is_some_and(|ov| g.mana_available(p) >= ov.total())
-                        && tuned!("MSH_OVERLOAD_MASS", 1.0) != 0.0 =>
+                        && (tuned!("MSH_OVERLOAD_MASS", 1.0) != 0.0
+                            && !exp_on(g, p, exp::OLD_RATINGS)) =>
                     {
                         let mut each = a.clone();
                         each.text = each.text.replace("target", "each");
@@ -4216,7 +4226,8 @@ fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts
     let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
     if back
         || !c.cost.x
-        || c.is_permanent() && tuned!("MSH_X_PERMANENTS", 1.0) == 0.0
+        || c.is_permanent()
+            && (tuned!("MSH_X_PERMANENTS", 1.0) == 0.0 || exp_on(g, p, exp::OLD_RATINGS))
         || opts.x.is_some()
         || copies_x_times(c)
         || c.abilities
@@ -4546,7 +4557,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             let at_x;
             let a = match (&a.trig, g.activation_plan(p, i, k).and_then(|pl| pl.1)) {
                 (Trig::Activated { extra, .. }, Some(n))
-                    if extra.x > 0 && tuned!("MSH_X_ABILITIES", 1.0) != 0.0 =>
+                    if extra.x > 0
+                        && (tuned!("MSH_X_ABILITIES", 1.0) != 0.0
+                            && !exp_on(g, p, exp::OLD_RATINGS)) =>
                 {
                     let mut c = a.clone();
                     for e in c.effects.iter_mut() {
