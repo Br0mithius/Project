@@ -698,3 +698,29 @@ not enough overall; it helps only against the owner's table. Session 6, Panther 
 -0.45, Ravening Warg -0.96, Agents of HYDRA -0.96; Kree Sentinel -> Iron Man -0.29. Pounce
 stays: the single-card pool values were misleading here. Both lists are at the best the
 owner's own pool allows; the upside is in trade-pool cards.
+
+## 1 Dec (afternoon): v8 values, phase 2 bot rules, unowned Session 6 scan
+
+Card values v8 shipped (SIM_VERSION 8): league decks, the table, the 1,154 cards the
+Thanos host can play, both lists with their pools, all on the audited code.
+
+Fresh-seed confirmation of job 15's new names (16,000 paired games;
+`data/trade_confirm_new_2026-12-01.txt`): Session 5 / Session 6 - Exotic Orchard for a
+Plains +1.15 / +1.36, Path of Ancestry for a Plains +1.28 / +1.25, Austere Command +1.11 /
++1.18, Monologue Tax +0.42 / +0.90, Helpful Hunter -0.03 / +0.66; Session 6 Confiscate
++1.29, River's Rebuke +1.03. Plains baseline -0.39 / -0.10.
+
+Phase 2 bot candidates, one seat, 12,000 paired games each on the owner's PC (job 17;
+`data/phase2_bot_rules_2026-12-01.txt`). S5 / S6 / field Thanos: POWERUP_PRECOMBAT -0.01 /
++0.09 / +0.24; DIG_DEPTH -0.16 / -0.50 / +0.37; POWERUP_ROCK_FIRST +0.27 / +0.09 / -0.10.
+FINALE_X +0.03, SAC_POWER -0.16, KICK_CHOICE -0.31 on their deck copies; ENGINE_EARLY on
+Drake +0.20 ± 0.10. None helps both owner lists, so none is adopted; the bot defaults stay
+as they are and the v8 values stay current (no v9 needed).
+
+Unowned cards in the Session 6 list, in place of HULK SMASH! (job 16, 6,000 games, about
++/- 0.4; `data/unowned_scan_s6_corrected_2026-12-01.txt`). Top: Propaganda +5.95, The
+Sentry, Golden Guardian +5.23, Return to the Light Realms +5.08, The Theorist, Jace
+Beleren +4.75, Super-Adaptoid +4.29, Overwrite the Multiverse +4.22, Rise of the Dark
+Realms +3.85, Garruk, Veiled Butcher +3.08, Cosmic Cube +2.97, Sire of Seven Deaths +2.91.
+None of the top 25 is in the trade pool, a shop or a skill tree (league_browse, 1 Dec):
+they come only from packs or a future pool. One set of games; confirm before relying on any.

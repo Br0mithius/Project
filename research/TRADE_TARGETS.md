@@ -78,6 +78,17 @@ card cut then (Panther Pounce) was the list's weakest, the table did not defend 
 and several cards were scored or played wrongly (Drogskol Reaver's lifelink draws, Decoy
 Ploy against a weak slot).
 
+### Not obtainable now: best unowned cards (Session 6, job 16)
+
+Every unowned league card in place of HULK SMASH! (6,000 games, about +/- 0.4, one set of
+games; `research/data/unowned_scan_s6_corrected_2026-12-01.txt`). None of these is in the
+trade pool, a shop or a skill tree today (checked 1 Dec), so they matter only if they show
+up in packs or a later pool. Worth watching for: The Sentry, Golden Guardian +5.23 (table
++4.37), Return to the Light Realms +5.08, The Theorist, Jace Beleren +4.75 (table +4.00),
+Super-Adaptoid +4.29, Overwrite the Multiverse +4.22, Rise of the Dark Realms +3.85,
+Garruk, Veiled Butcher +3.08, Cosmic Cube +2.97, Sire of Seven Deaths +2.91, Kwia
+Vigorbloom +2.67 (table +3.58), The Arkenstone +2.62 (table +3.45).
+
 ---
 
 # Earlier measurements (30 Nov, superseded)

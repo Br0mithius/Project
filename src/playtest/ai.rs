@@ -1828,15 +1828,17 @@ pub mod exp {
     /// every deck and ahead of every spell, the retired RAMP_FIRST was flat.)
     /// Measured: Session 5 list +0.26 ± 0.24 (8,000 paired games); +0.15 ± 0.21, Session 6
     /// +0.24 ± 0.22, the field's Thanos +0.34 ± 0.24 (10,000): small and positive on all,
-    /// not adopted.
+    /// not adopted. Again (1 Dec, audited simulator, 12,000 each): +0.27 ± 0.20, +0.09 ±
+    /// 0.21, the field's Thanos -0.10 ± 0.22: not adopted.
     pub const POWERUP_ROCK_FIRST: u32 = 1 << 24;
     /// A commander that is an engine - a repeating trigger ("whenever", "at the beginning
     /// of") that draws its controller cards or makes mana: Tatyova, Smaug - is cast as
     /// soon as the mana pays for it, ahead of a higher-rated play, up to round
     /// `MSH_ENGINE_EARLY_ROUND` (default 6). The opposite of the power-up wait, and unlike
     /// the retired COMMANDER_FIRST (-3.97) only for commanders that are engines.
-    /// Measured: (pending; not in the fourth-batch run, whose Thanos list has no engine
-    /// commander).
+    /// Measured (1 Dec, 12,000 paired games, Drake's Tatyova): +0.20 ± 0.10 (table +0.57,
+    /// field +0.04). Only the table's deck can use it; not adopted (it would only make an
+    /// opponent of the owner stronger in the simulator than the default bot plays it).
     pub const ENGINE_EARLY: u32 = 1 << 18;
 
     // ---- Phase 2 (2026-12-01): deck-specific candidates from the bot play audit and the
@@ -1848,6 +1850,7 @@ pub mod exp {
     /// pay at "all the spare mana" (a filter land such as Surveillance Room spends two
     /// sources for one coloured mana) is offered one smaller, down to the next size, not
     /// dropped (5 mana offered only X = 1).
+    /// Measured (1 Dec, 12,000, a Session 6 copy with Finale): +0.03 ± 0.12. Not adopted.
     pub const FINALE_X: u32 = 1 << 30;
     /// "Look at the top N ... reveal a [kind] card from among them and put it into your
     /// hand" / "mill N, put a [kind] card from among them" / "exile the top X cards ... you
@@ -1858,20 +1861,27 @@ pub mod exp {
     /// of such cards; for the graveyard, whether one is there) times a drawn card's worth
     /// (`draw_value`; onto the battlefield, the qualifying cards' average worth), not the
     /// flat 1.0 (2.5 for Loot). (Riddles in the Dark's piles already scale with N.)
+    /// Measured (1 Dec, 12,000): Session 5 -0.16 ± 0.21, Session 6 -0.50 ± 0.21, the
+    /// field's Thanos +0.37 ± 0.17. Not adopted.
     pub const DIG_DEPTH: u32 = 1 << 26;
     /// Amounts "equal to the sacrificed creature's power / toughness" (Tom, Bert, and
     /// William; Ayli, Eternal Pilgrim; Bolg of the North): valued with the power of the
     /// creature the sacrifice would actually take (`Game::sac_fodder`), not the reader's
     /// typical amount; nothing to sacrifice or power 0: worth nothing.
+    /// Measured (1 Dec, 12,000, a deck copy with the three): -0.16 ± 0.13. Not adopted.
     pub const SAC_POWER: u32 = 1 << 25;
     /// A spell with kicker or overload is offered unkicked / un-overloaded too, next to
     /// the kicked one (`cast_opts` kicks whenever the mana is there): planned as twins, so
     /// the cheaper cast wins when the mana is better spent on another spell.
+    /// Measured (1 Dec, 12,000, a deck copy with kicker and overload cards): -0.31 ± 0.17.
+    /// Not adopted.
     pub const KICK_CHOICE: u32 = 1 << 21;
     /// A power-up (Thanos's odd/even) that destroys an opposing creature able to block one
     /// of our creatures that can attack now is done before combat: the cast from hand
     /// with the power-up no longer waits for after combat like other creature spells,
     /// and either it or the activation is done first of the turn's plan.
+    /// Measured (1 Dec, 12,000): Session 5 -0.01 ± 0.13, Session 6 +0.09 ± 0.12, the
+    /// field's Thanos +0.24 ± 0.15. Not adopted (no gain on the owner's lists).
     pub const POWERUP_PRECOMBAT: u32 = 1 << 20;
 }
 

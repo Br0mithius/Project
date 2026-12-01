@@ -41,18 +41,19 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 | Ship v8 (SIM_VERSION 8), tests, push | cloud | done |
 | Job 15: every trade-pool rare/mythic, screened commons, shop and skill tree, both lists, Plains baseline | owner's PC | done |
 | Confirm job 15's new names on fresh seeds; rewrite the top of TRADE_TARGETS.md | cloud | done |
-| Job 16: 661 unowned cards in the Session 6 list | owner's PC | queued |
+| Job 16: 661 unowned cards in the Session 6 list | owner's PC | done (none obtainable now) |
 
-## Phase 2: one batch of deck-specific bot work
+## Phase 2: one batch of deck-specific bot work - done, nothing adopted
 
-Each judged one seat then every seat; then one values re-measurement (v9).
+Judged one seat on the owner's PC (job 17, 1 Dec): no candidate helped both owner lists,
+so the defaults stand and the v8 values stay current (no v9). Results in `pub mod exp`.
+Candidates tested:
 - Finale of Revelation's X: draw-first takes it at X = 1; some X sizes are never offered.
 - Flat "dig" ratings (Thor, God of Thunder's enters trigger; Riddles-style depth).
 - Amounts from a sacrificed creature's power (Tom, Bert, and William; Bolg).
 - The planner always pays kicker or overload when it can; weigh both.
 - Thanos's power-up before combat when it clears blockers for attackers (logs show it
   after combat).
-- Re-check the four list swaps and the confirmed trade picks on the batch's result.
 
 ## Phase 3: check against reality (needs the owner)
 
@@ -69,6 +70,6 @@ Each judged one seat then every seat; then one values re-measurement (v9).
   audits; point to research/.
 - research/audit/README.md: bring up to date (second round is fixed; the partial patch is
   obsolete).
-- Rebuild the Windows zip (`dist/`, last built 27 Nov) once v9 values ship.
+- Rebuild the Windows zip (`dist/`, last built 27 Nov) on the v8 values.
 - Builder check on the final values: `builder_gate` on both pools, `builder_bench`.
 - Final pass: STATE.md and TRADE_TARGETS.md regenerated from the last runs.
