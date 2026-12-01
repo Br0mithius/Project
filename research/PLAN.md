@@ -1,3 +1,5 @@
+> Superseded by `ROADMAP.md` (1 Dec); current state in `STATE.md`. Kept as the history of the plan.
+
 # Plan (2026-11-28): everything on win rate
 
 Rule for every step: a change is kept only if paired games (same opponents, seats and

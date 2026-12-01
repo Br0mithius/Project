@@ -206,37 +206,8 @@ fn weight_from(g: &Game, me: usize, o: usize, behind: f32) -> f32 {
     // The odds `o` wins, against those of the likeliest winner among our opponents: early on
     // they're all about even, and one who merely developed first isn't singled out.
     let pl = &g.players[me];
-    let grudge = if o < 8 && exp_on(g, me, exp::THREAT_RETALIATE) {
-        ((pl.grudge[o] + pl.hurt[o]) / tuned!("MSH_RETALIATE_PER", 6.0))
-            .min(tuned!("MSH_RETALIATE_CAP", 1.5))
-    } else {
-        (pl.grudge[o] / 15.0).min(0.5)
-    };
+    let grudge = (pl.grudge[o] / 15.0).min(0.5);
     1.0 + behind.exp() + grudge + low
-}
-
-/// (`exp::THREAT_RETALIATE`) the permanents of seats that play the flag, before an action
-/// of `p`'s: (id, controller, worth). Empty when no other seat plays it.
-fn hurt_watch(g: &Game, p: usize) -> Vec<(u32, u8, f32)> {
-    let on: Vec<bool> = (0..g.players.len())
-        .map(|o| o != p && g.players[o].alive && exp_on(g, o, exp::THREAT_RETALIATE))
-        .collect();
-    if !on.contains(&true) {
-        return Vec::new();
-    }
-    (0..g.perms.len())
-        .filter(|&i| on[g.perms[i].ctrl as usize] && !g.perms[i].is(T_LAND))
-        .map(|i| (g.perms[i].id, g.perms[i].ctrl, perm_value(g, i)))
-        .collect()
-}
-
-/// After that action: what is gone was removed by `p` (`Player::hurt`).
-fn hurt_note(g: &mut Game, p: usize, watch: &[(u32, u8, f32)]) {
-    for &(id, o, v) in watch {
-        if p < 8 && g.idx(id).is_none() {
-            g.players[o as usize].hurt[p] += v;
-        }
-    }
 }
 
 fn perm_value_uncached(g: &Game, i: usize) -> f32 {
@@ -401,12 +372,6 @@ const OWN_MASS_LOSS: f32 = 4.0;
 /// its net value.
 pub fn best_parity(g: &Game, p: usize, src: Option<u32>) -> (bool, f32) {
     let own = own_mass_loss(g, p);
-    // (Experiment) an opposing commander comes back: it counts less (or more).
-    let cmdr = if exp_on(g, p, exp::PARITY_COMMANDER) {
-        tuned!("MSH_PARITY_CMDR", 0.6)
-    } else {
-        1.0
-    };
     let net = |odd: bool| -> f32 {
         g.perms
             .iter()
@@ -417,8 +382,6 @@ pub fn best_parity(g: &Game, p: usize, src: Option<u32>) -> (bool, f32) {
                 let o = x.ctrl as usize;
                 if o == p {
                     -perm_value(g, i) * own
-                } else if x.commander > 0 && cmdr != 1.0 {
-                    perm_value(g, i) * weight(g, p, o) * 0.8 * cmdr
                 } else {
                     perm_value(g, i) * weight(g, p, o) * 0.8
                 }
@@ -509,19 +472,6 @@ pub fn choose_opponent(g: &Game, me: usize, n: i32) -> Option<usize> {
 /// What a permanent of `p`'s own lost to its mass effect costs, per point of its worth:
 /// `OWN_MASS_LOSS`, or the experiments' (`exp::WIPE_SOONER`, `exp::WIPE_LATER`).
 fn own_mass_loss(g: &Game, p: usize) -> f32 {
-    // (Experiment) our power-up commander is in the command zone: the wipe clears the way
-    // for him.
-    if exp_on(g, p, exp::WIPE_BEFORE_ENGINE) && {
-        let pl = &g.players[p];
-        pl.command.iter().any(|&(c, _)| {
-            pl.cards[c as usize]
-                .abilities
-                .iter()
-                .any(|a| matches!(a.trig, Trig::PowerUp(_)))
-        })
-    } {
-        return tuned!("MSH_WIPE_CMDR_AWAY", 2.5);
-    }
     if exp_on(g, p, exp::WIPE_SOONER) {
         3.0
     } else if exp_on(g, p, exp::WIPE_LATER) {
@@ -1625,8 +1575,6 @@ fn is_fog(c: &SimCard) -> bool {
             .any(|e| *e == Effect::Fog || matches!(e, Effect::Rule(l) if l == "ends the turn"))
 }
 
-/// Can `p` cast card `c` at instant speed right now: flash, or a rule that gives it (High
-/// Fae Trickster, Captain Mar-Vell after an opponent's spell, Radagast's first creature).
 /// Experimental behaviours (bit flags), off in the standard AI: a seat plays one when its
 /// deck's `Prepared::ai_flags` has it, or every seat when `MSH_AI_EXP` (a number) does.
 pub mod exp {
@@ -1686,55 +1634,72 @@ pub mod exp {
     // Lesson: no general rule is positive across decks. What was adopted is conditioned on
     // the deck: the power-up wait, own wipe losses at 4x, strict two-land keeps, and a
     // power-up commander's deck drawing first.
+    //
+    // Retired 2026-12-01 (code and tests deleted; their bits are free now, so a result file
+    // that names one of these numbers means the retired rule). The first four measured with
+    // `policy_ab` on the Session 5 Thanos list, our seat changed, against the peer field and
+    // the table; the rest in `research/data/bot_rules_2026-11-29.txt` and FINDINGS:
+    //   WAIT_FOR_TARGET (1): instant-speed removal is only spent on a target worth a removal
+    //     card.                       +0.01 ± 0.03 (40,000 games): it almost never isn't.
+    //   HOLD_SPARE (2): instant-speed removal whose mana the turn leaves unused is held for
+    //     an attacker or the end of the turn before ours.
+    //                                 -0.24 ± 0.14 (table -0.68 ± 0.18): the threat gets
+    //                                 three turns to act first.
+    //   RESPOND_KILL (4): kill a creature in response to an Aura, an equip or a trick aimed
+    //     at it by its controller.    -0.01 ± 0.01 (40,000 games): in 200 logged games the
+    //                                 seat never had the removal and the mana at the time.
+    //   HOLD_FOR_RESPONSE (8): removal's mana kept open through the opponents' turns when an
+    //     opponent has an Equipment (`MSH_HOLD_TOL` card points of the turn's plan).
+    //                                 +0.01 ± 0.01 at 1.5, -0.02 ± 0.02 at 4; holding
+    //                                 whenever a window is possible -0.65 ± 0.06.
+    //   EARLY_ENGINE (32): an "at the beginning of your ..." engine rated up to round 7 and
+    //     down after round 10.        Session 5 +0.15 ± 0.07, Session 6 -0.07 ± 0.06, Drake
+    //                                 -0.05, Will +0.09, JD +0.02 (30,000 games); every seat
+    //                                 casting engines early -2.30 ± 0.19.
+    //   THREAT_RETALIATE (1 << 30): the grudge also counts the worth of our permanents an
+    //     opponent's spells and abilities removed (`Player::hurt`), +1 weight per 6 points up
+    //     to 1.5.                     Session 5 -0.19 ± 0.32, Session 6 -0.43 ± 0.31, JD -0.40
+    //                                 ± 0.19, mean -0.19 (12,000 games).
+    //   MULL_LOOSE: any hand with 2-5 lands kept.
+    //                                 -0.16 ± 0.08, 0.00, -0.08 against the old keep rule
+    //                                 for Session 5, Will, JD.
+    //   Fourth batch, Session 5 list, 8,000 paired games:
+    //   ENGINE_SAFE_ATTACK (2048): a power-up commander stays home when the defender's two
+    //     strongest blockers (and a trick's 2 with a card and two mana open) or a deathtouch
+    //     creature could kill it.     -2.00 ± 0.26
+    //   LIFE_FLOOR_CAP (4096): the crack-back margin a quarter of min(life, 40), not of all
+    //     of it.                      +0.01 ± 0.01 (no game changed at 40)
+    //   PARITY_COMMANDER (32768): the odd/even counts an opposing commander 0.6x.
+    //                                 -0.19 ± 0.26
+    //   WIPE_BEFORE_ENGINE (1 << 17): own losses to our wipe count 2.5x, not 4x, while our
+    //     power-up commander waits in the command zone.
+    //                                 -0.12 ± 0.15
+    //   BLOCKER_REMOVAL (1 << 19): a creature that kills our power-up commander when it
+    //     blocks him counts 1.5x as a removal target and is always worth the card.
+    //                                 -0.12 ± 0.21
+    //   EOT_DRAW (1 << 20): a draw-only instant waits for the end of the turn before ours
+    //     once the land drop is made. -0.44 ± 0.25
+    //   DEATHTOUCH_SENTRY (1 << 21): a deathtouch creature stays home when its attack leaves
+    //     us no untapped blocker against an opposing 5-power attacker.
+    //                                 -1.29 ± 0.30
+    //   RICH_NO_CHUMP (1 << 25): with a lifelink creature and 30+ life after the hit, no
+    //     block that costs the blocker is made just to save life.
+    //                                 -0.20 ± 0.09
+    // Lesson: holding removal for a better moment and keeping the engine safe both lose;
+    // the bot's tempo is worth more than the ambush, and Thanos dying re-arms his power-up.
 
-    /// Instant-speed removal (instants, flash locks) is only spent on a target worth a
-    /// removal card: one that isn't waits for a better target, an attacker or the end of
-    /// a turn, which a sorcery can't. Measured (`policy_ab`, the Session 5 Thanos lock-out
-    /// deck, our seat changed, 40,000 paired games against the peer field and the table):
-    /// +0.01 ± 0.03 win-rate points - the bot almost never spends it on a lesser target.
-    pub const WAIT_FOR_TARGET: u32 = 1;
+    // ---- Not behaviours.
+
     /// Not a behaviour: a seat with this bit plays the standard rules even when `MSH_AI_EXP`
     /// turns experimental ones on for everyone else.
     pub const STANDARD: u32 = 1 << 31;
-    /// Instant-speed removal with a worthy target, whose mana the rest of the turn leaves
-    /// unused, is held: cast on an attacker or at the end of the turn before ours, on the
-    /// best target by then. Measured as above: -0.24 ± 0.14 (-0.68 ± 0.18 against the
-    /// table): the threat gets three turns to act first, which costs more than the better
-    /// target and the ambushes win. Off.
-    pub const HOLD_SPARE: u32 = 2;
-    /// Kill a creature in response to an Aura, an equip or a trick aimed at it by its
-    /// controller: the spell fizzles (or the equip is wasted), two for one. Measured (as
-    /// above, 40,000 paired games): -0.01 ± 0.01. In 200 logged games the seat never had
-    /// removal and the mana for it when an equip or Aura came (no removal in hand 260
-    /// times, under 3 mana 143, removal that couldn't kill the target 18).
-    pub const RESPOND_KILL: u32 = 4;
-    /// Keep instant-speed removal's mana open through the opponents' turns when a response
-    /// window is likely (an opponent has an Equipment to move onto a creature the removal
-    /// kills) and the rest of the turn doesn't need that mana (within 1.5 card points).
-    /// Measured with RESPOND_KILL: +0.01 ± 0.01 at 1.5, -0.02 ± 0.02 at 4, and holding
-    /// whenever a window is possible -0.65 ± 0.06 (-2.17 ± 0.20 against the table, whose
-    /// Equipment deck opens it every turn; the peer field has none). Off.
-    pub const HOLD_FOR_RESPONSE: u32 = 8;
-    /// A wide attack accepts its losses: the whole group, with the attackers that die to
-    /// blocks, is a plan too when its total is worth it - in a multiplayer game as well as
-    /// heads-up. Without it a single blocker that kills safely (a deathtouch creature, a
-    /// big body) vetoes a whole board of small attackers: the blocker moves to the next
-    /// attacker each time one is dropped, and after four rounds no plan is left.
-    /// Measured (`policy_ab`, 20,000 paired games, the seat changed): Drake's token deck
-    /// -0.16 +/- 0.07, Javi's elves -0.13 +/- 0.07, the Thanos deck -0.21 +/- 0.08. In a
-    /// four-player game the caution wins more: the creatures lost are also the defence
-    /// against the other two players. Off; `MSH_AI_EXP=16` makes every seat swing wide, to
-    /// test a card's value against opponents who attack through blockers.
-    pub const WIDE_SWING: u32 = 16;
-    /// A permanent's "at the beginning of your ..." engine is worth more the earlier it is
-    /// cast (it fires every turn that is left): the cast order rates it up to round 7 and
-    /// down after round 10. Without it the rating is the same all game, and an engine like
-    /// Alien Invasion (a growing token every turn) waits behind every creature: in 60 logged
-    /// games it was cast in round 12 on average, never before round 7.
-    /// Measured (`policy_ab`, the seat changed, 30,000 paired games): Session 5 Thanos list
-    /// +0.15 +/- 0.07, Session 6 list -0.07 +/- 0.06, Drake -0.05, Will +0.09, JD +0.02; and
-    /// it barely moves when Alien Invasion is cast ({1}{R}{R}{G} is the limit). Off.
-    pub const EARLY_ENGINE: u32 = 32;
+    /// Not a behaviour of its own: this seat rates cards as before the valuation audit of
+    /// 2026-12-01 (the eleven `MSH_...` rating switches off for it), so the audit's ratings
+    /// can be judged one seat against the rest like any rule.
+    pub const OLD_RATINGS: u32 = 1 << 29;
+
+    // ---- Off-switches of the default rules.
+
     /// Turns OFF the middle-rounds hold (on by default): in rounds 5-10 an attack with one
     /// to three tapping attackers that can't kill a player is not made (vigilance and
     /// must-attack creatures still go). Found by the bot self-review at 40 life (675 attacks:
@@ -1750,9 +1715,6 @@ pub mod exp {
     /// that stops no longer gains (10,000 paired games: Thanos -0.38 +/- 0.34, Will -0.09,
     /// Drake -0.61 +/- 0.15, JD +0.11 +/- 0.27): the rule is stable.
     pub const NO_HOLD_MID: u32 = 64;
-
-    // ---- Default rules' off-switches and the candidates still standing.
-
     /// The keep rule until 2026-11-30: a two-land hand is kept with a mana rock, a
     /// landcycler or any castable 1-3 drop. The default now keeps a two-lander only with a
     /// mana rock (mana value 3 or less) AND another spell of mana value 2 or less the lands
@@ -1762,17 +1724,6 @@ pub mod exp {
     /// 0.2): positive on all eight. With every seat strict, a seat going back: Session 5
     /// -0.28 ± 0.22, Will -0.17 ± 0.13, JD +0.05 ± 0.17.
     pub const MULL_OLD: u32 = 512;
-    /// (Retired: MULL_LOOSE, any hand with 2-5 lands kept: -0.16 ± 0.08, 0.00, -0.08
-    /// against the old rule for Session 5, Will, JD.)
-    /// Turns OFF "a power-up commander's deck draws first" (on by default since
-    /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
-    /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
-    /// waiting for its power-up mana anyway, so digging costs it nothing. DRAW_FIRST for
-    /// every deck measured Session 5 +1.85 ± 0.33 / +1.08 ± 0.36, Session 6 +0.78 / +0.83,
-    /// the field's Thanos deck +0.71 ± 0.31, but King T'Challa -1.38 ± 0.44, Andrew -0.15,
-    /// Spencer -0.06 (decks that want their commander out early); with every seat drawing
-    /// first, a Thanos seat that stops loses 2.01 ± 0.37 / 1.68 ± 0.33.
-    pub const NO_POWERUP_DRAW: u32 = 1024;
     /// Turns OFF the power-up wait (on by default since 2026-11-29): up to round 8, and
     /// while the hand holds another spell, a commander WITH a power-up (Thanos) is only cast
     /// with its power-up the same turn or when another play also fits the mana.
@@ -1784,57 +1735,15 @@ pub mod exp {
     /// with the wipe weight at 3 as well +2.51 +/- 0.41 and +1.73 +/- 0.40, and with every
     /// seat playing both, a Thanos seat that goes back loses 3.12 +/- 0.41 / 2.15 +/- 0.40.
     pub const NO_POWERUP_WAIT: u32 = 1 << 27;
-    /// Board wipes (and Thanos's odd/even) are cast at a smaller advantage: our own losses
-    /// to our mass effect count 3x their worth instead of 4x (`OWN_MASS_LOSS`), measured
-    /// worse (as was 2x, the default until 2026-11-29).
-    pub const WIPE_SOONER: u32 = 1 << 22;
-    /// Board wipes wait for a bigger advantage: our own losses count 5.5x (or
-    /// `MSH_WIPE_LATER`). Measured (12,000 paired games): Session 5 +0.31 ± 0.20 (table
-    /// -0.39, peer field +0.61), Session 6 +0.12 ± 0.20, Andrew +0.17 ± 0.06, mean +0.08.
-    pub const WIPE_LATER: u32 = 1 << 23;
-
-    // ---- Third batch (2026-11-30). Tunable numbers are read once from the environment
-    // (`tune`), so a sweep needs no rebuild.
-
-    /// Retaliation counts for more: the opponent who hurt us in the last round or so is
-    /// weighed up (`weight`, so attacks, removal and "target opponent" all lean at it).
-    /// The default already keeps a tally (`Player::grudge`: the power of the attackers
-    /// sent at us and the damage dealt to us, fading 20% a turn) worth up to +0.5 weight
-    /// at 15 points a +1. With the flag the tally also holds the worth of our permanents
-    /// that opponent's spells and abilities removed (`Player::hurt`, same fading, kept
-    /// only for seats that play the flag) and counts +1 per `MSH_RETALIATE_PER` points
-    /// (default 6) up to `MSH_RETALIATE_CAP` (default 1.5). Measured (12,000 paired games):
-    /// Session 5 -0.19 ± 0.32, Session 6 -0.43 ± 0.31, JD -0.40 ± 0.19, mean -0.19. Dead; its
-    /// bit is free once its bookkeeping (`Player::hurt`) is taken out.
-    pub const THREAT_RETALIATE: u32 = 1 << 30;
-    /// In rounds 1 to `MSH_DRAW_ROUND` (default 6) a spell or permanent that draws its
-    /// controller cards comes before every other spell of the turn (as `RAMP_FIRST` did
-    /// for ramp): cards beat board early in a four-player game. Measured (12,000 paired
-    /// games): Session 5 +1.85 ± 0.33, Session 6 +0.78 ± 0.30, Drake +0.30 ± 0.11, Andrew
-    /// -0.15, field T'Challa -1.38 ± 0.44: on by default for power-up commanders only
-    /// (`NO_POWERUP_DRAW`). `MSH_DRAW_ROUND` (read once per process) moves the last round.
-    pub const DRAW_FIRST: u32 = 65536;
-
-    // ---- Fourth batch (2026-11-30; all off, none measured): rules conditioned on what the
-    // deck or the card is. From six logged games of the Session 5 Thanos list against
-    // Drake, Will and JD (seeds 1-6): Thanos died in combat seven times - six of them as
-    // an attacker (three to double blocks, once as a 10/10 with five counters for a
-    // 3.4-point attack) - and was cast seventeen times, five in one game; every re-cast
-    // re-armed his once-only power-up at the reduced cost (fifteen power-ups in all).
-
-    /// (Protecting the engine.) Our own commander with a power-up it has NOT used yet
-    /// (Thanos before his odd/even) counts `MSH_ENGINE_PRECIOUS` (default 2.5) times its
-    /// worth when combat would kill it: as an attacker in the block prediction
-    /// (`group_value`) and as a blocker (`Blocking::term`). The default counts it like
-    /// any creature, so a trade against two blockers of the same worth is taken.
-    /// Measured: (pending)
-    pub const ENGINE_PRECIOUS: u32 = 128;
-    /// (The opposite, for the other state.) Our own power-up commander whose power-up is
-    /// USED counts only `MSH_ENGINE_REARM` (default 0.4) of its worth when combat would
-    /// kill it, while our lands pay for the re-cast with the power-up at its reduced cost
-    /// (the power-up's full cost plus the commander tax): dying re-arms the once-only
-    /// power-up, so the spent commander trades freely. Measured: (pending)
-    pub const ENGINE_REARM: u32 = 256;
+    /// Turns OFF "a power-up commander's deck draws first" (on by default since
+    /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
+    /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
+    /// waiting for its power-up mana anyway, so digging costs it nothing. DRAW_FIRST for
+    /// every deck measured Session 5 +1.85 ± 0.33 / +1.08 ± 0.36, Session 6 +0.78 / +0.83,
+    /// the field's Thanos deck +0.71 ± 0.31, but King T'Challa -1.38 ± 0.44, Andrew -0.15,
+    /// Spencer -0.06 (decks that want their commander out early); with every seat drawing
+    /// first, a Thanos seat that stops loses 2.01 ± 0.37 / 1.68 ± 0.33.
+    pub const NO_POWERUP_DRAW: u32 = 1024;
     /// Turns OFF three defaults adopted 2026-11-30 for a deck whose commander has a
     /// power-up: the spent commander trades freely (ENGINE_REARM), the power-up is saved for
     /// a real effect (SAVE_POWERUP), and the middle-rounds hold lets a lifelink attacker of
@@ -1847,86 +1756,88 @@ pub mod exp {
     /// -1.43 ± 0.34 and -1.51 ± 0.34. (The cautious opposites lost: keeping the commander
     /// home from double blocks -2.00 ± 0.26, a deathtouch sentry -1.29 ± 0.30.)
     pub const NO_POWERUP_STYLE: u32 = 1 << 28;
-    /// Not a behaviour of its own: this seat rates cards as before the valuation audit of
-    /// 2026-12-01 (the eleven `MSH_...` rating switches off for it), so the audit's ratings
-    /// can be judged one seat against the rest like any rule.
-    pub const OLD_RATINGS: u32 = 1 << 29;
-    /// A power-up commander stays home when the defender's blockers could kill it: the
-    /// `MSH_ENGINE_GANG` (default 2) strongest untapped creatures that can block it deal
-    /// its toughness or more together - with `MSH_ENGINE_TRICK` (default 2) more when the
-    /// defender has a card in hand and two mana open - or one of them has deathtouch.
-    /// The block prediction already drops attackers that die for less; this is the part
-    /// it can't see (a trick, a double block the blocking AI finds only at the table).
-    /// Attacks that can kill the player still go. Measured: (pending)
-    pub const ENGINE_SAFE_ATTACK: u32 = 2048;
-    /// (Life as a resource.) The crack-back margin stops growing with life above the
-    /// starting total: attackers stay home until the expected swing back leaves us above
-    /// a quarter of min(life, `MSH_LIFE_BASE`, default 40), where the default takes a
-    /// quarter of all of it - at 80 life it keeps 20. Only a deck that gains life gets
-    /// there (the Thanos list ends its games at 60-90). Smoke test, 1,500 games: no game
-    /// changed at 40, and barely any at `MSH_LIFE_BASE=20`. Measured: (pending)
-    pub const LIFE_FLOOR_CAP: u32 = 4096;
-    /// The middle-rounds attack hold (`NO_HOLD_MID`) doesn't hold an attack that has a
-    /// lifelink attacker of power `MSH_LIFELINK_POWER` (default 3) or more: its chip is a
-    /// swing of twice its power, not "only a chip". Measured: (pending)
-    pub const LIFELINK_SWING: u32 = 8192;
+
+    // ---- Measured, kept as tools and baselines. Tunable numbers are read once from the
+    // environment (`tune`), so a sweep needs no rebuild.
+
+    /// A wide attack accepts its losses: the whole group, with the attackers that die to
+    /// blocks, is a plan too when its total is worth it - in a multiplayer game as well as
+    /// heads-up. Without it a single blocker that kills safely (a deathtouch creature, a
+    /// big body) vetoes a whole board of small attackers: the blocker moves to the next
+    /// attacker each time one is dropped, and after four rounds no plan is left.
+    /// Measured (`policy_ab`, 20,000 paired games, the seat changed): Drake's token deck
+    /// -0.16 +/- 0.07, Javi's elves -0.13 +/- 0.07, the Thanos deck -0.21 +/- 0.08. In a
+    /// four-player game the caution wins more: the creatures lost are also the defence
+    /// against the other two players. Off; `MSH_AI_EXP=16` makes every seat swing wide, to
+    /// test a card's value against opponents who attack through blockers.
+    pub const WIDE_SWING: u32 = 16;
+    /// Board wipes (and Thanos's odd/even) are cast at a smaller advantage: our own losses
+    /// to our mass effect count 3x their worth instead of 4x (`OWN_MASS_LOSS`), measured
+    /// worse (as was 2x, the default until 2026-11-29).
+    pub const WIPE_SOONER: u32 = 1 << 22;
+    /// Board wipes wait for a bigger advantage: our own losses count 5.5x (or
+    /// `MSH_WIPE_LATER`). Measured (12,000 paired games): Session 5 +0.31 ± 0.20 (table
+    /// -0.39, peer field +0.61), Session 6 +0.12 ± 0.20, Andrew +0.17 ± 0.06, mean +0.08.
+    pub const WIPE_LATER: u32 = 1 << 23;
+    /// In rounds 1 to `MSH_DRAW_ROUND` (default 6) a spell or permanent that draws its
+    /// controller cards comes before every other spell of the turn (as `RAMP_FIRST` did
+    /// for ramp): cards beat board early in a four-player game. Measured (12,000 paired
+    /// games): Session 5 +1.85 ± 0.33, Session 6 +0.78 ± 0.30, Drake +0.30 ± 0.11, Andrew
+    /// -0.15, field T'Challa -1.38 ± 0.44: on by default for power-up commanders only
+    /// (`NO_POWERUP_DRAW`). `MSH_DRAW_ROUND` (read once per process) moves the last round.
+    pub const DRAW_FIRST: u32 = 65536;
+
+    // ---- Fourth batch (2026-11-30): rules conditioned on what the deck or the card is.
+    // From six logged games of the Session 5 Thanos list against Drake, Will and JD (seeds
+    // 1-6): Thanos died in combat seven times - six of them as an attacker (three to double
+    // blocks, once as a 10/10 with five counters for a 3.4-point attack) - and was cast
+    // seventeen times, five in one game; every re-cast re-armed his once-only power-up at
+    // the reduced cost (fifteen power-ups in all). Three of these rules are defaults for a
+    // power-up commander's deck now; the others stay as flags.
+
+    /// (Protecting the engine.) Our own commander with a power-up it has NOT used yet
+    /// (Thanos before his odd/even) counts `MSH_ENGINE_PRECIOUS` (default 2.5) times its
+    /// worth when combat would kill it: as an attacker in the block prediction
+    /// (`group_value`) and as a blocker (`Blocking::term`). The default counts it like
+    /// any creature, so a trade against two blockers of the same worth is taken.
+    /// Measured (Session 5 list, 8,000 paired games): +0.06 ± 0.08, flat.
+    pub const ENGINE_PRECIOUS: u32 = 128;
+    /// (The opposite, for the other state.) Our own power-up commander whose power-up is
+    /// USED counts only `MSH_ENGINE_REARM` (default 0.4) of its worth when combat would
+    /// kill it, while our lands pay for the re-cast with the power-up at its reduced cost
+    /// (the power-up's full cost plus the commander tax): dying re-arms the once-only
+    /// power-up, so the spent commander trades freely. On by default for a power-up
+    /// commander's deck (see `NO_POWERUP_STYLE` for the numbers).
+    pub const ENGINE_REARM: u32 = 256;
     /// A commander's once-only power-up is saved for a real effect: neither the cast with
     /// the power-up nor the activation is an option while the power-up is worth less than
     /// `MSH_POWERUP_MIN` (default 8) card points now. The default pays Thanos's six mana
     /// for the two +1/+1 counters alone when nothing better fits the mana, and the
-    /// odd/even is gone until he is re-cast or blinked. Measured: (pending)
+    /// odd/even is gone until he is re-cast or blinked. On by default for a power-up
+    /// commander's deck (see `NO_POWERUP_STYLE` for the numbers).
     pub const SAVE_POWERUP: u32 = 16384;
-    /// The odd/even choice counts an opposing commander `MSH_PARITY_CMDR` times its worth
-    /// (default 0.6: it comes back from the command zone; above 1 it is a premium, for
-    /// the two mana of tax). The default counts it in full, plus the 2.5 points every
-    /// commander is worth as a permanent. Measured: (pending)
-    pub const PARITY_COMMANDER: u32 = 32768;
-    /// While our power-up commander waits in the command zone, our own losses to our own
-    /// board wipe count `MSH_WIPE_CMDR_AWAY` (default 2.5) times their worth instead of 4:
-    /// the wipe clears the way and the commander follows with a one-sided power-up
-    /// (Fumigate in round 7, Thanos and his odd/even in round 8). With him on the
-    /// battlefield nothing changes (the default's 4x counts him too). Measured: (pending)
-    pub const WIPE_BEFORE_ENGINE: u32 = 1 << 17;
-    /// A commander that is an engine - a repeating trigger ("whenever", "at the beginning
-    /// of") that draws its controller cards or makes mana: Tatyova, Smaug - is cast as
-    /// soon as the mana pays for it, ahead of a higher-rated play, up to round
-    /// `MSH_ENGINE_EARLY_ROUND` (default 6). The opposite of the power-up wait, and unlike
-    /// the retired COMMANDER_FIRST (-3.97) only for commanders that are engines.
-    /// Measured: (pending)
-    pub const ENGINE_EARLY: u32 = 1 << 18;
-    /// Removal looks at what stops our commander: an opposing creature that kills our
-    /// power-up commander when it blocks him (deathtouch, or power at least his
-    /// toughness) counts `MSH_BLOCKER_PREMIUM` (default 1.5) times as a removal target
-    /// and is always worth a removal card. Measured: (pending)
-    pub const BLOCKER_REMOVAL: u32 = 1 << 19;
-    /// An instant that only draws cards (Visions of Villainy) is left out of the main
-    /// phases when the turn's land drop is made (the cards can't help this turn's land):
-    /// it is cast at the end of the turn before ours with the mana the turn left
-    /// (`end_of_turn` already does that), so the mana stays open for the deck's flash
-    /// cards meanwhile. Not while the draw-first rule rates it first (rounds 1-6 for a
-    /// power-up commander's deck). Measured: (pending)
-    pub const EOT_DRAW: u32 = 1 << 20;
-    /// Our deathtouch creature stays home when its attack would leave us without an
-    /// untapped creature while an opponent has an attacker of power `MSH_SENTRY_POWER`
-    /// (default 5) or more: a deathtouch blocker is what keeps the big creatures off us.
-    /// (In the logs Thanos, alone after his own odd/even, attacked and a 16-power token
-    /// hit us the same round.) Attacks that can kill the player still go.
-    /// Measured: (pending)
-    pub const DEATHTOUCH_SENTRY: u32 = 1 << 21;
+    /// The middle-rounds attack hold (`NO_HOLD_MID`) doesn't hold an attack that has a
+    /// lifelink attacker of power `MSH_LIFELINK_POWER` (default 3) or more: its chip is a
+    /// swing of twice its power, not "only a chip". On by default for a power-up
+    /// commander's deck; for other decks it measured flat to negative (see `NO_POWERUP_STYLE`).
+    pub const LIFELINK_SWING: u32 = 8192;
     /// A power-up commander's deck casts its mana rocks and mana creatures before its card
     /// draw up to round `MSH_ROCK_ROUND` (default 5): the rock brings the turn of the
     /// commander with his power-up forward, the cards don't. (The default rates the draw
     /// first: three mana for two cards in round 3 with Arcane Signet left in hand. For
     /// every deck and ahead of every spell, the retired RAMP_FIRST was flat.)
-    /// Measured: (pending)
+    /// Measured: Session 5 list +0.26 ± 0.24 (8,000 paired games); +0.15 ± 0.21, Session 6
+    /// +0.24 ± 0.22, the field's Thanos +0.34 ± 0.24 (10,000): small and positive on all,
+    /// not adopted.
     pub const POWERUP_ROCK_FIRST: u32 = 1 << 24;
-    /// (Life as a resource, blocks.) With a lifelink creature on our side and life that
-    /// stays at `MSH_RICH_LIFE` (default 30) or more with the attack unblocked, no block
-    /// is made just to save life when it costs the blocker: chump blocks and trades the
-    /// value pass didn't want. (The default prices life by the damage the other
-    /// opponents could add this round, so it chumps at 43 life in front of big boards.)
-    /// Measured: (pending)
-    pub const RICH_NO_CHUMP: u32 = 1 << 25;
+    /// A commander that is an engine - a repeating trigger ("whenever", "at the beginning
+    /// of") that draws its controller cards or makes mana: Tatyova, Smaug - is cast as
+    /// soon as the mana pays for it, ahead of a higher-rated play, up to round
+    /// `MSH_ENGINE_EARLY_ROUND` (default 6). The opposite of the power-up wait, and unlike
+    /// the retired COMMANDER_FIRST (-3.97) only for commanders that are engines.
+    /// Measured: (pending; not in the fourth-batch run, whose Thanos list has no engine
+    /// commander).
+    pub const ENGINE_EARLY: u32 = 1 << 18;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -1954,87 +1865,6 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// A response window is likely on the opponents' turns: some opponent controls an
-/// Equipment and a creature removal card `c` kills (visible information only).
-fn response_likely(g: &Game, p: usize, c: &SimCard) -> bool {
-    g.opponents(p).iter().any(|&o| {
-        g.perms
-            .iter()
-            .any(|x| x.ctrl as usize == o && x.is(T_EQUIPMENT))
-            && (0..g.perms.len()).any(|i| {
-                g.perms[i].ctrl as usize == o
-                    && g.perms[i].is_creature()
-                    && removal_kills(g, p, c, i)
-            })
-    })
-}
-
-/// Opponents of `caster` may answer a spell or ability aimed at `caster`'s creature
-/// `target` (worth `waste` card points to them) by removing the creature in response
-/// (`exp::RESPOND_KILL`). True if the creature is gone: the spell fizzles.
-pub fn respond_kill_target(g: &mut Game, caster: usize, target: u32, waste: f32) -> bool {
-    if g.ext.split_second {
-        return false;
-    }
-    let n = g.players.len();
-    for k in 1..n {
-        let o = (caster + k) % n;
-        if !g.players[o].alive || g.is_human(o) || !exp_on(g, o, exp::RESPOND_KILL) {
-            continue;
-        }
-        let Some(t) = g.idx(target) else {
-            return true;
-        };
-        if g.perms[t].ctrl as usize == o {
-            continue;
-        }
-        let cards = removal_in_hand(g, o);
-        let pick = cards.iter().copied().find(|&h| {
-            let pl = &g.players[o];
-            removal_kills(g, o, &pl.cards[pl.hand[h] as usize], t)
-        });
-        let debug = g.log.is_some() && std::env::var("MSH_SIM_DEBUG").is_ok();
-        let Some(h) = pick else {
-            if debug {
-                let held: usize = g.players[o]
-                    .hand
-                    .iter()
-                    .filter(|&&c| is_instant_removal(&g.players[o].cards[c as usize]))
-                    .count();
-                let mana = g.mana_available(o);
-                g.note(|| format!("   respond P{}: no castable removal that kills it ({} instant removal in hand, {} mana)", o, held, mana));
-            }
-            continue;
-        };
-        let gain = perm_value(g, t) * removal_discount(g, o, t) + waste;
-        let c = &g.players[o].cards[g.players[o].hand[h] as usize];
-        let elsewhere = removal_elsewhere(g, o, c, t);
-        let worth = worth_removing(g, o, t);
-        if debug {
-            g.note(|| {
-                format!(
-                    "   respond P{}: gain {:.1} (worth {}) vs elsewhere {:.1}",
-                    o, gain, worth, elsewhere
-                )
-            });
-        }
-        if !(worth || gain >= 6.0) || gain < elsewhere {
-            continue;
-        }
-        if cast_instant(
-            g,
-            o,
-            h,
-            Some(target),
-            "in response: the spell aimed at it fizzles",
-        ) && g.idx(target).is_none()
-        {
-            return true;
-        }
-    }
-    false
-}
-
 pub fn exp_on(g: &Game, p: usize, bit: u32) -> bool {
     static ALL: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     let all = *ALL.get_or_init(|| {
@@ -2054,18 +1884,8 @@ pub fn exp_on(g: &Game, p: usize, bit: u32) -> bool {
     on & bit != 0
 }
 
-/// An opponent's permanent removal card `c` removes and that's worth a removal card.
-fn worthy_target(g: &Game, p: usize, c: &SimCard) -> bool {
-    (0..g.perms.len()).any(|i| {
-        let x = &g.perms[i];
-        x.ctrl as usize != p
-            && g.players[x.ctrl as usize].alive
-            && !x.is(T_LAND)
-            && removal_kills(g, p, c, i)
-            && worth_removing(g, p, i)
-    })
-}
-
+/// Can `p` cast card `c` at instant speed right now: flash, or a rule that gives it (High
+/// Fae Trickster, Captain Mar-Vell after an opponent's spell, Radagast's first creature).
 pub fn has_flash(g: &Game, p: usize, c: &SimCard) -> bool {
     if c.kw & FLASH != 0 {
         return true;
@@ -2311,10 +2131,6 @@ pub(crate) fn worth_removing(g: &Game, p: usize, i: usize) -> bool {
     let x = &g.perms[i];
     let v = perm_value(g, i);
     let cmd = x.commander > 0;
-    // (Experiment) what kills our power-up commander in a block is worth the card.
-    if exp_on(g, p, exp::BLOCKER_REMOVAL) && blocks_our_engine(g, p, i) {
-        return true;
-    }
     if floor_relaxed(g, p) {
         return v >= 2.5 || cmd;
     }
@@ -2356,10 +2172,6 @@ fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
     if x.commander > 0 {
         // It comes back, but for two more mana each time: a real tempo gain still.
         f *= 0.85;
-    }
-    // (Experiment) a creature that kills our power-up commander when it blocks him.
-    if exp_on(g, p, exp::BLOCKER_REMOVAL) && blocks_our_engine(g, p, i) {
-        f *= tuned!("MSH_BLOCKER_PREMIUM", 1.5);
     }
     // Our creatures that can attack now, against their life.
     let clock: i32 = g
@@ -3576,21 +3388,6 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             {
                 v += 1.6 * (x as f32 - 3.0);
             }
-        }
-        if exp_on(g, p, exp::EARLY_ENGINE) {
-            let yearly: f32 = c
-                .abilities
-                .iter()
-                .filter(|a| matches!(a.trig, Trig::Phase { .. }))
-                .map(|a| engine_value(std::slice::from_ref(a)))
-                .sum();
-            let stage = match g.round {
-                0..=4 => 1.2,
-                5..=7 => 0.6,
-                8..=10 => 0.0,
-                _ => -0.3,
-            };
-            v += yearly.max(0.0) * stage;
         }
         // Abilities about Equipment (Ronin's mana for Equipment, "sacrifice an Equipment
         // attached to ~") do nothing for a player without any.
@@ -4915,13 +4712,6 @@ fn pip_mask(m: &Mana) -> u8 {
 }
 
 fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
-    let watch = hurt_watch(g, p);
-    let ok = do_act_inner(g, p, act);
-    hurt_note(g, p, &watch);
-    ok
-}
-
-fn do_act_inner(g: &mut Game, p: usize, act: Act) -> bool {
     match act {
         Act::Cast(src, opts) => g.cast(p, src, opts),
         Act::Activate(id, k) => g.activate(p, id, k),
@@ -5124,145 +4914,6 @@ fn engine_loss(g: &Game, i: usize) -> f32 {
     }
 }
 
-/// (`exp::ENGINE_SAFE_ATTACK`) defender `o`'s untapped creatures could kill attacker `i`
-/// in a block: one with deathtouch, or the strongest few together (with a trick's worth
-/// more when `o` has a card in hand and two mana open).
-fn gang_kills(g: &Game, i: usize, o: usize) -> bool {
-    let x = &g.perms[i];
-    if x.has(INDESTRUCTIBLE | NO_DAMAGE) {
-        return false;
-    }
-    let hp = (x.t - x.damage).max(1) as i32;
-    let mut pw: Vec<i32> = Vec::new();
-    for (b, y) in g.perms.iter().enumerate() {
-        if y.ctrl as usize != o || !g.can_block(b, i) {
-            continue;
-        }
-        let d = dmg_of(g, y);
-        if d > 0 && y.has(DEATHTOUCH) {
-            return true;
-        }
-        pw.push(d);
-    }
-    if pw.is_empty() {
-        return false;
-    }
-    pw.sort_unstable_by(|a, b| b.cmp(a));
-    let n = tuned!("MSH_ENGINE_GANG", 2.0).max(1.0) as usize;
-    let mut sum: i32 = pw.iter().take(n).sum();
-    if !g.players[o].hand.is_empty() && g.mana_available(o) >= 2 {
-        sum += tuned!("MSH_ENGINE_TRICK", 2.0) as i32;
-    }
-    sum >= hp
-}
-
-/// (`exp::ENGINE_SAFE_ATTACK`, `exp::DEATHTOUCH_SENTRY`) the attackers of `me`'s final
-/// plan that stay home after all.
-fn engine_attack_filter(
-    g: &Game,
-    me: usize,
-    mut out: Vec<(u32, Def)>,
-    mut why: Option<&mut Vec<String>>,
-) -> Vec<(u32, Def)> {
-    let safe = exp_on(g, me, exp::ENGINE_SAFE_ATTACK);
-    let sentry = exp_on(g, me, exp::DEATHTOUCH_SENTRY);
-    if !(safe || sentry) || out.is_empty() {
-        return out;
-    }
-    // An attack that can kill its player is left alone.
-    let kills = |out: &[(u32, Def)], o: usize| {
-        let dmg: i32 = out
-            .iter()
-            .filter(|(_, d)| g.def_player(*d) == Some(o))
-            .filter_map(|(id, _)| g.idx(*id))
-            .map(|i| dmg_of(g, &g.perms[i]))
-            .sum();
-        dmg >= g.players[o].life
-    };
-    let free = |out: &[(u32, Def)], id: u32, d: Def| {
-        g.idx(id).is_some_and(|i| !g.must_attack(i))
-            && g.def_player(d).is_some_and(|o| !kills(out, o))
-    };
-    if safe {
-        let stay: Vec<(u32, usize)> = out
-            .iter()
-            .filter(|(id, d)| free(&out, *id, *d))
-            .filter_map(|(id, d)| Some((*id, g.idx(*id)?, g.def_player(*d)?)))
-            .filter(|&(_, i, o)| powerup_engine(g, i) && gang_kills(g, i, o))
-            .map(|(id, _, o)| (id, o))
-            .collect();
-        for (id, o) in stay {
-            if let Some(wh) = why.as_deref_mut() {
-                wh.push(format!(
-                    "keeps {} home: P{}'s blockers could kill it",
-                    g.id_desc(id),
-                    o
-                ));
-            }
-            out.retain(|x| x.0 != id);
-        }
-    }
-    if sentry {
-        // One of ours stays untapped to block.
-        let guarded = |out: &[(u32, Def)]| {
-            g.perms.iter().any(|x| {
-                x.ctrl as usize == me
-                    && x.is_creature()
-                    && !x.tapped
-                    && !x.has(CANT_BLOCK)
-                    && (x.has(VIGILANCE) || !out.iter().any(|(id, _)| *id == x.id))
-            })
-        };
-        let big = tuned!("MSH_SENTRY_POWER", 5.0) as i32;
-        let threat = g.perms.iter().any(|x| {
-            x.ctrl as usize != me
-                && g.players[x.ctrl as usize].alive
-                && x.is_creature()
-                && !x.has(DEFENDER)
-                && dmg_of(g, x) >= big
-        });
-        if threat && !guarded(&out) {
-            let pick = out
-                .iter()
-                .filter(|(id, d)| free(&out, *id, *d))
-                .filter_map(|(id, _)| Some((*id, g.idx(*id)?)))
-                .filter(|&(_, i)| g.perms[i].has(DEATHTOUCH))
-                .min_by_key(|&(_, i)| g.perms[i].p)
-                .map(|x| x.0);
-            if let Some(id) = pick {
-                if let Some(wh) = why.as_deref_mut() {
-                    wh.push(format!(
-                        "keeps {} home: the deathtouch blocker guards against {}+ power",
-                        g.id_desc(id),
-                        big
-                    ));
-                }
-                out.retain(|x| x.0 != id);
-            }
-        }
-    }
-    out
-}
-
-/// (`exp::BLOCKER_REMOVAL`) `i` is an opposing creature that kills `p`'s power-up
-/// commander when it blocks him: deathtouch, or power at least his toughness.
-fn blocks_our_engine(g: &Game, p: usize, i: usize) -> bool {
-    let x = &g.perms[i];
-    if x.ctrl as usize == p || !x.is_creature() || x.has(CANT_BLOCK) {
-        return false;
-    }
-    let d = dmg_of(g, x);
-    d > 0
-        && (0..g.perms.len()).any(|c| {
-            let y = &g.perms[c];
-            y.ctrl as usize == p
-                && powerup_engine(g, c)
-                && !y.has(INDESTRUCTIBLE)
-                && (!y.has(FLYING) || x.has(FLYING | REACH))
-                && (x.has(DEATHTOUCH) || d >= (y.t - y.damage).max(1) as i32)
-        })
-}
-
 /// (`exp::ENGINE_EARLY`) a card with a repeating trigger that draws its controller cards
 /// or makes mana (Tatyova's landfall, Smaug's Treasure spells).
 fn engine_card(c: &SimCard) -> bool {
@@ -5284,21 +4935,6 @@ fn is_rock_act(g: &Game, p: usize, act: &Act) -> bool {
     };
     let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
     !back && !c.is(T_LAND) && c.mana_ability
-}
-
-/// (`exp::EOT_DRAW`) casting an instant from hand that draws cards and is neither a
-/// counterspell nor removal.
-fn is_instant_draw(g: &Game, p: usize, act: &Act) -> bool {
-    let Act::Cast(Src::Hand(h), opts) = *act else {
-        return false;
-    };
-    let pl = &g.players[p];
-    let c = &pl.cards[pl.hand[h] as usize];
-    !opts.back
-        && c.is(T_INSTANT)
-        && !is_counter(c)
-        && !is_instant_removal(c)
-        && is_draw_act(g, p, act)
 }
 
 /// (`exp::DRAW_FIRST`) casting a card that draws its controller cards: as a spell, as it
@@ -5561,20 +5197,6 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             return;
         }
         let avail = g.mana_available(p);
-        // (Experiment) instant-speed removal without a worthy target waits.
-        if exp_on(g, p, exp::WAIT_FOR_TARGET) {
-            opts.retain(|o| match o.2 {
-                Act::Cast(Src::Hand(h), _) => {
-                    let pl = &g.players[p];
-                    let c = &pl.cards[pl.hand[h] as usize];
-                    !is_instant_removal(c) || worthy_target(g, p, c)
-                }
-                _ => true,
-            });
-            if opts.is_empty() {
-                return;
-            }
-        }
         // A commander with a power-up waits for a turn it comes with the power-up or another
         // play.
         if !exp_on(g, p, exp::NO_POWERUP_WAIT) && g.round <= 8 {
@@ -5616,70 +5238,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         }
         // (Combat AI: mana for the attack taxes our planned swing pays.)
         let tax_keep = if post { 0 } else { attack_tax_reserve(g, p) };
-        let (mut hold, mut held_slot) = holdup(g, p, &opts, avail);
-        // (Experiment) instant-speed removal whose mana would go unused is held for an
-        // attacker or the end of the turn before ours.
-        if held_slot.is_none() && !post && exp_on(g, p, exp::HOLD_FOR_RESPONSE) {
-            let budget = avail.saturating_sub(tax_keep);
-            let full = plan_set(&opts, budget, &[]).map(|x| x.1).unwrap_or(0.0);
-            let pl = &g.players[p];
-            for h in 0..pl.hand.len() {
-                let c = &pl.cards[pl.hand[h] as usize];
-                if !is_instant_removal(c) || !response_likely(g, p, c) {
-                    continue;
-                }
-                let Some(cost) = g.cast_cost(p, Src::Hand(h), CastOpts::default()) else {
-                    continue;
-                };
-                let n = cost.total();
-                if n > budget {
-                    continue;
-                }
-                let skip: Vec<usize> = (0..opts.len())
-                    .filter(|&k| matches!(opts[k].2, Act::Cast(Src::Hand(x), _) if x == h))
-                    .collect();
-                let held = plan_set(&opts, budget - n, &skip)
-                    .map(|x| x.1)
-                    .unwrap_or(0.0);
-                // (Experiment: `MSH_HOLD_TOL` sets how much of the turn's plan the hold may
-                // cost, in card points; default 1.5.)
-                static TOL: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
-                let tol = *TOL.get_or_init(|| {
-                    std::env::var("MSH_HOLD_TOL")
-                        .ok()
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(1.5)
-                });
-                if held >= full - tol {
-                    hold = n;
-                    held_slot = Some(h);
-                    break;
-                }
-            }
-        }
-        if held_slot.is_none() && !post && exp_on(g, p, exp::HOLD_SPARE) {
-            let budget = avail.saturating_sub(tax_keep);
-            let full = plan_set(&opts, budget, &[]).map(|x| x.1).unwrap_or(0.0);
-            for k in 0..opts.len() {
-                let Act::Cast(Src::Hand(h), _) = opts[k].2 else {
-                    continue;
-                };
-                let pl = &g.players[p];
-                let c = &pl.cards[pl.hand[h] as usize];
-                let n = opts[k].1;
-                if !is_instant_removal(c) || n > budget {
-                    continue;
-                }
-                let held = plan_set(&opts, budget - n, &[k])
-                    .map(|x| x.1)
-                    .unwrap_or(0.0);
-                if held + opts[k].0 >= full - 0.01 {
-                    hold = n;
-                    held_slot = Some(h);
-                    break;
-                }
-            }
-        }
+        let (hold, held_slot) = holdup(g, p, &opts, avail);
         if let Some(slot) = held_slot {
             opts.retain(|o| !matches!(o.2, Act::Cast(Src::Hand(h), _) if h == slot));
             if opts.is_empty() {
@@ -5734,17 +5293,6 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 if o.0 > 0.3 && is_rock_act(g, p, &o.2) {
                     o.0 += 100.0;
                 }
-            }
-        }
-        // (Experiment) an instant that only draws waits for the end of the turn before
-        // ours, once this turn's land drop is made.
-        if !draw_first && exp_on(g, p, exp::EOT_DRAW) && {
-            let pl = &g.players[p];
-            pl.lands_played >= g.land_drops(p)
-        } {
-            opts.retain(|o| !is_instant_draw(g, p, &o.2));
-            if opts.is_empty() {
-                return;
             }
         }
         let pick = plan_turn(g, p, post, &opts, budget);
@@ -5822,9 +5370,7 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
         g.note(|| format!("AI P{} instant-speed {}{} ({})", p, name, at, why));
     }
     g.focus = focus;
-    let watch = hurt_watch(g, p);
     let ok = g.cast(p, Src::Hand(h), CastOpts::default());
-    hurt_note(g, p, &watch);
     g.focus = None;
     ok
 }
@@ -6579,12 +6125,6 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
             if !g.can_cast(p, Src::Hand(h), CastOpts::default()) {
                 continue;
             }
-            if is_instant_removal(c)
-                && (exp_on(g, p, exp::WAIT_FOR_TARGET) || exp_on(g, p, exp::HOLD_SPARE))
-                && !worthy_target(g, p, c)
-            {
-                continue;
-            }
             let v = spell_value(g, p, pl.hand[h], false, false);
             if v > 1.0 && best.is_none_or(|b| v > b.0) {
                 best = Some((v, h));
@@ -7273,19 +6813,6 @@ impl Blocking<'_, '_> {
         v
     }
 
-    /// (`exp::RICH_NO_CHUMP`) the defender plays the experiment, has a lifelink creature
-    /// and stays at `MSH_RICH_LIFE` or more (`after`) without being killed (`lethal`).
-    fn rich(&self, after: i32, lethal: bool) -> bool {
-        exp_on(self.g, self.d, exp::RICH_NO_CHUMP)
-            && !lethal
-            && after >= tuned!("MSH_RICH_LIFE", 30.0) as i32
-            && self
-                .g
-                .perms
-                .iter()
-                .any(|x| x.ctrl as usize == self.d && x.is_creature() && x.has(LIFELINK))
-    }
-
     /// Chump blocks and trades that keep us alive and out of danger: for each unblocked
     /// attacker (most damage first), the block that improves the plan's score the most.
     fn protect_pass(&self, plan: &mut BlockPlan) -> Vec<(f32, i32, i32, bool)> {
@@ -7299,19 +6826,10 @@ impl Blocking<'_, '_> {
         open.sort_by_key(|&a| -dmg_of(g, &g.perms[a]));
         let mut terms = self.terms(plan);
         let mut cur = self.score_of(&terms);
-        // (Experiment) rich in life with a lifelink creature: no block that costs the
-        // blocker is made just to save life.
-        let rich = {
-            let (_, after, lethal) = self.total(&terms);
-            self.rich(after, lethal)
-        };
         for a in open {
             let k = self.atts.iter().position(|&x| x == a).unwrap();
             let mut best: Option<(f32, Pick, (f32, i32, i32, bool))> = None;
             for bl in self.options(plan, a) {
-                if rich && !clash(g, a, bl.list()).dead.is_empty() {
-                    continue;
-                }
                 let t = self.term(a, bl.list());
                 let s = self.score_with(&terms, k, t);
                 if best.as_ref().is_none_or(|x| s > x.0) {
@@ -7549,7 +7067,7 @@ fn plan_blocks(
     let terms = bk.protect_pass(&mut plan);
     let mut score = bk.score_of(&terms);
     let (_, after, lethal) = bk.total(&terms);
-    if (lethal || after <= bk.danger.max(3)) && !bk.rich(after, lethal) {
+    if lethal || after <= bk.danger.max(3) {
         let (alt, terms) = bk.survival_plan();
         let s = bk.score_of(&terms);
         if s > score + 0.5 {
@@ -8069,13 +7587,8 @@ pub fn declare_attacks(g: &Game, me: usize) -> Vec<(u32, Def)> {
 }
 
 /// `declare_attacks`, with the reasons written to `why` (for the game log).
-pub fn declare_attacks_why(
-    g: &Game,
-    me: usize,
-    mut why: Option<&mut Vec<String>>,
-) -> Vec<(u32, Def)> {
-    let out = declare_attacks_mid(g, me, why.as_deref_mut());
-    engine_attack_filter(g, me, out, why)
+pub fn declare_attacks_why(g: &Game, me: usize, why: Option<&mut Vec<String>>) -> Vec<(u32, Def)> {
+    declare_attacks_mid(g, me, why)
 }
 
 /// The attack plan, less the middle-rounds hold (see `exp::NO_HOLD_MID`).
@@ -8497,12 +8010,7 @@ fn declare_attacks_inner(
     // Creatures we can cast after combat will block too.
     let hand_def = castable_blockers(g, me);
     // (Experiment) life above the starting total is spare: the margin stops growing.
-    let floor_life = if exp_on(g, me, exp::LIFE_FLOOR_CAP) {
-        my_life.min(tuned!("MSH_LIFE_BASE", 40.0) as i32)
-    } else {
-        my_life
-    };
-    let mut floor = 5f32.max(floor_life as f32 * 0.25);
+    let mut floor = 5f32.max(my_life as f32 * 0.25);
     let worst =
         my_life as f32 + lifelink(&committed) - crack_back(g, me, &sw, &committed, &hand_def);
     if worst < floor {

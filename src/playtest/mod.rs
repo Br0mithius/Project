@@ -226,7 +226,6 @@ impl<'a> Game<'a> {
                 pool: 0,
                 extra_combats: 0,
                 grudge: [0.0; 8],
-                hurt: [0.0; 8],
                 last_spell: None,
                 copy_next: Vec::new(),
                 inst_sorc_this_turn: 0,
@@ -1455,51 +1454,13 @@ impl<'a> Game<'a> {
             return true;
         }
         self.ext.countered_caster = None;
-        // A spell aimed at the caster's own creature (an Aura, a trick or protection):
-        // opponents may remove the creature in response, and the spell fizzles.
-        // (The player at the table says what their Aura enchants, once.)
+        // The player at the table says what their Aura enchants, once (it attaches as it
+        // enters, below).
         let human_aura: Option<Option<u32>> =
             (!back && c.is(T_AURA) && self.is_human(p)).then(|| {
                 self.h_aura_target(p, (list as u8, idx))
                     .map(|t| self.perms[t].id)
             });
-        let aimed = if let Some(t) = human_aura {
-            t
-        } else if !back && c.is(T_AURA) {
-            ai::aura_target(self, p, (list as u8, idx)).map(|t| self.perms[t].id)
-        } else if spell_types & (T_INSTANT | T_SORCERY) != 0 {
-            self.focus
-        } else {
-            None
-        };
-        if let Some(tid) = aimed.filter(|&t| {
-            self.idx(t)
-                .is_some_and(|i| self.perms[i].ctrl as usize == p && self.perms[i].is_creature())
-        }) {
-            if ai::respond_kill_target(self, p, tid, c.value) {
-                let to = if commander_slot > 0 {
-                    "command zone"
-                } else {
-                    "graveyard"
-                };
-                self.note(|| format!("  {} fizzles: its target is gone (-> {})", c.name, to));
-                match src {
-                    Src::Prepared(_) => {}
-                    _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
-                    Src::Graveyard(_) if spell_types & (T_INSTANT | T_SORCERY) != 0 => {
-                        self.players[p].exile.push(idx)
-                    }
-                    _ => {
-                        self.spell_to_graveyard(list, idx);
-                        self.shuffle_away_from_graveyard(list, idx);
-                    }
-                }
-                self.run_pending();
-                (self.casting, self.cur_x) = outer;
-                self.ext.split_second = outer_split;
-                return true;
-            }
-        }
         let permanent = !back && c.is_permanent();
         if permanent {
             self.entering_x = x_paid;
@@ -2857,15 +2818,6 @@ impl<'a> Game<'a> {
             self.lose_life(p, life);
         }
         self.players[p].equips_turn = self.players[p].equips_turn.saturating_add(1);
-        // Opponents may remove the creature in response: the equip does nothing.
-        if self
-            .idx(target_id)
-            .is_some_and(|i| self.perms[i].ctrl as usize == p)
-            && ai::respond_kill_target(self, p, target_id, 1.0 + cost.total() as f32 * 0.5)
-        {
-            self.note(|| format!("  P{}'s equip fizzles: the creature is gone", p));
-            return true;
-        }
         if let Some(e) = self.idx(equip_id) {
             self.perms[e].attached = Some(target_id);
         }
@@ -3150,9 +3102,6 @@ impl<'a> Game<'a> {
             pl.toughness_damage_turn = false;
             for g in pl.grudge.iter_mut() {
                 *g *= 0.8;
-            }
-            for h in pl.hurt.iter_mut() {
-                *h *= 0.8;
             }
         }
         // "Until your next turn" attack modifiers end.

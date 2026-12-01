@@ -1,0 +1,23 @@
+# research/
+
+Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
+
+| File | What it is |
+|---|---|
+| STATE.md | One page: the owner's lists, what to pick up, the simulator and bots, what the app uses |
+| ROADMAP.md | Definition of done, remaining phases, the rules that keep data and code consistent |
+| TRADE_TARGETS.md | Trade-pool, shop and skill-tree cards for the Thanos lists; top section is current |
+| FINDINGS.md | Dated log of every experiment and result (older numbers may be superseded) |
+| PLAN.md | The plan as it evolved (28 Nov onward); superseded by ROADMAP.md |
+| PC_JOBS.md | How the owner's PC runs queued jobs (`scripts/pc.sh --watch`) |
+| pc_jobs/ | Jobs queued for the PC (`NN_name.sh`) and their card lists |
+| pc_results/ | What the PC pushed back, one folder per job (`DONE`, `log.txt`, results) |
+| s5_setup/, s6_setup/ | League settings for the two lists (copied into the PC's run folders) |
+| audit/ | Rules audits (findings_0..17), the valuation scan, the log audit of bot play |
+| data/ | Raw outputs behind the findings (slot tests, policy_ab runs, scans, pool values) |
+
+Tools used most (all under `examples/`, `cargo build --release --examples`):
+`slot_test` (paired swap tests), `policy_ab` (bot rules, one seat or every seat),
+`measure_pool` / `measure_all` (card values), `tune_peers` (field decks), `builder_gate` /
+`builder_bench` (the builder), `sim_log` (one logged game), `probe_cards` (what each card
+does), `human_fuzz` (Play-tab fuzzing), `life_gain` (life gained per game).

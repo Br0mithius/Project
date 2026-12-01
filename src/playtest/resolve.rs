@@ -8163,18 +8163,6 @@ impl<'a> Game<'a> {
     }
 
     /// Puts a copy of a spell's effects on the stack (CR 707.10).
-    /// The most valuable permanent card in `p`'s graveyard.
-    fn best_permanent_in_graveyard(&self, p: usize) -> Option<usize> {
-        let pl = &self.players[p];
-        (0..pl.graveyard.len())
-            .filter(|&k| pl.cards[pl.graveyard[k] as usize].is_permanent())
-            .max_by(|&a, &b| {
-                let va = pl.cards[pl.graveyard[a] as usize].value;
-                let vb = pl.cards[pl.graveyard[b] as usize].value;
-                va.partial_cmp(&vb).unwrap_or(std::cmp::Ordering::Equal)
-            })
-    }
-
     pub fn copy_spell(&mut self, me: usize, spell: (CardRef, bool)) {
         let c = self.card(spell.0);
         let abilities = if spell.1 {

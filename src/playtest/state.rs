@@ -240,9 +240,6 @@ pub struct Player<'a> {
     pub extra_combats: u8,
     /// How much each opponent has attacked this player recently (for retaliation).
     pub grudge: [f32; 8],
-    /// The worth of this player's permanents each opponent's spells and abilities removed
-    /// recently (kept only for seats that play `ai::exp::THREAT_RETALIATE`).
-    pub hurt: [f32; 8],
     /// The last instant or sorcery cast (for copy effects): (card, back face).
     pub last_spell: Option<(CardRef, bool)>,
     /// "When you next cast an instant or sorcery spell this turn, copy that spell": one
