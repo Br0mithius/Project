@@ -1,4 +1,9 @@
-# Card audit, second round (the 842 cards not in play), 2026-11-29
+# Audits
+
+Status (1 Dec 2026): both card rounds and both bot audits are fixed. What is left needs a
+new subsystem and is listed in ROADMAP.md (phase 2) and FINDINGS.md.
+
+## Card audits, rules text against the simulator (28-29 Nov)
 
 - findings_0..5.md: first round (424 in-play cards), fixed on 2026-11-28 (67 of 76).
 - findings_6..17.md: second round, all 842 cards reviewed, 169 findings; about 146 fixed
@@ -11,7 +16,7 @@
 - BRIEF.md / FIXER.md: the briefs given to reviewers and fixers. Reviewer inputs are made
   with `examples/probe_cards` and data/scryfall_rulings.json.
 
-# Bot audits, 1 Dec 2026
+## Bot audits, 1 Dec 2026
 
 - bot_valuation_scan.txt: every card's bot rating at several X, on boards differing in what
   it counts, with and without kicker (re-run: `cargo test --release --lib valuation_scan --
