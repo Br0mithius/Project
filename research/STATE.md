@@ -15,6 +15,7 @@ the corrected simulator of 1 Dec:
 | Session 5 | Panther Pounce | Stony-Voiced Goblins (second) | +0.52 |
 | Session 6 | Thor Odinson | Stony-Voiced Goblins | +0.51 |
 | Session 6 | Iron Man, Master of Machines | Rage into the Valley | +0.40 |
+| Session 5 | Vampire Nighthawk | Dependable Quinjet | +0.59 / +0.88 (two fresh sets; +0.62 in the app's build) |
 
 Also kept from earlier rounds: She-Hulk, Jade Defender and Beorn's Hospitality in Session 5.
 The owner makes these in Mana Mixer and in the app (the app does not read the tested files).

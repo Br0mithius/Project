@@ -750,3 +750,19 @@ Adopted as the default (cohesion::without_filler, BUILD_MINIMUMS ramp 4).
 Simulator profile (callgrind, 80 games): a "you control a [type]" condition re-split its
 text and scanned the subtype list per permanent at every state-based check, about 17% of
 game time. Read once per check: identical results on a fixed seed, 13% faster.
+
+## 1 Dec (evening): Dependable Quinjet, the owner's list, the app's build
+
+The owner now allows Dependable Quinjet (it was on the never-use list). Session 5 list,
+8,000 paired games: Vampire Nighthawk -> Quinjet +0.59 ± 0.36 (seed 9301) and +0.88 ± 0.35
+(seed 9402); in the app's auto-build +0.62 (Quinjet over Nighthawk). Web Up -> Quinjet
++0.85 then -0.04: not confirmed. Thought Vessel -> Quinjet -0.09. Adopted: Nighthawk out.
+Logs (60 games each): Quinjet is cast late (avg round 9), survives the deck's own wipes
+(uncrewed it is not a creature, CR 301.7; 0 own-effect deaths), and hits for 3 in the air
+(20 unblocked hits); Undercover Skrull in its slot is cast round 7 on average, about 22 of
+29 die (6 to the deck's own Fumigate / Thanos / Arbiter), Quinjet over Skrull +1.53.
+Bot: 3 of 23 crews were followed by no attack (crew is decided before attacks; game 25
+tapped Doctor Doom and a Doombot for nothing). Not fixed.
+Owner's own Session 5 list vs the tested one: -6.32 ± 0.59 (Alien Invasion for Beorn's
+Hospitality -1.67, Undercover Skrull for Rapid Rescue -1.37, Mortify for Attercop -1.00,
+extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for Web Up -0.42).
