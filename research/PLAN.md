@@ -63,3 +63,26 @@ Open, in order of expected gain:
 5. Play tab: about fifteen single-card choices still made for the player; "sacrifice or
    pay" when the mana is affordable.
 6. Audit leftovers that need subsystems (about ten cards).
+
+## 2026-12-01: where things stand (supersedes the 30 Nov list)
+
+Done since 30 Nov: rare/mythic test of the whole trade pool; fourth bot batch (three more
+power-up defaults); engine bug fixed (bounced commander stayed a commander); Inside
+Information's X sized by life; valuation scan (eleven ratings that ignored X or the board)
+and a log audit (lifelink counted per thing damaged, two-pile digs, legend rule for token
+copies, teamwork, protection against wipes, Nick Fury's power-up, The Mind Stone's blink),
+both judged by win rate; Beorn's Hospitality's rating toned down to 0.15 after costing the
+Session 5 list 0.8. Trade targets re-measured on the corrected simulator with a blank-card
+baseline (`research/TRADE_TARGETS.md`): Smaug, Mazemind Tome, Plunder the Trollshaws
+confirmed twice; the 30 Nov "four commons worth 3-4 points" withdrawn. The four list swaps
+hold on the corrected simulator.
+
+Open, in order:
+1. The owner's pool in both lists on the corrected simulator (running here), then paired
+   confirmation of any swap it suggests.
+2. Confirm the single-run trade picks (Fellwar Stone, Confiscate, River's Rebuke, Finale).
+3. Card values for the app (SIM_VERSION 7 is stale): a PC job, when the PC is free.
+4. Bot leftovers from the audits (Finale's X, flat digs, sacrificed-power amounts, kicker
+   planning); each judged by win rate if changed.
+5. From the owner: current Drake/Will/JD lists, real record by pod, the four swaps made in
+   Mana Mixer, and word when a trade round opens.
