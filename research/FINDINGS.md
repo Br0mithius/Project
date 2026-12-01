@@ -685,3 +685,9 @@ Control +0.12, Decoy Ploy -0.30, Drogskol Reaver -0.82, Plains -0.11. Session 6 
 Tome +1.68, Plunder +1.58, Finale +1.34, Confiscate +0.95, Fellwar +0.94, Smaug +0.88,
 Plains +0.01. Propaganda +5.43 / +6.23. The 30 Nov "four commons worth 3 to 4 points" does
 not hold: much of it was the weak slot being cut and a table that did not defend itself.
+List swaps re-checked on the corrected simulator (20,000 fresh games): undoing each costs
+- Session 5 Goblins -> Thor -0.66 ± 0.22, second Goblins -> Panther Pounce -0.52 ± 0.21,
+both -1.19 ± 0.27; Session 6 Goblins -> Thor -0.51 ± 0.21, Rage into the Valley -> Iron
+Man -0.40 ± 0.22. All four swaps hold. Top trade picks confirmed: Smaug in Session 5 +1.32
+± 0.23 (second run, after +1.28); Session 6 Mazemind Tome +2.04 ± 0.22 (after +1.68),
+Plunder the Trollshaws +1.84 ± 0.22 (after +1.58).

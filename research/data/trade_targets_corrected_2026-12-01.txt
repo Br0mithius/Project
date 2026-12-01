@@ -39,3 +39,15 @@ Riddles in the Dark                +0.52 ± 0.28  (table +1.23 ± 0.29, peer fie
 Head of the Hunt                   +0.51 ± 0.28  (table +0.90 ± 0.29, peer field +0.34 ± 0.38)
 Fellwar Stone                      +0.94 ± 0.28  (table +1.79 ± 0.31, peer field +0.57 ± 0.38)
 Propaganda                         +6.23 ± 0.29  (table +4.72 ± 0.28, peer field +6.88 ± 0.39)
+
+# list swaps re-checked and top picks confirmed on fresh games (20,000), corrected simulator
+in place of Stony-Voiced Goblins (20000 games each; points of win rate, + = better than Stony-Voiced Goblins):
+Thor Odinson                       -0.66 ± 0.22  (table -0.25 ± 0.22, peer field -0.84 ± 0.30)
+Panther Pounce                     -0.52 ± 0.21  (table -0.34 ± 0.22, peer field -0.59 ± 0.29)
+Stony-Voiced Goblins>Thor Odinson|Stony-Voiced Goblins>Panther Pounce -1.19 ± 0.27  (table -0.75 ± 0.28, peer field -1.38 ± 0.36)
+Thought Vessel>Smaug, Wicked Worm  +1.32 ± 0.23  (table +0.72 ± 0.23, peer field +1.57 ± 0.32)
+in place of Stony-Voiced Goblins (20000 games each; points of win rate, + = better than Stony-Voiced Goblins):
+Thor Odinson                       -0.51 ± 0.21  (table -0.13 ± 0.23, peer field -0.68 ± 0.29)
+Rage into the Valley>Iron Man, Master of Machines -0.40 ± 0.22  (table -0.81 ± 0.23, peer field -0.22 ± 0.29)
+HULK SMASH!>Mazemind Tome          +2.04 ± 0.22  (table +1.74 ± 0.23, peer field +2.17 ± 0.30)
+HULK SMASH!>Plunder the Trollshaws +1.84 ± 0.22  (table +1.64 ± 0.23, peer field +1.92 ± 0.30)
