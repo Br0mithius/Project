@@ -204,7 +204,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
   one lucky or unlucky draw of the other players' packs can't swing it. Every deck faces the same opponents and
   shuffles.
   - **The game:** library, hand, graveyard, exile and command zone; colour-exact mana from each land and rock;
-    commander tax and 21 commander damage; 30 life; The Prismatic Piper as a second commander; attackable
+    commander tax and 21 commander damage; 40 life; The Prismatic Piper as a second commander; attackable
     planeswalkers; Sagas, Plans (and taking over an opponent's turn), Equipment, Auras, Vehicles; hand size 7;
     London mulligan with a free first mulligan.
   - **The cards:** every effect the card reader understands is played - 1,888 of the 2,106 effects in the database
@@ -221,11 +221,26 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     going for lethal when it's there, hitting planeswalkers), blocks for value (kill-and-survive, good trades, double
     blocks, chump only against lethal, wary of open mana), and uses combat tricks, Fogs, flash blockers and protection
     in response to removal. It also equips, crews, picks loyalty abilities, cycles dead cards and chooses well for
-    scry, discard, sacrifice and tutors.
+    scry, discard, sacrifice and tutors. Its rules are kept or dropped only by paired win rate (one seat changed,
+    then every seat changed): among those adopted, a commander with a power-up waits for its power-up mana, draws
+    first early, saves the power-up for a real effect and trades freely once it is spent; board wipes weigh the
+    caster's own losses four times; two-land hands are kept only with a mana rock and an early play; small attacks
+    are held back in the middle rounds. About 45 other candidate rules were measured and dropped; each is recorded
+    with its numbers in `pub mod exp` (`src/playtest/ai.rs`).
+  - **Audits:** every card's play was compared with its printed text and official rulings in two rounds (about 210
+    fixes), the bots' card ratings were scanned for values that ignore X or the board
+    (`research/audit/bot_valuation_scan.txt`), and 40 logged games per deck were read card by card
+    (`research/audit/bot_play_audit.md`).
   - **Checks:** an all-basic-lands deck wins under 2%; a deck against copies of itself lands near 25%; a deck with half
     its spells swapped for lands wins clearly less. One game takes about 2.5 ms; a full ranking with the singleton
     preview takes under a minute on 4 cores. `sim_bench`, `sim_log` (one game, move by move) and `sim_decks` are in
     `examples/`.
+* **Card values from playtests** (`data/sim_card_values_default.tsv`, `src/playtest/simvalues.rs`): each card's
+  worth in win-rate points, measured by swapping it into decks against the league table and a field of tuned
+  league-style decks (`data/peer_field.txt`). The values carry the simulator version (`SIM_VERSION`) they were measured
+  with; older measurements stop counting when the simulator changes. Auto-build trusts a measured value as far as it
+  is precise. The research behind the current numbers, and what is left, is in `research/` (start with
+  `research/STATE.md`).
 * **Playtest lab** (`src/lab.rs`, Playtest Lab tab, `lab` in the command line). Auto-build picks cards by their
   score, and a score can be wrong: a card can look strong and still lose games (and fitting it in costs the cards it
   pushes out). The lab checks the deck by playing it instead. It never changes your deck by itself; its suggestion is
