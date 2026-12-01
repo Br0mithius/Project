@@ -232,12 +232,11 @@ impl SimValues {
             None => Vec::new(),
         };
         let base = self.power.get(card).copied()?;
+        // No measurement with this commander: the pooled value as before. (The random-effects
+        // mean, whose wider error made the builder trust measurements less for every
+        // commander without rows of its own, lost 2.3 points on the benchmark, 1 Dec.)
         if own.is_empty() {
-            return Some(Power {
-                value: mu,
-                se: se_mu,
-                ..base
-            });
+            return Some(base);
         }
         let o = combine(&own);
         // The other decks as a prior centred on the mean, as wide as the true variation.
@@ -689,11 +688,11 @@ mod shipped_tests {
             .power_for("Beorn's Hospitality", Some("Thanos, the Mad Titan"))
             .unwrap();
         let other = v.power_for("Beorn's Hospitality", Some("Smaug")).unwrap();
-        // The decks disagree a lot, so Thanos's own rows lead, and the uncertainty for a
-        // commander with no rows of its own is wider than the pooled one claims.
+        // The decks disagree a lot, so Thanos's own rows lead; a commander with no rows of
+        // its own gets the pooled value.
         assert!(thanos.value > 1.5, "{:?}", thanos);
         assert!(pooled.value < 0.5, "{:?}", pooled);
-        assert!(other.se > pooled.se * 2.0, "{:?} vs {:?}", other, pooled);
+        assert_eq!(other, pooled);
         // Decks that agree: the deck-aware value stays with the pooled one.
         let mut same = SimValues::default();
         same.add(vec![
