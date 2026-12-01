@@ -1,0 +1,3 @@
+Burnished Hart                     -1.36 ± 0.38  (table -1.70 ± 0.46, peer field -1.22 ± 0.51)
+Blossom-Blessed Angel              +0.09 ± 0.39  (table -0.20 ± 0.47, peer field +0.22 ± 0.52)
+Blessed Ghoul                      -0.38 ± 0.39  (table -1.05 ± 0.46, peer field -0.10 ± 0.52)
