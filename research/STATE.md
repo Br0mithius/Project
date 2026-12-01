@@ -30,7 +30,9 @@ Stone (skill tree, 5 VP). These also help against the owner's own table. Propaga
 full re-test (job 15) and fresh games: the skill-tree lands Exotic Orchard and Path of
 Ancestry (each about +1.2 in place of a Plains, both lists), Austere Command (shop, about
 +1.1), and in Session 6 Confiscate, River's Rebuke and Monologue Tax. The trade market has
-been locked since 26 Nov; re-scan the pool when a round opens.
+been locked since 26 Nov; re-scan the pool when a round opens. Bought together (job 18): the two
+lands, then Smaug (S5) or Mazemind Tome (S6), then Plunder add up to about +4 points in
+each list.
 
 ## The simulator and bots
 

@@ -78,6 +78,19 @@ card cut then (Panther Pounce) was the list's weakest, the table did not defend 
 and several cards were scored or played wrongly (Drogskol Reaver's lifelink draws, Decoy
 Ploy against a weak slot).
 
+### Bought together (job 18, 1 Dec, v8 simulator, 10,000 paired games, about +/- 0.4)
+
+The gains add up. Each line includes the ones above it (`research/data/packages_s*_2026-12-01.txt`).
+
+| Package | Session 5 | Session 6 |
+|---|---|---|
+| Exotic Orchard + Path of Ancestry for two Plains (skill tree) | +2.55 (table +3.21) | +2.22 (table +3.42) |
+| + Smaug for Thought Vessel (S5) / Mazemind Tome for HULK SMASH! (S6), 8 VP | +3.50 (table +4.22) | +4.12 (table +5.21) |
+| + Plunder the Trollshaws for Web Up (S5) / for Thought Vessel (S6), 2 VP | +4.05 (table +4.97) | +4.34 (table +4.90) |
+
+Buying order: the two lands first (the biggest gain for the VP), then Smaug (S5) or the
+Tome (S6), then Plunder. About +4 points of win rate in all, about +5 against the table.
+
 ### Not obtainable now: best unowned cards (Session 6, job 16)
 
 Every unowned league card in place of HULK SMASH! (6,000 games, about +/- 0.4, one set of

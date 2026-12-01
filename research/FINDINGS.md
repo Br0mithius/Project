@@ -724,3 +724,13 @@ Beleren +4.75, Super-Adaptoid +4.29, Overwrite the Multiverse +4.22, Rise of the
 Realms +3.85, Garruk, Veiled Butcher +3.08, Cosmic Cube +2.97, Sire of Seven Deaths +2.91.
 None of the top 25 is in the trade pool, a shop or a skill tree (league_browse, 1 Dec):
 they come only from packs or a future pool. One set of games; confirm before relying on any.
+
+Packages bought together (job 18, 10,000 paired games, v8): Session 5 - two skill-tree
+lands for Plains +2.55, + Smaug for Thought Vessel +3.50, + Plunder for Web Up +4.05.
+Session 6 - lands +2.22, + Mazemind Tome for HULK SMASH! +4.12, + Plunder for Thought
+Vessel +4.34. Gains roughly add up (Plunder adds least in Session 6).
+
+Builder gate on v8 values (8,000 games, `data/builder_gate_v8_s*.txt`): auto-build -1.53 ±
+0.47 (S5, refine changed nothing) and -4.75 / -2.29 after refine (S6) behind the tested
+lists. The ramp minimum of 8 keeps Undercover Skrull (+0.1) and Doc Samson over Rage into
+the Valley, Beorn's Hospitality and Rapid Rescue. Lower ramp minimums being tested.
