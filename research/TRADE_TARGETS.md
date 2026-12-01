@@ -31,6 +31,21 @@ since 26 Nov; re-scan the pool when a round opens.
 | Decoy Ploy | 2 VP | -0.30 | +0.25 |
 | Plains (blank) | - | -0.11 | +0.01 |
 
+### Full re-test on the owner's PC (1 Dec, job 15)
+
+Every trade-pool rare and mythic, the screened commons and uncommons, the shop and the skill
+tree: 166 cards in both lists, 6,000 paired games (about +/- 0.4), corrected simulator,
+`research/data/trade_all_corrected_s5_2026-12-01.txt` / `..._s6_...`. Baseline: a Plains
+scored -0.32 in Session 5 and +0.54 in Session 6 (HULK SMASH! is worth about a blank land),
+so read Session 6 numbers about half a point lower. Top of the table (S5 / S6, table in
+brackets): Propaganda +5.91 / +6.41; Smaug +1.63 (+1.75) / +2.09 (+2.27); River's Rebuke
++1.36 / +1.86; Confiscate +1.24 / +1.96; Mazemind Tome +0.76 (+1.55) / +2.13; Austere
+Command (shop) +1.36 / +1.35; Plunder the Trollshaws +1.29 / +1.33; Exotic Orchard (skill
+tree, for a Plains) +0.92 / +1.43 (table +2.00); Monologue Tax +0.86 / +1.43; Self-Reflection
++0.76 / +1.42; Finale of Revelation +0.02 / +2.05; Fellwar Stone +1.00 (+1.98) / +1.06. It
+agrees with the corrected table above; the new names (Austere Command, Exotic Orchard,
+Monologue Tax, Path of Ancestry, Helpful Hunter) are being confirmed on fresh games.
+
 Confirmed on a second set of games (20,000, Session 5, for Thought Vessel): Fellwar Stone
 +1.14 ± 0.18 (table +1.73), Confiscate +0.66 (table -0.55), River's Rebuke +0.56 (table
 -0.38). So for Session 5: Smaug and Fellwar Stone are the two picks that help against the
