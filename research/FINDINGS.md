@@ -677,3 +677,11 @@ paired games; negative = the new ratings are better): Vraska -1.53 ± 0.18, Will
 its size (with it off the gap is +0.11; Celebrate the Mountain-king's is neutral). Swept:
 0.5 +0.18, 0.3 +0.28, 0.15 -0.13 (Session 6 -0.49). Set to 0.15. Lesson: a rating that
 describes the card better can still play it worse; ratings are judged like rules.
+Trade targets re-measured on the corrected simulator with a blank Plains as baseline
+(`research/data/trade_targets_corrected_2026-12-01.txt`; `research/TRADE_TARGETS.md`
+rewritten): Session 5 - Smaug +1.28, Plunder +0.76, Fellwar Stone +0.73, River's Rebuke
++0.68, Confiscate +0.64, Mazemind Tome +0.63, Sanguine Indulgence +0.35, Call Damage
+Control +0.12, Decoy Ploy -0.30, Drogskol Reaver -0.82, Plains -0.11. Session 6 - Mazemind
+Tome +1.68, Plunder +1.58, Finale +1.34, Confiscate +0.95, Fellwar +0.94, Smaug +0.88,
+Plains +0.01. Propaganda +5.43 / +6.23. The 30 Nov "four commons worth 3 to 4 points" does
+not hold: much of it was the weak slot being cut and a table that did not defend itself.

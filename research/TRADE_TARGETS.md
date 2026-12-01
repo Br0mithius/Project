@@ -1,4 +1,49 @@
-# Trade targets for the Thanos lists (scan of 30 Nov)
+# Trade targets for the Thanos lists
+
+## Current: 1 Dec, on the corrected simulator
+
+Supersedes everything below (kept for the record). Measured after the two bot audits of
+1 Dec (rule errors and misplays fixed, the owner's table now answers wipes and JD uses his
+commander), with a blank Plains in the same slot as a baseline. 12,000 paired games each,
+about +/- 0.3; one set of games, so the top picks still need a confirmation run. Data:
+`research/data/trade_targets_corrected_2026-12-01.txt`. The trade market has been locked
+since 26 Nov; re-scan the pool when a round opens.
+
+| Card | Cost | Session 5 (for Thought Vessel) | Session 6 (for HULK SMASH!) |
+|---|---|---|---|
+| Propaganda | shop, 30 VP | +5.43 (table +3.74) | +6.23 (table +4.72) |
+| Smaug, Wicked Worm | 8 VP | +1.28 (table +1.26) | +0.88 (table +1.95) |
+| Plunder the Trollshaws | 2 VP | +0.76 (table +0.25) | +1.58 (table +1.80) |
+| Mazemind Tome | 8 VP | +0.63 (table +0.87) | +1.68 (table +1.84) |
+| Fellwar Stone | skill tree, 5 VP | +0.73 (table +1.44) | +0.94 (table +1.79) |
+| Finale of Revelation | 16 VP | +0.56 | +1.34 (table +1.21) |
+| Confiscate | 4 VP | +0.64 (table -0.35) | +0.95 |
+| River's Rebuke | 8 VP | +0.68 (table -0.62) | +0.89 |
+| Self-Reflection | 4 VP | +0.28 | +0.89 |
+| Too Evil to Stay Dead | 4 VP | 0.00 | +0.87 |
+| Call Damage Control | 2 VP | +0.12 (table -0.94) | +0.71 |
+| Sanguine Indulgence | 2 VP | +0.35 (table -0.44) | +0.60 |
+| Think Twice | 2 VP | +0.38 | +0.54 (table +1.07) |
+| Riddles in the Dark | 8 VP | -0.17 | +0.52 (table +1.23) |
+| Head of the Hunt | 8 VP | +0.17 | +0.51 |
+| Drogskol Reaver | 8 VP | -0.82 | +0.51 (table +1.66) |
+| Inside Information | 16 VP | -0.02 | +0.26 |
+| Decoy Ploy | 2 VP | -0.30 | +0.25 |
+| Plains (blank) | - | -0.11 | +0.01 |
+
+Reading: good in both lists - Smaug, Plunder the Trollshaws, Mazemind Tome, Fellwar Stone;
+Session 6 also Finale of Revelation. Against the owner's table the best are Smaug, the
+Tome, Fellwar Stone and Plunder. Decoy Ploy, Inside Information and (for Session 5)
+Drogskol Reaver are no better than a blank. The 30 Nov figures were higher because the
+card cut then (Panther Pounce) was the list's weakest, the table did not defend itself,
+and several cards were scored or played wrongly (Drogskol Reaver's lifelink draws, Decoy
+Ploy against a weak slot).
+
+---
+
+# Earlier measurements (30 Nov, superseded)
+
+## Scan of 30 Nov
 
 The trade market's four rounds were locked and finalised on 26 Nov, so nothing here can be
 picked until a new round opens; the pool may have changed by then (re-scan first). Every
