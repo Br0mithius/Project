@@ -268,7 +268,15 @@ pub fn build_quotas() -> [(u32, &'static [Job]); 4] {
     let mut q = QUOTAS;
     for (k, slot) in q.iter_mut().enumerate() {
         let v = QUOTA_COUNTS[k].load(Ordering::Relaxed);
-        slot.0 = if v == u32::MAX { BUILD_MINIMUMS[k] } else { v };
+        slot.0 = if v != u32::MAX {
+            v
+        } else if k == 3 && crate::analysis::variant_on(128) {
+            // (Variant 128) ramp minimum 4: with Thanos the 8 kept mana creatures such as
+            // Undercover Skrull (+0.1) over better cards (quota_lab +0.9, 1 Dec).
+            4
+        } else {
+            BUILD_MINIMUMS[k]
+        };
     }
     q
 }
