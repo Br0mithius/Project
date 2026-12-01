@@ -397,7 +397,10 @@ fn replace_filler(
     let filler: Vec<String> = d
         .cards
         .keys()
-        .filter(|n| db.get(n).is_some_and(crate::cohesion::is_filler))
+        .filter(|n| {
+            db.get(n)
+                .is_some_and(|c| crate::cohesion::is_filler_for(c, db))
+        })
         .cloned()
         .collect();
     let mut swaps = Vec::new();

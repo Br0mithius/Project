@@ -1630,7 +1630,7 @@ mod tests {
         assert!(analysis::land_count(&deck, &db) <= analysis::land_cap(&rules));
         let filler: Vec<String> = analysis::resolved(&deck, &db)
             .iter()
-            .filter(|(c, _)| crate::cohesion::is_filler(c))
+            .filter(|(c, _)| crate::cohesion::is_filler_for(c, &db))
             .map(|(c, _)| c.name.clone())
             .collect();
         assert!(filler.is_empty(), "filler: {:?}", filler);

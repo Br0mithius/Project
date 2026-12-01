@@ -702,19 +702,17 @@ pub fn explore_with(
             }
         }
     }
-    // A package that measured clearly worth having keeps its cards: one of them is swapped
-    // only for a card of the same kind.
-    let pkg_ok = |s: &Swap| {
-        let cat = |n: &str| db.get(n).map(crate::cohesion::category);
-        match cat(&s.cut) {
-            Some(c) => {
-                !packages.iter().any(|p| p.protected && p.label == c.label())
-                    || cat(&s.add) == Some(c)
-            }
-            None => true,
-        }
+    // A package that measured clearly worth having keeps its cards: at most one of them is
+    // swapped for a card of another kind (in the combination below; each single swap is
+    // tried). Locking every member (1 Dec) left Thanos's deck - four packages, all worth
+    // having as wholes - no cross-kind swap at all: HULK SMASH! measured dead weight and
+    // was never offered as a cut.
+    let cat = |n: &str| db.get(n).map(crate::cohesion::category);
+    let protected_cross = |s: &Swap| -> Option<&'static str> {
+        let c = cat(&s.cut)?;
+        (packages.iter().any(|p| p.protected && p.label == c.label()) && cat(&s.add) != Some(c))
+            .then(|| c.label())
     };
-    let plan_ok = |s: &Swap| plan_ok(s) && pkg_ok(s);
 
     // ------------------------------------------------------------ 2. additions
     progress.set_stage("Trying additions from your pool");
@@ -866,7 +864,9 @@ pub fn explore_with(
                 99
             });
         let crosses = combo.iter().any(|(x, _)| x.cut == s.add || x.add == s.cut);
-        if cut_n < have && add_n < can_add && !crosses {
+        let package_left = protected_cross(&s)
+            .is_none_or(|label| !combo.iter().any(|(x, _)| protected_cross(x) == Some(label)));
+        if cut_n < have && add_n < can_add && !crosses && package_left {
             // Its basic comes with it (when the deck still has that basic to give).
             let companion = companions
                 .iter()
@@ -928,6 +928,23 @@ pub fn explore_with(
                 }
             }
         }
+        // The best screened swap alone (with its basic, if it came with one) is judged on
+        // the same games: four swaps measured +0.4 together while HULK SMASH! -> Attercop
+        // screened +2.5 alone (1 Dec), and a combination that fails must not hide a single
+        // swap that holds.
+        let solo: Vec<Swap> = if all.len() > 1 {
+            let mut v = vec![all[0].clone()];
+            if let Some(p) = partner(0) {
+                v.push(all[p].clone());
+            }
+            if v.len() < all.len() { v } else { Vec::new() }
+        } else {
+            Vec::new()
+        };
+        let solo_at = (!solo.is_empty()).then(|| {
+            c_decks.push(solo.clone());
+            c_decks.len()
+        });
         replan(0, c_decks.len() + 1 + 2, colours_games);
         let out_c = run(&c_decks, effort.confirm, SEED_CONFIRM)?;
         add_base(&out_c);
@@ -977,6 +994,25 @@ pub fn explore_with(
                 screened: screened_sum,
                 deck: apply_swaps(&base, &kept, db),
             })
+        };
+        let solo_combo = solo_at.map(|k| {
+            let g = out_c.diff(k, 0);
+            Combination {
+                swaps: solo.iter().cloned().map(|x| (x, g)).collect(),
+                gain: g,
+                screened: combo[0].1.gain,
+                deck: apply_swaps(&base, &solo, db),
+            }
+        });
+        // The single swap wins when it clears the bar and the combination doesn't beat it.
+        let final_combo = match (final_combo, solo_combo) {
+            (Some(c), Some(o))
+                if o.gain.z() > 2.0 && !(c.gain.z() > 2.0 && c.gain.gain >= o.gain.gain) =>
+            {
+                Some(o)
+            }
+            (None, Some(o)) if o.gain.z() > 2.0 => Some(o),
+            (c, _) => c,
         };
         match final_combo {
             Some(c) if c.gain.z() > 2.0 => best = Some(c),
