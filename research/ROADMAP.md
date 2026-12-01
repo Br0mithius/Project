@@ -8,7 +8,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 1. Both Thanos lists are the best the owner's pool allows, confirmed by paired win rate on
    the current simulator. **Done** (1 Dec).
 2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
-   games against a blank-card baseline, on the current simulator. **Mostly done**; the full
+   games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
 3. The app ships card values measured with the same code it runs. **In progress** (v8).
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
