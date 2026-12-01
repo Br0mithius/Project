@@ -51,3 +51,13 @@ Thor Odinson                       -0.51 ± 0.21  (table -0.13 ± 0.23, peer fie
 Rage into the Valley>Iron Man, Master of Machines -0.40 ± 0.22  (table -0.81 ± 0.23, peer field -0.22 ± 0.29)
 HULK SMASH!>Mazemind Tome          +2.04 ± 0.22  (table +1.74 ± 0.23, peer field +2.17 ± 0.30)
 HULK SMASH!>Plunder the Trollshaws +1.84 ± 0.22  (table +1.64 ± 0.23, peer field +1.92 ± 0.30)
+
+# 1 Dec: Session 5 pool candidates and single-run picks, fresh games (20,000)
+in place of Web Up (20000 games each; points of win rate, + = better than Web Up):
+Rage into the Valley               +0.50 ± 0.23  (table +0.98 ± 0.23, peer field +0.29 ± 0.31)
+HULK SMASH!                        -0.45 ± 0.22  (table +0.12 ± 0.23, peer field -0.70 ± 0.30)
+Red Hulk>Rage into the Valley      -0.01 ± 0.23  (table +0.51 ± 0.23, peer field -0.23 ± 0.31)
+Attercop>Rage into the Valley      -0.11 ± 0.22  (table +0.24 ± 0.23, peer field -0.26 ± 0.30)
+Thought Vessel>Fellwar Stone       +1.14 ± 0.18  (table +1.73 ± 0.19, peer field +0.89 ± 0.25)
+Thought Vessel>Confiscate          +0.66 ± 0.23  (table -0.55 ± 0.24, peer field +1.18 ± 0.31)
+Thought Vessel>River's Rebuke      +0.56 ± 0.23  (table -0.38 ± 0.24, peer field +0.96 ± 0.32)

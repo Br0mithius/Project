@@ -31,6 +31,11 @@ since 26 Nov; re-scan the pool when a round opens.
 | Decoy Ploy | 2 VP | -0.30 | +0.25 |
 | Plains (blank) | - | -0.11 | +0.01 |
 
+Confirmed on a second set of games (20,000, Session 5, for Thought Vessel): Fellwar Stone
++1.14 ± 0.18 (table +1.73), Confiscate +0.66 (table -0.55), River's Rebuke +0.56 (table
+-0.38). So for Session 5: Smaug and Fellwar Stone are the two picks that help against the
+owner's table; Confiscate and River's Rebuke help only against the wider field.
+
 Reading: good in both lists - Smaug, Plunder the Trollshaws, Mazemind Tome, Fellwar Stone;
 Session 6 also Finale of Revelation. Against the owner's table the best are Smaug, the
 Tome, Fellwar Stone and Plunder. Decoy Ploy, Inside Information and (for Session 5)
