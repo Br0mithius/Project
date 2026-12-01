@@ -534,7 +534,7 @@ fn sac_power_values_the_draw_by_the_fodder() {
             "Altar",
             "{3}",
             "Artifact",
-            "{1}, Sacrifice another creature: Draw cards equal to the sacrificed creature's power.",
+            "{1}, Sacrifice another creature: Draw cards equal to the sacrificed creature's power, then discard a card.",
             None,
         ),
         vanilla("Wall", "{B}", "0", "3"),

@@ -2281,7 +2281,19 @@ fn effect_now_with(
                 return 0.0;
             }
             let mut out = e.clone();
-            crate::abilities::set_x(&mut out, n, text);
+            match &mut out {
+                Effect::Draw { amount, .. }
+                | Effect::Mill { amount }
+                | Effect::Tokens { amount, .. }
+                | Effect::PlusCounters { amount, .. }
+                | Effect::Damage { amount, .. }
+                | Effect::Shrink { amount, .. }
+                | Effect::Drain { amount, .. }
+                | Effect::Scry(amount)
+                | Effect::GainLife(amount)
+                | Effect::AddMana(amount) => amount.n = n,
+                _ => {}
+            }
             counted = Some(out);
         }
     }
@@ -2967,6 +2979,9 @@ fn sac_amount(g: &Game, p: usize, e: &Effect, text: &str, src: Option<u32>) -> O
         | Effect::AddMana(amount) => amount.x,
         _ => false,
     };
+    // ("Draw cards equal to ..., then discard a card" is read as one card; `resolve` draws
+    // the sacrificed creature's power.)
+    let x = x || matches!(e, Effect::Draw { .. }) && text.contains("draw cards equal to");
     if !x || !(text.contains("sacrifice another creature") || text.contains("sacrifice a creature"))
     {
         return None;
