@@ -766,3 +766,23 @@ tapped Doctor Doom and a Doombot for nothing). Not fixed.
 Owner's own Session 5 list vs the tested one: -6.32 ± 0.59 (Alien Invasion for Beorn's
 Hospitality -1.67, Undercover Skrull for Rapid Rescue -1.37, Mortify for Attercop -1.00,
 extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for Web Up -0.42).
+
+## 1 Dec (night): the optimiser, minimums, and how card values are combined
+
+- The app's 5-minute refine never changed the auto-build. Causes: its plan guard used the
+  old 9 answers / 7 card advantage / 8 ramp; every package measured worth having (all four
+  in Thanos's deck) locked all its members to like-for-like swaps; and its filler step
+  treated measured cards (Rage into the Valley, Rapid Rescue, She-Hulk) as filler. Fixed:
+  the guard uses auto-build's minimums, a protected package may give up one card, filler =
+  no job and not measured well, the best single swap is confirmed beside the combination.
+  On the app's Session 5 auto-build it now screens real candidates (HULK SMASH! -> Attercop
+  +2.5 ± 0.7) but none confirms on fresh games (`data/lab_refine_autobuild_s5.txt`).
+- Minimums: with measured values driving auto-build, Thanos's decks are identical with and
+  without them (gate S5 -1.67, S6 -0.22 either way). Benchmark of no minimums: PC job 23.
+- Sequential halving in the lab's additions stage (MSH_HALVING): PC job 22.
+- Card values were pooled over every deck as if all measured the same thing. 29 of 131
+  cards measured in 3+ decks vary strongly by deck (I^2 > 50%); e.g. Stasis Snare pooled
+  +1.14 ± 0.28, random-effects +0.26 ± 0.93. Deck-aware values (`SimValues::power_for`:
+  the commander's own rows lead, shrunk toward a random-effects mean of the others) as
+  builder variant 512: gate S5 -1.67 -> -0.10 ± 0.58 (Beorn's Hospitality back in),
+  S6 -0.22 unchanged (`data/builder_gate_deck_aware_s*.txt`). Benchmark: PC job 24.
