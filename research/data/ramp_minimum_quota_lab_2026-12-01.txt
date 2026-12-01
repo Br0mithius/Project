@@ -1,0 +1,22 @@
+== Thanos, the Mad Titan
+4 settings, 2 distinct decks besides the default; 6000 games each
+
+SCREEN (vs the default build locks 5 answers 9 cards 7 ramp 8 | creatures 0 draw 0 ramp-role 0):
+   +3.6 ± 0.6  locks 5 answers 0 cards 0 ramp 4 | creatures 0 draw 0 ramp-role 0
+   +2.7 ± 0.5  locks 5 answers 0 cards 0 ramp 8 | creatures 0 draw 0 ramp-role 0
+
+LEADERS ON FRESH GAMES (18000 games):
+   +2.9 ± 0.3  (table +2.3, peers +3.2)  locks 5 answers 0 cards 0 ramp 4 | creatures 0 draw 0 ramp-role 0
+   +2.0 ± 0.3  (table +2.0, peers +2.1)  locks 5 answers 0 cards 0 ramp 8 | creatures 0 draw 0 ramp-role 0
+== Storm, Windrider
+4 settings, 0 distinct decks besides the default; 6000 games each
+
+SCREEN (vs the default build locks 5 answers 9 cards 7 ramp 8 | creatures 0 draw 0 ramp-role 0):
+
+LEADERS ON FRESH GAMES (18000 games):
+== Jennifer Walters
+4 settings, 0 distinct decks besides the default; 6000 games each
+
+SCREEN (vs the default build locks 5 answers 9 cards 7 ramp 8 | creatures 0 draw 0 ramp-role 0):
+
+LEADERS ON FRESH GAMES (18000 games):
