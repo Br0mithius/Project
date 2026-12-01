@@ -1,0 +1,69 @@
+Playtest lab - Thanos, the Mad Titan (refine: 223500 games in 13m 11s)
+The tested deck won 46.4% of 19000 games (4 players: 25% = even).
+Numbers are win-rate points ± one standard error, from paired games (the deck and
+the changed deck play the same games). Within ±2 standard errors is noise.
+
+BEST COMBINATION: no change beats the current build.
+  Best try (HULK SMASH! -> Attercop, Plains -> Forest, Rage into the Valley -> Iron Man, Master of Machines, Plains -> Island) measured +0.4 ± 0.5 pts on 10000 fresh games - not clearly better.
+
+WHAT EACH CARD IS WORTH (screening, 1500 games each): points lost when it's replaced by the
+best spell left on your bench (Vampire Nighthawk). Dead weight = replacing it helped, clearly more
+than replacing a typical card of the deck. Score = the deck builder's estimate.
+    +8.3 ± 1.1  Storm, Windrider                   score  21.0
+    +6.5 ± 1.1  Zetalpa, Primal Dawn               score  17.0
+    +4.0 ± 1.2  Sol Ring                           score   9.6
+    +3.8 ± 1.1  Doctor Doom                        score  11.9
+    +3.6 ± 1.1  Captain Marvel, Earth's Protector  score  11.7
+    +3.3 ± 1.1  The Mind Stone                     score  12.9
+    +3.1 ± 1.0  Political Triumph                  score   9.1
+    +3.0 ± 1.1  Celebrate the Mountain-king        score   9.9
+    +2.9 ± 1.1  Massacre Wurm                      score  10.2
+    +2.4 ± 1.1  Murdock's Crusade                  score   9.5
+    +2.0 ± 1.1  Arcane Signet                      score   9.5
+    +1.5 ± 1.1  Fumigate                           score   8.7
+    +1.5 ± 1.0  Visions of Villainy (1 of 3)       score  10.0
+    +1.4 ± 1.1  Rapid Rescue                       score   8.1
+    +1.3 ± 1.0  Arbiter of Woe                     score  10.0
+    +1.2 ± 1.2  Futurist Forge                     score  10.6
+    +1.1 ± 1.1  Stasis Snare                       score   7.8
+    +1.1 ± 1.1  Cloudblazer                        score  10.8
+    +1.1 ± 1.1  Thought Vessel                     score   8.7
+    +0.8 ± 1.0  Dáin, Lord of the Iron Hills       score   8.5
+    +0.7 ± 1.1  Stony-Voiced Goblins (1 of 2)      score   8.2
+    +0.6 ± 1.1  Thor, God of Thunder               score  10.5
+    +0.5 ± 1.1  She-Hulk, Jade Defender            score   8.3
+    +0.3 ± 1.1  Web Up                             score   7.5
+    +0.1 ± 1.1  Red Hulk                           score   7.9
+    -0.0 ± 1.1  Avengers: Under Siege              score   8.4
+    -0.5 ± 1.1  Dependable Quinjet                 score   8.6
+    -0.7 ± 1.1  Rage into the Valley (1 of 2)      score   8.8
+    -1.7 ± 1.1  HULK SMASH!                        score   8.1  dead weight
+
+ADDITIONS (screening, 4000 games each): each bench card in place of the least valuable cards
+    +2.5 ± 0.7  add Attercop (with a Forest for a Plains) for HULK SMASH!                    score   7.7
+    +1.1 ± 0.7  add Web Up                           for HULK SMASH!                    score   7.5
+    +1.1 ± 0.7  add Iron Man, Master of Machines (with a Island for a Plains) for Rage into the Valley           score   7.4
+    +0.9 ± 0.7  add Beorn's Hospitality (with a Forest for a Plains) for Rage into the Valley           score   7.7
+    +0.6 ± 0.7  add Thor Odinson (with a Mountain for a Plains) for Rage into the Valley           score   6.9
+    +0.5 ± 0.7  add Vampire Nighthawk (with a Swamp for a Plains) for HULK SMASH!                    score   8.0
+    -0.2 ± 0.7  add Doc Samson, Super Psychiatrist   for HULK SMASH!                    score   7.7
+
+PACKAGES (each measured as a whole: all its cards replaced at once by the best bench
+cards of another kind). A package clearly worth having keeps its cards: swapped like for like only.
+   +15.1 ± 1.6  Locks            5 cards  kept
+    +4.9 ± 1.5  Answers          7 cards  kept
+   +11.4 ± 1.6  Card advantage   6 cards  kept
+    +9.1 ± 1.6  Ramp             5 cards  kept
+
+LAND COUNT (a check of its own, screening): the deck has 26 lands, the league's goal is 26.
+    +0.3 ± 1.1  27 lands (one more land: cut Web Up, add Plains) - measured only, not a swap to make
+    -0.4 ± 1.1  25 lands (one fewer land: cut Plains, add Vampire Nighthawk) - measured only, not a swap to make
+
+COLOUR SETS (each rebuilt by auto-build, 2000 games each, same opponents and seats)
+  WUBRG  won  47.2%  (the tested deck)
+  WUBRG  won  46.2%  -1.0 ± 1.5 pts vs the tested deck
+  WBRG   won  44.5%  -2.8 ± 1.4 pts vs the tested deck
+  WUBR   won  37.2%  -10.1 ± 1.5 pts vs the tested deck
+  WBR    won  35.9%  -11.4 ± 1.5 pts vs the tested deck
+
+791 s
