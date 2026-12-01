@@ -10,7 +10,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
-3. The app ships card values measured with the same code it runs. **In progress** (v8).
+3. The app ships card values measured with the same code it runs. **Done** (v8, 1 Dec; v9 after phase 2).
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
@@ -37,8 +37,8 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 
 | Step | Where | Status |
 |---|---|---|
-| Card values v8: league decks, Thanos host, both pools | cloud machine | running |
-| Ship v8 (SIM_VERSION 8), tests, push | cloud | after the above |
+| Card values v8: league decks, Thanos host, both pools | cloud machine | done |
+| Ship v8 (SIM_VERSION 8), tests, push | cloud | done |
 | Job 15: every trade-pool rare/mythic, screened commons, shop and skill tree, both lists, Plains baseline | owner's PC | done |
 | Confirm job 15's new names on fresh seeds; rewrite the top of TRADE_TARGETS.md | cloud | done |
 | Job 16: 661 unowned cards in the Session 6 list | owner's PC | queued |

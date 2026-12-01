@@ -54,8 +54,9 @@ been locked since 26 Nov; re-scan the pool when a round opens.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 7, which predate the
-  last bot changes and both audits. Version 8 is being measured on the cloud machine.
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 8 (1 Dec), measured with
+  the current code: the league decks, the table, every card the Thanos host can play, and
+  both lists with their pools.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions).
 
 Not in the app: the research results in this folder, and the tested list files.

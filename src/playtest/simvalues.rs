@@ -36,7 +36,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    4x and keep two-land hands only with a rock and an early play; the field re-tuned on
 //    the audited engine.
 // 7: a deck whose commander has a power-up draws cards first through round 6.
-pub const SIM_VERSION: u32 = 7;
+// 8: re-measured after the two bot audits of 1 Dec (rule fixes, rating fixes, commanders
+//    returned to hand, Beorn's lasting Bear at 0.15, Inside Information follows life).
+pub const SIM_VERSION: u32 = 8;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
