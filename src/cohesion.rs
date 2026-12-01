@@ -270,7 +270,15 @@ pub fn build_quotas() -> [(u32, &'static [Job]); 4] {
     let mut q = QUOTAS;
     for (k, slot) in q.iter_mut().enumerate() {
         let v = QUOTA_COUNTS[k].load(Ordering::Relaxed);
-        slot.0 = if v != u32::MAX { v } else { BUILD_MINIMUMS[k] };
+        slot.0 = if v != u32::MAX {
+            v
+        } else if crate::analysis::variant_on(256) {
+            // (Variant 256) no minimums: with measured card values driving the build,
+            // Thanos's auto-build was identical with and without them (1 Dec).
+            0
+        } else {
+            BUILD_MINIMUMS[k]
+        };
     }
     q
 }
