@@ -268,21 +268,16 @@ pub fn build_quotas() -> [(u32, &'static [Job]); 4] {
     let mut q = QUOTAS;
     for (k, slot) in q.iter_mut().enumerate() {
         let v = QUOTA_COUNTS[k].load(Ordering::Relaxed);
-        slot.0 = if v != u32::MAX {
-            v
-        } else if k == 3 && crate::analysis::variant_on(128) {
-            // (Variant 128) ramp minimum 4: with Thanos the 8 kept mana creatures such as
-            // Undercover Skrull (+0.1) over better cards (quota_lab +0.9, 1 Dec).
-            4
-        } else {
-            BUILD_MINIMUMS[k]
-        };
+        slot.0 = if v != u32::MAX { v } else { BUILD_MINIMUMS[k] };
     }
     q
 }
 
 /// Auto-build's minimums, in `QUOTAS` order (locks, answers, card advantage, ramp).
-pub const BUILD_MINIMUMS: [u32; 4] = [5, 0, 0, 8];
+/// Ramp 4 (was 8, 1 Dec): 8 kept mana creatures such as Undercover Skrull (+0.1) in Thanos's
+/// build over better cards (with the measured-job rule: benchmark +0.29 / +0.53 on two
+/// seeds, both tested Thanos lists matched within 0.2).
+pub const BUILD_MINIMUMS: [u32; 4] = [5, 0, 0, 4];
 
 static QUOTA_COUNTS: [std::sync::atomic::AtomicU32; 4] = [
     std::sync::atomic::AtomicU32::new(u32::MAX),
@@ -388,22 +383,21 @@ pub fn is_filler(card: &Card) -> bool {
 }
 
 /// Win-rate points over a vanilla 3-drop (less one standard error) at which a measured card
-/// counts as doing a job (variant 64).
+/// counts as doing a job.
 pub const MEASURED_JOB_FLOOR: f32 = 0.5;
 
 /// `coll` without filler: the pool a cohesive build may draw from (lands kept).
 pub fn without_filler(coll: &Collection, db: &crate::db::CardDb) -> Collection {
     // Rebuilt with `Collection::new`, not by editing `counts`: ownership lookups go
     // through the collection's index, which must drop the filler too.
-    // (Variant 64) a card playtests measured clearly above a vanilla 3-drop is not filler,
-    // whatever job the reading finds: Rage into the Valley (+1.6), She-Hulk, Jade Defender,
-    // Rapid Rescue and Beorn's Hospitality were kept out of Thanos's build this way.
+    // A card playtests measured clearly above a vanilla 3-drop is not filler, whatever job
+    // the reading finds: Rage into the Valley (+1.6), She-Hulk, Jade Defender, Rapid Rescue
+    // and Beorn's Hospitality were kept out of Thanos's build this way (1 Dec; was variant
+    // 64: benchmark +0.08 / +0.36 alone, +0.29 / +0.53 with ramp minimum 4).
     let measured = |card: &Card| {
-        crate::analysis::variant_on(64)
-            && db
-                .sim_values
-                .power(&card.name)
-                .is_some_and(|p| p.value - p.se >= MEASURED_JOB_FLOOR)
+        db.sim_values
+            .power(&card.name)
+            .is_some_and(|p| p.value - p.se >= MEASURED_JOB_FLOOR)
     };
     coll.filtered(|name| {
         db.get(name)

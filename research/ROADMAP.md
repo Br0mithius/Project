@@ -71,5 +71,6 @@ Candidates tested:
 - research/audit/README.md: bring up to date (second round is fixed; the partial patch is
   obsolete).
 - Rebuild the Windows zip (`dist/`, last built 27 Nov) on the v8 values.
-- Builder check on the final values: `builder_gate` on both pools, `builder_bench`.
+- Builder check on the final values: done (1 Dec). Auto-build matches both tested lists
+  within 0.2 after two builder fixes, benchmark no worse on two seeds.
 - Final pass: STATE.md and TRADE_TARGETS.md regenerated from the last runs.

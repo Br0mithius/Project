@@ -734,3 +734,19 @@ Builder gate on v8 values (8,000 games, `data/builder_gate_v8_s*.txt`): auto-bui
 0.47 (S5, refine changed nothing) and -4.75 / -2.29 after refine (S6) behind the tested
 lists. The ramp minimum of 8 keeps Undercover Skrull (+0.1) and Doc Samson over Rage into
 the Valley, Beorn's Hospitality and Rapid Rescue. Lower ramp minimums being tested.
+
+## 1 Dec (afternoon): auto-build matches the tested Thanos lists; simulator speed
+
+Auto-build fell behind the tested lists on v8 values (gate: S5 -1.53, S6 -4.75, -2.29 after
+refine). Cause: control plans drew only from cards with a job, so Rage into the Valley
+(+1.6 measured), She-Hulk, Rapid Rescue and Beorn's Hospitality never entered; and the
+ramp minimum of 8 kept mana creatures (Undercover Skrull +0.1). Lower ramp minimums alone
+changed little (S6 -4.63 at 6, -4.45 at 4). Measured cards counting as a job (value - se
+>= 0.5): S6 -1.13, S5 -1.47. Both together: S5 -0.17 ± 0.55, S6 -0.19 ± 0.51 (pass).
+Benchmark (44 decks, 2,000 games, owner's PC jobs 20/21): measured-job rule alone +0.08 /
++0.36, both +0.29 / +0.53 on two seeds (Storm builds gain most; worst deck -0.4).
+Adopted as the default (cohesion::without_filler, BUILD_MINIMUMS ramp 4).
+
+Simulator profile (callgrind, 80 games): a "you control a [type]" condition re-split its
+text and scanned the subtype list per permanent at every state-based check, about 17% of
+game time. Read once per check: identical results on a fixed seed, 13% faster.
