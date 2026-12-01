@@ -1,0 +1,74 @@
+# Roadmap to completion
+
+What "done" means, what is left, in which order, and the rules that keep the pieces
+consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
+
+## Done means
+
+1. Both Thanos lists are the best the owner's pool allows, confirmed by paired win rate on
+   the current simulator. **Done** (1 Dec).
+2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
+   games against a blank-card baseline, on the current simulator. **Mostly done**; the full
+   re-test (job 15) is running.
+3. The app ships card values measured with the same code it runs. **In progress** (v8).
+4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
+   listed with what it would take. **Done for what was found**; a few listed leftovers.
+5. The bots' general play is checked by paired win rate, and every adopted rule is
+   recorded with its numbers. **Done**; the deck-specific leftovers are phase 2.
+6. Tests pass, CI is green, docs agree with the code. **Phase 4.**
+7. The simulator is checked against real results. **Needs the owner** (phase 3).
+
+## Rules that keep it consistent
+
+- **Values follow the code.** Any change to how cards play or how bots decide makes the
+  shipped values stale. So bot changes go in batches, and each batch ends with one
+  re-measurement and a SIM_VERSION bump. No bot changes while values are being measured.
+- **Two sets of games before anything is recommended**, with the second on fresh seeds.
+  Trade tests carry a blank Plains as baseline, so "better than the cut card" and "better
+  than nothing" can be told apart.
+- **Bot rules: one seat, then every seat.** A rule is adopted only if it holds both ways and
+  hurts no deck it can touch; rules about the commander are conditioned on what it is.
+- **Ratings are judged like rules.** A rating that describes a card better is still only
+  kept if it does not cost win rate (Beorn's Hospitality, 1 Dec).
+- **Numbers in the docs carry their date and simulator.** Superseded numbers are marked,
+  not deleted.
+
+## Phase 1: make the data current (tonight)
+
+| Step | Where | Status |
+|---|---|---|
+| Card values v8: league decks, Thanos host, both pools | cloud machine | running |
+| Ship v8 (SIM_VERSION 8), tests, push | cloud | after the above |
+| Job 15: every trade-pool rare/mythic, screened commons, shop and skill tree, both lists, Plains baseline | owner's PC | running |
+| Confirm job 15's new names on fresh seeds; rewrite the top of TRADE_TARGETS.md | cloud | after job 15 |
+| Job 16: 661 unowned cards in the Session 6 list | owner's PC | queued |
+
+## Phase 2: one batch of deck-specific bot work
+
+Each judged one seat then every seat; then one values re-measurement (v9).
+- Finale of Revelation's X: draw-first takes it at X = 1; some X sizes are never offered.
+- Flat "dig" ratings (Thor, God of Thunder's enters trigger; Riddles-style depth).
+- Amounts from a sacrificed creature's power (Tom, Bert, and William; Bolg).
+- The planner always pays kicker or overload when it can; weigh both.
+- Thanos's power-up before combat when it clears blockers for attackers (logs show it
+  after combat).
+- Re-check the four list swaps and the confirmed trade picks on the batch's result.
+
+## Phase 3: check against reality (needs the owner)
+
+- Current lists of Drake, Will and JD (stand-ins are from earlier sessions; Javi now plays
+  Super-Skrull). Rebuild `league_data/table.json`, re-run the table numbers.
+- The owner's real win/loss record by pod: compare with the simulated rates.
+- When a trade round opens: re-scan the pool, re-test anything new, pick by VP.
+
+## Phase 4: cohesion of the app and docs
+
+- Retire dead experiment flags in `pub mod exp` (keep their results in the comment block),
+  remove the two dead-code warnings. No behaviour change: `probe_snapshot` must not move.
+- README "How the advice works": add the win-rate-based card values, the bot rules and the
+  audits; point to research/.
+- research/audit/README.md: bring up to date (second round is fixed; the partial patch is
+  obsolete).
+- Rebuild the Windows zip (`dist/`, last built 27 Nov) once v9 values ship.
+- Builder check on the final values: `builder_gate` on both pools, `builder_bench`.
+- Final pass: STATE.md and TRADE_TARGETS.md regenerated from the last runs.

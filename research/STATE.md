@@ -1,0 +1,65 @@
+# Where everything stands (1 Dec 2026)
+
+One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
+carry numbers that later work replaced); `ROADMAP.md` is what is left.
+
+## The owner's decks
+
+Tested lists: `league_data/decks/Brom - Thanos Session 5 (tested).txt` and `... Session 6
+singleton (tested).txt`. Changes confirmed on two or more sets of games, still holding on
+the corrected simulator of 1 Dec:
+
+| List | Out | In | Worth (latest run) |
+|---|---|---|---|
+| Session 5 | Thor Odinson | Stony-Voiced Goblins | +0.66 |
+| Session 5 | Panther Pounce | Stony-Voiced Goblins (second) | +0.52 |
+| Session 6 | Thor Odinson | Stony-Voiced Goblins | +0.51 |
+| Session 6 | Iron Man, Master of Machines | Rage into the Valley | +0.40 |
+
+Also kept from earlier rounds: She-Hulk, Jade Defender and Beorn's Hospitality in Session 5.
+The owner makes these in Mana Mixer and in the app (the app does not read the tested files).
+Nothing else in the owner's own pool beats a card in either list (pool scans and paired
+tests of 1 Dec). Further gains need cards from the trade pool, shop or skill tree.
+
+## What to pick up (trade pool, shop, skill tree)
+
+`TRADE_TARGETS.md`, top section (corrected simulator, blank-card baseline). Confirmed twice:
+Smaug, Wicked Worm (8 VP), Mazemind Tome (8 VP), Plunder the Trollshaws (2 VP), Fellwar
+Stone (skill tree, 5 VP). These also help against the owner's own table. Propaganda (shop,
+30 VP) is worth about 5 points if it ever becomes available. The trade market has been
+locked since 26 Nov; re-scan the pool when a round opens. A full re-test of every
+trade-pool rare, mythic and screened common on the corrected simulator is running on the
+owner's PC (job 15).
+
+## The simulator and bots
+
+- Rules: two audit rounds against printed text and rulings (1,266 cards; about 210 fixes),
+  plus the log audit of 1 Dec (lifelink once per source, two-pile digs, legend rule for
+  token copies, commanders returned to hand). Remaining known gaps: `audit/README.md`.
+- Bot defaults judged by paired win rate, one seat and every seat: middle-rounds attack
+  hold; a power-up commander waits for its power-up mana; own losses to a mass effect
+  weigh 4x; strict two-land keeps; power-up decks draw first early; a spent power-up
+  commander trades freely, saves the power-up for a real effect and swings with lifelink;
+  protection spells answer wipes; only a removal power-up is held back. About 45 other
+  candidates measured and dropped (list in `pub mod exp`, src/playtest/ai.rs).
+- Card ratings: the valuation scan (`audit/bot_valuation_scan.txt`) fixed ratings that
+  ignored X or the board; Inside Information's X follows life; Beorn's Hospitality's
+  lasting Bear rated at 0.15 (0.8 cost the Session 5 list 0.8 points).
+- Play tab: about 80 decisions returned to the player over three passes; `examples/
+  human_fuzz` (150,000+ random hand-played games, crashes found and fixed).
+
+## What the app uses
+
+From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
+- the simulator and bots above (in the code);
+- `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 7, which predate the
+  last bot changes and both audits. Version 8 is being measured on the cloud machine.
+- `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions).
+
+Not in the app: the research results in this folder, and the tested list files.
+
+## Measured win rates (simulated, Session 5 list, current code)
+
+About 74-77% against the owner's table stand-ins and 34-38% against the peer field
+(10,000-16,000 games). These are simulator figures against stand-ins, not predictions.
