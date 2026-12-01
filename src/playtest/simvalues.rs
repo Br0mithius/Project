@@ -88,6 +88,8 @@ pub struct SimValues {
     /// The shipped measurements (`DEFAULT_FILE`; never saved over).
     pub shipped: Vec<Measurement>,
     power: BTreeMap<String, Power>,
+    /// Each card's current measurements, by deck (for `power_for`).
+    by_card: BTreeMap<String, Vec<Measurement>>,
 }
 
 impl SimValues {
@@ -96,7 +98,7 @@ impl SimValues {
         let mut v = SimValues {
             rows: read_rows(&dir.join(FILE)),
             shipped: read_rows(&dir.join(DEFAULT_FILE)),
-            power: BTreeMap::new(),
+            ..Default::default()
         };
         v.recompute();
         v
@@ -205,13 +207,75 @@ impl SimValues {
             by.entry(m.card.clone()).or_default().push(m.clone());
         }
         self.power = by
-            .into_iter()
+            .iter()
             .map(|(card, ms)| {
                 let refs: Vec<&Measurement> = ms.iter().collect();
-                (card, combine(&refs))
+                (card.clone(), combine(&refs))
             })
             .collect();
+        self.by_card = by;
     }
+
+    /// A card's power for a deck led by `commander`: the measurements in decks with that
+    /// commander lead, and the other decks' pull them only as far as the card's value
+    /// really varies from deck to deck (a random-effects estimate of that variation). With
+    /// no measurement for this commander, the random-effects mean over all decks, whose
+    /// error includes that variation. Pooling every deck as if it measured the same thing
+    /// let Tatyova's +0.4 drag Beorn's Hospitality (+1.96 and +1.55 in the Thanos lists)
+    /// down and Black Widow's +2.3 lift Rage into the Valley (1 Dec).
+    pub fn power_for(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let ms = self.by_card.get(card)?;
+        let all: Vec<&Measurement> = ms.iter().collect();
+        let (mu, se_mu, tau2) = random_effects(&all);
+        let own: Vec<&Measurement> = match commander {
+            Some(c) => ms.iter().filter(|m| m.deck.contains(c)).collect(),
+            None => Vec::new(),
+        };
+        let base = self.power.get(card).copied()?;
+        if own.is_empty() {
+            return Some(Power {
+                value: mu,
+                se: se_mu,
+                ..base
+            });
+        }
+        let o = combine(&own);
+        // The other decks as a prior centred on the mean, as wide as the true variation.
+        let prior_var = tau2 + se_mu * se_mu;
+        let (wo, wp) = (1.0 / o.se.max(0.05).powi(2), 1.0 / prior_var.max(1e-4));
+        Some(Power {
+            value: (o.value * wo + mu * wp) / (wo + wp),
+            se: (1.0 / (wo + wp)).sqrt(),
+            ..base
+        })
+    }
+}
+
+/// Random-effects mean over decks (DerSimonian-Laird): (mean, its standard error,
+/// between-deck variance tau^2).
+fn random_effects(ms: &[&Measurement]) -> (f32, f32, f32) {
+    let w: Vec<f32> = ms.iter().map(|m| 1.0 / m.se.max(0.05).powi(2)).collect();
+    let sw: f32 = w.iter().sum();
+    let mean = ms.iter().zip(&w).map(|(m, w)| m.value * w).sum::<f32>() / sw;
+    let q: f32 = ms
+        .iter()
+        .zip(&w)
+        .map(|(m, w)| w * (m.value - mean).powi(2))
+        .sum();
+    let k = ms.len() as f32;
+    let c = sw - w.iter().map(|x| x * x).sum::<f32>() / sw;
+    let tau2 = if k > 1.0 && c > 0.0 {
+        ((q - (k - 1.0)) / c).max(0.0)
+    } else {
+        0.0
+    };
+    let wr: Vec<f32> = ms
+        .iter()
+        .map(|m| 1.0 / (m.se.max(0.05).powi(2) + tau2))
+        .collect();
+    let swr: f32 = wr.iter().sum();
+    let mr = ms.iter().zip(&wr).map(|(m, w)| m.value * w).sum::<f32>() / swr;
+    (mr, (1.0 / swr).sqrt(), tau2)
 }
 
 /// Inverse-variance mean over decks, with the between-deck spread.
@@ -600,5 +664,47 @@ mod shipped_tests {
         let own = std::fs::read_to_string(dir.join(FILE)).unwrap();
         assert!(own.contains("Sol Ring") && !own.contains("Opt"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn deck_aware_power_leads_with_the_commanders_own_measurements() {
+        let m = |deck: &str, value: f32, se: f32| Measurement {
+            card: "Beorn's Hospitality".into(),
+            deck: deck.into(),
+            value,
+            se,
+            games: 4000,
+            sim: SIM_VERSION,
+            date: "2026-12-01".into(),
+        };
+        let mut v = SimValues::default();
+        v.add(vec![
+            m("Tatyova, Benthic Druid (Drake)", -2.0, 0.3),
+            m("league: Black Widow, Double Agent", -1.5, 0.3),
+            m("Thanos, the Mad Titan (Session 5 list and pool)", 2.0, 0.3),
+            m("Thanos, the Mad Titan (Session 6 list and pool)", 1.8, 0.3),
+        ]);
+        let pooled = v.power("Beorn's Hospitality").unwrap();
+        let thanos = v
+            .power_for("Beorn's Hospitality", Some("Thanos, the Mad Titan"))
+            .unwrap();
+        let other = v.power_for("Beorn's Hospitality", Some("Smaug")).unwrap();
+        // The decks disagree a lot, so Thanos's own rows lead, and the uncertainty for a
+        // commander with no rows of its own is wider than the pooled one claims.
+        assert!(thanos.value > 1.5, "{:?}", thanos);
+        assert!(pooled.value < 0.5, "{:?}", pooled);
+        assert!(other.se > pooled.se * 2.0, "{:?} vs {:?}", other, pooled);
+        // Decks that agree: the deck-aware value stays with the pooled one.
+        let mut same = SimValues::default();
+        same.add(vec![
+            m("Tatyova, Benthic Druid (Drake)", 1.0, 0.3),
+            m("Thanos, the Mad Titan (Session 5 list and pool)", 1.1, 0.3),
+        ]);
+        let a = same.power("Beorn's Hospitality").unwrap().value;
+        let b = same
+            .power_for("Beorn's Hospitality", Some("Thanos, the Mad Titan"))
+            .unwrap()
+            .value;
+        assert!((a - b).abs() < 0.1, "{} vs {}", a, b);
     }
 }

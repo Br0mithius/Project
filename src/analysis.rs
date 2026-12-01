@@ -604,12 +604,26 @@ pub fn score_card(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f32,
     (score, why)
 }
 
+/// A card's measured power for this deck: with variant 512, deck-aware (measurements with
+/// the deck's commander lead, `SimValues::power_for`); otherwise pooled over all decks.
+pub fn measured_power(
+    db: &CardDb,
+    card: &str,
+    commander: Option<&str>,
+) -> Option<crate::playtest::simvalues::Power> {
+    if variant_on(512) {
+        db.sim_values.power_for(card, commander)
+    } else {
+        db.sim_values.power(card)
+    }
+}
+
 fn score_card_blend(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f32, Vec<String>) {
     let (h, mut why) = score_card_heuristic(card, deck, db, rules);
     if card.is_land() {
         return (h, why);
     }
-    let Some(p) = db.sim_values.power(&card.name) else {
+    let Some(p) = measured_power(db, &card.name, deck.commander.as_deref()) else {
         return (h, why);
     };
     // How far apart cards really are, in win-rate points: the spread of measured powers

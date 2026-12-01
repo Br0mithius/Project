@@ -785,8 +785,7 @@ pub fn value_refine(
 ) -> Option<OptReport> {
     let t0 = std::time::Instant::now();
     let precise = |n: &str| {
-        db.sim_values
-            .power(n)
+        crate::analysis::measured_power(db, n, deck.commander.as_deref())
             .filter(|p| p.se <= NOMINATE_SE)
             .map(|p| p.value)
     };

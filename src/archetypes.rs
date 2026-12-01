@@ -865,7 +865,9 @@ pub fn build_with(
                 // measured cards, down to a floor as both measurements get precise (one
                 // standard error of their difference, in score points). With +/-0.3 values the
                 // fixed 2.0 kept Hour of Defeat (+0.5) over Rapid Rescue (+1.6).
-                let se = |c: &crate::card::Card| db.sim_values.power(&c.name).map(|p| p.se);
+                let se = |c: &crate::card::Card| {
+                    analysis::measured_power(db, &c.name, Some(cmd.name.as_str())).map(|p| p.se)
+                };
                 let margin = match (se(add.card), se(cut.card)) {
                     (Some(a), Some(b)) => (analysis::SIM_SCALE * (a * a + b * b).sqrt())
                         .clamp(UPGRADE_MARGIN_MIN, UPGRADE_MARGIN),
