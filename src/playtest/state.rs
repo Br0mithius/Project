@@ -1586,33 +1586,42 @@ impl<'a> Game<'a> {
             Cond::ControlPower(n) => mine().any(|x| x.is_creature() && x.p >= *n as i16),
             Cond::ControlToughness(n) => mine().any(|x| x.is_creature() && x.t >= *n as i16),
             Cond::ControlLands(n) => mine().filter(|x| x.is(T_LAND)).count() >= *n as usize,
-            Cond::Control(what, another) => mine().enumerate().any(|(_, x)| {
-                let other_ok = !*another || src.is_none_or(|s| self.perms[s].id != x.id);
-                let is = |w: &str| {
-                    let w = w.trim();
-                    let one = crate::restrict::subtype_word(w)
-                        .map(|id| crate::restrict::subtype_name(id).to_string());
-                    x.subtypes
-                        .iter()
-                        .any(|s| s == w || one.as_deref() == Some(s.as_str()))
-                        || match w {
-                            "creature" => x.is_creature(),
-                            "artifact" => x.is(T_ARTIFACT),
-                            "enchantment" => x.is(T_ENCHANTMENT),
-                            "planeswalker" => x.is(T_PLANESWALKER),
-                            "legendary" => x.is(T_LEGENDARY),
-                            "basic" => x.is(T_BASIC),
-                            "equipment" => x.is(T_EQUIPMENT),
-                            _ => false,
-                        }
-                };
-                // "artifact creature or a plan": any alternative with all its words.
-                other_ok
-                    && what
-                        .split(" or an ")
-                        .flat_map(|a| a.split(" or a "))
-                        .any(|alt| alt.split_whitespace().all(is))
-            }),
+            Cond::Control(what, another) => {
+                // "artifact creature or a plan": the alternatives and their words, each word
+                // with the subtype it names (singular), read once rather than per permanent.
+                let alts: Vec<Vec<(&str, Option<&'static str>)>> = what
+                    .split(" or an ")
+                    .flat_map(|a| a.split(" or a "))
+                    .map(|alt| {
+                        alt.split_whitespace()
+                            .map(|w| {
+                                let w = w.trim();
+                                let one = crate::restrict::subtype_word(w)
+                                    .map(crate::restrict::subtype_name);
+                                (w, one)
+                            })
+                            .collect()
+                    })
+                    .collect();
+                mine().any(|x| {
+                    let other_ok = !*another || src.is_none_or(|s| self.perms[s].id != x.id);
+                    let is = |&(w, one): &(&str, Option<&'static str>)| {
+                        x.subtypes.iter().any(|s| s == w || one == Some(s.as_str()))
+                            || match w {
+                                "creature" => x.is_creature(),
+                                "artifact" => x.is(T_ARTIFACT),
+                                "enchantment" => x.is(T_ENCHANTMENT),
+                                "planeswalker" => x.is(T_PLANESWALKER),
+                                "legendary" => x.is(T_LEGENDARY),
+                                "basic" => x.is(T_BASIC),
+                                "equipment" => x.is(T_EQUIPMENT),
+                                _ => false,
+                            }
+                    };
+                    // Any alternative with all its words.
+                    other_ok && alts.iter().any(|alt| alt.iter().all(is))
+                })
+            }
             Cond::NoPlaneswalker => !mine().any(|x| x.is(T_PLANESWALKER)),
             Cond::HasPlaneswalker => mine().any(|x| x.is(T_PLANESWALKER)),
             Cond::LifeAtLeast(n) => pl.life >= *n,

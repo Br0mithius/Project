@@ -19,3 +19,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_
 [profile.release]
 strip = true
 lto = true
+
+# For profiling (valgrind --tool=callgrind): release code with symbols.
+# `cargo build --profile profiling --example slot_test`
+[profile.profiling]
+inherits = "release"
+strip = false
+debug = "line-tables-only"
