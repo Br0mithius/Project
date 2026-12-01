@@ -981,7 +981,9 @@ fn a_lasting_body_is_worth_its_size() {
         ability_value(&d, Cfg { lands: 7, ..BASE }, k),
         ability_value(&d, Cfg { lands: 12, ..BASE }, k),
     );
-    assert!(seven > 7.0 && twelve > seven + 5.0, "{} {}", seven, twelve);
+    // (Rated at 0.15 of its size: at 0.8 the bot paid for the Bear too readily and the
+    // Session 5 Thanos list lost 0.8 points; at 0.15 it costs nothing and gains in Session 6.)
+    assert!(seven > 1.2 && twelve > seven + 0.9, "{} {}", seven, twelve);
     // With ten lands (two Forests) and nothing else to do, the planner pays for it.
     let mut g = board(
         &d,

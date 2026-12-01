@@ -670,3 +670,10 @@ pays for (`MSH_IMPULSE_CARD`, 2.2 a card): X = 6 or 7 in logged games. The card'
    must be re-run. Trade targets re-read: Decoy Ploy no better than a Plains in the slot;
    Drogskol Reaver was inflated by the lifelink bug; Too Evil to Stay Dead under-stated.
 Both merged (suite 574).
+The valuation audit's ratings judged by win rate (one seat rating the old way, 10,000
+paired games; negative = the new ratings are better): Vraska -1.53 ± 0.18, Will -0.37 ±
+0.14, Session 6 -0.32, T'Challa -0.10, JD -0.09, Storm 0.00, Drake +0.15, Session 5 +0.80
+± 0.24. The Session 5 loss was one rating: Beorn's Hospitality's lasting Bear at 0.8 of
+its size (with it off the gap is +0.11; Celebrate the Mountain-king's is neutral). Swept:
+0.5 +0.18, 0.3 +0.28, 0.15 -0.13 (Session 6 -0.49). Set to 0.15. Lesson: a rating that
+describes the card better can still play it worse; ratings are judged like rules.

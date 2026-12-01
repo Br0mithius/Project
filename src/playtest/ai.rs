@@ -2781,7 +2781,7 @@ fn effect_now_with(
         Effect::Rule(l)
             if l == "becomes a creature"
                 && !text.contains("until end of turn")
-                && (tuned!("MSH_LASTING_BODY", 0.8) > 0.0 && !exp_on(g, p, exp::OLD_RATINGS)) =>
+                && (tuned!("MSH_LASTING_BODY", 0.15) > 0.0 && !exp_on(g, p, exp::OLD_RATINGS)) =>
         {
             let Some(x) = src.and_then(|id| g.idx(id)).map(|i| &g.perms[i]) else {
                 return 0.0;
@@ -2803,7 +2803,7 @@ fn effect_now_with(
                     })
                     .unwrap_or((0.0, 0.0)),
             };
-            (bp + 0.6 * bt) * tuned!("MSH_LASTING_BODY", 0.8)
+            (bp + 0.6 * bt) * tuned!("MSH_LASTING_BODY", 0.15)
         }
         // "Create a token that's a copy of target creature" (Rite of Replication), "for each
         // nontoken creature you control, create a token that's a copy of that creature"
