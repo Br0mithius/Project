@@ -10,6 +10,7 @@ Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
 | FINDINGS.md | Dated log of every experiment and result (older numbers may be superseded) |
 | PLAN.md | The plan as it evolved (28 Nov onward); superseded by ROADMAP.md |
 | PC_JOBS.md | How the owner's PC runs queued jobs (`scripts/pc.sh --watch`) |
+| ML_RESEARCH.md | Machine learning and data techniques that apply here, ranked, with sources |
 | pc_jobs/ | Jobs queued for the PC (`NN_name.sh`) and their card lists |
 | pc_results/ | What the PC pushed back, one folder per job (`DONE`, `log.txt`, results) |
 | s5_setup/, s6_setup/ | League settings for the two lists (copied into the PC's run folders) |
