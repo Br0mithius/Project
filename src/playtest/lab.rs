@@ -325,7 +325,59 @@ pub fn play_all_threads(
             wins[d][g] = won;
         }
     }
+    if !cancel.load(Ordering::Relaxed) {
+        log_games(decks, gauntlet, seed, games, &wins);
+    }
     Outcomes { games, wins }
+}
+
+/// With `MSH_GAMELOG=<file>`, appends one line per deck of a finished run: seed, games,
+/// wins, the deck's AI flags, the opponents' commanders, the deck's cards, and the result
+/// of every game as a 0/1 string (paired with the other decks of the same run by seed and
+/// game number). Data for learning a deck's strength from its cards (research/
+/// ML_RESEARCH.md: surrogate models); off unless set.
+fn log_games(
+    decks: &[&Prepared],
+    gauntlet: &[Prepared],
+    seed: u64,
+    games: u32,
+    wins: &[Vec<bool>],
+) {
+    let Some(path) = std::env::var_os("MSH_GAMELOG") else {
+        return;
+    };
+    let opp: Vec<String> = gauntlet
+        .iter()
+        .map(|g| g.commanders_names().join("+"))
+        .collect();
+    let mut out = String::new();
+    for (d, deck) in decks.iter().enumerate() {
+        let mut counts: std::collections::BTreeMap<&str, u32> = std::collections::BTreeMap::new();
+        for c in &deck.cards {
+            *counts.entry(c.name.as_str()).or_default() += 1;
+        }
+        let cards: Vec<String> = counts.iter().map(|(n, k)| format!("{} {}", k, n)).collect();
+        let w = &wins[d];
+        let results: String = w.iter().map(|&x| if x { '1' } else { '0' }).collect();
+        out += &format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            seed,
+            games,
+            w.iter().filter(|&&x| x).count(),
+            deck.ai_flags,
+            opp.join(";"),
+            cards.join(";"),
+            results
+        );
+    }
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = f.write_all(out.as_bytes());
+    }
 }
 
 /// Measures each variant of `base` against it, every one on the same `games` games
