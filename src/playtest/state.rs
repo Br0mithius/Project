@@ -688,6 +688,8 @@ pub struct GameExtra {
     pub value_card: std::cell::Cell<Option<CardRef>>,
     /// The AI is valuing a spell it would cast using teamwork (`ai::options`).
     pub value_teamwork: std::cell::Cell<bool>,
+    /// The AI is valuing a spell cast without its kicker or overload (`exp::KICK_CHOICE`).
+    pub value_plain: std::cell::Cell<bool>,
     /// `ai::post_combat_loss` is planning the rest of the turn: the spells it values don't
     /// price their own mana against that plan again (it would recurse without end).
     pub planning_rest: std::cell::Cell<bool>,

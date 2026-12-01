@@ -1,0 +1,18 @@
+# Fresh-seed confirmation of job 15's new names, 1 Dec 2026, SIM_VERSION 7 code with both audits.
+# Block 1: Session 5 list (slot Thought Vessel). Block 2: Session 6 list (slot HULK SMASH!). 16,000 paired games each.
+in place of Thought Vessel (16000 games each; points of win rate, + = better than Thought Vessel):
+Austere Command                    +1.11 ± 0.27  (table +1.04 ± 0.28, peer field +1.14 ± 0.36)
+Monologue Tax                      +0.42 ± 0.24  (table +0.04 ± 0.25, peer field +0.59 ± 0.33)
+Helpful Hunter                     -0.03 ± 0.25  (table +0.33 ± 0.26, peer field -0.19 ± 0.34)
+Plains                             -0.39 ± 0.25  (table -0.58 ± 0.26, peer field -0.31 ± 0.34)
+Plains>Exotic Orchard              +1.15 ± 0.21  (table +1.74 ± 0.22, peer field +0.89 ± 0.29)
+Plains>Path of Ancestry            +1.28 ± 0.23  (table +1.25 ± 0.23, peer field +1.29 ± 0.31)
+in place of HULK SMASH! (16000 games each; points of win rate, + = better than HULK SMASH!):
+Austere Command                    +1.18 ± 0.25  (table +2.03 ± 0.27, peer field +0.81 ± 0.34)
+Monologue Tax                      +0.90 ± 0.24  (table +1.32 ± 0.26, peer field +0.72 ± 0.32)
+Helpful Hunter                     +0.66 ± 0.24  (table +1.02 ± 0.27, peer field +0.50 ± 0.33)
+Confiscate                         +1.29 ± 0.24  (table +0.92 ± 0.26, peer field +1.46 ± 0.33)
+River's Rebuke                     +1.03 ± 0.25  (table +0.66 ± 0.26, peer field +1.19 ± 0.33)
+Plains                             -0.10 ± 0.25  (table +0.38 ± 0.28, peer field -0.30 ± 0.33)
+Plains>Exotic Orchard              +1.36 ± 0.21  (table +2.36 ± 0.24, peer field +0.93 ± 0.28)
+Plains>Path of Ancestry            +1.25 ± 0.22  (table +1.73 ± 0.25, peer field +1.04 ± 0.29)

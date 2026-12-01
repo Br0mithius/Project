@@ -26,10 +26,11 @@ tests of 1 Dec). Further gains need cards from the trade pool, shop or skill tre
 `TRADE_TARGETS.md`, top section (corrected simulator, blank-card baseline). Confirmed twice:
 Smaug, Wicked Worm (8 VP), Mazemind Tome (8 VP), Plunder the Trollshaws (2 VP), Fellwar
 Stone (skill tree, 5 VP). These also help against the owner's own table. Propaganda (shop,
-30 VP) is worth about 5 points if it ever becomes available. The trade market has been
-locked since 26 Nov; re-scan the pool when a round opens. A full re-test of every
-trade-pool rare, mythic and screened common on the corrected simulator is running on the
-owner's PC (job 15).
+30 VP) is worth about 5 points if it ever becomes available. Also confirmed twice by the
+full re-test (job 15) and fresh games: the skill-tree lands Exotic Orchard and Path of
+Ancestry (each about +1.2 in place of a Plains, both lists), Austere Command (shop, about
++1.1), and in Session 6 Confiscate, River's Rebuke and Monologue Tax. The trade market has
+been locked since 26 Nov; re-scan the pool when a round opens.
 
 ## The simulator and bots
 
