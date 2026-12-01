@@ -1,0 +1,4 @@
+in place of HULK SMASH! (10000 games each; points of win rate, + = better than HULK SMASH!):
+Plains>Exotic Orchard|Plains>Path of Ancestry +2.22 ± 0.34  (table +3.42 ± 0.41, peer field +1.71 ± 0.46)
+Plains>Exotic Orchard|Plains>Path of Ancestry|HULK SMASH!>Mazemind Tome +4.12 ± 0.43  (table +5.21 ± 0.51, peer field +3.66 ± 0.57)
+Plains>Exotic Orchard|Plains>Path of Ancestry|HULK SMASH!>Mazemind Tome|Thought Vessel>Plunder the Trollshaws +4.34 ± 0.45  (table +4.90 ± 0.54, peer field +4.10 ± 0.59)
