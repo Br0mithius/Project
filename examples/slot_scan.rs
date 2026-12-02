@@ -11,7 +11,8 @@
 //!    and the combination is played against the deck with every leave-one-out on `8G` fresh
 //!    games; a swap whose removal doesn't cost the combination is dropped.
 //!
-//! `cargo run --release --example slot_scan -- <data dir> <deck file> <K> <G> [TOP]`
+//! `cargo run --release --example slot_scan -- <data dir> <deck file> <K> <G> [TOP]
+//! [--session N]` (in a singleton session no card already in the deck is added).
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::lab::Progress;
@@ -41,7 +42,15 @@ fn label(s: &[Swap]) -> String {
 }
 
 fn main() {
-    let a: Vec<String> = std::env::args().skip(1).collect();
+    let all: Vec<String> = std::env::args().collect();
+    let session = msh_deckbuilder::league::session_arg(&all);
+    let a: Vec<String> = all
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter(|(i, x)| !x.starts_with("--") && all[i - 1] != "--session")
+        .map(|(_, x)| x.clone())
+        .collect();
     let dir = std::path::PathBuf::from(&a[0]);
     let mut db = CardDb::load(&dir.join("cards.json")).expect("cards.json");
     db.attach_ratings(&dir);
@@ -51,7 +60,7 @@ fn main() {
     let g: u32 = a[3].parse().expect("G");
     let top: usize = a.get(4).and_then(|v| v.parse().ok()).unwrap_or(16);
     let coll = Collection::load(&dir.join("collection.txt")).expect("collection");
-    let rules = msh_deckbuilder::league::app_rules(&dir, None);
+    let rules = msh_deckbuilder::league::app_rules(&dir, session);
     let opp = Opponents {
         table: msh_deckbuilder::table::gauntlet(&msh_deckbuilder::table::Table::load(&dir), &db),
         league: msh_deckbuilder::table::peer_field(&db, &rules),
@@ -72,12 +81,21 @@ fn main() {
         .collect();
     spells.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap());
     let cuts: Vec<String> = spells.iter().take(k).map(|s| s.1.clone()).collect();
-    println!("cuts tried: {}", cuts.join(", "));
+    println!(
+        "session {} ({}), cuts tried: {}",
+        rules.session,
+        if rules.singleton {
+            "singleton"
+        } else {
+            "not singleton"
+        },
+        cuts.join(", ")
+    );
     // Owned cards with a copy to spare.
     let outside: Vec<String> = coll
         .counts
         .iter()
-        .filter(|(n, c)| **c > deck.count_of(n))
+        .filter(|(n, c)| **c > deck.count_of(n) && !(rules.singleton && deck.count_of(n) > 0))
         .filter_map(|(n, _)| db.get(n))
         .filter(|c| {
             !c.is_land()
@@ -189,7 +207,10 @@ fn main() {
         let cuts_used = combo.iter().filter(|x| x.0 == s.0).count() as u32;
         let adds_used = combo.iter().filter(|x| x.1 == s.1).count() as u32;
         let owned = coll.counts.get(&s.1).copied().unwrap_or(99);
-        if cuts_used < deck.count_of(&s.0) && deck.count_of(&s.1) + adds_used < owned {
+        let single_ok = !rules.singleton
+            || db.get(&s.1).is_some_and(|c| c.type_line.contains("Basic"))
+            || deck.count_of(&s.1) + adds_used == 0;
+        if cuts_used < deck.count_of(&s.0) && deck.count_of(&s.1) + adds_used < owned && single_ok {
             combo.push(s.clone());
         }
     }

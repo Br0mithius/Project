@@ -1,0 +1,65 @@
+# Scouting the table for Thanos, the Mad Titan (4000 games, 3 of the table's decks each; won 71.4%)
+
+## Drake - Tatyova, Benthic Druid
+4000 games together: we won 71.4%, they won 3.7%; they knocked us out 246 times
+
+| Card | Cast in % of games | Our win % when cast (vs 71%) | Damage to us /game | Removed of ours | Knockouts | Our answers |
+|---|---|---|---|---|---|---|
+| Tatyova, Benthic Druid | 97% | 71% (not cast: 70%) | 1.23 | 469 (Thanos, the Mad Titan 215, Dáin, Lord of the Iron Hills 54, Stony-Voiced Goblins 42) | 21 | Thanos, the Mad Titan 4451, Fumigate 602, Celebrate the Mountain-king 332 |
+| Quakestrider Ceratops | 60% | 70% (not cast: 73%) | 0.72 | 347 (Thanos, the Mad Titan 208, Red Hulk 45, Massacre Wurm 20) | 3 | Thanos, the Mad Titan 709, Fumigate 174, Web Up 168 |
+| Reclamation Sage | 43% | 70% (not cast: 73%) | 0.23 | 626 (Celebrate the Mountain-king 132, Web Up 108, Sol Ring 97) | 5 | Thanos, the Mad Titan 612, Fumigate 130, Avengers: Under Siege 60 |
+| Silvan Reveler | 45% | 70% (not cast: 72%) | 0.50 | 241 (Thanos, the Mad Titan 157, She-Hulk, Jade Defender 13, Massacre Wurm 12) | 7 | Thanos, the Mad Titan 578, Fumigate 194, Avengers: Under Siege 159 |
+| Rampaging Baloths | 47% | 69% (not cast: 73%) | 0.39 | 271 (Thanos, the Mad Titan 219, Red Hulk 9, Massacre Wurm 7) | 2 | Thanos, the Mad Titan 606, Fumigate 148, Celebrate the Mountain-king 121 |
+| Absorbing Man | 43% | 69% (not cast: 73%) | 0.49 | 141 (Thanos, the Mad Titan 77, She-Hulk, Jade Defender 21, Storm, Windrider 12) | 2 | Thanos, the Mad Titan 717, Fumigate 112, Web Up 68 |
+| Pelakka Wurm | 39% | 72% (not cast: 71%) | 0.38 | 250 (Thanos, the Mad Titan 179, Red Hulk 11, Thor, God of Thunder 11) | 3 | Thanos, the Mad Titan 801, Fumigate 71, Celebrate the Mountain-king 56 |
+| Trygon Predator | 43% | 71% (not cast: 72%) | 0.25 | 357 (Sol Ring 57, Web Up 41, Thought Vessel 40) | 4 | Thanos, the Mad Titan 710, Fumigate 118, Celebrate the Mountain-king 110 |
+| Beorn's Hospitality | 35% | 69% (not cast: 72%) | 0.46 | 87 (Thanos, the Mad Titan 46, Massacre Wurm 7, Red Hulk 7) | 1 | Thanos, the Mad Titan 126, Celebrate the Mountain-king 37, Web Up 33 |
+| Prime Speaker Zegana | 38% | 69% (not cast: 73%) | 0.32 | 200 (Thanos, the Mad Titan 129, Red Hulk 16, Thor, God of Thunder 12) | 2 | Thanos, the Mad Titan 384, Fumigate 91, Celebrate the Mountain-king 82 |
+| Mischievous Mystic | 44% | 70% (not cast: 72%) | 0.39 | 52 (Thanos, the Mad Titan 23, She-Hulk, Jade Defender 9, Massacre Wurm 5) | 3 | Thanos, the Mad Titan 232, Fumigate 124, Avengers: Under Siege 105 |
+| Thornweald Archer | 40% | 71% (not cast: 72%) | 0.36 | 92 (Thanos, the Mad Titan 44, Stony-Voiced Goblins 7, Beorn's Hospitality 6) | 4 | Thanos, the Mad Titan 156, Fumigate 125, Avengers: Under Siege 102 |
+| Dwynen's Elite | 41% | 70% (not cast: 72%) | 0.35 | 86 (Thanos, the Mad Titan 56, She-Hulk, Jade Defender 8, Dáin, Lord of the Iron Hills 7) | 12 | Thanos, the Mad Titan 247, Fumigate 128, Avengers: Under Siege 115 |
+| Radagast of Rhosgobel | 36% | 71% (not cast: 71%) | 0.25 | 157 (Thanos, the Mad Titan 86, She-Hulk, Jade Defender 15, Dáin, Lord of the Iron Hills 11) | 9 | Thanos, the Mad Titan 357, Fumigate 141, Celebrate the Mountain-king 30 |
+| Ka-Zar of the Savage Land | 38% | 69% (not cast: 73%) | 0.18 | 74 (Thanos, the Mad Titan 56, Dáin, Lord of the Iron Hills 4, Red Hulk 3) | 6 | Thanos, the Mad Titan 576, Avengers: Under Siege 75, Fumigate 73 |
+
+## Will - Smaug, Wicked Worm
+4000 games together: we won 71.4%, they won 5.8%; they knocked us out 320 times
+
+| Card | Cast in % of games | Our win % when cast (vs 71%) | Damage to us /game | Removed of ours | Knockouts | Our answers |
+|---|---|---|---|---|---|---|
+| Smaug, Wicked Worm | 99% | 71% (not cast: 83%) | 3.41 | 449 (Thanos, the Mad Titan 238, Thor, God of Thunder 43, Massacre Wurm 40) | 80 | Thanos, the Mad Titan 5211, Fumigate 689, Celebrate the Mountain-king 474 |
+| Impact Tremors | 34% | 68% (not cast: 73%) | 1.96 | 0 () | 12 | Celebrate the Mountain-king 23, She-Hulk, Jade Defender 2, Web Up 2 |
+| Massacre Wurm | 37% | 69% (not cast: 73%) | 1.59 | 258 (Thanos, the Mad Titan 193, Massacre Wurm 12, Stony-Voiced Goblins 11) | 23 | Thanos, the Mad Titan 416, Fumigate 110, Celebrate the Mountain-king 54 |
+| Liliana, Dreadhorde General | 31% | 68% (not cast: 73%) | 0.00 | 2015 (Thanos, the Mad Titan 574, Stony-Voiced Goblins 191, She-Hulk, Jade Defender 146) | 0 | Celebrate the Mountain-king 62, Web Up 54, Thor, God of Thunder 48 |
+| Darksteel Colossus | 25% | 68% (not cast: 72%) | 0.98 | 88 (Thanos, the Mad Titan 49, Red Hulk 10, Massacre Wurm 8) | 16 | Web Up 121, Celebrate the Mountain-king 76, Stasis Snare 62 |
+| Arbiter of Woe | 25% | 66% (not cast: 73%) | 0.80 | 88 (Thanos, the Mad Titan 30, Arbiter of Woe 12, Massacre Wurm 11) | 14 | Thanos, the Mad Titan 172, Fumigate 46, Celebrate the Mountain-king 21 |
+| Drakuseth, Maw of Flames | 39% | 71% (not cast: 72%) | 0.62 | 337 (Thanos, the Mad Titan 95, Dáin, Lord of the Iron Hills 51, Stony-Voiced Goblins 31) | 11 | Thanos, the Mad Titan 683, Fumigate 100, Web Up 95 |
+| Sire of Seven Deaths | 36% | 68% (not cast: 73%) | 0.79 | 65 (Thanos, the Mad Titan 43, Red Hulk 6, Arbiter of Woe 3) | 13 | Thanos, the Mad Titan 701, Web Up 98, Fumigate 91 |
+| Avengers: Under Siege | 38% | 70% (not cast: 72%) | 0.55 | 393 (Stony-Voiced Goblins 150, Dáin, Lord of the Iron Hills 85, Attercop 81) | 1 | She-Hulk, Jade Defender 33, Murdock's Crusade 31, Celebrate the Mountain-king 26 |
+| Stone-Giant of High Pass | 39% | 70% (not cast: 72%) | 0.36 | 422 (Thanos, the Mad Titan 190, Storm, Windrider 48, She-Hulk, Jade Defender 34) | 16 | Thanos, the Mad Titan 794, Web Up 91, Fumigate 83 |
+| Thor, God of Thunder | 40% | 68% (not cast: 74%) | 0.46 | 259 (Thanos, the Mad Titan 66, Attercop 32, Dáin, Lord of the Iron Hills 25) | 14 | Thanos, the Mad Titan 707, Fumigate 85, Web Up 71 |
+| Red Hulk | 36% | 70% (not cast: 72%) | 0.41 | 195 (Thanos, the Mad Titan 106, Massacre Wurm 22, Thor, God of Thunder 14) | 11 | Thanos, the Mad Titan 399, Web Up 99, Fumigate 94 |
+| Chaos Warp | 38% | 70% (not cast: 72%) | 0.00 | 746 (Thanos, the Mad Titan 356, Zetalpa, Primal Dawn 83, Captain Marvel, Earth's Protector 82) | 0 |  |
+| Whiplash, Vengeful Engineer | 42% | 70% (not cast: 72%) | 0.41 | 24 (Thanos, the Mad Titan 14, Dáin, Lord of the Iron Hills 4, Stony-Voiced Goblins 2) | 8 | Thanos, the Mad Titan 676, Fumigate 150, Celebrate the Mountain-king 36 |
+| Bolg of the North | 34% | 68% (not cast: 73%) | 0.27 | 202 (Thanos, the Mad Titan 83, Attercop 29, Dáin, Lord of the Iron Hills 18) | 4 | Thanos, the Mad Titan 672, Fumigate 70, Celebrate the Mountain-king 17 |
+
+## JD - Nick Fury, Agent of S.H.I.E.L.D.
+4000 games together: we won 71.4%, they won 19.1%; they knocked us out 552 times
+
+| Card | Cast in % of games | Our win % when cast (vs 71%) | Damage to us /game | Removed of ours | Knockouts | Our answers |
+|---|---|---|---|---|---|---|
+| The Sentry, Golden Guardian | 41% | 66% (not cast: 75%) | 3.13 | 344 (Thanos, the Mad Titan 240, Red Hulk 33, Beorn's Hospitality 15) | 86 | Web Up 253, Celebrate the Mountain-king 214, Murdock's Crusade 169 |
+| Nick Fury, Agent of S.H.I.E.L.D. | 100% | 71% (not cast: 92%) | 2.20 | 500 (Thanos, the Mad Titan 255, Attercop 49, Stony-Voiced Goblins 33) | 43 | Thanos, the Mad Titan 5551, Fumigate 683, Thor, God of Thunder 667 |
+| Zetalpa, Primal Dawn | 30% | 62% (not cast: 75%) | 2.21 | 144 (Thanos, the Mad Titan 84, Red Hulk 15, Beorn's Hospitality 11) | 113 | Web Up 239, Celebrate the Mountain-king 150, Murdock's Crusade 116 |
+| Garruk, Veiled Butcher | 39% | 68% (not cast: 73%) | 0.00 | 3065 (Thanos, the Mad Titan 924, Stony-Voiced Goblins 437, She-Hulk, Jade Defender 227) | 0 | Celebrate the Mountain-king 188, Thor, God of Thunder 171, Web Up 144 |
+| The Theorist, Jace Beleren | 39% | 66% (not cast: 75%) | 0.00 | 2527 (Thanos, the Mad Titan 1005, Zetalpa, Primal Dawn 168, Captain Marvel, Earth's Protector 160) | 0 | Web Up 161, Celebrate the Mountain-king 129, Thor, God of Thunder 27 |
+| Captain Marvel, Earth's Protector | 39% | 71% (not cast: 72%) | 1.68 | 85 (Thanos, the Mad Titan 39, Red Hulk 9, Thor, God of Thunder 8) | 20 | Thanos, the Mad Titan 460, Web Up 168, Celebrate the Mountain-king 143 |
+| Kwia Vigorbloom | 36% | 68% (not cast: 73%) | 1.11 | 133 (Thanos, the Mad Titan 77, Massacre Wurm 9, Red Hulk 9) | 20 | Thanos, the Mad Titan 451, Web Up 109, Fumigate 92 |
+| Celebrate the Mountain-king | 41% | 69% (not cast: 73%) | 0.00 | 1506 (Thanos, the Mad Titan 473, Zetalpa, Primal Dawn 99, Captain Marvel, Earth's Protector 84) | 0 | She-Hulk, Jade Defender 74, Celebrate the Mountain-king 58, Murdock's Crusade 47 |
+| Sire of Seven Deaths | 38% | 69% (not cast: 73%) | 0.84 | 124 (Thanos, the Mad Titan 79, Thor, God of Thunder 8, Storm, Windrider 6) | 13 | Thanos, the Mad Titan 754, Web Up 108, Celebrate the Mountain-king 90 |
+| Thor, God of Thunder | 39% | 71% (not cast: 72%) | 0.59 | 342 (Attercop 66, Thanos, the Mad Titan 57, Dáin, Lord of the Iron Hills 55) | 10 | Thanos, the Mad Titan 973, Web Up 97, Fumigate 94 |
+| Valorous Stance | 39% | 72% (not cast: 71%) | 0.00 | 921 (Thanos, the Mad Titan 608, Red Hulk 119, Thor, God of Thunder 77) | 0 |  |
+| Captain Mar-Vell, Space-Born | 37% | 70% (not cast: 72%) | 0.57 | 88 (Thanos, the Mad Titan 31, Thor, God of Thunder 8, Arbiter of Woe 7) | 17 | Thanos, the Mad Titan 903, Fumigate 95, Celebrate the Mountain-king 49 |
+| Koma, World-Eater | 35% | 69% (not cast: 73%) | 0.54 | 74 (Thanos, the Mad Titan 25, Red Hulk 16, Massacre Wurm 15) | 10 | Thanos, the Mad Titan 724, Web Up 89, Fumigate 88 |
+| HYDRA Assault Robot | 39% | 71% (not cast: 71%) | 0.45 | 121 (Thanos, the Mad Titan 47, Massacre Wurm 18, Stony-Voiced Goblins 16) | 24 | Thanos, the Mad Titan 313, Fumigate 158, She-Hulk, Jade Defender 52 |
+| Ovika, Enigma Goliath | 37% | 70% (not cast: 72%) | 0.52 | 47 (Thanos, the Mad Titan 22, Thor, God of Thunder 7, Arbiter of Woe 4) | 5 | Thanos, the Mad Titan 762, Fumigate 84, Web Up 76 |
+
