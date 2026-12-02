@@ -97,7 +97,10 @@ impl Effort {
     }
 }
 
-/// Sequential halving in the additions stage (`MSH_HALVING=1`, being measured).
+/// Sequential halving in the additions stage (`MSH_HALVING=1`). Measured 2 Dec on three
+/// optimiser runs (the owner's auto-build, and the tested Session 5 list with two confirmed
+/// swaps undone, refine and quick): the same final deck every time, and up to 42% slower.
+/// Kept off by default.
 fn halving() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("MSH_HALVING").is_ok_and(|v| v != "0"))

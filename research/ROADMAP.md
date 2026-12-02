@@ -60,8 +60,8 @@ Candidates tested:
 How measurements are collected, combined and read, so simulated numbers track real ones.
 - Card values combined per deck, not pooled: 29 of 131 multi-deck cards vary strongly by
   deck. Deck-aware values (variant 512) pass both Thanos gates; benchmark is PC job 24.
-- No hand-set minimums once measured values drive the build (variant 256, PC job 23).
-- Sequential halving in the optimiser (MSH_HALVING, PC job 22).
+- No hand-set minimums (variant 256): one Thanos pool lost 5.4 on the benchmark; minimums stay.
+- Sequential halving in the optimiser (MSH_HALVING): same result in three runs, slower; stays opt-in.
 - Game log for a card-interaction model (MSH_GAMELOG): collect on the PC, then fit.
 - Next: a second copy's worth (diminishing returns: the builder plays two Rage into the
   Valley where the tested list has one), a measured basic-land colour choice (Plains vs

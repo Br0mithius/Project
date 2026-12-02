@@ -800,3 +800,12 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
   confirmed either way. A tie where neither finds anything says nothing, so the next test
   plants known answers: the tested Session 5 list with Quinjet back to Vampire Nighthawk and
   one Stony-Voiced Goblins back to Thor Odinson (both confirmed swaps worth +0.6 or more).
+- Halving, known-answer test (2 Dec). On the planted deck the app's refine held a
+  value-nominated swap (Thor Odinson -> Rage into the Valley, +0.6 ± 0.3 fresh) without
+  reaching the search, so halving never ran; it listed Web Up -> Quinjet and Red Hulk ->
+  Stony-Voiced Goblins as within-noise notes, not Nighthawk -> Quinjet. The full search
+  (`quick`) with and without halving: the same deck both times (start from the Blue-red
+  spells package; both planted swaps recovered; +0.8 ± 0.6 fresh), 762 s vs 1084 s.
+  Three runs, never a different result, up to 42% slower: halving stays off (opt-in).
+  Weak point seen: refine picks the cut by measured value only, so Quinjet was offered
+  against Web Up (which failed on fresh games) rather than Nighthawk.

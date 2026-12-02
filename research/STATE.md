@@ -62,6 +62,10 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
   both lists with their pools.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions).
 
+Builder and optimiser (2 Dec): card values are read per deck (the commander's own precise
+measurements lead); auto-build keeps two minimums (5 locks, 4 ramp); the optimiser's
+sequential halving is measured and left off (same results, slower).
+
 Not in the app: the research results in this folder, and the tested list files.
 
 ## Measured win rates (simulated, Session 5 list, current code)
