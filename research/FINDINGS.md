@@ -791,3 +791,6 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
   measurements less everywhere); v2 (own rows of any precision) -0.93 (the league decks'
   1,500-game own rows, about ±1 each, misled their builds); v3 (only own rows with
   se <= 0.6, i.e. the owner's lists) +0.01 / -0.02 on two seeds, Session 5 gate -0.10.
+- No minimums at all (variant 256): benchmark -0.06 / +0.09 on two seeds, 4 of 44 decks
+  changed, but one Thanos pool lost 5.4 (about 4 standard errors). The remaining
+  minimums (5 locks, 4 ramp) stay: they bind in few decks and never in the owner's.
