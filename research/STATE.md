@@ -1,4 +1,4 @@
-# Where everything stands (1 Dec 2026)
+# Where everything stands (2 Dec 2026)
 
 One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
 carry numbers that later work replaced); `ROADMAP.md` is what is left.
@@ -8,7 +8,8 @@ carry numbers that later work replaced); `ROADMAP.md` is what is left.
 Tested lists: `league_data/decks/Brom - Thanos Session 5 (tested).txt` and `... Session 6
 singleton (tested).txt`. Changes confirmed on two or more sets of games, still holding on
 the corrected simulator of 1 Dec. The final scan of 2 Dec (every owned spare card x the 8
-weakest slots, plus land counts) found no further swap for Session 5: the list is final.
+weakest slots, plus land counts) found no further swap for Session 5: the list is final. The same scan for Session 6
+(singleton, 2 Dec) found two swaps that hold (below); with them the Session 6 list is final too.
 
 | List | Out | In | Worth (latest run) |
 |---|---|---|---|
@@ -17,6 +18,8 @@ weakest slots, plus land counts) found no further swap for Session 5: the list i
 | Session 6 | Thor Odinson | Stony-Voiced Goblins | +0.51 |
 | Session 6 | Iron Man, Master of Machines | Rage into the Valley | +0.40 |
 | Session 5 | Vampire Nighthawk | Dependable Quinjet | +0.59 / +0.88 (two fresh sets; +0.62 in the app's build) |
+| Session 6 | Doc Samson, Super Psychiatrist | Dependable Quinjet | +1.22 / +0.61 (two fresh sets); adds +0.88 in the combination |
+| Session 6 | Plains | Island | +0.42 / +0.61 (two fresh sets); adds +0.54 in the combination |
 
 Also kept from earlier rounds: She-Hulk, Jade Defender and Beorn's Hospitality in Session 5.
 The owner makes these in Mana Mixer and in the app (the app does not read the tested files).

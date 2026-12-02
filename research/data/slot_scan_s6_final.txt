@@ -1,0 +1,66 @@
+session 6 (singleton), cuts tried: Kree Sentinel, Panther Pounce, Doc Samson, Super Psychiatrist, Web Up, Red Hulk, Vampire Nighthawk, Attercop, Avengers: Under Siege
+332 candidates (37 owned cards x 8 cuts, plus lands), 1500 games each
+
+SCREEN (best 40):
+  Panther Pounce -> Swamp                                      +1.47 ± 0.81
+  Doc Samson, Super Psychiatrist -> Forest                     +1.25 ± 0.85
+  Doc Samson, Super Psychiatrist -> Dependable Quinjet         +1.19 ± 0.83
+  Attercop -> Dependable Quinjet                               +1.08 ± 0.79
+  Doc Samson, Super Psychiatrist -> Swamp                      +1.06 ± 0.85
+  Doc Samson, Super Psychiatrist -> Pet Avengers               +1.05 ± 0.78
+  Doc Samson, Super Psychiatrist -> Mountain                   +1.01 ± 0.86
+  Doc Samson, Super Psychiatrist -> Plains                     +1.00 ± 0.85
+  Kree Sentinel -> Swamp                                       +0.83 ± 0.83
+  Panther Pounce -> Forest                                     +0.81 ± 0.80
+  Web Up -> She-Hulk, Jade Defender                            +0.75 ± 0.85
+  Mountain -> Plains                                           +0.75 ± 0.61
+  Panther Pounce -> Mountain                                   +0.71 ± 0.82
+  Avengers: Under Siege -> Dependable Quinjet                  +0.70 ± 0.81
+  Plains -> Island                                             +0.64 ± 0.57
+  Panther Pounce -> Plains                                     +0.63 ± 0.81
+  Doc Samson, Super Psychiatrist -> Island                     +0.62 ± 0.83
+  Attercop -> Thor Odinson                                     +0.57 ± 0.77
+  Doc Samson, Super Psychiatrist -> Iron Man, Master of Machines +0.50 ± 0.78
+  Attercop -> Crossbones, Malicious Mercenary                  +0.49 ± 0.79
+  Swamp -> Dependable Quinjet                                  +0.49 ± 0.80
+  Panther Pounce -> Island                                     +0.44 ± 0.81
+  Attercop -> Iron Man, Master of Machines                     +0.43 ± 0.76
+  Mountain -> Island                                           +0.37 ± 0.56
+  Mountain -> Swamp                                            +0.36 ± 0.59
+  Plains -> Forest                                             +0.35 ± 0.57
+  Doc Samson, Super Psychiatrist -> Kree Commandos             +0.35 ± 0.78
+  Kree Sentinel -> Mountain                                    +0.28 ± 0.81
+  Doc Samson, Super Psychiatrist -> Thor Odinson               +0.27 ± 0.73
+  Panther Pounce -> Dependable Quinjet                         +0.26 ± 0.78
+  Kree Sentinel -> Forest                                      +0.25 ± 0.79
+  Web Up -> Pet Avengers                                       +0.23 ± 0.85
+  Web Up -> Kree Commandos                                     +0.22 ± 0.78
+  Plains -> Swamp                                              +0.21 ± 0.61
+  Doc Samson, Super Psychiatrist -> Borough Backup             +0.19 ± 0.79
+  Kree Sentinel -> Thor Odinson                                +0.09 ± 0.59
+  Panther Pounce -> Kang, Temporal Tyrant                      +0.07 ± 0.76
+  Plains -> Iron Man, Master of Machines                       +0.07 ± 0.82
+  Mountain -> Forest                                           +0.07 ± 0.59
+  Vampire Nighthawk -> She-Hulk, Jade Defender                 +0.05 ± 0.81
+
+CONFIRM (two fresh sets of 6000 games):
+  Panther Pounce -> Swamp                                      +0.36 ± 0.39  +0.33 ± 0.40  pooled +0.34 ± 0.28 (table +0.46 ± 0.34)  
+  Doc Samson, Super Psychiatrist -> Forest                     +0.83 ± 0.42  +0.23 ± 0.42  pooled +0.53 ± 0.30 (table +0.60 ± 0.35)  
+  Doc Samson, Super Psychiatrist -> Dependable Quinjet         +1.22 ± 0.41  +0.61 ± 0.41  pooled +0.92 ± 0.29 (table +0.98 ± 0.34)  HOLDS
+  Doc Samson, Super Psychiatrist -> Pet Avengers               +0.13 ± 0.38  +0.30 ± 0.39  pooled +0.22 ± 0.27 (table -0.13 ± 0.32)  
+  Doc Samson, Super Psychiatrist -> Mountain                   +0.34 ± 0.41  +0.36 ± 0.42  pooled +0.35 ± 0.29 (table +0.28 ± 0.35)  
+  Doc Samson, Super Psychiatrist -> Plains                     -0.13 ± 0.42  -0.23 ± 0.42  pooled -0.18 ± 0.30 (table -0.28 ± 0.35)  
+  Web Up -> She-Hulk, Jade Defender                            -0.60 ± 0.42  -0.02 ± 0.41  pooled -0.31 ± 0.29 (table +0.31 ± 0.34)  
+  Plains -> Island                                             +0.42 ± 0.27  +0.61 ± 0.27  pooled +0.51 ± 0.19 (table +0.32 ± 0.23)  HOLDS
+  Attercop -> Thor Odinson                                     +0.14 ± 0.38  +0.15 ± 0.39  pooled +0.14 ± 0.27 (table +0.24 ± 0.31)  
+  Doc Samson, Super Psychiatrist -> Iron Man, Master of Machines +0.80 ± 0.39  -0.22 ± 0.38  pooled +0.29 ± 0.27 (table +0.17 ± 0.32)  
+  Attercop -> Crossbones, Malicious Mercenary                  -0.34 ± 0.38  -0.47 ± 0.39  pooled -0.41 ± 0.27 (table -0.22 ± 0.31)  
+  Doc Samson, Super Psychiatrist -> Kree Commandos             -0.03 ± 0.40  -0.37 ± 0.39  pooled -0.20 ± 0.28 (table -0.32 ± 0.33)  
+  Doc Samson, Super Psychiatrist -> Borough Backup             +0.32 ± 0.39  -0.35 ± 0.39  pooled -0.02 ± 0.27 (table -0.23 ± 0.32)  
+  Panther Pounce -> Kang, Temporal Tyrant                      -0.24 ± 0.40  -0.80 ± 0.39  pooled -0.52 ± 0.28 (table -0.69 ± 0.32)  
+  Web Up -> Agents of HYDRA                                    -0.63 ± 0.40  -0.51 ± 0.41  pooled -0.57 ± 0.29 (table -0.44 ± 0.33)  
+
+COMBINATION on 12000 fresh games: Doc Samson, Super Psychiatrist -> Dependable Quinjet, Plains -> Island  +1.14 ± 0.33
+  table +1.16 ± 0.38, peer field +1.13 ± 0.44
+  without Doc Samson, Super Psychiatrist -> Dependable Quinjet +0.26 ± 0.19  (this swap adds +0.88)
+  without Plains -> Island                                   +0.60 ± 0.29  (this swap adds +0.54)

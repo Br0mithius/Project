@@ -890,3 +890,28 @@ What it shows (per game the card is seen, unless noted):
   Sentry.
 No rule or engine error was found in this pass. Thanos's blocks were not re-tested: blocking
 and trading him is known to pay (he comes back with his power-up re-armed).
+
+## 2 Dec: final slot scan of the Session 6 singleton list: two swaps hold
+
+`slot_scan --session 6` on the tested singleton list (37 owned spares x 8 weakest slots plus
+land counts, 1,500 games each; singleton adds exclude cards already in the deck). Of 15
+candidates confirmed on two fresh sets of 6,000 games, two hold:
+
+- Doc Samson, Super Psychiatrist -> Dependable Quinjet: +1.22 ± 0.41, +0.61 ± 0.41 (pooled +0.92 ± 0.29).
+- Plains -> Island: +0.42 ± 0.27, +0.61 ± 0.27 (pooled +0.51 ± 0.19).
+
+Together on 12,000 fresh games: +1.14 ± 0.33 (table +1.16, peer field +1.13). Leave-one-out:
+Quinjet adds +0.88, Island adds +0.54, so both stay. Applied to
+`league_data/decks/Brom - Thanos Session 6 singleton (tested).txt`; full output in
+`research/data/slot_scan_s6_final.txt`.
+
+## 2 Dec: scouting the table (scout tool)
+
+`examples/scout.rs`, 4,000 games of the Session 5 list against the table (old stand-in lists
+for Drake, Will and JD; won 71.4%). JD (Nick Fury) is the threat: wins 19.1% and knocks us
+out most. His Zetalpa (our win rate 62% when cast vs 75%) and The Sentry (66% vs 75%) are
+answered only by our exile cards (Web Up, Celebrate the Mountain-king, Murdock's Crusade);
+The Theorist bounces Thanos about 1,000 times. Will's Smaug deals 3.4 damage a game; his
+Impact Tremors and Liliana, Dreadhorde General are the other costly cards. Drake is a low
+threat. The cast/not-cast gaps are correlations, not measurements. Output in
+`research/data/scout_s5.txt`.
