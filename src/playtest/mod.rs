@@ -2241,9 +2241,17 @@ impl<'a> Game<'a> {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
+        let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
         let ok = self.activate_inner(p, id, k);
         self.cause = outer;
+        if let (true, Some(name), Some(s)) = (ok, name, self.stats.as_mut()) {
+            s.cards.push(audit::CardEvent::Activate {
+                seat: p as u8,
+                name,
+                ability: k as u8,
+            });
+        }
         ok
     }
 

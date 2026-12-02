@@ -855,3 +855,38 @@ and the rest of the top 16 were replayed on two fresh sets of 6,000 games. None 
 both sets; the best pooled was +0.14 ± 0.31 (She-Hulk -> Swamp). Screen tops of +1 to +2
 fell to zero, which is the winner's curse the two-set rule exists for. A 27th land (any
 basic for She-Hulk) is level with She-Hulk. The tested list stays the final Session 5 deck.
+
+## 2 Dec: how every card is played and answered (per-card report)
+
+New: `examples/card_play` and per-card events in the simulator's statistics
+(`audit::CardEvent`: casts, targets, activations, life, leaving play and why, attacks and
+blocks, counters, cards held and never drawn). Statistics never change a game: checked on 400
+games with `--check`, and the win rate is identical with and without the report's fixes.
+5,000 games of the Session 5 list (1,500 against the table, 3,500 against the peer field):
+`research/data/card_play_s5.txt`.
+
+What it shows (per game the card is seen, unless noted):
+- Thanos is cast 4.5 times a game (4.0 from the command zone) and powers up 3.8 times; he
+  is on the battlefield 1.2 rounds at a time; 15 combat damage and 24 life a game. He goes to
+  the command zone when exiled, destroyed or killed (checked in 60 logs). Opponents answer him
+  mostly with Celebrate the Mountain-king, The Theorist (bounce), Captain America's Shield
+  and Hapatra (tap).
+- The Mind Stone blinks Thanos (2,411), Doctor Doom (1,244), Celebrate (931), Web Up (808),
+  Stasis Snare (595) and Arbiter of Woe (592). Blinking Thanos over Massacre Wurm or Arbiter
+  looked wrong in logs; measured, it is right (two rules retired in `ai::exp`, -0.59 and
+  -0.37 points if it doesn't).
+- Held to the end of the game most: Arbiter of Woe 30% (needs a creature to sacrifice),
+  Zetalpa 24%, Fumigate 23%, Red Hulk 19%, Storm 17%. Nothing is cast at instant speed beyond
+  1-2% (Captain Marvel, Stasis Snare and Visions are cast in our main phase; holding them
+  measured worse earlier: EOT_DRAW, HOLD_SPARE).
+- Targeting: removal and exile pick the best-scored legal target 94-100% of the time (Thor
+  and Red Hulk 100%, Web Up and Stasis Snare 94%). She-Hulk's "34% passed over" was the
+  report counting Captain America's Shield, which is indestructible; corrected to 5%.
+- Biggest damage per game: Thanos 15.0, Massacre Wurm 9.6 (6.5 of it from its drain),
+  Zetalpa 7.1, Captain Marvel 5.4, Arbiter 4.8.
+- What the opponents use against our cards: Celebrate the Mountain-king (7,800 targets), The
+  Theorist (4,500), Captain America's Shield (4,000), Hapatra (2,600), Archive Arbiter (2,300,
+  mostly our rocks and enchantments); our creatures are blocked most by Beast tokens and The
+  Sentry.
+No rule or engine error was found in this pass. Thanos's blocks were not re-tested: blocking
+and trading him is known to pay (he comes back with his power-up re-armed).

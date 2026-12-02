@@ -2627,7 +2627,7 @@ impl<'a> Game<'a> {
         if self.auditing() {
             self.audit_leave(&perm, to, why);
         }
-        if self.log.is_some() {
+        if self.auditing() {
             let d = self.perm_desc(&perm);
             let gone = &mut self.ext.gone;
             if gone.len() >= 256 {
@@ -3328,7 +3328,7 @@ impl<'a> Game<'a> {
 
     /// Enters-the-battlefield bookkeeping: triggers, Sagas, living weapon, Auras, legend rule.
     pub fn after_enter(&mut self, i: usize) {
-        if self.log.is_some() {
+        if self.auditing() {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;

@@ -175,6 +175,83 @@ pub struct PlayerStats {
     pub decked: bool,
 }
 
+/// One thing that happened to or with a card, by name (for per-card reports: how each card
+/// is played and how the other players answer it). Seats are the players' seats.
+#[derive(Debug, Clone)]
+pub enum CardEvent {
+    Cast {
+        seat: u8,
+        name: String,
+        /// The caster's own turn number (1-based), or their latest one if cast on another's turn.
+        own_turn: u32,
+        mana_left: u32,
+        instant: bool,
+        from: &'static str,
+    },
+    /// A resolving spell or ability chose targets (`target` None: it found none).
+    Target {
+        seat: u8,
+        src: String,
+        kind: &'static str,
+        harmful: bool,
+        target: Option<(u8, String)>,
+        /// The chosen target scored lower than the best candidate passed over (by how much).
+        passed_better: f32,
+        candidates: u16,
+    },
+    Activate {
+        seat: u8,
+        name: String,
+        ability: u8,
+    },
+    /// Life lost or gained, and what did it (combat: the creature's name).
+    Life {
+        seat: u8,
+        src: String,
+        to: u8,
+        amount: i32,
+        gain: bool,
+        combat: bool,
+    },
+    Leave {
+        seat: u8,
+        owner: u8,
+        name: String,
+        token: bool,
+        creature: bool,
+        why: &'static str,
+        /// The card (and its controller) that did it, if any.
+        by: Option<(u8, String)>,
+        /// Rounds on the battlefield (None if it entered before statistics knew of it).
+        rounds: Option<u32>,
+    },
+    Attack {
+        seat: u8,
+        name: String,
+        to: Option<u8>,
+        /// Blockers' names and controller, empty if unblocked.
+        blockers: Vec<String>,
+        blocker_seat: Option<u8>,
+        chump: bool,
+    },
+    Countered {
+        seat: u8,
+        name: String,
+        by_seat: u8,
+        by: String,
+        paid_off: bool,
+    },
+    /// At the end of the game: cards still in hand and never drawn (still in the library).
+    Held {
+        seat: u8,
+        name: String,
+    },
+    Unseen {
+        seat: u8,
+        name: String,
+    },
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Stats {
     pub players: Vec<PlayerStats>,
@@ -189,6 +266,10 @@ pub struct Stats {
     pub threat: Vec<f32>,
     /// Players already recorded as out (bit per seat).
     pub out: u8,
+    /// Per-card events (see `CardEvent`).
+    pub cards: Vec<CardEvent>,
+    /// The round each permanent (by id) entered, for how long it stays.
+    pub entered: std::collections::HashMap<u32, u32>,
 }
 
 impl Stats {
@@ -340,6 +421,34 @@ impl<'a> Game<'a> {
         match self.cause {
             Cause::None => String::new(),
             _ => format!(" [{}]", self.cause_desc()),
+        }
+    }
+
+    /// The card behind what's acting now, by name ("token ability", "combat: X", a rule).
+    pub fn cause_card(&self) -> Option<(u8, String)> {
+        match self.cause {
+            Cause::None => None,
+            Cause::Card(r, c) => Some((
+                c,
+                if r.1 == NO_CARD {
+                    "token ability".into()
+                } else {
+                    self.card(r).name.clone()
+                },
+            )),
+            Cause::Token(c) => Some((c, "token ability".into())),
+            Cause::Combat(id, c) => Some((
+                c,
+                match self.idx(id) {
+                    Some(i) => self.perm_name(&self.perms[i]),
+                    None => match self.ext.gone.iter().rev().find(|g| g.0 == id) {
+                        Some((_, d)) => d.split(" (P").next().unwrap_or(d).to_string(),
+                        None => "?".into(),
+                    },
+                },
+            )),
+            Cause::Cost(c) => Some((c, "cost".into())),
+            Cause::Rule(r) => Some((u8::MAX, r.to_string())),
         }
     }
 
@@ -573,6 +682,10 @@ impl<'a> Game<'a> {
 
     /// A permanent entered (logged unless it was just cast or played as a land).
     pub fn audit_enter(&mut self, i: usize) {
+        let (id, round) = (self.perms[i].id, self.round);
+        if let Some(s) = self.stats.as_mut() {
+            s.entered.insert(id, round);
+        }
         if self.log.is_none() || self.quiet_enter || self.ext.entering_cast {
             return;
         }
@@ -614,6 +727,74 @@ impl<'a> Game<'a> {
             return;
         }
         let ctrl = perm.ctrl as usize;
+        if self.stats.is_some() {
+            let why_s: &'static str = match why {
+                LeaveWhy::Destroyed => "destroyed",
+                LeaveWhy::Sacrificed => "sacrificed",
+                LeaveWhy::LegendRule => "legend rule",
+                LeaveWhy::AuraFell => "aura fell off",
+                LeaveWhy::Sba if perm.is_creature() && perm.t <= 0 => "0 toughness",
+                LeaveWhy::Sba if perm.is_creature() && self.in_combat => "died in combat",
+                LeaveWhy::Sba if perm.is_creature() => "lethal damage",
+                LeaveWhy::Sba => "state-based",
+                LeaveWhy::Unknown => match to {
+                    Zone::Exile => "exiled",
+                    Zone::Hand => "bounced",
+                    Zone::Library(_) => "to library",
+                    Zone::Graveyard => "to graveyard",
+                },
+                LeaveWhy::ManaCost | LeaveWhy::PlayerLeft => "",
+            };
+            // Who did it: the acting card, or for damage the source that dealt it.
+            let by = match why {
+                LeaveWhy::Sba if perm.hurt_by != 0 || perm.dt_by != 0 => {
+                    let id = if perm.dt_by != 0 && perm.deathtouched {
+                        perm.dt_by
+                    } else {
+                        perm.hurt_by
+                    };
+                    match self.idx(id) {
+                        Some(i) => Some((self.perms[i].ctrl, self.perm_name(&self.perms[i]))),
+                        None => self
+                            .ext
+                            .gone
+                            .iter()
+                            .rev()
+                            .find(|g| g.0 == id)
+                            .map(|(_, d)| {
+                                let ctrl = d
+                                    .rsplit("(P")
+                                    .next()
+                                    .and_then(|t| t.trim_end_matches(')').parse().ok())
+                                    .unwrap_or(u8::MAX);
+                                let name = d.split(" (P").next().unwrap_or(d);
+                                // (Drop the "2/2" size from a description.)
+                                let name = match name.rsplit_once(' ') {
+                                    Some((a, b)) if b.contains('/') => a,
+                                    _ => name,
+                                };
+                                (ctrl, name.to_string())
+                            }),
+                    }
+                }
+                LeaveWhy::Sba | LeaveWhy::LegendRule | LeaveWhy::AuraFell => None,
+                _ => self.cause_card(),
+            };
+            let name = self.perm_name(perm);
+            let round = self.round;
+            let s = self.stats.as_mut().unwrap();
+            let rounds = s.entered.remove(&perm.id).map(|r| round - r);
+            s.cards.push(CardEvent::Leave {
+                seat: ctrl as u8,
+                owner: perm.owner,
+                name,
+                token: perm.is_token(),
+                creature: perm.is_creature(),
+                why: why_s,
+                by,
+                rounds,
+            });
+        }
         if let Some(s) = self.stats.as_mut() {
             if perm.is_creature() {
                 let ps = &mut s.players[ctrl];
@@ -705,6 +886,19 @@ impl<'a> Game<'a> {
         } else {
             LossKind::LifeLoss
         };
+        if self.stats.is_some() && n > 0 {
+            let src = self.cause_card();
+            if let (Some(s), Some((c, name))) = (self.stats.as_mut(), src) {
+                s.cards.push(CardEvent::Life {
+                    seat: c,
+                    src: name,
+                    to: p as u8,
+                    amount: n,
+                    gain,
+                    combat: kind == LossKind::Combat && !gain,
+                });
+            }
+        }
         if !gain {
             if let Some(s) = self.stats.as_mut() {
                 s.players[p].last_loss = Some((by, kind));
@@ -812,6 +1006,64 @@ impl<'a> Game<'a> {
             return;
         }
         let kind = self.effect_kind;
+        // The AI's scores (as `choose_victims` / `choose_friends` saw them).
+        let score = |g: &Game, i: usize| -> f32 {
+            let o = g.perms[i].ctrl as usize;
+            let v = ai::perm_value_peek(g, i);
+            if !harmful {
+                v
+            } else if o == me {
+                -v
+            } else {
+                // (Plus our cards it holds exiled, as `choose_victims` adds.)
+                let back: f32 = g.perms[i]
+                    .holding
+                    .iter()
+                    .filter(|(owner, _)| *owner as usize == me)
+                    .map(|&(_, r)| g.card(r).value.max(0.0))
+                    .sum();
+                v * ai::weight_peek(g, me, o) + back
+            }
+        };
+        if self.stats.is_some() {
+            let src = self.cause_card().map_or_else(|| "?".to_string(), |c| c.1);
+            let best_rest = cands
+                .iter()
+                .copied()
+                .filter(|&i| i < self.perms.len() && !ids.contains(&self.perms[i].id))
+                // (A destroy can't take an indestructible candidate.)
+                .filter(|&i| kind != "destroy" || !self.perms[i].has(INDESTRUCTIBLE))
+                .map(|i| score(self, i))
+                .fold(f32::MIN, f32::max);
+            let mut evs = Vec::new();
+            if ids.is_empty() {
+                evs.push(CardEvent::Target {
+                    seat: me as u8,
+                    src: src.clone(),
+                    kind,
+                    harmful,
+                    target: None,
+                    passed_better: 0.0,
+                    candidates: cands.len() as u16,
+                });
+            }
+            for &id in ids {
+                let Some(i) = self.idx(id) else { continue };
+                let v = score(self, i);
+                evs.push(CardEvent::Target {
+                    seat: me as u8,
+                    src: src.clone(),
+                    kind,
+                    harmful,
+                    target: Some((self.perms[i].ctrl, self.perm_name(&self.perms[i]))),
+                    passed_better: (best_rest - v).max(0.0),
+                    candidates: cands.len() as u16,
+                });
+            }
+            if let Some(s) = self.stats.as_mut() {
+                s.cards.extend(evs);
+            }
+        }
         if self.log.is_some() {
             let src = self.cause_desc();
             if ids.is_empty() {
@@ -824,25 +1076,6 @@ impl<'a> Game<'a> {
                     )
                 });
             } else {
-                // The AI's scores (as `choose_victims` / `choose_friends` saw them).
-                let score = |g: &Game, i: usize| -> f32 {
-                    let o = g.perms[i].ctrl as usize;
-                    let v = ai::perm_value_peek(g, i);
-                    if !harmful {
-                        v
-                    } else if o == me {
-                        -v
-                    } else {
-                        // (Plus our cards it holds exiled, as `choose_victims` adds.)
-                        let back: f32 = g.perms[i]
-                            .holding
-                            .iter()
-                            .filter(|(owner, _)| *owner as usize == me)
-                            .map(|&(_, r)| g.card(r).value.max(0.0))
-                            .sum();
-                        v * ai::weight_peek(g, me, o) + back
-                    }
-                };
                 let chosen: Vec<String> = ids
                     .iter()
                     .filter_map(|&id| self.idx(id))
@@ -989,6 +1222,22 @@ impl<'a> Game<'a> {
             let blockers: Vec<usize> = at.blockers.iter().filter_map(|&b| self.idx(b)).collect();
             let chump = blockers.len() == 1
                 && ai::fight(&self.perms[ai_], &self.perms[blockers[0]]) == (false, true);
+            if self.stats.is_some() {
+                let ev = CardEvent::Attack {
+                    seat: a as u8,
+                    name: self.perm_name(&self.perms[ai_]),
+                    to: d.map(|d| d as u8),
+                    blockers: blockers
+                        .iter()
+                        .map(|&b| self.perm_name(&self.perms[b]))
+                        .collect(),
+                    blocker_seat: blockers.first().map(|&b| self.perms[b].ctrl),
+                    chump,
+                };
+                if let Some(s) = self.stats.as_mut() {
+                    s.cards.push(ev);
+                }
+            }
             if self.log.is_some() {
                 if blockers.is_empty() {
                     lines.push(format!(
@@ -1043,6 +1292,29 @@ impl<'a> Game<'a> {
         let casts = self.players[p].casts[commander_slot as usize % 3] as u32;
         let own_turn = self.stats.as_ref().map_or(0, |s| s.players[p].turns.len()) as u32;
         let active = self.active == p;
+        if self.stats.is_some() {
+            let name = self.card((list as u8, idx)).name.clone();
+            let mana_left = self.mana_available(p);
+            let from: &'static str = match src {
+                Src::Hand(_) => "hand",
+                Src::Command(_) => "command zone",
+                Src::Graveyard(_) => "graveyard",
+                Src::Adventure(_) => "adventure",
+                Src::Prepared(_) => "prepared",
+                Src::Exile(_) => "exile",
+                Src::Top => "library top",
+            };
+            if let Some(s) = self.stats.as_mut() {
+                s.cards.push(CardEvent::Cast {
+                    seat: p as u8,
+                    name,
+                    own_turn: own_turn.max(1),
+                    mana_left,
+                    instant: !active,
+                    from,
+                });
+            }
+        }
         if let Some(s) = self.stats.as_mut() {
             let ps = &mut s.players[p];
             ps.spells_cast += 1;
@@ -1130,6 +1402,28 @@ impl<'a> Game<'a> {
         }
         self.audit_eliminations();
         let round = self.round;
+        if self.stats.is_some() {
+            let mut evs = Vec::new();
+            for (p, pl) in self.players.iter().enumerate() {
+                for &c in &pl.hand {
+                    let name = pl.cards[c as usize].name.clone();
+                    evs.push(CardEvent::Held {
+                        seat: p as u8,
+                        name,
+                    });
+                }
+                for &c in &pl.library {
+                    let name = pl.cards[c as usize].name.clone();
+                    evs.push(CardEvent::Unseen {
+                        seat: p as u8,
+                        name,
+                    });
+                }
+            }
+            if let Some(s) = self.stats.as_mut() {
+                s.cards.extend(evs);
+            }
+        }
         if let Some(s) = self.stats.as_mut() {
             s.winner = (winner != super::NO_WINNER).then_some(winner);
             s.rounds = round;

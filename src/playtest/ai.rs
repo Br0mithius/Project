@@ -1687,6 +1687,14 @@ pub mod exp {
     //                                 -0.20 ± 0.09
     // Lesson: holding removal for a better moment and keeping the engine safe both lose;
     // the bot's tempo is worth more than the ambush, and Thanos dying re-arms his power-up.
+    //   Fifth, 2 Dec (from the per-card report, `examples/card_play`), Session 5 list,
+    //   10,000 paired games each:
+    //   BLINK_NO_CMDR (1): The Mind Stone never blinks the commander.
+    //                                 -0.59 ± 0.18 (table -0.37, peer field -0.68)
+    //   BLINK_CMDR_LAST (2): it blinks the commander only when nothing else gains.
+    //                                 -0.37 ± 0.17
+    // Lesson (again): re-arming Thanos's power-up beats a second arrival of Massacre Wurm
+    // or Arbiter of Woe; `blink_gain` already weighs it.
 
     // ---- Not behaviours.
 
@@ -6141,6 +6149,13 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             let leader = opps.iter().all(|&q| threat_peek(g, q) <= tc);
             let mv = g.ext.countered_mv.unwrap_or(0);
             if let Some(s) = g.stats.as_mut() {
+                s.cards.push(super::audit::CardEvent::Countered {
+                    seat: caster as u8,
+                    name: spell.name.clone(),
+                    by_seat: o as u8,
+                    by: counter.name.clone(),
+                    paid_off,
+                });
                 s.players[o].counters.push(super::audit::CounterUse {
                     caster: caster as u8,
                     mv,

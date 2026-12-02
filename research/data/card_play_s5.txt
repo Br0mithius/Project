@@ -1,0 +1,345 @@
+# How Thanos, the Mad Titan is played (5000 games: 1500 vs the table, 3500 vs the peer field; won 49.1%)
+
+## Arbiter of Woe
+Creature — Demon | MV 6 | As an additional cost to cast this spell, sacrifice a creature. / Flying / When this creature enters, each opponent discards a card and loses 2 life. You draw a card and gain 2 life.
+seen 0.62/game | cast 2077 (68% of copies seen; over 100% = recast after bounce or flicker) | held at end 908 (30% of seen) | cast on own turn 12.9 avg, 1.9 mana left, 0% at instant speed
+countered 13 (0.6% of casts): Essence Scatter 7, Refute 6
+damage/life loss to opponents 4.78/game (2.40 combat), to us 0.00/game, life gained 1.08/game
+on the battlefield: left 1916 times (avg 1.3 rounds), stayed to the end ~148 | how: exiled 697, destroyed 579, died in combat 300, lethal damage 150, sacrificed 100, bounced 84 | by: own The Mind Stone 592, own Thanos, the Mad Titan 162, Fumigate 126, Thanos, the Mad Titan 109, own Fumigate 57, Celebrate the Mountain-king 56
+combat: 2489 attacks (1.20 per cast), blocked 5%, chump-blocked 24 | blocks 341 (chump 54)
+targeted by opponents 424 times: Celebrate the Mountain-king (exile) 56, Captain America's Shield (lock/tap) 51, Mjölnir, Hammer of Thor (damage) 51, The Theorist, Jace Beleren (bounce) 43, Hapatra, the Desert Frost (lock/tap) 30, Vivien Reid (destroy) 26
+
+## Arcane Signet
+Artifact | MV 2 | {T}: Add one mana of any color in your commander's color identity.
+seen 0.62/game | cast 3028 (98% of copies seen; over 100% = recast after bounce or flicker) | held at end 80 (3% of seen) | cast on own turn 9.4 avg, 5.5 mana left, 0% at instant speed
+countered 2 (0.1% of casts): Refute 2
+on the battlefield: left 663 times (avg 4.1 rounds), stayed to the end ~2363 | how: destroyed 307, bounced 224, exiled 130, sacrificed 2 | by: Archive Arbiter 149, River's Rebuke 132, Celebrate the Mountain-king 130, Austere Command 117, The Theorist, Jace Beleren 92, Trygon Predator 13
+targeted by opponents 409 times: Archive Arbiter (destroy) 149, Celebrate the Mountain-king (exile) 130, The Theorist, Jace Beleren (bounce) 92, Trygon Predator (destroy) 13, Reclamation Sage (destroy) 12, Disenchant (destroy) 8
+
+## Attercop
+Creature — Spider | MV 2 | Reach, deathtouch / Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.
+seen 0.62/game | cast 2746 (88% of copies seen; over 100% = recast after bounce or flicker) | held at end 284 (9% of seen) | cast on own turn 9.7 avg, 1.4 mana left, 0% at instant speed
+countered 12 (0.4% of casts): Flashfreeze 8, Essence Scatter 2, Refute 2
+damage/life loss to opponents 1.36/game (1.36 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2472 times (avg 1.8 rounds), stayed to the end ~262 | how: destroyed 793, lethal damage 556, died in combat 417, sacrificed 253, exiled 217, bounced 142 | by: Fumigate 233, own Thanos, the Mad Titan 232, own Avengers: Under Siege 185, Celebrate the Mountain-king 154, Thanos, the Mad Titan 116, own Fumigate 103
+combat: 2616 attacks (0.95 per cast), blocked 9%, chump-blocked 10 | blocks 212 (chump 43)
+targeted by opponents 632 times: Celebrate the Mountain-king (exile) 154, The Theorist, Jace Beleren (bounce) 83, Hapatra, the Desert Frost (lock/tap) 78, The Black Arrow (damage) 64, Proft, Sinister Mastermind (shrink) 38, Thor, God of Thunder (damage) 33
+
+## Avengers: Under Siege
+Enchantment — Saga | MV 4 | (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.) / I — Create two 2/1 black Villain creature tokens with menace. / II — This Saga deals 2 damage to each non-Villain creature and each opponent. / III — Create a Treasure token for each Villain you control.
+seen 0.62/game | cast 2739 (88% of copies seen; over 100% = recast after bounce or flicker) | held at end 303 (10% of seen) | cast on own turn 11.9 avg, 5.2 mana left, 0% at instant speed
+countered 21 (0.8% of casts): Flashfreeze 14, Refute 7
+damage/life loss to opponents 2.10/game (0.00 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2317 times (avg 1.7 rounds), stayed to the end ~401 | how: sacrificed 1879, destroyed 318, exiled 82, bounced 38 | by: Archive Arbiter 219, Celebrate the Mountain-king 76, River's Rebuke 36, Disenchant 31, Austere Command 30, Reclamation Sage 17
+targeted by opponents 370 times: Archive Arbiter (destroy) 219, Celebrate the Mountain-king (exile) 76, Disenchant (destroy) 31, Reclamation Sage (destroy) 17, Vivien Reid (destroy) 10, Trygon Predator (destroy) 5
+
+## Beorn's Hospitality
+Enchantment | MV 2 | Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control. / {5}{G}{G}: This enchantment becomes a Bear creature in addition to its other types and gains "This creature's power and toughness are each equal to the number of lands you control." (This effect doesn't end.)
+seen 0.62/game | cast 2382 (77% of copies seen; over 100% = recast after bounce or flicker) | held at end 275 (9% of seen) | cast on own turn 11.6 avg, 5.1 mana left, 0% at instant speed
+countered 2 (0.1% of casts): Refute 2
+targets: other (friendly) none: 1668; other (friendly) own: 6545 | most: own Thanos, the Mad Titan 2534, own Beorn's Hospitality 830, own Zetalpa, Primal Dawn 808, own Captain Marvel, Earth's Protector 449, own Villain token 375, own Doctor Doom 279 | a better-scored candidate passed over 0 of 6545 (0%)
+activations (ability index: count): {1: 1469} (0.47 per game seen)
+damage/life loss to opponents 2.24/game (2.24 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 992 times (avg 4.4 rounds), stayed to the end ~1388 | how: destroyed 332, exiled 323, died in combat 159, bounced 155, sacrificed 14, to library 5 | by: Celebrate the Mountain-king 211, River's Rebuke 73, Thanos, the Mad Titan 66, The Theorist, Jace Beleren 49, Austere Command 43, Archive Arbiter 41
+combat: 1824 attacks (0.77 per cast), blocked 54%, chump-blocked 579 | blocks 28 (chump 0)
+targeted by opponents 870 times: Celebrate the Mountain-king (exile) 211, Captain America's Shield (lock/tap) 173, The Theorist, Jace Beleren (bounce) 49, Garruk, Veiled Butcher (other) 48, Hapatra, the Desert Frost (lock/tap) 39, Archive Arbiter (destroy) 36
+
+## Captain Marvel, Earth's Protector
+Legendary Creature — Human Kree Hero | MV 5 | Flash / Flying, lifelink / Power-up — {5}{W}{W}: Put a +1/+1 counter and an indestructible counter on Captain Marvel. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+seen 0.63/game | cast 3180 (101% of copies seen; over 100% = recast after bounce or flicker) | held at end 348 (11% of seen) | cast on own turn 11.5 avg, 2.9 mana left, 1% at instant speed
+countered 19 (0.6% of casts): Refute 10, Essence Scatter 9
+activations (ability index: count): {0: 2268} (0.72 per game seen)
+damage/life loss to opponents 5.36/game (5.36 combat), to us 0.00/game, life gained 6.92/game
+on the battlefield: left 2570 times (avg 1.6 rounds), stayed to the end ~591 | how: exiled 1015, destroyed 505, bounced 472, sacrificed 219, died in combat 207, lethal damage 105 | by: Celebrate the Mountain-king 542, The Theorist, Jace Beleren 289, own Thanos, the Mad Titan 139, Fumigate 118, Justice, Vance Astrovik 98, Liliana, Dreadhorde General 95
+combat: 5317 attacks (1.67 per cast), blocked 13%, chump-blocked 115 | blocks 593 (chump 31)
+targeted by opponents 2385 times: Celebrate the Mountain-king (exile) 542, Captain America's Shield (lock/tap) 470, The Theorist, Jace Beleren (bounce) 289, Hapatra, the Desert Frost (lock/tap) 221, Justice, Vance Astrovik (bounce) 96, Garruk, Veiled Butcher (other) 76
+
+## Celebrate the Mountain-king
+Enchantment | MV 4 | When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield. / When this enchantment enters, recruit. (Draw a card, then discard a card. If you discarded a nonland card, create a 1/1 white Human Soldier creature token.)
+seen 0.59/game | cast 2926 (99% of copies seen; over 100% = recast after bounce or flicker) | held at end 73 (2% of seen) | cast on own turn 9.8 avg, 4.6 mana left, 0% at instant speed
+countered 2 (0.1% of casts): Refute 2
+targets: exile none: 414; exile opp: 9434 | most: Zetalpa, Primal Dawn 584, The Sentry, Golden Guardian 400, Captain America's Shield 399, Villain token 231, Captain Marvel, Earth's Protector 230, The Theorist, Jace Beleren 210 | a better-scored candidate passed over 262 of 9434 (3%)
+on the battlefield: left 2124 times (avg 3.2 rounds), stayed to the end ~800 | how: exiled 1222, destroyed 713, bounced 125, sacrificed 61, to library 3 | by: own The Mind Stone 931, Archive Arbiter 493, Celebrate the Mountain-king 275, River's Rebuke 119, Disenchant 56, Austere Command 52
+targeted by opponents 960 times: Archive Arbiter (destroy) 493, Celebrate the Mountain-king (exile) 275, Disenchant (destroy) 56, Reclamation Sage (destroy) 40, Vivien Reid (destroy) 36, Stroke of Midnight (destroy) 16
+
+## Cloudblazer
+Creature — Human Scout | MV 5 | Flying / When Cloudblazer enters, you gain 2 life and draw two cards.
+seen 0.59/game | cast 2654 (90% of copies seen; over 100% = recast after bounce or flicker) | held at end 256 (9% of seen) | cast on own turn 10.6 avg, 4.2 mana left, 0% at instant speed
+countered 22 (0.8% of casts): Essence Scatter 14, Refute 8
+damage/life loss to opponents 0.80/game (0.80 combat), to us 0.00/game, life gained 1.15/game
+on the battlefield: left 2445 times (avg 1.5 rounds), stayed to the end ~187 | how: destroyed 1140, lethal damage 353, exiled 304, sacrificed 274, died in combat 210, bounced 121 | by: own Thanos, the Mad Titan 577, Fumigate 201, own The Mind Stone 187, own Avengers: Under Siege 154, own Fumigate 139, own Arbiter of Woe 137
+combat: 1926 attacks (0.73 per cast), blocked 3%, chump-blocked 0 | blocks 237 (chump 97)
+targeted by opponents 382 times: The Theorist, Jace Beleren (bounce) 86, Celebrate the Mountain-king (exile) 74, Captain America's Shield (lock/tap) 60, Hapatra, the Desert Frost (lock/tap) 60, Drakuseth, Maw of Flames (damage) 24, Thor, God of Thunder (damage) 16
+
+## Dependable Quinjet
+Artifact — Vehicle | MV 3 | Flying / {T}: Add one mana of any color. / Crew 4 (Tap any number of creatures you control with total power 4 or more: This Vehicle becomes an artifact creature until end of turn.)
+seen 0.61/game | cast 2759 (90% of copies seen; over 100% = recast after bounce or flicker) | held at end 171 (6% of seen) | cast on own turn 10.4 avg, 5.8 mana left, 0% at instant speed
+countered 3 (0.1% of casts): Refute 3
+damage/life loss to opponents 0.75/game (0.75 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 531 times (avg 4.0 rounds), stayed to the end ~2225 | how: destroyed 261, bounced 163, exiled 85, died in combat 15, sacrificed 6, lethal damage 1 | by: Archive Arbiter 116, Austere Command 108, River's Rebuke 108, Celebrate the Mountain-king 83, The Theorist, Jace Beleren 55, Trygon Predator 12
+combat: 1283 attacks (0.47 per cast), blocked 1%, chump-blocked 0 | blocks 0 (chump 0)
+targeted by opponents 289 times: Archive Arbiter (destroy) 116, Celebrate the Mountain-king (exile) 83, The Theorist, Jace Beleren (bounce) 55, Trygon Predator (destroy) 12, Reclamation Sage (destroy) 7, Disenchant (destroy) 6
+
+## Doctor Doom
+Legendary Creature — Human Scientist Villain | MV 6 | When Doctor Doom enters, create two 3/3 colorless Robot Villain artifact creature tokens named Doombot. / As long as you control an artifact creature or a Plan, Doctor Doom has indestructible. / At the beginning of your end step, you draw a card and lose 1 life.
+seen 0.59/game | cast 2966 (101% of copies seen; over 100% = recast after bounce or flicker) | held at end 198 (7% of seen) | cast on own turn 11.5 avg, 4.0 mana left, 0% at instant speed
+countered 14 (0.5% of casts): Essence Scatter 8, Refute 6
+damage/life loss to opponents 2.42/game (2.42 combat), to us 1.89/game, life gained 0.00/game
+on the battlefield: left 2806 times (avg 1.7 rounds), stayed to the end ~146 | how: exiled 1666, destroyed 336, bounced 307, lethal damage 215, died in combat 144, sacrificed 106 | by: own The Mind Stone 1244, Celebrate the Mountain-king 222, The Theorist, Jace Beleren 182, Overwrite the Multiverse 108, Ajani Unrelenting 105, own Thanos, the Mad Titan 85
+combat: 5254 attacks (1.77 per cast), blocked 28%, chump-blocked 143 | blocks 270 (chump 6)
+targeted by opponents 943 times: Celebrate the Mountain-king (exile) 222, The Theorist, Jace Beleren (bounce) 182, Captain America's Shield (lock/tap) 130, Hapatra, the Desert Frost (lock/tap) 104, Justice, Vance Astrovik (bounce) 38, Hapatra, the Desert Fang (shrink) 24
+
+## Dáin, Lord of the Iron Hills
+Legendary Creature — Dwarf Noble | MV 2 | Vigilance / Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.) / As long as you have an enduring story, creatures can't attack you unless their controller pays {1} for each of those creatures.
+seen 0.61/game | cast 2754 (90% of copies seen; over 100% = recast after bounce or flicker) | held at end 214 (7% of seen) | cast on own turn 9.3 avg, 1.3 mana left, 0% at instant speed
+countered 4 (0.1% of casts): Essence Scatter 2, Refute 2
+damage/life loss to opponents 0.96/game (0.96 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2462 times (avg 1.9 rounds), stayed to the end ~288 | how: destroyed 881, lethal damage 462, died in combat 386, sacrificed 258, exiled 237, bounced 182 | by: own Thanos, the Mad Titan 273, Fumigate 250, Celebrate the Mountain-king 170, own Avengers: Under Siege 156, Thanos, the Mad Titan 122, own Fumigate 121
+combat: 2590 attacks (0.94 per cast), blocked 12%, chump-blocked 7 | blocks 164 (chump 20)
+targeted by opponents 631 times: Celebrate the Mountain-king (exile) 170, The Theorist, Jace Beleren (bounce) 113, Hapatra, the Desert Frost (lock/tap) 82, Captain America's Shield (lock/tap) 41, Drakuseth, Maw of Flames (damage) 32, Thor, God of Thunder (damage) 29
+
+## Fumigate
+Sorcery | MV 5 | Destroy all creatures. You gain 1 life for each creature destroyed this way.
+seen 0.60/game | cast 2316 (77% of copies seen; over 100% = recast after bounce or flicker) | held at end 681 (23% of seen) | cast on own turn 9.8 avg, 4.1 mana left, 0% at instant speed | from {"exile": 260, "hand": 2056}
+countered 1 (0.0% of casts): Refute 1
+damage/life loss to opponents 0.00/game (0.00 combat), to us 0.00/game, life gained 3.14/game
+
+## Futurist Forge
+Artifact | MV 2 | When this artifact enters, draw a card. / {3}{U}, Sacrifice this artifact: Draw two cards.
+seen 0.59/game | cast 2791 (94% of copies seen; over 100% = recast after bounce or flicker) | held at end 111 (4% of seen) | cast on own turn 9.2 avg, 4.6 mana left, 0% at instant speed
+countered 5 (0.2% of casts): Refute 5
+activations (ability index: count): {1: 2063} (0.70 per game seen)
+on the battlefield: left 2441 times (avg 3.1 rounds), stayed to the end ~345 | how: sacrificed 2063, bounced 139, exiled 131, destroyed 108 | by: own Futurist Forge 2063, Celebrate the Mountain-king 106, The Theorist, Jace Beleren 92, Austere Command 53, River's Rebuke 47, Archive Arbiter 41
+targeted by opponents 250 times: Celebrate the Mountain-king (exile) 106, The Theorist, Jace Beleren (bounce) 92, Archive Arbiter (destroy) 41, Trygon Predator (destroy) 7, Disenchant (destroy) 2, Meteor Golem (destroy) 1
+
+## Massacre Wurm
+Creature — Phyrexian Wurm | MV 6 | When Massacre Wurm enters, creatures your opponents control get -2/-2 until end of turn. / Whenever a creature an opponent controls dies, that player loses 2 life.
+seen 0.64/game | cast 2824 (88% of copies seen; over 100% = recast after bounce or flicker) | held at end 457 (14% of seen) | cast on own turn 12.2 avg, 2.6 mana left, 0% at instant speed
+countered 19 (0.7% of casts): Essence Scatter 10, Refute 9
+damage/life loss to opponents 9.55/game (3.04 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2239 times (avg 1.5 rounds), stayed to the end ~566 | how: destroyed 725, exiled 549, died in combat 518, sacrificed 209, bounced 180, lethal damage 42 | by: own The Mind Stone 291, Fumigate 186, own Thanos, the Mad Titan 181, Thanos, the Mad Titan 170, Celebrate the Mountain-king 158, The Theorist, Jace Beleren 107
+combat: 3247 attacks (1.15 per cast), blocked 22%, chump-blocked 225 | blocks 222 (chump 9)
+targeted by opponents 656 times: Celebrate the Mountain-king (exile) 158, The Theorist, Jace Beleren (bounce) 107, Captain America's Shield (lock/tap) 102, Hapatra, the Desert Frost (lock/tap) 47, Justice, Vance Astrovik (bounce) 18, Garruk, Veiled Butcher (other) 16
+
+## Murdock's Crusade
+Sorcery | MV 2 | Teamwork 4 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 4 or more.) / Choose one. If this spell was cast using teamwork, choose both instead. / • Street Justice — Exile target creature with toughness 4 or greater. / • Legal Justice — Exile target enchantment with mana value 4 or greater.
+seen 0.61/game | cast 3216 (105% of copies seen; over 100% = recast after bounce or flicker) | held at end 92 (3% of seen) | cast on own turn 11.0 avg, 6.0 mana left, 0% at instant speed | from {"exile": 694, "hand": 2522}
+countered 1 (0.0% of casts): Refute 1
+targets: exile none: 32; exile opp: 3402 | most: Zetalpa, Primal Dawn 316, The Sentry, Golden Guardian 186, Captain Marvel, Earth's Protector 162, Kwia Vigorbloom 140, Smaug, Wicked Worm 132, Elenda, Saint of Dusk 124 | a better-scored candidate passed over 147 of 3402 (4%)
+damage/life loss to opponents 0.00/game (0.00 combat), to us 0.19/game, life gained 0.00/game
+
+## Political Triumph
+Enchantment — Plan | MV 1 | Whenever a creature you control enters, scry 1 and put a plan counter on this enchantment. / When the fourth plan counter is put on this enchantment, sacrifice it, draw a card, and put a +1/+1 counter on each creature you control.
+seen 0.61/game | cast 2814 (92% of copies seen; over 100% = recast after bounce or flicker) | held at end 120 (4% of seen) | cast on own turn 8.9 avg, 3.9 mana left, 0% at instant speed
+on the battlefield: left 2351 times (avg 3.4 rounds), stayed to the end ~463 | how: sacrificed 2162, exiled 110, destroyed 44, bounced 35 | by: own Political Triumph 2148, Celebrate the Mountain-king 109, River's Rebuke 35, Austere Command 30, Archive Arbiter 8, own Web Up 6
+targeted by opponents 123 times: Celebrate the Mountain-king (exile) 109, Archive Arbiter (destroy) 8, Reclamation Sage (destroy) 2, Trygon Predator (destroy) 2, Memory Trap (exile) 1, Stroke of Midnight (destroy) 1
+
+## Rapid Rescue
+Instant | MV 1 | Mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life. (To mill two cards, put the top two cards of your library into your graveyard.)
+seen 0.59/game | cast 2426 (82% of copies seen; over 100% = recast after bounce or flicker) | held at end 115 (4% of seen) | cast on own turn 10.2 avg, 3.9 mana left, 2% at instant speed | from {"exile": 74, "hand": 2352}
+damage/life loss to opponents 0.00/game (0.00 combat), to us 0.00/game, life gained 0.97/game
+
+## Red Hulk
+Legendary Creature — Gamma Berserker Villain | MV 6 | Reach, trample / Enrage — Whenever Red Hulk is dealt damage, put a +1/+1 counter on him. When you do, he deals damage equal to the number of +1/+1 counters on him to any other target.
+seen 0.63/game | cast 2733 (87% of copies seen; over 100% = recast after bounce or flicker) | held at end 596 (19% of seen) | cast on own turn 12.4 avg, 2.3 mana left, 0% at instant speed
+countered 24 (0.9% of casts): Flashfreeze 16, Essence Scatter 5, Refute 3
+targets: damage opp: 293 | most: Ajani Unrelenting 39, Jace 21, Nick Fury, Agent of S.H.I.E.L.D. 21, Garruk, Veiled Butcher 20, H.E.R.B.I.E. Scout Unit 16, Inspiring Overseer 15 | a better-scored candidate passed over 0 of 293 (0%)
+damage/life loss to opponents 2.72/game (2.67 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2359 times (avg 1.2 rounds), stayed to the end ~350 | how: destroyed 759, exiled 683, died in combat 430, bounced 289, sacrificed 135, lethal damage 42 | by: Celebrate the Mountain-king 438, The Theorist, Jace Beleren 179, Thanos, the Mad Titan 161, Fumigate 151, own Thanos, the Mad Titan 90, Justice, Vance Astrovik 60
+combat: 2664 attacks (0.97 per cast), blocked 20%, chump-blocked 64 | blocks 385 (chump 11)
+targeted by opponents 1775 times: Celebrate the Mountain-king (exile) 438, Captain America's Shield (lock/tap) 258, The Theorist, Jace Beleren (bounce) 179, Hapatra, the Desert Frost (lock/tap) 129, Old Fat Spider Can't See Me (other) 67, Justice, Vance Astrovik (bounce) 60
+
+## She-Hulk, Jade Defender
+Legendary Creature — Gamma Hero | MV 4 | Reach, trample / Power-up — {4}{G}{G}: Destroy up to one target artifact or enchantment. Put a +1/+1 counter on She-Hulk. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+seen 0.64/game | cast 3067 (96% of copies seen; over 100% = recast after bounce or flicker) | held at end 246 (8% of seen) | cast on own turn 10.5 avg, 2.9 mana left, 0% at instant speed
+countered 23 (0.7% of casts): Flashfreeze 13, Essence Scatter 8, Refute 2
+targets: destroy none: 8; destroy opp: 2080 | most: Celebrate the Mountain-king 260, Archive Arbiter 228, Sol Ring 191, Valkyrie's Call 143, Hedron Archive 135, The Vision 117 | a better-scored candidate passed over 109 of 2080 (5%)
+activations (ability index: count): {0: 2088} (0.65 per game seen)
+damage/life loss to opponents 2.95/game (2.95 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2676 times (avg 1.8 rounds), stayed to the end ~368 | how: destroyed 941, died in combat 636, exiled 464, sacrificed 252, bounced 210, lethal damage 159 | by: Fumigate 279, own Thanos, the Mad Titan 254, own The Mind Stone 202, Thanos, the Mad Titan 167, Celebrate the Mountain-king 158, The Theorist, Jace Beleren 128
+combat: 3551 attacks (1.16 per cast), blocked 15%, chump-blocked 53 | blocks 416 (chump 81)
+targeted by opponents 737 times: Celebrate the Mountain-king (exile) 158, The Theorist, Jace Beleren (bounce) 128, Hapatra, the Desert Frost (lock/tap) 94, Captain America's Shield (lock/tap) 86, Mjölnir, Hammer of Thor (damage) 34, Justice, Vance Astrovik (bounce) 16
+
+## Sol Ring
+Artifact | MV 1 | {T}: Add {C}{C}.
+seen 0.61/game | cast 3214 (105% of copies seen; over 100% = recast after bounce or flicker) | held at end 32 (1% of seen) | cast on own turn 8.8 avg, 6.1 mana left, 0% at instant speed
+countered 6 (0.2% of casts): Refute 6
+on the battlefield: left 1199 times (avg 4.1 rounds), stayed to the end ~2009 | how: destroyed 689, bounced 262, exiled 246, to library 2 | by: Archive Arbiter 422, Celebrate the Mountain-king 238, The Theorist, Jace Beleren 139, River's Rebuke 123, Austere Command 119, Disenchant 47
+targeted by opponents 952 times: Archive Arbiter (destroy) 422, Celebrate the Mountain-king (exile) 238, The Theorist, Jace Beleren (bounce) 139, Disenchant (destroy) 47, Reclamation Sage (destroy) 40, Vivien Reid (destroy) 27
+
+## Stasis Snare
+Enchantment | MV 3 | Flash (You may cast this spell any time you could cast an instant.) / When Stasis Snare enters, exile target creature an opponent controls until Stasis Snare leaves the battlefield. (That creature returns under its owner's control.)
+seen 0.61/game | cast 2863 (94% of copies seen; over 100% = recast after bounce or flicker) | held at end 98 (3% of seen) | cast on own turn 10.4 avg, 5.6 mana left, 2% at instant speed
+countered 3 (0.1% of casts): Refute 3
+targets: exile none: 97; exile opp: 3448 | most: Zetalpa, Primal Dawn 363, The Sentry, Golden Guardian 205, Captain Marvel, Earth's Protector 174, Thanos, the Mad Titan 131, Sire of Seven Deaths 129, Kwia Vigorbloom 126 | a better-scored candidate passed over 217 of 3448 (6%)
+damage/life loss to opponents 0.00/game (0.00 combat), to us 0.20/game, life gained 0.00/game
+on the battlefield: left 1299 times (avg 3.6 rounds), stayed to the end ~1561 | how: exiled 733, destroyed 326, bounced 130, sacrificed 106, to library 4 | by: own The Mind Stone 595, Archive Arbiter 182, River's Rebuke 127, Celebrate the Mountain-king 123, Austere Command 62, own Stasis Snare 56
+targeted by opponents 405 times: Archive Arbiter (destroy) 182, Celebrate the Mountain-king (exile) 123, Reclamation Sage (destroy) 24, Disenchant (destroy) 23, Vivien Reid (destroy) 14, Trygon Predator (destroy) 10
+
+## Stony-Voiced Goblins (x2)
+Creature — Goblin Bard | MV 2 | When this creature enters, each opponent discards a card.
+seen 1.23/game | cast 4441 (73% of copies seen; over 100% = recast after bounce or flicker) | held at end 759 (12% of seen) | cast on own turn 10.3 avg, 1.4 mana left, 0% at instant speed
+countered 2 (0.0% of casts): Essence Scatter 2
+damage/life loss to opponents 0.72/game (0.72 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 3887 times (avg 1.9 rounds), stayed to the end ~552 | how: destroyed 1403, sacrificed 852, lethal damage 678, died in combat 505, exiled 271, 0 toughness 91 | by: own Thanos, the Mad Titan 636, own Arbiter of Woe 423, Fumigate 284, own Avengers: Under Siege 277, Garruk, Veiled Butcher 201, own Fumigate 200
+combat: 3554 attacks (0.80 per cast), blocked 8%, chump-blocked 1 | blocks 319 (chump 128)
+targeted by opponents 428 times: Hapatra, the Desert Frost (lock/tap) 91, Celebrate the Mountain-king (exile) 80, The Black Arrow (damage) 55, Captain America's Shield (lock/tap) 45, The Theorist, Jace Beleren (bounce) 44, Drakuseth, Maw of Flames (damage) 29
+
+## Storm, Windrider
+Legendary Creature — Mutant Hero | MV 4 | Flying / Creatures with flying can't attack you or block creatures you control. / Whenever you cast a spell that targets one or more creatures, those creatures gain flying until end of turn.
+seen 0.64/game | cast 2627 (82% of copies seen; over 100% = recast after bounce or flicker) | held at end 548 (17% of seen) | cast on own turn 12.0 avg, 1.7 mana left, 0% at instant speed
+countered 22 (0.8% of casts): Flashfreeze 11, Essence Scatter 8, Refute 3
+damage/life loss to opponents 3.34/game (3.34 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 1620 times (avg 1.6 rounds), stayed to the end ~985 | how: destroyed 772, sacrificed 224, lethal damage 200, exiled 167, bounced 127, died in combat 118 | by: own Thanos, the Mad Titan 223, Fumigate 175, Thanos, the Mad Titan 165, own Arbiter of Woe 93, Celebrate the Mountain-king 75, Garruk, Veiled Butcher 74
+combat: 4174 attacks (1.59 per cast), blocked 2%, chump-blocked 1 | blocks 166 (chump 8)
+targeted by opponents 482 times: Celebrate the Mountain-king (exile) 75, The Theorist, Jace Beleren (bounce) 62, Mjölnir, Hammer of Thor (damage) 57, Hapatra, the Desert Frost (lock/tap) 34, Craftwork Crusher (damage) 24, Vivien Reid (destroy) 22
+
+## Thanos, the Mad Titan
+Legendary Creature — Eternal Villain | MV 3 | Deathtouch, lifelink / Power-up — {C}{W}{U}{B}{R}{G}: Put two +1/+1 counters on Thanos. Choose odd or even. Destroy each other creature with mana value of the chosen quality. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn. Zero is even.)
+seen 1.00/game | cast 22552 (451% of copies seen, incl. recasts; over 100% = recast after bounce or flicker) | held at end 105 (2% of seen) | cast on own turn 11.3 avg, 4.2 mana left, 0% at instant speed | from {"command zone": 20204, "hand": 2348}
+countered 235 (1.0% of casts): Flashfreeze 110, Essence Scatter 68, Refute 57
+activations (ability index: count): {0: 18808} (3.76 per game seen)
+damage/life loss to opponents 14.99/game (14.99 combat), to us 0.00/game, life gained 23.67/game
+on the battlefield: left 21305 times (avg 1.2 rounds), stayed to the end ~1012 | how: exiled 5867, destroyed 5461, died in combat 5305, bounced 2454, lethal damage 1231, sacrificed 822 | by: own The Mind Stone 2411, Celebrate the Mountain-king 1929, Thanos, the Mad Titan 1693, The Theorist, Jace Beleren 1651, Fumigate 1442, Beast token 463
+combat: 18973 attacks (0.84 per cast), blocked 33%, chump-blocked 1453 | blocks 995 (chump 16)
+targeted by opponents 11206 times: Celebrate the Mountain-king (exile) 1929, The Theorist, Jace Beleren (bounce) 1651, Captain America's Shield (lock/tap) 1540, Hapatra, the Desert Frost (lock/tap) 963, Justice, Vance Astrovik (bounce) 327, Garruk, Veiled Butcher (other) 302
+
+## The Mind Stone
+Legendary Artifact — Infinity Stone | MV 2 | Indestructible / {T}: Add {W}. / {5}{W}, {T}: Harness The Mind Stone. (Once harnessed, its ∞ ability is active.) / ∞ — At the beginning of your end step, exile up to one other target nonland permanent you control, then return that card to the battlefield under its owner's control.
+seen 0.63/game | cast 3408 (108% of copies seen; over 100% = recast after bounce or flicker) | held at end 91 (3% of seen) | cast on own turn 9.5 avg, 5.8 mana left, 0% at instant speed
+countered 5 (0.1% of casts): Refute 5
+activations (ability index: count): {1: 2035} (0.64 per game seen)
+on the battlefield: left 795 times (avg 3.3 rounds), stayed to the end ~2608 | how: bounced 424, exiled 367, to library 3, sacrificed 1 | by: Celebrate the Mountain-king 350, The Theorist, Jace Beleren 259, River's Rebuke 162, Memory Trap 7, Prayer of Binding 6, Web Up 4
+targeted by opponents 633 times: Celebrate the Mountain-king (exile) 350, The Theorist, Jace Beleren (bounce) 259, Memory Trap (exile) 7, Prayer of Binding (exile) 6, Web Up (exile) 4, Atlantis Attacks (bounce) 3
+
+## Thor, God of Thunder
+Legendary Creature — God Warrior Hero | MV 5 | Flying / When Thor enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card. / Whenever you cast a noncreature spell, Thor deals damage equal to that spell's mana value to any target.
+seen 0.62/game | cast 2887 (94% of copies seen; over 100% = recast after bounce or flicker) | held at end 436 (14% of seen) | cast on own turn 11.8 avg, 2.1 mana left, 0% at instant speed
+countered 22 (0.8% of casts): Essence Scatter 10, Flashfreeze 8, Refute 4
+targets: damage opp: 3149 | most: Nick Fury, Agent of S.H.I.E.L.D. 254, Inspiring Overseer 126, Bilbo, Thief in the Night 119, Bard the Bowman 102, Black Widow, Double Agent 98, Garruk, Veiled Butcher 92 | a better-scored candidate passed over 0 of 3149 (0%)
+damage/life loss to opponents 3.37/game (2.86 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2499 times (avg 1.3 rounds), stayed to the end ~366 | how: destroyed 1009, exiled 670, bounced 323, died in combat 246, sacrificed 143, lethal damage 82 | by: Celebrate the Mountain-king 337, own Thanos, the Mad Titan 215, The Theorist, Jace Beleren 200, Fumigate 175, Thanos, the Mad Titan 154, own Fumigate 132
+combat: 3000 attacks (1.04 per cast), blocked 5%, chump-blocked 32 | blocks 264 (chump 42)
+targeted by opponents 1645 times: Celebrate the Mountain-king (exile) 337, Captain America's Shield (lock/tap) 303, The Theorist, Jace Beleren (bounce) 200, Hapatra, the Desert Frost (lock/tap) 127, Justice, Vance Astrovik (bounce) 58, Old Fat Spider Can't See Me (other) 49
+
+## Thought Vessel
+Artifact | MV 2 | You have no maximum hand size. / {T}: Add {C}.
+seen 0.63/game | cast 3082 (98% of copies seen; over 100% = recast after bounce or flicker) | held at end 89 (3% of seen) | cast on own turn 9.1 avg, 5.4 mana left, 0% at instant speed
+countered 2 (0.1% of casts): Refute 2
+on the battlefield: left 689 times (avg 4.2 rounds), stayed to the end ~2391 | how: destroyed 289, bounced 247, exiled 152, sacrificed 1 | by: Celebrate the Mountain-king 151, Archive Arbiter 145, River's Rebuke 144, Austere Command 107, The Theorist, Jace Beleren 103, Reclamation Sage 12
+targeted by opponents 433 times: Celebrate the Mountain-king (exile) 151, Archive Arbiter (destroy) 145, The Theorist, Jace Beleren (bounce) 103, Reclamation Sage (destroy) 12, Vivien Reid (destroy) 8, Trygon Predator (destroy) 7
+
+## Visions of Villainy (x3)
+Instant | MV 3 | This spell costs {1} less to cast if you control a Villain. / You draw two cards and lose 2 life.
+seen 1.77/game | cast 8096 (91% of copies seen; over 100% = recast after bounce or flicker) | held at end 609 (7% of seen) | cast on own turn 9.6 avg, 4.1 mana left, 1% at instant speed | from {"exile": 451, "hand": 7645}
+countered 1 (0.0% of casts): Refute 1
+damage/life loss to opponents 0.00/game (0.00 combat), to us 3.23/game, life gained 0.00/game
+
+## Web Up (x2)
+Enchantment | MV 3 | When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+seen 1.22/game | cast 5781 (95% of copies seen; over 100% = recast after bounce or flicker) | held at end 140 (2% of seen) | cast on own turn 9.9 avg, 5.0 mana left, 0% at instant speed
+countered 8 (0.1% of casts): Refute 8
+targets: exile none: 3; exile opp: 6805 | most: Zetalpa, Primal Dawn 579, The Sentry, Golden Guardian 349, Captain America's Shield 289, The Theorist, Jace Beleren 285, Captain Marvel, Earth's Protector 264, Kwia Vigorbloom 212 | a better-scored candidate passed over 427 of 6805 (6%)
+damage/life loss to opponents 0.00/game (0.00 combat), to us 0.30/game, life gained 0.00/game
+on the battlefield: left 2388 times (avg 3.8 rounds), stayed to the end ~3385 | how: exiled 1155, destroyed 769, bounced 250, sacrificed 209, to library 5 | by: own The Mind Stone 808, Archive Arbiter 453, Celebrate the Mountain-king 328, River's Rebuke 246, Austere Command 128, own Web Up 120
+targeted by opponents 987 times: Archive Arbiter (destroy) 453, Celebrate the Mountain-king (exile) 328, Disenchant (destroy) 46, Vivien Reid (destroy) 40, Reclamation Sage (destroy) 39, Stroke of Midnight (destroy) 26
+
+## Zetalpa, Primal Dawn
+Legendary Creature — Elder Dinosaur | MV 8 | Flying, double strike, vigilance, trample, indestructible
+seen 0.62/game | cast 2731 (88% of copies seen; over 100% = recast after bounce or flicker) | held at end 734 (24% of seen) | cast on own turn 13.4 avg, 2.2 mana left, 0% at instant speed
+countered 17 (0.6% of casts): Essence Scatter 9, Refute 8
+damage/life loss to opponents 7.05/game (7.05 combat), to us 0.00/game, life gained 0.00/game
+on the battlefield: left 2207 times (avg 1.4 rounds), stayed to the end ~507 | how: exiled 1497, bounced 563, sacrificed 117, to library 27, destroyed 2, died in combat 1 | by: Celebrate the Mountain-king 977, The Theorist, Jace Beleren 352, Justice, Vance Astrovik 136, Prayer of Binding 120, Liliana, Dreadhorde General 68, Overwrite the Multiverse 68
+combat: 5312 attacks (1.95 per cast), blocked 24%, chump-blocked 62 | blocks 1167 (chump 0)
+targeted by opponents 3058 times: Celebrate the Mountain-king (exile) 977, Captain America's Shield (lock/tap) 430, The Theorist, Jace Beleren (bounce) 352, Hapatra, the Desert Frost (lock/tap) 272, Garruk, Veiled Butcher (other) 179, Justice, Vance Astrovik (bounce) 136
+
+## Avengers Tower
+Land | MV 0 | {T}: Add {C}. / {T}: Add one mana of any color. Spend this mana only to cast a Hero spell or to activate an ability of a Hero source. / {4}, {T}: Look at the top three cards of your library. You may reveal a Hero card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+seen 0.61/game; on the battlefield leaves: sacrificed 31
+activations: {2: 1742}
+
+## Baxter Building
+Land | MV 0 | {T}: Add {C}. / {4}, {T}: Add four mana in any combination of colors. / {4}, {T}: Draw a card. Activate only if you control a creature with toughness 4 or greater.
+seen 0.59/game; on the battlefield leaves: sacrificed 3
+activations: {2: 2445}
+
+## Bloodfell Caves
+Land | MV 0 | Bloodfell Caves enters tapped. / When Bloodfell Caves enters, you gain 1 life. / {T}: Add {B} or {R}.
+seen 0.61/game; on the battlefield leaves: sacrificed 17
+
+## Blossoming Sands
+Land | MV 0 | Blossoming Sands enters tapped. / When Blossoming Sands enters, you gain 1 life. / {T}: Add {G} or {W}.
+seen 0.60/game; on the battlefield leaves: sacrificed 16
+
+## Command Tower
+Land | MV 0 | {T}: Add one mana of any color in your commander's color identity.
+seen 0.61/game; on the battlefield leaves: sacrificed 23
+
+## Dismal Backwater
+Land | MV 0 | Dismal Backwater enters tapped. / When Dismal Backwater enters, you gain 1 life. / {T}: Add {U} or {B}.
+seen 0.59/game; on the battlefield leaves: sacrificed 13
+
+## Gleaming Bastion
+Land | MV 0 | {T}: Add {C}. / {T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.
+seen 0.60/game; on the battlefield leaves: sacrificed 6
+
+## Jungle Hollow
+Land | MV 0 | Jungle Hollow enters tapped. / When Jungle Hollow enters, you gain 1 life. / {T}: Add {B} or {G}.
+seen 0.60/game; on the battlefield leaves: sacrificed 19
+
+## Plains (x5)
+Basic Land — Plains | MV 0 | ({T}: Add {W}.)
+seen 2.99/game; on the battlefield leaves: sacrificed 30
+
+## Pym Technologies
+Land | MV 0 | This land enters tapped. / When this land enters, you gain 1 life. / {T}: Add {G} or {U}.
+seen 0.61/game; on the battlefield leaves: sacrificed 11
+
+## Rugged Highlands
+Land | MV 0 | Rugged Highlands enters tapped. / When Rugged Highlands enters, you gain 1 life. / {T}: Add {R} or {G}.
+seen 0.61/game; on the battlefield leaves: sacrificed 11
+
+## Scoured Barrens
+Land | MV 0 | Scoured Barrens enters tapped. / When Scoured Barrens enters, you gain 1 life. / {T}: Add {W} or {B}.
+seen 0.61/game; on the battlefield leaves: sacrificed 13
+
+## Surveillance Room (x2)
+Land | MV 0 | When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.) / {T}: Add {C}. / {1}, {T}: Add one mana of any color.
+seen 1.22/game; on the battlefield leaves: sacrificed 10
+
+## Swamp (x3)
+Basic Land — Swamp | MV 0 | ({T}: Add {B}.)
+seen 1.81/game; on the battlefield leaves: sacrificed 19
+
+## Swiftwater Cliffs
+Land | MV 0 | Swiftwater Cliffs enters tapped. / When Swiftwater Cliffs enters, you gain 1 life. / {T}: Add {U} or {R}.
+seen 0.60/game; on the battlefield leaves: sacrificed 18
+
+## Training Compound
+Land | MV 0 | {T}: Add {C}. / {T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.
+seen 0.61/game; on the battlefield leaves: sacrificed 9
+
+## Tranquil Cove
+Land | MV 0 | Tranquil Cove enters tapped. / When Tranquil Cove enters, you gain 1 life. / {T}: Add {W} or {U}.
+seen 0.59/game; on the battlefield leaves: sacrificed 13
+
+## Villainous Hideout
+Land | MV 0 | {T}: Add {C}. / {T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source. / {3}, {T}: Target Villain you control connives. Activate only as a sorcery. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+seen 0.60/game; on the battlefield leaves: sacrificed 31
+activations: {2: 2988}
+
+## Wind-Scarred Crag
+Land | MV 0 | Wind-Scarred Crag enters tapped. / When Wind-Scarred Crag enters, you gain 1 life. / {T}: Add {R} or {W}.
+seen 0.60/game; on the battlefield leaves: sacrificed 8
+
+# Opposing cards that answer ours
+
+harmful targets on our things: Celebrate the Mountain-king 7813, The Theorist, Jace Beleren 4540, Captain America's Shield 4031, Hapatra, the Desert Frost 2608, Archive Arbiter 2267, Justice, Vance Astrovik 832, Garruk, Veiled Butcher 755, Old Fat Spider Can't See Me 698, Prayer of Binding 580, Mjölnir, Hammer of Thor 535, Pongify 463, Swords to Plowshares 447, Stroke of Midnight 434, Drakuseth, Maw of Flames 383, Azog, Moria's Ruin 370
+
+removed / killed our permanents: Celebrate the Mountain-king 7550, The Theorist, Jace Beleren 4308, Fumigate 3731, Thanos, the Mad Titan 3397, Archive Arbiter 2450, River's Rebuke 2297, Austere Command 1711, Garruk, Veiled Butcher 1387, Liliana, Dreadhorde General 1345, Overwrite the Multiverse 1154, Justice, Vance Astrovik 854, Beast token 737, Ajani Unrelenting 630, Prayer of Binding 564, Villain token 514
+
+blocked our attackers: Beast token 1243, The Sentry, Golden Guardian 1080, Villain token 816, Zetalpa, Primal Dawn 603, Kwia Vigorbloom 543, Nick Fury, Agent of S.H.I.E.L.D. 449, Smaug, Wicked Worm 428, Super-Adaptoid 385, Archive Arbiter 381, Captain Marvel, Earth's Protector 308, Bard the Bowman 281, Tatyova, Benthic Druid 281, Dwarf token 269, Red Hulk 267, Bard, King of Dale 257
+
+# Flags
+
+- Beorn's Hospitality: found no target 1668 times (2382 casts)
