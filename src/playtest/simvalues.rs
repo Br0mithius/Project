@@ -227,8 +227,14 @@ impl SimValues {
         let ms = self.by_card.get(card)?;
         let all: Vec<&Measurement> = ms.iter().collect();
         let (mu, se_mu, tau2) = random_effects(&all);
+        // Only precise own measurements lead: the league decks' own rows (1,500 games, about
+        // +/-1 each) cost 0.9 points on the benchmark when they did; the owner's lists'
+        // (+/-0.4) gained (1 Dec).
         let own: Vec<&Measurement> = match commander {
-            Some(c) => ms.iter().filter(|m| m.deck.contains(c)).collect(),
+            Some(c) => ms
+                .iter()
+                .filter(|m| m.deck.contains(c) && m.se <= OWN_SE_MAX)
+                .collect(),
             None => Vec::new(),
         };
         let base = self.power.get(card).copied()?;
@@ -249,6 +255,10 @@ impl SimValues {
         })
     }
 }
+
+/// The largest standard error a measurement with the deck's own commander may have and
+/// still lead that card's value (`SimValues::power_for`).
+pub const OWN_SE_MAX: f32 = 0.6;
 
 /// Random-effects mean over decks (DerSimonian-Laird): (mean, its standard error,
 /// between-deck variance tau^2).

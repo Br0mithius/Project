@@ -1,0 +1,2 @@
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 24.89%
+variant 512: -0.93 ± 0.22 win-rate pts mean over the panel (20 of 44 decks changed; best +7.0 Thanos, the Mad Titan #2, worst -7.9 Bard the Bowman #1)
