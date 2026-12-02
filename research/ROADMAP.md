@@ -62,6 +62,8 @@ How measurements are collected, combined and read, so simulated numbers track re
   deck. Deck-aware values (variant 512) pass both Thanos gates; benchmark is PC job 24.
 - No hand-set minimums (variant 256): one Thanos pool lost 5.4 on the benchmark; minimums stay.
 - Sequential halving in the optimiser (MSH_HALVING): same result in three runs, slower; stays opt-in.
+- The refine tries 3 cuts per nominated card: better or equal on two known-answer tests,
+  gates unchanged; adopted (2 Dec).
 - Game log for a card-interaction model (MSH_GAMELOG): collect on the PC, then fit.
 - Next: a second copy's worth (diminishing returns: the builder plays two Rage into the
   Valley where the tested list has one), a measured basic-land colour choice (Plains vs

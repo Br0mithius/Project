@@ -767,14 +767,17 @@ const NOMINATE_MAX: usize = 6;
 const NOMINATE_GAP: f32 = 0.35;
 const NOMINATE_SE: f32 = 0.5;
 
-/// How many cuts each nominated card is played against (`MSH_REFINE_CUTS`, default 1).
+/// How many cuts each nominated card is played against (`MSH_REFINE_CUTS`, default 3; 1 is
+/// the old one-cut nomination). Known-answer tests, 2 Dec (tested lists with two confirmed
+/// swaps undone): Session 5 +0.9 ± 0.3 with 3 cuts vs +0.6 with 1; Session 6 +1.1 both;
+/// builder gates unchanged on both pools. About 1.6-1.9x the time of the nominated stage.
 fn refine_cuts() -> usize {
     static K: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *K.get_or_init(|| {
         std::env::var("MSH_REFINE_CUTS")
             .ok()
             .and_then(|v| v.parse().ok())
-            .unwrap_or(1)
+            .unwrap_or(3)
             .max(1)
     })
 }
@@ -850,7 +853,7 @@ pub fn value_refine(
             swaps.push((cut.clone(), add.clone()));
         }
     }
-    // Several cuts per nominated card (`MSH_REFINE_CUTS`, being measured): the measured value
+    // Several cuts per nominated card (`MSH_REFINE_CUTS`, default 3): the measured value
     // alone picked Web Up as Dependable Quinjet's cut, which didn't hold on fresh games where
     // Vampire Nighthawk's did. Each nominated card is played in place of its `k` weakest
     // eligible deck cards, and the games decide.

@@ -809,3 +809,15 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
   Three runs, never a different result, up to 42% slower: halving stays off (opt-in).
   Weak point seen: refine picks the cut by measured value only, so Quinjet was offered
   against Web Up (which failed on fresh games) rather than Nighthawk.
+- Refine tries several cuts per nominated card (2 Dec), adopted (`MSH_REFINE_CUTS`, default
+  3; 1 restores the old pick). Each card the measured values nominate is played in place of
+  its 3 weakest eligible deck cards, and the best-measured swap per card is kept. Known-answer
+  tests (`data/refine_known_answer_*`, planted decks `data/s*_planted_known_answer.txt`):
+  Session 5 with Quinjet and one Goblins undone, 1 cut: Thor Odinson -> Rage into the Valley
+  +0.6 ± 0.3; 3 cuts: Thor Odinson -> Dependable Quinjet +0.9 ± 0.3 (same fresh games;
+  Thor -> Goblins also screened +1.3). Session 6 with Rage and Goblins undone: both recover
+  both swaps, +1.1 ± 0.3. Builder gates with the refine (`data/builder_gate_refine_k*`):
+  identical with 1 or 3 cuts (S5 -0.49 ± 0.50, S6 -0.34 ± 0.48, both pass); no nominated
+  swap held on either auto-build, so the swap search decided. Cost: the nominated stage
+  takes 1.6-1.9x as long (S5 280 -> 501 s, S6 260 -> 406 s). Still not tried: cuts without
+  a precise measured value (Vampire Nighthawk never became a candidate cut).

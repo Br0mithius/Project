@@ -1,0 +1,22 @@
+Deck optimiser - Thanos, the Mad Titan (406 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.1 ± 0.3 pts  Iron Man, Master of Machines -> Stony-Voiced Goblins, Thor Odinson -> Rage into the Valley
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.1 ± 0.3 pts  (your table +1.1 ± 0.4 pts, peer field +1.2 ± 0.4 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Rage into the Valley
+  + 1 Stony-Voiced Goblins
+  - 1 Iron Man, Master of Machines
+  - 1 Thor Odinson
+
+Note: Thor Odinson -> Rage into the Valley: +0.6 ± 0.4 pts (your table +1.5 ± 0.4 pts)
+Note: Iron Man, Master of Machines -> Rage into the Valley: +0.9 ± 0.4 pts (your table +0.4 ± 0.5 pts)
+Note: Kree Sentinel -> Rage into the Valley: +0.6 ± 0.4 pts (your table +0.6 ± 0.4 pts)
+Note: Thor Odinson -> Stony-Voiced Goblins: +0.9 ± 0.4 pts (your table +1.1 ± 0.4 pts)
+Note: Iron Man, Master of Machines -> Stony-Voiced Goblins: +1.0 ± 0.4 pts (your table -0.0 ± 0.4 pts)
+Note: Kree Sentinel -> Stony-Voiced Goblins: +0.7 ± 0.4 pts (your table +0.2 ± 0.4 pts)
+406 s
