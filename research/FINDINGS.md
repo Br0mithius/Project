@@ -794,3 +794,9 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
 - No minimums at all (variant 256): benchmark -0.06 / +0.09 on two seeds, 4 of 44 decks
   changed, but one Thanos pool lost 5.4 (about 4 standard errors). The remaining
   minimums (5 locks, 4 ramp) stay: they bind in few decks and never in the owner's.
+- Sequential halving (MSH_HALVING), first comparison on the owner's auto-build through the
+  app's refine (`opt_run ... refine`, about 41 minutes each): identical outcome. Both kept
+  the auto-build plus one Beorn's Hospitality, +0.1 ± 0.2 on fresh games; no screened swap
+  confirmed either way. A tie where neither finds anything says nothing, so the next test
+  plants known answers: the tested Session 5 list with Quinjet back to Vampire Nighthawk and
+  one Stony-Voiced Goblins back to Thor Odinson (both confirmed swaps worth +0.6 or more).
