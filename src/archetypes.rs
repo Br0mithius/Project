@@ -664,7 +664,12 @@ pub fn build_with(
     for land in db.cards.iter().filter(|c| c.is_land() && !c.is_basic()) {
         let ok = !rules.enforce_color_identity || land.identity().is_subset_of(identity);
         let useful = land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless();
-        if ok && useful {
+        // A land measured clearly worse than a basic (two standard errors) stays out.
+        let worse = db
+            .sim_values
+            .land_power(&land.name, Some(cmd.name.as_str()))
+            .is_some_and(|p| p.value + 2.0 * p.se < 0.0);
+        if ok && useful && !worse {
             let k = analysis::available(land, &start, coll, rules);
             if k > 0 && k < 99 {
                 start.add(&land.name, k);

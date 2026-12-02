@@ -2387,7 +2387,12 @@ pub fn autobuild(
     for land in db.cards.iter().filter(|c| c.is_land() && !c.is_basic()) {
         let ok_identity = !rules.enforce_color_identity || land.identity().is_subset_of(identity);
         let useful = land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless();
-        if ok_identity && useful {
+        // A land measured clearly worse than a basic (two standard errors) stays out.
+        let worse = db
+            .sim_values
+            .land_power(&land.name, Some(commander.name.as_str()))
+            .is_some_and(|p| p.value + 2.0 * p.se < 0.0);
+        if ok_identity && useful && !worse {
             let n = available(land, &deck, coll, rules);
             if n > 0 && n < 99 {
                 deck.add(&land.name, n);
@@ -2437,10 +2442,15 @@ pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
             let colors = (c.produces().0 & wanted.0).count_ones() as f32;
             let tapped = c.text_lower().contains("enters tapped")
                 && !c.text_lower().contains("enters tapped unless");
+            // A land measured against a basic (`simvalues::measure_lands`) adds its worth.
+            let measured = db
+                .sim_values
+                .land_power(&c.name, deck.commander.as_deref())
+                .map_or(0.0, |p| p.value);
             (
                 c.name.clone(),
                 n,
-                colors * 2.0 + if tapped { 0.0 } else { 1.0 },
+                colors * 2.0 + if tapped { 0.0 } else { 1.0 } + measured,
             )
         })
         .collect();

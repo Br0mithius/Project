@@ -821,3 +821,25 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
   swap held on either auto-build, so the swap search decided. Cost: the nominated stage
   takes 1.6-1.9x as long (S5 280 -> 501 s, S6 260 -> 406 s). Still not tried: cuts without
   a precise measured value (Vampire Nighthawk never became a candidate cut).
+
+## 2 Dec: values for every card (lands measured)
+
+- Vampire Nighthawk was never unmeasured: +1.15 ± 0.36 in each Thanos list. The refine
+  didn't try it as a cut because it is not among the 3 weakest measured cards (Thor Odinson
+  0.61, Web Up 0.80, Red Hulk 1.01), and Quinjet (1.25) measures only 0.1 above it. Games
+  agree: Thor -> Quinjet +1.7, Nighthawk -> Quinjet +0.6/+0.9.
+- Cards with no value: of 1,185 non-land cards Thanos can play, only Thanos and The
+  Prismatic Piper; every spell in the owner's pool has a precise Thanos value. No land had
+  one (92 in the card list, 17 in the pool); the builder added every on-colour land and
+  trimmed by a rule of thumb.
+- New: `simvalues::measure_lands` (example `measure_lands`): each nonbasic land against the
+  deck's most common basic, paired games, table 30% + peer 70%, 12,000 games each side.
+  Rows carry `[land vs basic]` in the deck label and are kept apart from spell values
+  (`SimValues::land_power`; a different scale). Shipped in `data/sim_card_values_default.tsv`.
+- Results (`data/land_values_s*.txt`): every pool land is at or above a basic within noise.
+  Best Command Tower +1.0 / +1.4, Baxter Building +0.6 / +1.3, Bloodfell Caves +0.6 / +1.1;
+  lowest Wind-Scarred Crag -0.26 ± 0.25 (S5), Villainous Hideout +0.09 (S6). So playing all
+  17 is right.
+- Builder: a land measured clearly worse than a basic (value + 2 se < 0) stays out, and the
+  land trim adds measured worth to its rule of thumb. Both Thanos auto-builds unchanged
+  (gates S5 -0.49, S6 -0.34, pass).

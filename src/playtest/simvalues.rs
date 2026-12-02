@@ -90,7 +90,14 @@ pub struct SimValues {
     power: BTreeMap<String, Power>,
     /// Each card's current measurements, by deck (for `power_for`).
     by_card: BTreeMap<String, Vec<Measurement>>,
+    /// Land measurements (deck label tagged `LAND_TAG`): win-rate points over a basic, a
+    /// different scale from the spells', so kept apart (`land_power`).
+    lands: BTreeMap<String, Vec<Measurement>>,
 }
+
+/// Marks a measurement's deck label as a land measured against a basic
+/// (`measure_lands`), not a spell against a vanilla 3-drop.
+pub const LAND_TAG: &str = " [land vs basic]";
 
 impl SimValues {
     /// The stored measurements (none if the file is missing or unreadable).
@@ -178,7 +185,7 @@ impl SimValues {
     /// The decks measured with the current simulator, and how many cards each.
     pub fn decks(&self) -> BTreeMap<String, usize> {
         let mut out = BTreeMap::new();
-        for m in self.current() {
+        for m in self.current().filter(|m| !m.deck.contains(LAND_TAG)) {
             *out.entry(m.deck.clone()).or_insert(0) += 1;
         }
         out
@@ -203,9 +210,16 @@ impl SimValues {
 
     fn recompute(&mut self) {
         let mut by: BTreeMap<String, Vec<Measurement>> = BTreeMap::new();
+        let mut lands: BTreeMap<String, Vec<Measurement>> = BTreeMap::new();
         for m in self.current() {
-            by.entry(m.card.clone()).or_default().push(m.clone());
+            let map = if m.deck.contains(LAND_TAG) {
+                &mut lands
+            } else {
+                &mut by
+            };
+            map.entry(m.card.clone()).or_default().push(m.clone());
         }
+        self.lands = lands;
         self.power = by
             .iter()
             .map(|(card, ms)| {
@@ -214,6 +228,22 @@ impl SimValues {
             })
             .collect();
         self.by_card = by;
+    }
+
+    /// A land's measured worth over a basic (`measure_lands`) for a deck led by `commander`:
+    /// that commander's measurements when there are any, else every deck's.
+    pub fn land_power(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let ms = self.lands.get(card)?;
+        let own: Vec<&Measurement> = ms
+            .iter()
+            .filter(|m| commander.is_some_and(|c| m.deck.contains(c)))
+            .collect();
+        let use_: Vec<&Measurement> = if own.is_empty() {
+            ms.iter().collect()
+        } else {
+            own
+        };
+        Some(combine(&use_))
     }
 
     /// A card's power for a deck led by `commander`: the measurements in decks with that
@@ -461,7 +491,7 @@ pub fn measure_lands(
     let date = crate::ratings::today();
     let row = |card: &str, gain: f32, se: f32| Measurement {
         card: card.to_string(),
-        deck: deck_name.to_string(),
+        deck: format!("{}{}", deck_name, LAND_TAG),
         value: gain * 100.0,
         se: se * 100.0,
         games,
@@ -749,6 +779,42 @@ mod shipped_tests {
         let own = std::fs::read_to_string(dir.join(FILE)).unwrap();
         assert!(own.contains("Sol Ring") && !own.contains("Opt"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn land_measurements_stay_apart_from_spell_values() {
+        let m = |card: &str, deck: &str, value: f32| Measurement {
+            card: card.into(),
+            deck: deck.into(),
+            value,
+            se: 0.25,
+            games: 24000,
+            sim: SIM_VERSION,
+            date: "2026-12-02".into(),
+        };
+        let mut v = SimValues::default();
+        v.add(vec![
+            m(
+                "Command Tower",
+                &format!("Thanos, the Mad Titan (S5){}", LAND_TAG),
+                1.0,
+            ),
+            m(
+                "Command Tower",
+                &format!("Smaug, Wicked Worm{}", LAND_TAG),
+                -1.0,
+            ),
+            m("Opt", "Thanos, the Mad Titan (S5)", 0.5),
+        ]);
+        assert!(v.power("Command Tower").is_none());
+        assert!(v.decks().keys().all(|d| !d.contains(LAND_TAG)));
+        let own = v
+            .land_power("Command Tower", Some("Thanos, the Mad Titan"))
+            .unwrap();
+        assert!((own.value - 1.0).abs() < 1e-3);
+        let any = v.land_power("Command Tower", Some("Nobody")).unwrap();
+        assert!(any.value.abs() < 1e-3);
+        assert!(v.power("Opt").is_some());
     }
 
     #[test]

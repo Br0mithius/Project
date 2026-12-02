@@ -65,7 +65,8 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
 Builder and optimiser (2 Dec): card values are read per deck (the commander's own precise
 measurements lead); auto-build keeps two minimums (5 locks, 4 ramp); the optimiser's
 sequential halving is measured and left off (same results, slower); the 5-minute refine
-plays each nominated card against its 3 weakest possible cuts and keeps the best.
+plays each nominated card against its 3 weakest possible cuts and keeps the best. Lands
+have measured values too (over a basic; all 17 pool lands at or above one).
 
 Not in the app: the research results in this folder, and the tested list files.
 
