@@ -843,3 +843,15 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
 - Builder: a land measured clearly worse than a basic (value + 2 se < 0) stays out, and the
   land trim adds measured worth to its rule of thumb. Both Thanos auto-builds unchanged
   (gates S5 -0.49, S6 -0.34, pass).
+
+## 2 Dec: final slot scan of the Session 5 tested list: no swap holds
+
+`examples/slot_scan` on `Brom - Thanos Session 5 (tested).txt` with the refreshed pool
+(`research/data/slot_scan_s5_final.txt`). Screen: 41 owned spare cards x the 8 weakest
+measured spells (Web Up, Red Hulk, She-Hulk, Attercop, Avengers: Under Siege, Rapid Rescue,
+Stony-Voiced Goblins, Stasis Snare), plus basic colour swaps and one land more or fewer:
+357 swaps, 1,500 games each. The best screen result (She-Hulk -> Panther Pounce, +1.90 ± 0.87)
+and the rest of the top 16 were replayed on two fresh sets of 6,000 games. None gained on
+both sets; the best pooled was +0.14 ± 0.31 (She-Hulk -> Swamp). Screen tops of +1 to +2
+fell to zero, which is the winner's curse the two-set rule exists for. A 27th land (any
+basic for She-Hulk) is level with She-Hulk. The tested list stays the final Session 5 deck.

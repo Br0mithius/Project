@@ -7,7 +7,8 @@ carry numbers that later work replaced); `ROADMAP.md` is what is left.
 
 Tested lists: `league_data/decks/Brom - Thanos Session 5 (tested).txt` and `... Session 6
 singleton (tested).txt`. Changes confirmed on two or more sets of games, still holding on
-the corrected simulator of 1 Dec:
+the corrected simulator of 1 Dec. The final scan of 2 Dec (every owned spare card x the 8
+weakest slots, plus land counts) found no further swap for Session 5: the list is final.
 
 | List | Out | In | Worth (latest run) |
 |---|---|---|---|

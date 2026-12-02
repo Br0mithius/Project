@@ -1,0 +1,64 @@
+cuts tried: Web Up, Red Hulk, She-Hulk, Jade Defender, Attercop, Avengers: Under Siege, Rapid Rescue, Stony-Voiced Goblins, Stasis Snare
+357 candidates (41 owned cards x 8 cuts, plus lands), 1500 games each
+
+SCREEN (best 40):
+  She-Hulk, Jade Defender -> Panther Pounce                    +1.90 ± 0.87
+  She-Hulk, Jade Defender -> Mountain                          +1.56 ± 0.84
+  She-Hulk, Jade Defender -> Swamp                             +1.47 ± 0.86
+  She-Hulk, Jade Defender -> Plains                            +1.43 ± 0.84
+  She-Hulk, Jade Defender -> Forest                            +1.31 ± 0.85
+  She-Hulk, Jade Defender -> HULK SMASH!                       +1.25 ± 0.83
+  She-Hulk, Jade Defender -> Rage into the Valley              +1.19 ± 0.84
+  Web Up -> Forest                                             +0.93 ± 0.88
+  Web Up -> Plains                                             +0.92 ± 0.88
+  She-Hulk, Jade Defender -> Island                            +0.91 ± 0.85
+  She-Hulk, Jade Defender -> Ravening Warg                     +0.91 ± 0.85
+  Web Up -> Island                                             +0.86 ± 0.86
+  She-Hulk, Jade Defender -> Super Villain Lockup              +0.82 ± 0.85
+  Attercop -> Rage into the Valley                             +0.75 ± 0.85
+  Red Hulk -> Panther Pounce                                   +0.75 ± 0.85
+  Red Hulk -> Swamp                                            +0.70 ± 0.82
+  Web Up -> Swamp                                              +0.68 ± 0.87
+  She-Hulk, Jade Defender -> Mortify                           +0.64 ± 0.80
+  She-Hulk, Jade Defender -> Agents of HYDRA                   +0.56 ± 0.83
+  Web Up -> Mountain                                           +0.54 ± 0.88
+  She-Hulk, Jade Defender -> Kree Sentinel                     +0.51 ± 0.82
+  Red Hulk -> Iron Man, Master of Machines                     +0.50 ± 0.83
+  She-Hulk, Jade Defender -> Pet Avengers                      +0.49 ± 0.73
+  Avengers: Under Siege -> Kree Commandos                      +0.39 ± 0.80
+  She-Hulk, Jade Defender -> Crossbones, Malicious Mercenary   +0.39 ± 0.77
+  Plains -> Swamp                                              +0.38 ± 0.58
+  Stasis Snare -> Rage into the Valley                         +0.37 ± 0.84
+  Plains -> Mountain                                           +0.37 ± 0.57
+  Red Hulk -> Vampire Nighthawk                                +0.33 ± 0.78
+  Red Hulk -> Mountain                                         +0.32 ± 0.83
+  Web Up -> Panther Pounce                                     +0.30 ± 0.84
+  Stasis Snare -> Panther Pounce                               +0.30 ± 0.82
+  Stony-Voiced Goblins -> Rage into the Valley                 +0.26 ± 0.81
+  Swamp -> Vampire Nighthawk                                   +0.26 ± 0.88
+  Red Hulk -> HULK SMASH!                                      +0.24 ± 0.82
+  She-Hulk, Jade Defender -> Borough Backup                    +0.23 ± 0.83
+  Red Hulk -> Rage into the Valley                             +0.21 ± 0.83
+  She-Hulk, Jade Defender -> Vow to Erebor                     +0.19 ± 0.80
+  Red Hulk -> Moonstone, Harsh Mistress                        +0.19 ± 0.77
+  Stony-Voiced Goblins -> Kree Sentinel                        +0.17 ± 0.81
+
+CONFIRM (two fresh sets of 6000 games):
+  She-Hulk, Jade Defender -> Panther Pounce                    -0.15 ± 0.43  +0.34 ± 0.42  pooled +0.10 ± 0.30 (table -0.42 ± 0.33)  
+  She-Hulk, Jade Defender -> Mountain                          -0.54 ± 0.44  +0.44 ± 0.43  pooled -0.05 ± 0.31 (table +0.03 ± 0.34)  
+  She-Hulk, Jade Defender -> Swamp                             -0.57 ± 0.44  +0.85 ± 0.43  pooled +0.14 ± 0.31 (table +0.13 ± 0.34)  
+  She-Hulk, Jade Defender -> Plains                            -0.83 ± 0.44  +0.31 ± 0.43  pooled -0.26 ± 0.31 (table -0.30 ± 0.34)  
+  She-Hulk, Jade Defender -> Forest                            -0.48 ± 0.44  +0.48 ± 0.43  pooled -0.00 ± 0.31 (table +0.01 ± 0.35)  
+  She-Hulk, Jade Defender -> HULK SMASH!                       -0.63 ± 0.42  +0.25 ± 0.42  pooled -0.19 ± 0.30 (table -0.52 ± 0.33)  
+  She-Hulk, Jade Defender -> Rage into the Valley              -0.20 ± 0.43  +0.44 ± 0.43  pooled +0.12 ± 0.30 (table +0.41 ± 0.33)  
+  She-Hulk, Jade Defender -> Island                            -0.43 ± 0.44  +0.65 ± 0.43  pooled +0.11 ± 0.31 (table +0.38 ± 0.34)  
+  She-Hulk, Jade Defender -> Ravening Warg                     -1.04 ± 0.42  -0.28 ± 0.42  pooled -0.66 ± 0.30 (table -0.17 ± 0.32)  
+  She-Hulk, Jade Defender -> Super Villain Lockup              -0.84 ± 0.42  -0.58 ± 0.42  pooled -0.71 ± 0.30 (table -1.05 ± 0.33)  
+  She-Hulk, Jade Defender -> Mortify                           -1.98 ± 0.42  -0.79 ± 0.42  pooled -1.38 ± 0.30 (table -1.68 ± 0.34)  
+  She-Hulk, Jade Defender -> Agents of HYDRA                   -1.24 ± 0.42  -0.11 ± 0.42  pooled -0.68 ± 0.30 (table -0.16 ± 0.32)  
+  She-Hulk, Jade Defender -> Kree Sentinel                     -0.70 ± 0.42  -0.20 ± 0.41  pooled -0.45 ± 0.29 (table -0.45 ± 0.32)  
+  Red Hulk -> Iron Man, Master of Machines                     +0.23 ± 0.40  -0.08 ± 0.40  pooled +0.08 ± 0.28 (table +0.28 ± 0.31)  
+  She-Hulk, Jade Defender -> Pet Avengers                      -0.26 ± 0.36  -0.07 ± 0.35  pooled -0.17 ± 0.25 (table -0.01 ± 0.26)  
+  Avengers: Under Siege -> Kree Commandos                      -0.67 ± 0.41  -0.19 ± 0.41  pooled -0.43 ± 0.29 (table -0.50 ± 0.31)  
+
+No swap held on both fresh sets: keep the deck.
