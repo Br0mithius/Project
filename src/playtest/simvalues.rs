@@ -405,6 +405,82 @@ pub fn measure(
     out
 }
 
+/// Measures nonbasic lands against a basic: each nonbasic land in `deck` is played against
+/// the deck with its most common basic in that slot, and each of `outside` (lands not in the
+/// deck) in place of one copy of that basic. The value is win-rate points over that basic
+/// (not over a vanilla 3-drop: lands are only compared with lands). Empty when the deck has
+/// no basic land.
+#[allow(clippy::too_many_arguments)]
+pub fn measure_lands(
+    deck_name: &str,
+    deck: &Prepared,
+    outside: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+) -> Vec<Measurement> {
+    let mut lands: Vec<u16> = Vec::new();
+    for i in 0..deck.library_len() {
+        let idx = deck.library_card(i);
+        if deck.cards[idx as usize].is(T_LAND) && !lands.contains(&idx) {
+            lands.push(idx);
+        }
+    }
+    let is_basic = |i: u16| {
+        let n = deck.cards[i as usize].name.as_str();
+        matches!(
+            n,
+            "Plains" | "Island" | "Swamp" | "Mountain" | "Forest" | "Wastes"
+        ) || n.starts_with("Snow-Covered ")
+    };
+    let Some(&basic) = lands
+        .iter()
+        .filter(|&&i| is_basic(i))
+        .max_by_key(|&&i| deck.copies(i))
+    else {
+        return Vec::new();
+    };
+    let basic_card = deck.cards[basic as usize].clone();
+    let inside: Vec<u16> = lands.iter().copied().filter(|&i| !is_basic(i)).collect();
+    let mut variants: Vec<Prepared> = inside
+        .iter()
+        .map(|&i| deck.with_swaps(&[(i, basic_card.clone())]))
+        .collect();
+    for c in outside {
+        variants.push(deck.with_swaps(&[(basic, compile(c))]));
+    }
+    let mut all: Vec<&Prepared> = vec![deck];
+    all.extend(variants.iter());
+    let o = play_all(&all, opponents, rules, games, seed, done, cancel);
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Vec::new();
+    }
+    let date = crate::ratings::today();
+    let row = |card: &str, gain: f32, se: f32| Measurement {
+        card: card.to_string(),
+        deck: deck_name.to_string(),
+        value: gain * 100.0,
+        se: se * 100.0,
+        games,
+        sim: SIM_VERSION,
+        date: date.clone(),
+    };
+    let mut out = Vec::new();
+    for (k, &i) in inside.iter().enumerate() {
+        // The deck as it is over the deck with the basic in this land's slot.
+        let d = o.diff(0, 1 + k);
+        out.push(row(&deck.cards[i as usize].name, d.gain, d.stderr));
+    }
+    for (k, c) in outside.iter().enumerate() {
+        let d = o.diff(1 + inside.len() + k, 0);
+        out.push(row(&c.name, d.gain, d.stderr));
+    }
+    out
+}
+
 /// How many deck-games `measure` plays (for progress bars).
 pub fn measure_size(deck: &Prepared, extra: usize, games: u32) -> usize {
     let mut seen: Vec<u16> = Vec::new();
