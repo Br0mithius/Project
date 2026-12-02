@@ -786,3 +786,8 @@ extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for W
   the commander's own rows lead, shrunk toward a random-effects mean of the others) as
   builder variant 512: gate S5 -1.67 -> -0.10 ± 0.58 (Beorn's Hospitality back in),
   S6 -0.22 unchanged (`data/builder_gate_deck_aware_s*.txt`). Benchmark: PC job 24.
+- Deck-aware values, adopted. v1 (random-effects mean for every commander) -2.26 ± 0.22
+  on the benchmark (43 of 44 decks changed: wider errors made the builder trust
+  measurements less everywhere); v2 (own rows of any precision) -0.93 (the league decks'
+  1,500-game own rows, about ±1 each, misled their builds); v3 (only own rows with
+  se <= 0.6, i.e. the owner's lists) +0.01 / -0.02 on two seeds, Session 5 gate -0.10.

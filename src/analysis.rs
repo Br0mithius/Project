@@ -604,17 +604,19 @@ pub fn score_card(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f32,
     (score, why)
 }
 
-/// A card's measured power for this deck: with variant 512, deck-aware (measurements with
-/// the deck's commander lead, `SimValues::power_for`); otherwise pooled over all decks.
+/// A card's measured power for this deck: deck-aware (precise measurements with the deck's
+/// commander lead, `SimValues::power_for`). Adopted 1 Dec (was variant 512): Session 5 gate
+/// -1.67 -> -0.10 ± 0.58, benchmark +0.01 / -0.02 on two seeds (4 of 44 decks changed).
+/// Variant 512 now switches back to the old pooled values, for comparison.
 pub fn measured_power(
     db: &CardDb,
     card: &str,
     commander: Option<&str>,
 ) -> Option<crate::playtest::simvalues::Power> {
     if variant_on(512) {
-        db.sim_values.power_for(card, commander)
-    } else {
         db.sim_values.power(card)
+    } else {
+        db.sim_values.power_for(card, commander)
     }
 }
 

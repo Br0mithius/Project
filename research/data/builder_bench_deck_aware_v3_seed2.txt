@@ -1,0 +1,2 @@
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 25.17%
+variant 512: -0.02 ± 0.21 win-rate pts mean over the panel (4 of 44 decks changed; best +0.5 Smaug, Wicked Worm #1, worst -1.0 Smaug, Wicked Worm #2)
