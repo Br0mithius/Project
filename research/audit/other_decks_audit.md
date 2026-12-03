@@ -47,7 +47,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 
 | # | What | Status |
 |---|---|---|
-| T1 | `card_play` counts no casts for counterspells cast on another player's turn (Negate, Refute, Essence Scatter, Flashfreeze "cast 0"; two readers) | OPEN |
+| T1 | `card_play` counts no casts for counterspells cast on another player's turn (Negate, Refute, Essence Scatter, Flashfreeze "cast 0"; two readers) | FIXED (9148c0d): counterspells are paid outside `cast`, so the statistics never saw them; now recorded (Drake: Essence Scatter 191 casts in 600 games, was 0). Statistics only |
 | T2 | `stats` labels sources "land sources" but counts mana creatures/rocks; `mana` counts lands only; both list off-colour sources | OPEN |
 
 ## App (command-line flows as eight other players; persona review, 3 Dec)
@@ -69,7 +69,7 @@ legal (60 cards, owned, in identity, singleton in Session 6, 26 lands).
 | A8 | auto curves far over their own 6+ targets (Will 12 vs ~3, Javi 8, Thomas 8) | OPEN (paired test planned) |
 | A9 | `export mixer`: a double-faced commander exports without a collector number and with a trailing space | FIXED (efdcb3b): Thranduil, Sindarin Liege's number (166, Scryfall) added; an empty number no longer leaves a trailing space |
 | A10 | `lands`: fetch lands and choose-a-colour lands listed as "makes C" (Evolving Wilds, Uncharted Haven, Room of Refuge...) | FIXED (efdcb3b): `lands` shows the colours any spell can use, "(fetches a basic)", and "(any colour only for some spells)" |
-| A11 | `suggest` in a two-colour build offers only cards that add a new colour (Spencer) | OPEN |
+| A11 | `suggest` in a two-colour build offers only cards that add a new colour (Spencer) | BY DESIGN: Ramos has a five-colour identity and the build plays WB, so those cards are legal; each is marked "adds a new colour" |
 | A12 | Piper pairings ranked for players who don't own the Piper (`piper_free` default) | NOT A BUG: the code applies the league rule that the Piper is free as a partner (main-deck copies must be owned); the review brief described it wrongly |
 | A13 | cosmetic: misaligned columns, truncated type lines, grammar ("a Elves deck", "run 1 basics", "you draws") | FIXED: articles ("an artifact", "an Elves deck"), "you draw", "run 1 basic"; column alignment and truncated type lines left (display width) |
 | T2 | (from above) source counts in `stats` vs `mana` | OPEN |
