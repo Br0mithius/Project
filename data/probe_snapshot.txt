@@ -6789,7 +6789,7 @@ ABILITIES:
   Static: "artifacts and creatures entering the battlefield don't cause abilities to trigger."
       (no effects read)
 
-Karn, Gilded Guardian | {2W}{2U}{2B}{2R}{2G} | Legendary Artifact Creature — Golem | 5/5
+Karn, Gilded Guardian | {2/W}{2/U}{2/B}{2/R}{2/G} | Legendary Artifact Creature — Golem | 5/5
 TEXT: Vigilance, trample / When Karn enters, draw a card for each color among other artifacts you control.
 SIM: keywords trample, vigilance
 On entering:
