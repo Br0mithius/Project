@@ -1798,6 +1798,12 @@ pub mod exp {
     /// (Gratuitous Violence) is worth what our creatures' power adds. Default: a flat rating
     /// whatever the board (v3.0 in all 24 option rows; other decks' audit, 3 Dec).
     pub const DOUBLE_DAMAGE_VALUE: u64 = 1 << 34;
+    /// The turn's land waits while the turn is planned: when the plan's first play is a
+    /// permanent with landfall that the mana already pays for, it is cast before the land
+    /// (so the land triggers it); otherwise the land goes first as usual. Unlike
+    /// `LANDFALL_FIRST` (which casts the landfall card whatever the plan: Drake +1.7, Javi
+    /// -1.1, the Thanos list -0.8 / +0.0), it never changes what is played, only the order.
+    pub const LANDFALL_PLANNED: u64 = 1 << 35;
 
     // ---- Not behaviours.
 
@@ -5907,7 +5913,12 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 }
             }
         }
-        if g.players[p].lands_played < g.land_drops(p) {
+        // (Experiment) the land waits for the plan when a landfall permanent is affordable.
+        let defer_land = g.players[p].lands_played < g.land_drops(p)
+            && exp_on(g, p, exp::LANDFALL_PLANNED)
+            && landfall_castable(g, p).is_some()
+            && choose_land(g, p).is_some();
+        if g.players[p].lands_played < g.land_drops(p) && !defer_land {
             // Lands from the graveyard (Mole Man, Muldrotha) or exile first: they're free
             // cards; the hand's lands wait.
             if let Some(k) = other_zone_land(g, p) {
@@ -6117,6 +6128,30 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                     chosen
                 )
             });
+        }
+        // (Experiment) a deferred land: the landfall permanent first if the plan starts with
+        // it, else the land now (and plan again with its mana).
+        let landfall_first = defer_land
+            && pick.is_some_and(|(i, _)| match opts[i].2 {
+                Act::Cast(src, co) => g
+                    .spell_card(p, src, co)
+                    .map(|(idx, _)| &g.players[g.spell_list(p, src)].cards[idx as usize])
+                    .is_some_and(|c| {
+                        c.is_permanent()
+                            && c.abilities.iter().any(|a| {
+                                a.text.contains("whenever a land you control enters")
+                                    || a.text
+                                        .contains("whenever one or more lands you control enter")
+                                    || a.text.starts_with("landfall")
+                            })
+                    }),
+                _ => false,
+            });
+        if defer_land && !landfall_first {
+            if let Some(h) = choose_land(g, p) {
+                g.play_land(p, h);
+                continue;
+            }
         }
         let Some((i, _)) = pick else {
             return;
