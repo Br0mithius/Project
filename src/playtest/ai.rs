@@ -6332,6 +6332,21 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if !g.pay_for(o, &cost, why) {
             continue;
         }
+        // Statistics: a counterspell is paid here, not through `cast`, so record the cast
+        // (statistics never change the game; the per-card report counted no casts for
+        // counterspells - other decks' audit, 3 Dec).
+        if g.stats.is_some() {
+            g.audit_cast(
+                o,
+                Src::Hand(h),
+                (o, counter_idx),
+                false,
+                &cost,
+                None,
+                CastOpts::default(),
+                0,
+            );
+        }
         // Teamwork: tap the helpers (the tax goes up to {4}).
         if let Some(k) = teamwork {
             for id in teamwork_tappers(g, o, k as i16) {

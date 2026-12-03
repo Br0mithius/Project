@@ -69,6 +69,15 @@ fn top(m: &BTreeMap<String, u32>, n: usize) -> String {
         .join(", ")
 }
 
+/// One decimal, or "-" when there is nothing to average.
+fn f1(x: f64) -> String {
+    if x.is_nan() {
+        "-".into()
+    } else {
+        format!("{:.1}", x)
+    }
+}
+
 fn avg_u(v: &[u32]) -> f64 {
     if v.is_empty() {
         f64::NAN
@@ -396,11 +405,11 @@ fn main() {
             continue;
         }
         let cast_rate = c.casts as f64 / seen.max(1) as f64;
-        writeln!(o, "seen {:.2}/game | cast {} ({:.0}% of copies seen{}; over 100% = recast after bounce or flicker) | held at end {} ({:.0}% of seen) | cast on own turn {:.1} avg, {:.1} mana left, {:.0}% at instant speed{}",
+        writeln!(o, "seen {:.2}/game | cast {} ({:.0}% of copies seen{}; over 100% = recast after bounce or flicker) | held at end {} ({:.0}% of seen) | cast on own turn {} avg, {} mana left, {:.0}% at instant speed{}",
             seen as f64 / g, c.casts, 100.0 * cast_rate,
             if is_cmd { ", incl. recasts" } else { "" },
             c.held, 100.0 * c.held as f64 / seen.max(1) as f64,
-            avg_u(&c.cast_turns), avg_u(&c.mana_left),
+            f1(avg_u(&c.cast_turns)), f1(avg_u(&c.mana_left)),
             100.0 * c.instant as f64 / c.casts.max(1) as f64,
             if c.from.len() > 1 || c.from.keys().any(|k| *k != "hand") { format!(" | from {:?}", c.from) } else { String::new() }).unwrap();
         if c.countered > 0 {
