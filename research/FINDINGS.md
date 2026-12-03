@@ -958,3 +958,15 @@ SAC_SPENT_CMDR stays an opt-in flag rather than a default:
 For real games, the tip stands: once Thanos's power-up is spent and you can pay to recast him, he is the right creature to sacrifice to Arbiter of Woe.
 
 **Card ratings:** the app's values for both lists (2026-12-01, sim 8, 12,000 games, se 0.4-0.55) agree with the paired slot tests. No bot change was adopted, so they stay current.
+
+## 3 Dec: card values re-measured on fresh games; one more Session 6 swap
+
+`measure_pool` now takes `SEED`. Fresh runs on both final lists (12,000 games per card)
+agree with the 1 Dec values (differences spread 0.71 and 0.98 standard errors; Session 5
+about 0.3 lower across the board, the final list's context). Pooled into the app's table:
+24,000 games per card, se about 0.37.
+
+The values put the weakest list cards within about one se of the best owned cards outside. Slot tests on fresh games (`data/slot_recheck_2026-12-03.txt`):
+
+- **Session 5:** Red Hulk holds against Panther Pounce (-0.28 ± 0.23) and Vampire Nighthawk (-0.07 ± 0.22).
+- **Session 6:** Kree Sentinel → Iron Man, Master of Machines +0.43 ± 0.21, then +0.37 ± 0.15 on 40,000 more games. Applied to the tested list. She-Hulk (+0.03) and Doc Samson (-0.14) don't beat Kree Sentinel.
