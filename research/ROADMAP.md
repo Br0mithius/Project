@@ -72,8 +72,8 @@ How measurements are collected, combined and read, so simulated numbers track re
 
 ## Phase 3: check against reality (needs the owner)
 
-- Current lists of Drake, Will and JD (stand-ins are from earlier sessions; Javi now plays
-  Super-Skrull). Rebuild `league_data/table.json`, re-run the table numbers.
+- Current lists of Drake, Will and JD: not obtainable (owner, 3 Dec). The table stays on
+  stand-ins (`league_data/table.json`, the scout tool); weigh table-only gains accordingly.
 - The owner's real win/loss record by pod: compare with the simulated rates.
 - When a trade round opens: re-scan the pool, re-test anything new, pick by VP.
 
