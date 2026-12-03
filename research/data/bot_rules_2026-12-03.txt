@@ -1,0 +1,28 @@
+== ab6_s5
+table (10000 games): base win rate 71.27%
+peer field (10000 games): base win rate 39.31%
+flags 1: +0.16 ± 0.09 win-rate pts  (table +0.17 ± 0.10, peer field +0.16 ± 0.12)
+flags 2: -0.36 ± 0.24 win-rate pts  (table -0.05 ± 0.27, peer field -0.49 ± 0.32)
+flags 3: -0.21 ± 0.25 win-rate pts  (table +0.06 ± 0.29, peer field -0.32 ± 0.34)
+== ab6b_s5
+table (20000 games): base win rate 71.10%
+peer field (20000 games): base win rate 38.60%
+flags 1: +0.20 ± 0.06 win-rate pts  (table +0.22 ± 0.07, peer field +0.19 ± 0.09)
+== ab6b_s6
+table (20000 games): base win rate 68.23%
+peer field (20000 games): base win rate 35.74%
+flags 1: +0.13 ± 0.06 win-rate pts  (table +0.19 ± 0.07, peer field +0.10 ± 0.08)
+== ab6c_s5
+table (20000 games): base win rate 71.52%
+peer field (20000 games): base win rate 39.59%
+flags 2147483648: +0.01 ± 0.06 win-rate pts  (table -0.04 ± 0.07, peer field +0.03 ± 0.09)
+== ab7_s5
+table (16000 games): base win rate 71.40%
+peer field (16000 games): base win rate 39.37%
+flags 2: -0.37 ± 0.22 win-rate pts  (table -0.38 ± 0.22, peer field -0.36 ± 0.31)
+flags 4: -0.14 ± 0.07 win-rate pts  (table -0.09 ± 0.09, peer field -0.16 ± 0.09)
+== ab7_s6
+table (16000 games): base win rate 68.33%
+peer field (16000 games): base win rate 34.97%
+flags 2: -0.09 ± 0.21 win-rate pts  (table -0.18 ± 0.22, peer field -0.06 ± 0.29)
+flags 4: +0.12 ± 0.07 win-rate pts  (table -0.08 ± 0.09, peer field +0.21 ± 0.08)

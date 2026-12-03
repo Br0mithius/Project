@@ -630,6 +630,9 @@ pub struct PoolJob {
     pub table: Vec<Prepared>,
     pub league: bool,
     pub games: u32,
+    /// Mixed into every game seed: 0 (the default) replays the standard games, another
+    /// value plays a fresh set to pool with them.
+    pub seed: u64,
 }
 
 impl PoolJob {
@@ -672,6 +675,7 @@ impl PoolJob {
                 .unwrap_or_default(),
             league,
             games,
+            seed: 0,
         }
     }
 
@@ -699,7 +703,7 @@ impl PoolJob {
             &self.opponents,
             rules,
             self.games,
-            0x5EED_CA2D,
+            0x5EED_CA2D ^ self.seed,
             done,
             cancel,
         );
@@ -712,7 +716,7 @@ impl PoolJob {
                 &self.table,
                 rules,
                 self.games,
-                0x7AB1_E5ED,
+                0x7AB1_E5ED ^ self.seed,
                 done,
                 cancel,
             );
@@ -731,7 +735,7 @@ impl PoolJob {
                 &self.opponents,
                 rules,
                 g,
-                0x1EA6,
+                0x1EA6 ^ self.seed,
                 done,
                 cancel,
             ));

@@ -915,3 +915,37 @@ The Theorist bounces Thanos about 1,000 times. Will's Smaug deals 3.4 damage a g
 Impact Tremors and Liliana, Dreadhorde General are the other costly cards. Drake is a low
 threat. The cast/not-cast gaps are correlations, not measurements. Output in
 `research/data/scout_s5.txt`.
+
+## 3 Dec: every card's play reviewed, both lists: no new rule, one play tip
+
+Two passes over how each card is played:
+
+1. **Per-card report** (`examples/card_play`, both lists): the earlier pass.
+2. **Per-decision self-review** (`bot_regret`, `GAP=0 SCREEN=30`, all four seats). Session 5 ran 400 games and Session 6 ran 191. Every sampled decision had each option played out 30 times. Tables are in `data/self_review_2026-12-03.txt`.
+
+The self-review flagged three things:
+
+- **Removal aimed at an opposing commander.** A random other target beat the bot's pick by +2.7 ± 1.0 points. When the bot aimed at anything else, its pick beat the alternatives.
+- **The mulligan's bottom card.** It reuses the mid-game discard rule, which sees no lands in play, so it bottomed Arcane Signet. Alternatives scored +6.2 ± 1.7.
+- **Damage targets (Thor, HULK SMASH!) and She-Hulk's power-up target.**
+
+Paired tests, our seat changed, table 30% + peer field 70% (`data/bot_rules_2026-12-03.txt`):
+
+| flag | Session 5 | Session 6 | verdict |
+|---|---|---|---|
+| SAC_SPENT_CMDR: Arbiter of Woe may sacrifice a spent Thanos | +0.16 ± 0.09, +0.20 ± 0.06 (fresh games) | +0.13 ± 0.06 | right for us; with every seat on it, a seat going back loses nothing (+0.01 ± 0.06) |
+| SAGA_NOW: later Saga chapters rated on today's board | -0.36 ± 0.24 | | retired |
+| CMDR_TARGET: removal counts a commander 0.5x | -0.37 ± 0.22 | -0.09 ± 0.21 | retired |
+| MULL_BOTTOM: opening-hand bottom rule | -0.14 ± 0.07 | +0.12 ± 0.07 | retired (splits by deck) |
+
+The single-decision gains don't survive as rules. A commander that is killed comes back, and its owner replies; the draws after a mulligan wash out which card went to the bottom.
+
+SAC_SPENT_CMDR stays an opt-in flag rather than a default:
+
+- Its gain is small, about +0.15.
+- With every seat on it, nothing changes.
+- Making it a default would bump SIM_VERSION and mean re-measuring every card value, for a shift far inside their error.
+
+For real games, the tip stands: once Thanos's power-up is spent and you can pay to recast him, he is the right creature to sacrifice to Arbiter of Woe.
+
+**Card ratings:** the app's values for both lists (2026-12-01, sim 8, 12,000 games, se 0.4-0.55) agree with the paired slot tests. No bot change was adopted, so they stay current.

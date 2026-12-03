@@ -1476,33 +1476,6 @@ pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
     }
 }
 
-/// The card of a kept opening hand that goes to the bottom (`exp::MULL_BOTTOM`): lands are
-/// kept up to four, a mana rock while the hand has four lands or fewer, and a spell is judged
-/// by its worth less how far it is from the lands in hand (two more drawn by then).
-fn mulligan_bottom(g: &Game, p: usize) -> Option<usize> {
-    let pl = &g.players[p];
-    let hand: Vec<&SimCard> = pl.hand.iter().map(|&c| &pl.cards[c as usize]).collect();
-    let lands = hand.iter().filter(|c| c.is(T_LAND)).count() as f32;
-    let colours = hand
-        .iter()
-        .filter(|c| c.is(T_LAND))
-        .fold(0u8, |m, c| m | c.produces);
-    let worth = |c: &SimCard| -> f32 {
-        if c.is(T_LAND) {
-            return if lands <= 4.0 { 20.0 } else { 1.0 };
-        }
-        let mut v = c.value - 0.7 * (c.mv as f32 - lands - 2.0).max(0.0);
-        if c.mana_ability && c.mv <= 3 && lands <= 4.0 {
-            v += 3.0;
-        }
-        if pip_mask(&c.cost) & !colours != 0 {
-            v -= 0.5;
-        }
-        v
-    };
-    (0..hand.len()).min_by(|&a, &b| worth(hand[a]).partial_cmp(&worth(hand[b])).unwrap())
-}
-
 /// London mulligan (CR 103.5), with the first mulligan free as in multiplayer Commander.
 pub fn mulligan(g: &mut Game, p: usize) {
     for attempt in 0..3u8 {
@@ -1564,12 +1537,7 @@ pub fn mulligan(g: &mut Game, p: usize) {
             // Bottom one card per mulligan after the free one.
             let bottom = attempt.saturating_sub(1);
             for _ in 0..bottom {
-                let pick = if exp_on(g, p, exp::MULL_BOTTOM) {
-                    mulligan_bottom(g, p)
-                } else {
-                    discard_choice(g, p)
-                };
-                if let Some(h) = pick {
+                if let Some(h) = discard_choice(g, p) {
                     let c = g.players[p].hand.remove(h);
                     if g.log.is_some() {
                         let name = g.players[p].cards[c as usize].name.clone();
@@ -1754,6 +1722,15 @@ pub mod exp {
     //   Sixth, 3 Dec, both lists, 8,000 paired games:
     //   SAGA_NOW (2): a Saga's later chapters rated by `ability_now` on today's board, less
     //     20% a turn.                 -0.36 ± 0.24
+    //   From the per-decision self-review (`bot_regret`, all seats), 16,000 paired games:
+    //   CMDR_TARGET (2): removal counts an opposing commander 0.5x, not 0.85x.
+    //                                 Session 5 -0.37 ± 0.22, Session 6 -0.09 ± 0.21
+    //   MULL_BOTTOM (4): the mulligan bottoms by an opening-hand rule (lands to four, rocks
+    //     kept) instead of the discard rule.
+    //                                 Session 5 -0.14 ± 0.07, Session 6 +0.12 ± 0.07
+    // Lesson: the self-review's single-decision gains (killing a commander, bottoming a
+    // rock) don't survive as rules; the replies to a removed commander and the draws after
+    // a mulligan even them out.
     // ---- Sixth batch, 3 Dec (per-card report and self-review of both Thanos lists).
 
     /// A cost that sacrifices a creature (Arbiter of Woe) may take our power-up commander
@@ -1761,14 +1738,6 @@ pub mod exp {
     /// `engine_loss` of its worth (as in combat, `ENGINE_REARM`), so it goes before a
     /// creature worth more than that. Default: never the commander.
     pub const SAC_SPENT_CMDR: u32 = 1;
-    /// Removal counts an opposing commander at `MSH_CMDR_TARGET` (default 0.5) of its worth,
-    /// not 0.85: it comes back from the command zone, and the self-review found a random
-    /// other target beat the bot's commander pick by +2.7 +- 1.0 win-rate points.
-    pub const CMDR_TARGET: u32 = 2;
-    /// The cards a London mulligan puts on the bottom are picked for an opening hand
-    /// (`mulligan_bottom`: lands kept up to four, mana rocks kept, spells judged against the
-    /// lands in hand), not by the mid-game discard rule, which sees no lands in play.
-    pub const MULL_BOTTOM: u32 = 4;
 
     // ---- Not behaviours.
 
@@ -2298,11 +2267,7 @@ fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
     let mut f = 1.0;
     if x.commander > 0 {
         // It comes back, but for two more mana each time: a real tempo gain still.
-        f *= if exp_on(g, p, exp::CMDR_TARGET) {
-            tuned!("MSH_CMDR_TARGET", 0.5)
-        } else {
-            0.85
-        };
+        f *= 0.85;
     }
     // Our creatures that can attack now, against their life.
     let clock: i32 = g
