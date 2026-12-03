@@ -12797,13 +12797,16 @@ fn audit_lathliss_one_token_per_dragon_entering_together() {
             "Dwarven Provisioner",
         ],
     );
-    for with_bolg in [false, true] {
+    // (Also with the creatures in an opponent's graveyard: they enter under our control,
+    // owned by someone else - the logged game.)
+    for (with_bolg, theirs) in [(false, false), (true, false), (false, true), (true, true)] {
         let mut g = game(&[&d, &d]);
         lands(&mut g, 0, 9, 'B');
         token(&mut g, 1, 1);
-        g.players[0].graveyard.extend([2, 3, 4]);
+        let gy = if theirs { 1 } else { 0 };
+        g.players[gy].graveyard.extend([2, 3, 4]);
         if with_bolg {
-            g.players[0].graveyard.extend([5, 6]);
+            g.players[gy].graveyard.extend([5, 6]);
         }
         g.players[0].hand.push(1);
         assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
@@ -12818,7 +12821,11 @@ fn audit_lathliss_one_token_per_dragon_entering_together() {
                     && x.subtypes.iter().any(|s| s.eq_ignore_ascii_case("dragon"))
             })
             .count();
-        assert_eq!(dragons, 2, "two Dragon tokens (with Bolg: {})", with_bolg);
+        assert_eq!(
+            dragons, 2,
+            "two Dragon tokens (with Bolg: {}, from an opponent's graveyard: {})",
+            with_bolg, theirs
+        );
     }
 }
 

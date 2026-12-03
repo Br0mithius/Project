@@ -1789,6 +1789,15 @@ pub mod exp {
     /// (other decks' audit, 3 Dec: Fearsome Goblin Pair, a 1/1 whose death amasses 4, rated
     /// 1.6-2.6 and cast in 48% of games it was seen).
     pub const DIES_VALUE: u64 = 1 << 32;
+    /// "When you cast your next instant or sorcery spell this turn, copy that spell" (Teach
+    /// by Example) is worth the best instant or sorcery in hand the mana left can still
+    /// cast, or nothing. Default: valued as a token copy of the best creature (rated 4-8;
+    /// 0 copies in 5 casts; other decks' audit, 3 Dec).
+    pub const COPY_SPELL_VALUE: u64 = 1 << 33;
+    /// "If a creature you control would deal damage ..., it deals double that damage"
+    /// (Gratuitous Violence) is worth what our creatures' power adds. Default: a flat rating
+    /// whatever the board (v3.0 in all 24 option rows; other decks' audit, 3 Dec).
+    pub const DOUBLE_DAMAGE_VALUE: u64 = 1 << 34;
 
     // ---- Not behaviours.
 
@@ -2803,6 +2812,29 @@ fn effect_now_with(
                 .filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT))
                 .count();
             if mine >= 2 { 0.3 } else { 0.0 }
+        }
+        // (Experiment) "copy your next instant or sorcery this turn": the best one the mana
+        // left can cast after this (2 for itself).
+        Effect::Copy
+            if text.contains("your next instant or sorcery")
+                && exp_on(g, p, exp::COPY_SPELL_VALUE) =>
+        {
+            let pl = &g.players[p];
+            let left = g.mana_available(p).saturating_sub(2);
+            pl.hand
+                .iter()
+                .filter_map(|&idx| {
+                    let c = &pl.cards[idx as usize];
+                    (c.is(T_INSTANT | T_SORCERY)
+                        && c.cost.total() <= left
+                        && !c
+                            .abilities
+                            .iter()
+                            .any(|a| a.text.contains("your next instant or sorcery")))
+                    .then(|| spell_value(g, p, idx, false, false))
+                })
+                .fold(0.0f32, f32::max)
+                * 0.9
         }
         Effect::Copy => best_to_copy(g, p, true)
             .map(|i| perm_value(g, i) * 0.7)
@@ -3874,6 +3906,24 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             v += 2.5 + c.loyalty as f32 * 0.5;
         }
         v += engine_value(&c.abilities);
+        // (Experiment) doubled creature damage: what our creatures' power adds, in place of
+        // the static's flat rating.
+        if exp_on(g, p, exp::DOUBLE_DAMAGE_VALUE) {
+            for a in c.abilities.iter().filter(|a| {
+                a.trig == Trig::Static
+                    && a.text
+                        .contains("if a creature you control would deal damage")
+                    && a.text.contains("double")
+            }) {
+                let power: i32 = g
+                    .perms
+                    .iter()
+                    .filter(|x| x.ctrl as usize == p && x.is_creature())
+                    .map(|x| x.p.max(0) as i32)
+                    .sum();
+                v += 0.4 * power as f32 - engine_value(std::slice::from_ref(a));
+            }
+        }
         // (Experiment) "when this dies": half its effect.
         if exp_on(g, p, exp::DIES_VALUE) {
             for a in c.abilities.iter().filter(|a| a.trig == Trig::Dies) {
