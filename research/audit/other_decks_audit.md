@@ -12,7 +12,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 |---|---|---|---|
 | R1 | Dictate of Kruphix (Andrew) | every player draws an extra card on each draw step, not only the active player (text starts with "Flash", so the special case never matched) | FIXED: the rule "everyone draws an extra card" (Dictate only) now draws for the active player; test |
 | R2 | Bloodthirsty Conqueror (opponents) | gains 1 life per trigger whatever the amount lost (135 of 135 gains are 1) | FIXED: "you gain that much life" parsed as a fixed 1; now the event amount (the life-loss trigger already carried it); test |
-| R3 | Echo, Perceptive Prodigy (Andrew) | copies an ability that already resolved, or nothing; known since findings_1 | CANDIDATE `exp::COPY_VALUE` (rating): copying an ability that resolved earlier this turn is the simulator's stand-in for copying it on the stack; the error was the value - Echo's ability was valued as a token copy of the best creature (v8.5 with nothing to copy). Now 0 with nothing to copy, 2 otherwise (also Scientist Supreme of A.I.M.) |
+| R3 | Echo, Perceptive Prodigy (Andrew) | copies an ability that already resolved, or nothing; known since findings_1 | HOLDS (`exp::COPY_VALUE`): Andrew +0.16 +- 0.08 / +0.29 +- 0.08, every seat -0.18 +- 0.08; JD (Shuri) +0.71 +- 0.17 / +0.58 +- 0.17, every seat -0.71 +- 0.17; to adopt. Copying an ability that resolved earlier this turn is the simulator's stand-in for copying it on the stack; the error was the value - Echo's ability was valued as a token copy of the best creature (v8.5 with nothing to copy). Now 0 with nothing to copy, 2 otherwise (also Scientist Supreme of A.I.M.) |
 | R4 | any Aura (Andrew: Super Intelligence) | River's Rebuke: own Aura on own creature goes to the graveyard instead of hand | FIXED: a mass bounce returns attachments of other bounced permanents first; test |
 | R5 | Thorin Oakenshield (Thomas, JD) | "artifacts and creatures you control have ward {1}" never applied | FIXED: group ward granted after the enduring story is computed; tokens' ward reset each recalc; test |
 | R6 | Ultron + Stolen Stark Tech (JD) | a 2/2 creature copy of an Equipment still equips (CR 301.5c) | FIXED: state-based action unattaches an Equipment that is a creature (CR 301.5c, 704.5n) |
@@ -31,7 +31,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | M2 | Teach by Example (Andrew) | rated 4-8 with no instant/sorcery to follow; 0 copies in 5 casts | OPEN |
 | M3 | Gratuitous Violence (Andrew) | flat v3.0 regardless of board | OPEN |
 | M4 | Old Fat Spider Can't See Me (JD) | v51.5 rounds 2-6 (draw-first bonus counts chapters as draws); chapter I wasted | OPEN |
-| M5 | Herald of Eternal Dawn (Thomas) | attacks/blocks while it alone keeps the seat alive at negative life; lost 2 games | CANDIDATE `exp::HERALD_SAFE` |
+| M5 | Herald of Eternal Dawn (Thomas) | attacks/blocks while it alone keeps the seat alive at negative life; lost 2 games | HOLDS (`exp::HERALD_SAFE`, Thomas, 8,000 paired games): one seat +0.67 +- 0.09 / +0.65 +- 0.09 (two seeds), every seat -0.60 +- 0.10 for a seat that drops it; to adopt |
 | M6 | Emrakul, the Exigent Doom (Thomas, John) | hand ability always rated negative, never used | OPEN |
 | M7 | Divine Resilience (JD) | cast into exile, on an indestructible creature, or with nothing threatening | OPEN |
 | M8 | Thranduil and landfall creatures (Javi) | land played before a landfall creature that was castable without it (24 of 50 casts) | OPEN |
@@ -40,7 +40,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | M11 | Arbiter of Woe (opponent) | sacrifices its only creature, a 5/5 | OPEN |
 | M12 | Getaway Barrel (Will) | v0.0 always, never cast (dies trigger and Castle Doom synergy unvalued) | OPEN |
 | M13 | land-fetch ratings (Drake: Burnished Hart, Circuitous Route, Grow from the Ashes; Javi) | flat low values next to landfall payoffs (Tatyova, Baloths, Thranduil); merges M9 | OPEN |
-| M14 | Liliana, Dreadhorde General (Will) | -4 sacrifices its own Smaug when the board is Smaug + one; 3 of 20 games | CANDIDATE `exp::EDICT_COUNT`: an edict counted one creature per player whatever the number |
+| M14 | Liliana, Dreadhorde General (Will) | -4 sacrifices its own Smaug when the board is Smaug + one; 3 of 20 games | CANDIDATE `exp::EDICT_COUNT`: an edict counted one creature per player whatever the number. REJECTED: Will -0.24 +- 0.08 / -0.14 +- 0.08, every seat +0.16 +- 0.08 for a seat that drops it; John -0.06 / +0.02, +0.07 (the -4 is worth firing even at the cost of Smaug) |
 | M15 | Snakeskin Veil (Drake) | cast as a +1/+1 counter in the main phase, never in answer to removal | OPEN |
 
 ## Tools
