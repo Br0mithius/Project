@@ -10291,14 +10291,20 @@
   },
   {
     "name": "Karn, Gilded Guardian",
-    "mana_cost": "{2W}{2U}{2B}{2R}{2G}",
-    "cmc": 5,
+    "mana_cost": "{2/W}{2/U}{2/B}{2/R}{2/G}",
+    "cmc": 10,
     "type_line": "Legendary Artifact Creature — Golem",
     "oracle_text": "Vigilance, trample\nWhen Karn enters, draw a card for each color among other artifacts you control.",
     "power": "5",
     "toughness": "5",
     "rarity": "rare",
-    "color_identity": [],
+    "color_identity": [
+      "W",
+      "U",
+      "B",
+      "R",
+      "G"
+    ],
     "set": "FRA",
     "collector_number": "272",
     "confidence": "verified",
@@ -19068,7 +19074,7 @@
       "U"
     ],
     "set": "HOB",
-    "collector_number": "",
+    "collector_number": "166",
     "confidence": "verified",
     "note": "Rules text, cost, type and P/T from Mana Mixer's card data (2026-11-12); it was missing from the Forge import."
   },

@@ -71,7 +71,7 @@ fn sources(deck: &Deck, db: &CardDb) -> ([u32; 5], u32) {
             continue;
         }
         lands += n;
-        for i in c.produces().indices() {
+        for i in c.colour_sources().indices() {
             src[i] += n;
         }
     }
@@ -186,10 +186,14 @@ pub fn report(deck: &Deck, db: &CardDb, rules: &Rules) -> String {
         crate::analysis::land_cap(rules),
         c.mean * 100.0
     );
-    s += &format!(
-        "Colour sources: W {} · U {} · B {} · R {} · G {}\n",
-        src[0], src[1], src[2], src[3], src[4]
-    );
+    // The deck's own colours only (a five-colour land counts for colours it can't use).
+    let identity = deck.identity(db).unwrap_or(crate::card::ColorSet(0b11111));
+    let names = ["W", "U", "B", "R", "G"];
+    let shown: Vec<String> = (0..5)
+        .filter(|&i| identity.contains(i))
+        .map(|i| format!("{} {}", names[i], src[i]))
+        .collect();
+    s += &format!("Colour sources (lands): {}\n", shown.join(" · "));
     s += "Hardest to cast on curve:\n";
     for (n, p) in c.cards.iter().take(8) {
         s += &format!("  {:>3.0}%  {}\n", p * 100.0, n);

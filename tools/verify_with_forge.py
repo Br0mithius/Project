@@ -138,7 +138,8 @@ def cost(mc):
         return ""
     out = ""
     for tok in mc.split():
-        if "/" in tok or (len(tok) == 2 and tok.isalpha() and tok.isupper()):
+        # Hybrid "WU", twobrid "2W" and Phyrexian "WP" written without the slash.
+        if "/" in tok or re.fullmatch(r"[2WUBRGC][WUBRGP]", tok):
             tok = tok if "/" in tok else tok[0] + "/" + tok[1]
         out += "{" + tok + "}"
     return out
@@ -149,6 +150,9 @@ def cmc_of(c):
     for s in re.findall(r"\{([^}]+)\}", c):
         if s.isdigit():
             total += int(s)
+        elif s.startswith("2/"):
+            # Twobrid {2/W}: mana value 2 (CR 202.3f).
+            total += 2
         elif s not in ("X", "Y"):
             total += 1
     return total

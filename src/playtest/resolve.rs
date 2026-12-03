@@ -1312,7 +1312,7 @@ impl<'a> Game<'a> {
                 }
                 if harmful && {
                     let by = self.human.is_some().then(|| self.source_label(ctx));
-                    ai::protect(self, owner, id, by.as_deref().unwrap_or(""))
+                    ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
                 } {
                     // The owner answered with protection; check the target is still legal.
                     match self.idx(id) {

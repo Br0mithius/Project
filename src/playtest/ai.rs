@@ -1759,6 +1759,25 @@ pub mod exp {
     /// creature each player gives up, ours included. Default: one each (the bot sacrificed
     /// its own Smaug in 3 of 20 games; other decks' audit, 3 Dec).
     pub const EDICT_COUNT: u32 = 32;
+    /// A permanent with landfall ("whenever a land you control enters": Thranduil,
+    /// Tatyova) that the mana already pays for is cast before the turn's land, so the land
+    /// triggers it. Default: the land goes first (other decks' audit, 3 Dec: 24 of 50
+    /// Thranduil casts could have come first).
+    pub const LANDFALL_FIRST: u32 = 2048;
+    /// A hand ability that exiles the card where it can still be cast ("You may cast this
+    /// card for as long as it remains exiled" - Emrakul, the Exigent Doom's land ramp)
+    /// costs no card, and early ramp is worth something. Default: charged 30% of the card
+    /// as if discarded (Emrakul's ability always rated negative, never used).
+    pub const EXILE_KEEP: u32 = 4096;
+    /// The draw-first bonus of power-up decks counts a Saga's draw only on chapter I (the
+    /// draw now), not III or IV turns later. Default: any chapter (Old Fat Spider Can't See
+    /// Me rated v51.5 and cast on an empty board, its chapter I wasted).
+    pub const SAGA_DRAW_LATE: u32 = 32768;
+    /// A protection spell is used only where it stops what is coming (indestructible against
+    /// "destroy" or damage, not exile, bounce or -X/-X; not on what already has it) and is
+    /// held otherwise, not cast at the end of a turn. Default: any protection spell answers
+    /// any targeting (Divine Resilience against exile, on an indestructible creature).
+    pub const PROTECT_FIT: u32 = 1 << 17;
 
     // ---- Not behaviours.
 
@@ -3798,6 +3817,10 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
     if is_reactive_only(c) && !back {
         return 0.0;
     }
+    // (Experiment) a protection spell waits for something to protect from.
+    if !back && is_protection(c) && exp_on(g, p, exp::PROTECT_FIT) {
+        return 0.0;
+    }
     let mut v = 0.0;
     let permanent = !back && c.is_permanent();
     if permanent {
@@ -4206,7 +4229,12 @@ fn reactive_value(g: &Game, p: usize, c: &SimCard) -> f32 {
     } else if c.is(T_CREATURE) && has_flash(g, p, c) {
         c.value * 0.8
     } else if is_protection(c) {
-        2.0
+        // (Experiment) held for an answer it fits, not spent at the end of a turn.
+        if exp_on(g, p, exp::PROTECT_FIT) {
+            0.0
+        } else {
+            2.0
+        }
     } else if is_trick(c) {
         1.5
     } else {
@@ -4681,9 +4709,19 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 continue;
             };
             if g.can_pay(p, &cost) {
-                let v = ability_now(g, p, ab, None)
-                    - 0.1 * cost.total() as f32
-                    - 0.3 * card_worth(g, p, c).max(0.0);
+                // (Experiment) exiled where it can still be cast: no card spent.
+                let keeps = exp_on(g, p, exp::EXILE_KEEP)
+                    && c.abilities.iter().any(|a| {
+                        a.text
+                            .contains("you may cast this card for as long as it remains exiled")
+                    });
+                let spent = if keeps {
+                    // Ramp now: an extra mana a turn early on.
+                    -(if g.round <= 8 { 1.5 } else { 0.5 })
+                } else {
+                    0.3 * card_worth(g, p, c).max(0.0)
+                };
+                let v = ability_now(g, p, ab, None) - 0.1 * cost.total() as f32 - spent;
                 out.push((v, cost.total(), Act::ActivateHand(h, k)));
             }
         }
@@ -5451,9 +5489,11 @@ fn is_draw_act(g: &Game, p: usize, act: &Act) -> bool {
         return false;
     };
     let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
+    let late_saga = exp_on(g, p, exp::SAGA_DRAW_LATE);
     !c.is(T_LAND)
         && spell_abilities(c, back).iter().any(|a| {
-            (c.is_permanent() || a.trig == Trig::Spell)
+            !(late_saga && matches!(a.trig, Trig::Chapter(n) if n > 1))
+                && (c.is_permanent() || a.trig == Trig::Spell)
                 && a.effects
                     .iter()
                     .any(|e| matches!(e, Effect::Draw { you: true, .. }))
@@ -5718,11 +5758,55 @@ pub fn main_phase(g: &mut Game, p: usize, post: bool) {
     g.players[p].pool = 0;
 }
 
+/// A permanent with landfall in hand or the command zone that the mana pays for now
+/// (`exp::LANDFALL_FIRST`): the most valuable one.
+fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
+    let landfall = |c: &SimCard| {
+        c.is_permanent()
+            && c.abilities.iter().any(|a| {
+                a.text.contains("whenever a land you control enters")
+                    || a.text
+                        .contains("whenever one or more lands you control enter")
+                    || a.text.starts_with("landfall")
+            })
+    };
+    let pl = &g.players[p];
+    let mut cands: Vec<(Src, f32)> = Vec::new();
+    for (h, &idx) in pl.hand.iter().enumerate() {
+        let c = &pl.cards[idx as usize];
+        if !c.is(T_LAND) && landfall(c) {
+            cands.push((Src::Hand(h), card_worth(g, p, c)));
+        }
+    }
+    for (k, &(idx, _)) in pl.command.iter().enumerate() {
+        let c = &pl.cards[idx as usize];
+        if landfall(c) {
+            cands.push((Src::Command(k), card_worth(g, p, c)));
+        }
+    }
+    cands
+        .into_iter()
+        .filter(|(src, _)| {
+            g.cast_cost(p, *src, CastOpts::default())
+                .is_some_and(|m| g.can_pay(p, &m))
+        })
+        .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+        .map(|(src, _)| src)
+}
+
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     let mut failed: Vec<String> = Vec::new();
     for _ in 0..30 {
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;
+        }
+        // (Experiment) a landfall permanent the mana already pays for goes before the land.
+        if g.players[p].lands_played < g.land_drops(p) && exp_on(g, p, exp::LANDFALL_FIRST) {
+            if let Some(src) = landfall_castable(g, p) {
+                if g.cast(p, src, CastOpts::default()) {
+                    continue;
+                }
+            }
         }
         if g.players[p].lands_played < g.land_drops(p) {
             // Lands from the graveyard (Mole Man, Muldrotha) or exile first: they're free
@@ -6356,11 +6440,40 @@ pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usiz
 /// The owner of a targeted permanent answers with a protection spell if it's worth it.
 /// (`by`: what is aiming at it, for the question a person at the table is asked - like a
 /// counterspell, their protection spell is theirs to cast or keep.)
+/// Does protection spell `c` stop an effect of rules text `text` aimed at permanent `x`
+/// (`exp::PROTECT_FIT`)? Hexproof, shroud and protection stop any targeting; indestructible
+/// only "destroy" and damage, on something not indestructible already; "return it when it
+/// dies" only what kills (not exile or bounce).
+fn protection_fits(c: &SimCard, text: &str, x: &Perm) -> bool {
+    let kills = text.contains("destroy") || text.contains("damage");
+    let removes =
+        text.contains("exile") || text.contains("owner's hand") || text.contains("library");
+    effects_of(c, false).any(|e| match e {
+        Effect::Rule(l) => l == "returns when it dies" && !removes,
+        Effect::Grant { keywords, to, .. } if !to.mass && to.whose != Whose::Theirs => {
+            keywords.iter().any(|k| {
+                k == "hexproof"
+                    || k == "shroud"
+                    || k.starts_with("protection")
+                    || k == "indestructible" && kills && !removes && !x.has(INDESTRUCTIBLE)
+            })
+        }
+        _ => false,
+    })
+}
+
 pub fn protect(g: &mut Game, owner: usize, id: u32, by: &str) -> bool {
+    protect_from(g, owner, id, by, "")
+}
+
+/// `protect`, knowing the rules text of what targets it (for `exp::PROTECT_FIT`).
+pub fn protect_from(g: &mut Game, owner: usize, id: u32, by: &str, text: &str) -> bool {
     if g.ext.split_second {
         return false;
     }
     let Some(i) = g.idx(id) else { return false };
+    let fit = exp_on(g, owner, exp::PROTECT_FIT) && !text.is_empty();
+    let x = g.perms[i].clone();
     if g.is_human(owner) {
         let Some(h) = hand_find(g, owner, is_protection) else {
             return false;
@@ -6377,7 +6490,9 @@ pub fn protect(g: &mut Game, owner: usize, id: u32, by: &str) -> bool {
     if perm_value(g, i) < 3.5 {
         return false;
     }
-    let Some(h) = hand_find(g, owner, is_protection) else {
+    let Some(h) = hand_find(g, owner, |c| {
+        is_protection(c) && (!fit || protection_fits(c, text, &x))
+    }) else {
         return false;
     };
     cast_instant(g, owner, h, Some(id), "protect a targeted permanent")
@@ -6721,7 +6836,10 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
         for h in 0..pl.hand.len() {
             let c = &pl.cards[pl.hand[h] as usize];
             let instant_speed = c.is(T_INSTANT) || has_flash(g, p, c);
-            if !instant_speed || is_reactive_only(c) {
+            if !instant_speed
+                || is_reactive_only(c)
+                || is_protection(c) && exp_on(g, p, exp::PROTECT_FIT)
+            {
                 continue;
             }
             if !g.can_cast(p, Src::Hand(h), CastOpts::default()) {

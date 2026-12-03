@@ -290,16 +290,13 @@ pub fn stats(deck: &Deck, db: &CardDb) -> Stats {
         *s.types.entry(card.main_type()).or_insert(0) += n;
         if card.is_land() {
             s.lands += n;
-            let prod = card.produces();
+            // Land sources only (as `mana` counts them), and only mana any spell can use
+            // (`Card::colour_sources`).
+            let prod = card.colour_sources();
             for i in prod.indices() {
                 s.sources[i] += n;
             }
             continue;
-        }
-        if card.oracle_text.to_lowercase().contains("{t}: add") {
-            for i in card.produces().indices() {
-                s.sources[i] += n;
-            }
         }
         s.nonlands += n;
         if card.is_creature() {
@@ -2386,12 +2383,17 @@ pub fn autobuild(
     let wanted = plays.union(ColorSet(ability_colors.0 & identity.0));
     for land in db.cards.iter().filter(|c| c.is_land() && !c.is_basic()) {
         let ok_identity = !rules.enforce_color_identity || land.identity().is_subset_of(identity);
-        let useful = land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless();
-        // A land measured clearly worse than a basic (two standard errors) stays out.
-        let worse = db
+        // Measured lands (`simvalues::measure_lands`): kept unless clearly worse than a
+        // basic, whatever their colours; unmeasured ones by the colours any spell can use
+        // (`Card::colour_sources`: not mana restricted to some spells).
+        let measured = db
             .sim_values
-            .land_power(&land.name, Some(commander.name.as_str()))
-            .is_some_and(|p| p.value + 2.0 * p.se < 0.0);
+            .land_power(&land.name, Some(commander.name.as_str()));
+        let useful = land.colour_sources().0 & wanted.0 != 0
+            || needs_colorless && land.makes_colorless()
+            || measured.is_some_and(|p| p.value >= 0.0);
+        // A land measured clearly worse than a basic (two standard errors) stays out.
+        let worse = measured.is_some_and(|p| p.value + 2.0 * p.se < 0.0);
         if ok_identity && useful && !worse {
             let n = available(land, &deck, coll, rules);
             if n > 0 && n < 99 {
@@ -2412,7 +2414,21 @@ pub fn autobuild(
         let spell_slots = main.saturating_sub(lands);
         while deck.main_count() - land_count(&deck, db) < spell_slots {
             let best = suggestions_within(&deck, db, coll, rules, Some(plays));
-            let Some(pick) = best.first() else { break };
+            // Landcyclers count as lands (`mana`): none past the land cap, counting the
+            // lands the deck will end with (basics are added after the spells). (Persona
+            // review, 3 Dec: 26 lands plus a landcycler made 27 land-equivalents.)
+            let cyclers: u32 = resolved(&deck, db)
+                .iter()
+                .filter(|(c, _)| !c.is_land() && crate::mana::is_land_equivalent(c))
+                .map(|(_, n)| *n)
+                .sum();
+            let full = lands + cyclers >= land_cap(rules);
+            let Some(pick) = best
+                .iter()
+                .find(|s| !(full && crate::mana::is_land_equivalent(s.card)))
+            else {
+                break;
+            };
             let name = pick.card.name.clone();
             deck.add(&name, 1);
         }
@@ -2439,7 +2455,7 @@ pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
         .into_iter()
         .filter(|(c, _)| c.is_land())
         .map(|(c, n)| {
-            let colors = (c.produces().0 & wanted.0).count_ones() as f32;
+            let colors = (c.colour_sources().0 & wanted.0).count_ones() as f32;
             let tapped = c.text_lower().contains("enters tapped")
                 && !c.text_lower().contains("enters tapped unless");
             // A land measured against a basic (`simvalues::measure_lands`) adds its worth.
@@ -2708,7 +2724,11 @@ pub fn simulate(deck: &Deck, db: &CardDb, trials: u32) -> SimResult {
             let pips = cmd.pips();
             let colors_ok = (0..5).all(|i| {
                 pips[i] == 0
-                    || lands.iter().filter(|l| l.produces().contains(i)).count() as u32 >= pips[i]
+                    || lands
+                        .iter()
+                        .filter(|l| l.colour_sources().contains(i))
+                        .count() as u32
+                        >= pips[i]
             });
             if lands.len() >= mv && colors_ok {
                 cmd_hits += 1;
