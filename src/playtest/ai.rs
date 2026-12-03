@@ -755,16 +755,39 @@ pub fn fodder(g: &Game, p: usize, types: u16, src_id: u32) -> Option<usize> {
 /// spell, sacrifice a creature"): spare fodder, else the least valuable one (never the
 /// commander).
 pub fn sac_for_cost(g: &Game, p: usize, types: u16) -> Option<usize> {
-    fodder(g, p, types, u32::MAX).or_else(|| {
+    let spent_ok = exp_on(g, p, exp::SAC_SPENT_CMDR);
+    let pick = |fodder_only: bool| {
         (0..g.perms.len())
             .filter(|&i| {
                 let x = &g.perms[i];
                 x.ctrl as usize == p
-                    && x.commander == 0
+                    && (x.commander == 0 || spent_ok && sac_cost_value(g, i) < perm_value(g, i))
                     && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
+                    && (!fodder_only || x.commander != 0 || perm_value(g, i) < 3.0 || x.is_token())
             })
-            .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
-    })
+            .min_by(|&a, &b| {
+                sac_cost_value(g, a)
+                    .partial_cmp(&sac_cost_value(g, b))
+                    .unwrap()
+            })
+    };
+    if spent_ok {
+        return pick(true).or_else(|| pick(false));
+    }
+    fodder(g, p, types, u32::MAX).or_else(|| pick(false))
+}
+
+/// What sacrificing permanent `i` to pay a cost costs its controller: its worth, and for a
+/// power-up commander whose power-up is spent (`exp::SAC_SPENT_CMDR`) only the share
+/// `engine_loss` counts when it dies (the re-cast re-arms the power-up).
+pub(crate) fn sac_cost_value(g: &Game, i: usize) -> f32 {
+    let v = perm_value(g, i);
+    let x = &g.perms[i];
+    if x.commander != 0 && x.powered && exp_on(g, x.ctrl as usize, exp::SAC_SPENT_CMDR) {
+        v * engine_loss(g, i)
+    } else {
+        v
+    }
 }
 
 pub fn untap_choice(g: &Game, me: usize, cands: &[usize]) -> Option<usize> {
@@ -1695,6 +1718,18 @@ pub mod exp {
     //                                 -0.37 ± 0.17
     // Lesson (again): re-arming Thanos's power-up beats a second arrival of Massacre Wurm
     // or Arbiter of Woe; `blink_gain` already weighs it.
+
+    // ---- Sixth batch, 3 Dec (per-card report and self-review of both Thanos lists).
+
+    /// A cost that sacrifices a creature (Arbiter of Woe) may take our power-up commander
+    /// once its power-up is spent and the lands can pay the re-cast: it counts only
+    /// `engine_loss` of its worth (as in combat, `ENGINE_REARM`), so it goes before a
+    /// creature worth more than that. Default: never the commander.
+    pub const SAC_SPENT_CMDR: u32 = 1;
+    /// A Saga's later chapters are rated by what they would do on today's board
+    /// (`ability_now`: Avengers: Under Siege's chapter II hitting our own non-Villain
+    /// creatures), less 20% a turn, not by their board-blind worth.
+    pub const SAGA_NOW: u32 = 2;
 
     // ---- Not behaviours.
 
@@ -3910,7 +3945,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
     if let Some(e) = extra {
         match g.extra_payment(p, e, &c.cost, true) {
             Some(ExtraPay::Sacrifice(id)) => {
-                v -= g.idx(id).map(|i| perm_value(g, i)).unwrap_or(0.0);
+                v -= g.idx(id).map(|i| sac_cost_value(g, i)).unwrap_or(0.0);
             }
             Some(ExtraPay::Discard) => v -= 1.0,
             Some(_) => {}
@@ -4032,6 +4067,10 @@ fn saga_value(g: &Game, p: usize, abilities: &[SimAbility], done: i16) -> f32 {
         .map(|(n, a)| {
             if n == 1 {
                 ability_now(g, p, a, None).max(0.0)
+            } else if exp_on(g, p, exp::SAGA_NOW) {
+                // What the chapter would do on today's board (our own creatures it hits
+                // included), less for each turn it's away.
+                ability_now(g, p, a, None) * 0.8f32.powi(n as i32 - 1 - done as i32)
             } else {
                 let e: f32 = a.effects.iter().map(effect_value).sum();
                 e * 0.8f32.powi(n as i32 - 1 - done as i32)

@@ -80,7 +80,13 @@ fn avg_u(v: &[u32]) -> f64 {
 fn main() {
     let all: Vec<String> = std::env::args().skip(1).collect();
     let check = all.iter().any(|a| a == "--check");
-    let a: Vec<&String> = all.iter().filter(|a| !a.starts_with("--")).collect();
+    let session = msh_deckbuilder::league::session_arg(&all);
+    let a: Vec<&String> = all
+        .iter()
+        .enumerate()
+        .filter(|(i, x)| !x.starts_with("--") && (*i == 0 || all[i - 1] != "--session"))
+        .map(|(_, x)| x)
+        .collect();
     let dir = std::path::PathBuf::from(a[0]);
     let mut db = CardDb::load(&dir.join("cards.json")).expect("cards.json");
     db.attach_ratings(&dir);
@@ -88,7 +94,7 @@ fn main() {
     let table_games: u64 = a[2].parse().expect("table games");
     let peer_games: u64 = a[3].parse().expect("peer games");
     let out = std::path::PathBuf::from(a[4]);
-    let rules = msh_deckbuilder::league::app_rules(&dir, None);
+    let rules = msh_deckbuilder::league::app_rules(&dir, session);
     let me = Prepared::new(&deck, &db);
     let table = msh_deckbuilder::table::gauntlet(&msh_deckbuilder::table::Table::load(&dir), &db);
     let peers = msh_deckbuilder::table::peer_field(&db, &rules);
