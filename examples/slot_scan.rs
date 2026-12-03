@@ -13,6 +13,7 @@
 //!
 //! `cargo run --release --example slot_scan -- <data dir> <deck file> <K> <G> [TOP]
 //! [--session N]` (in a singleton session no card already in the deck is added).
+//! `SEED=<n>` plays fresh sets of games throughout.
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::lab::Progress;
@@ -141,7 +142,9 @@ fn main() {
         cuts.len(),
         g
     );
+    let base: u64 = std::env::var("SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     let run = |list: &[Vec<Swap>], games: u32, seed: u64| -> Vec<Gain> {
+        let seed = seed ^ base;
         let decks: Vec<Deck> = list.iter().map(|s| apply(&deck, s)).collect();
         compare(
             &deck,
