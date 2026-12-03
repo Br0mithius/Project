@@ -923,11 +923,20 @@ Two passes over how each card is played:
 1. **Per-card report** (`examples/card_play`, both lists): the earlier pass.
 2. **Per-decision self-review** (`bot_regret`, `GAP=0 SCREEN=30`, all four seats). Session 5 ran 400 games and Session 6 ran 191. Every sampled decision had each option played out 30 times. Tables are in `data/self_review_2026-12-03.txt`.
 
-The self-review flagged three things:
+The self-review first seemed to flag three things:
 
-- **Removal aimed at an opposing commander.** A random other target beat the bot's pick by +2.7 ± 1.0 points. When the bot aimed at anything else, its pick beat the alternatives.
-- **The mulligan's bottom card.** It reuses the mid-game discard rule, which sees no lands in play, so it bottomed Arcane Signet. Alternatives scored +6.2 ± 1.7.
-- **Damage targets (Thor, HULK SMASH!) and She-Hulk's power-up target.**
+- **Removal aimed at an opposing commander:** a random other target looked +2.7 ± 1.0 points better.
+- **The mulligan's bottom card:** it reuses the mid-game discard rule, which sees no lands in play, so it bottomed Arcane Signet.
+- **Damage targets** (Thor, HULK SMASH!) and **She-Hulk's power-up target**.
+
+Most of that was a statistics artifact. Every alternative in a decision is compared with the same single 30-playout batch of the bot's choice, so the alternatives' gains are not independent. Counting each decision once, nothing holds up:
+
+- HULK SMASH! +5.9 ± 3.9 (12 decisions)
+- She-Hulk +3.5 ± 3.8 (9)
+- Thor +1.5 ± 2.0 (35)
+- mulligan bottom +6.2 ± 2.5 (only 5)
+
+Everything else is within ±1. The paired tests settled it either way:
 
 Paired tests, our seat changed, table 30% + peer field 70% (`data/bot_rules_2026-12-03.txt`):
 
@@ -938,7 +947,7 @@ Paired tests, our seat changed, table 30% + peer field 70% (`data/bot_rules_2026
 | CMDR_TARGET: removal counts a commander 0.5x | -0.37 ± 0.22 | -0.09 ± 0.21 | retired |
 | MULL_BOTTOM: opening-hand bottom rule | -0.14 ± 0.07 | +0.12 ± 0.07 | retired (splits by deck) |
 
-The single-decision gains don't survive as rules. A commander that is killed comes back, and its owner replies; the draws after a mulligan wash out which card went to the bottom.
+The self-review's apparent gains came from that shared-baseline error, not from bot mistakes. The bot plays each of the deck's cards within the noise of its best option. Use `percard2.py`-style clustering (one value per decision) for any later self-review.
 
 SAC_SPENT_CMDR stays an opt-in flag rather than a default:
 

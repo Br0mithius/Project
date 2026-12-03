@@ -1728,9 +1728,9 @@ pub mod exp {
     //   MULL_BOTTOM (4): the mulligan bottoms by an opening-hand rule (lands to four, rocks
     //     kept) instead of the discard rule.
     //                                 Session 5 -0.14 ± 0.07, Session 6 +0.12 ± 0.07
-    // Lesson: the self-review's single-decision gains (killing a commander, bottoming a
-    // rock) don't survive as rules; the replies to a removed commander and the draws after
-    // a mulligan even them out.
+    // Lesson: the self-review's apparent gains were a counting error (each alternative was
+    // compared with the same one playout batch of the bot's choice); counted once per
+    // decision, none was beyond noise.
     // ---- Sixth batch, 3 Dec (per-card report and self-review of both Thanos lists).
 
     /// A cost that sacrifices a creature (Arbiter of Woe) may take our power-up commander
