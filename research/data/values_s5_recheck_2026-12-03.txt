@@ -1,0 +1,71 @@
+  7.99 ±0.38  old  7.66 new  8.32  z +0.9  Storm, Windrider
+  6.51 ±0.38  old  6.89 new  6.13  z -1.0  Zetalpa, Primal Dawn
+  4.21 ±0.39  old  4.44 new  3.98  z -0.6  The Mind Stone
+  3.59 ±0.38  old  3.72 new  3.45  z -0.3  Captain Marvel, Earth's Protector
+  3.46 ±0.39  old  3.25 new  3.68  z +0.5  Doctor Doom
+  2.85 ±0.39  old  3.20 new  2.50  z -0.9  Celebrate the Mountain-king
+  2.72 ±0.38  old  2.62 new  2.83  z +0.3  Cloudblazer
+  2.52 ±0.40  old  2.42 new  2.61  z +0.2  Sol Ring
+  2.33 ±0.28  old  2.24 new  2.42  z +0.3  Visions of Villainy
+  2.33 ±0.37  old  2.90 new  1.76  z -1.5  Arbiter of Woe
+  2.23 ±0.38  old  2.54 new  1.91  z -0.8  Thor, God of Thunder
+  2.05 ±0.39  old  2.20 new  1.89  z -0.4  Fumigate
+  2.03 ±0.39  old  2.07 new  1.99  z -0.1  Futurist Forge
+  1.97 ±0.39  old  2.26 new  1.69  z -0.7  Murdock's Crusade
+  1.97 ±0.38  old  2.81 new  1.18  z -2.1  Arcane Signet
+  1.86 ±0.39  old  2.10 new  1.63  z -0.6  Massacre Wurm
+  1.64 ±0.38  old  1.44 new  1.85  z +0.5  Political Triumph
+  1.59 ±0.37  old  1.96 new  1.22  z -1.0  Beorn's Hospitality
+  1.42 ±0.29  old  1.32 new  1.52  z +0.3  Stasis Snare
+  1.38 ±0.37  old  1.35 new  1.41  z +0.1  Avengers: Under Siege
+  1.37 ±0.36  old  2.07 new  0.71  z -1.9  Dáin, Lord of the Iron Hills
+  1.30 ±0.37  old  1.70 new  0.92  z -1.1  Stony-Voiced Goblins
+  1.10 ±0.28  old  1.11 new  1.08  z -0.1  Panther Pounce
+  1.02 ±0.38  old  1.35 new  0.70  z -0.8  Rapid Rescue
+  0.98 ±0.29  old  0.80 new  1.14  z +0.6  Web Up
+  0.95 ±0.29  old  1.25 new  0.62  z -1.1  Dependable Quinjet
+  0.94 ±0.36  old  1.05 new  0.83  z -0.3  Attercop
+  0.92 ±0.38  old  1.36 new  0.51  z -1.1  Thought Vessel
+  0.89 ±0.26  old  1.15 new  0.63  z -1.0  Vampire Nighthawk
+  0.87 ±0.38  old  1.57 new  0.14  z -1.9  She-Hulk, Jade Defender
+  0.78 ±0.27  old  0.95 new  0.59  z -0.7  Kree Sentinel
+  0.75 ±0.28  old  1.37 new  0.09  z -2.3  Rage into the Valley
+  0.74 ±0.29  old  1.24 new  0.22  z -1.8  HULK SMASH!
+  0.72 ±0.22  old  0.79 new  0.65  z -0.3  Kree Commandos
+  0.56 ±0.27  old  0.55 new  0.56  z +0.0  Iron Man, Master of Machines
+  0.53 ±0.27  old  0.85 new  0.19  z -1.2  Borough Backup
+  0.52 ±0.37  old  1.01 new  0.04  z -1.3  Red Hulk
+  0.48 ±0.27  old  0.61 new  0.34  z -0.5  Thor Odinson
+  0.45 ±0.26  old  0.52 new  0.39  z -0.2  Ravening Warg
+  0.45 ±0.28  old  0.59 new  0.30  z -0.5  Pet Avengers
+  0.37 ±0.29  old  1.01 new -0.27  z -2.2  Doc Samson, Super Psychiatrist
+  0.36 ±0.27  old  0.81 new -0.10  z -1.7  Agents of HYDRA
+  0.35 ±0.28  old  0.29 new  0.41  z +0.2  Super Villain Lockup
+  0.28 ±0.28  old  0.21 new  0.35  z +0.3  Undercover Skrull
+  0.27 ±0.24  old  0.48 new  0.06  z -0.9  Ninja of the Hand
+  0.26 ±0.27  old  0.15 new  0.36  z +0.4  Kang, Temporal Tyrant
+  0.22 ±0.26  old  0.29 new  0.15  z -0.3  Serpent Specialist
+  0.17 ±0.27  old  0.32 new  0.04  z -0.5  Crowd of True Believers
+  0.16 ±0.27  old  0.54 new -0.22  z -1.4  Patient Instructor
+  0.13 ±0.24  old  0.39 new -0.14  z -1.1  Ant-Man's Army
+  0.11 ±0.27  old  0.21 new  0.01  z -0.4  Roxxon Brutes
+  0.08 ±0.27  old  0.28 new -0.12  z -0.7  Moonstone, Harsh Mistress
+  0.00 ±0.27  old  0.06 new -0.06  z -0.2  Hydraulic Helper
+ -0.05 ±0.28  old -0.00 new -0.09  z -0.2  Crossbones, Malicious Mercenary
+ -0.06 ±0.28  old -0.13 new  0.02  z +0.3  Mortify
+ -0.08 ±0.21  old  0.09 new -0.25  z -0.8  Little Bear
+ -0.09 ±0.27  old  0.12 new -0.30  z -0.8  Vow to Erebor
+ -0.09 ±0.27  old -0.11 new -0.06  z +0.1  Stark Industries Executive
+ -0.14 ±0.26  old  0.01 new -0.28  z -0.6  HYDRA Troopers
+ -0.18 ±0.26  old  0.03 new -0.38  z -0.8  Madame Hydra
+ -0.21 ±0.28  old -0.28 new -0.14  z +0.3  Hero's Downfall
+ -0.23 ±0.28  old -0.48 new  0.03  z +0.9  Óin the Brave
+ -0.28 ±0.27  old  0.02 new -0.58  z -1.1  Aerial Doombot
+ -0.32 ±0.28  old -0.17 new -0.48  z -0.5  Hour of Defeat
+ -0.44 ±0.22  old -0.18 new -0.71  z -1.2  Ultron Drone
+ -0.51 ±0.28  old -0.86 new -0.15  z +1.3  Project Deathlok Soldier
+ -0.54 ±0.28  old -0.67 new -0.41  z +0.5  Super Suit
+ -0.75 ±0.28  old -0.09 new -1.43  z -2.4  Silvan Reveler
+ -1.03 ±0.28  old -0.76 new -1.31  z -1.0  Alien Invasion
+ -1.18 ±0.29  old -1.09 new -1.27  z -0.3  Stir Up Trouble
+n 70 mean z -0.5621144798110652 sd z 0.9778904681598711
