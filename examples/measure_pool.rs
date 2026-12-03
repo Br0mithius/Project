@@ -22,7 +22,10 @@ fn main() {
     let deck = Deck::load(std::path::Path::new(&a[1]), &db).expect("deck");
     let coll = Collection::load(&dir.join("collection.txt")).expect("collection");
     let mut job = PoolJob::new(&deck, &db, &coll, &rules, games, false);
-    job.seed = std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    job.seed = std::env::var("SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
     eprintln!("{} pool cards, {} deck-games", job.extra.len(), job.size());
     let ms = job.run(&rules, &AtomicUsize::new(0), &AtomicBool::new(false));
     println!("{} measurements", ms.len());

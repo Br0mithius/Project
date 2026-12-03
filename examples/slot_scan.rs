@@ -142,7 +142,10 @@ fn main() {
         cuts.len(),
         g
     );
-    let base: u64 = std::env::var("SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let base: u64 = std::env::var("SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
     let run = |list: &[Vec<Swap>], games: u32, seed: u64| -> Vec<Gain> {
         let seed = seed ^ base;
         let decks: Vec<Deck> = list.iter().map(|s| apply(&deck, s)).collect();
