@@ -983,3 +983,36 @@ on two fresh sets of 12,000 games (SEED=31; `research/data/slot_scan_s*_seed31_2
   Both are better against the table stand-ins (+0.31, +0.52) and worse against the peer
   field (-0.14, -0.22): worth a re-check once the pod's current lists are in.
 Both lists are final for the owner's pool on the current simulator.
+
+## 3 Dec (evening): other decks' audit - rules, app, tools; bot rules in progress
+
+Ledger with every claim and verdict: `audit/other_decks_audit.md`. Data: each league
+stand-in as the audited seat (per-card report 4,000 games, 20 full logs), read by four
+readers, every claim re-checked against the log and the card's text; the CLI run as eight
+other players. Bot-rule results: `research/data/results.tsv` (`results.py view flags`).
+- Rules fixed, each with a test (f0bd8d8): Dictate of Kruphix drew for every player on
+  each draw step; "you gain that much life" gained 1 (Bloodthirsty Conqueror); Fynn's
+  poison went to a chosen opponent; Thorin's ward for artifacts and creatures was never
+  applied; River's Rebuke binned Auras on bounced creatures; a creature copy of an
+  Equipment kept equipping; new tokens had power 0 until the next recalc, so no "power 4
+  or greater enters" trigger saw a token (Garruk's Beast). Probe snapshot: exactly
+  Conqueror, Dictate, Garruk.
+- Rejected after checking: Lathliss's four tokens (replayed at the log's commit: Bard, King
+  of Dale doubled them), Pym Particles (harmless), Arbiter of Woe (cost counted).
+- Data: Karn, Gilded Guardian's cost, mana value and identity (Scryfall) and the Forge import
+  tool's twobrid handling; Thranduil, Sindarin Liege's collector number.
+- App: the CLI auto-build kept no Prismatic Piper partner; spell-restricted mana (Avengers
+  Tower, Castle Doom...) counted as colour sources and fetch lands as colourless; `lands`
+  and auto-build split basics differently; a landcycler took a build past the land cap;
+  stats, mana and jobs disagreed. All fixed; builder changes judged on the benchmark and
+  both gates (variant 1024 = old logic), queued.
+- Tools: `card_play` counted no casts for counterspells (paid outside `cast`); fixed.
+- Bot rules, round 1 (f0bd8d8, 8,000 paired games each, one seat on two seeds and every
+  seat): HERALD_SAFE holds (Thomas +0.67 / +0.65; -0.60 for a seat dropping it),
+  COPY_VALUE holds (JD +0.71 / +0.58, Andrew +0.16 / +0.29), SAC_OTHER_COST holds (JD
+  +1.21 / +1.19, others +0.0 to +0.3, never positive to drop), EDICT_COUNT rejected (Will
+  -0.24 / -0.14: Liliana's -4 is worth firing even at the cost of Smaug). Rounds 2-3 and a
+  combined on/off check of everything adopted follow, then SIM_VERSION 9.
+- Builder: Drake's auto-build benches Garruk's Uprising (+0.97 +- 0.15 over its filler) and
+  Bite Down (+0.47); cause: values borrowed from another deck (A.I.M. Synthoids' Thanos-host
+  value) - the per-commander campaign addresses it.
