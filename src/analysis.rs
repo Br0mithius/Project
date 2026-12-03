@@ -2389,9 +2389,15 @@ pub fn autobuild(
         let measured = db
             .sim_values
             .land_power(&land.name, Some(commander.name.as_str()));
-        let useful = land.colour_sources().0 & wanted.0 != 0
-            || needs_colorless && land.makes_colorless()
-            || measured.is_some_and(|p| p.value >= 0.0);
+        // (Variant 1024: the builder's land choice before the persona review of 3 Dec -
+        // any colour a land can make, restricted or not; kept to judge the change.)
+        let useful = if variant_on(1024) {
+            land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless()
+        } else {
+            land.colour_sources().0 & wanted.0 != 0
+                || needs_colorless && land.makes_colorless()
+                || measured.is_some_and(|p| p.value >= 0.0)
+        };
         // A land measured clearly worse than a basic (two standard errors) stays out.
         let worse = measured.is_some_and(|p| p.value + 2.0 * p.se < 0.0);
         if ok_identity && useful && !worse {
@@ -2422,7 +2428,7 @@ pub fn autobuild(
                 .filter(|(c, _)| !c.is_land() && crate::mana::is_land_equivalent(c))
                 .map(|(_, n)| *n)
                 .sum();
-            let full = lands + cyclers >= land_cap(rules);
+            let full = lands + cyclers >= land_cap(rules) && !variant_on(1024);
             let Some(pick) = best
                 .iter()
                 .find(|s| !(full && crate::mana::is_land_equivalent(s.card)))
@@ -2455,7 +2461,12 @@ pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
         .into_iter()
         .filter(|(c, _)| c.is_land())
         .map(|(c, n)| {
-            let colors = (c.colour_sources().0 & wanted.0).count_ones() as f32;
+            let made = if variant_on(1024) {
+                c.produces()
+            } else {
+                c.colour_sources()
+            };
+            let colors = (made.0 & wanted.0).count_ones() as f32;
             let tapped = c.text_lower().contains("enters tapped")
                 && !c.text_lower().contains("enters tapped unless");
             // A land measured against a basic (`simvalues::measure_lands`) adds its worth.
