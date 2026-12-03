@@ -1606,7 +1606,16 @@ impl App {
             "{}  {}",
             s.bold("Mana curve (non-land)            target"),
             s.dim(&format!(
-                "(a {} deck: {}; {}-{} creatures, ~{:.0} removal, ~{:.0} draw)",
+                "({} {} deck: {}; {}-{} creatures, ~{:.0} removal, ~{:.0} draw)",
+                if plan
+                    .archetype
+                    .label()
+                    .starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u'])
+                {
+                    "an"
+                } else {
+                    "a"
+                },
                 plan.archetype.label(),
                 plan.signals.join(", "),
                 plan.creatures.0,
@@ -2815,9 +2824,10 @@ impl App {
             .map(|i| format!("{} {}", split[i], BASIC_FOR_COLOR[i]))
             .collect();
         println!(
-            "You have {} nonbasic lands, so run {} basics: {}",
+            "You have {} nonbasic lands, so run {} basic{}: {}",
             nonbasic,
             basics_needed,
+            if basics_needed == 1 { "" } else { "s" },
             parts.join(", ")
         );
         let owned_lands: Vec<&Card> = self

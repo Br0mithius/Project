@@ -3716,6 +3716,13 @@ impl Effect {
                 (false, Whose::Theirs) => "an opponent's",
                 (false, Whose::Any) => "a",
             };
+            // "an artifact", "an other creature" (not "a artifact").
+            let next = if t.other { "other" } else { k };
+            let article = if article == "a" && next.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                "an"
+            } else {
+                article
+            };
             format!(
                 "{} {}{}{}",
                 article,
@@ -3764,8 +3771,8 @@ impl Effect {
             ),
             Effect::CounterSpell => "counter a spell".into(),
             Effect::Draw { amount, you } => format!(
-                "{} draws {}",
-                if *you { "you" } else { "a player" },
+                "{} {}",
+                if *you { "you draw" } else { "a player draws" },
                 amount.n
             ),
             Effect::Loot => "loot (draw, then discard)".into(),

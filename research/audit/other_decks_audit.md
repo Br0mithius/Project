@@ -70,6 +70,6 @@ legal (60 cards, owned, in identity, singleton in Session 6, 26 lands).
 | A9 | `export mixer`: a double-faced commander exports without a collector number and with a trailing space | FIXED (efdcb3b): Thranduil, Sindarin Liege's number (166, Scryfall) added; an empty number no longer leaves a trailing space |
 | A10 | `lands`: fetch lands and choose-a-colour lands listed as "makes C" (Evolving Wilds, Uncharted Haven, Room of Refuge...) | FIXED (efdcb3b): `lands` shows the colours any spell can use, "(fetches a basic)", and "(any colour only for some spells)" |
 | A11 | `suggest` in a two-colour build offers only cards that add a new colour (Spencer) | OPEN |
-| A12 | Piper pairings ranked for players who don't own the Piper (`piper_free` default) | OPEN (owner's rule to confirm) |
-| A13 | cosmetic: misaligned columns, truncated type lines, grammar ("a Elves deck", "run 1 basics", "you draws") | OPEN |
+| A12 | Piper pairings ranked for players who don't own the Piper (`piper_free` default) | NOT A BUG: the code applies the league rule that the Piper is free as a partner (main-deck copies must be owned); the review brief described it wrongly |
+| A13 | cosmetic: misaligned columns, truncated type lines, grammar ("a Elves deck", "run 1 basics", "you draws") | FIXED: articles ("an artifact", "an Elves deck"), "you draw", "run 1 basic"; column alignment and truncated type lines left (display width) |
 | T2 | (from above) source counts in `stats` vs `mana` | OPEN |
