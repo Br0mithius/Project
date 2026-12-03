@@ -59,16 +59,16 @@ legal (60 cards, owned, in identity, singleton in Session 6, 26 lands).
 
 | # | What | Status |
 |---|---|---|
-| A1 | `partner` then `auto`: the CLI auto-build drops the second commander (The Prismatic Piper) and builds mono-colour with the Piper as a main-deck 5-drop; `App::auto` passes no Piper to the builder | OPEN |
-| A2 | Karn, Gilded Guardian read as colourless: the identity fallback ignores hybrid parts like {2W}; its cost is also cut off in the listing | OPEN |
-| A3 | `auto` and `lands` give different basic splits (castability vs pip share); Will's red deck got 0 Mountains for 18 red pips | OPEN |
-| A4 | lands whose coloured mana is restricted (Avengers Tower: Heroes; Castle Doom: artifacts; Villainous Hideout: Villains; Secluded Courtyard: a chosen type; Baxter Building / Surveillance Room: paid filters) counted as full colour sources | OPEN |
-| A5 | `mana` shows land-equivalents 27 over the cap of 26 (a basic landcycler added on top of 26 lands), which mana.rs says no builder change may do | OPEN |
-| A6 | role labels disagree between the deck listing, `stats` and `jobs` (Trygon Predator, Gilded Lotus, Budding Insurgent, Celebrate the Mountain-king; Andrew ramp 11 vs 6) | OPEN |
-| A7 | auto-build with 0-1 removal against a ~6 target while `suggest` offers owned removal; `suggest` never says what to cut | OPEN (paired test planned) |
+| A1 | `partner` then `auto`: the CLI auto-build drops the second commander (The Prismatic Piper) and builds mono-colour with the Piper as a main-deck 5-drop; `App::auto` passes no Piper to the builder | FIXED (efdcb3b): the deck's Piper and its colour carry into the rebuild; without a colour the CLI asks for one; the deck view shows the partner (the GUI already passed it) |
+| A2 | Karn, Gilded Guardian read as colourless: the identity fallback ignores hybrid parts like {2W}; its cost is also cut off in the listing | FIXED (efdcb3b, 5f45289): card data said {2W}... with no identity; Scryfall: {2/W}{2/U}{2/B}{2/R}{2/G}, mana value 10, WUBRG. Data and the Forge import tool fixed (slash-less hybrid and twobrid; twobrid mana value 2). The simulator still pays {2/W} as one generic (noted) |
+| A3 | `auto` and `lands` give different basic splits (castability vs pip share); Will's red deck got 0 Mountains for 18 red pips | FIXED (efdcb3b): `lands` shows auto-build's own split; with A4 Will's build has 4 Mountains |
+| A4 | lands whose coloured mana is restricted (Avengers Tower: Heroes; Castle Doom: artifacts; Villainous Hideout: Villains; Secluded Courtyard: a chosen type; Baxter Building / Surveillance Room: paid filters) counted as full colour sources | FIXED in the builder and advice (efdcb3b): `Card::colour_sources` (spell-restricted mana counts for no colour; measured lands kept unless clearly worse). The simulator keeps tapping by `produces` and enforcing spend rules. Judged on the builder benchmark and both Thanos gates (variant 1024 = old logic), queued |
+| A5 | `mana` shows land-equivalents 27 over the cap of 26 (a basic landcycler added on top of 26 lands), which mana.rs says no builder change may do | FIXED (efdcb3b): auto-build adds no landcycler once planned lands + cyclers reach the cap |
+| A6 | role labels disagree between the deck listing, `stats` and `jobs` (Trygon Predator, Gilded Lotus, Budding Insurgent, Celebrate the Mountain-king; Andrew ramp 11 vs 6) | PARTLY FIXED (efdcb3b): `stats` counts answers as `jobs` does (removal, locks, sweepers) and land sources as `mana`; the listing's role tags are the card reader's roles, a different taxonomy from jobs - left, noted |
+| A7 | auto-build with 0-1 removal against a ~6 target while `suggest` offers owned removal; `suggest` never says what to cut | CONFIRMED (Drake auto-build, 10,000 paired games): Garruk's Uprising +0.97 +- 0.15 and Bite Down +0.47 +- 0.13 over A.I.M. Synthoids; Reclamation Sage +0.09, Dwynen's Elite +0.01. Fresh-seed confirmation queued; then a builder fix |
 | A8 | auto curves far over their own 6+ targets (Will 12 vs ~3, Javi 8, Thomas 8) | OPEN (paired test planned) |
-| A9 | `export mixer`: a double-faced commander exports without a collector number and with a trailing space | OPEN |
-| A10 | `lands`: fetch lands and choose-a-colour lands listed as "makes C" (Evolving Wilds, Uncharted Haven, Room of Refuge...) | OPEN |
+| A9 | `export mixer`: a double-faced commander exports without a collector number and with a trailing space | FIXED (efdcb3b): Thranduil, Sindarin Liege's number (166, Scryfall) added; an empty number no longer leaves a trailing space |
+| A10 | `lands`: fetch lands and choose-a-colour lands listed as "makes C" (Evolving Wilds, Uncharted Haven, Room of Refuge...) | FIXED (efdcb3b): `lands` shows the colours any spell can use, "(fetches a basic)", and "(any colour only for some spells)" |
 | A11 | `suggest` in a two-colour build offers only cards that add a new colour (Spencer) | OPEN |
 | A12 | Piper pairings ranked for players who don't own the Piper (`piper_free` default) | OPEN (owner's rule to confirm) |
 | A13 | cosmetic: misaligned columns, truncated type lines, grammar ("a Elves deck", "run 1 basics", "you draws") | OPEN |
