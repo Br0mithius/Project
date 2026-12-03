@@ -1,4 +1,4 @@
-# Where everything stands (2 Dec 2026)
+# Where everything stands (3 Dec 2026)
 
 One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
 carry numbers that later work replaced); `ROADMAP.md` is what is left.
@@ -50,6 +50,11 @@ each list.
   commander trades freely, saves the power-up for a real effect and swings with lifelink;
   protection spells answer wipes; only a removal power-up is held back. About 45 other
   candidates measured and dropped (list in `pub mod exp`, src/playtest/ai.rs).
+- Per-card review of both lists (3 Dec): the per-card report and a 590-game self-review
+  found no bot mistake beyond noise once each decision is counted once. Four candidates were
+  dropped (SAGA_NOW, CMDR_TARGET, MULL_BOTTOM; SAC_SPENT_CMDR helps our seat by about +0.15
+  but stays opt-in). Play tip: sacrifice a spent Thanos to Arbiter of Woe when the recast
+  is affordable.
 - Card ratings: the valuation scan (`audit/bot_valuation_scan.txt`) fixed ratings that
   ignored X or the board; Inside Information's X follows life; Beorn's Hospitality's
   lasting Bear rated at 0.15 (0.8 cost the Session 5 list 0.8 points).
