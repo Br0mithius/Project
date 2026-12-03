@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""One table for every measurement: research/data/results.tsv (append-only).
+
+Every simulated result goes in as one row with what is needed to check or re-run it
+(commit, simulator version, seed, games, opponents). Summaries are generated from the
+table, never edited by hand.
+
+    results.py add-policy <file> --deck D --flag NAME --value N --mode one|every --seed S --games G --commit C --sim V
+    results.py import-ab <dir> --commit C --sim V --values NAME=N,... --every-seed S   (files NAME_DECK_one_sSEED.txt / NAME_DECK_every.txt)
+    results.py add-slot <file> --deck D --seed S --commit C --sim V
+    results.py add-values <values.tsv> --commander CMD --deck D --seed S --commit C --opponents O [--stage N]
+    results.py view flags                  verdicts per bot rule
+    results.py view commanders <out dir>   one folder per commander + summary.tsv (card average vs each deck)
+    results.py check                       schema and duplicate check
+
+Kinds: card_value (a card in a deck against a vanilla stand-in), swap (a card in place of
+another), flag (a bot rule: one seat changed, or every seat with one seat reverting),
+land (a land against a basic), group (a card group's interaction).
+"""
+import csv
+import datetime
+import math
+import os
+import re
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TABLE = os.path.join(HERE, "..", "data", "results.tsv")
+COLS = [
+    "date", "commit", "sim", "kind", "commander", "deck", "subject", "baseline",
+    "games", "seed", "opponents", "value", "se", "table_value", "table_se",
+    "peer_value", "peer_se", "stage", "source", "note",
+]
+NUM = r"([+-]?\d+(?:\.\d+)?)"
+PM = NUM + r" ± " + NUM
+
+
+def today():
+    return datetime.date.today().isoformat()
+
+
+def load():
+    if not os.path.exists(TABLE):
+        return []
+    with open(TABLE, newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def append(rows):
+    new = not os.path.exists(TABLE)
+    with open(TABLE, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", extrasaction="raise")
+        if new:
+            w.writeheader()
+        for r in rows:
+            w.writerow({c: r.get(c, "") for c in COLS})
+    print(f"{len(rows)} row(s) added to {os.path.relpath(TABLE)}")
+
+
+def opts(argv):
+    out, pos, i = {}, [], 0
+    while i < len(argv):
+        if argv[i].startswith("--"):
+            out[argv[i][2:]] = argv[i + 1]
+            i += 2
+        else:
+            pos.append(argv[i])
+            i += 1
+    return pos, out
+
+
+def split_line(line):
+    """'... +0.67 ± 0.09 ... (table +0.68 ± 0.13, peer field +0.66 ± 0.12)'."""
+    m = re.search(PM + r".*?\(table " + PM + r", peer field " + PM + r"\)", line)
+    if not m:
+        return None
+    return dict(zip(["value", "se", "table_value", "table_se", "peer_value", "peer_se"], m.groups()))
+
+
+def commander_of(deck_file):
+    try:
+        lines = open(deck_file).read().splitlines()
+        k = lines.index("Commander")
+        return re.sub(r"^\d+ ", "", lines[k + 1]).strip()
+    except (OSError, ValueError, IndexError):
+        return ""
+
+
+def add_policy(path, o):
+    text = open(path).read()
+    m = None
+    for line in text.splitlines():
+        if line.startswith("flags "):
+            m = split_line(line)
+    if not m:
+        sys.exit(f"{path}: no result line")
+    games = o.get("games") or (re.search(r"\((\d+) games\)", text) or [None, ""])[1]
+    mode = o["mode"]
+    row = dict(
+        date=o.get("date", today()), commit=o["commit"], sim=o["sim"], kind="flag",
+        commander=o.get("commander", ""), deck=o["deck"],
+        subject=f"{o['flag']} ({o['value']})",
+        baseline="standard bot" if mode == "one" else "every seat on, this seat standard",
+        games=games, seed=o["seed"], opponents="table 30% + peer field 70%",
+        source=os.path.basename(path),
+        note="one seat changed" if mode == "one" else "sign: a seat that drops the rule",
+        **m,
+    )
+    return [row]
+
+
+def import_ab(d, o):
+    """`--values NAME=N,...` gives each flag's bit; `--every-seed S` the every-seat seed."""
+    bits = dict(kv.split("=") for kv in o.get("values", "").split(",") if kv)
+    rows = []
+    for fn in sorted(os.listdir(d)):
+        m = re.match(r"([A-Z_]+?)_([A-Za-z0-9]+)_(one_s(\d+)|every)\.txt$", fn)
+        if not m:
+            continue
+        name, deck, mode, seed = m.group(1), m.group(2), m.group(3), m.group(4)
+        if "flags " not in open(os.path.join(d, fn)).read():
+            print(f"skip {fn}: unfinished")
+            continue
+        every = mode == "every"
+        rows += add_policy(os.path.join(d, fn), dict(
+            o, deck=deck, flag=name, value=bits.get(name, "?"),
+            mode="every" if every else "one", seed=o.get("every-seed", "") if every else seed,
+        ))
+    return rows
+
+
+def add_slot(path, o):
+    rows, slot, games = [], None, ""
+    for line in open(path):
+        h = re.match(r"in place of (.+?) \((\d+) games each", line)
+        if h:
+            slot, games = h.group(1), h.group(2)
+            continue
+        m = split_line(line)
+        if m and slot:
+            card = re.split(r"\s{2,}", line.strip())[0]
+            rows.append(dict(
+                date=o.get("date", today()), commit=o["commit"], sim=o["sim"], kind="swap",
+                commander=o.get("commander", ""), deck=o["deck"], subject=card, baseline=slot,
+                games=games, seed=o["seed"], opponents="table 30% + peer field 70%",
+                source=os.path.basename(path), **m,
+            ))
+    return rows
+
+
+def add_values(path, o):
+    rows = []
+    with open(path) as f:
+        lines = [l for l in f if not l.startswith("#")]
+    for r in csv.DictReader(lines, delimiter="\t"):
+        rows.append(dict(
+            date=r.get("date") or today(), commit=o["commit"], sim=r.get("sim", ""),
+            kind="land" if "[land vs basic]" in r["deck"] else "card_value",
+            commander=o["commander"], deck=o["deck"], subject=r["card"],
+            baseline="vanilla stand-in of its cost", games=r["games"], seed=o["seed"],
+            opponents=o["opponents"], value=r["value"], se=r["se"],
+            stage=o.get("stage", "1"), source=os.path.relpath(path), note=r["deck"],
+        ))
+    return rows
+
+
+def pooled(vals):
+    """Inverse-variance mean, its se, DerSimonian-Laird tau^2 and I^2 of (value, se) pairs."""
+    w = [1 / max(s, 1e-6) ** 2 for _, s in vals]
+    m = sum(wi * v for wi, (v, _) in zip(w, vals)) / sum(w)
+    se = math.sqrt(1 / sum(w))
+    k = len(vals)
+    q = sum(wi * (v - m) ** 2 for wi, (v, _) in zip(w, vals))
+    c = sum(w) - sum(wi * wi for wi in w) / sum(w)
+    tau2 = max(0.0, (q - (k - 1)) / c) if k > 1 and c > 0 else 0.0
+    i2 = max(0.0, (q - (k - 1)) / q) if k > 1 and q > 0 else 0.0
+    wr = [1 / (s * s + tau2) for _, s in vals]
+    re_m = sum(wi * v for wi, (v, _) in zip(wr, vals)) / sum(wr)
+    re_se = math.sqrt(1 / sum(wr))
+    return m, se, tau2, i2, re_m, re_se
+
+
+def view_commanders(out, rows):
+    """Per commander: every card's value in that deck (stages pooled). Summary: per card,
+    the random-effects average over commanders, the spread, and each deck's deviation."""
+    sims = {r["sim"] for r in rows if r["kind"] == "card_value"}
+    if len(sims) > 1:
+        print(f"note: card values from simulator versions {sorted(sims)}; only the newest is used")
+    newest = max(sims, key=lambda s: int(s or 0)) if sims else ""
+    by = defaultdict(list)
+    for r in rows:
+        if r["kind"] == "card_value" and r["sim"] == newest and r["commander"]:
+            by[(r["commander"], r["deck"], r["subject"])].append((float(r["value"]), float(r["se"]), int(r["games"])))
+    per_deck = defaultdict(dict)
+    for (cmd, deck, card), vals in by.items():
+        m, se, *_ = pooled([(v, s) for v, s, _ in vals])
+        per_deck[(cmd, deck)][card] = (m, se, sum(g for *_, g in vals))
+    os.makedirs(out, exist_ok=True)
+    for (cmd, deck), cards in sorted(per_deck.items()):
+        folder = os.path.join(out, re.sub(r"[^A-Za-z0-9]+", "_", f"{cmd} {deck}").strip("_"))
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "values.tsv"), "w") as f:
+            f.write(f"# {cmd} - deck {deck} - simulator {newest} - generated by results.py, do not edit\n")
+            f.write("card\tvalue\tse\tgames\n")
+            for card, (m, se, g) in sorted(cards.items(), key=lambda x: -x[1][0]):
+                f.write(f"{card}\t{m:+.2f}\t{se:.2f}\t{g}\n")
+    cards = defaultdict(list)
+    for (cmd, deck), cs in per_deck.items():
+        for card, (m, se, g) in cs.items():
+            cards[card].append((f"{cmd} [{deck}]", m, se))
+    with open(os.path.join(out, "summary.tsv"), "w") as f:
+        f.write(f"# Card average over commanders vs its value in each deck - simulator {newest} - generated, do not edit\n")
+        f.write("# average = random-effects mean; tau = spread between decks; a deck's deviation counts at |z| >= 3\n")
+        f.write("card\tdecks\taverage\tse\ttau\tI2\tbest deck\tbest dev\tbest z\tworst deck\tworst dev\tworst z\n")
+        for card, xs in sorted(cards.items()):
+            if len(xs) < 2:
+                continue
+            _, _, tau2, i2, re_m, re_se = pooled([(m, s) for _, m, s in xs])
+            devs = [(d, m - re_m, (m - re_m) / math.sqrt(s * s + re_se * re_se)) for d, m, s in xs]
+            hi = max(devs, key=lambda x: x[1])
+            lo = min(devs, key=lambda x: x[1])
+            f.write(f"{card}\t{len(xs)}\t{re_m:+.2f}\t{re_se:.2f}\t{math.sqrt(tau2):.2f}\t{i2:.0%}\t"
+                    f"{hi[0]}\t{hi[1]:+.2f}\t{hi[2]:+.1f}\t{lo[0]}\t{lo[1]:+.2f}\t{lo[2]:+.1f}\n")
+    print(f"{len(per_deck)} deck folders and summary.tsv written to {out}")
+
+
+def view_flags(rows):
+    by = defaultdict(list)
+    for r in rows:
+        if r["kind"] == "flag":
+            by[(r["subject"], r["deck"])].append(r)
+    for (flag, deck), rs in sorted(by.items()):
+        parts = []
+        for r in sorted(rs, key=lambda r: (r["note"], r["seed"])):
+            tag = "every" if "drops" in r["note"] else f"s{r['seed']}"
+            parts.append(f"{tag} {float(r['value']):+.2f}±{float(r['se']):.2f}")
+        print(f"{flag:28} {deck:10} " + "  ".join(parts))
+
+
+def check(rows):
+    bad = [i for i, r in enumerate(rows) if any(r.get(c) in (None, "") for c in ("commit", "kind", "subject", "value", "se", "games"))]
+    seen, dup = set(), 0
+    for r in rows:
+        k = (r["commit"], r["kind"], r["deck"], r["subject"], r["baseline"], r["seed"], r["stage"], r["source"])
+        dup += k in seen
+        seen.add(k)
+    print(f"{len(rows)} rows; {len(bad)} with a missing field; {dup} duplicates")
+    for i in bad[:10]:
+        print("  missing:", rows[i])
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    cmd, (pos, o) = sys.argv[1], opts(sys.argv[2:])
+    if cmd == "add-policy":
+        append(add_policy(pos[0], o))
+    elif cmd == "import-ab":
+        append(import_ab(pos[0], o))
+    elif cmd == "add-slot":
+        append(add_slot(pos[0], o))
+    elif cmd == "add-values":
+        append(add_values(pos[0], o))
+    elif cmd == "view" and pos[0] == "flags":
+        view_flags(load())
+    elif cmd == "view" and pos[0] == "commanders":
+        view_commanders(pos[1], load())
+    elif cmd == "check":
+        check(load())
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

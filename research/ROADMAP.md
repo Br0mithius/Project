@@ -18,6 +18,37 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec).
 7. The simulator is checked against real results. **Needs the owner** (phase 3).
 
+## The owner's standing decisions
+
+- League rules as the owner plays them: 26-land cap; Dependable Quinjet allowed;
+  Propaganda and Chromatic Lantern unavailable; the Prismatic Piper may join a mono-colour
+  commander.
+- No per-decision bot reviews as a method (29 Nov); everything is judged by paired win
+  rate. (The 3 Dec per-card review used the self-review once, at the owner's request.)
+- The opponents' real lists will never be available (3 Dec): the table stays on stand-ins.
+- Nothing is pushed to Mana Mixer from here (no write access); deck changes go to the owner.
+- Never re-run what was measured (3 Dec): every result is kept with what is needed to
+  check or reuse it (below).
+
+## How data is kept (3 Dec onward)
+
+- **One results table**, `research/data/results.tsv`, append-only, written by
+  `research/tools/results.py`: one row per measurement with date, commit, simulator
+  version, kind (card value, swap, bot rule, land, card group), commander, deck, what was
+  tested and against what, games, seed, opponents, value +- se (table and peer split).
+  The commit is the exact key: `SIM_VERSION` moves only at the end of a batch.
+- **Generated views, never edited by hand**: per-commander folders and the card summary
+  (`results.py view commanders`), bot-rule verdicts (`results.py view flags`), and the
+  index of raw files `research/data/MANIFEST.tsv` (`research/tools/manifest.py`).
+- **Raw outputs are kept** in `research/data/` (compressed when large) and indexed.
+- **Frozen binaries**: every measurement round runs from copies of the tools built at one
+  commit, so editing code while it runs can't mix simulators.
+- **Settle, then measure**: a long campaign starts only when every known rules and bot
+  finding is decided and committed and `SIM_VERSION` is bumped, so nothing is invalidated
+  by a fix found later in the same audit.
+- **Collect once for every use**: a campaign also records what a later question needs from
+  the same games (which cards were in play together, for card groups).
+
 ## Rules that keep it consistent
 
 - **Values follow the code.** Any change to how cards play or how bots decide makes the
@@ -91,3 +122,44 @@ How measurements are collected, combined and read, so simulated numbers track re
 - The app's refine recovers planted known-answer swaps in both lists (2 Dec).
 - STATE.md and TRADE_TARGETS.md are current as of 3 Dec. Re-do when a trade round opens
   or the owner sends the pod's lists.
+
+## Current work (3 Dec onward)
+
+### Other decks' audit (`audit/other_decks_audit.md`)
+
+Every league stand-in played as the audited seat (per-card reports over 4,000 games, 20
+full logs each, read by four readers, every claim re-checked against log and rules
+text), and the CLI run as eight other players (their deck plus 90 random league cards as a
+pool). Protected while it runs: shipped values, peer field, table, the owner's tested
+lists, earlier research data. Findings: rules errors fixed with tests; bot candidates
+behind `exp` flags, judged one seat (two seeds) and every seat (`policy_ab`, 8,000 paired
+games), on every deck that holds the card and both Thanos lists where they apply; app
+bugs fixed directly if they don't change games, builder changes judged on the benchmark
+and both Thanos gates. The batch ends with tests, the probe snapshot, `SIM_VERSION` 9,
+card values re-measured and the owner's confirmed swaps re-checked on fresh games.
+
+### Card values by commander (after the batch, on `SIM_VERSION` 9)
+
+- 21 decks: the owner's Session 5 list, the eight league stand-ins, the twelve peer-field
+  decks. Every nonland league card legal in a deck's identity, played in that deck in place
+  of its spell nearest 3 mana (`measure_all --host`), same opponents for all.
+- Two stages, chosen by the data, not by a guess of which cards matter: every card on 500
+  paired games (about +-0.5); then more games where the screen says they are needed -
+  cards whose value differs between decks (the deck-dependence asked for), cards near the
+  top of a deck, and any deviation from a card's average at |z| >= 3 (confirmed on fresh
+  games before it is reported).
+- Output (generated from the results table): one folder per commander with every card's
+  value there, and a summary with each card's average over commanders (random-effects
+  mean, spread between decks) and its deviation in each deck. Rows the app can read, so
+  deck-aware values improve auto-build for every commander.
+
+### Cards that gain value together (same simulator)
+
+- Candidates from data, not guesses: pairs that are in play together in games of the
+  campaign above and win more than their parts suggest, the rules-text synergy reader, and
+  the campaign's deck-dependent cards (a card worth much more with one commander usually
+  has a partner card in that deck).
+- Measured with `package_synergy --with` (2x2 on the same games) in every deck where both
+  cards are legal. A group counts if its interaction is positive in at least two thirds of
+  those decks and the pooled interaction is 3 standard errors above zero, then confirmed
+  on fresh games. Rows go in the results table (kind `group`).

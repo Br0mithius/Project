@@ -1,6 +1,6 @@
 # Other decks' play audit (3 Dec 2026)
 
-Plan: `research/OTHER_DECKS_PLAN.md`. Data: `card_play` 2,000 table + 2,000 peer games and 20
+Plan: `research/ROADMAP.md` (Current work). Data: `card_play` 2,000 table + 2,000 peer games and 20
 `sim_audit` logs per league stand-in deck as the audited seat (scratch folder `odata`, commit
 9cf8fdc). Logs read by four readers (two decks each); every claim is re-checked here before
 it counts. Verdict column: CONFIRMED (checked against log and text) / FIXED (commit) /
