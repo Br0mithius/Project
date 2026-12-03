@@ -47,6 +47,7 @@ builder_s6_r6_gate_2026-12-01.txt	builder gate (auto-build vs tested list)	build
 builder_s6_v64_gate_2026-12-01.txt	builder gate (auto-build vs tested list)	builder_gate	2026-12-01	a6136f5	4655	-
 card_play_s5.txt	per-card play report	card_play	2026-12-02	ae1d11d	40853	FINDINGS.md
 card_values_corrected_engine_base.tsv.gz	card values	measure_all/measure_pool	2026-11-29	40eb27c	24817	FINDINGS.md
+flags_2026-12-03_f0bd8d8	?	?		(uncommitted)	4096	-
 halving_known_answer_quick_off.txt	optimiser halving test	opt_run	2026-12-02	d6ab238	765	-
 halving_known_answer_quick_on.txt	optimiser halving test	opt_run	2026-12-02	d6ab238	767	-
 hold_mid_all_seats.txt	bot rules (paired games)	policy_ab	2026-11-28	2233759	491	-
@@ -70,6 +71,7 @@ refine_known_answer_s5_k1.txt	optimiser refine test	opt_run	2026-12-02	d6ab238	7
 refine_known_answer_s5_k3.txt	optimiser refine test	opt_run	2026-12-02	d6ab238	1289	FINDINGS.md
 refine_known_answer_s6_k1.txt	optimiser refine test	opt_run	2026-12-02	d6ab238	838	FINDINGS.md
 refine_known_answer_s6_k3.txt	optimiser refine test	opt_run	2026-12-02	d6ab238	1212	FINDINGS.md
+results.tsv	the results table	results.py		(uncommitted)	5314	FINDINGS.md, STATE.md, ROADMAP.md
 s5_planted_known_answer.txt	planted known-answer deck	(deck file)	2026-12-02	d6ab238	938	FINDINGS.md
 s5_vs_new_field.txt	swap tests	slot_test	2026-11-29	4054345	1020	FINDINGS.md
 s6_planted_known_answer.txt	planted known-answer deck	(deck file)	2026-12-02	d6ab238	1011	FINDINGS.md

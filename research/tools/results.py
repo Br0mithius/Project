@@ -113,12 +113,15 @@ def add_policy(path, o):
 def import_ab(d, o):
     """`--values NAME=N,...` gives each flag's bit; `--every-seed S` the every-seat seed."""
     bits = dict(kv.split("=") for kv in o.get("values", "").split(",") if kv)
+    have = {(r["commit"], r["source"]) for r in load()}
     rows = []
     for fn in sorted(os.listdir(d)):
         m = re.match(r"([A-Z_]+?)_([A-Za-z0-9]+)_(one_s(\d+)|every)\.txt$", fn)
         if not m:
             continue
         name, deck, mode, seed = m.group(1), m.group(2), m.group(3), m.group(4)
+        if (o["commit"], fn) in have:
+            continue
         if "flags " not in open(os.path.join(d, fn)).read():
             print(f"skip {fn}: unfinished")
             continue
