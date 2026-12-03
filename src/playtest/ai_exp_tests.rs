@@ -36,7 +36,7 @@ fn prep(cards: &[Card]) -> Prepared {
 
 /// An empty game at 30 life in round 3 (no hands, nothing on the battlefield); seat 0
 /// plays with `flags`.
-fn game<'a>(decks: &[&'a Prepared], flags: u32) -> Game<'a> {
+fn game<'a>(decks: &[&'a Prepared], flags: u64) -> Game<'a> {
     let rules = Rules {
         starting_life: 30,
         ..Rules::default()
@@ -81,7 +81,7 @@ fn mulligan_flags_move_the_two_land_keep() {
         vanilla("Bear", "{1}{G}", "2", "2"),
         card("Rock", "{2}", "Artifact", "{T}: Add {C}.", None),
     ]);
-    let keeps = |flags: u32, hand: &[u16]| {
+    let keeps = |flags: u64, hand: &[u16]| {
         let mut g = Game::new(&[&d, &d], &Rules::default(), Rng::new(1));
         g.players[0].ai_flags = flags;
         g.players[0].hand = hand.to_vec();
@@ -114,7 +114,7 @@ fn wipe_flags_move_the_advantage_a_wipe_needs() {
         vanilla("Ogre", "{2}{R}", "3", "3"),
     ]);
     // True if the wipe was cast with `mine` 3/3s of ours against `theirs`.
-    let run = |flags: u32, mine: usize, theirs: usize| {
+    let run = |flags: u64, mine: usize, theirs: usize| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 4);
         g.players[0].hand = vec![1];
@@ -158,7 +158,7 @@ fn thanos_deck() -> Prepared {
 
 /// Thanos in the command zone with exactly his mana (no power-up, no second play) and a
 /// spell in hand to wait for: true if he was cast.
-fn thanos_cast(d: &Prepared, flags: u32, round: u32, recasts: u8) -> bool {
+fn thanos_cast(d: &Prepared, flags: u64, round: u32, recasts: u8) -> bool {
     let mut g = game(&[d, d], flags);
     for k in 1..=3 {
         put(&mut g, 0, k);
@@ -183,7 +183,7 @@ fn draw_first_puts_card_draw_ahead() {
         card("Divination", "{2}{U}", "Sorcery", "Draw two cards.", None),
         vanilla("Brute", "{2}{U}", "6", "6"),
     ]);
-    let run = |flags: u32, round: u32| {
+    let run = |flags: u64, round: u32| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         g.round = round;
@@ -270,7 +270,7 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
     let d = engine_deck();
     // P1 at 4 life must block Thanos (4/4 deathtouch) with its one creature: both die.
     // (attackers, what losing Thanos counts)
-    let run = |flags: u32, powered: bool, blocker: u16| {
+    let run = |flags: u64, powered: bool, blocker: u16| {
         let mut g = game(&[&d, &d], flags);
         let thanos = put_commander(&mut g, 0, 0);
         for _ in 0..6 {
@@ -323,7 +323,7 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
 fn lifelink_swing_goes_through_the_middle_rounds_hold() {
     let d = engine_deck();
     // Round 6: one 3/3, a 1/1 in the way that won't block.
-    let run = |flags: u32, attacker: u16| {
+    let run = |flags: u64, attacker: u16| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, attacker);
         put(&mut g, 1, 16);
@@ -341,7 +341,7 @@ fn lifelink_swing_goes_through_the_middle_rounds_hold() {
 fn save_powerup_waits_for_something_to_destroy() {
     let d = engine_deck();
     // Thanos out with six lands for the power-up; true if he used it.
-    let run = |flags: u32, victim: bool| {
+    let run = |flags: u64, victim: bool| {
         let mut g = game(&[&d, &d], flags);
         let thanos = put_commander(&mut g, 0, 0);
         for _ in 0..5 {
@@ -384,7 +384,7 @@ fn engine_early_casts_the_engine_commander_first() {
     ]);
     assert!(engine_card(&d.cards[2]) && !engine_card(&d.cards[4]));
     // Five lands: the commander or the 12/12. True if the commander was cast.
-    let run = |flags: u32, commander: u16, round: u32| {
+    let run = |flags: u64, commander: u16, round: u32| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         for _ in 0..2 {
@@ -408,7 +408,7 @@ fn engine_early_casts_the_engine_commander_first() {
 fn powerup_rock_first_puts_the_rock_before_the_draw() {
     let d = engine_deck();
     // Thanos in the command zone, three lands, a rock and a draw spell in hand.
-    let run = |flags: u32, in_command: bool| {
+    let run = |flags: u64, in_command: bool| {
         let mut g = game(&[&d, &d], flags);
         for k in 1..=3 {
             put(&mut g, 0, k);
@@ -449,7 +449,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
         ),
     ]);
     // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
-    let run = |flags: u32| {
+    let run = |flags: u64| {
         let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
@@ -462,7 +462,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
     assert!(!run(exp::FINALE_X), "the flag: X = 3, the bonus only there");
     // One Island, three Wastes and Surveillance Room's filter: X = 3 can't get the second
     // {U} (the filter spends a Waste), X = 2 can.
-    let xs = |flags: u32| {
+    let xs = |flags: u64| {
         let mut g = game(&[&d, &d], flags);
         put(&mut g, 0, 0);
         for _ in 0..3 {
@@ -503,7 +503,7 @@ fn dig_depth_rates_a_dig_by_what_the_library_holds() {
         vanilla("Bear", "{1}{G}", "2", "2"),
     ]);
     // Two Forests and the dig in hand; true if it was cast.
-    let run = |flags: u32, creatures: bool| {
+    let run = |flags: u64, creatures: bool| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         if creatures {
@@ -541,7 +541,7 @@ fn sac_power_values_the_draw_by_the_fodder() {
         vanilla("Rat", "{B}", "1", "1"),
     ]);
     // The altar, mana and one creature to feed it; true if it was fed.
-    let run = |flags: u32, fodder: u16| {
+    let run = |flags: u64, fodder: u16| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         put(&mut g, 0, 1);
@@ -571,7 +571,7 @@ fn kick_choice_offers_the_unkicked_cast() {
     ]);
     assert!(d.cards[1].kicker.is_some());
     // Five Forests, the kicker creature and a 3-mana 3/3; true if both were cast.
-    let run = |flags: u32| {
+    let run = |flags: u64| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
@@ -589,7 +589,7 @@ fn powerup_precombat_clears_the_blocker_before_combat() {
     let d = engine_deck();
     // Thanos in hand, six lands for him and his power-up, our 2/2 ready to attack, their
     // 8/8 (odd) in the way. True if the 8/8 is gone after the main phase before combat.
-    let run = |flags: u32, attacker: bool| {
+    let run = |flags: u64, attacker: bool| {
         let mut g = game(&[&d, &d], flags);
         for _ in 0..5 {
             put(&mut g, 0, 8);

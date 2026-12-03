@@ -47,7 +47,7 @@ pub struct Prepared {
     /// Experimental AI behaviours this deck's seat plays with (`ai::exp`): bit flags, 0 =
     /// the standard AI. A deck and its copy with a flag set, compared on the same games,
     /// measure the behaviour with one seat changed.
-    pub ai_flags: u32,
+    pub ai_flags: u64,
 }
 
 impl Prepared {

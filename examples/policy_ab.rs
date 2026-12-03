@@ -19,7 +19,7 @@ fn main() {
     db.sim_values = msh_deckbuilder::playtest::simvalues::SimValues::load(&dir);
     let deck = Deck::load(std::path::Path::new(&a[1]), &db).expect("deck");
     let games: u32 = a[2].parse().expect("games");
-    let flags: Vec<u32> = a[3..].iter().map(|f| f.parse().expect("flags")).collect();
+    let flags: Vec<u64> = a[3..].iter().map(|f| f.parse().expect("flags")).collect();
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
     // `SEED=<n>`: another set of games (to confirm a result on fresh ones).
     let seed: u64 = std::env::var("SEED")
