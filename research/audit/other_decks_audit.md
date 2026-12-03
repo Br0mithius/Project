@@ -21,7 +21,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | R9 | Garruk, Curse Breaker (Javi) | its own 4/4 Beast token draws no card ("creature with power 4 or greater enters") | FIXED: a new token had power 0 until the next recalc, so no "power N or greater enters" trigger saw any token; tokens now enter at their base size; test |
 | R10 | Pym Particles (Andrew) | finds no target though opposing creatures exist | REJECTED (harmless): the seat had no creatures; in play it would target any creature (an opponent's, on its own turn, harmlessly) and draw - same outcome |
 | R11 | Murdock's Crusade (JD) | teamwork mode chosen with no legal target | LOW: 1 game; the cost is creatures tapped for nothing |
-| R12 | Lathliss, Dragon Queen (Will) | two Dragons entering made four tokens (trigger re-ran after a later ETB) | UNREPRODUCED: Rise of the Dark Realms with Lathliss, two Dragons and Bolg gives two tokens in a test; the game had cards from three graveyards and a legend-rule exit - replay game 9 later |
+| R12 | Lathliss, Dragon Queen (Will) | two Dragons entering made four tokens | REJECTED (correct play): replayed at the log's commit with tracing - two triggers (Drakuseth, Twinflame Tyrant), each making two tokens because Rise of the Dark Realms also returned Bard, King of Dale ("if one or more tokens would be created under your control, twice that many"), which died later that turn |
 
 ## Misplays and ratings (candidates for `exp` flags)
 
