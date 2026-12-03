@@ -15,7 +15,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
    recorded with its numbers. **Done**; the deck-specific leftovers are phase 2.
-6. Tests pass, CI is green, docs agree with the code. **Phase 4.**
+6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec).
 7. The simulator is checked against real results. **Needs the owner** (phase 3).
 
 ## Rules that keep it consistent
@@ -77,15 +77,17 @@ How measurements are collected, combined and read, so simulated numbers track re
 - The owner's real win/loss record by pod: compare with the simulated rates.
 - When a trade round opens: re-scan the pool, re-test anything new, pick by VP.
 
-## Phase 4: cohesion of the app and docs
+## Phase 4: cohesion of the app and docs - done (3 Dec)
 
-- Retire dead experiment flags in `pub mod exp` (keep their results in the comment block),
-  remove the two dead-code warnings. No behaviour change: `probe_snapshot` must not move.
-- README "How the advice works": add the win-rate-based card values, the bot rules and the
-  audits; point to research/.
-- research/audit/README.md: bring up to date (second round is fixed; the partial patch is
-  obsolete).
-- Rebuild the Windows zip (`dist/`, last built 27 Nov) on the v8 values.
+- Dead experiment flags retired from `pub mod exp` (results kept in its comment block); no
+  compiler warnings (`cargo check --all-targets`, 3 Dec).
+- README "How the advice works" covers the win-rate card values, the bot rules and the
+  audits, and points to research/.
+- research/audit/README.md up to date (both card rounds fixed, the partial patch marked
+  obsolete, the 3 Dec self-review added).
+- Windows zip (`dist/`) rebuilt on 3 Dec with the pooled card values of that day.
 - Builder check on the final values: done (1 Dec). Auto-build matches both tested lists
   within 0.2 after two builder fixes, benchmark no worse on two seeds.
-- Final pass: STATE.md and TRADE_TARGETS.md regenerated from the last runs.
+- The app's refine recovers planted known-answer swaps in both lists (2 Dec).
+- STATE.md and TRADE_TARGETS.md are current as of 3 Dec. Re-do when a trade round opens
+  or the owner sends the pod's lists.

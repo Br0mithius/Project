@@ -1,6 +1,6 @@
 # Audits
 
-Status (1 Dec 2026): both card rounds and both bot audits are fixed. What is left needs a
+Status (3 Dec 2026): both card rounds and both bot audits are fixed. What is left needs a
 new subsystem and is listed in ROADMAP.md (phase 2) and FINDINGS.md.
 
 ## Card audits, rules text against the simulator (28-29 Nov)
@@ -23,3 +23,10 @@ new subsystem and is listed in ROADMAP.md (phase 2) and FINDINGS.md.
   --ignored --nocapture`); bot_valuation_scan_before.txt is the same scan before the fixes.
 - bot_play_audit.md: card-by-card audit of 40 logged games per Thanos list, the trade
   targets and the table's decks (rule errors and misplays found and fixed).
+
+## Self-review of the bots' decisions, 3 Dec 2026
+
+- `examples/bot_regret` replays each decision of 590 games (both Thanos lists, all seats)
+  with every alternative and compares win rates. Counted once per decision, no card shows a
+  bot mistake beyond noise; the three rules it suggested were dropped on paired games.
+  Tables: research/data/self_review_2026-12-03.txt; summary tool research/tools/regret_by_card.py.
