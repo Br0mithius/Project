@@ -1741,6 +1741,11 @@ impl<'a> Game<'a> {
     }
 
     /// The fodder an activated "sacrifice a ..." cost would use.
+    /// `sac_fodder` for the AI's valuation: what a "sacrifice another ..." cost would take.
+    pub(crate) fn sac_fodder_pub(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
+        self.sac_fodder(p, src_id, text)
+    }
+
     fn sac_fodder(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
         // "Sacrifice an Equipment attached to ~" (Ronin): only that Equipment will do.
         if text.contains("sacrifice an equipment attached to") {

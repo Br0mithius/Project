@@ -1738,6 +1738,27 @@ pub mod exp {
     /// `engine_loss` of its worth (as in combat, `ENGINE_REARM`), so it goes before a
     /// creature worth more than that. Default: never the commander.
     pub const SAC_SPENT_CMDR: u32 = 1;
+    /// An activated ability that sacrifices another permanent ("{3}, {T}, Sacrifice an
+    /// artifact: create a 3/3 Doombot" - Castle Doom) counts what it sacrifices (as the
+    /// sacrifice of the source itself already does). Default: only the effect counts, so a
+    /// Doombot was traded for a summoning-sick Doombot and mana rocks were sacrificed for a
+    /// 3/3 (other decks' audit, 3 Dec: 409 Arcane Signets in 4,000 games of one deck).
+    pub const SAC_OTHER_COST: u32 = 2;
+    /// A creature whose "you can't lose the game" (Herald of Eternal Dawn) is all that keeps
+    /// its controller in the game (life 0 or less, ten poison, 21 commander damage) neither
+    /// attacks nor blocks. Default: it fights like any creature (other decks' audit, 3 Dec:
+    /// attacked at -88 life and died to a block, and double-blocked a 10/10; both games lost).
+    pub const HERALD_SAFE: u32 = 4;
+    /// Copy abilities valued for what they copy: "copy target activated or triggered
+    /// ability you control" (Echo, Scientist Supreme) is worth nothing with no ability of
+    /// ours resolved this turn, and "becomes a copy of a second target artifact you control"
+    /// (Shuri) nothing without two artifacts. Default: valued as a token copy of the best
+    /// creature (Echo v8.5 with nothing to copy; other decks' audit, 3 Dec).
+    pub const COPY_VALUE: u32 = 8;
+    /// "Each player sacrifices two creatures" (Liliana, Dreadhorde General's -4) counts every
+    /// creature each player gives up, ours included. Default: one each (the bot sacrificed
+    /// its own Smaug in 3 of 20 games; other decks' audit, 3 Dec).
+    pub const EDICT_COUNT: u32 = 32;
 
     // ---- Not behaviours.
 
@@ -2494,6 +2515,37 @@ fn effect_now_with(
                 opp_value(t, &|x| x.t <= mine)
             }
         }
+        // (Experiment) "each player sacrifices two creatures": every creature each loses.
+        Effect::Edict { each_opponent }
+            if exp_on(g, p, exp::EDICT_COUNT) && edict_count(text) > 1 =>
+        {
+            let n = edict_count(text);
+            let losses = |o: usize| -> f32 {
+                let mut vals: Vec<f32> = g
+                    .perms
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| x.ctrl as usize == o && x.is_creature())
+                    .map(|(i, _)| perm_value(g, i))
+                    .collect();
+                vals.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                vals.iter().take(n).sum()
+            };
+            let theirs: f32 = if *each_opponent || text.contains("each player sacrifices") {
+                g.opponents(p)
+                    .into_iter()
+                    .map(|o| losses(o) * weight(g, p, o) * 0.8)
+                    .sum()
+            } else {
+                edict_victim(g, p, &card_restr).map_or(0.0, |o| losses(o) * weight(g, p, o) * 0.8)
+            };
+            let mine = if text.contains("each player sacrifices") {
+                losses(p)
+            } else {
+                0.0
+            };
+            theirs - mine
+        }
         Effect::Edict { each_opponent } => {
             let hit = |o: usize| {
                 sacrifice_choice_r(g, o, T_CREATURE, &card_restr)
@@ -2682,6 +2734,35 @@ fn effect_now_with(
                         * if fleeting { 0.3 } else { 0.7 }
                 })
                 .unwrap_or(0.0)
+        }
+        // "Copy target activated or triggered ability you control from a creature source"
+        // (Echo, Perceptive Prodigy): the ability copied is the last one of ours that resolved
+        // this turn - nothing to copy, nothing gained (audit 3 Dec: rated as a creature copy,
+        // v8.5, it was activated with nothing to copy).
+        Effect::Copy
+            if text.contains("activated or triggered ability") && exp_on(g, p, exp::COPY_VALUE) =>
+        {
+            let last = if text.contains("from an artifact source") {
+                &g.players[p].last_artifact_ability
+            } else {
+                &g.players[p].last_ability
+            };
+            if last.is_some() { 2.0 } else { 0.0 }
+        }
+        // "Target artifact you control becomes a copy of a second target artifact you control
+        // until end of turn" (Shuri, Wakandan Inventor): needs two artifacts of ours, and
+        // gives little for a turn (audit 3 Dec: activated with one artifact, rated as a
+        // creature copy).
+        Effect::Copy
+            if text.contains("second target artifact you control")
+                && exp_on(g, p, exp::COPY_VALUE) =>
+        {
+            let mine = g
+                .perms
+                .iter()
+                .filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT))
+                .count();
+            if mine >= 2 { 0.3 } else { 0.0 }
         }
         Effect::Copy => best_to_copy(g, p, true)
             .map(|i| perm_value(g, i) * 0.7)
@@ -4824,11 +4905,18 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 Trig::Activated {
                     sorcery: _,
                     sac_self,
+                    sac_other,
                     extra,
                     tap,
                     discard,
                     ..
                 } => {
+                    // (Experiment) what a "sacrifice another permanent" cost gives up.
+                    if *sac_other && exp_on(g, p, exp::SAC_OTHER_COST) {
+                        if let Some(f) = g.sac_fodder_pub(p, x.id, &a.text) {
+                            v -= sac_cost_value(g, f);
+                        }
+                    }
                     // A card discarded to pay for it is a card lost.
                     if *discard {
                         let pl = &g.players[p];
@@ -7557,6 +7645,7 @@ fn plan_blocks(
                 && !x.locked
                 && !x.has(CANT_BLOCK)
                 && skip != Some(i)
+                && !lifeline(g, i)
         })
         .collect();
     let attacker_ctrl = g.perms[atts[0]].ctrl as usize;
@@ -8105,9 +8194,34 @@ pub fn declare_attacks_why(g: &Game, me: usize, why: Option<&mut Vec<String>>) -
     declare_attacks_mid(g, me, why)
 }
 
+/// How many creatures an edict takes from each player ("sacrifices two creatures").
+fn edict_count(text: &str) -> usize {
+    let Some(rest) = text.split("sacrifices ").nth(1) else {
+        return 1;
+    };
+    match rest.split_whitespace().next() {
+        Some("two") => 2,
+        Some("three") => 3,
+        _ => 1,
+    }
+}
+
+/// Is permanent `i` all that keeps its controller in the game ("you can't lose the game"
+/// while they would have lost)? See `exp::HERALD_SAFE`.
+fn lifeline(g: &Game, i: usize) -> bool {
+    let x = &g.perms[i];
+    let p = x.ctrl as usize;
+    let pl = &g.players[p];
+    let lost =
+        pl.life <= 0 || pl.poison >= 10 || pl.cmd_damage.iter().any(|d| d.iter().any(|&n| n >= 21));
+    lost && exp_on(g, p, exp::HERALD_SAFE) && g.perm_rules(x) & R_CANT_LOSE != 0
+}
+
 /// The attack plan, less the middle-rounds hold (see `exp::NO_HOLD_MID`).
 fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -> Vec<(u32, Def)> {
-    let out = declare_attacks_inner(g, me, why.as_deref_mut());
+    let mut out = declare_attacks_inner(g, me, why.as_deref_mut());
+    // (Experiment) our "can't lose" creature stays home while it is all that keeps us in.
+    out.retain(|(id, _)| g.idx(*id).is_none_or(|i| !lifeline(g, i)));
     if exp_on(g, me, exp::NO_HOLD_MID) {
         return out;
     }

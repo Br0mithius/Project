@@ -12663,3 +12663,222 @@ fn samut_yuriko_carnelian_orb_thorin_and_winter_soldier() {
     assert_eq!(perm(&g, collar).attached, Some(soldier));
     assert_eq!(perm(&g, soldier).p, 4, "+2/+0 for the Equipment");
 }
+
+// Other decks' audit (3 Dec 2026): `research/audit/other_decks_audit.md`.
+
+#[test]
+fn audit_garruk_draws_for_its_own_beast() {
+    // R9: "Whenever a creature you control with power 4 or greater enters, draw a card."
+    let db = db();
+    let d = prep_db(&db, &["Forest", "Garruk, Curse Breaker"]);
+    let mut g = game(&[&d, &d]);
+    let gk = put(&mut g, 0, 1);
+    let before = g.players[0].hand.len();
+    let i = g.make_token(0, 4, 4, 0, vec![]);
+    g.after_enter(i);
+    g.run_pending();
+    assert_eq!(
+        g.players[0].hand.len(),
+        before + 1,
+        "a 4/4 token draws a card"
+    );
+    let k = ability_of(&g, gk, |a| a.text.contains("create a 4/4 green beast"));
+    fire(&mut g, gk, k);
+    assert_eq!(
+        g.players[0].hand.len(),
+        before + 2,
+        "so does Garruk's own Beast"
+    );
+}
+
+#[test]
+fn audit_dictate_of_kruphix_draws_for_the_active_player_only() {
+    // R1: "At the beginning of each player's draw step, that player draws an additional card."
+    let db = db();
+    let d = prep_db(&db, &["Island", "Dictate of Kruphix"]);
+    let mut g = game(&[&d, &d, &d]);
+    let dk = put(&mut g, 0, 1);
+    g.active = 1;
+    let hands: Vec<usize> = g.players.iter().map(|p| p.hand.len()).collect();
+    let k = ability_of(&g, dk, |a| a.text.contains("draw step"));
+    fire(&mut g, dk, k);
+    let now: Vec<usize> = g.players.iter().map(|p| p.hand.len()).collect();
+    assert_eq!(now, vec![hands[0], hands[1] + 1, hands[2]]);
+}
+
+#[test]
+fn audit_bloodthirsty_conqueror_gains_the_life_lost() {
+    // R2: "Whenever an opponent loses life, you gain that much life."
+    let db = db();
+    let d = prep_db(&db, &["Swamp", "Bloodthirsty Conqueror"]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    let before = g.players[0].life;
+    g.lose_life(1, 5);
+    g.run_pending();
+    assert_eq!(g.players[0].life, before + 5);
+}
+
+#[test]
+fn audit_fynn_poisons_the_player_dealt_damage() {
+    // R8: "... deals combat damage to a player, that player gets two poison counters."
+    let db = db();
+    let d = prep_db(&db, &["Forest", "Fynn, the Fangbearer"]);
+    let mut g = game(&[&d, &d, &d]);
+    let fynn = put(&mut g, 0, 1);
+    let i = g.idx(fynn).unwrap();
+    g.perms[i].hit_turn = 1 << 2;
+    let k = ability_of(&g, fynn, |a| a.text.contains("poison"));
+    g.pending.push(Pending {
+        ctrl: 0,
+        source: Some(fynn),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: Some(fynn),
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    assert_eq!(g.players[2].poison, 2, "the player it hit");
+    assert_eq!(g.players[1].poison, 0);
+}
+
+#[test]
+fn audit_thorin_gives_ward_with_an_enduring_story() {
+    // R5: "As long as you have an enduring story, artifacts and creatures you control have
+    // ward {1}."
+    let db = db();
+    let d = prep_db(
+        &db,
+        &[
+            "Mountain",
+            "Thorin Oakenshield",
+            "Sol Ring",
+            "Arcane Signet",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    let tok = token(&mut g, 0, 2);
+    let foe = token(&mut g, 1, 2);
+    g.recalc();
+    assert_eq!(perm(&g, tok).ward, 0, "no story yet");
+    let ring = put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.recalc();
+    assert!(g.players[0].enduring_story);
+    assert_eq!(perm(&g, tok).ward, 1);
+    assert_eq!(perm(&g, ring).ward, 1, "artifacts too");
+    assert_eq!(perm(&g, foe).ward, 0, "not the opponent's");
+}
+
+#[test]
+fn audit_lathliss_one_token_per_dragon_entering_together() {
+    // R12: "Whenever another nontoken Dragon you control enters, create a 5/5 red Dragon
+    // creature token with flying." Rise of the Dark Realms returns Lathliss with two other
+    // Dragons (and Bolg, whose amass makes a token later): two Dragon tokens.
+    let db = db();
+    let d = prep_db(
+        &db,
+        &[
+            "Swamp",
+            "Rise of the Dark Realms",
+            "Lathliss, Dragon Queen",
+            "Drakuseth, Maw of Flames",
+            "Twinflame Tyrant",
+            "Bolg of the North",
+            "Dwarven Provisioner",
+        ],
+    );
+    for with_bolg in [false, true] {
+        let mut g = game(&[&d, &d]);
+        lands(&mut g, 0, 9, 'B');
+        token(&mut g, 1, 1);
+        g.players[0].graveyard.extend([2, 3, 4]);
+        if with_bolg {
+            g.players[0].graveyard.extend([5, 6]);
+        }
+        g.players[0].hand.push(1);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.sba();
+        let dragons = g
+            .perms
+            .iter()
+            .filter(|x| {
+                x.ctrl == 0
+                    && x.card.is_none()
+                    && x.subtypes.iter().any(|s| s.eq_ignore_ascii_case("dragon"))
+            })
+            .count();
+        assert_eq!(dragons, 2, "two Dragon tokens (with Bolg: {})", with_bolg);
+    }
+}
+
+#[test]
+fn audit_rivers_rebuke_returns_auras_with_their_creature() {
+    // R4: "Return all nonland permanents target player controls to their owner's hand": an
+    // Aura on one of them goes to hand too, not to the graveyard.
+    let db = db();
+    let d = prep_db(
+        &db,
+        &[
+            "Island",
+            "River's Rebuke",
+            "Super Intelligence",
+            "Dwarven Provisioner",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'U');
+    let bear = put(&mut g, 1, 3);
+    let ai = g.enter_card(1, 2, 1, false).unwrap();
+    g.perms[ai].attached = Some(bear);
+    g.run_pending();
+    g.sba();
+    g.players[0].hand.push(1);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].hand.contains(&2), "the Aura is back in hand");
+    assert!(g.players[1].hand.contains(&3), "with its creature");
+    assert!(!g.players[1].graveyard.contains(&2));
+}
+
+#[test]
+fn audit_an_equipment_that_is_a_creature_falls_off() {
+    // R6: an Equipment that is also a creature can't equip a creature (CR 301.5c): Ultron's
+    // 2/2 token copy of Stolen Stark Tech becomes unattached.
+    let db = db();
+    let d = prep_db(
+        &db,
+        &["Mountain", "Stolen Stark Tech", "Dwarven Provisioner"],
+    );
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 2);
+    let ei = g.enter_card(0, 1, 0, false).unwrap();
+    let gear = g.perms[ei].id;
+    g.run_pending();
+    g.sba();
+    let ei = g.idx(gear).unwrap();
+    g.perms[ei].attached = Some(bear);
+    g.sba();
+    assert_eq!(perm(&g, gear).attached, Some(bear), "an Equipment stays on");
+    let ei = g.idx(gear).unwrap();
+    g.perms[ei].types |= T_CREATURE;
+    g.perms[ei].base_p = 2;
+    g.perms[ei].base_t = 2;
+    g.sba();
+    assert_eq!(
+        perm(&g, gear).attached,
+        None,
+        "a creature Equipment falls off"
+    );
+}

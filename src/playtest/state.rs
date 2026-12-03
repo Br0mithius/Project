@@ -1132,6 +1132,9 @@ impl<'a> Game<'a> {
                 x.ward = c.ward;
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
+            } else {
+                // Tokens have no printed ward; granted ward is re-applied below.
+                x.ward = 0;
             }
         }
         // Auras that make their permanent something else ("loses all abilities and is a 1/1
@@ -1538,6 +1541,45 @@ impl<'a> Game<'a> {
                     .count();
                 if n >= 3 {
                     self.players[p].enduring_story = true;
+                }
+            }
+        }
+        // "As long as you have an enduring story, artifacts and creatures you control have
+        // ward {1}" (Thorin Oakenshield): after the story is known.
+        let mut group_wards: Vec<(usize, u8)> = Vec::new();
+        for x in &self.perms {
+            let Some(r) = x.card else { continue };
+            if x.no_abilities || x.blank {
+                continue;
+            }
+            for a in &self.card(r).abilities {
+                if a.trig != Trig::Static
+                    || !a
+                        .text
+                        .contains("artifacts and creatures you control have ward {")
+                {
+                    continue;
+                }
+                if a.text.starts_with("as long as you have an enduring story")
+                    && !self.players[x.ctrl as usize].enduring_story
+                {
+                    continue;
+                }
+                if let Some(n) = a
+                    .text
+                    .split("ward {")
+                    .nth(1)
+                    .and_then(|r| r.split('}').next())
+                    .and_then(|d| d.parse::<u8>().ok())
+                {
+                    group_wards.push((x.ctrl as usize, n));
+                }
+            }
+        }
+        for (p, n) in group_wards {
+            for y in self.perms.iter_mut() {
+                if y.ctrl as usize == p && (y.is(T_ARTIFACT) || y.is_creature()) {
+                    y.ward = y.ward.max(n);
                 }
             }
         }
@@ -4413,6 +4455,14 @@ impl<'a> Game<'a> {
         loop {
             self.recalc();
             let mut changed = false;
+            // An Equipment that is also a creature can't equip a creature: it becomes
+            // unattached (CR 301.5c, 704.5n) - Ultron's 2/2 token copy of an Equipment.
+            for x in self.perms.iter_mut() {
+                if x.attached.is_some() && x.is(T_EQUIPMENT) && x.is_creature() {
+                    x.attached = None;
+                    changed = true;
+                }
+            }
             for p in 0..self.players.len() {
                 let pl = &self.players[p];
                 if pl.alive

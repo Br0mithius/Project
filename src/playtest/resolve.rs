@@ -2339,6 +2339,10 @@ impl<'a> Game<'a> {
         let x = &mut self.perms[i];
         x.base_p = p as i16;
         x.base_t = t as i16;
+        // Its size as it enters, before the next recalc ("whenever a creature with power 4
+        // or greater enters": Garruk, Curse Breaker's own Beast).
+        x.p = p as i16;
+        x.t = t as i16;
         x.kw = kw;
         x.subtypes = subtypes;
         i
@@ -4106,8 +4110,22 @@ impl<'a> Game<'a> {
                         || text.contains("return another target permanent you control"))
                     && text.contains("you control to its owner's hand");
                 let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
-                let ids = self.choose(ctx, t, harmful);
+                let mut ids = self.choose(ctx, t, harmful);
                 self.ext.own_pick = outer;
+                // "Return all nonland permanents target player controls" (River's Rebuke): all
+                // leave at once, so an Aura on a bounced creature goes too, not to the
+                // graveyard - bounce what is attached to another chosen permanent first.
+                if t.mass {
+                    let chosen = ids.clone();
+                    let on_chosen = |g: &Self, id: u32| {
+                        g.idx(id)
+                            .and_then(|i| g.perms[i].attached)
+                            .is_some_and(|h| chosen.contains(&h))
+                    };
+                    let (first, rest): (Vec<u32>, Vec<u32>) =
+                        ids.iter().partition(|&&id| on_chosen(self, id));
+                    ids = first.into_iter().chain(rest).collect();
+                }
                 for id in ids {
                     if let Some(i) = self.idx(id) {
                         if top_for_damage {
@@ -8512,7 +8530,21 @@ impl<'a> Game<'a> {
                     Some("three") => 3,
                     _ => 1,
                 };
-                if let Some(o) = self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
+                // "Whenever a creature you control with deathtouch deals combat damage to a
+                // player, that player gets two poison counters" (Fynn): the player it hit.
+                let hit = ctx
+                    .subject
+                    .and_then(|id| self.idx(id))
+                    .map(|i| self.perms[i].hit_turn)
+                    .unwrap_or(0);
+                let hit_players: Vec<usize> = (0..self.players.len())
+                    .filter(|&o| o != me && hit & (1 << o) != 0 && self.players[o].alive)
+                    .collect();
+                if text.contains("that player gets") && !hit_players.is_empty() {
+                    for o in hit_players {
+                        self.players[o].poison = self.players[o].poison.saturating_add(n);
+                    }
+                } else if let Some(o) = self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
                     self.players[o].poison = self.players[o].poison.saturating_add(n);
                 }
             }
@@ -9138,10 +9170,11 @@ impl<'a> Game<'a> {
             }
             "adds to noncombat damage" => {}
             "everyone draws an extra card" => {
-                for p in 0..self.players.len() {
-                    if self.players[p].alive {
-                        self.draw(p, 1);
-                    }
+                // Dictate of Kruphix: "At the beginning of each player's draw step, that
+                // player draws an additional card": the player whose draw step it is.
+                let a = self.active;
+                if self.players[a].alive {
+                    self.draw(a, 1);
                 }
             }
             "exiles itself" => {

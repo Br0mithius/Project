@@ -1573,7 +1573,7 @@ On entering:
       -> (nothing changes)
 ABILITIES:
   Event(LoseLife, Filter { yours: Some(false), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }): "whenever an opponent loses life, you gain that much life."
-      -> You: life +1
+      -> You: life +3
 
 Bloodtithe Collector | {4}{B} | Creature — Vampire Noble | 3/4
 TEXT: Flying / When Bloodtithe Collector enters, if an opponent lost life this turn, each opponent discards a card.
@@ -3178,8 +3178,6 @@ On entering:
 ABILITIES:
   Phase { phase: Draw, any_player: true, opponents_only: false }: "at the beginning of each player's draw step, that player draws an additional card."
       -> You: hand +1, library -1
-      -> Opp A: hand +1, library -1
-      -> Opp B: hand +1, library -1
 
 Dimir Guildgate |  | Land — Gate
 TEXT: Dimir Guildgate enters tapped. / {T}: Add {U} or {B}.
@@ -4802,6 +4800,7 @@ ABILITIES:
   Loyalty(2): "[+2]: untap up to two target lands."
       -> (nothing changes)
   Loyalty(-3): "[-3]: create a 4/4 green beast creature token with trample."
+      -> You: hand +1, library -1
       -> You gets 4/4 beast token 4/4 with trample
   Loyalty(-4): "[-4]: until your next turn, whenever one or more creatures attack one of your opponents, those creatures get +2/+2 and gain trample until end of turn."
       -> You: attacks changed until their next turn

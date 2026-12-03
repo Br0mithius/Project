@@ -1502,7 +1502,18 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
     for c in p.gain_life.captures_iter(s) {
         let amt = c
             .get(1)
-            .map(|m| counted(amount(m.as_str(), s), s))
+            .map(|m| {
+                // "Whenever an opponent loses life, you gain that much life" (Bloodthirsty
+                // Conqueror): the event's amount, not a fixed 1.
+                if m.as_str() == "that much" {
+                    Amount {
+                        n: TYPICAL_X,
+                        x: true,
+                    }
+                } else {
+                    counted(amount(m.as_str(), s), s)
+                }
+            })
             .unwrap_or(Amount {
                 n: TYPICAL_X,
                 x: true,
