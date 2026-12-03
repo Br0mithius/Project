@@ -9,7 +9,7 @@ Tested lists: `league_data/decks/Brom - Thanos Session 5 (tested).txt` and `... 
 singleton (tested).txt`. Changes confirmed on two or more sets of games, still holding on
 the corrected simulator of 1 Dec. The final scan of 2 Dec (every owned spare card x the 8
 weakest slots, plus land counts) found no further swap for Session 5: the list is final. The same scan for Session 6
-(singleton, 2 Dec) found two swaps that hold (below). A re-check on 3 Dec, after the card values were re-measured, found a third (Kree Sentinel out, Iron Man back in); Session 5 re-checked unchanged.
+(singleton, 2 Dec) found two swaps that hold (below). A re-check on 3 Dec, after the card values were re-measured, found a third (Kree Sentinel out, Iron Man back in); Session 5 re-checked unchanged. Fresh-seed scans of both lists later on 3 Dec found nothing more (She-Hulk -> Iron Man or Rage in Session 5: even on 40,000 fresh games, though better against the table stand-ins).
 
 | List | Out | In | Worth (latest run) |
 |---|---|---|---|

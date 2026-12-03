@@ -970,3 +970,16 @@ The values put the weakest list cards within about one se of the best owned card
 
 - **Session 5:** Red Hulk holds against Panther Pounce (-0.28 ± 0.23) and Vampire Nighthawk (-0.07 ± 0.22).
 - **Session 6:** Kree Sentinel → Iron Man, Master of Machines +0.43 ± 0.21, then +0.37 ± 0.15 on 40,000 more games. Applied to the tested list. She-Hulk (+0.03) and Doc Samson (-0.14) don't beat Kree Sentinel.
+
+## 3 Dec: fresh-seed slot scans of both lists: no further swap
+
+Every owned spare card x the 8 weakest slots, plus lands, 3,000 games each, then the best 16
+on two fresh sets of 12,000 games (SEED=31; `research/data/slot_scan_s*_seed31_2026-12-03.txt`).
+- Session 6 (339 candidates): none held on both sets. Closest Web Up -> Forest +0.38 ± 0.21,
+  Panther Pounce -> Swamp +0.28 ± 0.20 (each one set only).
+- Session 5 (357 candidates): none held. Every swap cutting She-Hulk, Jade Defender came out
+  positive (Iron Man +0.37 ± 0.20, Rage into the Valley +0.23 ± 0.21), so both were played on
+  40,000 fresh games (SEED=505001): Iron Man -0.01 ± 0.16, Rage +0.00 ± 0.16. Not adopted.
+  Both are better against the table stand-ins (+0.31, +0.52) and worse against the peer
+  field (-0.14, -0.22): worth a re-check once the pod's current lists are in.
+Both lists are final for the owner's pool on the current simulator.

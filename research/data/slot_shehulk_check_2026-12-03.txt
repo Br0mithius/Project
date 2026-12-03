@@ -1,0 +1,4 @@
+SEED=505001 slot_test, Session 5 tested list, 40,000 games each (3 Dec)
+in place of She-Hulk, Jade Defender (40000 games each; points of win rate, + = better than She-Hulk, Jade Defender):
+Iron Man, Master of Machines       -0.01 ± 0.16  (table +0.31 ± 0.17, peer field -0.14 ± 0.21)
+Rage into the Valley               +0.00 ± 0.16  (table +0.52 ± 0.18, peer field -0.22 ± 0.22)
