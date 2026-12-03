@@ -71,7 +71,10 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
   the current code: the league decks, the table, every card the Thanos host can play, and
   both lists with their pools.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
-  real lists will never be available (owner, 3 Dec), so the stand-ins are permanent.
+  real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
+  stand-in rebuilt on 3 Dec from the owner's description (Super-Skrull, an Elf deck with white
+  removal; black-green-white, his seven known trade picks, `examples/build_standin`); low
+  confidence. Javi isn't at the owner's next table, so no table number changes.
 
 Builder and optimiser (2 Dec): card values are read per deck (the commander's own precise
 measurements lead); auto-build keeps two minimums (5 locks, 4 ramp); the optimiser's
