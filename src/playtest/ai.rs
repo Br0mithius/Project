@@ -4794,10 +4794,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             if g.can_pay(p, &cost) {
                 // (Experiment) exiled where it can still be cast: no card spent.
                 let keeps = exp_on(g, p, exp::EXILE_KEEP)
-                    && c.abilities.iter().any(|a| {
-                        a.text
-                            .contains("you may cast this card for as long as it remains exiled")
-                    });
+                    && c.abilities
+                        .iter()
+                        .any(|a| a.text.contains("for as long as it remains exiled"));
                 let spent = if keeps {
                     // Ramp now: an extra mana a turn early on.
                     -(if g.round <= 8 { 1.5 } else { 0.5 })
