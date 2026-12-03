@@ -27,7 +27,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 
 | # | Card (deck) | Claim | Status |
 |---|---|---|---|
-| M1 | Castle Doom (all) | flat v3.1: sacrifices a Doombot for a summoning-sick Doombot, or a mana rock the turn's plan needed | CANDIDATE `exp::SAC_OTHER_COST`: a "sacrifice another" activation never subtracted what it sacrifices |
+| M1 | Castle Doom (all) | flat v3.1: sacrifices a Doombot for a summoning-sick Doombot, or a mana rock the turn's plan needed | HOLDS (`exp::SAC_OTHER_COST`; a "sacrifice another" activation never subtracted what it sacrifices): one seat, two seeds - JD +1.21 / +1.19, Spencer +0.25 / +0.20, Javi +0.10 / +0.33, Thomas +0.27 / +0.06, Andrew +0.08 / +0.01, Will -0.09 / +0.22; every seat, a seat that drops it: -0.74 (JD) to -0.06, never positive; Drake and John 0 (the case never arises). To adopt |
 | M2 | Teach by Example (Andrew) | rated 4-8 with no instant/sorcery to follow; 0 copies in 5 casts | CANDIDATE `exp::COPY_SPELL_VALUE`: valued as a token copy of the best creature (the Echo bug's cousin); now the best instant/sorcery the mana left can cast |
 | M3 | Gratuitous Violence (Andrew) | flat v3.0 regardless of board | CANDIDATE `exp::DOUBLE_DAMAGE_VALUE`: what our creatures' power adds |
 | M4 | Old Fat Spider Can't See Me (JD) | v51.5 rounds 2-6 (draw-first bonus counts chapters as draws); chapter I wasted | OPEN |

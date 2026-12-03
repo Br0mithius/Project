@@ -26,3 +26,15 @@ date	commit	sim	kind	commander	deck	subject	baseline	games	seed	opponents	value	
 2026-12-03	f0bd8d8	8	flag		Will	SAC_OTHER_COST (2)	every seat on, this seat standard	8000	83	table 30% + peer field 70%	-0.07	0.10	-0.01	0.20	-0.10	0.12		SAC_OTHER_COST_Will_every.txt	sign: a seat that drops the rule
 2026-12-03	f0bd8d8	8	flag		Will	SAC_OTHER_COST (2)	standard bot	8000	81	table 30% + peer field 70%	-0.09	0.10	+0.06	0.20	-0.15	0.11		SAC_OTHER_COST_Will_one_s81.txt	one seat changed
 2026-12-03	f0bd8d8	8	flag		Will	SAC_OTHER_COST (2)	standard bot	8000	82	table 30% + peer field 70%	+0.22	0.09	+0.25	0.19	+0.21	0.11		SAC_OTHER_COST_Will_one_s82.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		Andrew	SAC_OTHER_COST (2)	every seat on, this seat standard	8000	83	table 30% + peer field 70%	-0.16	0.07	-0.16	0.11	-0.16	0.08		SAC_OTHER_COST_Andrew_every.txt	sign: a seat that drops the rule
+2026-12-03	f0bd8d8	8	flag		Andrew	SAC_OTHER_COST (2)	standard bot	8000	81	table 30% + peer field 70%	+0.08	0.07	+0.12	0.13	+0.06	0.08		SAC_OTHER_COST_Andrew_one_s81.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		Andrew	SAC_OTHER_COST (2)	standard bot	8000	82	table 30% + peer field 70%	+0.01	0.06	+0.16	0.12	-0.06	0.07		SAC_OTHER_COST_Andrew_one_s82.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		Drake	SAC_OTHER_COST (2)	every seat on, this seat standard	8000	83	table 30% + peer field 70%	+0.00	0.00	+0.00	0.00	+0.00	0.00		SAC_OTHER_COST_Drake_every.txt	sign: a seat that drops the rule
+2026-12-03	f0bd8d8	8	flag		Drake	SAC_OTHER_COST (2)	standard bot	8000	81	table 30% + peer field 70%	+0.00	0.00	+0.00	0.00	+0.00	0.00		SAC_OTHER_COST_Drake_one_s81.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		Drake	SAC_OTHER_COST (2)	standard bot	8000	82	table 30% + peer field 70%	+0.00	0.00	+0.00	0.00	+0.00	0.00		SAC_OTHER_COST_Drake_one_s82.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		John	SAC_OTHER_COST (2)	every seat on, this seat standard	8000	83	table 30% + peer field 70%	+0.00	0.00	+0.00	0.00	+0.00	0.00		SAC_OTHER_COST_John_every.txt	sign: a seat that drops the rule
+2026-12-03	f0bd8d8	8	flag		John	SAC_OTHER_COST (2)	standard bot	8000	81	table 30% + peer field 70%	+0.00	0.00	+0.00	0.00	+0.00	0.00		SAC_OTHER_COST_John_one_s81.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		John	SAC_OTHER_COST (2)	standard bot	8000	82	table 30% + peer field 70%	+0.00	0.00	+0.00	0.00	+0.00	0.00		SAC_OTHER_COST_John_one_s82.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		Spencer	SAC_OTHER_COST (2)	every seat on, this seat standard	8000	83	table 30% + peer field 70%	-0.09	0.07	-0.36	0.17	+0.03	0.07		SAC_OTHER_COST_Spencer_every.txt	sign: a seat that drops the rule
+2026-12-03	f0bd8d8	8	flag		Spencer	SAC_OTHER_COST (2)	standard bot	8000	81	table 30% + peer field 70%	+0.25	0.08	+0.50	0.18	+0.14	0.09		SAC_OTHER_COST_Spencer_one_s81.txt	one seat changed
+2026-12-03	f0bd8d8	8	flag		Spencer	SAC_OTHER_COST (2)	standard bot	8000	82	table 30% + peer field 70%	+0.20	0.07	+0.66	0.18	+0.00	0.08		SAC_OTHER_COST_Spencer_one_s82.txt	one seat changed
