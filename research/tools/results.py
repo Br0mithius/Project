@@ -10,6 +10,7 @@ table, never edited by hand.
     results.py add-slot <file> --deck D --seed S --commit C --sim V
     results.py add-values <values.tsv> --commander CMD --deck D --seed S --commit C --opponents O [--stage N]
     results.py add-commander <measure_commander.tsv> --deck D --commit C --sim V --stage N   (table/peer kept)
+    results.py add-flagcard <off.tsv> <on.tsv> --card NAME --flag NAME --value N --deck D --commit C --sim V
     results.py view flags                  verdicts per bot rule
     results.py view commanders <out dir>   one folder per commander + summary.tsv (card average vs each deck)
     results.py check                       schema and duplicate check
@@ -192,6 +193,30 @@ def add_commander(path, o):
     return rows
 
 
+def add_flagcard(off, on, o):
+    """A bot rule measured on one card's value (`measure_commander --only`, same seed, run
+    with `MSH_AI_EXP` unset and set): value = with the rule - without. The two runs share
+    their games, so the se given (as if independent) is conservative."""
+    def row_of(path):
+        for r in csv.reader(open(path), delimiter="\t"):
+            if r and not r[0].startswith("#") and r[0] == o["card"]:
+                return r
+        sys.exit(f"{path}: no row for {o['card']}")
+    a, b = row_of(off), row_of(on)
+    d = lambda i: float(b[i]) - float(a[i])
+    s = lambda i: math.sqrt(float(a[i]) ** 2 + float(b[i]) ** 2)
+    return [dict(
+        date=o.get("date", today()), commit=o["commit"], sim=o["sim"], kind="flag",
+        commander=o.get("commander", ""), deck=o["deck"],
+        subject=f"{o['flag']} ({o['value']})", baseline=f"{o['card']}: card value, standard bot",
+        games=int(b[4]) + int(b[7]), seed=b[11], opponents="table 30% + peer field 70%",
+        value=f"{d(8):+.3f}", se=f"{s(9):.3f}", table_value=f"{d(2):+.3f}", table_se=f"{s(3):.3f}",
+        peer_value=f"{d(5):+.3f}", peer_se=f"{s(6):.3f}",
+        source=f"{os.path.basename(off)} / {os.path.basename(on)}",
+        note="card-level: every seat with the rule vs none; se as if unpaired (conservative)",
+    )]
+
+
 def pooled(vals):
     """Inverse-variance mean, its se, DerSimonian-Laird tau^2 and I^2 of (value, se) pairs."""
     w = [1 / max(s, 1e-6) ** 2 for _, s in vals]
@@ -289,6 +314,8 @@ def main():
         append(add_slot(pos[0], o))
     elif cmd == "add-commander":
         append(add_commander(pos[0], o))
+    elif cmd == "add-flagcard":
+        append(add_flagcard(pos[0], pos[1], o))
     elif cmd == "add-values":
         append(add_values(pos[0], o))
     elif cmd == "view" and pos[0] == "flags":
