@@ -20,9 +20,9 @@ mod audit_costs_tests;
 #[cfg(test)]
 mod audit_replace_tests;
 #[cfg(test)]
-mod audit_zones_tests;
-#[cfg(test)]
 mod audit_triggers_tests;
+#[cfg(test)]
+mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
 pub mod coverage;
@@ -1244,6 +1244,15 @@ impl<'a> Game<'a> {
             Src::Graveyard(k) => {
                 self.players[p].graveyard.remove(k);
                 self.players[p].recast.retain(|&x| x != idx);
+                // A commander left in the graveyard is still the commander (no tax).
+                let px = &mut self.players[p].px;
+                if let Some(k) = px
+                    .commander_away
+                    .iter()
+                    .position(|x| x.0 == idx && list == p)
+                {
+                    commander_slot = px.commander_away.remove(k).1;
+                }
                 if let Some(t) = gy_type {
                     self.players[p].gy_types_used |= t;
                 }
@@ -1254,6 +1263,14 @@ impl<'a> Game<'a> {
                 let owner = &mut self.players[r.0 as usize];
                 if let Some(e) = owner.exile.iter().position(|&c| c == r.1) {
                     owner.exile.remove(e);
+                }
+                // One's own commander left in exile is still the commander. (Someone else's
+                // cast from exile is too, once it's a permanent: `enter_card`.)
+                if r.0 as usize == p {
+                    let px = &mut self.players[p].px;
+                    if let Some(k) = px.commander_away.iter().position(|x| x.0 == r.1) {
+                        commander_slot = px.commander_away.remove(k).1;
+                    }
                 }
                 // 'Target land gains "{T}: Add {C}{C}" until this card is cast from exile'.
                 for x in self.perms.iter_mut() {
@@ -1529,7 +1546,9 @@ impl<'a> Game<'a> {
                 return true;
             };
             let id = self.perms[i].id;
-            self.perms[i].commander = commander_slot;
+            if commander_slot > 0 {
+                self.perms[i].commander = commander_slot;
+            }
             if hasty {
                 self.perms[i].temp_kw |= HASTE;
                 self.recalc();
@@ -3318,15 +3337,8 @@ impl<'a> Game<'a> {
             if let Some(i) = self.idx(id) {
                 self.add_other_counters(i, 1);
                 self.run_pending();
-                if let Some(i) = self.idx(id) {
-                    let ch = self.perms[i]
-                        .card
-                        .map(|r| self.card(r).chapters)
-                        .unwrap_or(3) as i16;
-                    if self.perms[i].other_counters >= ch {
-                        self.sacrifice(i);
-                    }
-                }
+                // (The last chapter done, it's sacrificed: a state-based action, `sba`.)
+                self.sba();
             }
         }
         if hijacked {

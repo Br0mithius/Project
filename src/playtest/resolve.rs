@@ -1349,7 +1349,17 @@ impl<'a> Game<'a> {
                 pend.cast && pend.source.is_none() && pend.card == w.card && pend.back == w.back;
             std::mem::replace(&mut w.live, live)
         });
+        // (A Saga whose chapter ability is resolving isn't sacrificed meanwhile: `sba`.)
+        let src = pend.source;
+        if let Some(id) = src {
+            self.ext.resolving.push(id);
+        }
         self.resolve_pending_inner(pend);
+        if let Some(id) = src {
+            if let Some(k) = self.ext.resolving.iter().rposition(|&x| x == id) {
+                self.ext.resolving.remove(k);
+            }
+        }
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {
             w.live = live;
         }
@@ -2813,10 +2823,9 @@ impl<'a> Game<'a> {
                 {
                     let x = self.perms[i].clone();
                     self.leave(i, Zone::Exile, false);
+                    // (A commander too: its owner may leave it in exile to come back.)
                     if let (Some(r), Some(s), Tok::None) = (x.card, self.src_idx(ctx), x.tok) {
-                        if x.commander == 0 {
-                            self.perms[s].holding.push((x.owner, r));
-                        }
+                        self.perms[s].holding.push((x.owner, r));
                     }
                     return;
                 }
@@ -3426,7 +3435,7 @@ impl<'a> Game<'a> {
                     }
                     if *until && !target.mass {
                         if let (Some(r), Some(s)) = (x.card, self.src_idx(ctx)) {
-                            if x.tok == Tok::None && x.commander == 0 {
+                            if x.tok == Tok::None {
                                 self.perms[s].holding.push((x.owner, r));
                             }
                         }
@@ -6776,21 +6785,17 @@ impl<'a> Game<'a> {
                                 })
                         })
                     };
-                    let Some(i) = target else { return };
+                    let Some(i) = target else { break };
                     let x = self.perms[i].clone();
                     let (Some(r), Tok::None) = (x.card, x.tok) else {
+                        // (A token ceases to exist; the other target is still blinked.)
                         self.leave(i, Zone::Exile, false);
-                        return;
+                        continue;
                     };
-                    // A commander returned at once: its owner leaves it in exile (it isn't
-                    // moved to the command zone) and it comes back still a commander.
-                    let commander = x.commander;
-                    if commander > 0 {
-                        if delayed || x.owner as usize != me {
-                            return;
-                        }
-                        self.perms[i].commander = 0;
-                    }
+                    // A commander is exiled like anything else: returned at once it comes
+                    // back still the commander (state-based actions aren't checked in
+                    // between); returned later, its owner may move it to the command zone
+                    // meanwhile (`commanders_away`, CR 903.9a).
                     self.leave(i, Zone::Exile, false);
                     let owner = x.owner as usize;
                     let back_ctrl = if text.contains("under your control") {
@@ -6816,7 +6821,6 @@ impl<'a> Game<'a> {
                         self.players[owner].exile.remove(k);
                         if let Some(j) = self.enter_card(owner, r.1, back_ctrl, false) {
                             self.perms[j].sick = x.sick;
-                            self.perms[j].commander = commander;
                             // "Return that card to the battlefield tapped".
                             if text.contains("to the battlefield tapped") {
                                 self.perms[j].tapped = true;
