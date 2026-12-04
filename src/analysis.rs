@@ -2390,15 +2390,15 @@ pub fn autobuild(
         let measured = db
             .sim_values
             .land_power(&land.name, Some(commander.name.as_str()));
-        // (Variant 1024: the builder's land choice before the persona review of 3 Dec -
-        // any colour a land can make, restricted or not; kept to judge the change.)
-        let useful = if variant_on(1024) {
-            land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless()
-        } else {
-            land.colour_sources_for(Some(commander)).0 & wanted.0 != 0
-                || needs_colorless && land.makes_colorless()
-                || measured.is_some_and(|p| p.value >= 0.0)
-        };
+        // Any colour a land can make, restricted or not. (Builder benchmark, 4 Dec, 44 decks on
+        // two seeds: choosing lands by the colours any spell can use - fetch and choose-a-colour
+        // lands as every colour, spell-restricted mana as none or only for a matching
+        // commander - built worse decks, -0.47 +- 0.21 and -0.63 +- 0.20, one Thanos pool about
+        // -9.5: tapped fetch lands in place of duals that tap for two colours. The commander-
+        // aware count stays for the basics split and the mana advice, `mana::sources`.)
+        let useful = land.produces().0 & wanted.0 != 0
+            || needs_colorless && land.makes_colorless()
+            || measured.is_some_and(|p| p.value >= 0.0);
         // A land measured clearly worse than a basic (two standard errors) stays out.
         let worse = measured.is_some_and(|p| p.value + 2.0 * p.se < 0.0);
         if ok_identity && useful && !worse {
@@ -2429,7 +2429,7 @@ pub fn autobuild(
                 .filter(|(c, _)| !c.is_land() && crate::mana::is_land_equivalent(c))
                 .map(|(_, n)| *n)
                 .sum();
-            let full = lands + cyclers >= land_cap(rules) && !variant_on(1024);
+            let full = lands + cyclers >= land_cap(rules);
             let Some(pick) = best
                 .iter()
                 .find(|s| !(full && crate::mana::is_land_equivalent(s.card)))
@@ -2458,17 +2458,11 @@ pub fn autobuild(
 /// that enter untapped). Without this a five-colour commander with a big pool would take
 /// every on-colour land it owns and overflow the deck.
 pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
-    let cmdr = deck.commander.as_deref().and_then(|n| db.get(n));
     let mut lands: Vec<(String, u32, f32)> = resolved(deck, db)
         .into_iter()
         .filter(|(c, _)| c.is_land())
         .map(|(c, n)| {
-            let made = if variant_on(1024) {
-                c.produces()
-            } else {
-                c.colour_sources_for(cmdr)
-            };
-            let colors = (made.0 & wanted.0).count_ones() as f32;
+            let colors = (c.produces().0 & wanted.0).count_ones() as f32;
             let tapped = c.text_lower().contains("enters tapped")
                 && !c.text_lower().contains("enters tapped unless");
             // A land measured against a basic (`simvalues::measure_lands`) adds its worth.

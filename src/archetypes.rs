@@ -667,13 +667,10 @@ pub fn build_with(
         let measured = db
             .sim_values
             .land_power(&land.name, Some(cmd.name.as_str()));
-        let useful = if analysis::variant_on(1024) {
-            land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless()
-        } else {
-            land.colour_sources_for(Some(cmd)).0 & wanted.0 != 0
-                || needs_colorless && land.makes_colorless()
-                || measured.is_some_and(|p| p.value >= 0.0)
-        };
+        // As auto-build (see the benchmark note there).
+        let useful = land.produces().0 & wanted.0 != 0
+            || needs_colorless && land.makes_colorless()
+            || measured.is_some_and(|p| p.value >= 0.0);
         // A land measured clearly worse than a basic (two standard errors) stays out.
         let worse = measured.is_some_and(|p| p.value + 2.0 * p.se < 0.0);
         if ok && useful && !worse {
