@@ -1401,7 +1401,20 @@ pub fn free_spell_choice(g: &Game, me: usize, limit: u8) -> Option<usize> {
     (0..pl.hand.len())
         .filter(|&h| {
             let c = &pl.cards[pl.hand[h] as usize];
-            !c.is(T_LAND) && c.mv <= limit && !is_reactive_only(c)
+            // Cast free, X is 0 (CR 107.3b): an X spell is a poor pick; and taxes or
+            // additional costs may still be unpayable.
+            !c.is(T_LAND)
+                && c.mv <= limit
+                && !c.cost.x
+                && !is_reactive_only(c)
+                && g.can_cast(
+                    me,
+                    Src::Hand(h),
+                    CastOpts {
+                        free: true,
+                        ..Default::default()
+                    },
+                )
         })
         .max_by(|&a, &b| {
             pl.cards[pl.hand[a] as usize]

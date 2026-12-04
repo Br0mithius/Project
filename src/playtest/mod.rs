@@ -20,9 +20,9 @@ mod audit_costs_tests;
 #[cfg(test)]
 mod audit_replace_tests;
 #[cfg(test)]
-mod audit_zones_tests;
-#[cfg(test)]
 mod audit_triggers_tests;
+#[cfg(test)]
+mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
 pub mod coverage;
@@ -589,8 +589,46 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // The total cost (CR 601.2f): the mana cost or an alternative cost, plus every cost
+        // increase and additional mana cost, then less every reduction (which only reduces
+        // the generic part, never below zero). Convoke and improvise help pay the result.
+        //
+        // Alternative costs of nothing: "without paying its mana cost" (the effect casting
+        // it), "you may cast spells from your hand without paying their mana costs"
+        // (Omniscience; Omnipresence up to the number of creatures you control; X spells are
+        // cast paying for the X instead), World War Hulk, a card in exile cast free or for
+        // life (Inside Information: life equal to its mana value).
+        let free_cast = matches!(src, Src::Hand(_))
+            && !cost.x
+            && (self.rules[p % 8] & R_FREE_FROM_HAND != 0
+                || self.rules[p % 8] & R_FREE_BY_CREATURES != 0 && {
+                    let mv = if back { cost.total() } else { c.mv as u32 };
+                    let creatures = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == p && x.is_creature())
+                        .count() as u32;
+                    mv <= creatures
+                });
+        let exiled = match src {
+            Src::Exile(k) => Some(&self.players[p].playable[k]),
+            _ => None,
+        };
+        if exiled.is_some_and(|x| x.pay_life) && self.players[p].life <= c.mv as i32 + 5 {
+            return None;
+        }
+        let no_mana_cost = opts.free
+            || free_cast
+            || self.next_spell_free(p, c, back)
+            || exiled.is_some_and(|x| x.pay_life || x.free);
         let mut x = None;
-        if cost.x {
+        if no_mana_cost {
+            // X is 0 when a spell is cast without paying its mana cost (CR 107.3b).
+            if cost.x {
+                x = Some(0);
+            }
+            cost = Mana::default();
+        } else if cost.x {
             // X spells: spend about half the remaining mana on X ("copy it X times": one
             // copy per worthwhile extra target).
             let spare = self.mana_available(p).saturating_sub(cost.total());
@@ -612,31 +650,15 @@ impl<'a> Game<'a> {
             cost = cost.plus_generic(n);
             x = Some(n as i32);
         }
+        // Increases and additional mana costs, paid also when the mana cost isn't (CR
+        // 118.9d). The commander tax.
         if let Src::Command(k) = src {
             let slot = self.players[p].command[k].1 as usize;
             cost = cost.plus_generic(2 * self.players[p].casts[slot.min(2)] as u32);
         }
-        // "You may cast spells from your hand without paying their mana costs" (Omniscience;
-        // Omnipresence up to the number of creatures you control). X spells are cast paying
-        // for the X instead.
-        let free_cast = matches!(src, Src::Hand(_))
-            && !cost.x
-            && (self.rules[p % 8] & R_FREE_FROM_HAND != 0
-                || self.rules[p % 8] & R_FREE_BY_CREATURES != 0 && {
-                    let mv = if back { cost.total() } else { c.mv as u32 };
-                    let creatures = self
-                        .perms
-                        .iter()
-                        .filter(|x| x.ctrl as usize == p && x.is_creature())
-                        .count() as u32;
-                    mv <= creatures
-                });
-        if opts.free {
-            return Some((Mana::default(), x, None));
-        }
         // "Noncreature spells your opponents cast cost {1} more" (Thalia, the Survivor).
-        let mut tax = 0u32;
         if self.rule_anywhere(R_SPELL_TAX) {
+            let mut tax = 0u32;
             for y in self.perms.iter().filter(|y| y.ctrl as usize != p) {
                 let Some(r) = y.card else { continue };
                 if y.no_abilities || y.blank {
@@ -650,7 +672,29 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            cost = cost.plus_generic(tax);
         }
+        // "You may cast this spell as though it had flash if you pay {2} more to cast it"
+        // (Harbinger of the Tides): the extra is paid whenever it isn't cast as a sorcery
+        // could be (another player's turn, or during combat).
+        if !back && (self.active != p || self.in_combat) && c.kw & FLASH == 0 {
+            if let Some(n) = c.abilities.iter().find_map(|a| {
+                let rest = a.text.split("as though it had flash if you pay {").nth(1)?;
+                rest.split('}').next()?.parse::<u32>().ok()
+            }) {
+                cost = cost.plus_generic(n);
+            }
+        }
+        if opts.offspring {
+            cost = cost.plus_generic(c.offspring.unwrap_or(0) as u32);
+        }
+        if opts.kicker {
+            if let Some(k) = c.kicker {
+                cost = add_mana(cost, &k);
+            }
+        }
+        // Reductions.
+        let mut less = 0u32;
         // "This spell costs {X} less to cast, where X is the greatest power among creatures
         // you control" (the Ghaltas).
         if let (Some(s), false) = (c.self_less, back) {
@@ -658,7 +702,7 @@ impl<'a> Game<'a> {
                 .perms
                 .iter()
                 .filter(|x| x.ctrl as usize == p && x.is_creature());
-            let n = match s {
+            less += match s {
                 SelfLess::GreatestToughness => mine.map(|x| x.t.max(0) as u32).max().unwrap_or(0),
                 SelfLess::GreatestPower => mine.map(|x| x.p.max(0) as u32).max().unwrap_or(0),
                 SelfLess::TotalPower => mine.map(|x| x.p.max(0) as u32).sum(),
@@ -667,13 +711,11 @@ impl<'a> Game<'a> {
                     .map(|x| x.p.max(0) as u32)
                     .sum(),
             };
-            cost = cost.minus_generic(n);
         }
         // "This spell costs {3} less to cast if ...", "{1} less for each ...", affinity.
         if !back {
-            let mut n = 0u32;
             for r in &c.self_reduce {
-                n += match r {
+                less += match r {
                     SelfReduce::If(k, cond) => {
                         if self.cond_holds(cond, p, None) {
                             *k as u32
@@ -686,10 +728,8 @@ impl<'a> Game<'a> {
                     }
                 };
             }
-            cost = cost.minus_generic(n);
         }
         // "Spells you cast cost {N} less" (and the like).
-        let mut less = 0;
         for x in self.perms.iter().filter(|x| x.ctrl as usize == p) {
             let Some(r) = x.card else { continue };
             let card = self.card(r);
@@ -729,60 +769,8 @@ impl<'a> Game<'a> {
                 less += n as u32;
             }
         }
-        if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            less += self.convoke_tappers(p, c).len() as u32;
-        }
-        cost = cost.minus_generic(less).plus_generic(tax);
-        // "You may cast this spell as though it had flash if you pay {2} more to cast it"
-        // (Harbinger of the Tides): the extra is paid whenever it isn't cast as a sorcery
-        // could be (another player's turn, or during combat).
-        if !back && (self.active != p || self.in_combat) && c.kw & FLASH == 0 {
-            if let Some(n) = c.abilities.iter().find_map(|a| {
-                let rest = a.text.split("as though it had flash if you pay {").nth(1)?;
-                rest.split('}').next()?.parse::<u32>().ok()
-            }) {
-                cost = cost.plus_generic(n);
-            }
-        }
-        if free_cast || self.next_spell_free(p, c, back) {
-            cost = Mana::default();
-        }
-        // Stashed cards: "mana of any type can be spent to cast those spells"; Inside
-        // Information: life equal to its mana value instead of its mana cost.
-        if let Src::Exile(k) = src {
-            let x = &self.players[p].playable[k];
-            // (Likewise Null Summoner's exiled card.)
-            if x.own_turn || x.needs_src.is_some() {
-                cost = Mana::generic(cost.total());
-            }
-            if x.pay_life {
-                if self.players[p].life <= c.mv as i32 + 5 {
-                    return None;
-                }
-                cost = Mana::default();
-            }
-            if x.free {
-                cost = Mana::default();
-            }
-        }
-        if opts.offspring {
-            cost = cost.plus_generic(c.offspring.unwrap_or(0) as u32);
-        }
-        // Vizier of the Menagerie: any mana pays for creature spells.
-        if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
-            let x = cost.x;
-            cost = Mana::generic(cost.total());
-            cost.x = x;
-        }
-        if opts.kicker {
-            if let Some(k) = c.kicker {
-                cost.generic = cost.generic.saturating_add(k.generic);
-                for i in 0..5 {
-                    cost.pips[i] += k.pips[i];
-                }
-            }
-        }
-        // "As an additional cost to cast this spell, ...".
+        // "As an additional cost to cast this spell, ..." (also when it's cast without
+        // paying its mana cost: CR 118.9); "or pay {N}" is an additional mana cost.
         let extra = if back {
             c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
         } else {
@@ -790,12 +778,29 @@ impl<'a> Game<'a> {
         };
         let mut pay = None;
         if let Some(e) = extra {
-            let how = self.extra_payment(p, e, &cost, matches!(src, Src::Hand(_)))?;
+            let base = cost.minus_generic(less);
+            let how = self.extra_payment(p, e, &base, matches!(src, Src::Hand(_)))?;
             let how = self.h_extra_pref(p, (list, idx), e, how);
             if let ExtraPay::Mana(m) = &how {
                 cost = add_mana(cost, m);
             }
             pay = Some(how);
+        }
+        cost = cost.minus_generic(less);
+        // Stashed cards: "mana of any type can be spent to cast those spells" (likewise Null
+        // Summoner's exiled card).
+        if exiled.is_some_and(|x| x.own_turn || x.needs_src.is_some()) {
+            cost = Mana::generic(cost.total());
+        }
+        // Vizier of the Menagerie: any mana pays for creature spells.
+        if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
+            let x = cost.x;
+            cost = Mana::generic(cost.total());
+            cost.x = x;
+        }
+        // Convoke / improvise: each creature or artifact tapped pays for {1} of the total.
+        if opts.convoke && (c.convoke || self.improvises(p, c)) {
+            cost = cost.minus_generic(self.convoke_tappers(p, c).len() as u32);
         }
         // A warded target is only worth it when the ward can be paid on top of the spell:
         // with what's left after casting it, there must still be a target (CR 702.21a).
@@ -1139,7 +1144,7 @@ impl<'a> Game<'a> {
             from_hand: matches!(src, Src::Hand(_)),
         };
         // Convoke / improvise: tap helpers first (the cost already counts them).
-        if opts.convoke && (c.convoke || self.improvises(p, c)) && !opts.free {
+        if opts.convoke && (c.convoke || self.improvises(p, c)) {
             let tappers = self.convoke_tappers(p, c);
             let mut base = self
                 .cast_cost(
@@ -1274,8 +1279,9 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        // Additional costs: the sacrifice or discard (mana was paid with the rest).
-        if !opts.free {
+        // Additional costs: the sacrifice or discard (mana was paid with the rest), also
+        // when the spell is cast without paying its mana cost (CR 118.9).
+        {
             match extra {
                 Some(ExtraPay::Sacrifice(id)) => {
                     // The player at the table says what they give up.
@@ -1308,7 +1314,7 @@ impl<'a> Game<'a> {
                 Some(ExtraPay::Discard) => self.discard(p),
                 _ => {}
             }
-            if by_flashback && c.flashback_discard {
+            if by_flashback && c.flashback_discard && !opts.free {
                 self.discard(p);
             }
         }
