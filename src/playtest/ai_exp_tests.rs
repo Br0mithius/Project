@@ -611,3 +611,31 @@ fn powerup_precombat_clears_the_blocker_before_combat() {
         "the flag: no attacker, no hurry"
     );
 }
+
+#[test]
+fn herald_safe_keeps_the_lifeline_home() {
+    // exp::HERALD_SAFE: at 0 life or less, the creature whose "you can't lose the game" keeps
+    // its controller in neither attacks nor blocks.
+    let herald = card(
+        "Herald of Eternal Dawn",
+        "{4}{W}{W}{W}",
+        "Creature — Angel",
+        "Flying\nYou can't lose the game and your opponents can't win the game.",
+        Some(("6", "6")),
+    );
+    let d = prep(&[vanilla("Plains", "", "0", "0"), herald]);
+    for (flags, attacks) in [(0, true), (ai::exp::HERALD_SAFE, false)] {
+        let mut g = game(&[&d, &d], flags);
+        let h = put(&mut g, 0, 1);
+        g.players[0].life = -5;
+        g.players[1].life = 10;
+        let att = ai::declare_attacks(&g, 0);
+        assert_eq!(
+            att.iter().any(|(id, _)| *id == h),
+            attacks,
+            "flags {}: Herald attacks = {}",
+            flags,
+            attacks
+        );
+    }
+}
