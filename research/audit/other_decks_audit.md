@@ -79,3 +79,13 @@ legal (60 cards, owned, in identity, singleton in Session 6, 26 lands).
 | # | What | Status |
 |---|---|---|
 | B1 | Session 6 gate with the Session 6 (singleton) setup: auto-build -1.52 +- 0.69 behind the tested S6 list (FAIL; 2 Dec: -0.34 +- 0.48). Identical with the old land rule (variant 1024), so not this batch. The build misses the S6 swaps confirmed since (Iron Man, Panther Pounce, Island/Mountain) and plays Doc Samson, She-Hulk and two Swamps - the values-precision issue of A7 | OPEN: re-check after the per-commander campaign |
+
+## App fixes verified end to end (4 Dec, release CLI at fe86986, the persona folders)
+
+- Andrew: `piper u` then `auto` builds blue-red with the Piper as partner ("Partner: The
+  Prismatic Piper (adds Blue) - deck identity [UR]"), 7 Islands / 4 Mountains; `lands` gives the
+  same split; land sources shown for U and R only.
+- Will: 2 Mountains (was 0), land-equivalents 26 of 26 (was 27), `lands` agrees (6 Swamp, 2
+  Mountain).
+- JD: Karn, Gilded Guardian in the build of a WUBRG deck (legal); the persona folder's own
+  cards.json predates the Karn data fix, so its cost still shows the old form there.
