@@ -1805,6 +1805,10 @@ pub mod exp {
     /// -1.1, the Thanos list -0.8 / +0.0), it never changes what is played, only the order.
     pub const LANDFALL_PLANNED: u64 = 1 << 35;
 
+    /// The experiment rules adopted as defaults (each kept with its numbers above). For
+    /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
+    pub const ADOPTED: u64 = 0;
+
     // ---- Not behaviours.
 
     /// Not a behaviour: a seat with this bit plays the standard rules even when `MSH_AI_EXP`
@@ -2043,7 +2047,10 @@ pub fn exp_on(g: &Game, p: usize, bit: u64) -> bool {
     } else {
         own | all
     };
-    on & bit != 0
+    // Adopted rules (`exp::ADOPTED`) are on by default; their bit then turns them off, so
+    // results measured under the bit keep their meaning (on vs off) and one run with all of
+    // them checks the batch.
+    (on ^ exp::ADOPTED) & bit & !exp::STANDARD != 0
 }
 
 /// Can `p` cast card `c` at instant speed right now: flash, or a rule that gives it (High
