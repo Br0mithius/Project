@@ -162,6 +162,14 @@ card values re-measured and the owner's confirmed swaps re-checked on fresh game
   are re-measured on the new code, and the shift it gives those three opponents (+1 to +4
   points) is noted with the values.
 
+- Export (after stage 2 and r1): `tools/export_values.py --commit 6a0cd97 --sim 9` writes
+  `data/sim_card_values_default.tsv` (one row per card and deck, labelled with the commander),
+  with the SIM_VERSION bump to 9. Then check on the builder benchmark whether a commander's
+  own rows should lead at the campaign's precision (+-0.7 to 1.4; `OWN_SE_MAX` is 0.6, set on
+  1 Dec when only some decks had rows): the current rule against shrinking every deck's own
+  value toward the cross-deck mean by its se. Then the owner's confirmed swaps, Drake's build
+  (A7) and the S6 gate (B1) on the new values.
+
 ### Cards that gain value together (same simulator)
 
 - Candidates from data, not guesses: pairs that are in play together in games of the
