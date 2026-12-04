@@ -3202,11 +3202,7 @@ impl<'a> Game<'a> {
                     .map(|x| x.id)
                     .collect();
                 self.note(|| format!("P{} chooses {}", me, if odd { "odd" } else { "even" }));
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.destroy(i);
-                    }
-                }
+                self.destroy_all(&ids);
             }
             // "Destroy each nonland permanent with mana value X whose controller was dealt
             // combat damage by ~ this turn" (Steel Hellkite), with the X paid.
@@ -3221,50 +3217,42 @@ impl<'a> Game<'a> {
                     .filter(|y| !only_hit || hit & (1 << y.ctrl.min(7)) != 0)
                     .map(|y| y.id)
                     .collect();
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.destroy(i);
-                    }
-                }
+                self.destroy_all(&ids);
             }
             Effect::Destroy(t) => {
                 let harmful = t.whose != Whose::Yours;
                 let mut n = 0;
                 let mut lost_lands: Vec<usize> = Vec::new();
                 let outer = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
-                let ids = self.choose(ctx, t, harmful);
+                let mut ids = self.choose(ctx, t, harmful);
                 self.ext.destroying = outer;
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.focus_card = self.perms[i].card.filter(|_| !t.mass);
-                        let x = self.perms[i].clone();
-                        if self.destroy(i) {
-                            n += 1;
-                            if x.is(T_LAND) {
-                                lost_lands.push(x.ctrl as usize);
-                            }
-                            // "... and all other permanents with the same name as that
-                            // permanent" (Maelstrom Pulse).
-                            if text.contains("all other permanents with the same name") {
-                                let name = x.card.map(|r| self.card(r).name.clone());
-                                let same: Vec<u32> = self
-                                    .perms
-                                    .iter()
-                                    .filter(|y| {
-                                        name.is_some()
-                                            && y.card.map(|r| self.card(r).name.clone()) == name
-                                    })
-                                    .map(|y| y.id)
-                                    .collect();
-                                for sid in same {
-                                    if let Some(j) = self.idx(sid) {
-                                        if self.destroy(j) {
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                if let Some(i) = ids.last().and_then(|&id| self.idx(id)) {
+                    self.focus_card = self.perms[i].card.filter(|_| !t.mass);
+                }
+                // "... and all other permanents with the same name as that permanent"
+                // (Maelstrom Pulse): destroyed with it, at the same time.
+                if text.contains("all other permanents with the same name") {
+                    let names: Vec<String> = ids
+                        .iter()
+                        .filter_map(|&id| self.idx(id))
+                        .filter(|&i| !self.perms[i].has(INDESTRUCTIBLE) && self.perms[i].shield == 0)
+                        .filter_map(|i| self.perms[i].card.map(|r| self.card(r).name.clone()))
+                        .collect();
+                    let same: Vec<u32> = self
+                        .perms
+                        .iter()
+                        .filter(|y| {
+                            !ids.contains(&y.id)
+                                && y.card.is_some_and(|r| names.contains(&self.card(r).name))
+                        })
+                        .map(|y| y.id)
+                        .collect();
+                    ids.extend(same);
+                }
+                for x in self.destroy_all(&ids) {
+                    n += 1;
+                    if x.is(T_LAND) {
+                        lost_lands.push(x.ctrl as usize);
                     }
                 }
                 self.last_destroyed = n;
@@ -4246,6 +4234,7 @@ impl<'a> Game<'a> {
             Effect::Edict { .. }
                 if text.contains("of each permanent type and sacrifices the rest") =>
             {
+                let mut all_gone: Vec<u32> = Vec::new();
                 for o in self.opponents(me) {
                     let theirs: Vec<usize> = (0..self.perms.len())
                         .filter(|&i| self.perms[i].ctrl as usize == o)
@@ -4305,12 +4294,10 @@ impl<'a> Game<'a> {
                         .map(|&i| self.perms[i].id)
                         .filter(|id| !keep.contains(id))
                         .collect();
-                    for id in gone {
-                        if let Some(i) = self.idx(id) {
-                            self.sacrifice(i);
-                        }
-                    }
+                    all_gone.extend(gone);
                 }
+                // (All at once: CR 603.10a.)
+                self.sacrifice_all(&all_gone);
             }
             Effect::Edict { each_opponent } => {
                 let mut victims: Vec<usize> = if *each_opponent {
@@ -4337,6 +4324,10 @@ impl<'a> Game<'a> {
                     .unwrap_or(1);
                 self.ext.you_sacrificed = false;
                 self.ext.you_sacrificed_card = None;
+                // Each player chooses, then all of them are sacrificed at the same time (CR
+                // 603.10a): what was chosen is set aside while the next one is picked.
+                let mut chosen: Vec<u32> = Vec::new();
+                let mut aside: Vec<(usize, Perm)> = Vec::new();
                 for o in victims {
                     let types = if text.contains("creature or planeswalker") {
                         T_CREATURE | T_PLANESWALKER
@@ -4354,11 +4345,16 @@ impl<'a> Game<'a> {
                                     .filter(|r| r.0 as usize == me && x.tok == Tok::None)
                                     .map(|r| r.1);
                             }
-                            self.sacrifice(i);
+                            chosen.push(self.perms[i].id);
+                            aside.push((i, self.perms.remove(i)));
                             self.ext.you_sacrificed |= o == me;
                         }
                     }
                 }
+                while let Some((i, x)) = aside.pop() {
+                    self.perms.insert(i, x);
+                }
+                self.sacrifice_all(&chosen);
             }
             // "If you sacrificed a creature this way, create a 4/4 Beast" (Garruk, Veiled
             // Butcher): nothing when you had no creature to sacrifice.
