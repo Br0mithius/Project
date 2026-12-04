@@ -766,3 +766,42 @@ fn copy_legend_copies_what_adds_a_permanent() {
         "the bit (off): copies the legend (lost to the legend rule)"
     );
 }
+
+#[test]
+fn act_pay_values_a_resolving_cost() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Way of the Deathbringer",
+            "{2}{B}",
+            "Legendary Enchantment",
+            "When Way of the Deathbringer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[-1]: Surveil 1\" and \"[-3]: Draw a card.\")\nPlaneswalkers you control have \"[-2]: You may sacrifice a creature. If you do, create a 4/4 green Beast creature token with trample.\"",
+            None,
+        ),
+        vanilla("Big", "{6}{B}", "7", "7"),
+    ]);
+    // Way of the Deathbringer and its Jace (5), our 7/7 the only creature: what does the
+    // Jace's loyalty end at after our main phase? (-2 for nothing leaves 3.)
+    let loyalty = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![0; 30];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+        (
+            jace.loyalty,
+            g.perms
+                .iter()
+                .filter(|x| x.ctrl == 0 && x.is_creature())
+                .count(),
+        )
+    };
+    let (l0, c0) = loyalty(0);
+    let (l1, c1) = loyalty(exp::ACT_PAY);
+    assert_eq!((l0, c0), (3, 1), "default: -2 paid, nothing sacrificed");
+    assert_ne!(l1, 3, "the flag: the -2 isn't spent for nothing");
+    assert_eq!(c1, 1, "the flag: the 7/7 stays");
+}

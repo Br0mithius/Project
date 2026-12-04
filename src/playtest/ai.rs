@@ -1807,6 +1807,14 @@ pub mod exp {
     /// -7.6 +- 2.8 in the Bard the Bowman deck; logs: it copied Koma, Zetalpa and Bard the
     /// Bowman each upkeep and the legend rule took the copy or the original).
     pub const COPY_LEGEND: u64 = 1 << 38;
+    /// An activated or loyalty ability with a cost paid as it resolves ("[-2]: You may
+    /// sacrifice a creature. If you do, create a 4/4 ..." - the planeswalker ability Way of
+    /// the Deathbringer grants) is valued as casting values such a cost: the gain less the
+    /// price, and nothing when it wouldn't be paid. Default: valued as if paid for free
+    /// (campaign audit, 4 Dec: Way of the Deathbringer -2.5 +- 1.0 in Black Widow's deck;
+    /// logs: -2 activated with nothing worth sacrificing, the bot then declined, and the
+    /// Jace token's own draw was never used).
+    pub const ACT_PAY: u64 = 1 << 39;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
@@ -5015,6 +5023,14 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             // (Combat AI: a team pump until end of turn only helps the creatures that attack.)
             let mut v =
                 ability_now(g, p, a, Some(x.id)) - unused_team_pump(g, p, a, Some(x.id), post);
+            // `exp::ACT_PAY`: a cost paid as it resolves, counted as `spell_value` counts it.
+            if let Some(pc) = a.pay.as_ref().filter(|_| exp_on(g, p, exp::ACT_PAY)) {
+                match pay_price(g, p, Some(x.id), pc) {
+                    Some(None) => {}
+                    Some(Some(price)) if v > price => v -= price,
+                    _ => v = v.min(0.0),
+                }
+            }
             let mut plan_cost = cost.total();
             match &a.trig {
                 // A loyalty ability this permanent grants to planeswalkers: paid by the
