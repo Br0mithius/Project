@@ -1791,6 +1791,15 @@ pub mod exp {
     /// `LANDFALL_FIRST` (which casts the landfall card whatever the plan: Drake +1.7, Javi
     /// -1.1, the Thanos list -0.8 / +0.0), it never changes what is played, only the order.
     pub const LANDFALL_PLANNED: u64 = 1 << 35;
+    /// An Equipment or Aura that can become a creature until end of turn ("{2}: If this
+    /// Equipment isn't a creature, it becomes a 0/0 Construct ..." - Iron Man Armor) is not
+    /// animated while it is attached to a creature: becoming a creature unattaches it (CR
+    /// 301.5c), so the wearer loses its bonus and the equip cost is paid again. Default:
+    /// rated as any one-turn attacker (campaign audit, 4 Dec: Iron Man Armor animated 3.5
+    /// times a game, below the vanilla stand-in in 13 of 16 decks, down to -6). With the
+    /// flag an animated Equipment is also not equipped that turn (it can't be attached while
+    /// it is a creature; default: the equip cost was paid and the attachment fell off).
+    pub const ANIMATE_ATTACHED: u64 = 1 << 36;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
@@ -4950,6 +4959,16 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             if mana_only(a) {
                 continue;
             }
+            // `exp::ANIMATE_ATTACHED`: an attached Equipment isn't animated off its creature.
+            if x.attached.is_some()
+                && a.until_eot
+                && a.effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::Rule(l) if l == "becomes a creature"))
+                && exp_on(g, p, exp::ANIMATE_ATTACHED)
+            {
+                continue;
+            }
             let Some(cost) = g.activation_cost(p, i, k) else {
                 continue;
             };
@@ -5093,7 +5112,11 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             out.push((v.max(0.3), 0, Act::Activate(x.id, k)));
         }
         // Equip: move gear to the best attacker.
-        if x.is(T_EQUIPMENT) && (!post || x.attached.is_none()) {
+        // (`exp::ANIMATE_ATTACHED`: not while it is a creature - it can't be attached then.)
+        if x.is(T_EQUIPMENT)
+            && (!post || x.attached.is_none())
+            && !(x.is_creature() && exp_on(g, p, exp::ANIMATE_ATTACHED))
+        {
             // Where it can go and what that costs ("Equip worthy {1}" only on a worthy one).
             let fits = |t: usize| g.equip_cost(p, x.id, g.perms[t].id);
             let target = equip_target(g, p, x.id)

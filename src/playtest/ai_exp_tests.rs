@@ -666,3 +666,59 @@ fn protect_fit_uses_protection_only_where_it_helps() {
         assert_eq!(done, cast, "flags {} against {:?}", flags, text);
     }
 }
+
+#[test]
+fn animate_attached_keeps_the_armor_on() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        vanilla("Bear", "{1}{W}", "2", "2"),
+        card(
+            "Iron Man Armor",
+            "{3}",
+            "Artifact — Equipment",
+            "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+1 and has flying.\n{2}: If this Equipment isn't a creature, it becomes a 0/0 Construct Hero artifact creature with flying and \"This creature gets +1/+1 for each artifact you control\" until end of turn.\nEquip {2}",
+            None,
+        ),
+    ]);
+    // Our Bear wearing the Armor, four lands untapped, our main phase. True if the Armor
+    // is still on the Bear afterwards.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 4);
+        put(&mut g, 0, 1);
+        let armor = put(&mut g, 0, 2);
+        let i = g.idx(armor).unwrap();
+        assert!(
+            g.perms[i].attached.is_some(),
+            "the Armor attaches on entering"
+        );
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let i = g.idx(armor).unwrap();
+        g.perms[i].attached.is_some() && !g.perms[i].is_creature()
+    };
+    assert!(!run(0), "default: the Armor animates and falls off");
+    assert!(run(exp::ANIMATE_ATTACHED), "the flag: it stays on");
+    // The Armor already animated this turn, unattached, next to our Bear: equipping it now
+    // pays {2} for nothing (an Equipment that is a creature can't be attached).
+    let equips = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 4);
+        lands(&mut g, 0, 2);
+        let armor = put(&mut g, 0, 2);
+        assert!(g.activate(0, armor, 2), "the animate ability");
+        g.run_pending();
+        put(&mut g, 0, 1);
+        let i = g.idx(armor).unwrap();
+        assert!(g.perms[i].is_creature() && g.perms[i].attached.is_none());
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        g.players[0].equips_turn
+    };
+    assert!(equips(0) > 0, "default: equips the animated Armor");
+    assert_eq!(
+        equips(exp::ANIMATE_ATTACHED),
+        0,
+        "the flag: no equip while a creature"
+    );
+}

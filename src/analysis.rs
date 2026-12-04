@@ -1207,6 +1207,16 @@ fn feed(m: &Mechanic, card: &Card) -> f32 {
     }
 }
 
+/// Every mechanic a card takes part in, as (mechanic, payoff 0..1, feeds 0..1) - the same
+/// readings `deck_synergy` uses (`deck_payoff`, `feed`), for research tools (card groups).
+pub fn card_mechanics(card: &Card) -> Vec<(&'static str, f32, f32)> {
+    MECHANICS
+        .iter()
+        .map(|m| (m.need, deck_payoff(m, card), feed(m, card)))
+        .filter(|&(_, p, f)| p > 0.0 || f > 0.0)
+        .collect()
+}
+
 /// The commander's triggered-ability events.
 fn events(cmd: &Card) -> Vec<crate::abilities::Event> {
     use crate::abilities::When;

@@ -42,6 +42,8 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | M13 | land-fetch ratings (Drake: Burnished Hart, Circuitous Route, Grow from the Ashes; Javi) | flat low values next to landfall payoffs (Tatyova, Baloths, Thranduil); merges M9 | CANDIDATE `exp::LANDFALL_VALUE`: "up to two basic land cards" counted as one, and landfall payoffs on our side never counted. Decks: Drake, Javi |
 | M14 | Liliana, Dreadhorde General (Will) | -4 sacrifices its own Smaug when the board is Smaug + one; 3 of 20 games | CANDIDATE `exp::EDICT_COUNT`: an edict counted one creature per player whatever the number. REJECTED: Will -0.24 +- 0.08 / -0.14 +- 0.08, every seat +0.16 +- 0.08 for a seat that drops it; John -0.06 / +0.02, +0.07 (the -4 is worth firing even at the cost of Smaug) |
 | M15 | Snakeskin Veil (Drake) | cast as a +1/+1 counter in the main phase, never in answer to removal | covered by `exp::PROTECT_FIT` (held for an answer it fits) |
+| M16 | Iron Man Armor (campaign, every deck) | below the vanilla stand-in in 13 of 16 decks (down to -6.2 +- 1.7); `card_play`: its "{2}: becomes a creature until end of turn" activated 3.5 times a game, which unattaches it (CR 301.5c) so the wearer loses +2/+1 and flying | CANDIDATE `exp::ANIMATE_ATTACHED`: not animated while attached. Measuring: the card with and without, 2,000 games, six decks |
+| M17 | The Ten Rings (campaign) | -8.2 +- 1.8 in Bard, King of Dale, +3.4 elsewhere | CHECKED, no fault: maximum hand size ten is applied; it is cast late (turn 14) and draws up to ten each end step, so its worth plausibly depends on the deck (not traced further). Left as measured; stage 2 re-measures it where it varies |
 
 ## Tools
 
