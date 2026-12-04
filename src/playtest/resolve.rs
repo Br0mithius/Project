@@ -3097,13 +3097,12 @@ impl<'a> Game<'a> {
         let Some(i) = self.idx(id) else { return };
         let owner = self.perms[i].ctrl as usize;
         // "If a source you control would deal noncombat damage to an opponent or a permanent
-        // an opponent controls, it deals that much damage plus 1 instead" (Tomik).
-        let n = n + self.damage_bonus(ctx.ctrl, owner);
+        // an opponent controls, it deals that much damage plus 1 instead" (Tomik), doublers.
+        let n = self.modified_damage(ctx.ctrl, ctx.src, owner, n);
         let src = self.src_perm(ctx);
         let deathtouch = src
             .as_ref()
             .is_some_and(|s| s.has(DEATHTOUCH) && s.is_creature());
-        let n = n * self.damage_times(ctx.ctrl, ctx.src, owner);
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
             return;
         }
@@ -3152,6 +3151,17 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Noncombat damage `n` from player `from`'s source `src` to player `to` or a permanent
+    /// `to` controls, after "plus 1" (Tomik) and doubling (Twinflame Tyrant) replacements.
+    /// The affected player orders them (CR 616.1) and takes the smaller result: doubled
+    /// first, then the bonus (2n+1, not 2n+2). No damage, no bonus.
+    fn modified_damage(&self, from: usize, src: Option<u32>, to: usize, n: i32) -> i32 {
+        if n <= 0 {
+            return n;
+        }
+        n * self.damage_times(from, src, to) + self.damage_bonus(from, to)
+    }
+
     /// "... deals that much damage plus 1 instead" to an opponent or their permanents.
     fn damage_bonus(&self, from: usize, to: usize) -> i32 {
         if from == to {
@@ -3191,8 +3201,7 @@ impl<'a> Game<'a> {
         {
             return;
         }
-        let n = n + self.damage_bonus(ctx.ctrl, o);
-        let n = n * self.damage_times(ctx.ctrl, ctx.src, o);
+        let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
         self.damage_player(ctx.ctrl, o, n, 0);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)

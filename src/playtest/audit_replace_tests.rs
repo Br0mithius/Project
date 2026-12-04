@@ -240,3 +240,27 @@ fn set_base_pt_overrides_cda_and_keeps_other_modifiers() {
     g.recalc();
     assert_eq!((perm(&g, goyf).p, perm(&g, goyf).t), (1, 1));
 }
+
+/// 3.12: "that much damage plus 1" (Tomik) with a doubler (Twinflame Tyrant): the damaged
+/// player orders them and takes 2n+1, not (n+1)*2.
+#[test]
+fn damage_plus_one_and_doubling_take_the_smaller_order() {
+    let db = db();
+    let d = prep(&[
+        db.get("Tomik, Izzet Sparkmage").unwrap().clone(),
+        db.get("Twinflame Tyrant").unwrap().clone(),
+        sorcery(
+            "Quake",
+            "Quake deals 1 damage to each creature and each player.",
+        ),
+        card("Giant", "{5}{W}", "Creature — Giant", "", Some(("1", "9"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let giant = put(&mut g, 1, 3);
+    cast_free(&mut g, 2);
+    assert_eq!(g.players[1].life, 27, "1 doubled, plus 1");
+    assert_eq!(perm(&g, giant).damage, 3);
+    assert_eq!(g.players[0].life, 29, "its controller: neither");
+}
