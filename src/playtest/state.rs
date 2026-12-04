@@ -3286,8 +3286,8 @@ impl<'a> Game<'a> {
                 .count() as i16;
             self.perms[i].counters += givers * angels;
         }
-        self.after_enter(i);
-        // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die.
+        // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die
+        // and before its enters triggers look at it (CR 614.1c).
         for (kind, n, cond) in &c.enters_counters {
             let Some(i) = self.idx(id) else { break };
             let ok = match cond {
@@ -3367,6 +3367,9 @@ impl<'a> Game<'a> {
             }
             self.recalc();
         }
+        if let Some(i) = self.idx(id) {
+            self.after_enter(i);
+        }
         self.idx(id)
     }
 
@@ -3377,6 +3380,10 @@ impl<'a> Game<'a> {
         }
         let id = self.perms[i].id;
         let ctrl = self.perms[i].ctrl as usize;
+        // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
+        // "whenever a creature with power 4 or greater enters" looks at.
+        self.recalc();
+        let Some(i) = self.idx(id) else { return };
         let snap = self.perms[i].clone();
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).

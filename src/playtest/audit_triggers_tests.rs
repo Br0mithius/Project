@@ -186,3 +186,59 @@ fn token_copies_have_their_own_dies_triggers() {
     assert!(g.players[0].graveyard.contains(&1));
     assert!(!g.players[0].hand.contains(&1));
 }
+
+/// 1.12: "enters with X +1/+1 counters" are on it before enter triggers look at it (CR
+/// 614.1c), and what other permanents' enter triggers see is the permanent with anthems
+/// and lords' keywords applied (CR 603.6a).
+#[test]
+fn enter_triggers_see_counters_and_lord_bonuses() {
+    let d0 = prep(&[
+        card(
+            "Hydra",
+            "{X}{G}{G}",
+            "Creature — Hydra",
+            "Hydra enters with X +1/+1 counters on it.",
+            Some(("0", "0")),
+        ),
+        card(
+            "Seer",
+            "{2}{G}",
+            "Enchantment",
+            "Whenever a creature you control with power 4 or greater enters, draw a card.",
+            None,
+        ),
+        card(
+            "Sky Lord",
+            "{3}{W}",
+            "Creature — Bird",
+            "Other creatures you control have flying.",
+            Some(("2", "2")),
+        ),
+        card(
+            "Wind Watcher",
+            "{1}{W}",
+            "Enchantment",
+            "Whenever a creature you control with flying enters, you gain 1 life.",
+            None,
+        ),
+        bear(),
+    ]);
+    let mut g = game(&[&d0, &d0]);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    let (hand, life) = (g.players[0].hand.len(), g.players[0].life);
+    g.entering_x = Some(5);
+    g.enter_card(0, 0, 0, false);
+    g.run_pending();
+    g.sba();
+    assert_eq!(g.players[0].hand.len(), hand + 1, "a 5/5 entered");
+    let life2 = g.players[0].life;
+    assert_eq!(life2, life + 1, "the Hydra has flying from the lord");
+    put(&mut g, 0, 4);
+    assert_eq!(
+        g.players[0].life,
+        life2 + 1,
+        "the Bear has flying from the lord"
+    );
+}
