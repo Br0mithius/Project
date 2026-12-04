@@ -1016,3 +1016,38 @@ other players. Bot-rule results: `research/data/results.tsv` (`results.py view f
 - Builder: Drake's auto-build benches Garruk's Uprising (+0.97 +- 0.15 over its filler) and
   Bite Down (+0.47); cause: values borrowed from another deck (A.I.M. Synthoids' Thanos-host
   value) - the per-commander campaign addresses it.
+
+## 4 Dec (night): bot-rule batch closed - ten adopted, three retired; combined check; Javi and John
+
+All runs: `research/data/results.tsv` (`results.py view flags`), raw outputs in
+`research/data/flags_*`, 8,000 paired games each, one seat on two seeds and every seat.
+- Adopted (6a0cd97, `exp::ADOPTED`; each bit now turns its rule off): HERALD_SAFE,
+  COPY_VALUE, SAC_OTHER_COST, PROTECT_FIT (JD +0.67 / +0.26, Spencer +0.14 / +0.04),
+  DIES_VALUE (Will +0.30 / +0.37: Getaway Barrel finally cast; 0 elsewhere), COPY_SPELL_VALUE
+  (Andrew +0.11 / +0.03: a rating fix that costs nothing), DOUBLE_DAMAGE_VALUE (Andrew +0.21 /
+  +0.19), LANDFALL_VALUE (Drake +0.25 / +0.40, Thranduil deck +0.07 / +0.09), LANDFALL_PLANNED
+  (Drake +0.76 / +0.82, Thanos S5 +0.32 / +0.06, S6 +0.01 / +0.12, Thranduil deck +0.03 /
+  +0.22), EXILE_KEEP (Thomas +0.34 / +0.52, John's Goblin deck +0.07 / +0.02).
+- Retired: EDICT_COUNT, LANDFALL_FIRST (forcing the landfall card out cost the Thranduil deck
+  -1.1 and Thanos S5 -0.8 while helping Drake +1.7 - the order-only version replaced it),
+  SAGA_DRAW_LATE (no effect). EXILE_KEEP's round-2 runs were void (its text check never matched
+  the compiled text, "cast ~ for as long as it remains exiled"); fixed and re-run.
+- Combined check, all ten switched off (one seat / every seat with one standard seat): Drake
+  -1.27 / +1.92, JD -1.81 and -1.68 / +1.90, Thomas -1.12 and -1.20 / +1.24, Will -0.29 / +0.23,
+  Javi (new) -0.29 and -0.11 / +0.28, John (new) -0.20 and -0.13; the owner's Thanos lists
+  +0.01, +0.04 / -0.08 (S5) and -0.21, +0.17 / +0.01 (S6): the batch helps every deck its
+  cards are in and leaves the Thanos lists where they were.
+- Javi's and John's stand-ins rebuilt from the owner's description (Javi: Super-Skrull, Elves
+  with white removal, BGW; John: Simic, Elrond + The Prismatic Piper on green), with
+  `examples/build_standin` (realistic pool in the colours played, known trade picks). Low
+  confidence; neither is at the owner's table. Earlier rows on their old decks are labelled
+  JaviThranduil / JohnGoblin.
+- Builder land rule: counting spell-restricted mana (Villainous Hideout...) for no deck cost a
+  Thanos pool 9.6 on the benchmark (-0.33 +- 0.21 on average); it now counts when the
+  commander meets the restriction. Both Thanos gates identical under old and new rules;
+  benchmark seeds running. The S6 gate under the Session 6 (singleton) setup is -1.52 +- 0.69
+  (FAIL, 2 Dec -0.34) under both rules: the builder misses the S6 swaps confirmed since -
+  the values issue the campaign addresses (ledger B1). A first S6 gate had been run with
+  Session 5 rules by mistake (invalid, kept as such).
+- SIM_VERSION stays 8 until the campaign's values replace the shipped table (the campaign
+  binary is the final code, commit 6a0cd97; its rows become version 9 then).
