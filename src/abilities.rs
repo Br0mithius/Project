@@ -2054,6 +2054,8 @@ pub const RULES: &[(&str, &str)] = &[
     ("poison counter", "gives poison counters"),
     ("base power and toughness", "sets base power/toughness"),
     ("players can't gain life", "stops all life gain"),
+    ("opponents can't gain life", "stops opponents' life gain"),
+    ("opponent can't gain life", "stops opponents' life gain"),
     (
         "creatures with flying can't attack you or block",
         "flyers can't attack you or block your creatures",

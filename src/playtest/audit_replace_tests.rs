@@ -139,3 +139,21 @@ fn counter_replacements_stack_in_the_controllers_order() {
     cast_free(&mut g, 5);
     assert!(g.idx(b).is_none(), "two -1/-1 counters kill the 2/2");
 }
+
+/// 3.9: "Your opponents can't gain life" (Erebos) stops only the opponents.
+#[test]
+fn your_opponents_cant_gain_life_is_per_player() {
+    let d = prep(&[card(
+        "Archfiend",
+        "{5}{B}{B}",
+        "Creature — Demon",
+        "Flying\nYour opponents can't gain life.",
+        Some(("6", "6")),
+    )]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    g.gain_life(1, 3);
+    assert_eq!(g.players[1].life, 30, "the opponent gains nothing");
+    g.gain_life(0, 3);
+    assert_eq!(g.players[0].life, 33, "its controller still gains life");
+}

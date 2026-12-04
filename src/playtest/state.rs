@@ -2473,7 +2473,7 @@ impl<'a> Game<'a> {
         if n <= 0 || !self.players[p].alive {
             return;
         }
-        if self.no_lifegain() {
+        if self.no_lifegain(p) {
             return;
         }
         // "If you would gain life, you gain that much life plus 1 instead" (Angel of
@@ -2508,11 +2508,20 @@ impl<'a> Game<'a> {
         self.ext.life_gained_again = outer;
     }
 
-    fn no_lifegain(&self) -> bool {
+    /// Can player `p` not gain life: "players can't gain life" (Giant Cindermaw), "your
+    /// opponents can't gain life" (Erebos, Archfiend of Despair), "you can't gain life".
+    pub fn no_lifegain(&self, p: usize) -> bool {
         self.perms.iter().any(|x| {
-            self.abilities_of(x)
-                .iter()
-                .any(|a| a.trig == Trig::Static && a.text.contains("players can't gain life"))
+            let mine = x.ctrl as usize == p;
+            self.abilities_of(x).iter().any(|a| {
+                let t = &a.text;
+                a.trig == Trig::Static
+                    && (t.contains("players can't gain life")
+                        || !mine
+                            && (t.contains("your opponents can't gain life")
+                                || t.contains("each opponent can't gain life"))
+                        || mine && t.contains("you can't gain life"))
+            })
         })
     }
 

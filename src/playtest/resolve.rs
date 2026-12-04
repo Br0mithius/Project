@@ -42,6 +42,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "prevents combat damage to or by one creature",
     "you control an opponent's next turn",
     "stops all life gain",
+    "stops opponents' life gain",
     "gives poison counters",
     "returns itself to hand",
     "weakens a creature's attack",
@@ -126,6 +127,7 @@ const RULES_EXACT: &[&str] = &[
     "can't block this turn",
     "gives poison counters",
     "stops all life gain",
+    "stops opponents' life gain",
     "returns itself to hand",
     "damage to you",
     "mills opponents",
@@ -9679,7 +9681,7 @@ impl<'a> Game<'a> {
             // "can't stay in a graveyard", "exiles cards instead of the graveyard": the cards
             // simply don't come back; the simulator's recursion only uses what's left there.
             "can't stay in a graveyard" | "exiles cards instead of the graveyard" => {}
-            "stops all life gain" => {} // static, checked in `gain_life`
+            "stops all life gain" | "stops opponents' life gain" => {} // static, checked in `gain_life`
             // Bolt Bend: the new target is picked where the spell is cast (`ai::redirect`).
             "redirects a spell" => self.ext.redirected = true,
             // Pain lands, Ancient Tomb, Sulfuric Vortex hitting its own controller.
