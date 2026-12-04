@@ -20,9 +20,9 @@ mod audit_costs_tests;
 #[cfg(test)]
 mod audit_replace_tests;
 #[cfg(test)]
-mod audit_zones_tests;
-#[cfg(test)]
 mod audit_triggers_tests;
+#[cfg(test)]
+mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
 pub mod coverage;
@@ -3171,9 +3171,7 @@ impl<'a> Game<'a> {
         self.players[a].attack_bonus = None;
         // Goad lasts until the goading player's next turn; once-a-turn triggers reset.
         for x in self.perms.iter_mut() {
-            if x.goad == Some(a as u8) {
-                x.goad = None;
-            }
+            x.goad &= !(1u8 << (a % 8));
             if x.till.is_some_and(|t| t.2 == a as u8) {
                 x.till = None;
             }
@@ -3629,6 +3627,8 @@ pub const KEYWORDS_PLAYED: &[&str] = &[
     "intimidate",
     "skulk",
     "toxic",
+    "infect",
+    "wither",
     "gift",
     "flashback",
     "kicker",

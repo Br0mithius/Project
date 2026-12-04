@@ -72,8 +72,9 @@ pub struct Perm {
     /// permanents you control can be activated an additional time": Wonder Man).
     pub powered_extra: bool,
     pub born: u32,
-    /// Goaded by this player (until their next turn).
-    pub goad: Option<u8>,
+    /// The players who goaded it, a bit per player: each goad lasts until that player's
+    /// next turn (CR 701.15b; several players can goad the same creature).
+    pub goad: u8,
     /// "Can't attack or block" (from an effect or an Aura), worked out by `recalc`.
     pub locked: bool,
     /// Locked by a one-off effect ("target creature can't attack or block for as long as...").
@@ -738,6 +739,10 @@ pub struct GameExtra {
     /// Combat damage is being dealt: permanents dealt damage, for one "is dealt damage"
     /// event each once it's all dealt (simultaneous damage is one event).
     pub defer_damaged: Option<Vec<(u32, i32)>>,
+    /// The attackers and blockers with first strike or double strike as this combat's
+    /// first-strike damage step began (None: there was no such step). The regular step
+    /// is for the others, and those with double strike (CR 510.4).
+    pub first_struck: Option<Vec<u32>>,
     /// The resolving spell or ability targeted something whose ward wasn't paid: it's
     /// countered (the rest of its effects don't happen).
     pub ward_countered: bool,
@@ -2525,13 +2530,20 @@ impl<'a> Game<'a> {
     }
 
     /// Damage to a player from `source_ctrl` (combat or not).
-    pub fn damage_player(&mut self, from: usize, to: usize, n: i32, toxic: u8) {
+    /// Damage from a source with infect gives poison counters instead of life loss
+    /// (CR 702.90b, 120.3b).
+    pub fn damage_player(&mut self, from: usize, to: usize, n: i32, toxic: u8, infect: bool) {
         if n <= 0 {
             return;
         }
-        let outer = std::mem::replace(&mut self.dmg_flag, true);
-        self.lose_life(to, n);
-        self.dmg_flag = outer;
+        let toxic = if infect {
+            toxic.saturating_add(n.clamp(0, u8::MAX as i32) as u8)
+        } else {
+            let outer = std::mem::replace(&mut self.dmg_flag, true);
+            self.lose_life(to, n);
+            self.dmg_flag = outer;
+            toxic
+        };
         if toxic > 0 {
             self.players[to].poison = self.players[to].poison.saturating_add(toxic);
             if self.auditing() {
@@ -2867,6 +2879,14 @@ impl<'a> Game<'a> {
     /// Deals `n` damage to permanent `i`; returns the damage actually dealt (0 if it was
     /// prevented), which is what lifelink gains (CR 702.15b).
     pub fn damage_perm(&mut self, i: usize, n: i16, deathtouch: bool) -> i16 {
+        self.damage_perm_kw(i, n, if deathtouch { DEATHTOUCH } else { 0 })
+    }
+
+    /// `damage_perm` from a source with keywords `kw`: deathtouch; wither and infect deal
+    /// damage to a creature as that many -1/-1 counters (CR 702.80a, 702.90b, 120.3d). It's
+    /// still damage dealt ("is dealt damage", lifelink).
+    pub fn damage_perm_kw(&mut self, i: usize, n: i16, kw: u32) -> i16 {
+        let deathtouch = kw & DEATHTOUCH != 0;
         if n <= 0 {
             return 0;
         }
@@ -2899,7 +2919,11 @@ impl<'a> Game<'a> {
             self.perms[i].damage = 0;
         }
         let x = &mut self.perms[i];
-        x.damage += n;
+        if kw & (WITHER | INFECT) != 0 && x.is_creature() {
+            x.counters -= n;
+        } else {
+            x.damage += n;
+        }
         if deathtouch {
             x.deathtouched = true;
             x.dt_by = x.hurt_by;
@@ -3003,7 +3027,7 @@ impl<'a> Game<'a> {
             powered: false,
             powered_extra: false,
             born: self.round,
-            goad: None,
+            goad: 0,
             locked: false,
             lock_effect: false,
             crewed: false,
@@ -4281,7 +4305,7 @@ impl<'a> Game<'a> {
             powered: false,
             powered_extra: false,
             born: 0,
-            goad: None,
+            goad: 0,
             locked: false,
             lock_effect: false,
             crewed: false,
