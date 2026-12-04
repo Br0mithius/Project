@@ -918,7 +918,6 @@ fn blink_pick(g: &Game, me: usize, not: Option<u32>, types: u16, cmdr: bool) -> 
                 && x.card.is_some()
                 && Some(x.id) != not
                 && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
-                && !(x.attacking && exp_on(g, me, exp::BLINK_ATTACKER))
         })
         .map(|i| (blink_gain(g, i), i))
         .filter(|(v, _)| *v > 0.0)
@@ -1801,11 +1800,6 @@ pub mod exp {
     /// flag an animated Equipment is also not equipped that turn (it can't be attached while
     /// it is a creature; default: the equip cost was paid and the attachment fell off).
     pub const ANIMATE_ATTACHED: u64 = 1 << 36;
-    /// A blink never picks one of our attacking creatures: it comes back as a new object,
-    /// out of combat, and its damage is lost. Default: picked like any creature (campaign
-    /// audit, 4 Dec: The Mighty Thor, Jane Foster's attack trigger blinked our attacking
-    /// Archive Arbiter for 4 life, losing its 4 damage, turn after turn).
-    pub const BLINK_ATTACKER: u64 = 1 << 37;
     /// "Create a token that's a copy of another target nonland permanent you control"
     /// (Extravagant Replication) picks by what the copy adds (`copy_gain`: a copy of our own
     /// legend only replaces it), so a mana rock or a nonlegendary creature beats a legend.
@@ -1845,6 +1839,10 @@ pub mod exp {
     //                     replaced it.
     //   SAGA_DRAW_LATE (32768): the draw-first bonus counts a Saga's draw only on chapter I. 0
     //                     in every deck but JD (-0.10/-0.02).
+    //   BLINK_ATTACKER (1 << 37): a blink never picks one of our attacking creatures (The
+    //                     Mighty Thor, Jane Foster blinked an attacking Archive Arbiter for
+    //                     4 life). Thor peer deck -0.17/-0.57 (+0.39 to drop it): the second
+    //                     arrival is worth more than the lost damage more often than not.
 
     // ---- Not behaviours.
 

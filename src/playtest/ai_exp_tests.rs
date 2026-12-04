@@ -724,34 +724,6 @@ fn animate_attached_keeps_the_armor_on() {
 }
 
 #[test]
-fn blink_attacker_keeps_the_attacker_in_combat() {
-    let d = prep(&[card(
-        "Arbiter",
-        "{6}",
-        "Artifact Creature — Sphinx",
-        "Flying\nWhen this creature enters, you gain 4 life.",
-        Some(("4", "4")),
-    )]);
-    // Our creature with an enters ability, attacking: is it what a blink picks?
-    let pick = |flags: u64, attacking: bool| {
-        let mut g = game(&[&d, &d], flags);
-        let id = put(&mut g, 0, 0);
-        let i = g.idx(id).unwrap();
-        g.perms[i].attacking = attacking;
-        blink_choice(&g, 0, None, T_CREATURE).is_some()
-    };
-    assert!(pick(0, true), "default: blinks the attacker");
-    assert!(
-        !pick(exp::BLINK_ATTACKER, true),
-        "the flag: not while it attacks"
-    );
-    assert!(
-        pick(exp::BLINK_ATTACKER, false),
-        "the flag: blinks it when not attacking"
-    );
-}
-
-#[test]
 fn copy_legend_copies_what_adds_a_permanent() {
     let d = prep(&[
         card(
