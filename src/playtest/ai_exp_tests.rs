@@ -750,3 +750,45 @@ fn blink_attacker_keeps_the_attacker_in_combat() {
         "the flag: blinks it when not attacking"
     );
 }
+
+#[test]
+fn copy_legend_copies_what_adds_a_permanent() {
+    let d = prep(&[
+        card(
+            "Extravagant Replication",
+            "{4}{U}{U}",
+            "Enchantment",
+            "At the beginning of your upkeep, create a token that's a copy of another target nonland permanent you control.",
+            None,
+        ),
+        card(
+            "Big Legend",
+            "{6}",
+            "Legendary Creature — Dinosaur",
+            "",
+            Some(("8", "8")),
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // Our upkeep with the Replication, an 8/8 legend and a 2/2: how many Bears after it?
+    let bears = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        put(&mut g, 0, 2);
+        g.active = 0;
+        g.phase_triggers(0, Phase::Upkeep);
+        g.run_pending();
+        g.sba();
+        g.perms
+            .iter()
+            .filter(|x| x.ctrl == 0 && g.perm_name(x).starts_with("Bear"))
+            .count()
+    };
+    assert_eq!(
+        bears(0),
+        1,
+        "default: copies the legend (lost to the legend rule)"
+    );
+    assert_eq!(bears(exp::COPY_LEGEND), 2, "the flag: copies the Bear");
+}

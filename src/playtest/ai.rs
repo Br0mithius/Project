@@ -1806,6 +1806,13 @@ pub mod exp {
     /// audit, 4 Dec: The Mighty Thor, Jane Foster's attack trigger blinked our attacking
     /// Archive Arbiter for 4 life, losing its 4 damage, turn after turn).
     pub const BLINK_ATTACKER: u64 = 1 << 37;
+    /// "Create a token that's a copy of another target nonland permanent you control"
+    /// (Extravagant Replication) picks by what the copy adds (`copy_gain`: a copy of our own
+    /// legend only replaces it), so a mana rock or a nonlegendary creature beats a legend.
+    /// Default: the most valuable permanent (campaign audit, 4 Dec: Extravagant Replication
+    /// -7.6 +- 2.8 in the Bard the Bowman deck; logs: it copied Koma, Zetalpa and Bard the
+    /// Bowman each upkeep and the legend rule took the copy or the original).
+    pub const COPY_LEGEND: u64 = 1 << 38;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.

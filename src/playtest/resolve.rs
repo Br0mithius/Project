@@ -8318,9 +8318,15 @@ impl<'a> Game<'a> {
                             && Some(x.id) != ctx.src
                     })
                     .max_by(|&a, &b| {
-                        ai::perm_value(self, a)
-                            .partial_cmp(&ai::perm_value(self, b))
-                            .unwrap()
+                        // `exp::COPY_LEGEND`: a copy of our own legend only replaces it.
+                        let worth = |i: usize| {
+                            if ai::exp_on(self, me, ai::exp::COPY_LEGEND) {
+                                ai::copy_gain(self, me, i)
+                            } else {
+                                ai::perm_value(self, i)
+                            }
+                        };
+                        worth(a).partial_cmp(&worth(b)).unwrap()
                     })
             } else {
                 ai::best_to_copy(self, me, !yours)
