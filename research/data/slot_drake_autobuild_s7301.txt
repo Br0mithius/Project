@@ -1,0 +1,5 @@
+in place of A.I.M. Synthoids (10000 games each; points of win rate, + = better than A.I.M. Synthoids):
+Bite Down                          +0.47 ± 0.13  (table +0.92 ± 0.31, peer field +0.27 ± 0.14)
+Reclamation Sage                   +0.09 ± 0.13  (table +0.05 ± 0.31, peer field +0.10 ± 0.14)
+Garruk's Uprising                  +0.97 ± 0.15  (table +2.30 ± 0.33, peer field +0.40 ± 0.15)
+Dwynen's Elite                     +0.01 ± 0.12  (table +0.09 ± 0.28, peer field -0.02 ± 0.11)

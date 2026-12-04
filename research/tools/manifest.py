@@ -32,6 +32,7 @@ TOOLS = [  # name prefix -> tool and kind
     ("trade", "slot_test", "trade-pool tests"),
     ("pool", "measure_pool", "pool values"),
     ("results.tsv", "results.py", "the results table"),
+    ("drake_persona", "(deck file)", "persona auto-build deck"),
     ("flags_", "policy_ab", "bot rules (paired games), one folder per round"),
     ("packages", "package_synergy", "card packages (synergy)"),
     ("peer_field", "peer_field_real/tune_peers", "peer field build"),

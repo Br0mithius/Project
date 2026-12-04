@@ -32,16 +32,16 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | M3 | Gratuitous Violence (Andrew) | flat v3.0 regardless of board | CANDIDATE `exp::DOUBLE_DAMAGE_VALUE`: what our creatures' power adds |
 | M4 | Old Fat Spider Can't See Me (JD) | v51.5 rounds 2-6 (draw-first bonus counts chapters as draws); chapter I wasted | OPEN |
 | M5 | Herald of Eternal Dawn (Thomas) | attacks/blocks while it alone keeps the seat alive at negative life; lost 2 games | HOLDS (`exp::HERALD_SAFE`, Thomas, 8,000 paired games): one seat +0.67 +- 0.09 / +0.65 +- 0.09 (two seeds), every seat -0.60 +- 0.10 for a seat that drops it; to adopt |
-| M6 | Emrakul, the Exigent Doom (Thomas, John) | hand ability always rated negative, never used | OPEN |
-| M7 | Divine Resilience (JD) | cast into exile, on an indestructible creature, or with nothing threatening | OPEN |
-| M8 | Thranduil and landfall creatures (Javi) | land played before a landfall creature that was castable without it (24 of 50 casts) | OPEN |
+| M6 | Emrakul, the Exigent Doom (Thomas, John) | hand ability always rated negative, never used | `exp::EXILE_KEEP`: round-2 runs void (the text check never matched; fixed f567a6d), re-run in round 3 |
+| M7 | Divine Resilience (JD) | cast into exile, on an indestructible creature, or with nothing threatening | `exp::PROTECT_FIT` HOLDS: JD +0.67 / +0.26 (every -0.54), Spencer +0.14 / +0.04 (every -0.09), Drake and Will within +-0.1; to adopt (also covers M15, Snakeskin Veil) |
+| M8 | Thranduil and landfall creatures (Javi) | land played before a landfall creature that was castable without it (24 of 50 casts) | `exp::LANDFALL_FIRST` REJECTED (5f45289): Drake +1.70 / +1.75 (every -1.70) but Javi's Thranduil deck -1.14 / -0.72 (every +0.93) and Thanos S5 +0.02 / -0.77: forcing the landfall card out changes what is played. The narrower `LANDFALL_PLANNED` (order only, when the plan starts with it) is in round 3 |
 | M9 | Circuitous Route (Javi) | rated 1.0/2.5 regardless of landfall payoffs on board | OPEN |
 | M10 | Fearsome Goblin Pair (John) | death trigger (amass 4, Great Goblin) apparently not valued | CANDIDATE `exp::DIES_VALUE`: no valuation looked at "when this dies" at all (weight 0); now half its effect when cast. Decks: John, Drake, Thomas |
 | M11 | Arbiter of Woe (opponent) | sacrifices its only creature, a 5/5 | REJECTED: the sacrifice is a mandatory casting cost and its worth was subtracted (v10.1 net); a vanilla 5/5 token for a flier that drains and discards each opponent and draws is a fair trade |
 | M12 | Getaway Barrel (Will) | v0.0 always, never cast (dies trigger and Castle Doom synergy unvalued) | CANDIDATE: its trigger compiles as a death trigger, covered by `exp::DIES_VALUE` (Will added to its runs) |
 | M13 | land-fetch ratings (Drake: Burnished Hart, Circuitous Route, Grow from the Ashes; Javi) | flat low values next to landfall payoffs (Tatyova, Baloths, Thranduil); merges M9 | CANDIDATE `exp::LANDFALL_VALUE`: "up to two basic land cards" counted as one, and landfall payoffs on our side never counted. Decks: Drake, Javi |
 | M14 | Liliana, Dreadhorde General (Will) | -4 sacrifices its own Smaug when the board is Smaug + one; 3 of 20 games | CANDIDATE `exp::EDICT_COUNT`: an edict counted one creature per player whatever the number. REJECTED: Will -0.24 +- 0.08 / -0.14 +- 0.08, every seat +0.16 +- 0.08 for a seat that drops it; John -0.06 / +0.02, +0.07 (the -4 is worth firing even at the cost of Smaug) |
-| M15 | Snakeskin Veil (Drake) | cast as a +1/+1 counter in the main phase, never in answer to removal | OPEN |
+| M15 | Snakeskin Veil (Drake) | cast as a +1/+1 counter in the main phase, never in answer to removal | covered by `exp::PROTECT_FIT` (held for an answer it fits) |
 
 ## Tools
 
