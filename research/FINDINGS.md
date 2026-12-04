@@ -1051,3 +1051,29 @@ All runs: `research/data/results.tsv` (`results.py view flags`), raw outputs in
   Session 5 rules by mistake (invalid, kept as such).
 - SIM_VERSION stays 8 until the campaign's values replace the shipped table (the campaign
   binary is the final code, commit 6a0cd97; its rows become version 9 then).
+
+## 4 Dec (day): campaign audit - three misplays found from card values, two fixed
+
+Stage 1 of the per-commander campaign (19 of 22 decks so far) gives every card a value in
+every deck; cards far below a vanilla creature of their cost, and big one-deck outliers,
+were traced in game logs (`card_play`, `sim_log`). Raw files in `research/data/flags_*`,
+rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
+- Iron Man Armor (below the stand-in in 13 of 16 decks, down to -6): the bot animated it
+  while attached (it falls off: CR 301.5c) and paid Equip on the animated Armor. ADOPTED
+  `ANIMATE_ATTACHED`: the card's value with the rule vs without, six decks on two seeds,
+  12 of 12 positive (+0.2 to +3.9). The Armor is in no deck, so nothing else moves.
+- Extravagant Replication (-7.6 in Bard the Bowman's deck): copied our own legends (Koma,
+  Zetalpa, Bard the Bowman) each upkeep into the legend rule. ADOPTED `COPY_LEGEND`
+  (pick by what the copy adds): Bard the Bowman +4.08 / +3.85 (every seat -4.14), Bilbo
+  +1.14, Thor +3.38. These three are peer-field opponents: the campaign binary keeps the old
+  rule to the end, and the card is re-measured after.
+- The Mighty Thor, Jane Foster blinked our own attacking Archive Arbiter (out of combat, 4
+  damage lost) for its arrival. REJECTED `BLINK_ATTACKER`: -0.17 / -0.57 on the Thor deck
+  (+0.39 to drop it) - the second arrival is worth the damage more often than not.
+- Checked, no fault: The Ten Rings (hand size ten applied), Ravenous Amulet (never
+  sacrifices good creatures; weak without fodder), Celebrate the Mountain-king's "0
+  candidates" line (per opponent, correct).
+- Tools: `measure_commander` now plays the deck's own spells in the first chunk only
+  (about a fifth of the games; identical values, checked on 153); the campaign's remaining
+  decks run on that binary. `group_measure` (2x2 card-group test) and `card_mechanics`
+  (rules-text payoff/enabler tags) are ready for the card-group study.
