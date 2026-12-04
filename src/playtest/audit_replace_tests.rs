@@ -264,3 +264,65 @@ fn damage_plus_one_and_doubling_take_the_smaller_order() {
     assert_eq!(perm(&g, giant).damage, 3);
     assert_eq!(g.players[0].life, 29, "its controller: neither");
 }
+
+const REST_IN_PEACE: &str = "When Rest in Peace enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead.";
+const LEYLINE_OF_THE_VOID: &str = "If Leyline of the Void is in your opening hand, you may begin the game with it on the battlefield.\nIf a card would be put into an opponent's graveyard from anywhere, exile it instead.";
+
+/// 2.2: Rest in Peace exiles what would go to any graveyard: a destroyed creature (which
+/// then doesn't die), a token, a resolved spell, milled and discarded cards; a commander
+/// still goes to the command zone. Leyline of the Void: only the opponents' cards.
+#[test]
+fn rest_in_peace_exiles_everything_headed_to_a_graveyard() {
+    let d = prep(&[
+        ench("Rest in Peace", REST_IN_PEACE),
+        bear(),
+        card(
+            "Watcher",
+            "{1}{B}",
+            "Creature — Zombie",
+            "Whenever a creature dies, you gain 1 life.",
+            Some(("1", "1")),
+        ),
+        sorcery("Raise", "Create a 1/1 white Soldier creature token."),
+        ench("Leyline of the Void", LEYLINE_OF_THE_VOID),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 1, 2);
+    let b = put(&mut g, 1, 1);
+    g.destroy(g.idx(b).unwrap());
+    g.run_pending();
+    assert!(g.players[1].graveyard.is_empty());
+    assert_eq!(g.players[1].exile, vec![1]);
+    assert_eq!(g.players[1].life, 30, "exiled instead: it didn't die");
+    // The spell card and its token.
+    cast_free(&mut g, 3);
+    assert_eq!(g.players[0].exile, vec![3], "the resolved sorcery");
+    let t = g.perms.iter().find(|x| x.is_token()).unwrap().id;
+    g.destroy(g.idx(t).unwrap());
+    g.run_pending();
+    assert_eq!(g.players[1].life, 30, "the token didn't die either");
+    // Mill and discard.
+    g.players[1].library = vec![1, 2];
+    g.mill(1, 2);
+    g.players[1].hand = vec![3];
+    g.put_discarded(1, 3);
+    g.players[1].hand.clear();
+    assert!(g.players[1].graveyard.is_empty());
+    assert_eq!(g.players[1].exile.len(), 4);
+    // A commander still goes to the command zone.
+    let c = put(&mut g, 1, 1);
+    let i = g.idx(c).unwrap();
+    g.perms[i].commander = 1;
+    g.destroy(i);
+    assert!(g.players[1].command.iter().any(|&(k, _)| k == 1));
+    // Leyline of the Void: the opponents' cards only.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 4);
+    let theirs = put(&mut g, 1, 1);
+    let mine = put(&mut g, 0, 1);
+    g.destroy(g.idx(theirs).unwrap());
+    g.destroy(g.idx(mine).unwrap());
+    assert_eq!(g.players[1].exile, vec![1]);
+    assert_eq!(g.players[0].graveyard, vec![1]);
+}

@@ -3426,7 +3426,7 @@ impl<'a> Game<'a> {
         }
         for c in away {
             if surveil {
-                self.players[p].graveyard.push(c);
+                self.put_in_graveyard(p, c);
             } else {
                 self.players[p].library.insert(0, c);
             }
@@ -3530,7 +3530,7 @@ impl<'a> Game<'a> {
                 }
             }
             Dest::Hand => self.players[p].hand.push(c),
-            Dest::Graveyard => self.players[p].graveyard.push(c),
+            Dest::Graveyard => self.put_in_graveyard(p, c),
             Dest::Exile => self.players[p].exile.push(c),
             Dest::LibraryTop => self.players[p].library.push(c),
             Dest::LibraryBottom => self.players[p].library.insert(0, c),

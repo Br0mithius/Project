@@ -2680,7 +2680,7 @@ impl<'a> Game<'a> {
             self.run_pending();
             self.casting = outer;
             if !copy {
-                self.players[r.0 as usize].graveyard.push(r.1);
+                self.spell_to_graveyard(r.0 as usize, r.1);
             }
         }
         self.run_pending();
@@ -4963,7 +4963,9 @@ impl<'a> Game<'a> {
                     true,
                 );
                 let top = best.map(|j| cards.remove(j));
-                self.players[me].graveyard.extend(cards);
+                for c in cards {
+                    self.put_in_graveyard(me, c);
+                }
                 self.players[me].library.extend(top);
             }
             Effect::Scry(n) => {
@@ -5802,7 +5804,7 @@ impl<'a> Game<'a> {
                             if text.contains("put that card on top") {
                                 self.players[me].library.push(c);
                             } else if text.contains("put it into your graveyard") {
-                                self.players[me].graveyard.push(c);
+                                self.put_in_graveyard(me, c);
                             } else {
                                 self.players[me].exile.push(c);
                             }
@@ -7114,7 +7116,7 @@ impl<'a> Game<'a> {
                     } else if text.contains("put that card into your graveyard")
                         || text.contains("put it into your graveyard")
                     {
-                        self.players[me].graveyard.push(c);
+                        self.put_in_graveyard(me, c);
                     } else {
                         self.players[me].hand.push(c);
                     }
@@ -7726,7 +7728,7 @@ impl<'a> Game<'a> {
                     for _ in 0..looked {
                         if !self.players[me].library.is_empty() {
                             let c = self.players[me].library.remove(0);
-                            self.players[me].graveyard.push(c);
+                            self.put_in_graveyard(me, c);
                         }
                     }
                 }
@@ -8254,7 +8256,9 @@ impl<'a> Game<'a> {
             }
         }
         if t.contains("into your graveyard") {
-            self.players[me].graveyard.extend(rest);
+            for c in rest {
+                self.put_in_graveyard(me, c);
+            }
         } else if t.contains("on the bottom") {
             for c in rest {
                 self.players[me].library.insert(0, c);

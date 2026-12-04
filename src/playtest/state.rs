@@ -2613,6 +2613,15 @@ impl<'a> Game<'a> {
         } else {
             to
         };
+        // Rest in Peace, Leyline of the Void: exiled instead, so it doesn't die (CR 700.4,
+        // no dies triggers). (A commander still goes to the command zone, below.)
+        let to = if matches!(to, Zone::Graveyard)
+            && self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None)
+        {
+            Zone::Exile
+        } else {
+            to
+        };
         // Head of the Hunt: "... exile it instead. When you do, create a 2/2 green Wolf
         // creature token" - for each opponent whose permanent replaced the death this way.
         let wolves: Vec<(usize, i32, i32, String)> =
@@ -2842,7 +2851,14 @@ impl<'a> Game<'a> {
         let garruk = self.rule_anywhere(R_OPP_DIE_EXILE)
             && (0..self.players.len())
                 .any(|o| o != x.ctrl as usize && self.rules[o % 8] & R_OPP_DIE_EXILE != 0);
-        x.is_creature() && !x.finality && !garruk
+        x.is_creature()
+            && !x.finality
+            && !garruk
+            && !self.graveyard_exiled(x.owner as usize, x.tok != Tok::None)
+            // (Darksteel Colossus is shuffled away instead.)
+            && !(x.tok == Tok::None
+                && x.commander == 0
+                && x.card.is_some_and(|r| self.card(r).shuffles_from_graveyard))
     }
 
     /// Destroys a permanent (indestructible and shield counters stop it). True if it left.
@@ -3569,10 +3585,44 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "If a card or token would be put into a graveyard from anywhere, exile it instead"
+    /// (Rest in Peace), "... into an opponent's graveyard ..." (Leyline of the Void): is a
+    /// card (or a token, `token`) going to player `owner`'s graveyard exiled instead?
+    pub fn graveyard_exiled(&self, owner: usize, token: bool) -> bool {
+        self.perms.iter().any(|x| {
+            if x.blank || x.no_abilities {
+                return false;
+            }
+            let Some(r) = x.card.filter(|_| matches!(x.tok, Tok::None | Tok::Other)) else {
+                return false;
+            };
+            // (A front face's text; no transformed back face has it.)
+            if x.transformed {
+                return false;
+            }
+            let f = self.card(r).gy_exile;
+            (f & GY_EXILE_ALL != 0 || f & GY_EXILE_OPP != 0 && x.ctrl as usize != owner)
+                && (!token || f & GY_EXILE_TOKENS != 0)
+        })
+    }
+
+    /// Puts card `c` of player `p` into their graveyard from anywhere but the battlefield
+    /// and the stack (surveil, "put the rest into your graveyard") - or into exile under
+    /// Rest in Peace.
+    pub fn put_in_graveyard(&mut self, p: usize, c: u16) {
+        if self.graveyard_exiled(p, false) {
+            self.players[p].exile.push(c);
+        } else {
+            self.players[p].graveyard.push(c);
+        }
+    }
+
     /// Puts a spell card of player `p` that resolved, was countered or fizzled into its
-    /// owner's graveyard - or into exile under Dryad Militant.
+    /// owner's graveyard - or into exile under Dryad Militant or Rest in Peace.
     pub fn spell_to_graveyard(&mut self, p: usize, c: u16) {
-        if self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled() {
+        if self.graveyard_exiled(p, false)
+            || self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled()
+        {
             self.players[p].exile.push(c);
         } else {
             self.players[p].graveyard.push(c);
@@ -3596,6 +3646,17 @@ impl<'a> Game<'a> {
         } else {
             cards
         };
+        // Rest in Peace: none of them gets there (no "put into a graveyard" triggers).
+        if !cards.is_empty() && self.graveyard_exiled(p, false) {
+            for &c in cards {
+                let pl = &mut self.players[p];
+                if let Some(k) = pl.graveyard.iter().rposition(|&x| x == c) {
+                    pl.graveyard.remove(k);
+                    pl.exile.push(c);
+                }
+            }
+            return;
+        }
         // Dryad Militant: the instant and sorcery cards among them (just put there by a
         // discard or a mill) are exiled instead.
         let rest: Vec<u16>;

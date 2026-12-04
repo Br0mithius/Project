@@ -1220,7 +1220,7 @@ pub fn scry(g: &mut Game, p: usize, k: usize, surveil: bool) {
     }
     for c in away {
         if surveil {
-            g.players[p].graveyard.push(c);
+            g.put_in_graveyard(p, c);
         } else {
             g.players[p].library.insert(0, c);
         }

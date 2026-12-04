@@ -126,6 +126,33 @@ pub const R_ANY_MANA_CREATURES: u32 = 1 << 30;
 /// 'Lands you control have "{T}: Add one mana of any color."' (Chromatic Lantern).
 pub const R_LANDS_ANY_COLOR: u32 = 1 << 31;
 
+/// `SimCard::gy_exile`: cards going to any graveyard are exiled instead.
+pub const GY_EXILE_ALL: u8 = 1;
+/// Only cards going to its controller's opponents' graveyards.
+pub const GY_EXILE_OPP: u8 = 2;
+/// Tokens too ("a card or token"): they don't die either.
+pub const GY_EXILE_TOKENS: u8 = 4;
+
+/// The "would be put into a graveyard from anywhere, exile it instead" replacement of a
+/// text (CR 614.1a), as `GY_EXILE_*` bits.
+pub fn gy_exile_of(text: &str) -> u8 {
+    if text.contains(
+        "if a card or token would be put into a graveyard from anywhere, exile it instead",
+    ) {
+        GY_EXILE_ALL | GY_EXILE_TOKENS
+    } else if text
+        .contains("if a card would be put into a graveyard from anywhere, exile it instead")
+    {
+        GY_EXILE_ALL
+    } else if text.contains(
+        "if a card would be put into an opponent's graveyard from anywhere, exile it instead",
+    ) {
+        GY_EXILE_OPP
+    } else {
+        0
+    }
+}
+
 /// The rule-changing statics in a face's rules text (card name as "~").
 pub fn rules_of(text: &str) -> u32 {
     let mut r = 0;
@@ -1193,6 +1220,10 @@ pub struct SimCard {
     /// "If an instant or sorcery card would be put into a graveyard from anywhere, exile it
     /// instead" (Dryad Militant).
     pub exiles_instants: bool,
+    /// "If a card or token would be put into a graveyard from anywhere, exile it instead"
+    /// (Rest in Peace), "if a card would be put into an opponent's graveyard ..." (Leyline
+    /// of the Void): `GY_EXILE_*` bits.
+    pub gy_exile: u8,
     /// "If an ability of equipped creature triggers, that ability triggers an additional
     /// time" (Wizard's Staff).
     pub equipped_triggers_twice: bool,
@@ -4336,6 +4367,7 @@ pub fn compile(card: &Card) -> SimCard {
         exiles_instants: own_text.contains(
             "if an instant or sorcery card would be put into a graveyard from anywhere, exile it instead",
         ),
+        gy_exile: gy_exile_of(&own_text),
         equipped_triggers_twice: own_text.contains(
             "if an ability of equipped creature triggers, that ability triggers an additional time",
         ),
