@@ -219,8 +219,11 @@ def add_flagcard(off, on, o):
 
 
 def pooled(vals):
-    """Inverse-variance mean, its se, DerSimonian-Laird tau^2 and I^2 of (value, se) pairs."""
-    w = [1 / max(s, 1e-6) ** 2 for _, s in vals]
+    """Inverse-variance mean, its se, DerSimonian-Laird tau^2 and I^2 of (value, se) pairs.
+    An se is floored at 0.1 point: a card that changed no game of a weak deck (Spencer's
+    stand-in, 4 Dec: two cards at 0.000 +- 0.000 over 500 games) is not infinitely precise."""
+    vals = [(v, max(s, 0.1)) for v, s in vals]
+    w = [1 / s ** 2 for _, s in vals]
     m = sum(wi * v for wi, (v, _) in zip(w, vals)) / sum(w)
     se = math.sqrt(1 / sum(w))
     k = len(vals)

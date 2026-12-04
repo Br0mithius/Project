@@ -22,3 +22,10 @@ Plan: `research/ROADMAP.md` ("Card values by commander"). Tool: `examples/measur
 - league_Javi is measured in its played colours (`--colours WBG`): Super-Skrull's identity is
   WUBRG but the deck's mana is black-green-white.
 - All rows are in `research/data/results.tsv` (kind card_value, commit 6a0cd97, stage 1/2).
+- Stage 2 first started 4 Dec 18:33 and stopped at once: the picker divided by a zero se
+  (Spencer's deck: Vampire Gourmand and Venom Connoisseur changed none of 500 games). Fixed
+  (`results.pooled` floors an se at 0.1) and restarted 18:35 with the same rules: 5,685 picks
+  over 22 decks ((a) 5,577, (b) 550, (c) 45; a card can meet several).
+- Reading the values: they are win-rate points in that deck, so a deck that rarely wins
+  (Spencer's stand-in: mean peer-field se 0.38 against 1-2 elsewhere) shows every card
+  close to 0. Part of the between-deck spread is this scale, not the card.
