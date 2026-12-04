@@ -1,4 +1,4 @@
-# Where everything stands (3 Dec 2026)
+# Where everything stands (4 Dec 2026, evening)
 
 One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
 carry numbers that later work replaced); `ROADMAP.md` is what is left.
@@ -61,6 +61,28 @@ each list.
   lasting Bear rated at 0.15 (0.8 cost the Session 5 list 0.8 points).
 - Play tab: about 80 decisions returned to the player over three passes; `examples/
   human_fuzz` (150,000+ random hand-played games, crashes found and fixed).
+- Other decks' audit (3-4 Dec, ledger `audit/other_decks_audit.md`): rules fixes with tests
+  (Dictate of Kruphix, Bloodthirsty Conqueror, Fynn, Thorin's ward, River's Rebuke with Auras,
+  Equipment that is a creature, token power on entry) and twelve bot rules adopted
+  (`exp::ADOPTED`): the ten of 4 Dec night, then from the campaign ANIMATE_ATTACHED (Iron Man
+  Armor) and COPY_LEGEND (Extravagant Replication: +1 to +4 points in the three peer decks
+  that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
+  BLINK_ATTACKER.
+
+## Card values by commander (campaign, running)
+
+- Stage 1 done (4 Dec 18:33): 22 decks (the owner's two lists, the eight league stand-ins,
+  the twelve peer decks), every legal nonland card, 500 paired games each - 14,127 values,
+  table and peer field kept apart. Preview folders: `values_by_commander/` (generated).
+- Stage 2 running: 5,685 picked values (rules fixed beforehand in `tools/stage2_pick.py`),
+  1,500 more games each on fresh seeds; then Iron Man Armor and Extravagant Replication are
+  re-measured on the adopted rules (stage r1), the folders regenerated, and the values
+  exported to the app as SIM_VERSION 9.
+- What stage 1 already shows: table and peer-field values agree (true-score correlation
+  0.83), single-deck values at 500 games are mostly noise (the averages over many decks are
+  the reliable part), and a deck that rarely wins compresses every card toward 0.
+- Then: card groups that gain value together across most decks (`tools/group_nominate.py`
+  nominates, `examples/group_measure` tests 2x2 in every legal deck).
 
 ## What the app uses
 
