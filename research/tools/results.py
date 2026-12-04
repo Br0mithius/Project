@@ -9,7 +9,8 @@ table, never edited by hand.
     results.py import-ab <dir> --commit C --sim V --values NAME=N,... --every-seed S   (files NAME_DECK_one_sSEED.txt / NAME_DECK_every.txt)
     results.py add-slot <file> --deck D --seed S --commit C --sim V
     results.py add-values <values.tsv> --commander CMD --deck D --seed S --commit C --opponents O [--stage N]
-    results.py add-commander <measure_commander.tsv> --deck D --commit C --sim V --stage N   (table/peer kept)
+    results.py add-commander <measure_commander.tsv> --deck D --commit C --sim V --stage N   (table/peer kept;
+                                           stage r1, r2...: re-measured after a bot-rule change, replaces the card's earlier rows in that deck)
     results.py add-flagcard <off.tsv> <on.tsv> --card NAME --flag NAME --value N --deck D --commit C --sim V
     results.py view flags                  verdicts per bot rule
     results.py view commanders <out dir>   one folder per commander + summary.tsv (card average vs each deck)
@@ -240,10 +241,17 @@ def view_commanders(out, rows):
     if len(sims) > 1:
         print(f"note: card values from simulator versions {sorted(sims)}; only the newest is used")
     newest = max(sims, key=lambda s: int(s or 0)) if sims else ""
+    # A card re-measured after a bot rule that changes its play was adopted (stage "r", see
+    # ROADMAP "Bot rules adopted during the campaign") replaces its earlier rows in that deck.
+    redone = {(r["commander"], r["deck"], r["subject"]) for r in rows
+              if r["kind"] == "card_value" and r["stage"].startswith("r")}
     by = defaultdict(list)
     for r in rows:
         if r["kind"] == "card_value" and r["sim"] == newest and r["commander"]:
-            by[(r["commander"], r["deck"], r["subject"])].append((float(r["value"]), float(r["se"]), int(r["games"])))
+            key = (r["commander"], r["deck"], r["subject"])
+            if key in redone and not r["stage"].startswith("r"):
+                continue
+            by[key].append((float(r["value"]), float(r["se"]), int(r["games"])))
     per_deck = defaultdict(dict)
     for (cmd, deck, card), vals in by.items():
         m, se, *_ = pooled([(v, s) for v, s, _ in vals])
