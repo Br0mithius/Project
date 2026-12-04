@@ -105,4 +105,18 @@ damage doubling stacks; intervening-if rechecked; extra turns; loyalty once per 
 
 ## Status
 
-(updated as fixes land)
+(updated as fixes land; tests: `src/playtest/audit_{combat,zones,costs,triggers,replace}_tests.rs`)
+
+- Fixed, merged on claude/festive-goldberg-inhmrc (5dca60c): 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10,
+  1.11, 1.12, 2.1, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.13.
+  588 tests pass; `probe_snapshot` NOT re-accepted, two cards changed, both correct:
+  - Garruk, Curse Breaker: his -3 Beast (4/4) now triggers his own "power 4 or greater enters"
+    draw (the enter snapshot used to be taken before recalc, power 0).
+  - New Horizons: the probe puts every Aura on a Bear; an "Enchant land" Aura on a creature now
+    goes to the graveyard (CR 704.5m).
+- Known limits left: bots block one attacker per creature even when allowed more; AI combat
+  evaluation ignores infect/wither and multi-blocks; attack-tax valuation in ai.rs is flat {1};
+  Norn's Annex {W/P} approximated as {1}; no priority window between the two cleanup steps or
+  between the first-strike and regular damage steps (3.14); bots never keep a commander in the
+  graveyard for a reanimation spell; "enchant creature you control" controller limits unchecked.
+- In progress: 1.3, 2.2, 2.3, 3.9-3.12 (replacement/layers), then 4.1-4.3 (keywords).
