@@ -1070,7 +1070,9 @@ rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
 - The Mighty Thor, Jane Foster blinked our own attacking Archive Arbiter (out of combat, 4
   damage lost) for its arrival. REJECTED `BLINK_ATTACKER`: -0.17 / -0.57 on the Thor deck
   (+0.39 to drop it) - the second arrival is worth the damage more often than not.
-- Checked, no fault: The Ten Rings (hand size ten applied), Ravenous Amulet (never
+- Checked, no fault: The Ten Rings (hand size ten applied - CORRECTED later the same day:
+  stage 2 confirmed -8.5 in Bard, King of Dale's deck and the games show it decking a
+  60-card deck; candidate `DRAW_ENGINE_DECK`, ledger M17), Ravenous Amulet (never
   sacrifices good creatures; weak without fodder), Celebrate the Mountain-king's "0
   candidates" line (per opponent, correct).
 - Tools: `measure_commander` now plays the deck's own spells in the first chunk only
