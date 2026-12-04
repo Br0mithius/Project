@@ -5,12 +5,12 @@ use super::*;
 use crate::card::Card;
 use crate::db::CardDb;
 
-fn db() -> CardDb {
+pub(super) fn db() -> CardDb {
     let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     CardDb::load(&dir.join("cards.json")).unwrap()
 }
 
-fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) -> Card {
+pub(super) fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) -> Card {
     Card {
         name: name.into(),
         mana_cost: cost.into(),
@@ -27,7 +27,7 @@ fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) 
 }
 
 /// A deck of these cards (each once), nothing in the library.
-fn prep(cards: &[Card]) -> Prepared {
+pub(super) fn prep(cards: &[Card]) -> Prepared {
     Prepared {
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
@@ -36,7 +36,7 @@ fn prep(cards: &[Card]) -> Prepared {
     }
 }
 
-fn prep_db(db: &CardDb, names: &[&str]) -> Prepared {
+pub(super) fn prep_db(db: &CardDb, names: &[&str]) -> Prepared {
     let cards: Vec<Card> = names
         .iter()
         .map(|n| {
@@ -49,7 +49,7 @@ fn prep_db(db: &CardDb, names: &[&str]) -> Prepared {
 }
 
 /// An empty two-player game (no hands, no libraries) to set up by hand.
-fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
+pub(super) fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
     // The test board: 30 life (the league's own 40 is `league::LEAGUE_LIFE`; the life
     // totals asserted below are from 30).
     let rules = Rules {
@@ -67,7 +67,7 @@ fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
 }
 
 /// Puts card `idx` of player `p`'s list onto the battlefield, ready to act.
-fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
+pub(super) fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
     let i = g.enter_card(p, idx, p, false).unwrap();
     g.perms[i].sick = false;
     let id = g.perms[i].id;
@@ -76,7 +76,7 @@ fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
     id
 }
 
-fn lands(g: &mut Game, p: usize, n: usize, color: char) {
+pub(super) fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     let list: &[SimCard] = g.players[p].cards;
     let idx = list
         .iter()
@@ -87,7 +87,7 @@ fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     }
 }
 
-fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
+pub(super) fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
     &g.perms[g.idx(id).expect("still on the battlefield")]
 }
 
@@ -287,7 +287,7 @@ fn ai_blocks_for_value_and_chumps_only_to_survive() {
     assert!(!blocks.is_empty(), "chumps to survive");
 }
 
-fn attack_on(attackers: &[u32], d: usize) -> Vec<Attack> {
+pub(super) fn attack_on(attackers: &[u32], d: usize) -> Vec<Attack> {
     attackers
         .iter()
         .map(|&a| Attack {

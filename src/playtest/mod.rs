@@ -13,6 +13,16 @@
 
 pub mod ai;
 pub mod audit;
+#[cfg(test)]
+mod audit_combat_tests;
+#[cfg(test)]
+mod audit_costs_tests;
+#[cfg(test)]
+mod audit_replace_tests;
+#[cfg(test)]
+mod audit_zones_tests;
+#[cfg(test)]
+mod audit_triggers_tests;
 pub mod combat;
 pub mod compile;
 pub mod coverage;
