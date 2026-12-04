@@ -1,0 +1,1187 @@
+# Card average over commanders vs its value in each deck - simulator 8 - generated, do not edit
+# average = random-effects mean; tau = spread between decks; a deck's deviation counts at |z| >= 3
+card	decks	average	se	tau	I2	best deck	best dev	best z	worst deck	worst dev	worst z
+A.I.M. Scientists	14	-0.46	0.25	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.26	+1.9	King T'Challa [peer_King_T_Challa]	-1.74	-0.9
+A.I.M. Synthoids	22	+0.34	0.27	0.47	15%	Storm, Windrider [peer_Storm_Windrider]	+5.46	+3.0	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.34	-1.0
+Abomination, Terrifying Titan	5	+0.06	0.36	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.74	+0.4	Thanos, the Mad Titan [owner_Thanos_S6]	-0.66	-0.4
+Abrade	10	-0.16	0.30	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.96	+1.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.44	-1.2
+Absorbing Man	7	+0.31	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.29	+0.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.71	-0.6
+Abyssal Harvester	9	-0.25	0.17	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.85	+0.6	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-0.95	-0.8
+Academic Ascent	17	+0.34	0.33	0.54	19%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.66	+1.5	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.74	-1.7
+Adamant Will	17	+0.60	0.26	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.80	+1.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.80	-1.7
+Adaptive Automaton	22	+0.14	0.27	0.56	22%	Storm, Windrider [peer_Storm_Windrider]	+4.46	+2.7	King T'Challa [peer_King_T_Challa]	-3.94	-2.3
+Adventuring Gear	22	-0.05	0.28	0.60	27%	Storm, Windrider [peer_Storm_Windrider]	+4.45	+2.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.55	-2.1
+Aegis Turtle	14	+0.16	0.28	0.25	5%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.64	+1.5	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.56	-2.2
+Aerial Doombot	14	+0.39	0.32	0.34	8%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.81	+2.0	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-0.99	-0.9
+Aerid Konstrari	5	+0.75	0.80	1.25	53%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.05	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.55	-1.2
+Aetherize	14	-0.05	0.31	0.43	15%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.65	+1.5	King T'Challa [peer_King_T_Challa]	-1.55	-0.9
+Affectionate Indrik	10	-0.30	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.70	+1.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.30	-1.8
+Afterthought Sentry	22	+0.12	0.21	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.08	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.12	-2.1
+Agent 13, Sharon Carter	17	+0.76	0.35	0.76	32%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.64	+1.7	King T'Challa [peer_King_T_Challa]	-2.96	-1.7
+Agent Maria Hill	17	-0.20	0.43	1.03	40%	Storm, Windrider [peer_Storm_Windrider]	+3.20	+1.6	King T'Challa [peer_King_T_Challa]	-4.40	-2.3
+Agent Phil Coulson	17	+0.21	0.39	0.81	29%	Storm, Windrider [peer_Storm_Windrider]	+3.39	+1.8	King T'Challa [peer_King_T_Challa]	-5.81	-3.0
+Agent of Atlas	17	+0.30	0.26	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+4.30	+2.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.50	-1.6
+Agents of HYDRA	9	-0.26	0.24	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.46	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-0.74	-0.4
+Agents of S.H.I.E.L.D.	17	+0.29	0.28	0.50	23%	Storm, Windrider [peer_Storm_Windrider]	+4.11	+2.7	King T'Challa [peer_King_T_Challa]	-2.69	-1.9
+Aggressive Mammoth	10	+0.18	0.35	0.37	10%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.62	+1.6	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.98	-0.5
+Ajani Resolute	17	+0.49	0.41	0.92	36%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.91	+2.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-4.89	-3.2
+Ajani Unrelenting	10	+1.40	0.65	1.51	63%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+5.80	+2.3	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-3.00	-3.0
+Ajani's Anguish	10	-0.03	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.43	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.37	-1.3
+Ajani's Pridemate	17	+0.06	0.24	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.14	+1.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.86	-1.3
+Ajani, Caller of the Pride	17	+2.10	0.42	0.95	33%	Storm, Windrider [peer_Storm_Windrider]	+4.50	+2.4	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.10	-1.3
+Alesha, Who Laughs at Fate	6	+0.14	0.34	0.12	1%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.06	+1.1	Smaug, Wicked Worm [league_Will]	-1.34	-1.3
+Alien Invasion	5	+0.30	0.55	0.41	10%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.50	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-1.50	-0.8
+Along the Crooked Way	9	+0.15	0.36	0.35	10%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.45	+1.9	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.15	-0.7
+Ambush Wolf	10	+0.21	0.17	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.39	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-1.81	-1.2
+An Offer You Can't Refuse	14	+0.11	0.27	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.89	+1.5	King T'Challa [peer_King_T_Challa]	-2.31	-1.1
+An Unexpected Party	17	-0.10	0.27	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.30	+1.8	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.90	-1.8
+Ancestor Dragon	17	+0.58	0.42	0.99	40%	Storm, Windrider [peer_Storm_Windrider]	+5.42	+3.1	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-4.98	-2.7
+Angel of Finality	17	+0.53	0.31	0.44	12%	Storm, Windrider [peer_Storm_Windrider]	+3.67	+2.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.13	-1.9
+Angel of Vitality	17	+0.60	0.29	0.44	15%	Storm, Windrider [peer_Storm_Windrider]	+4.40	+2.6	King T'Challa [peer_King_T_Challa]	-2.20	-1.3
+Angelic Destiny	17	+0.40	0.33	0.44	11%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.40	+1.2	King T'Challa [peer_King_T_Challa]	-5.60	-2.8
+Angelic Edict	17	+0.23	0.42	0.92	33%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.97	+1.6	King T'Challa [peer_King_T_Challa]	-3.63	-1.8
+Ant-Man's Army	10	+0.54	0.34	0.52	25%	Storm, Windrider [peer_Storm_Windrider]	+2.46	+1.4	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.54	-1.9
+Ant-Man, Colony Commander	7	+0.32	0.29	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+1.48	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-0.92	-0.6
+Anthem of Champions	8	+1.68	0.83	1.89	74%	Storm, Windrider [peer_Storm_Windrider]	+5.72	+2.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-3.08	-2.2
+Apex Witchstalker	9	+0.02	0.50	0.91	42%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.18	+1.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-4.82	-2.5
+Apothecary Stomper	10	-0.04	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.84	+1.7	Tatyova, Benthic Druid [league_Drake]	-0.76	-0.8
+Arahbo, the First Fang	17	+0.23	0.39	0.89	36%	Storm, Windrider [peer_Storm_Windrider]	+4.17	+2.3	King T'Challa [peer_King_T_Challa]	-4.63	-2.3
+Arbiter of Woe	9	+0.58	0.38	0.34	7%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.82	+1.1	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.38	-1.2
+Arc Reactor	22	-0.04	0.16	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.24	+1.8	King T'Challa [peer_King_T_Challa]	-2.56	-1.3
+Arcane Amphisbaena	10	+0.15	0.25	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.65	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.75	-1.0
+Arcane Epiphany	14	+1.31	0.45	1.03	47%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+3.09	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.51	-1.2
+Arcane Signet	22	+0.73	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+4.07	+2.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-2.93	-2.2
+Arcanis the Omnipotent	14	+1.16	0.41	0.72	25%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+3.64	+2.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.96	-1.1
+Archive Arbiter	22	+0.66	0.37	0.94	35%	Storm, Windrider [peer_Storm_Windrider]	+5.14	+2.1	King T'Challa [peer_King_T_Challa]	-5.46	-1.9
+Archmage of Runes	14	+0.59	0.29	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.21	+2.0	King T'Challa [peer_King_T_Challa]	-2.39	-1.2
+Archway Angel	17	+0.24	0.30	0.23	3%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.96	+1.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.64	-2.6
+Ares, God of War	6	-0.10	0.45	0.49	19%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.30	+0.7	Smaug, Wicked Worm [league_Will]	-1.30	-1.3
+Armasaur Guide	17	+0.58	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.82	+1.5	King T'Challa [peer_King_T_Challa]	-3.38	-1.8
+Armor Wars	7	-0.28	0.38	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.88	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.52	-0.9
+Arni, Humble Scribe	14	-0.52	0.38	0.79	41%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.72	+1.8	King T'Challa [peer_King_T_Challa]	-4.08	-2.2
+Arni, Renowned Champion	10	-0.17	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.37	+1.5	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.83	-1.1
+Arnim Zola, Bio-Fanatic	9	-0.30	0.17	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.50	+1.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.50	-1.4
+Artifist Acumen	10	+0.86	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.54	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.06	-0.8
+Ashroot Animist	5	-0.55	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+0.55	+0.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.05	-0.6
+Atlantean Cavalry	14	+0.40	0.32	0.65	37%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.00	+1.8	King T'Challa [peer_King_T_Challa]	-3.20	-2.1
+Atlantis Attacks	14	+0.16	0.41	0.81	31%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+5.04	+2.3	King T'Challa [peer_King_T_Challa]	-3.16	-1.6
+Attercop	10	+0.73	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.27	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.53	-0.6
+Attuma, Atlantean Warlord	14	+0.07	0.31	0.37	10%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.53	+2.0	King T'Challa [peer_King_T_Challa]	-2.27	-1.2
+Aurelia, the Warleader	8	+0.88	0.38	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.32	+1.3	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.28	-1.0
+Austere Command	17	+2.57	0.44	0.83	23%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.23	+1.7	King T'Challa [peer_King_T_Challa]	-2.97	-1.4
+Authority of the Consuls	17	+0.46	0.27	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.74	+0.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.06	-2.0
+Avatar of Burgeoning Echoes	7	+0.58	0.33	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.82	+1.6	Tatyova, Benthic Druid [league_Drake]	-1.18	-1.3
+Avengers Assemble!	17	+0.39	0.32	0.36	7%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.61	+1.4	King T'Challa [peer_King_T_Challa]	-3.39	-1.6
+Avengers Disassembled	10	+0.25	0.38	0.48	16%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.35	+1.2	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.45	-1.6
+Avengers: Under Siege	6	+0.54	0.47	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.86	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-1.34	-0.6
+Awaken the Inferno	10	-0.12	0.36	0.40	12%	Thorin Oakenshield [league_Thomas]	+1.72	+1.5	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.68	-2.0
+Axgard Cavalry	10	+0.02	0.25	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.78	+0.9	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.02	-1.3
+Ayli, Eternal Pilgrim	8	+0.44	0.37	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.96	+1.0	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.24	-0.8
+Azog, Moria's Ruin	9	+0.33	0.46	0.68	25%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+4.07	+2.1	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.53	-2.2
+Bake into a Pie	9	-0.43	0.28	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.43	+1.2	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.97	-0.4
+Balin, Loremaster	10	-2.17	0.75	1.89	74%	Thorin Oakenshield [league_Thomas]	+2.37	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-4.63	-2.3
+Ball Lightning	10	-0.32	0.35	0.48	19%	Thorin Oakenshield [league_Thomas]	+2.32	+2.2	Thanos, the Mad Titan [owner_Thanos_S5]	-2.08	-1.1
+Ballyrush Banneret	17	+0.32	0.27	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.68	+0.9	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.32	-1.6
+Balmor, Battlemage Captain	7	+0.30	0.35	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.30	+0.9	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.50	-1.4
+Banishing Light	17	+0.45	0.32	0.31	5%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.95	+1.3	King T'Challa [peer_King_T_Challa]	-3.25	-1.7
+Banner of Kinship	22	-0.02	0.24	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.42	+1.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.58	-2.2
+Bard the Bowman	9	+0.20	0.24	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.00	+1.5	King T'Challa [peer_King_T_Challa]	-0.80	-0.5
+Bard's Company	10	+0.87	0.44	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.53	+1.2	King T'Challa [peer_King_T_Challa]	-3.67	-1.8
+Bard, King of Dale	9	+0.94	0.57	0.80	23%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+1.86	+1.1	King T'Challa [peer_King_T_Challa]	-4.94	-2.3
+Baron Helmut Zemo	9	-0.70	0.41	0.64	31%	Super-Skrull [league_Javi]	+1.90	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.50	-1.3
+Baron Strucker, HYDRA Overlord	9	-0.29	0.34	0.49	25%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.09	+1.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.71	-2.2
+Basilisk Collar	22	+1.76	0.41	1.25	50%	Storm, Windrider [peer_Storm_Windrider]	+4.24	+2.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.36	-1.7
+Battle-Rattle Shaman	10	-0.06	0.26	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.26	+1.4	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-0.54	-0.7
+Battlesong Berserker	10	+0.30	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.30	+0.7	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.90	-0.5
+Bear Cub	10	+0.31	0.26	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.89	+1.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.31	-1.3
+Beast Within	10	-0.19	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.79	+1.5	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.61	-0.3
+Beast, Erudite Aerialist	7	+0.36	0.41	0.43	15%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.04	+2.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-0.76	-0.8
+Beast-Kin Ranger	10	+0.39	0.27	0.35	17%	Storm, Windrider [peer_Storm_Windrider]	+3.61	+2.5	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-0.79	-1.3
+Bejeweled Warg	10	-0.18	0.25	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.38	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.02	-0.6
+Belladonna Took	17	+0.47	0.34	0.52	15%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.13	+1.8	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.47	-1.6
+Beorn the Fierce	10	+0.76	0.37	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.24	+1.6	Tatyova, Benthic Druid [league_Drake]	-1.16	-1.1
+Beorn's Hospitality	10	+0.85	0.55	1.17	58%	Storm, Windrider [peer_Storm_Windrider]	+4.75	+2.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.05	-0.9
+Beorn, Reluctant Host	10	-0.21	0.28	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.01	+1.8	Tatyova, Benthic Druid [league_Drake]	-0.59	-0.7
+Bestial Incursion	10	-0.44	0.30	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.84	+2.0	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.76	-0.5
+Bifur, Melodic Rider	7	+0.85	0.42	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.95	+1.2	Ramos, Dragon Engine [league_Spencer]	-1.05	-1.3
+Bigfin Bouncer	14	+0.15	0.29	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.65	+1.6	King T'Challa [peer_King_T_Challa]	-3.35	-1.6
+Bilbo Baggins, Burglar	14	+0.70	0.48	1.21	53%	Bard, King of Dale [peer_Bard_King_of_Dale]	+5.70	+2.9	Bard the Bowman [peer_Bard_the_Bowman]	-2.30	-1.2
+Bilbo's Deadly Slice	9	-0.24	0.37	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.64	+0.5	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.16	-1.4
+Bilbo's Gambit	17	+0.12	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.68	+1.4	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.72	-1.1
+Bilbo, Luckwearer	14	-0.44	0.30	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.44	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-2.16	-1.3
+Bilbo, Thief in the Night	13	-0.28	0.31	0.00	0%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.48	+1.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.72	-1.7
+Billowing Shriekmass	9	-0.38	0.27	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.98	+1.1	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.62	-1.1
+Biogenic Upgrade	10	+0.38	0.49	0.95	43%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.02	+1.6	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.38	-1.0
+Bishop's Soldier	17	+0.41	0.29	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.39	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.41	-0.8
+Bite Down	10	+0.07	0.43	0.67	27%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.93	+1.6	Ramos, Dragon Engine [league_Spencer]	-1.07	-1.7
+Black Panther, Vanguard	8	+0.36	0.47	0.69	29%	Storm, Windrider [peer_Storm_Windrider]	+3.84	+2.2	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.96	-1.0
+Black Widow, Double Agent	7	-0.33	0.38	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.93	+1.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-0.87	-0.7
+Black Widow, Super Spy	9	-0.05	0.37	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.25	+0.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.55	-1.0
+Blanchwood Armor	10	-0.32	0.32	0.28	7%	Storm, Windrider [peer_Storm_Windrider]	+3.32	+2.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.28	-1.2
+Blasphemous Act	10	+1.29	0.54	1.06	42%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.71	+1.8	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-2.09	-1.8
+Blasphemous Edict	9	+0.95	0.41	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.05	+1.1	Ramos, Dragon Engine [league_Spencer]	-0.95	-1.1
+Blazing Crescendo	10	+0.54	0.53	1.22	60%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.26	+2.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.94	-1.6
+Blessed Ghoul	8	-0.80	0.38	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.40	+1.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.60	-1.1
+Bloodline Recollector	9	-0.36	0.34	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.36	+1.6	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.24	-0.9
+Bloodthirsty Conqueror	9	+3.54	0.53	0.73	21%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.26	+2.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.94	-1.2
+Bloodtithe Collector	9	+0.33	0.57	1.13	50%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.47	+2.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.13	-1.4
+Bloombrute	8	+0.53	0.41	0.39	10%	Storm, Windrider [peer_Storm_Windrider]	+2.87	+1.7	Ramos, Dragon Engine [league_Spencer]	-0.93	-1.3
+Blossom-Blessed Angel	8	+0.68	0.33	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.32	+1.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.48	-1.2
+Bofur, Reliable Guardian	17	+0.43	0.42	1.09	43%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.97	+1.6	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.23	-2.2
+Bold Biochemist	14	+0.63	0.35	0.52	17%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.97	+1.6	King T'Challa [peer_King_T_Challa]	-2.23	-1.1
+Bolg of the North	6	-0.53	0.43	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.13	+0.6	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.67	-0.4
+Bolg's Company	6	-0.22	0.40	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.42	+0.2	Thanos, the Mad Titan [owner_Thanos_S5]	-0.98	-0.6
+Bolt Bend	10	+0.57	0.52	1.17	57%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.43	+1.3	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.57	-2.1
+Boltwave	10	-0.03	0.41	0.65	26%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.23	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.57	-0.9
+Bombur, Gentle Dreamer	10	-0.07	0.26	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.07	+0.7	Smaug, Wicked Worm [league_Will]	-1.33	-1.5
+Boros Charm	8	+0.35	0.50	0.76	30%	Thorin Oakenshield [league_Thomas]	+1.45	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.35	-1.9
+Borough Backup	17	+0.57	0.43	1.08	42%	Storm, Windrider [peer_Storm_Windrider]	+4.83	+2.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.17	-2.1
+Bothersome Noisemaker	10	-0.07	0.33	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.67	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-1.13	-0.7
+Boughside Wanderers	10	+0.24	0.35	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.16	+1.2	Tatyova, Benthic Druid [league_Drake]	-1.04	-1.1
+Brass's Bounty	10	+1.05	0.52	1.13	51%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.35	+1.3	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.05	-1.6
+Brave Brawler	17	-0.04	0.27	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.84	+1.8	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.96	-1.4
+Brazen Scourge	10	-0.11	0.29	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.31	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-1.09	-0.7
+Break Under Pressure	9	+0.64	0.57	1.13	49%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.36	+2.1	Ramos, Dragon Engine [league_Spencer]	-1.64	-2.0
+Brineborn Cutthroat	14	-0.47	0.28	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.07	+1.7	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.53	-0.9
+Broken Wings	10	+0.14	0.34	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.66	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-0.54	-0.3
+Bruce Banner	5	+0.24	0.46	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.96	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.44	-0.3
+Budding Insurgent	10	+0.06	0.36	0.19	3%	Storm, Windrider [peer_Storm_Windrider]	+2.34	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.86	-1.5
+Bulk Up	10	+0.26	0.45	0.90	44%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.14	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.46	-1.2
+Bullseye, Death Dealer	6	-0.85	0.65	1.08	49%	Ramos, Dragon Engine [league_Spencer]	+1.45	+1.6	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-3.15	-1.7
+Burglar Rat	9	+0.94	0.54	0.97	40%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.86	+1.0	Ramos, Dragon Engine [league_Spencer]	-1.74	-2.2
+Burn, Burn, Tree and Fern	10	+0.26	0.43	0.71	29%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.94	+1.0	Ramos, Dragon Engine [league_Spencer]	-1.46	-2.1
+Burnished Hart	22	-0.17	0.18	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.77	+1.5	King T'Challa [peer_King_T_Challa]	-2.63	-2.0
+Burrog Befuddler	14	-0.24	0.30	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.64	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.36	-0.8
+Burst Lightning	10	+0.58	0.45	0.81	35%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.22	+1.7	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.38	-1.2
+Bushwhack	10	+0.11	0.43	0.68	27%	Storm, Windrider [peer_Storm_Windrider]	+3.29	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.31	-1.2
+Cackling Prowler	10	-0.13	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.33	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-1.47	-0.9
+Call Damage Control	10	+1.33	0.57	1.23	52%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.27	+1.6	Tatyova, Benthic Druid [league_Drake]	-2.53	-2.3
+Campus Crier	17	-0.46	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.06	+1.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.54	-1.8
+Campus Guide	22	+0.01	0.25	0.33	8%	Bard, King of Dale [peer_Bard_King_of_Dale]	+4.59	+2.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.01	-1.9
+Cancel	14	-0.08	0.38	0.72	29%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.68	+2.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.52	-1.4
+Cantankerous Keepers	10	-0.18	0.34	0.00	0%	Super-Skrull [league_Javi]	+1.18	+1.4	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.82	-1.0
+Captain America's Shield	22	+1.41	0.37	0.87	29%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.99	+2.1	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.01	-1.2
+Captain America, Living Legend	10	+0.84	0.53	1.01	39%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.56	+2.3	Bard the Bowman [peer_Bard_the_Bowman]	-1.64	-0.9
+Captain America, Super-Soldier	17	+1.36	0.50	1.47	59%	Storm, Windrider [peer_Storm_Windrider]	+6.44	+3.4	King T'Challa [peer_King_T_Challa]	-3.76	-2.0
+Captain America, Wings of Freedom	17	+0.29	0.57	1.83	68%	Storm, Windrider [peer_Storm_Windrider]	+6.51	+3.2	King T'Challa [peer_King_T_Challa]	-5.89	-3.0
+Captain Mar-Vell, Space-Born	17	+1.11	0.40	0.85	29%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.49	+1.8	King T'Challa [peer_King_T_Challa]	-3.51	-1.8
+Captain Marvel, Earth's Protector	17	+2.54	0.54	1.41	46%	Storm, Windrider [peer_Storm_Windrider]	+5.86	+3.1	King T'Challa [peer_King_T_Challa]	-3.14	-1.6
+Carnelian Orb of Dragonkind	10	-0.22	0.35	0.35	10%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.42	+1.9	Smaug, Wicked Worm [league_Will]	-1.38	-1.3
+Carnivorous Cultivator	10	+0.37	0.45	0.86	41%	Storm, Windrider [peer_Storm_Windrider]	+5.63	+3.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.37	-1.1
+Cast Away Doubt	9	+0.77	0.62	1.25	52%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.43	+2.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.57	-2.1
+Cat Collector	17	+0.26	0.25	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.34	+2.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.66	-1.4
+Cathar Commando	17	+0.21	0.32	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.19	+1.7	King T'Challa [peer_King_T_Challa]	-3.21	-1.7
+Celebrate the Mountain-king	17	+1.53	0.73	2.21	60%	Thanos, the Mad Titan [owner_Thanos_S6]	+6.07	+2.4	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-5.33	-2.3
+Celestial Armor	17	+0.42	0.31	0.25	4%	Storm, Windrider [peer_Storm_Windrider]	+2.78	+1.6	King T'Challa [peer_King_T_Challa]	-3.42	-1.9
+Cemetery Recruitment	9	+0.22	0.54	0.95	38%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.98	+2.1	Thanos, the Mad Titan [owner_Thanos_S5]	-2.02	-1.0
+Cephalid Inkmage	14	+0.16	0.34	0.61	25%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.44	+2.5	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.56	-2.3
+Chandra's Emberling	10	-0.24	0.30	0.20	4%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.44	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.56	-1.0
+Chandra, Chill of Compliance	14	-0.03	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.03	+1.8	King T'Challa [peer_King_T_Challa]	-1.57	-0.8
+Chandra, Flameshaper	10	+1.04	0.60	1.39	62%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.36	+1.6	Ramos, Dragon Engine [league_Spencer]	-2.04	-2.6
+Chandra, Torch of Defiance	10	+0.74	0.53	1.06	44%	Thorin Oakenshield [league_Thomas]	+3.06	+2.2	Thanos, the Mad Titan [owner_Thanos_S5]	-2.54	-1.5
+Chaos Warp	10	+0.04	0.36	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.56	+1.3	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.64	-0.9
+Charge the Sanctum	8	-0.02	0.56	0.98	42%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.82	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.58	-1.2
+Charming Prince	17	+0.59	0.36	0.58	16%	Storm, Windrider [peer_Storm_Windrider]	+4.41	+2.5	King T'Challa [peer_King_T_Challa]	-2.99	-1.5
+Chart a Course	14	+0.15	0.32	0.26	4%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.05	+1.6	Tatyova, Benthic Druid [league_Drake]	-0.95	-1.1
+Chief Warg's Company	6	+0.23	0.41	0.00	0%	Super-Skrull [league_Javi]	+0.77	+0.8	Thanos, the Mad Titan [owner_Thanos_S5]	-1.23	-0.7
+Chromatic Lantern	22	+0.29	0.28	0.41	10%	Storm, Windrider [peer_Storm_Windrider]	+4.71	+2.5	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.29	-1.6
+Circuitous Route	10	+0.87	0.61	1.45	64%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.33	+1.9	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-2.67	-2.5
+Claim the Kingdom	10	+1.04	0.60	1.42	62%	Storm, Windrider [peer_Storm_Windrider]	+3.76	+2.1	Tatyova, Benthic Druid [league_Drake]	-2.24	-2.2
+Clash of Elements	7	+0.39	0.49	0.60	22%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.01	+2.1	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-0.99	-0.5
+Claws Out	17	+0.28	0.46	1.24	48%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.52	+1.4	Bard the Bowman [peer_Bard_the_Bowman]	-3.28	-1.7
+Clinquant Skymage	14	+0.31	0.34	0.43	11%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.09	+1.1	Ramos, Dragon Engine [league_Spencer]	-1.31	-2.1
+Cloak and Dagger, Entwined	8	+1.12	0.40	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.68	+1.0	Ramos, Dragon Engine [league_Spencer]	-0.92	-1.2
+Cloudblazer	10	+1.55	0.73	1.36	41%	King T'Challa [peer_King_T_Challa]	+3.25	+1.2	Ramos, Dragon Engine [league_Spencer]	-2.15	-2.5
+Codie, Ravenous Codex	5	-0.44	0.34	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.64	+0.5	Thanos, the Mad Titan [owner_Thanos_S6]	-1.16	-0.9
+Colleen Wing, Street Samurai	17	+0.12	0.30	0.30	6%	Storm, Windrider [peer_Storm_Windrider]	+3.68	+2.0	King T'Challa [peer_King_T_Challa]	-2.52	-1.4
+Command the Stage	10	-0.39	0.38	0.55	22%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.19	+1.3	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.21	-0.9
+Commander's Sphere	22	+0.52	0.35	0.97	39%	Storm, Windrider [peer_Storm_Windrider]	+5.68	+2.9	King T'Challa [peer_King_T_Challa]	-3.72	-2.0
+Compel Brutality	10	+0.74	0.47	0.83	35%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.46	+1.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.74	-1.5
+Confiscate	14	+1.44	0.53	1.34	52%	Bard, King of Dale [peer_Bard_King_of_Dale]	+4.76	+2.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-2.44	-2.6
+Confusticate and Bebother	14	-0.17	0.34	0.61	25%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.77	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-1.03	-0.6
+Construct a Cosmic Cube	9	+1.00	0.68	1.61	69%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.60	+2.5	Ramos, Dragon Engine [league_Spencer]	-2.40	-2.7
+Consuming Aberration	5	+1.10	0.96	1.69	66%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.10	+1.6	Ramos, Dragon Engine [league_Spencer]	-1.70	-1.5
+Corsair Captain	14	-0.38	0.41	0.85	37%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.98	+2.1	Thanos, the Mad Titan [owner_Thanos_S5]	-3.02	-1.7
+Cosmic Cube	22	+2.03	0.44	1.47	59%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.97	+1.8	Tatyova, Benthic Druid [league_Drake]	-3.03	-3.3
+Countersculpt	14	-0.24	0.36	0.57	20%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.04	+2.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.36	-1.6
+Counterspell	14	-0.12	0.28	0.25	5%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.92	+2.6	King T'Challa [peer_King_T_Challa]	-1.48	-0.8
+Courageous Goblin	10	-0.01	0.25	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.01	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.59	-1.5
+Crackling Cyclops	10	-0.28	0.27	0.34	16%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.08	+1.6	Smaug, Wicked Worm [league_Will]	-1.32	-1.9
+Craftwork Crusher	5	+1.25	0.54	0.28	4%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.95	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-1.85	-1.0
+Crash Through	10	+1.17	0.47	0.82	34%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.23	+1.9	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.37	-1.3
+Craterclaw Colossus	10	+0.52	0.50	1.03	48%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.48	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-5.32	-2.8
+Crimson Operative	10	+0.88	0.33	0.42	17%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.32	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.08	-1.1
+Crossbones, Malicious Mercenary	9	+0.45	0.40	0.55	23%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.95	+1.1	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.65	-2.3
+Crossway Troublemakers	9	-0.02	0.74	1.73	67%	Super-Skrull [league_Javi]	+2.62	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-4.38	-2.1
+Crow of Dark Tidings	9	+0.20	0.49	0.93	46%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.20	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.40	-1.9
+Crowd of True Believers	17	+0.52	0.39	0.89	35%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.48	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.72	-2.1
+Crude Bent Blade	9	+0.68	0.56	1.03	42%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.52	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.88	-2.1
+Cruel Alliance	9	+0.53	0.51	0.87	35%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.67	+0.9	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-4.73	-2.8
+Cruel Calculations	14	-0.29	0.35	0.61	24%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.09	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-4.31	-2.4
+Crusader of Odric	17	+0.98	0.41	1.06	50%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.22	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-3.78	-2.3
+Crux of Fate	9	+1.06	0.38	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.54	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.26	-1.2
+Cryotheory Adept	14	+0.11	0.38	0.79	36%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.69	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-4.31	-2.3
+Crypt Feaster	9	+0.18	0.42	0.74	39%	Super-Skrull [league_Javi]	+1.82	+2.0	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.18	-1.6
+Crystal Barricade	17	+1.68	0.43	1.15	47%	Bard the Bowman [peer_Bard_the_Bowman]	+3.52	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.68	-2.1
+Cultivate	10	+0.83	0.51	1.10	55%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.57	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.83	-1.5
+Cultivator's Caravan	22	+0.41	0.28	0.51	17%	Storm, Windrider [peer_Storm_Windrider]	+4.19	+2.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.21	-1.5
+Curator of Destinies	14	+0.73	0.60	1.68	66%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.87	+2.7	King T'Challa [peer_King_T_Challa]	-5.13	-2.4
+Curse-Marred Demon	10	+0.10	0.55	1.22	57%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.50	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-6.30	-3.1
+Dancing from Dark to Dawn	10	+1.45	0.73	1.91	76%	Storm, Windrider [peer_Storm_Windrider]	+5.75	+3.0	Thanos, the Mad Titan [owner_Thanos_S6]	-5.05	-2.4
+Danitha, Spear of Agony	9	+0.08	0.41	0.81	49%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.52	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.48	-1.6
+Danitha, Sword of Hope	17	+0.57	0.33	0.74	36%	Super-Skrull [league_Javi]	+2.23	+2.5	Bard the Bowman [peer_Bard_the_Bowman]	-2.77	-1.6
+Daredevil, Man Without Fear	8	+0.84	0.59	0.96	37%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.16	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.84	-1.9
+Dark Deed	9	+0.80	0.37	0.36	10%	Thanos, the Mad Titan [owner_Thanos_S5]	+4.20	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.80	-1.4
+Dark Matter Manipulator	9	+0.12	0.39	0.30	6%	Super-Skrull [league_Javi]	+1.08	+1.2	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-3.12	-1.6
+Darklight Phoenix	9	+0.02	0.43	0.65	29%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.18	+0.6	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.82	-2.3
+Darksteel Colossus	22	+0.98	0.49	1.76	65%	Bard the Bowman [peer_Bard_the_Bowman]	+6.82	+3.1	King T'Challa [peer_King_T_Challa]	-4.98	-2.4
+Dauntless Veteran	17	+0.46	0.39	1.05	49%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.74	+2.5	Bard the Bowman [peer_Bard_the_Bowman]	-3.46	-2.0
+Dawnwing Marshal	17	+0.98	0.41	0.97	36%	Storm, Windrider [peer_Storm_Windrider]	+2.62	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-4.98	-2.7
+Day of Judgment	17	+1.08	0.39	0.72	22%	Storm, Windrider [peer_Storm_Windrider]	+3.12	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.28	-1.3
+Dazzling Angel	17	+0.75	0.33	0.77	36%	Storm, Windrider [peer_Storm_Windrider]	+2.65	+1.7	King T'Challa [peer_King_T_Challa]	-3.55	-2.3
+Deadly Brew	6	+0.98	0.82	1.54	71%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.22	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.38	-1.2
+Deadly Plot	9	+0.27	0.35	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.53	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.87	-1.0
+Deadly Riposte	17	+1.13	0.45	1.23	51%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.07	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-4.73	-2.8
+Death Baron	9	-0.39	0.54	1.06	50%	Super-Skrull [league_Javi]	+1.79	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-4.21	-2.3
+Death to Our Enemies	10	+0.01	0.42	0.85	47%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.59	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.01	-1.7
+Deathmark	9	+0.85	0.45	0.62	22%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.75	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.05	-1.0
+Decoy Ploy	9	+1.00	0.63	1.40	64%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+6.60	+2.9	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.80	-1.7
+Demonic Pact	9	-0.06	0.63	1.43	66%	Super-Skrull [league_Javi]	+2.06	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-5.94	-3.2
+Denzilore Fatehold	10	+0.63	0.55	0.91	31%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.37	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-4.63	-2.4
+Dependable Quinjet	22	+0.67	0.34	0.93	40%	Storm, Windrider [peer_Storm_Windrider]	+5.33	+2.8	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-2.27	-1.9
+Depower	14	+0.06	0.41	0.89	43%	Thanos, the Mad Titan [owner_Thanos_S5]	+4.54	+2.6	King T'Challa [peer_King_T_Challa]	-2.86	-1.4
+Desecration Demon	9	+0.94	0.58	1.07	45%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.46	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.34	-1.7
+Desert Were-Worm	10	+0.98	0.58	1.33	58%	Thorin Oakenshield [league_Thomas]	+3.02	+2.1	Thanos, the Mad Titan [owner_Thanos_S6]	-4.38	-2.3
+Desolation Prowler	9	+0.34	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.66	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-3.34	-2.0
+Desolation of Smaug	10	+0.20	0.46	0.89	45%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.80	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-5.00	-2.7
+Desperate Futurescribe	10	+0.37	0.38	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.63	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.97	-1.6
+Devout Decree	17	+0.28	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+4.12	+2.1	King T'Challa [peer_King_T_Challa]	-3.88	-1.9
+Diamond Mare	22	+0.67	0.25	0.50	20%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.13	+2.0	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.07	-2.0
+Dictate of Kruphix	14	-0.43	0.39	0.79	37%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.83	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-4.57	-2.4
+Diregraf Ghoul	9	+0.30	0.35	0.29	7%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+3.50	+2.4	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.50	-1.0
+Disenchant	17	+0.41	0.29	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.39	+1.8	Storm, Windrider [peer_Storm_Windrider]	-2.81	-1.5
+Dive Down	14	-0.07	0.26	0.00	0%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+1.87	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-0.93	-0.5
+Divine Resilience	17	+0.81	0.43	1.11	48%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+4.39	+2.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.01	-1.6
+Diviner of Victory	14	-0.48	0.29	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.68	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-1.52	-0.9
+Divining Duelist	14	+0.15	0.25	0.26	7%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.45	+1.7	King T'Challa [peer_King_T_Challa]	-2.95	-1.7
+Doc Samson, Super Psychiatrist	10	+1.54	0.35	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.06	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.74	-1.6
+Doctor Doom	9	+2.94	0.85	1.88	64%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.86	+1.4	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.94	-1.3
+Doom Reigns Supreme	9	+1.21	0.75	1.81	73%	Thanos, the Mad Titan [owner_Thanos_S5]	+4.79	+2.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.01	-1.5
+Dori, Bearer of Friends	10	+0.28	0.24	0.12	2%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.92	+1.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.88	-1.3
+Doubling Season	10	+0.47	0.57	1.32	64%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.53	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-4.67	-2.4
+Down in the Valley	10	+0.33	0.50	1.02	45%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.87	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.33	-1.2
+Down, Down to Goblin-town	9	+0.85	0.36	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.35	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.05	-1.7
+Draconic Visitor	10	+0.67	0.62	1.49	63%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.93	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-5.67	-2.8
+Dragon Fodder	10	+0.21	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.19	+0.7	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.81	-1.1
+Dragon Mage	10	-0.21	0.62	1.48	61%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.01	+2.1	Thanos, the Mad Titan [owner_Thanos_S6]	-6.19	-3.1
+Dragon Trainer	10	+0.54	0.52	1.16	56%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.26	+2.7	Thanos, the Mad Titan [owner_Thanos_S6]	-4.14	-2.2
+Dragonlord's Servant	10	+0.47	0.27	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.33	+0.8	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-0.87	-0.5
+Dragonmaster Outcast	10	+0.91	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.89	+1.0	Smaug, Wicked Worm [league_Will]	-1.31	-1.2
+Drake Hatcher	14	+0.26	0.28	0.19	3%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+3.54	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.86	-1.6
+Drakuseth, Maw of Flames	10	+1.97	0.63	1.43	60%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.03	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-5.17	-2.6
+Dread Summons	9	-0.38	0.77	1.81	70%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.78	+2.6	Thanos, the Mad Titan [owner_Thanos_S6]	-6.22	-2.9
+Dreaded Bat-Cloud	9	+1.06	0.51	0.96	46%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.74	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-3.66	-1.9
+Dreadwing Scavenger	5	+0.34	0.62	0.72	26%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.46	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-3.14	-1.7
+Driver of the Dead	9	+0.34	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.06	+1.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.14	-1.6
+Drogskol Reaver	10	+0.84	0.59	1.02	33%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.76	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.44	-1.7
+Dropkick Bomber	10	-0.24	0.30	0.25	7%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.64	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.76	-1.6
+Druid of the Cowl	10	+0.73	0.43	0.67	26%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.07	+1.7	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.33	-0.8
+Dryad Militant	8	+0.61	0.45	0.58	21%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.79	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.61	-1.4
+Duress	9	+0.35	0.70	1.70	74%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.85	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.95	-2.1
+Duskwatch Hunter	6	+0.77	0.35	0.32	13%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.43	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-1.77	-1.3
+Dwalin, Weaponmaster	8	+0.64	0.38	0.34	9%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.16	+1.9	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.04	-1.3
+Dwarven Mattock	22	-0.27	0.24	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.47	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.73	-1.4
+Dwarven Mauler	10	-0.11	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.71	+1.0	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.49	-1.1
+Dwarven Provisioner	17	+0.35	0.36	0.80	32%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.45	+2.0	King T'Challa [peer_King_T_Challa]	-3.15	-1.6
+Dwarven Shortsword	17	+0.42	0.38	0.81	29%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.78	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-4.62	-2.7
+Dwynen's Elite	10	+0.56	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.64	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-1.56	-0.8
+Dwynen, Gilt-Leaf Daen	10	+0.53	0.52	1.04	44%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.27	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-5.33	-2.7
+Dáin Ironfoot	10	+0.20	0.42	0.94	55%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.60	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.80	-2.1
+Dáin's Company	8	+1.03	0.36	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.17	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-4.03	-2.1
+Dáin, Lord of the Iron Hills	17	+1.27	0.34	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.93	+1.7	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-3.47	-1.6
+Eager Trufflesnout	10	+0.56	0.28	0.00	0%	Super-Skrull [league_Javi]	+1.04	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.56	-1.6
+Eagle of the Great Shelf	17	+0.49	0.44	1.22	51%	Super-Skrull [league_Javi]	+2.11	+2.4	Thanos, the Mad Titan [owner_Thanos_S6]	-5.29	-2.9
+Eagle's Rescue	10	-0.77	0.81	2.01	67%	Thanos, the Mad Titan [owner_Thanos_S5]	+4.37	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-4.63	-2.3
+Eardrum Rattler	10	-0.20	0.26	0.19	5%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.80	+1.1	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.20	-1.2
+Earth's Mightiest Heroes	10	-0.24	0.59	1.33	61%	Super-Skrull [league_Javi]	+2.84	+2.5	Thanos, the Mad Titan [owner_Thanos_S6]	-4.36	-2.3
+Eaten Alive	9	+0.53	0.47	0.69	26%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.87	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.93	-1.0
+Eaten by Piranhas	14	+0.24	0.32	0.44	14%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.36	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.24	-1.7
+Echo, Perceptive Prodigy	14	+0.28	0.26	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.52	+1.2	Bard, King of Dale [peer_Bard_King_of_Dale]	-1.68	-1.2
+Edgar, Ancient Bloodlord	8	+0.65	0.45	0.66	29%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.55	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.65	-2.1
+Edgar, Moonlit Sovereign	10	-0.10	0.56	1.27	60%	Super-Skrull [league_Javi]	+2.30	+2.4	Thanos, the Mad Titan [owner_Thanos_S6]	-5.10	-2.6
+Electroduplicate	10	+0.42	0.33	0.43	18%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.98	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.62	-1.5
+Elektra, Daughter of the Hand	9	+0.08	0.46	0.78	35%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.32	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.28	-1.7
+Elementalist Adept	14	+0.29	0.25	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.51	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.29	-1.8
+Elenda, Saint of Dusk	7	+0.48	0.51	0.71	29%	Super-Skrull [league_Javi]	+1.72	+1.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.68	-0.8
+Elfsworn Giant	10	+0.37	0.54	1.22	57%	Super-Skrull [league_Javi]	+3.23	+3.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.37	-1.4
+Elrond, Moon-Reader	13	-0.24	0.26	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+1.04	+1.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.36	-2.4
+Elspeth's Smite	17	+0.74	0.28	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.06	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-3.54	-2.2
+Elven Raft-Steerer	14	-0.13	0.31	0.59	30%	Tatyova, Benthic Druid [league_Drake]	+1.73	+2.1	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.47	-1.8
+Elvenking's Harper	14	+0.22	0.26	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.38	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.42	-1.6
+Elvish Archdruid	10	+0.11	0.40	0.59	23%	Super-Skrull [league_Javi]	+1.69	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.11	-1.8
+Elvish Regrower	10	+0.56	0.30	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.44	+1.2	Storm, Windrider [peer_Storm_Windrider]	-1.76	-1.0
+Emergency Phytomedic	8	+0.33	0.54	0.94	43%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+3.07	+1.8	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.53	-1.3
+Empyrean Eagle	10	-0.34	0.55	0.95	34%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.74	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.66	-1.4
+Emrakul, the Exigent Doom	22	+3.16	0.43	1.36	51%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.84	+1.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-3.56	-2.5
+Enchanted River's Grasp	14	+0.58	0.28	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.22	+1.2	King T'Challa [peer_King_T_Challa]	-1.78	-0.9
+Enigma Drake	7	+0.15	0.36	0.47	27%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.65	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-1.55	-1.1
+Enlightened Confidant	17	+0.53	0.31	0.41	10%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.47	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.13	-1.3
+Entrust the Spark	7	+0.08	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.12	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.88	-1.9
+Epic Fight	10	+0.29	0.34	0.34	10%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.71	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-2.09	-1.2
+Erudite Wizard	14	+0.09	0.21	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.11	+0.9	Bard the Bowman [peer_Bard_the_Bowman]	-1.69	-1.2
+Esgaroth Garrison	17	+0.52	0.28	0.00	0%	Super-Skrull [league_Javi]	+1.88	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.72	-1.1
+Essence Burn	10	+0.04	0.39	0.67	33%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.36	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-4.24	-2.6
+Essence Scatter	14	+0.41	0.32	0.38	11%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.59	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.21	-2.0
+Etali, Primal Storm	10	+1.84	0.35	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.36	+2.0	Smaug, Wicked Worm [league_Will]	-1.04	-1.0
+Evil's Thrall	10	-0.10	0.42	0.71	32%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.90	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.70	-2.2
+Exclusion Mage	14	+0.68	0.31	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.32	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.08	-2.0
+Exemplar of Light	17	+0.39	0.36	0.60	18%	Storm, Windrider [peer_Storm_Windrider]	+3.01	+1.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-4.19	-2.1
+Expedition Map	22	+0.21	0.28	0.64	26%	Super-Skrull [league_Javi]	+2.19	+2.5	Thanos, the Mad Titan [owner_Thanos_S6]	-3.01	-1.9
+Exsanguinate	9	+1.22	0.46	0.56	17%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+5.18	+2.1	Smaug, Wicked Worm [league_Will]	-1.42	-1.3
+Extended Absence	9	+0.41	0.35	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.59	+1.9	Ramos, Dragon Engine [league_Spencer]	-0.61	-1.0
+Extrapolate the Impossible	9	+0.43	0.52	1.06	53%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.37	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.63	-1.6
+Extravagant Replication	14	+0.07	0.30	0.37	11%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+0.73	+1.0	Bard the Bowman [peer_Bard_the_Bowman]	-7.67	-2.7
+Eye of Jace	22	+0.16	0.24	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.64	+1.0	Storm, Windrider [peer_Storm_Windrider]	-2.56	-1.4
+Face Yourself	10	+1.38	0.43	0.72	30%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.62	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.18	-1.3
+Faebloom Trick	14	+0.11	0.23	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.49	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-1.91	-1.2
+Fake Your Own Death	9	+0.72	0.55	1.13	56%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+3.28	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-4.52	-2.7
+Falcon's Wing Harness	14	+0.17	0.28	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+1.23	+0.9	King T'Challa [peer_King_T_Challa]	-2.57	-1.3
+Falcon, Winged Wonder	14	+0.31	0.28	0.00	0%	Bard the Bowman [peer_Bard_the_Bowman]	+2.69	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.11	-1.2
+Fanatical Firebrand	10	-0.36	0.28	0.00	0%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+0.76	+1.1	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.44	-0.8
+Fateful Discovery	14	+0.22	0.32	0.51	20%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.38	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-4.22	-2.5
+Fatehold Charm	10	-0.16	0.39	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.56	+0.8	King T'Challa [peer_King_T_Challa]	-1.84	-0.9
+Fatehold Chronologist	10	+0.28	0.39	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.32	+1.3	King T'Challa [peer_King_T_Challa]	-2.68	-1.3
+Fateshaper Aspirant	17	+1.00	0.29	0.23	4%	Bard the Bowman [peer_Bard_the_Bowman]	+3.00	+1.5	King T'Challa [peer_King_T_Challa]	-2.60	-1.3
+Fblthp, Impossibly Lost	14	+0.92	0.36	0.42	9%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.08	+1.4	Ramos, Dragon Engine [league_Spencer]	-1.32	-2.2
+Fblthp, Knows the Way	10	+0.18	0.31	0.27	7%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.22	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.58	-1.6
+Fearsome Goblin Pair	6	-0.19	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.99	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.21	-1.4
+Feed the Swarm	9	-0.07	0.36	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.07	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.73	-1.0
+Feldon's Cane	22	+0.05	0.31	0.80	35%	Super-Skrull [league_Javi]	+2.55	+2.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.85	-1.8
+Felidar Cub	17	+0.35	0.28	0.00	0%	Super-Skrull [league_Javi]	+1.45	+1.8	Bard the Bowman [peer_Bard_the_Bowman]	-1.55	-0.9
+Felidar Retreat	17	+2.80	0.57	1.66	57%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+6.00	+2.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.60	-1.8
+Felidar Savior	17	+0.57	0.27	0.00	0%	Super-Skrull [league_Javi]	+1.63	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-1.77	-1.2
+Felling Blow	10	+0.59	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.61	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-0.99	-0.6
+Fellwar Stone	22	+0.42	0.37	1.09	46%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.18	+1.7	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.62	-1.9
+Ferocity of the Hunt	6	-0.20	0.29	0.20	4%	Super-Skrull [league_Javi]	+1.60	+1.9	Thanos, the Mad Titan [owner_Thanos_S5]	-0.80	-0.5
+Fiendish Panda	8	+0.66	0.57	1.13	57%	Super-Skrull [league_Javi]	+1.94	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.46	-2.2
+Fierce Empath	10	+0.78	0.45	0.80	35%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.82	+1.4	Storm, Windrider [peer_Storm_Windrider]	-1.98	-1.1
+Fiery Annihilation	10	+0.27	0.27	0.10	1%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.93	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.87	-1.7
+Fin Fang Foom	10	-0.01	0.36	0.51	21%	Thorin Oakenshield [league_Thomas]	+2.41	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.19	-1.2
+Finale of Revelation	14	+1.63	0.48	1.06	44%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.97	+2.3	King T'Challa [peer_King_T_Challa]	-2.43	-1.2
+Fire Elemental	10	+0.13	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.47	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-1.33	-0.8
+Firebrand Archer	10	-0.09	0.24	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.29	+0.7	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.31	-0.8
+Fireshrieker	22	+0.78	0.21	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.82	+1.6	King T'Challa [peer_King_T_Challa]	-2.98	-1.5
+Firespitter Whelp	10	-0.38	0.31	0.45	21%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.38	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.02	-1.5
+Fishing Pole	22	+0.00	0.23	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.60	+0.9	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-3.20	-1.6
+Flamewake Phoenix	10	-0.76	0.33	0.39	14%	Thorin Oakenshield [league_Thomas]	+1.36	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.64	-1.5
+Flashfreeze	14	+0.72	0.27	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.28	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.52	-1.5
+Fleeting Distraction	14	+0.27	0.26	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.73	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.87	-1.1
+Fleeting Flight	17	+0.42	0.24	0.00	0%	Super-Skrull [league_Javi]	+1.58	+1.9	King T'Challa [peer_King_T_Challa]	-2.82	-1.5
+Flickering Hound	17	+0.17	0.27	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.23	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.37	-2.1
+Flourishing Grapple	10	+0.51	0.33	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.09	+0.8	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.11	-0.6
+Fog Bank	14	+0.27	0.25	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.33	+1.4	King T'Challa [peer_King_T_Challa]	-1.87	-1.0
+Frenzied Goblin	10	-0.06	0.29	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.46	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.34	-0.8
+Front Porch Sentries	9	+0.06	0.37	0.45	17%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.34	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.06	-1.2
+Frostbite Pyromental	7	+0.17	0.35	0.00	0%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+0.63	+1.0	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.57	-1.4
+Frozen in Ice	14	+0.53	0.28	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.27	+1.8	King T'Challa [peer_King_T_Challa]	-1.53	-0.7
+Fulminous Forte	10	+0.32	0.46	0.94	51%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.88	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-5.12	-3.1
+Fumigate	17	+1.34	0.36	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.26	+1.5	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.14	-0.9
+Futurist Forge	14	+0.96	0.29	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.24	+2.0	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.76	-1.4
+Fynn, the Fangbearer	10	+0.50	0.31	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.70	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.30	-1.5
+Fíli the Pathfinder	17	+0.73	0.29	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.67	+2.0	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.53	-1.0
+Galion, Elvenking's Butler	10	+0.18	0.44	0.89	46%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.42	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.98	-2.6
+Gallia, Tragic Host	9	-0.61	0.28	0.12	1%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.81	+1.2	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.99	-1.5
+Gallia, the Merrymaker	10	-0.19	0.26	0.09	1%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.99	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.61	-2.2
+Gandalf, Goblins' Bane	9	+0.53	0.38	0.62	32%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.67	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-0.93	-0.6
+Gandalf, Spark Starter	10	+0.63	0.30	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.57	+0.9	Ramos, Dragon Engine [league_Spencer]	-0.43	-0.7
+Gandalf, Wandering Wizard	14	-0.19	0.35	0.63	27%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.39	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.41	-2.1
+Gardenize	10	+0.45	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.75	+1.0	Storm, Windrider [peer_Storm_Windrider]	-1.85	-1.2
+Garna, Bloodfist of Keld	6	-0.37	0.46	0.41	13%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.77	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.03	-1.3
+Garruk's Uprising	10	+0.64	0.31	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+0.96	+0.9	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.84	-1.6
+Garruk, Curse Breaker	10	+1.36	0.38	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.24	+1.7	Tatyova, Benthic Druid [league_Drake]	-0.56	-0.5
+Garruk, Veiled Butcher	9	+1.63	0.43	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.37	+1.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-0.83	-0.5
+Gate Colossus	22	+0.39	0.25	0.28	6%	Thorin Oakenshield [league_Thomas]	+2.81	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.99	-2.3
+Gatekeeper of Malakir	9	+0.80	0.35	0.00	0%	Super-Skrull [league_Javi]	+1.20	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-1.60	-0.9
+Gateway Sneak	14	+0.21	0.22	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.19	+1.8	King T'Challa [peer_King_T_Challa]	-1.61	-1.1
+Gathering of Darkness	9	+0.25	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.95	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-1.45	-0.9
+Geist of Saint Thalia	14	+0.25	0.27	0.00	0%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+1.75	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.45	-1.6
+Generous Revival	17	+1.01	0.38	0.83	35%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.99	+2.0	Ramos, Dragon Engine [league_Spencer]	-1.61	-3.2
+Genesis Wave	10	+0.15	0.27	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.05	+1.7	Storm, Windrider [peer_Storm_Windrider]	-1.55	-0.9
+Germinate Recruits	17	-0.02	0.21	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.42	+1.1	King T'Challa [peer_King_T_Challa]	-0.98	-0.5
+Getaway Barrel	10	+0.14	0.27	0.00	0%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+0.86	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-3.34	-2.1
+Ghalta the Immovable	17	+1.56	0.40	0.99	41%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+3.64	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.36	-1.7
+Ghalta the Unstoppable	10	+0.90	0.36	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.30	+1.1	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.70	-0.7
+Ghalta, Primal Hunger	10	+0.77	0.37	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+1.03	+1.0	Thanos, the Mad Titan [owner_Thanos_S5]	-1.97	-1.1
+Ghitu Lavarunner	10	-0.15	0.35	0.46	18%	Ramos, Dragon Engine [league_Spencer]	+1.15	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.85	-1.7
+Ghost, Spectral Saboteur	5	+0.11	0.19	0.00	0%	Ramos, Dragon Engine [league_Spencer]	+0.09	+0.3	Thanos, the Mad Titan [owner_Thanos_S6]	-1.71	-1.3
+Giada, Font of Hope	17	+0.59	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.41	+1.4	King T'Challa [peer_King_T_Challa]	-1.99	-1.0
+Giant Cindermaw	10	+0.73	0.34	0.44	17%	Thorin Oakenshield [league_Thomas]	+1.07	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.33	-2.3
+Giant Growth	10	+0.35	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.25	+1.3	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.35	-1.2
+Giant's Boulder	22	-0.18	0.25	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.58	+0.8	Storm, Windrider [peer_Storm_Windrider]	-3.82	-2.3
+Giant-Sized Flying Ant	14	+0.36	0.32	0.49	18%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.64	+2.2	King T'Challa [peer_King_T_Challa]	-4.76	-2.4
+Gideon the Oathless	9	+0.77	0.32	0.00	0%	Super-Skrull [league_Javi]	+1.23	+1.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.17	-0.9
+Gideon's Memorial	17	+0.05	0.26	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.95	+1.6	Bard the Bowman [peer_Bard_the_Bowman]	-4.65	-1.7
+Gigantic Big Bear	10	+0.01	0.31	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.79	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.01	-0.8
+Gigantosaurus	10	+0.47	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.53	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.07	-1.2
+Gilded Lotus	22	+1.13	0.24	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.47	+2.1	Bard, King of Dale [peer_Bard_King_of_Dale]	-1.33	-0.7
+Gleaming Barrier	22	+0.96	0.24	0.27	6%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.84	+2.3	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.96	-1.1
+Gleaming Splendor	17	+2.01	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+4.59	+2.5	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.21	-1.3
+Gnarlback Rhino	10	+0.50	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.90	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.30	-1.1
+Gnarlid Colony	10	+0.57	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.23	+0.7	Storm, Windrider [peer_Storm_Windrider]	-1.37	-0.8
+Gnashing of Teeth	9	+1.04	0.39	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.56	+0.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.04	-1.6
+Go Nuts!	10	+0.85	0.51	1.03	45%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.15	+1.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-3.45	-2.7
+Goblin Boarders	10	-0.04	0.21	0.19	8%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.04	+1.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.96	-1.4
+Goblin Firebomb	22	-0.03	0.24	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.63	+1.4	Storm, Windrider [peer_Storm_Windrider]	-1.37	-0.9
+Goblin Negotiation	10	+0.25	0.29	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.35	+1.2	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.05	-0.8
+Goblin Oriflamme	10	+0.91	0.35	0.43	15%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.09	+1.8	Smaug, Wicked Worm [league_Will]	-1.31	-1.4
+Goblin Plate Mail	6	+0.46	0.72	1.18	48%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.74	+2.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.06	-1.4
+Goblin Smuggler	10	+0.35	0.33	0.52	26%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.65	+2.9	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.75	-1.1
+Goblin Surprise	10	+0.87	0.38	0.65	33%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.73	+2.3	Smaug, Wicked Worm [league_Will]	-1.47	-1.7
+Goblin-town Flunkies	10	+0.42	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.18	+1.3	Smaug, Wicked Worm [league_Will]	-1.22	-1.3
+Goldvein Pick	22	+0.78	0.28	0.53	18%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.62	+2.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.18	-1.6
+Gollum the Abandoned	9	-0.38	0.60	1.27	56%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.18	+1.8	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.82	-2.0
+Gollum, Riddle Master	9	+1.36	0.63	1.40	61%	Thanos, the Mad Titan [owner_Thanos_S5]	+6.04	+3.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.36	-1.9
+Gollum, Silent Slinker	9	+0.24	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.76	+1.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.64	-1.1
+Good-Fortune Unicorn	8	+0.83	0.39	0.42	15%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.17	+2.3	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.43	-1.2
+Gorehorn Raider	10	+0.27	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.13	+1.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.27	-1.1
+Graft Surgeon	17	+0.05	0.22	0.34	14%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.75	+2.5	Bard the Bowman [peer_Bard_the_Bowman]	-1.45	-1.0
+Grappling Kraken	14	+1.47	0.35	0.55	19%	Bard the Bowman [peer_Bard_the_Bowman]	+2.13	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.47	-2.1
+Gratuitous Violence	10	+2.11	0.52	1.11	49%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.69	+2.6	Smaug, Wicked Worm [league_Will]	-2.11	-1.9
+Great Fierce Bee	9	+1.06	0.52	1.17	64%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.54	+3.2	Thanos, the Mad Titan [owner_Thanos_S5]	-1.86	-1.3
+Great Gilded Boat	14	-0.14	0.37	0.74	32%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.14	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-3.66	-2.2
+Great Ugly-Looking Goblin	9	-0.04	0.32	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.84	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.36	-1.2
+Greenhouse Propagator	10	+0.64	0.28	0.16	3%	Storm, Windrider [peer_Storm_Windrider]	+2.16	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.64	-1.1
+Grim Reaper, Lethal Legionnaire	9	+0.08	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.52	+1.4	Smaug, Wicked Worm [league_Will]	-1.08	-1.4
+Grim Repriser	6	-0.09	0.37	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.69	+0.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.31	-1.2
+Grow from the Ashes	10	+0.54	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.26	+1.8	Storm, Windrider [peer_Storm_Windrider]	-1.14	-0.6
+Guarded Heir	17	+0.67	0.29	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.13	+1.4	King T'Challa [peer_King_T_Challa]	-3.27	-1.6
+Guardian of the Halls	10	+0.27	0.27	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.33	+0.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.67	-1.5
+Guerrilla Gorilla	10	+0.36	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.44	+2.5	Storm, Windrider [peer_Storm_Windrider]	-1.76	-0.9
+Guiding Hydra	17	+0.73	0.29	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.67	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.73	-1.6
+Gundabad Opportunist	10	+0.21	0.31	0.34	12%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.39	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.41	-1.3
+Gutless Plunderer	9	-0.12	0.40	0.70	40%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.12	+2.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.28	-1.5
+Guttersnipe	10	+0.21	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.59	+1.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.01	-0.7
+H.E.R.B.I.E. Scout Unit	22	+1.33	0.34	0.93	41%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.07	+2.4	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-3.73	-1.7
+HULK SMASH!	10	+0.78	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.62	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.98	-1.2
+HYDRA Assault Robot	10	+0.59	0.27	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.41	+1.6	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-0.59	-0.6
+HYDRA Infiltration	9	+0.70	0.55	1.14	55%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.70	+1.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.10	-1.7
+HYDRA Troopers	9	+0.11	0.40	0.66	36%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.69	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.91	-1.7
+Halana and Alena, Partners	5	+1.71	0.50	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.09	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.31	-0.2
+Hallway Heckler	6	+0.03	0.53	0.78	39%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.97	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.23	-1.9
+Hapatra, the Desert Fang	6	+1.07	0.61	0.79	29%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.53	+1.8	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.87	-1.1
+Hapatra, the Desert Frost	14	+0.68	0.30	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.72	+2.1	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-2.88	-1.4
+Harbinger of the Tides	14	+0.28	0.27	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.52	+1.5	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.28	-1.3
+Hare Apparent	17	+0.37	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.03	+1.2	King T'Challa [peer_King_T_Challa]	-2.17	-1.1
+Harmless Offering	10	+0.17	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.23	+1.4	Smaug, Wicked Worm [league_Will]	-1.37	-1.6
+Hawkeye's Bow	10	+0.69	0.40	0.56	21%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.51	+1.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.49	-1.9
+Hawkeye, Master Marksman	10	+0.03	0.24	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.37	+2.1	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-0.63	-0.5
+Hawkeye, Young Avenger	10	+1.40	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.40	+2.2	Thanos, the Mad Titan [owner_Thanos_S5]	-1.40	-0.9
+Head of the Hunt	9	+2.22	0.45	0.63	22%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.38	+2.2	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.42	-1.0
+Healer's Hawk	17	+0.57	0.35	0.64	21%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.63	+1.4	King T'Challa [peer_King_T_Challa]	-3.17	-1.6
+Heartfire Immolator	10	+0.13	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.27	+0.8	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-0.93	-0.7
+Heartstring Puller	10	+0.31	0.27	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.89	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.71	-1.4
+Heartwood Crafter	5	+0.22	0.42	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.98	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.22	-0.2
+Hedron Archive	22	+1.07	0.30	0.48	13%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.93	+2.2	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.27	-1.0
+Helicarrier Strike	17	+0.35	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.25	+1.9	King T'Challa [peer_King_T_Challa]	-2.75	-1.5
+Hellcat, Undying Vigilante	10	+0.88	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.12	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.48	-1.1
+Helpful Hunter	17	+1.03	0.30	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.17	+1.3	King T'Challa [peer_King_T_Challa]	-3.23	-1.6
+Herald of Eternal Dawn	17	+3.83	0.56	1.59	52%	Bard, King of Dale [peer_Bard_King_of_Dale]	+5.77	+2.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.63	-1.9
+Herald of Faith	17	+0.37	0.33	0.50	14%	Super-Skrull [league_Javi]	+2.23	+2.1	King T'Challa [peer_King_T_Challa]	-3.17	-1.6
+Heraldic Banner	22	+0.69	0.22	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.51	+1.3	Bard the Bowman [peer_Bard_the_Bowman]	-2.09	-1.0
+Hercules, Prince of Power	10	+0.74	0.29	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.06	+0.8	Storm, Windrider [peer_Storm_Windrider]	-1.74	-1.1
+Hero in Training	17	+0.65	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.95	+2.3	Bard the Bowman [peer_Bard_the_Bowman]	-3.45	-1.8
+Hero's Downfall	9	+0.93	0.37	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.07	+1.2	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.33	-0.8
+Heroes' Bane	10	+0.40	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.40	+0.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.40	-2.0
+Heroic Feast	10	+1.11	0.38	0.57	24%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.49	+2.1	Tatyova, Benthic Druid [league_Drake]	-1.11	-1.4
+Heroic Reinforcements	8	+1.19	0.40	0.00	0%	Thorin Oakenshield [league_Thomas]	+0.81	+0.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.39	-1.9
+Hex Magic	10	+0.49	0.32	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.91	+1.1	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.89	-1.4
+Hexhaven Battalion	17	+0.53	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.47	+2.1	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.33	-0.8
+Hexhaven Invigorator	10	+1.18	0.33	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.02	+0.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.38	-1.1
+Hidetsugu's Second Rite	10	+0.12	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.28	+1.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.32	-1.2
+High Fae Trickster	14	+0.29	0.29	0.26	6%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.51	+0.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.09	-1.9
+High-Society Hunter	9	+1.60	0.49	0.68	23%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+4.60	+1.9	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.20	-0.6
+Highborn Vampire	9	+0.11	0.33	0.24	5%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.49	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.51	-1.5
+Hinterland Sanctifier	17	+1.21	0.33	0.40	9%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.19	+1.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-3.01	-2.0
+Hire a Crew	10	+0.83	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.57	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.83	-0.7
+Hoarding Dragon	10	+0.09	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.11	+1.2	Smaug, Wicked Worm [league_Will]	-1.09	-1.1
+Homunculus Horde	14	+0.51	0.35	0.71	35%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.89	+3.1	King T'Challa [peer_King_T_Challa]	-1.71	-1.0
+Hour of Defeat	9	+0.53	0.36	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.27	+1.3	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.73	-1.1
+Hulk, Gamma Goliath	5	+1.02	0.50	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.78	+0.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.62	-0.3
+Hulkling, Burgeoning Bruiser	10	+0.67	0.34	0.64	41%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.53	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-1.27	-1.0
+Human Torch, Johnny Storm	10	+0.27	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.33	+1.0	Thorin Oakenshield [league_Thomas]	-0.87	-1.1
+Hungering Puppetbeast	10	+0.78	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.82	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.38	-0.8
+Hungry Ghoul	9	+0.09	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.91	+1.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.29	-1.2
+Hunter's Axe	10	+0.26	0.29	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.14	+0.6	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.06	-1.2
+Hydraulic Helper	14	+0.10	0.24	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.90	+1.6	King T'Challa [peer_King_T_Challa]	-2.30	-1.1
+I Am Iron Man	14	+0.52	0.26	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.68	+1.4	King T'Challa [peer_King_T_Challa]	-3.12	-1.7
+Icewind Elemental	14	+0.16	0.24	0.00	0%	Bard the Bowman [peer_Bard_the_Bowman]	+2.24	+1.1	Thanos, the Mad Titan [owner_Thanos_S5]	-2.36	-1.3
+Icy Reception	14	+0.41	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.59	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.81	-1.6
+Identity Echo	10	+0.38	0.31	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.02	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.18	-1.2
+Immersturm Predator	6	-0.32	0.69	1.13	49%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.52	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-3.28	-1.7
+Impact Tremors	10	+0.93	0.41	0.59	22%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.27	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.33	-1.9
+Imperious Perfect	10	+0.12	0.42	0.76	37%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.68	+1.6	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.52	-1.4
+Imprisoned in the Moon	14	+0.70	0.44	0.92	37%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.10	+1.2	Thanos, the Mad Titan [owner_Thanos_S5]	-4.70	-2.4
+Incinerating Blast	10	-0.37	0.32	0.16	2%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.77	+1.4	Smaug, Wicked Worm [league_Will]	-1.63	-1.7
+Infernal Vessel	9	-0.13	0.52	1.13	59%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.73	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-4.67	-2.8
+Infestation Sage	9	+0.16	0.65	1.43	62%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+4.44	+2.9	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-3.16	-1.8
+Infinite Coursework	14	+0.82	0.38	0.65	24%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.98	+1.6	Ramos, Dragon Engine [league_Spencer]	-1.62	-2.6
+Ingenious Leonin	17	+0.10	0.33	0.50	14%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.10	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.90	-2.2
+Ingris Stingerquill	6	+0.18	0.79	1.43	60%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.42	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.18	-1.6
+Inside Information	9	+1.31	0.40	0.22	3%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.09	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.31	-1.3
+Inspiration from Beyond	14	-0.12	0.30	0.45	18%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.52	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-5.68	-2.8
+Inspired Tethermage	10	+0.32	0.25	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.28	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.12	-2.0
+Inspiring Call	10	-0.20	0.30	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.00	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.60	-2.1
+Inspiring Overseer	17	+0.23	0.29	0.34	8%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.57	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-1.63	-0.9
+Inspiring Paladin	17	-0.26	0.24	0.07	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.26	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.54	-1.5
+Into the Roil	14	+0.63	0.35	0.52	17%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.37	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.43	-1.8
+Invisible Woman, Sue Storm	17	+0.36	0.31	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.64	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-4.16	-2.3
+Involuntary Employment	10	+0.29	0.40	0.61	25%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+1.31	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-4.09	-2.2
+Iron Fist, Living Weapon	10	-0.28	0.25	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.28	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.32	-2.2
+Iron Hills Blacksmith	17	+0.44	0.28	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.16	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.04	-1.3
+Iron Hills Stalwart	10	+0.66	0.53	1.19	56%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.14	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.66	-1.4
+Iron Lad, Diverging Destiny	14	-0.34	0.23	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.34	+2.2	Bard the Bowman [peer_Bard_the_Bowman]	-2.66	-1.3
+Iron Man Armor	22	-2.26	0.43	1.48	66%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+2.86	+3.9	Thanos, the Mad Titan [owner_Thanos_S6]	-4.14	-2.3
+Iron Man, Master of Machines	7	+0.18	0.42	0.58	31%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.22	+2.0	Ramos, Dragon Engine [league_Spencer]	-0.98	-1.4
+Ironheart, Clever Champion	14	-0.20	0.44	1.11	55%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.60	+1.9	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-4.40	-2.9
+Jace's Machinations	14	+0.62	0.27	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.58	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-3.82	-1.9
+Jace, Reality Sculptor	14	+0.11	0.37	0.73	32%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.29	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-4.11	-2.3
+Jazal Goldmane	17	-0.00	0.37	0.73	26%	King T'Challa [peer_King_T_Challa]	+3.80	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-5.00	-2.8
+Jennifer Walters	8	-0.10	0.31	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.90	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.90	-1.1
+Jessica Jones, Private Eye	10	-0.11	0.32	0.49	25%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.71	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.69	-1.0
+Jiang Yanggu, Alone	10	-0.35	0.34	0.34	10%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+0.95	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-3.25	-1.7
+Jiang Yanggu, Never Alone	10	+0.35	0.38	0.54	21%	Storm, Windrider [peer_Storm_Windrider]	+1.85	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.95	-1.6
+Joraga Invocation	10	+0.20	0.56	1.28	57%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.60	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-4.80	-2.4
+Joust Through	17	+0.24	0.30	0.20	3%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+3.36	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.64	-1.5
+Juggernaut	22	-0.08	0.18	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.08	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.92	-1.9
+Justice, Vance Astrovik	14	+0.40	0.30	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.00	+1.9	Bard, King of Dale [peer_Bard_King_of_Dale]	-1.60	-0.8
+K'un-Lun Warrior	10	+0.05	0.29	0.06	0%	Thorin Oakenshield [league_Thomas]	+1.35	+1.3	Smaug, Wicked Worm [league_Will]	-2.05	-2.1
+Ka-Zar of the Savage Land	10	+0.65	0.47	0.80	31%	Super-Skrull [league_Javi]	+2.15	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.65	-2.1
+Kaito, Cunning Infiltrator	14	+1.12	0.34	0.51	17%	King T'Challa [peer_King_T_Challa]	+4.68	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-1.92	-1.1
+Kalastria Highborn	9	-0.53	0.55	1.14	54%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.13	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-4.47	-2.4
+Kang the Conqueror	14	+1.59	0.51	1.22	49%	King T'Challa [peer_King_T_Challa]	+4.01	+1.9	Ramos, Dragon Engine [league_Spencer]	-2.19	-2.8
+Kang, Temporal Tyrant	5	+0.10	0.62	0.76	29%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.90	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.10	-1.1
+Kargan Dragonrider	10	+0.05	0.28	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.55	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.45	-1.4
+Karn, Argent Defender	22	+0.42	0.26	0.46	15%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.18	+1.3	Bard the Bowman [peer_Bard_the_Bowman]	-3.42	-1.6
+Karn, Gilded Guardian	22	+0.42	0.39	1.27	55%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+5.98	+3.5	Bard the Bowman [peer_Bard_the_Bowman]	-3.62	-1.7
+Keeper of the Quiet Hour	22	+0.22	0.21	0.46	25%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.78	+2.0	Bard the Bowman [peer_Bard_the_Bowman]	-3.22	-2.0
+Kellan, Planar Trailblazer	10	-0.49	0.44	0.85	42%	Thorin Oakenshield [league_Thomas]	+1.69	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-3.91	-2.2
+Key to the Side-Door	22	-0.23	0.23	0.32	9%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.83	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.97	-2.3
+Kid Loki	14	-0.05	0.32	0.44	15%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.65	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-4.15	-2.3
+Killmonger, Scourge of Wakanda	6	-0.21	0.76	1.31	54%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.61	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-3.79	-1.9
+Kindled Fury	10	+0.34	0.37	0.54	23%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.26	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.14	-1.2
+Kindred Judgment	17	+1.25	0.40	0.71	20%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.35	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.05	-1.6
+King T'Challa	9	+1.01	0.56	0.89	30%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+3.59	+2.1	Thanos, the Mad Titan [owner_Thanos_S6]	-1.61	-0.9
+Kingpin's Enforcers	9	+0.20	0.48	0.92	45%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.40	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.60	-1.6
+Kiora of Fire and Ashes	10	+0.50	0.51	1.05	48%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.70	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-4.90	-2.7
+Kiora of Salt and Sand	7	+0.02	0.70	1.42	67%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.38	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-4.82	-2.6
+Kiora, the Rising Tide	14	-0.19	0.26	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.79	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-2.81	-1.6
+Kitesail Corsair	14	+0.02	0.26	0.22	5%	King T'Challa [peer_King_T_Challa]	+2.98	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.22	-2.0
+Klaw, Sonic Subjugator	9	-0.11	0.34	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.11	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.89	-1.2
+Knight of Grace	17	+0.07	0.30	0.33	7%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.73	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-2.47	-1.5
+Knight of Malice	9	-0.43	0.33	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.43	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-2.57	-1.5
+Knight of Wundagore	10	-0.19	0.37	0.52	21%	Super-Skrull [league_Javi]	+1.59	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.41	-1.9
+Koma, World-Eater	7	+0.43	0.38	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.77	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-2.03	-1.0
+Konstrari Charm	5	-0.34	0.73	0.96	35%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.74	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-3.46	-1.7
+Konstrari Improviser	5	-0.31	0.43	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.11	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.09	-1.2
+Koth of the Homestead	17	+0.39	0.30	0.59	27%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.81	+2.5	Bard the Bowman [peer_Bard_the_Bowman]	-2.79	-1.7
+Koth, the Geomancer	10	+0.01	0.35	0.54	26%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.19	+1.3	Smaug, Wicked Worm [league_Will]	-1.81	-2.0
+Kree Commandos	17	-0.10	0.25	0.05	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.50	+1.6	Bard the Bowman [peer_Bard_the_Bowman]	-2.70	-1.5
+Kree Sentinel	10	+0.50	0.43	0.77	36%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.30	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.90	-2.1
+Krenko, Mob Boss	10	+0.04	0.44	0.84	44%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.76	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.24	-1.8
+Kwia Vigorbloom	7	+1.96	0.63	0.85	28%	Storm, Windrider [peer_Storm_Windrider]	+3.24	+1.3	Ramos, Dragon Engine [league_Spencer]	-1.36	-1.4
+Kykar, Zephyr Awakener	10	+0.31	0.43	0.26	3%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.89	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.91	-1.1
+Kíli the Resourceful	17	-0.15	0.31	0.38	9%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.35	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-3.05	-1.7
+Lake-town Lookout	17	+0.32	0.35	0.49	12%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.48	+1.8	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-2.72	-1.6
+Lake-town Mariners	14	+0.59	0.34	0.48	15%	King T'Challa [peer_King_T_Challa]	+3.01	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.99	-1.6
+Lake-town Toymaker	17	+0.52	0.30	0.39	10%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.28	+2.1	Thanos, the Mad Titan [owner_Thanos_S6]	-1.92	-1.1
+Lakeshore Apothecary	14	+0.12	0.25	0.00	0%	King T'Challa [peer_King_T_Challa]	+1.48	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.52	-2.1
+Large Bear	6	+0.05	0.59	0.76	28%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.35	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.85	-2.1
+Last Gasp	9	-0.09	0.37	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.89	+1.1	Smaug, Wicked Worm [league_Will]	-1.91	-1.7
+Last Light of Durin's Day	10	-0.85	0.46	0.97	53%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+1.25	+1.9	Thanos, the Mad Titan [owner_Thanos_S5]	-3.55	-2.0
+Lathliss, Dragon Queen	10	+0.36	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.64	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.16	-1.2
+Lathril, Blade of the Elves	6	-1.24	0.72	1.22	53%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.84	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-3.36	-1.7
+Leader, Super-Genius	14	+0.43	0.46	1.04	42%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.17	+1.3	Bard the Bowman [peer_Bard_the_Bowman]	-7.23	-3.5
+Leonin Skyhunter	17	-0.12	0.28	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.92	+1.7	Bard the Bowman [peer_Bard_the_Bowman]	-2.28	-1.2
+Leonin Vanguard	17	+0.35	0.29	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.85	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.15	-1.7
+Leyline Axe	22	+0.82	0.32	0.79	31%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+6.78	+3.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.82	-1.3
+Lich's Relic	9	+0.22	0.56	1.01	39%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.98	+1.1	Thanos, the Mad Titan [owner_Thanos_S5]	-3.82	-2.0
+Lightning Strike	10	+0.18	0.30	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.42	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-2.38	-1.3
+Lightshell Duo	14	+0.17	0.29	0.33	10%	King T'Challa [peer_King_T_Challa]	+3.83	+2.1	Thanos, the Mad Titan [owner_Thanos_S6]	-3.17	-1.8
+Liliana the Faultless	17	+0.46	0.28	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.14	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.86	-1.5
+Liliana the Repentant	9	-3.05	0.97	2.53	83%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+4.45	+2.8	Thanos, the Mad Titan [owner_Thanos_S5]	-4.75	-2.1
+Liliana, Dreadhorde General	9	+1.79	0.57	0.95	32%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.81	+1.5	Super-Skrull [league_Javi]	-1.99	-1.6
+Linden, the Steadfast Queen	17	+0.09	0.27	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.51	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-1.69	-1.0
+Little Bear	10	-0.02	0.23	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.22	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.78	-1.9
+Living Library	22	+0.06	0.24	0.00	0%	King T'Challa [peer_King_T_Challa]	+1.74	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-4.26	-2.4
+Llanowar Elves	10	+0.33	0.62	1.40	56%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.47	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-6.53	-3.4
+Loki Laufeyson	10	-0.47	0.29	0.21	5%	Thorin Oakenshield [league_Thomas]	+1.27	+1.2	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.93	-1.2
+Loki, God of Mischief	14	-0.11	0.25	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.51	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.89	-1.1
+Long Lake Nuisance	14	-0.01	0.35	0.63	26%	King T'Challa [peer_King_T_Challa]	+3.01	+1.6	Bard the Bowman [peer_Bard_the_Bowman]	-4.19	-2.0
+Long-Bodied Grey Dog	22	+0.42	0.20	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.58	+1.6	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.02	-1.1
+Loot, Exuberant Explorer	10	+0.22	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.98	+1.3	Storm, Windrider [peer_Storm_Windrider]	-1.62	-1.1
+Loot, the Anomaly	9	+0.19	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.41	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-1.19	-0.7
+Loot, the Nexus	10	-0.27	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.47	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-1.53	-0.9
+Loyal Tutor	17	+0.37	0.31	0.28	5%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.43	+1.9	Storm, Windrider [peer_Storm_Windrider]	-2.77	-1.8
+Luke Cage, Power Man	17	+0.18	0.28	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.02	+1.4	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.78	-1.2
+Lull	10	+0.30	0.34	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.90	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-2.10	-1.3
+Luminous Rebuke	17	-0.14	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.74	+1.6	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.66	-0.9
+Lunar Insight	14	+1.79	0.46	1.05	44%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.21	+1.8	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.99	-1.1
+Lyra Dawnbringer	17	+0.30	0.29	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.30	+2.2	King T'Challa [peer_King_T_Challa]	-2.50	-0.9
+Lyra, Archangel of Dawn	17	+0.33	0.34	0.63	23%	King T'Challa [peer_King_T_Challa]	+5.07	+2.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.73	-1.5
+Lyra, Tolarian Archangel	14	+0.02	0.23	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.18	+1.3	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.42	-1.1
+M.O.D.O.K.	9	-0.29	0.34	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+0.69	+0.4	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.71	-1.4
+Maalfeld Twins	9	-0.11	0.34	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.71	+1.0	Smaug, Wicked Worm [league_Will]	-1.29	-1.3
+Mabel, Bitter Recluse	9	+0.09	0.40	0.50	18%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.11	+1.7	Smaug, Wicked Worm [league_Will]	-1.69	-1.6
+Mabel, Valley Hero	8	+0.15	0.30	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.05	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-1.15	-0.7
+Macabre Waltz	9	-0.30	0.37	0.32	8%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.50	+2.1	Thanos, the Mad Titan [owner_Thanos_S5]	-1.50	-0.8
+Machinesmith Automaton	10	+0.13	0.22	0.08	1%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.27	+1.0	Thanos, the Mad Titan [owner_Thanos_S5]	-2.33	-1.7
+Madame Hydra	6	+0.09	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+0.71	+0.4	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.49	-1.3
+Madame Masque	9	-0.33	0.29	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.53	+1.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.07	-0.9
+Maelstrom Pulse	6	+0.44	0.47	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.56	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-2.44	-1.4
+Magnificent End	17	-0.02	0.33	0.48	13%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.22	+2.0	Storm, Windrider [peer_Storm_Windrider]	-2.98	-1.8
+Magnigoth Sentry	10	+0.27	0.30	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.93	+1.3	Tatyova, Benthic Druid [league_Drake]	-0.87	-0.9
+Make Your Move	17	+0.39	0.31	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.21	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.19	-1.3
+Make a Stand	17	+0.36	0.33	0.54	17%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.04	+1.8	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-2.36	-1.4
+Marauding Blight-Priest	9	+0.67	0.45	0.82	41%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.33	+1.5	Smaug, Wicked Worm [league_Will]	-1.27	-1.4
+Marwyn, the Clearcutter	10	-0.10	0.29	0.00	0%	Thorin Oakenshield [league_Thomas]	+1.30	+1.3	Smaug, Wicked Worm [league_Will]	-1.70	-1.5
+Marwyn, the Preserver	10	-0.19	0.42	0.66	26%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.79	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.21	-1.3
+Massacre Girl, Most Wanted	9	+0.24	0.32	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+0.96	+0.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.04	-1.7
+Massacre Wurm	9	+1.34	0.40	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.06	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.34	-1.1
+Master of Barbs	10	-0.25	0.34	0.52	25%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.25	+1.3	Smaug, Wicked Worm [league_Will]	-2.35	-2.2
+Master's Councillors	14	+0.92	0.44	0.93	42%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+5.88	+2.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.12	-1.7
+Mazemind Tome	22	+1.25	0.36	1.00	41%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.35	+1.9	Smaug, Wicked Worm [league_Will]	-3.65	-3.5
+Medic's Kitesail	22	-0.05	0.31	0.75	31%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.45	+2.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-3.35	-2.6
+Memory Trap	17	+0.28	0.32	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.72	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-3.88	-1.8
+Mentor of the Meek	17	+0.07	0.23	0.00	0%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.73	+1.9	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.87	-1.6
+Meteor Golem	22	+0.51	0.33	0.84	35%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.89	+2.0	Bard the Bowman [peer_Bard_the_Bowman]	-4.11	-2.0
+Micromancer	14	+0.23	0.28	0.27	6%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.37	+1.4	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.83	-1.3
+Midnight Reaper	9	+0.91	0.36	0.28	6%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.09	+1.7	Smaug, Wicked Worm [league_Will]	-1.51	-1.5
+Midnight Snack	9	+0.10	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.70	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-0.90	-0.6
+Mild-Mannered Librarian	10	-0.19	0.30	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.79	+1.2	Storm, Windrider [peer_Storm_Windrider]	-1.41	-0.9
+Mind Meanderer	7	+0.28	0.55	0.86	37%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.52	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-2.88	-1.6
+Mind Stone	22	+0.38	0.30	0.48	13%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.82	+1.7	Bard the Bowman [peer_Bard_the_Bowman]	-3.58	-1.3
+Mindseeker Oculus	14	+0.53	0.33	0.58	27%	King T'Challa [peer_King_T_Challa]	+3.47	+1.9	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.93	-1.2
+Mindsparker	10	-0.17	0.21	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.37	+1.5	Thorin Oakenshield [league_Thomas]	-0.63	-0.8
+Mirkwood Meditator	14	+0.04	0.18	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.96	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-1.84	-1.2
+Mirkwood Nurturer	7	-0.16	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+0.76	+0.5	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.64	-1.0
+Mirkwood Pathmaker	10	+0.17	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.43	+2.1	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-0.97	-1.0
+Mischievous Mystic	14	+0.37	0.42	0.87	37%	King T'Challa [peer_King_T_Challa]	+6.03	+3.2	Tatyova, Benthic Druid [league_Drake]	-1.57	-1.4
+Mischievous Pup	17	-0.17	0.32	0.60	23%	Bard, King of Dale [peer_Bard_King_of_Dale]	+4.17	+2.5	Thanos, the Mad Titan [owner_Thanos_S5]	-3.23	-2.1
+Mister Fantastic, Reed Richards	14	+0.33	0.28	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.27	+1.4	Tatyova, Benthic Druid [league_Drake]	-1.33	-1.5
+Mister Hyde, Monster Within	10	+0.47	0.30	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.33	+1.5	Super-Skrull [league_Javi]	-0.67	-0.8
+Misty Knight, Hero for Hire	10	+0.14	0.28	0.04	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.06	+1.2	Thanos, the Mad Titan [owner_Thanos_S5]	-2.74	-1.8
+Misty Mountains Raider	10	+0.29	0.25	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.31	+2.0	Thanos, the Mad Titan [owner_Thanos_S5]	-1.49	-0.9
+Mjölnir, Hammer of Thor	10	+0.49	0.37	0.50	19%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.71	+1.5	Smaug, Wicked Worm [league_Will]	-1.89	-1.7
+Mocking Sprite	14	+0.28	0.22	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.52	+2.2	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-2.08	-1.6
+Mockingbird, Ace Agent	17	+0.24	0.25	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.36	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.44	-1.0
+Mold Adder	10	+0.27	0.31	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.93	+1.2	Thanos, the Mad Titan [owner_Thanos_S5]	-2.67	-1.7
+Mole Man, Moloid Master	10	+0.42	0.33	0.24	5%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.58	+1.1	Tatyova, Benthic Druid [league_Drake]	-2.02	-2.0
+Moment of Craving	9	-0.23	0.39	0.45	15%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.83	+2.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.37	-0.8
+Moment of Glory	17	+0.83	0.38	0.71	23%	King T'Challa [peer_King_T_Challa]	+4.17	+2.2	Super-Skrull [league_Javi]	-2.23	-2.3
+Moment of Triumph	17	+0.51	0.36	0.63	20%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.49	+1.4	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.71	-1.7
+Monica Rambeau	8	+0.24	0.37	0.42	14%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.76	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-0.64	-0.4
+Monologue Tax	17	+0.57	0.29	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.43	+1.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.17	-1.9
+Moon Girl and Devil Dinosaur	7	+0.15	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.05	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-1.95	-1.2
+Moonstone, Harsh Mistress	9	+0.06	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.74	+1.0	Smaug, Wicked Worm [league_Will]	-1.26	-1.2
+Mortify	8	+0.26	0.38	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.54	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-3.26	-1.8
+Mossborn Hydra	10	+0.44	0.33	0.32	9%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.76	+2.0	Storm, Windrider [peer_Storm_Windrider]	-1.24	-0.8
+Most Decrepit Old Bird	14	+0.39	0.28	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.81	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-2.59	-1.3
+Ms. Marvel, Kamala Khan	14	+0.31	0.38	0.79	39%	King T'Challa [peer_King_T_Challa]	+3.89	+2.1	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.11	-2.0
+Muldrotha, the Gravetide	5	+3.55	1.27	2.43	77%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.05	+1.8	Ramos, Dragon Engine [league_Spencer]	-2.35	-1.7
+Multiply by Zero	9	+0.15	0.50	0.91	39%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.05	+2.4	Thanos, the Mad Titan [owner_Thanos_S5]	-2.35	-1.4
+Multiversal Incursion	14	+1.91	0.45	0.94	36%	King T'Challa [peer_King_T_Challa]	+3.89	+2.0	Bard, King of Dale [peer_Bard_King_of_Dale]	-4.11	-1.9
+Murdock's Crusade	17	+0.37	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.83	+1.0	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.97	-1.1
+Murmuring Volume	22	+0.67	0.25	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.93	+2.0	Smaug, Wicked Worm [league_Will]	-1.67	-1.8
+My Precious	9	+0.15	0.36	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.05	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-0.95	-0.6
+Myojin of Night's Reach	9	+0.41	0.34	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.59	+2.1	Super-Skrull [league_Javi]	-1.41	-1.4
+Mystic Archaeologist	14	+0.40	0.39	0.75	31%	King T'Challa [peer_King_T_Challa]	+4.20	+2.2	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.80	-1.1
+Mystical Teachings	5	+0.13	0.83	1.36	59%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.87	+2.0	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.33	-1.7
+Namor the Sub-Mariner	14	+0.09	0.33	0.53	20%	Bard, King of Dale [peer_Bard_King_of_Dale]	+4.51	+2.6	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.09	-1.2
+Nasty Little Rabbit	10	+0.43	0.33	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.77	+1.0	Thanos, the Mad Titan [owner_Thanos_S5]	-2.63	-1.7
+Needletooth Pack	10	-0.20	0.31	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.00	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-1.80	-1.1
+Negate	14	-0.18	0.27	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.78	+1.5	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.42	-0.8
+Nessian Hornbeetle	10	-0.21	0.31	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.61	+0.9	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.59	-1.0
+New Horizons	10	+0.28	0.37	0.51	20%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+2.92	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-1.68	-1.0
+Nick Fury, Agent of S.H.I.E.L.D.	4	+0.66	0.92	1.30	51%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.14	+1.1	Thanos, the Mad Titan [owner_Thanos_S5]	-1.46	-0.8
+Night Nurse, Healer of Heroes	17	+0.24	0.30	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+1.96	+1.3	Bard the Bowman [peer_Bard_the_Bowman]	-5.84	-2.3
+Nighthowl Pursuer	9	-0.55	0.46	0.72	29%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.35	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-2.05	-1.3
+Nine-Lives Familiar	9	+0.12	0.48	0.91	44%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.88	+2.5	Thanos, the Mad Titan [owner_Thanos_S5]	-1.72	-1.0
+Ninja of the Hand	9	+0.18	0.35	0.50	24%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.22	+2.5	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.18	-0.8
+Niv-Mizzet, Visionary	7	+0.17	0.41	0.38	12%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.23	+1.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.17	-1.2
+No Admittance	10	-0.35	0.46	0.92	49%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.35	+1.4	Smaug, Wicked Worm [league_Will]	-2.65	-2.4
+Nori, Teller of Tales	8	-0.06	0.35	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.46	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.54	-1.7
+Null Summoner	5	+0.57	0.53	0.55	19%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.63	+1.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.97	-0.8
+Nullpriest of Oblivion	9	+0.43	0.42	0.49	15%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.57	+1.4	Smaug, Wicked Worm [league_Will]	-2.43	-2.1
+Obliterating Bolt	10	+0.15	0.48	0.95	47%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.05	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.75	-1.5
+Offer Immortality	9	+0.32	0.46	0.73	29%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.28	+1.9	Super-Skrull [league_Javi]	-1.12	-1.0
+Okoye, Dora Milaje Leader	17	-0.00	0.54	1.65	61%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.20	+1.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-8.20	-4.7
+Old Fat Spider	10	+0.88	0.36	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.92	+1.7	Super-Skrull [league_Javi]	-0.88	-0.8
+Old Fat Spider Can't See Me	14	+1.61	0.40	0.77	30%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.59	+1.9	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-2.21	-1.4
+Old Thrush	22	+0.08	0.28	0.54	19%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.92	+2.0	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-3.28	-2.0
+Omnipresence	10	-0.02	0.33	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+1.02	+1.0	Storm, Windrider [peer_Storm_Windrider]	-2.18	-1.3
+Omniscience	14	-0.02	0.26	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.22	+0.7	Bard the Bowman [peer_Bard_the_Bowman]	-2.98	-1.6
+Opt	14	+0.23	0.35	0.34	6%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.77	+1.4	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-1.83	-1.9
+Orcrist, Goblin-cleaver	22	+0.16	0.29	0.49	14%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.24	+1.6	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.16	-2.4
+Ordeal of Nylea	10	+0.00	0.35	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.60	+1.5	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.20	-0.7
+Ordinary Bear	10	+0.56	0.33	0.00	0%	Ramos, Dragon Engine [league_Spencer]	+0.84	+1.2	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.16	-1.1
+Ori, Keeper of Songs	17	+0.21	0.34	0.69	27%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.79	+2.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-4.21	-2.8
+Origin of the Avengers	17	+1.05	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.95	+2.1	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.25	-0.6
+Overrun	10	-0.09	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.69	+2.1	Storm, Windrider [peer_Storm_Windrider]	-1.11	-0.7
+Overwrite the Multiverse	9	+3.30	0.90	2.14	70%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.90	+1.9	Smaug, Wicked Worm [league_Will]	-3.10	-2.0
+Ovika, Enigma Goliath	7	+0.63	0.36	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.97	+0.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.43	-1.5
+Pacifism	17	+0.47	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.13	+1.7	Storm, Windrider [peer_Storm_Windrider]	-2.47	-1.4
+Painful Quandary	9	+2.87	0.80	1.94	69%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+5.33	+2.8	Super-Skrull [league_Javi]	-2.27	-1.8
+Panther Pounce	17	+0.96	0.44	1.03	37%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+4.04	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.76	-1.1
+Paradox Shaper	5	+0.51	0.41	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.29	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.11	-0.9
+Part in Friendship	10	+0.53	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.87	+1.6	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-0.73	-0.3
+Patient Instructor	10	+0.44	0.38	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.76	+1.0	Bard the Bowman [peer_Bard_the_Bowman]	-2.84	-1.4
+Patriot, Shield Wielder	17	+0.26	0.35	0.61	19%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.34	+1.4	Bard the Bowman [peer_Bard_the_Bowman]	-3.86	-2.0
+Pelakka Wurm	10	+0.57	0.39	0.25	4%	Storm, Windrider [peer_Storm_Windrider]	+2.83	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.97	-1.5
+Perfected Theory	14	+0.24	0.28	0.17	2%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.56	+1.4	Bard the Bowman [peer_Bard_the_Bowman]	-3.04	-1.6
+Perforating Artist	6	+0.00	0.50	0.39	10%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.80	+1.0	Smaug, Wicked Worm [league_Will]	-2.00	-1.7
+Pet Avengers	10	+0.87	0.39	0.49	16%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.93	+1.1	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-2.07	-1.8
+Photon Blast Barrage	10	-0.50	0.53	1.12	51%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.90	+2.1	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-5.50	-3.1
+Phyrexian Arena	9	+0.18	0.51	0.88	36%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.22	+1.9	Thanos, the Mad Titan [owner_Thanos_S5]	-2.38	-1.3
+Pia, Aether Ascetic	10	+0.41	0.53	1.21	60%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.79	+2.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.61	-2.0
+Pia, Determined Rebuilder	10	-0.06	0.24	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.86	+0.6	Smaug, Wicked Worm [league_Will]	-1.34	-1.7
+Pilfer	9	+0.04	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.76	+1.5	Super-Skrull [league_Javi]	-1.04	-1.1
+Pinecone Strike	10	+0.17	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.43	+0.9	Smaug, Wicked Worm [league_Will]	-1.77	-1.5
+Pirate's Cutlass	22	-0.18	0.24	0.20	3%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.18	+1.8	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-1.62	-1.1
+Plan for All Outcomes	14	+0.55	0.39	0.68	24%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.05	+1.6	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.95	-2.1
+Plunder the Trollshaws	14	+0.90	0.34	0.45	13%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.70	+2.5	Bard the Bowman [peer_Bard_the_Bowman]	-1.50	-0.6
+Political Triumph	17	+1.91	0.49	1.02	31%	Storm, Windrider [peer_Storm_Windrider]	+3.49	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-3.71	-1.4
+Pompous Battlemage	10	-0.14	0.40	0.63	28%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.34	+1.4	Smaug, Wicked Worm [league_Will]	-2.86	-2.6
+Pongify	14	+0.35	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.65	+1.0	King T'Challa [peer_King_T_Challa]	-3.55	-1.3
+Powerful Broker	10	+0.20	0.46	0.97	52%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+3.60	+2.9	Storm, Windrider [peer_Storm_Windrider]	-2.00	-1.3
+Prayer of Binding	17	+0.37	0.31	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+4.03	+1.7	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.77	-1.4
+Precise Redaction	14	+0.18	0.26	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.42	+2.0	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.58	-1.0
+Predator Ooze	10	+0.24	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.16	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.44	-0.9
+Predictive Preparations	17	+0.22	0.28	0.00	0%	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	+3.18	+1.8	Storm, Windrider [peer_Storm_Windrider]	-2.02	-1.2
+Preposterous Proportions	10	+1.37	0.44	0.60	19%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.03	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.57	-2.0
+Prideful Parent	17	+0.14	0.24	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.06	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.94	-1.5
+Primal Might	10	+0.01	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.39	+2.5	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.81	-0.6
+Primal Witchstalker	6	-0.51	0.55	0.74	32%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.31	+0.7	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.49	-2.0
+Prime Speaker Zegana	7	+1.49	0.47	0.33	7%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.11	+1.6	Tatyova, Benthic Druid [league_Drake]	-1.89	-1.5
+Primeval Bounty	10	+1.06	0.36	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.34	+1.3	Super-Skrull [league_Javi]	-0.86	-1.0
+Proctor of Potential	10	-0.28	0.38	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.68	+0.9	Bard the Bowman [peer_Bard_the_Bowman]	-2.12	-1.0
+Proft, Consulting Detective	14	+0.02	0.28	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.58	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.42	-1.4
+Proft, Sinister Mastermind	9	-0.54	0.24	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.34	+0.9	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.06	-0.6
+Progenitus	5	+0.10	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.70	+0.4	Thanos, the Mad Titan [owner_Thanos_S5]	-2.30	-1.3
+Project Deathlok Soldier	9	-0.67	0.49	0.85	38%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.07	+1.7	Smaug, Wicked Worm [league_Will]	-1.93	-1.7
+Propaganda	14	+4.56	0.57	1.47	52%	Thanos, the Mad Titan [owner_Thanos_S6]	+5.64	+2.7	Ramos, Dragon Engine [league_Spencer]	-2.16	-2.2
+Prophesied End	17	+0.15	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.65	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.95	-1.0
+Protege's Awakening	14	+1.47	0.47	1.09	46%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.33	+2.4	Bard the Bowman [peer_Bard_the_Bowman]	-3.47	-1.5
+Prudent Fateseer	10	+0.40	0.50	0.84	31%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.00	+1.7	Bard the Bowman [peer_Bard_the_Bowman]	-3.20	-1.6
+Pulse Tracker	9	-0.07	0.56	1.10	47%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.47	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-2.53	-1.4
+Punishing Punch	10	+0.86	0.34	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.54	+1.4	Super-Skrull [league_Javi]	-1.06	-1.1
+Puppet Crafting	10	-0.06	0.36	0.30	7%	Storm, Windrider [peer_Storm_Windrider]	+1.46	+0.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.14	-1.2
+Pym Particles	14	+0.55	0.52	1.27	50%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.25	+1.5	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-3.15	-3.0
+Pyre Rhymer	10	-0.07	0.23	0.00	0%	Thorin Oakenshield [league_Thomas]	+0.67	+0.9	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.93	-1.8
+Pyromancer's Goggles	10	+0.33	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.87	+1.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.13	-1.9
+Quake, Agent of S.H.I.E.L.D.	17	-0.13	0.22	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.13	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.07	-1.4
+Quakestrider Ceratops	10	+0.55	0.36	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+0.85	+0.7	Tatyova, Benthic Druid [league_Drake]	-2.35	-1.7
+Quarrel	10	+0.33	0.41	0.55	19%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.67	+1.5	Storm, Windrider [peer_Storm_Windrider]	-2.13	-1.2
+Quick Study	14	+0.78	0.38	0.61	20%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.22	+1.2	Bard the Bowman [peer_Bard_the_Bowman]	-5.38	-2.6
+Quick-Draw Katana	22	-0.68	0.29	0.71	31%	King T'Challa [peer_King_T_Challa]	+3.28	+1.7	Bard the Bowman [peer_Bard_the_Bowman]	-2.92	-1.6
+Quicksilver, Brash Blur	10	-0.04	0.40	0.70	35%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.04	+2.2	Smaug, Wicked Worm [league_Will]	-2.36	-2.1
+Quilled Greatwurm	10	+2.40	0.41	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.00	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-3.20	-1.8
+Radagast of Rhosgobel	10	+0.11	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.89	+1.2	Tatyova, Benthic Druid [league_Drake]	-0.91	-0.8
+Raft Security Officer	17	-0.38	0.32	0.44	11%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.98	+1.7	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.42	-1.5
+Rage into the Valley	9	-0.16	0.35	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.76	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-1.04	-0.6
+Ragged Short Spear	10	+0.74	0.44	0.75	32%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.66	+1.8	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.74	-1.3
+Raging Redcap	10	+0.24	0.25	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.76	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.64	-1.1
+Raise the Past	17	+0.33	0.27	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.47	+2.0	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.33	-1.4
+Ramos, Dragon Engine	4	+1.42	0.78	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.38	+0.7	Thanos, the Mad Titan [owner_Thanos_S5]	-0.42	-0.2
+Rampaging Baloths	10	+0.60	0.37	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.80	+0.9	Storm, Windrider [peer_Storm_Windrider]	-1.80	-1.0
+Rampart Hunter	9	+0.24	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.76	+1.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.04	-0.9
+Rank Rat	9	+0.66	0.47	0.71	27%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.94	+1.6	Super-Skrull [league_Javi]	-1.06	-1.0
+Rapacious Dragon	10	+0.41	0.29	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.59	+1.0	Smaug, Wicked Worm [league_Will]	-1.21	-1.3
+Rapid Rescue	10	+0.58	0.37	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.22	+0.8	Storm, Windrider [peer_Storm_Windrider]	-1.78	-0.9
+Ravenhill Flock	14	+0.45	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.35	+2.1	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.85	-1.2
+Ravening Warg	9	+0.04	0.35	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.36	+1.9	Smaug, Wicked Worm [league_Will]	-1.44	-1.4
+Ravenous Amulet	22	-0.44	0.20	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.24	+1.3	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-3.56	-2.1
+Ravenous Giant	10	+0.43	0.27	0.00	0%	Smaug, Wicked Worm [league_Will]	+0.77	+0.8	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.63	-1.6
+Reassembling Skeleton	9	-0.76	0.47	0.78	34%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.96	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-3.04	-1.7
+Reclamation Sage	10	+0.89	0.36	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.91	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-1.89	-1.1
+Recursive Recruitment	5	+0.79	0.69	0.87	32%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.21	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.39	-1.3
+Red Guardian, Super-Soldier	17	-0.35	0.29	0.46	15%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.15	+2.0	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.05	-2.0
+Red Hulk	10	+0.82	0.34	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.18	+0.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.82	-1.4
+Red Room Recruit	9	+0.62	0.36	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.78	+1.5	Thanos, the Mad Titan [owner_Thanos_S5]	-1.02	-0.6
+Redcap Gutter-Dweller	10	+0.19	0.27	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.21	+1.3	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.59	-1.2
+Refute	14	+0.02	0.26	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.38	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-2.02	-1.2
+Refute Destiny	17	+0.36	0.32	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.64	+1.8	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.36	-1.3
+Regal Caracal	17	+0.14	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.66	+1.4	Bard the Bowman [peer_Bard_the_Bowman]	-3.74	-1.9
+Release the Dogs	17	+0.29	0.36	0.72	26%	King T'Challa [peer_King_T_Challa]	+2.51	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-4.09	-2.7
+Reptil, Dinomorpher	10	-0.11	0.34	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.31	+1.2	Thanos, the Mad Titan [owner_Thanos_S5]	-1.89	-1.0
+Repulsor Blast	10	+0.56	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.84	+0.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.76	-2.0
+Repurposed Enforcer	17	-0.07	0.29	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.87	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-2.93	-1.6
+Rescue Girl, First Responder	17	+0.37	0.26	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.23	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.77	-1.3
+Resolute Reinforcements	17	+0.05	0.27	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.75	+1.9	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.65	-1.0
+Restorative Technique	10	+0.33	0.33	0.30	8%	Storm, Windrider [peer_Storm_Windrider]	+2.67	+1.5	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.13	-1.0
+Restore with Empathy	10	+0.62	0.44	0.76	32%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.98	+1.4	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.02	-1.7
+Return to the Light Realms	17	+5.06	0.72	2.48	76%	King T'Challa [peer_King_T_Challa]	+7.34	+3.4	Ramos, Dragon Engine [league_Spencer]	-4.26	-4.5
+Revenge of the Rats	9	-0.06	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.26	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.14	-1.8
+Reverent Howl	9	+0.55	0.41	0.46	14%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.45	+1.9	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.95	-1.6
+Rewrite History	14	+0.42	0.34	0.40	10%	King T'Challa [peer_King_T_Challa]	+2.98	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-3.02	-1.7
+Rewrite Regrets	9	+0.75	0.35	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.85	+1.7	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-0.95	-0.7
+Rhovanion Rampager	9	-0.15	0.36	0.50	22%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.55	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.65	-1.7
+Rick Jones, Destined Sidekick	10	+0.42	0.51	1.03	45%	Storm, Windrider [peer_Storm_Windrider]	+2.18	+1.2	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-5.02	-2.7
+Riddles in the Dark	14	+0.36	0.28	0.00	0%	King T'Challa [peer_King_T_Challa]	+1.64	+0.8	Bard the Bowman [peer_Bard_the_Bowman]	-3.36	-1.7
+Rise of the Dark Realms	9	+4.75	0.74	1.72	64%	Smaug, Wicked Worm [league_Will]	+2.45	+1.6	Ramos, Dragon Engine [league_Spencer]	-2.95	-2.9
+Rise of the Deathbringer	9	+0.01	0.38	0.34	9%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.99	+2.2	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.21	-0.7
+Rite of Replication	14	+1.69	0.42	0.71	22%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+5.71	+2.4	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-4.29	-1.8
+Rite of the Dragoncaller	10	+0.32	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.28	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.52	-1.6
+River's Rebuke	14	+1.87	0.53	1.22	46%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+4.93	+2.0	King T'Challa [peer_King_T_Challa]	-5.07	-1.7
+Roads Go Ever, Ever On	17	+0.60	0.36	0.61	20%	King T'Challa [peer_King_T_Challa]	+4.60	+2.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.60	-1.4
+Robot Domination	9	+0.13	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.47	+2.0	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-1.33	-1.0
+Roll-Roll-Roll-Roll	14	+0.13	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.67	+1.5	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.53	-1.0
+Ronin, Shadow Stalker	9	-0.45	0.29	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.45	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-0.95	-0.7
+Roxxon Brutes	9	+0.49	0.35	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.11	+1.0	Super-Skrull [league_Javi]	-0.69	-0.8
+Ruby, Daring Tracker	5	+1.36	0.55	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.84	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.76	-1.5
+Run Away Together	14	+0.25	0.32	0.28	5%	King T'Challa [peer_King_T_Challa]	+5.15	+2.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.45	-1.3
+Rune-Scarred Demon	9	+1.42	0.39	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.78	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.02	-1.2
+Rune-Sealed Wall	14	-0.05	0.21	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.45	+1.9	Bard the Bowman [peer_Bard_the_Bowman]	-1.15	-0.8
+Ruric Thar, Biomagus	14	+0.69	0.31	0.00	0%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+4.91	+2.2	Bard, King of Dale [peer_Bard_King_of_Dale]	-1.89	-0.8
+Ruric Thar, Magecrusher	10	+0.86	0.32	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.54	+1.6	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.86	-1.1
+S.H.I.E.L.D. Deployment Drone	14	+0.15	0.25	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.85	+1.2	Bard the Bowman [peer_Bard_the_Bowman]	-1.55	-0.9
+S.H.I.E.L.D. Flying Car	14	+0.04	0.42	0.98	45%	King T'Challa [peer_King_T_Challa]	+6.36	+3.3	Bard the Bowman [peer_Bard_the_Bowman]	-3.64	-2.0
+S.H.I.E.L.D. Helicarrier	22	+0.36	0.26	0.36	9%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.44	+1.9	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-2.36	-1.6
+S.H.I.E.L.D. Spy Kit	17	+0.69	0.32	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.91	+1.7	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.29	-1.2
+Saheeli, Consul of Oversight	17	+0.07	0.29	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.13	+1.7	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.67	-1.1
+Samut, Hazoret's Champion	10	-0.03	0.31	0.00	0%	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	+0.83	+1.0	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.17	-1.3
+Samut, Tyrant of Naktamun	14	-0.11	0.26	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.31	+1.3	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-2.29	-1.6
+Sanctum Lurker	9	+0.94	0.33	0.13	2%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.46	+1.0	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-0.94	-0.6
+Sanguine Indulgence	9	+0.53	0.33	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.07	+0.9	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.13	-1.3
+Sanguine Syphoner	9	+0.45	0.46	0.82	38%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.55	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-4.85	-2.7
+Savage Land Dinosaur	10	+0.09	0.32	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.11	+0.7	Super-Skrull [league_Javi]	-1.09	-1.4
+Savage Ventmaw	5	+0.28	0.45	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.72	+0.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.48	-0.9
+Savannah Lions	17	+0.06	0.28	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.34	+1.8	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.26	-1.9
+Scavenging Ooze	10	+0.31	0.59	1.40	63%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+3.09	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-5.51	-3.1
+Scientist Supreme of A.I.M.	5	-0.26	0.38	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.06	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.54	-1.6
+Scorching Dragonfire	10	+0.45	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.95	+1.8	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.45	-1.4
+Scrawling Crawler	22	+1.27	0.27	0.48	15%	Storm, Windrider [peer_Storm_Windrider]	+2.93	+1.7	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.47	-1.7
+Screeching Soulbreaker	9	+0.36	0.36	0.61	35%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.44	+1.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.56	-1.1
+Searslicer Goblin	10	-0.08	0.50	1.11	57%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.88	+1.7	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.12	-1.9
+Seasoned Cryomancer	14	-0.38	0.44	0.97	43%	King T'Challa [peer_King_T_Challa]	+4.38	+2.0	Bard the Bowman [peer_Bard_the_Bowman]	-4.02	-2.0
+Secret Invasion	14	+0.82	0.31	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.18	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.42	-1.2
+Seeker's Folly	9	+0.28	0.36	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.12	+1.0	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-1.28	-0.8
+Seismic Rupture	10	+0.37	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.23	+0.8	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.17	-0.7
+Seize the Spoils	10	+0.88	0.41	0.73	36%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.72	+2.2	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.48	-0.8
+Self-Reflection	14	+1.06	0.45	1.08	46%	King T'Challa [peer_King_T_Challa]	+6.74	+3.3	Bard, King of Dale [peer_Bard_King_of_Dale]	-4.26	-2.2
+Semester Foreseer	10	-0.02	0.38	0.00	0%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+0.82	+0.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.58	-1.4
+Serpent Specialist	10	+0.64	0.32	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.56	+2.0	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.64	-1.0
+Serra Angel	17	+0.43	0.28	0.29	6%	Storm, Windrider [peer_Storm_Windrider]	+3.17	+1.8	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.63	-1.7
+Settle the Wreckage	17	+0.01	0.28	0.13	1%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.99	+1.1	Bard the Bowman [peer_Bard_the_Bowman]	-3.01	-1.6
+Shang-Chi, Master of Kung Fu	10	-0.65	0.42	0.72	32%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.85	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-3.55	-2.0
+Shatterwing Pegasus	17	-0.27	0.26	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.07	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.13	-1.4
+She-Hulk, Jade Defender	10	+0.79	0.54	1.01	40%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.01	+2.1	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-2.59	-1.6
+Shipwreck Dowser	14	+1.03	0.46	1.14	53%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+6.17	+2.9	Bard the Bowman [peer_Bard_the_Bowman]	-2.83	-1.6
+Shivan Dragon	10	+0.59	0.30	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.61	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-1.79	-1.1
+Shuri, Wakandan Inventor	14	-0.16	0.33	0.49	17%	King T'Challa [peer_King_T_Challa]	+4.96	+2.6	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.64	-1.6
+Silence the Echo	9	-0.31	0.37	0.00	0%	Smaug, Wicked Worm [league_Will]	+0.51	+0.5	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.09	-1.5
+Silvan Reveler	7	-0.56	0.36	0.00	0%	Ramos, Dragon Engine [league_Spencer]	+0.56	+0.9	Thanos, the Mad Titan [owner_Thanos_S6]	-1.64	-0.9
+Simulacrum Shaper	10	+0.27	0.32	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.13	+1.8	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.07	-1.1
+Sire of Seven Deaths	22	+3.13	0.41	1.17	42%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.67	+2.1	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.13	-1.7
+Skeleton Archer	9	+0.41	0.45	0.72	31%	Smaug, Wicked Worm [league_Will]	+1.99	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.01	-1.7
+Skilled Battlecarver	10	-0.03	0.28	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.43	+1.3	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.37	-1.6
+Skyknight Squire	17	+0.47	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.93	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.87	-1.7
+Skyraker Giant	10	+0.54	0.35	0.61	34%	Smaug, Wicked Worm [league_Will]	+2.46	+2.5	Thanos, the Mad Titan [owner_Thanos_S6]	-1.34	-0.8
+Skyship Buccaneer	14	+0.85	0.37	0.75	34%	King T'Challa [peer_King_T_Challa]	+4.95	+2.6	Bard the Bowman [peer_Bard_the_Bowman]	-1.85	-1.0
+Slagstorm	10	+0.08	0.30	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.32	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.48	-0.9
+Slumbering Cerberus	10	-0.20	0.29	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.00	+1.3	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.60	-1.3
+Smaug the Magnificent	10	-0.07	0.31	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.87	+0.8	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.13	-1.3
+Smaug's Fury	10	+0.31	0.28	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.29	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.31	-1.4
+Smaug, Wicked Worm	5	+2.43	0.76	1.05	40%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.57	+1.7	Thanos, the Mad Titan [owner_Thanos_S5]	-1.63	-0.9
+Smaug, the Great Calamity	10	-0.01	0.34	0.42	15%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.01	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.19	-1.3
+Snakeskin Veil	10	+0.84	0.32	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.16	+0.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.04	-0.6
+Snowslope Hunter	10	-0.56	0.30	0.51	31%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.36	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.24	-0.9
+Sol Ring	22	+1.37	0.42	0.88	21%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+5.23	+2.2	Bard the Bowman [peer_Bard_the_Bowman]	-2.77	-0.9
+Solarium Sentry	8	-0.03	0.34	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.23	+0.8	Thanos, the Mad Titan [owner_Thanos_S5]	-0.97	-0.6
+Solemn Simulacrum	22	+0.69	0.28	0.57	20%	Bard, King of Dale [peer_Bard_King_of_Dale]	+4.11	+2.2	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.89	-1.6
+Solitary Cell	8	-0.94	0.45	0.49	14%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.74	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-4.46	-2.4
+Solve for Disappointment	9	+0.17	0.35	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.83	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.17	-1.2
+Something Worth Saving	10	+0.07	0.40	0.53	18%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.13	+1.0	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.67	-2.1
+Sorcerous Spyglass	22	-0.03	0.23	0.09	1%	King T'Challa [peer_King_T_Challa]	+4.03	+2.2	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.17	-1.8
+Soul-Guide Lantern	22	+0.51	0.28	0.56	19%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.69	+2.0	Bard the Bowman [peer_Bard_the_Bowman]	-2.71	-1.3
+Soul-Shackled Zombie	9	+0.02	0.34	0.00	0%	Smaug, Wicked Worm [league_Will]	+0.98	+1.0	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.02	-1.2
+Sound the Trumpets	14	+0.17	0.35	0.66	32%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.83	+1.0	Bard the Bowman [peer_Bard_the_Bowman]	-3.97	-2.2
+Sower of Chaos	10	+0.24	0.32	0.47	23%	Smaug, Wicked Worm [league_Will]	+2.36	+2.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.64	-1.0
+Spectral Sailor	14	+0.28	0.26	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.72	+1.3	Bard the Bowman [peer_Bard_the_Bowman]	-1.68	-0.9
+Speed, Young Avenger	10	-0.05	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.05	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.35	-2.0
+Speedball, New Warrior	7	-0.33	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.53	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-0.87	-0.8
+Sphinx of False Conclusions	14	+0.11	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.89	+1.1	Bard the Bowman [peer_Bard_the_Bowman]	-1.91	-1.1
+Sphinx of Forgotten Lore	14	+0.19	0.28	0.00	0%	King T'Challa [peer_King_T_Challa]	+1.41	+0.8	Bard the Bowman [peer_Bard_the_Bowman]	-3.39	-1.7
+Sphinx of the Final Word	14	+0.31	0.32	0.30	6%	King T'Challa [peer_King_T_Challa]	+3.09	+1.6	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.71	-1.0
+Sphinx's Approach	14	+0.17	0.31	0.48	19%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.83	+1.7	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-2.17	-1.3
+Spider-Man, To the Rescue	8	+0.15	0.25	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.65	+2.0	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.15	-0.9
+Spider-Woman, Secret Agent	10	+0.55	0.42	0.00	0%	King T'Challa [peer_King_T_Challa]	+5.05	+2.4	Bard the Bowman [peer_Bard_the_Bowman]	-2.15	-1.1
+Spinner of Souls	10	+0.75	0.35	0.22	4%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.65	+1.6	Super-Skrull [league_Javi]	-0.95	-1.0
+Spitfire Lagac	10	+0.34	0.28	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.66	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-0.94	-0.6
+Springbloom Druid	10	-0.18	0.31	0.14	2%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.38	+1.3	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.22	-1.3
+Squad Rallier	17	-0.14	0.28	0.27	6%	Storm, Windrider [peer_Storm_Windrider]	+3.54	+2.0	Bard the Bowman [peer_Bard_the_Bowman]	-2.86	-1.6
+Stab	9	+0.37	0.36	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.83	+1.3	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-2.17	-1.3
+Stark Industries Executive	10	+0.43	0.28	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.57	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.03	-1.4
+Starlight Snare	14	+0.27	0.28	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.73	+1.4	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-1.87	-1.1
+Stasis Snare	17	+0.73	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.67	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.13	-1.2
+Stature, Size Shifter	14	-0.37	0.31	0.33	8%	King T'Challa [peer_King_T_Challa]	+2.77	+1.4	Bard the Bowman [peer_Bard_the_Bowman]	-3.43	-1.9
+Steel Hellkite	22	+0.19	0.26	0.32	7%	King T'Challa [peer_King_T_Challa]	+3.61	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-2.39	-1.5
+Sting, Bilbo's Sword	22	+0.17	0.23	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.43	+1.7	Bard the Bowman [peer_Bard_the_Bowman]	-2.77	-1.5
+Stingcaster Mage	10	-0.00	0.31	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.00	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.00	-1.7
+Stingerquill Charm	6	-0.27	0.42	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.07	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-0.93	-0.5
+Stingerquill Voxmancer	6	-0.45	0.63	0.99	45%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.45	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-4.35	-2.4
+Stinging Vitriol	6	+0.15	0.46	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+0.45	+0.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.35	-0.7
+Stir Up Trouble	9	-0.63	0.61	1.26	53%	Super-Skrull [league_Javi]	+2.83	+2.4	Thanos, the Mad Titan [owner_Thanos_S6]	-4.57	-2.3
+Stolen Stark Tech	9	-0.39	0.40	0.00	0%	Super-Skrull [league_Javi]	+1.39	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-3.01	-1.6
+Stone by Sunlight	17	+0.51	0.31	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.09	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-4.11	-2.4
+Stone-Giant of High Pass	10	+0.04	0.37	0.47	16%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.96	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-1.84	-1.0
+Stony-Voiced Goblins	9	+0.37	0.36	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.63	+1.1	Ramos, Dragon Engine [league_Spencer]	-0.97	-1.5
+Storm Fleet Spy	14	+0.00	0.25	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+3.00	+1.8	Bard the Bowman [peer_Bard_the_Bowman]	-2.60	-1.5
+Storm, Windrider	7	+7.49	1.34	3.08	79%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.71	+1.3	Super-Skrull [league_Javi]	-5.09	-2.9
+Strix Lookout	14	-0.05	0.29	0.24	5%	King T'Challa [peer_King_T_Challa]	+2.45	+1.2	Bard the Bowman [peer_Bard_the_Bowman]	-2.35	-1.3
+Stroke of Midnight	17	+0.10	0.31	0.00	0%	Super-Skrull [league_Javi]	+1.50	+1.6	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-1.70	-1.0
+Stromkirk Bloodthief	9	-0.16	0.43	0.93	56%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.76	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-4.64	-3.2
+Stromkirk Noble	10	-0.47	0.23	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.07	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.53	-1.5
+Strongbox Raider	10	+0.18	0.38	0.64	32%	Smaug, Wicked Worm [league_Will]	+1.62	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.38	-1.9
+Sun-Blessed Healer	17	+0.45	0.47	1.32	53%	King T'Challa [peer_King_T_Challa]	+6.75	+3.3	Thanos, the Mad Titan [owner_Thanos_S6]	-4.25	-2.3
+Super Intelligence	14	+0.13	0.31	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.87	+1.4	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.93	-1.6
+Super Speed	10	-0.07	0.29	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.87	+0.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.73	-1.6
+Super Strength	10	+0.08	0.56	1.21	56%	Storm, Windrider [peer_Storm_Windrider]	+3.12	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.68	-1.9
+Super Suit	14	-0.01	0.33	0.42	11%	King T'Challa [peer_King_T_Challa]	+2.61	+1.4	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-2.79	-1.9
+Super Villain Lockup	17	+0.40	0.45	1.16	43%	King T'Challa [peer_King_T_Challa]	+4.20	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.80	-2.1
+Super-Adaptoid	22	+2.87	0.48	1.66	63%	King T'Challa [peer_King_T_Challa]	+4.53	+2.3	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-3.07	-4.0
+Super-Skrull	5	+0.04	0.53	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.96	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.64	-1.3
+Super-Soldier Serum	17	+0.23	0.30	0.00	0%	King T'Challa [peer_King_T_Challa]	+3.77	+1.9	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.43	-1.4
+Supper for Spiders	9	-0.70	0.47	0.78	33%	Super-Skrull [league_Javi]	+1.90	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.70	-2.0
+Sure Strike	10	+0.36	0.33	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.04	+0.7	Thanos, the Mad Titan [owner_Thanos_S6]	-3.56	-2.0
+Sureshot Sower	10	+0.20	0.42	0.63	23%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.20	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-4.40	-2.5
+Surgical Precision	17	+0.48	0.33	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.72	+1.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.08	-1.2
+Surrak, the Hunt Caller	10	-0.24	0.42	0.73	33%	Storm, Windrider [peer_Storm_Windrider]	+2.24	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.56	-2.0
+Surveillance Phantasm	14	+0.56	0.37	0.74	34%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.84	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.56	-1.6
+Suspicious Shambler	9	-0.10	0.35	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.70	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-4.50	-2.3
+Swab Goblin	10	-0.11	0.25	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.91	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.29	-0.7
+Swiftblade Vindicator	8	+0.05	0.34	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.15	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.25	-1.3
+Swiftfoot Boots	22	+0.23	0.24	0.00	0%	King T'Challa [peer_King_T_Challa]	+4.17	+2.2	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.83	-1.1
+Swords to Plowshares	17	+0.39	0.35	0.00	0%	Super-Skrull [league_Javi]	+1.61	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.99	-1.5
+Swordsman, Sharp Scoundrel	9	-0.16	0.32	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.76	+1.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.84	-1.6
+Sylvan Scavenging	10	+0.99	0.48	0.93	41%	Storm, Windrider [peer_Storm_Windrider]	+2.81	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.59	-1.4
+Syr Alin, the Lion's Claw	17	-0.24	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.24	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.16	-1.9
+Tajuru Pathwarden	10	+0.43	0.34	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.77	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.83	-2.2
+Take Up the Shield	17	+0.70	0.32	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.70	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.30	-1.3
+Tam's Resistance	7	+0.27	0.40	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.13	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.47	-1.3
+Tam, the Possibility	5	-0.69	0.95	1.78	75%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.29	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.91	-2.3
+Tarmogoyf	10	+0.12	0.38	0.44	14%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.08	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-3.72	-2.4
+Taskmaster, Mercenary Mimic	5	+0.95	0.89	1.52	63%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.45	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.75	-1.9
+Tatyova, Benthic Druid	6	+0.46	0.50	0.57	21%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+1.74	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.26	-1.2
+Taurean Mauler	10	+0.07	0.26	0.27	11%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.13	+1.5	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.47	-1.4
+Teach by Example	7	-0.30	0.63	1.09	45%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.10	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-4.90	-2.7
+Team Tactics	10	+0.06	0.29	0.04	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.14	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.26	-1.9
+Tempest Djinn	14	-0.06	0.25	0.00	0%	King T'Challa [peer_King_T_Challa]	+1.86	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.94	-1.8
+Tenured Tethermage	5	-0.85	0.45	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.05	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.35	-1.3
+Terminal Criticism	9	-0.28	0.45	0.61	21%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.68	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.92	-1.5
+Terror of Mount Velus	10	+0.26	0.32	0.00	0%	Thorin Oakenshield [league_Thomas]	+1.14	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-3.06	-1.8
+Tether Technician	10	+0.01	0.35	0.43	15%	Smaug, Wicked Worm [league_Will]	+1.19	+1.1	Thanos, the Mad Titan [owner_Thanos_S5]	-3.01	-1.6
+Tethermage's Advantage	10	+0.14	0.35	0.42	14%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.66	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.54	-2.0
+Tetsuko Umezawa, Fugitive	14	+0.05	0.40	0.86	40%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.75	+2.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.05	-1.8
+Tetsuko Umezawa, Pursuer	10	+0.20	0.27	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.60	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-1.40	-0.7
+Teyo, Diamondblade Mage	9	+0.26	0.31	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.34	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-2.46	-1.4
+Teyo, Lightshield Expert	17	+0.38	0.28	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.82	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-2.78	-1.6
+Thalia, the Survivor	17	+0.87	0.45	1.26	51%	King T'Challa [peer_King_T_Challa]	+5.13	+2.6	Thanos, the Mad Titan [owner_Thanos_S6]	-5.07	-2.9
+Thanos, the Mad Titan	2	+1.10	1.69	2.16	81%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.90	+0.9	Ramos, Dragon Engine [league_Spencer]	-1.50	-0.8
+The Arkenstone	17	+1.94	0.47	1.20	42%	Storm, Windrider [peer_Storm_Windrider]	+3.66	+1.9	Thanos, the Mad Titan [owner_Thanos_S6]	-3.14	-1.6
+The Astonishing Ant-Man	7	+0.13	0.38	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.27	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-1.13	-0.6
+The Black Arrow	22	-0.18	0.23	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.58	+2.1	Thanos, the Mad Titan [owner_Thanos_S5]	-2.02	-1.2
+The Chief Warg	6	-0.17	0.43	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.17	+0.6	Thanos, the Mad Titan [owner_Thanos_S6]	-2.83	-1.5
+The Coming of Galactus	6	+1.10	0.79	1.36	54%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.50	+1.2	Ramos, Dragon Engine [league_Spencer]	-1.90	-1.9
+The Eagles Are Coming!	17	+0.36	0.31	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.64	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-2.16	-1.2
+The Echoverse Fulcrum	22	+0.53	0.29	0.54	16%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.87	+1.5	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-3.73	-2.1
+The Great Goblin	6	-1.31	0.59	0.98	52%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.11	+0.7	Thanos, the Mad Titan [owner_Thanos_S6]	-4.29	-2.4
+The Kingpin of Crime	8	+0.41	0.54	0.99	46%	Super-Skrull [league_Javi]	+1.59	+1.6	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-2.21	-2.2
+The Lord of the Eagles	14	+0.29	0.32	0.24	4%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.31	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.49	-1.9
+The Master of Lake-town	9	-0.30	0.76	1.81	70%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.10	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-5.10	-2.5
+The Masters of Evil	9	+0.09	0.51	0.82	31%	Super-Skrull [league_Javi]	+1.71	+1.4	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.09	-2.0
+The Mighty Thor, Jane Foster	9	-0.66	0.51	0.68	20%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.46	+2.5	Bard the Bowman [peer_Bard_the_Bowman]	-2.54	-1.3
+The Mind Stone	17	+1.61	0.42	0.64	14%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+4.59	+1.8	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.61	-1.5
+The Misty Mountains Cold	10	+0.10	0.30	0.00	0%	Smaug, Wicked Worm [league_Will]	+2.30	+2.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.10	-0.6
+The Mountain-king's Return	17	+0.10	0.29	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.30	+1.9	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.10	-1.2
+The Notary Hobbits	10	+0.26	0.37	0.37	10%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.54	+1.3	Thanos, the Mad Titan [owner_Thanos_S6]	-3.66	-2.0
+The Queen of Dale	17	-0.25	0.38	0.80	31%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+3.45	+2.0	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.95	-2.1
+The Ruinous Wrecking Crew	6	+0.20	0.60	0.76	27%	Smaug, Wicked Worm [league_Will]	+2.20	+1.7	Thanos, the Mad Titan [owner_Thanos_S6]	-2.80	-1.4
+The Sackville-Bagginses	9	+0.21	0.61	1.34	58%	Super-Skrull [league_Javi]	+2.79	+2.5	Thanos, the Mad Titan [owner_Thanos_S6]	-5.01	-2.7
+The Scarlet Witch	10	+0.14	0.27	0.35	17%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.66	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.94	-1.3
+The Sentry, Golden Guardian	17	+3.92	0.54	1.42	44%	Storm, Windrider [peer_Storm_Windrider]	+5.08	+2.5	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-3.32	-1.6
+The Serpent Society	6	+0.37	0.58	0.86	39%	Super-Skrull [league_Javi]	+1.83	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-1.97	-1.1
+The Super Hero Civil War	8	+0.17	0.51	0.64	20%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.03	+1.3	Ramos, Dragon Engine [league_Spencer]	-1.37	-1.8
+The Ten Rings	22	-0.54	0.58	2.29	77%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+3.94	+2.9	Bard, King of Dale [peer_Bard_King_of_Dale]	-7.66	-4.0
+The Theorist, Jace Beleren	14	+3.53	0.69	1.90	65%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+7.47	+3.1	Ramos, Dragon Engine [league_Spencer]	-2.73	-2.9
+The Thing, Ben Grimm	10	-0.47	0.34	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.27	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.73	-1.5
+The Unbeatable Squirrel Girl	10	-0.23	0.40	0.56	21%	Tatyova, Benthic Druid [league_Drake]	+1.63	+1.6	Thanos, the Mad Titan [owner_Thanos_S6]	-3.77	-2.0
+The Vision	22	+1.40	0.34	0.86	34%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.40	+2.2	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.40	-1.8
+The Wondrous Wasp	14	+0.11	0.47	1.07	47%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+4.69	+2.4	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	-4.31	-2.4
+Theoretical Necromancer	9	+0.30	0.34	0.27	7%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.70	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.10	-1.8
+Theorist's Proxy	14	+0.52	0.37	0.64	23%	King T'Challa [peer_King_T_Challa]	+3.08	+1.6	Bard the Bowman [peer_Bard_the_Bowman]	-3.72	-1.5
+Theorix Charm	5	-0.01	0.50	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.01	+0.8	Thanos, the Mad Titan [owner_Thanos_S6]	-0.79	-0.4
+Theorix Metamage	5	-0.48	0.72	1.16	56%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.48	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-2.92	-1.8
+Think Twice	14	+0.80	0.42	0.85	34%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.40	+1.8	Bard the Bowman [peer_Bard_the_Bowman]	-2.00	-1.0
+Thirst for Knowledge	14	+0.04	0.32	0.32	7%	King T'Challa [peer_King_T_Challa]	+3.56	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.44	-1.8
+Thor Odinson	8	-0.16	0.37	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.76	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-1.84	-1.1
+Thor, God of Thunder	10	+1.57	0.40	0.34	7%	Thorin Oakenshield [league_Thomas]	+2.03	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.17	-0.9
+Thorin Oakenshield	7	-0.84	0.37	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.84	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-2.16	-1.4
+Thorin's Last Stand	17	+0.27	0.34	0.56	17%	Bard, King of Dale [peer_Bard_King_of_Dale]	+1.93	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-3.87	-2.2
+Thorin, Mountain-king	10	-0.20	0.40	0.80	45%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.80	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-4.60	-2.7
+Thornweald Archer	10	+0.55	0.33	0.14	2%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+2.05	+1.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.35	-1.3
+Thought Vessel	22	+0.69	0.34	0.84	34%	Thanos, the Mad Titan [owner_Thanos_S5]	+5.11	+1.9	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.89	-1.6
+Thousand-Year Storm	7	-0.23	0.26	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.63	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-3.77	-2.1
+Thranduil's Company	7	+0.42	0.28	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.18	+1.3	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-0.82	-0.8
+Thranduil's Decree	14	+0.21	0.32	0.56	27%	King T'Challa [peer_King_T_Challa]	+4.79	+2.4	Thanos, the Mad Titan [owner_Thanos_S6]	-1.41	-0.8
+Thranduil, Sindarin Liege	7	+0.35	0.31	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.45	+0.8	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.75	-1.8
+Thranduil, the Elvenking	5	+0.26	0.54	0.55	18%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.74	+0.4	Thanos, the Mad Titan [owner_Thanos_S6]	-2.46	-1.4
+Thrashing Brontodon	10	+0.09	0.28	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.51	+1.3	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.09	-0.6
+Three Tree Mascot	22	+0.12	0.15	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.88	+1.5	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.72	-1.7
+Thrill of Possibility	10	+0.50	0.34	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.70	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-1.30	-0.7
+Through the Forest Gate	10	+0.59	0.39	0.58	24%	Storm, Windrider [peer_Storm_Windrider]	+4.01	+2.1	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.79	-1.1
+Thrór's Map	22	+0.01	0.22	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.59	+0.9	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.61	-2.0
+Thunderbolts Conspiracy	9	-0.30	0.27	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.30	+1.0	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.30	-1.4
+Tidings of War	10	+0.11	0.22	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.89	+1.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.51	-0.4
+Tigra, Feline Fury	10	+0.38	0.23	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.02	+0.8	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.78	-1.2
+Time Stop	14	+0.14	0.26	0.00	0%	King T'Challa [peer_King_T_Challa]	+2.86	+1.5	Bard the Bowman [peer_Bard_the_Bowman]	-2.14	-1.2
+Tinybones, Bauble Burglar	9	+0.75	0.27	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.25	+1.4	Thanos, the Mad Titan [owner_Thanos_S6]	-0.75	-0.4
+Tinybones, Pocket Nuisance	9	+1.05	0.36	0.41	14%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.55	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-3.45	-2.3
+Titanbones, Towering Heart	10	+1.10	0.47	0.91	44%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.10	+1.1	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.70	-1.0
+Titania, Rugged Rumbler	6	+0.16	0.41	0.46	19%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.04	+0.6	Thanos, the Mad Titan [owner_Thanos_S5]	-2.96	-1.9
+Tolarian Terror	14	-0.00	0.23	0.00	0%	Bard, King of Dale [peer_Bard_King_of_Dale]	+2.00	+1.2	Bard the Bowman [peer_Bard_the_Bowman]	-1.80	-0.9
+Tom, Bert, and William	6	-0.03	0.25	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.43	+0.4	Thanos, the Mad Titan [owner_Thanos_S5]	-1.37	-0.8
+Tomik, Izzet Sparkmage	10	+0.14	0.33	0.47	24%	Smaug, Wicked Worm [league_Will]	+1.86	+1.6	Gandalf, Goblins' Bane + The Prismatic Piper [league_Andrew]	-0.94	-1.8
+Tomik, Orzhov Lawmage	17	+0.21	0.17	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.19	+1.2	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.41	-2.1
+Tony Stark	7	+0.51	0.35	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.09	+0.6	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.91	-1.8
+Too Evil to Stay Dead	9	+0.90	0.42	0.61	26%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.50	+1.4	Thanos, the Mad Titan [owner_Thanos_S5]	-2.90	-1.7
+Tragic Banshee	9	+0.68	0.43	0.65	27%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+1.52	+0.8	Thanos, the Mad Titan [owner_Thanos_S5]	-3.08	-1.8
+Training Regimen	10	+0.75	0.40	0.65	29%	Storm, Windrider [peer_Storm_Windrider]	+4.05	+2.2	Thanos, the Mad Titan [owner_Thanos_S6]	-1.95	-1.2
+Traxos, Academy Guardian	14	+0.90	0.32	0.40	11%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.70	+1.9	Bard the Bowman [peer_Bard_the_Bowman]	-2.90	-1.7
+Traxos, Scourge Eternal	22	+0.02	0.21	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.18	+1.7	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.22	-2.0
+Treetop Snarespinner	10	+1.35	0.50	1.07	51%	Storm, Windrider [peer_Storm_Windrider]	+2.85	+1.7	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.15	-1.9
+Tribute to Hunger	9	+0.60	0.33	0.00	0%	Super-Skrull [league_Javi]	+0.80	+0.8	Thanos, the Mad Titan [owner_Thanos_S5]	-1.40	-0.8
+Trickster's Stratagem	14	+0.07	0.34	0.47	14%	Bard the Bowman [peer_Bard_the_Bowman]	+2.73	+1.2	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-2.87	-1.6
+Troll Negotiations	10	+0.25	0.43	0.73	31%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.95	+2.1	Thanos, the Mad Titan [owner_Thanos_S5]	-3.65	-2.0
+Troop of Ponies	22	+0.25	0.20	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.15	+1.3	King T'Challa [peer_King_T_Challa]	-2.45	-1.2
+Truck Toss	10	-0.03	0.28	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.03	+0.8	Thorin Oakenshield [league_Thomas]	-1.37	-1.5
+Trygon Predator	7	-0.10	0.18	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.90	+1.5	Thanos, the Mad Titan [owner_Thanos_S6]	-0.70	-0.4
+Twinblade Blessing	17	+0.11	0.31	0.42	11%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.89	+2.4	King T'Challa [peer_King_T_Challa]	-4.11	-2.1
+Twinblade Paladin	17	+0.15	0.31	0.50	18%	Storm, Windrider [peer_Storm_Windrider]	+3.45	+2.0	King T'Challa [peer_King_T_Challa]	-3.35	-1.8
+Twinflame Tyrant	10	+2.00	0.45	0.83	37%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.40	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-2.00	-1.2
+Twinned Vision	7	+0.47	0.36	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.13	+1.2	Thanos, the Mad Titan [owner_Thanos_S5]	-1.27	-0.7
+Twisted Fates	8	+1.09	0.41	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.71	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-2.49	-1.4
+U.S.Agent, John Walker	8	+0.54	0.34	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.06	+1.5	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.34	-1.4
+Uldaros Theorix	5	+0.58	0.35	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.22	+1.3	Thanos, the Mad Titan [owner_Thanos_S5]	-0.98	-0.6
+Ultron Drone	22	-0.14	0.23	0.43	18%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.74	+1.4	King T'Challa [peer_King_T_Challa]	-3.66	-2.2
+Ultron, Artificial Malevolence	22	+0.23	0.16	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.97	+1.5	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.63	-2.1
+Uncharted Voyage	14	+0.26	0.28	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.14	+2.0	King T'Challa [peer_King_T_Challa]	-1.86	-0.9
+Uncover the Moon-Letters	14	-1.25	0.56	1.57	66%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+3.45	+2.6	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-5.15	-2.7
+Undercover Skrull	10	+0.36	0.30	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+0.84	+0.5	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.16	-1.2
+Undulating Witness	14	+0.43	0.27	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.17	+1.3	King T'Challa [peer_King_T_Challa]	-3.23	-1.7
+Undying Malice	9	-0.10	0.30	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+2.30	+1.4	Smaug, Wicked Worm [league_Will]	-1.10	-0.7
+Uneasy Partings	14	+0.01	0.26	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.19	+1.4	King T'Challa [peer_King_T_Challa]	-2.81	-1.4
+Unflinching Courage	8	+0.53	0.45	0.63	26%	Storm, Windrider [peer_Storm_Windrider]	+2.07	+1.2	Thanos, the Mad Titan [owner_Thanos_S5]	-2.53	-1.4
+Unflinching Hortimancer	17	+0.36	0.22	0.00	0%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.44	+1.1	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.36	-1.4
+Unliving Legionnaire	9	+0.37	0.30	0.00	0%	Smaug, Wicked Worm [league_Will]	+1.83	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-1.17	-0.7
+Unsummon	14	+0.27	0.29	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+1.93	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-2.87	-1.5
+Untamed Hunger	9	+0.34	0.29	0.00	0%	Super-Skrull [league_Javi]	+1.06	+1.2	Thanos, the Mad Titan [owner_Thanos_S6]	-2.94	-1.7
+Valkyrie's Call	17	+1.45	0.36	0.53	14%	Storm, Windrider [peer_Storm_Windrider]	+2.55	+1.4	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	-2.85	-1.5
+Valorous Stance	17	+0.21	0.28	0.00	0%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.19	+1.4	King T'Challa [peer_King_T_Challa]	-1.61	-0.8
+Vampire Gourmand	9	+0.01	0.10	0.00	0%	Super-Skrull [league_Javi]	+1.39	+1.4	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.01	-1.3
+Vampire Interloper	9	+0.49	0.29	0.00	0%	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	+0.51	+0.3	Thanos, the Mad Titan [owner_Thanos_S5]	-2.29	-1.4
+Vampire Neonate	9	+0.39	0.51	1.01	50%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.21	+1.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.99	-2.9
+Vampire Nighthawk	9	+0.76	0.53	1.10	58%	Super-Skrull [league_Javi]	+2.24	+2.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.76	-1.7
+Vampire Soulcaller	9	+0.01	0.24	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.39	+1.1	Thanos, the Mad Titan [owner_Thanos_S5]	-3.41	-2.0
+Vampire Spawn	9	+0.52	0.51	1.02	50%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.88	+1.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.92	-2.8
+Vampiric Rites	9	-0.52	0.52	1.01	45%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.92	+1.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.48	-2.6
+Vandalblast	10	+0.58	0.34	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.82	+1.4	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.18	-1.2
+Vanguard Seraph	17	-0.06	0.42	1.10	50%	Storm, Windrider [peer_Storm_Windrider]	+2.86	+1.7	King T'Challa [peer_King_T_Challa]	-5.14	-3.0
+Variable Chaser	14	+0.76	0.42	0.98	46%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+3.44	+2.1	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.16	-1.8
+Velvetwing Butterflies	17	-0.15	0.22	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.55	+1.3	King T'Challa [peer_King_T_Challa]	-2.85	-1.6
+Vengeful Bloodwitch	9	+0.35	0.38	0.50	20%	Super-Skrull [league_Javi]	+1.25	+1.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.95	-2.3
+Venom Connoisseur	10	+0.01	0.10	0.00	0%	Elrond, Moon-Reader + The Prismatic Piper [league_John]	+0.99	+1.0	Thanos, the Mad Titan [owner_Thanos_S6]	-1.41	-0.9
+Verdant Kraken	10	+1.99	0.50	0.75	24%	Storm, Windrider [peer_Storm_Windrider]	+4.41	+1.8	Thanos, the Mad Titan [owner_Thanos_S6]	-3.19	-1.7
+Viashino Pyromancer	10	+0.35	0.27	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.45	+0.8	Thanos, the Mad Titan [owner_Thanos_S5]	-1.95	-1.2
+Vibranium Energy Daggers	22	-0.56	0.31	0.71	27%	Storm, Windrider [peer_Storm_Windrider]	+4.16	+2.5	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.84	-2.1
+Vigorbloom Charm	8	+0.09	0.32	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.71	+0.9	Thanos, the Mad Titan [owner_Thanos_S5]	-0.69	-0.4
+Vigorbloom Vanguard	8	+0.78	0.34	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.62	+1.0	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.18	-1.2
+Vile Entomber	9	-0.23	0.34	0.39	14%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.43	+1.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.77	-2.5
+Vindictive Triumph	8	+0.33	0.56	0.95	40%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.47	+1.7	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.73	-2.0
+Vinelasher Adept	10	+0.59	0.29	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.81	+0.7	Thanos, the Mad Titan [owner_Thanos_S5]	-1.39	-0.8
+Violent Echoes	10	+0.56	0.30	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.44	+1.8	Thanos, the Mad Titan [owner_Thanos_S5]	-1.56	-0.9
+Vision Quest	7	-0.14	0.31	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.54	+1.3	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.06	-0.6
+Vision of Love	10	+1.15	0.32	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.85	+1.1	Thorin Oakenshield [league_Thomas]	-1.35	-1.2
+Visions of Villainy	9	+1.11	0.47	0.79	34%	Thanos, the Mad Titan [owner_Thanos_S5]	+3.09	+1.7	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.51	-2.1
+Viv Vision, Teen Synthezoid	22	-0.12	0.15	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+2.52	+1.4	King T'Challa [peer_King_T_Challa]	-3.08	-1.8
+Vivien Reid	10	+0.88	0.36	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.12	+1.6	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-2.08	-1.1
+Vizier of the Menagerie	10	+0.88	0.29	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.72	+1.5	Super-Skrull [league_Javi]	-0.88	-0.9
+Void Extrapolator	5	-0.07	0.26	0.00	0%	Ramos, Dragon Engine [league_Spencer]	+0.07	+0.2	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-0.93	-0.8
+Volcanic Villain	10	+0.10	0.21	0.00	0%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+1.70	+1.6	Thanos, the Mad Titan [owner_Thanos_S5]	-0.70	-0.5
+Volley Veteran	10	+0.33	0.42	0.82	48%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+2.07	+1.6	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	-2.53	-1.5
+Voracious Greatshark	14	-0.23	0.21	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.63	+0.9	King T'Challa [peer_King_T_Challa]	-3.77	-2.0
+Vow to Erebor	17	-0.44	0.41	1.00	41%	Storm, Windrider [peer_Storm_Windrider]	+3.44	+2.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.56	-2.7
+Vraska's Final Mercy	9	-0.40	0.33	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.60	+0.9	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.00	-2.1
+Vraska, Soul of Stone	5	+0.51	0.35	0.00	0%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+1.89	+1.1	Thanos, the Mad Titan [owner_Thanos_S6]	-0.11	-0.1
+Vraska, the Cutting Glare	6	+0.05	0.35	0.22	4%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.75	+2.0	Super-Skrull [league_Javi]	-0.25	-0.2
+Wakandan Drone Flock	17	+0.35	0.38	0.87	37%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+3.65	+2.1	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.95	-2.4
+Wakandan Royal Guard	10	+0.56	0.30	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.84	+0.7	Thanos, the Mad Titan [owner_Thanos_S5]	-1.56	-0.9
+War Machine, Legacy of Iron	8	+0.09	0.23	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+0.91	+1.0	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.49	-1.1
+Wardens of the Cycle	6	+0.81	0.46	0.58	25%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+2.59	+2.1	Super-Skrull [league_Javi]	-0.61	-0.5
+Warg Tactics	10	-0.20	0.28	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+3.80	+2.3	Thanos, the Mad Titan [owner_Thanos_S5]	-1.80	-1.1
+Wargling	10	+0.37	0.28	0.00	0%	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	+1.03	+0.9	Super-Skrull [league_Javi]	-1.57	-1.5
+Warrior's Blades	8	+0.73	0.41	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.07	+1.1	Thorin Oakenshield [league_Thomas]	-1.33	-1.1
+Wary Thespian	10	+0.28	0.31	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+0.52	+0.6	Super-Skrull [league_Javi]	-1.88	-1.9
+Way of the Cryomancer	14	-0.80	0.40	0.94	47%	Tatyova, Benthic Druid [league_Drake]	+1.60	+2.1	King T'Challa [peer_King_T_Challa]	-4.40	-2.3
+Way of the Deathbringer	9	-1.20	0.49	0.92	44%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.60	+1.4	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.80	-2.1
+Way of the Healer	17	-0.23	0.30	0.00	0%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+2.23	+1.4	King T'Challa [peer_King_T_Challa]	-4.17	-2.2
+Way of the Mentor	17	+1.28	0.54	1.71	64%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+4.12	+2.4	King T'Challa [peer_King_T_Challa]	-4.88	-2.3
+Way of the Mind Sculptor	14	+0.59	0.54	1.50	65%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.01	+2.3	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.19	-1.7
+Way of the Necromancer	9	+0.31	0.48	0.81	34%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.49	+1.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.51	-1.9
+Way of the Paradox	10	+1.51	0.58	1.31	59%	Storm, Windrider [peer_Storm_Windrider]	+2.49	+1.4	Ramos, Dragon Engine [league_Spencer]	-1.91	-2.4
+Way of the Pyromancer	10	+0.93	0.61	1.49	66%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+3.47	+2.1	Thorin Oakenshield [league_Thomas]	-2.33	-1.9
+Way of the Warlord	10	+0.19	0.40	0.70	33%	Thanos, the Mad Titan [owner_Thanos_S5]	+2.01	+1.2	Ramos, Dragon Engine [league_Spencer]	-1.79	-2.4
+Way of the Wildspeaker	10	+0.37	0.44	0.73	29%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.83	+1.6	Elrond, Moon-Reader + The Prismatic Piper [league_John]	-1.37	-1.3
+We Say Thee Nay!	14	+0.19	0.29	0.20	3%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.81	+1.7	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	-1.99	-1.2
+Web Up	17	-0.21	0.42	0.93	31%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+3.41	+2.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.19	-2.3
+Well-Worn Spatula	22	+0.23	0.28	0.46	13%	Storm, Windrider [peer_Storm_Windrider]	+4.37	+2.5	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.83	-2.2
+Whiplash Wordsmith	6	-0.46	0.39	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.06	+1.2	Ramos, Dragon Engine [league_Spencer]	-0.74	-1.0
+Whiplash, Vengeful Engineer	9	-0.35	0.47	0.71	27%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.35	+1.8	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.25	-1.9
+White Tiger, Ava Ayala	10	-0.16	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.56	+1.5	Ramos, Dragon Engine [league_Spencer]	-0.84	-1.2
+White Widow, Free Agent	17	+0.47	0.39	0.86	31%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.93	+2.2	King T'Challa [peer_King_T_Challa]	-3.67	-1.9
+Wiccan, Rising Magician	14	+0.06	0.44	0.97	39%	Bilbo, Thief in the Night [peer_Bilbo_Thief_in_the_Night]	+2.74	+1.3	Bard the Bowman [peer_Bard_the_Bowman]	-4.46	-2.2
+Widow's Bite	9	+0.17	0.47	0.72	27%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.63	+0.9	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.57	-2.1
+Wildborn Preserver	10	-0.52	0.35	0.31	7%	Storm, Windrider [peer_Storm_Windrider]	+1.92	+1.1	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-1.68	-1.1
+Wilderland Scrounger	10	+1.18	0.44	0.79	34%	Storm, Windrider [peer_Storm_Windrider]	+2.62	+1.7	Super-Skrull [league_Javi]	-1.58	-1.5
+Wildheart Invoker	10	+0.38	0.49	1.00	47%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.82	+2.2	Ramos, Dragon Engine [league_Spencer]	-1.58	-2.1
+Wildwood Scourge	10	-0.28	0.33	0.00	0%	Tatyova, Benthic Druid [league_Drake]	+1.28	+1.4	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.32	-0.7
+Wilt-Leaf Liege	8	+0.26	0.77	1.65	64%	Storm, Windrider [peer_Storm_Windrider]	+4.54	+2.3	Kwia Vigorbloom [peer_Kwia_Vigorbloom]	-3.26	-1.8
+Winter Soldier, Icy Assassin	8	-0.66	0.56	0.86	32%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+2.06	+1.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.74	-2.1
+Winter, Team Player	10	-0.91	0.30	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S5]	+1.71	+1.1	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	-1.29	-1.2
+Winter, Tormented Loner	9	-0.08	0.59	1.29	58%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.28	+1.4	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.12	-2.5
+Wishclaw Talisman	9	-0.53	0.40	0.46	15%	Elenda, Saint of Dusk [peer_Elenda_Saint_of_Dusk]	+1.33	+1.0	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.47	-2.6
+Witness Protection	14	+0.42	0.39	0.57	16%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.98	+1.6	Bard, King of Dale [peer_Bard_King_of_Dale]	-2.02	-1.0
+Wizard's Staff	14	-0.19	0.36	0.59	21%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.59	+1.0	King T'Challa [peer_King_T_Challa]	-4.41	-2.2
+Wolverine, Fierce Fighter	5	+0.21	0.56	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+1.79	+1.0	Ramos, Dragon Engine [league_Spencer]	-0.41	-0.4
+Wonder Man, Hollywood Hero	10	+0.06	0.41	0.74	36%	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	+2.54	+1.3	Ramos, Dragon Engine [league_Spencer]	-1.46	-2.2
+Wood Elves	10	+1.03	0.46	0.85	40%	Tatyova, Benthic Druid [league_Drake]	+2.37	+2.0	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-3.43	-1.7
+Woodland Weavemaster	10	-0.64	0.33	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.44	+1.5	Ramos, Dragon Engine [league_Spencer]	-0.96	-1.5
+Woodwork Prodigy	5	-0.24	0.75	1.28	62%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.04	+2.0	Ramos, Dragon Engine [league_Spencer]	-1.36	-1.5
+World War Hulk	10	+0.46	0.42	0.74	34%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.54	+2.1	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.46	-1.4
+Worlds Within Worlds	7	+0.21	0.52	0.73	30%	Thanos, the Mad Titan [owner_Thanos_S6]	+3.19	+1.8	Nick Fury, Agent of S.H.I.E.L.D. [league_JD]	-1.41	-0.9
+Worn Powerstone	22	-0.04	0.31	0.72	29%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+3.84	+2.8	Bard the Bowman [peer_Bard_the_Bowman]	-2.36	-1.2
+Wrath of the Bloodmane	10	+0.48	0.34	0.29	7%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.92	+1.7	Thanos, the Mad Titan [peer_Thanos_the_Mad_Titan]	-1.28	-0.7
+Wrecking Gecko	10	-0.13	0.34	0.25	5%	Storm, Windrider [peer_Storm_Windrider]	+2.33	+1.4	Ramos, Dragon Engine [league_Spencer]	-1.27	-1.7
+Yargle, Glutton of Urborg	9	-0.95	0.36	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.35	+1.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-3.65	-2.0
+Yargle, Goliath of Otaria	14	-0.23	0.29	0.00	0%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.83	+1.7	King T'Challa [peer_King_T_Challa]	-3.17	-1.6
+Yellowjacket, Heartless Marauder	9	+0.23	0.56	1.17	53%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.77	+2.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.43	-1.4
+Yoshimaru, Beloved Companion	17	-0.35	0.29	0.41	12%	Bifur, Melodic Rider [peer_Bifur_Melodic_Rider]	+3.15	+2.6	King T'Challa [peer_King_T_Challa]	-3.45	-2.0
+Yoshimaru, Scrappy Stray	10	+0.74	0.38	0.00	0%	Storm, Windrider [peer_Storm_Windrider]	+1.86	+1.0	Ramos, Dragon Engine [league_Spencer]	-0.74	-0.9
+Your Fate Ends Here	17	+0.29	0.48	1.29	47%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.91	+1.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-5.29	-2.9
+Youthful Valkyrie	17	-0.01	0.37	0.82	31%	The Mighty Thor, Jane Foster [peer_The_Mighty_Thor_Jane_Foster]	+2.81	+1.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.39	-2.9
+Yuriko, Blade of the Mighty	17	-0.10	0.37	0.84	32%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.90	+1.8	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.70	-1.6
+Yuriko, Hope from the Shadows	14	-0.06	0.33	0.43	12%	Bard the Bowman [peer_Bard_the_Bowman]	+2.26	+1.1	Bard, King of Dale [peer_Bard_King_of_Dale]	-3.14	-1.6
+Zetalpa, Primal Dawn	17	+4.39	0.66	1.96	59%	Storm, Windrider [peer_Storm_Windrider]	+6.41	+2.6	Ramos, Dragon Engine [league_Spencer]	-3.19	-3.5
+Zimone, Paradox Sculptor	7	+1.28	0.71	1.47	67%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.32	+1.3	Ramos, Dragon Engine [league_Spencer]	-2.28	-2.5
+Zombify	9	+1.07	0.71	1.61	62%	Thanos, the Mad Titan [owner_Thanos_S6]	+4.33	+2.3	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-4.67	-2.5
+Zul Ashur, Lich Lord	9	-0.66	0.46	0.77	34%	Thanos, the Mad Titan [owner_Thanos_S6]	+2.66	+1.6	Black Widow, Double Agent [peer_Black_Widow_Double_Agent]	-2.94	-1.8
+Óin the Brave	10	-0.13	0.33	0.22	4%	Vraska, Soul of Stone [peer_Vraska_Soul_of_Stone]	+1.93	+1.1	Ramos, Dragon Engine [league_Spencer]	-1.47	-2.1
