@@ -1,0 +1,14 @@
+variant 0: 55 of 59 cards in common, gap to the tested deck -1.52 ± 0.69 pts -> FAIL
+    tested deck has, build lacks: 1 Iron Man, Master of Machines, 1 Island, 1 Mountain, 1 Panther Pounce
+    build has instead:            1 Doc Samson, Super Psychiatrist, 1 She-Hulk, Jade Defender, 2 Swamp
+      Iron Man, Master of Machines   score  7.40  measured +0.76 ± 0.26  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 96%); card flow matters in long multiplayer games; 165% of fair value for 4 mana (+3/+0 to itself, 1/4 body, you draw 1); fills the 4-drop slot
+      Panther Pounce                 score  7.20  measured +0.89 ± 0.30  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 92%); card advantage; makes tokens; combat trick
+      Doc Samson, Super Psychiatrist score  7.98  measured +0.83 ± 0.29  | playtests: +1.0 win-rate pts over a vanilla 3-drop (5 decks, consistent, weight 92%); 146% of fair value for 5 mana (3/6 body, doubles plus one, add 3 mana); fills the 5-drop slot; mana for the commander's expensive abilities
+      She-Hulk, Jade Defender        score  8.19  measured +1.14 ± 0.31  | playtests: +1.1 win-rate pts over a vanilla 3-drop (2 decks, weight 95%); 162% of fair value for 4 mana (4/4 body, destroy an artifact/enchantment, 1 +1/+1 counter(s) on itself, trample); fills the 4-drop slot; feeds 1 legendaries/artifacts/Sagas payoff(s) in the deck
+variant 1024: 55 of 59 cards in common, gap to the tested deck -1.52 ± 0.69 pts -> FAIL
+    tested deck has, build lacks: 1 Iron Man, Master of Machines, 1 Island, 1 Mountain, 1 Panther Pounce
+    build has instead:            1 Doc Samson, Super Psychiatrist, 1 She-Hulk, Jade Defender, 2 Swamp
+      Iron Man, Master of Machines   score  7.40  measured +0.76 ± 0.26  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 96%); card flow matters in long multiplayer games; 165% of fair value for 4 mana (+3/+0 to itself, 1/4 body, you draw 1); fills the 4-drop slot
+      Panther Pounce                 score  7.20  measured +0.89 ± 0.30  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 92%); card advantage; makes tokens; combat trick
+      Doc Samson, Super Psychiatrist score  7.98  measured +0.83 ± 0.29  | playtests: +1.0 win-rate pts over a vanilla 3-drop (5 decks, consistent, weight 92%); 146% of fair value for 5 mana (3/6 body, doubles plus one, add 3 mana); fills the 5-drop slot; mana for the commander's expensive abilities
+      She-Hulk, Jade Defender        score  8.19  measured +1.14 ± 0.31  | playtests: +1.1 win-rate pts over a vanilla 3-drop (2 decks, weight 95%); 162% of fair value for 4 mana (4/4 body, destroy an artifact/enchantment, 1 +1/+1 counter(s) on itself, trample); fills the 4-drop slot; feeds 1 legendaries/artifacts/Sagas payoff(s) in the deck

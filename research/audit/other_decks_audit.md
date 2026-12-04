@@ -73,3 +73,9 @@ legal (60 cards, owned, in identity, singleton in Session 6, 26 lands).
 | A12 | Piper pairings ranked for players who don't own the Piper (`piper_free` default) | NOT A BUG: the code applies the league rule that the Piper is free as a partner (main-deck copies must be owned); the review brief described it wrongly |
 | A13 | cosmetic: misaligned columns, truncated type lines, grammar ("a Elves deck", "run 1 basics", "you draws") | FIXED: articles ("an artifact", "an Elves deck"), "you draw", "run 1 basic"; column alignment and truncated type lines left (display width) |
 | T2 | (from above) source counts in `stats` vs `mana` | OPEN |
+
+## Builder notes (4 Dec)
+
+| # | What | Status |
+|---|---|---|
+| B1 | Session 6 gate with the Session 6 (singleton) setup: auto-build -1.52 +- 0.69 behind the tested S6 list (FAIL; 2 Dec: -0.34 +- 0.48). Identical with the old land rule (variant 1024), so not this batch. The build misses the S6 swaps confirmed since (Iron Man, Panther Pounce, Island/Mountain) and plays Doc Samson, She-Hulk and two Swamps - the values-precision issue of A7 | OPEN: re-check after the per-commander campaign |

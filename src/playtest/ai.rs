@@ -1755,24 +1755,11 @@ pub mod exp {
     /// (Shuri) nothing without two artifacts. Default: valued as a token copy of the best
     /// creature (Echo v8.5 with nothing to copy; other decks' audit, 3 Dec).
     pub const COPY_VALUE: u64 = 8;
-    /// "Each player sacrifices two creatures" (Liliana, Dreadhorde General's -4) counts every
-    /// creature each player gives up, ours included. Default: one each (the bot sacrificed
-    /// its own Smaug in 3 of 20 games; other decks' audit, 3 Dec).
-    pub const EDICT_COUNT: u64 = 32;
-    /// A permanent with landfall ("whenever a land you control enters": Thranduil,
-    /// Tatyova) that the mana already pays for is cast before the turn's land, so the land
-    /// triggers it. Default: the land goes first (other decks' audit, 3 Dec: 24 of 50
-    /// Thranduil casts could have come first).
-    pub const LANDFALL_FIRST: u64 = 2048;
     /// A hand ability that exiles the card where it can still be cast ("You may cast this
     /// card for as long as it remains exiled" - Emrakul, the Exigent Doom's land ramp)
     /// costs no card, and early ramp is worth something. Default: charged 30% of the card
     /// as if discarded (Emrakul's ability always rated negative, never used).
     pub const EXILE_KEEP: u64 = 4096;
-    /// The draw-first bonus of power-up decks counts a Saga's draw only on chapter I (the
-    /// draw now), not III or IV turns later. Default: any chapter (Old Fat Spider Can't See
-    /// Me rated v51.5 and cast on an empty board, its chapter I wasted).
-    pub const SAGA_DRAW_LATE: u64 = 32768;
     /// A protection spell is used only where it stops what is coming (indestructible against
     /// "destroy" or damage, not exile, bounce or -X/-X; not on what already has it) and is
     /// held otherwise, not cast at the end of a turn. Default: any protection spell answers
@@ -1807,7 +1794,35 @@ pub mod exp {
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
-    pub const ADOPTED: u64 = 0;
+    pub const ADOPTED: u64 = HERALD_SAFE
+        | COPY_VALUE
+        | SAC_OTHER_COST
+        | PROTECT_FIT
+        | DIES_VALUE
+        | COPY_SPELL_VALUE
+        | DOUBLE_DAMAGE_VALUE
+        | LANDFALL_VALUE
+        | LANDFALL_PLANNED
+        | EXILE_KEEP;
+
+    // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
+    // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
+    //   HERALD_SAFE Thomas +0.67/+0.65 (-0.60); COPY_VALUE JD +0.71/+0.58, Andrew +0.16/+0.29;
+    //   SAC_OTHER_COST JD +1.21/+1.19, others 0 to +0.3; PROTECT_FIT JD +0.67/+0.26, Spencer
+    //   +0.14/+0.04; DIES_VALUE Will +0.30/+0.37 (-0.54), others 0; COPY_SPELL_VALUE Andrew
+    //   +0.11/+0.03; DOUBLE_DAMAGE_VALUE Andrew +0.21/+0.19; LANDFALL_VALUE Drake +0.25/+0.40,
+    //   Thranduil deck +0.07/+0.09; LANDFALL_PLANNED Drake +0.76/+0.82, Thanos S5 +0.32/+0.06,
+    //   S6 +0.01/+0.12; EXILE_KEEP Thomas +0.34/+0.52, John +0.07/+0.02.
+    // Retired (code removed):
+    //   EDICT_COUNT (32): an edict counted every creature each player loses (Liliana's -4
+    //                     counting both). Will -0.24/-0.14 (+0.16 to drop it): the -4 is worth
+    //                     firing even at the cost of Smaug.
+    //   LANDFALL_FIRST (2048): a castable landfall permanent before the land, whatever the
+    //                     plan. Drake +1.70/+1.75 but the Thranduil deck -1.14/-0.72, Thanos S5
+    //                     +0.02/-0.77: it changed what was played. LANDFALL_PLANNED (order only)
+    //                     replaced it.
+    //   SAGA_DRAW_LATE (32768): the draw-first bonus counts a Saga's draw only on chapter I. 0
+    //                     in every deck but JD (-0.10/-0.02).
 
     // ---- Not behaviours.
 
@@ -2566,37 +2581,6 @@ fn effect_now_with(
             } else {
                 opp_value(t, &|x| x.t <= mine)
             }
-        }
-        // (Experiment) "each player sacrifices two creatures": every creature each loses.
-        Effect::Edict { each_opponent }
-            if exp_on(g, p, exp::EDICT_COUNT) && edict_count(text) > 1 =>
-        {
-            let n = edict_count(text);
-            let losses = |o: usize| -> f32 {
-                let mut vals: Vec<f32> = g
-                    .perms
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, x)| x.ctrl as usize == o && x.is_creature())
-                    .map(|(i, _)| perm_value(g, i))
-                    .collect();
-                vals.sort_by(|a, b| a.partial_cmp(b).unwrap());
-                vals.iter().take(n).sum()
-            };
-            let theirs: f32 = if *each_opponent || text.contains("each player sacrifices") {
-                g.opponents(p)
-                    .into_iter()
-                    .map(|o| losses(o) * weight(g, p, o) * 0.8)
-                    .sum()
-            } else {
-                edict_victim(g, p, &card_restr).map_or(0.0, |o| losses(o) * weight(g, p, o) * 0.8)
-            };
-            let mine = if text.contains("each player sacrifices") {
-                losses(p)
-            } else {
-                0.0
-            };
-            theirs - mine
         }
         Effect::Edict { each_opponent } => {
             let hit = |o: usize| {
@@ -5578,11 +5562,9 @@ fn is_draw_act(g: &Game, p: usize, act: &Act) -> bool {
         return false;
     };
     let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
-    let late_saga = exp_on(g, p, exp::SAGA_DRAW_LATE);
     !c.is(T_LAND)
         && spell_abilities(c, back).iter().any(|a| {
-            !(late_saga && matches!(a.trig, Trig::Chapter(n) if n > 1))
-                && (c.is_permanent() || a.trig == Trig::Spell)
+            (c.is_permanent() || a.trig == Trig::Spell)
                 && a.effects
                     .iter()
                     .any(|e| matches!(e, Effect::Draw { you: true, .. }))
@@ -5870,7 +5852,7 @@ fn landfall_worth(g: &Game, p: usize) -> f32 {
 }
 
 /// A permanent with landfall in hand or the command zone that the mana pays for now
-/// (`exp::LANDFALL_FIRST`): the most valuable one.
+/// (`exp::LANDFALL_PLANNED`): the most valuable one.
 fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
     let landfall = |c: &SimCard| {
         c.is_permanent()
@@ -5910,14 +5892,6 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     for _ in 0..30 {
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;
-        }
-        // (Experiment) a landfall permanent the mana already pays for goes before the land.
-        if g.players[p].lands_played < g.land_drops(p) && exp_on(g, p, exp::LANDFALL_FIRST) {
-            if let Some(src) = landfall_castable(g, p) {
-                if g.cast(p, src, CastOpts::default()) {
-                    continue;
-                }
-            }
         }
         // (Experiment) the land waits for the plan when a landfall permanent is affordable.
         let defer_land = g.players[p].lands_played < g.land_drops(p)
@@ -8465,18 +8439,6 @@ pub fn declare_attacks(g: &Game, me: usize) -> Vec<(u32, Def)> {
 /// `declare_attacks`, with the reasons written to `why` (for the game log).
 pub fn declare_attacks_why(g: &Game, me: usize, why: Option<&mut Vec<String>>) -> Vec<(u32, Def)> {
     declare_attacks_mid(g, me, why)
-}
-
-/// How many creatures an edict takes from each player ("sacrifices two creatures").
-fn edict_count(text: &str) -> usize {
-    let Some(rest) = text.split("sacrifices ").nth(1) else {
-        return 1;
-    };
-    match rest.split_whitespace().next() {
-        Some("two") => 2,
-        Some("three") => 3,
-        _ => 1,
-    }
 }
 
 /// Is permanent `i` all that keeps its controller in the game ("you can't lose the game"

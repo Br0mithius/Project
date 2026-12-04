@@ -614,8 +614,8 @@ fn powerup_precombat_clears_the_blocker_before_combat() {
 
 #[test]
 fn herald_safe_keeps_the_lifeline_home() {
-    // exp::HERALD_SAFE: at 0 life or less, the creature whose "you can't lose the game" keeps
-    // its controller in neither attacks nor blocks.
+    // exp::HERALD_SAFE (adopted: the bit turns it off): at 0 life or less, the creature whose
+    // "you can't lose the game" keeps its controller in neither attacks nor blocks.
     let herald = card(
         "Herald of Eternal Dawn",
         "{4}{W}{W}{W}",
@@ -624,7 +624,7 @@ fn herald_safe_keeps_the_lifeline_home() {
         Some(("6", "6")),
     );
     let d = prep(&[vanilla("Plains", "", "0", "0"), herald]);
-    for (flags, attacks) in [(0, true), (ai::exp::HERALD_SAFE, false)] {
+    for (flags, attacks) in [(0, false), (ai::exp::HERALD_SAFE, true)] {
         let mut g = game(&[&d, &d], flags);
         let h = put(&mut g, 0, 1);
         g.players[0].life = -5;
@@ -642,7 +642,8 @@ fn herald_safe_keeps_the_lifeline_home() {
 
 #[test]
 fn protect_fit_uses_protection_only_where_it_helps() {
-    // exp::PROTECT_FIT: indestructible answers "destroy", not "exile".
+    // exp::PROTECT_FIT (adopted: the bit turns it off): indestructible answers "destroy", not
+    // "exile".
     let resilience = card(
         "Divine Resilience",
         "{W}",
@@ -653,9 +654,9 @@ fn protect_fit_uses_protection_only_where_it_helps() {
     let plains = card("Plains", "", "Basic Land — Plains", "{T}: Add {W}.", None);
     let d = prep(&[plains, resilience, vanilla("Big Beast", "{4}", "5", "5")]);
     for (flags, text, cast) in [
-        (0, "exile target creature.", true),
-        (ai::exp::PROTECT_FIT, "exile target creature.", false),
-        (ai::exp::PROTECT_FIT, "destroy target creature.", true),
+        (ai::exp::PROTECT_FIT, "exile target creature.", true),
+        (0, "exile target creature.", false),
+        (0, "destroy target creature.", true),
     ] {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
