@@ -189,3 +189,32 @@ fn free_spell_choice_skips_x_spells() {
     g.players[0].hand = vec![1];
     assert_eq!(ai::free_spell_choice(&g, 0, 4), None);
 }
+
+/// A land creature that came under your control this turn can't tap for mana without haste
+/// (CR 302.6, finding 3.1); a land animated after being controlled since the turn began
+/// can.
+#[test]
+fn summoning_sick_land_creature_makes_no_mana() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Arbor",
+            "",
+            "Land Creature — Forest Dryad",
+            "({T}: Add {G}.)",
+            Some(("1", "1")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let i = g.enter_card(0, 1, 0, false).unwrap();
+    g.run_pending();
+    assert!(g.perms[i].sick && g.perms[i].is_creature());
+    assert_eq!(g.mana_available(0), 0);
+    g.perms[i].sick = false;
+    assert_eq!(g.mana_available(0), 1);
+    // A Forest controlled since the turn began, animated now: still taps for mana.
+    let f = put(&mut g, 0, 0);
+    let j = g.idx(f).unwrap();
+    g.perms[j].animated = true;
+    assert_eq!(g.mana_available(0), 2);
+}

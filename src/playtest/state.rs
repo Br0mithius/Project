@@ -1799,6 +1799,12 @@ impl<'a> Game<'a> {
             if x.tapped {
                 continue;
             }
+            // A creature's {T} abilities need it under your control since your most recent
+            // turn began, or haste - a land creature (Dryad Arbor, an animated manland that
+            // just came under your control) too (CR 302.6).
+            if x.is_creature() && x.sick && !x.has(HASTE) {
+                continue;
+            }
             match x.tok {
                 Tok::Treasure => {
                     out.push((i, 0b11111, 1, true));
@@ -1835,7 +1841,7 @@ impl<'a> Game<'a> {
                 out.push((i, 0b11111, 1, false));
                 continue;
             }
-            if land || c.mana_ability && !(x.is_creature() && x.sick && !x.has(HASTE)) {
+            if land || c.mana_ability {
                 let mut amount = match &c.mana_count {
                     Some(what) if what.contains("power") => x.p.clamp(0, 10) as u8,
                     Some(what) => self
