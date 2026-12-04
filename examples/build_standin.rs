@@ -3,7 +3,7 @@
 //! as the peer field: every common and uncommon plus sampled rares and mythics) and the cards
 //! the player is known to have (trade picks), auto-built for the archetype.
 //!
-//! `cargo run --release --example build_standin -- <data dir> "<commander>" <colours> "<archetype>" <seed> <out file> [--with "<card>;<card>..."] [--keep "<card>;..."] [--keep-type <Type>:<n>] [--keep-removal <colour>:<n>]`
+//! `cargo run --release --example build_standin -- <data dir> "<commander>" <colours> "<archetype>|none" <seed> <out file> [--with "<card>;<card>..."] [--keep "<card>;..."] [--keep-type <Type>:<n>] [--keep-removal <colour>:<n>] [--piper <colour>]`
 //!
 //! `--keep-type Elf:16` keeps the 16 best-scoring Elves of the pool, `--keep-removal W:7` the 7
 //! best white removal cards (the player's known plan), and the builder fills the rest.
@@ -20,12 +20,25 @@ fn main() {
     rules.enforce_collection = true;
     let cmd = db.get(&a[1]).expect("commander").clone();
     let colors = ColorSet::parse(&a[2]).expect("colours");
+    // "none": the plain auto-build (`archetypes::autobuild`), e.g. for a Piper deck.
     let arch = msh_deckbuilder::archetypes::ARCHETYPES
         .iter()
-        .find(|x| x.name.eq_ignore_ascii_case(&a[3]))
-        .expect("archetype");
+        .find(|x| x.name.eq_ignore_ascii_case(&a[3]));
+    assert!(arch.is_some() || a[3] == "none", "archetype");
+    let piper: Option<char> = a
+        .iter()
+        .position(|x| x == "--piper")
+        .and_then(|i| a[i + 1].chars().next())
+        .map(|c| c.to_ascii_uppercase());
     let seed: u64 = a[4].parse().expect("seed");
-    let base = msh_deckbuilder::table::realistic_pool(&cmd, &db, 66, 14, seed);
+    // The pool is sampled in the colours played, not the commander's whole identity (Super-
+    // Skrull is WUBRG; Elrond is blue and plays green through The Prismatic Piper).
+    let mut pool_cmd = cmd.clone();
+    pool_cmd.color_identity = a[2]
+        .chars()
+        .map(|c| c.to_ascii_uppercase().to_string())
+        .collect();
+    let base = msh_deckbuilder::table::realistic_pool(&pool_cmd, &db, 66, 14, seed);
     let mut counts = base.counts.clone();
     if let Some(i) = a.iter().position(|x| x == "--with") {
         for name in a[i + 1].split(';').map(str::trim).filter(|s| !s.is_empty()) {
@@ -44,8 +57,23 @@ fn main() {
             .is_some_and(|c| c.identity().is_subset_of(colors))
     });
     let pool = msh_deckbuilder::db::Collection::new(base.path.clone(), counts);
-    let (mut deck, mut short) =
-        msh_deckbuilder::archetypes::autobuild_as(arch, &cmd, &db, &pool, &rules);
+    let build = |rules: &msh_deckbuilder::db::Rules| match arch {
+        Some(arch) if piper.is_none() => {
+            msh_deckbuilder::archetypes::autobuild_as(arch, &cmd, &db, &pool, rules)
+        }
+        _ => {
+            let (d, short, _) = msh_deckbuilder::archetypes::autobuild(
+                &cmd,
+                &db,
+                &pool,
+                rules,
+                Some(colors),
+                piper,
+            );
+            (d, short)
+        }
+    };
+    let (mut deck, mut short) = build(&rules);
     // The player's known plan: keep the best cards of a type / of a colour's removal.
     let arg = |k: &str| a.iter().position(|x| x == k).map(|i| a[i + 1].clone());
     let mut keep: Vec<String> = Vec::new();
@@ -93,7 +121,7 @@ fn main() {
     if !keep.is_empty() {
         eprintln!("kept: {}", keep.join("; "));
         rules.keep = keep;
-        let built = msh_deckbuilder::archetypes::autobuild_as(arch, &cmd, &db, &pool, &rules);
+        let built = build(&rules);
         deck = built.0;
         short = built.1;
     }
@@ -103,7 +131,7 @@ fn main() {
         "{} ({}), {} archetype, seed {}: {} cards, pool short by {}",
         cmd.name,
         colors,
-        arch.name,
+        arch.map(|x| x.name).unwrap_or("no"),
         seed,
         deck.total_count(&rules),
         short
