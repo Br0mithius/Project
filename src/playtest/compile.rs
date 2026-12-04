@@ -1217,6 +1217,9 @@ pub struct SimCard {
     pub gives_split_second: bool,
     /// "Enchant land" (New Horizons): it goes on a land, not a creature.
     pub enchant_land: bool,
+    /// What an Aura may enchant, by card type ("enchant creature": `T_CREATURE`; "enchant
+    /// creature or planeswalker": both); 0 for any permanent or a restriction not read.
+    pub enchant: u16,
     /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
     pub attached_land_mana: u8,
     /// "Equip abilities you activate that target this creature cost {2} less" (Dwarven
@@ -1340,6 +1343,36 @@ impl SimCard {
     pub fn has_subtype(&self, s: &str) -> bool {
         self.changeling && self.is(T_CREATURE) || self.subtypes.iter().any(|x| x == s)
     }
+}
+
+/// The card types an Aura's "Enchant ..." line allows (0: any permanent, or a restriction
+/// this doesn't read - "enchant creature card in a graveyard", "enchant player").
+fn enchant_types(own_text: &str) -> u16 {
+    let Some(what) = own_text
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("enchant "))
+    else {
+        return 0;
+    };
+    if ["card", "player", "non", "vehicle"]
+        .iter()
+        .any(|w| what.contains(w))
+    {
+        return 0;
+    }
+    let mut bits = 0;
+    for w in what.split([' ', ',']) {
+        bits |= match w {
+            "creature" => T_CREATURE,
+            "artifact" => T_ARTIFACT,
+            "enchantment" => T_ENCHANTMENT,
+            "planeswalker" => T_PLANESWALKER,
+            "land" => T_LAND,
+            "permanent" => return 0,
+            _ => 0,
+        };
+    }
+    bits
 }
 
 fn types_of(type_line: &str) -> u16 {
@@ -4384,6 +4417,11 @@ pub fn compile(card: &Card) -> SimCard {
         gives_split_second: own_text
             .contains("instant and sorcery spells you control have split second"),
         enchant_land: types & T_AURA != 0 && own_text.lines().any(|l| l.trim() == "enchant land"),
+        enchant: if types & T_AURA != 0 {
+            enchant_types(&own_text)
+        } else {
+            0
+        },
         attached_land_mana: if types & T_AURA != 0
             && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")
         {

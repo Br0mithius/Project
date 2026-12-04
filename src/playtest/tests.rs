@@ -796,6 +796,7 @@ fn commander_rules() {
     let i = g.perms.iter().position(|x| x.commander == 1).unwrap();
     // Dies: back to the command zone, and the next cast costs {2} more.
     g.destroy(i);
+    g.sba();
     assert_eq!(g.players[0].command.len(), 1);
     let again = g
         .cast_cost(0, Src::Command(0), CastOpts::default())
@@ -857,10 +858,7 @@ fn sagas_plans_and_jace() {
         if let Some(i) = g.idx(saga) {
             g.add_other_counters(i, 1);
             g.run_pending();
-            let ch = g.card(g.perms[i].card.unwrap()).chapters as i16;
-            if g.perms[i].other_counters >= ch {
-                g.sacrifice(i);
-            }
+            g.sba();
         }
     }
     assert!(
@@ -4014,6 +4012,7 @@ fn a_bounced_commander_recast_from_hand_dies_to_the_command_zone() {
         .position(|x| x.commander == 1)
         .expect("still the commander");
     g.destroy(i);
+    g.sba();
     assert_eq!(g.players[0].command, vec![(1, 1)]);
     assert!(!g.players[0].graveyard.contains(&1));
     assert_eq!(g.players[0].casts, casts);

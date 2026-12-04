@@ -679,7 +679,7 @@ impl<'a> Game<'a> {
         };
         let dest = if perm.is_token() {
             "ceases to exist"
-        } else if perm.commander > 0 && !matches!(to, Zone::Hand) {
+        } else if perm.commander > 0 && matches!(to, Zone::Library(_)) {
             "-> command zone"
         } else {
             match to {
