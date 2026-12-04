@@ -238,6 +238,9 @@ pub struct Player<'a> {
     /// Mana from rituals and the like, usable this step (any colour).
     pub pool: u8,
     pub extra_combats: u8,
+    /// Additional main phases, each after one of the additional combats ("an additional
+    /// combat phase followed by an additional main phase": Relentless Assault).
+    pub extra_mains: u8,
     /// How much each opponent has attacked this player recently (for retaliation).
     pub grudge: [f32; 8],
     /// The worth of this player's permanents each opponent's spells and abilities removed

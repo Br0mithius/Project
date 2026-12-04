@@ -241,3 +241,77 @@ fn second_cleanup_after_a_trigger() {
     let x = perm(&g, id);
     assert_eq!((x.temp_p, x.p), (0, 2));
 }
+
+fn extra_combat_deck() -> Prepared {
+    prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Spy",
+            "{1}{R}",
+            "Creature — Human Rogue",
+            "Vigilance\nWhenever this creature deals combat damage to a player, draw a card.",
+            Some(("1", "1")),
+        ),
+        card(
+            "Raider",
+            "{R}",
+            "Creature — Goblin",
+            "Haste",
+            Some(("3", "1")),
+        ),
+        card(
+            "Assault",
+            "{2}{R}{R}",
+            "Sorcery",
+            "Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.",
+            None,
+        ),
+    ])
+}
+
+/// "An additional combat phase followed by an additional main phase" (finding 2.4): the
+/// card drawn in the first combat is cast in the main phase between the combats and
+/// attacks in the second.
+#[test]
+fn additional_main_phase_between_combats() {
+    let d = extra_combat_deck();
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'R');
+    put(&mut g, 0, 1);
+    g.players[0].library.push(2);
+    g.players[0].extra_combats = 1;
+    g.players[0].extra_mains = 1;
+    g.main_turn(0, false);
+    // Spy twice (1 + 1) and the hasty Raider in the second combat (3).
+    assert_eq!(g.players[1].life, 25);
+    assert_eq!(
+        (g.players[0].extra_combats, g.players[0].extra_mains),
+        (0, 0)
+    );
+}
+
+/// The card grants the main phase; an extra combat without one ("after this phase, there
+/// is an additional combat phase") doesn't.
+#[test]
+fn extra_combat_grants_main_only_when_it_says_so() {
+    let d = extra_combat_deck();
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'R');
+    g.players[0].hand.push(3);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(
+        (g.players[0].extra_combats, g.players[0].extra_mains),
+        (1, 1)
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'R');
+    put(&mut g, 0, 1);
+    g.players[0].library.push(2);
+    g.players[0].extra_combats = 1;
+    g.main_turn(0, false);
+    // Spy twice; the Raider comes in the second main phase.
+    assert_eq!(g.players[1].life, 28);
+}

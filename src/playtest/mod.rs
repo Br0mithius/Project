@@ -235,6 +235,7 @@ impl<'a> Game<'a> {
                 hijacked: false,
                 pool: 0,
                 extra_combats: 0,
+                extra_mains: 0,
                 grudge: [0.0; 8],
                 hurt: [0.0; 8],
                 last_spell: None,
@@ -3353,28 +3354,62 @@ impl<'a> Game<'a> {
             }
             // Extra combats added during a combat ("after this phase, there is an additional
             // combat phase") count too (CR 505.1a); at most five in a turn (loops).
+            // An additional main phase granted with an additional combat follows one of
+            // the combats (CR 505.1a, 500.8): between combats while more are to come, else
+            // after the second main phase (an extra combat granted during it).
             self.players[a].extra_combats = self.players[a].extra_combats.saturating_add(1);
             let mut combats = 0;
-            while self.players[a].extra_combats > 0 && combats < 5 {
-                self.players[a].extra_combats -= 1;
-                combats += 1;
-                if self.alive_count() <= 1 || !self.players[a].alive || self.end_turn {
+            let mut second_main = false;
+            let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
+            'phases: loop {
+                while self.players[a].extra_combats > 0 && combats < 5 {
+                    self.players[a].extra_combats -= 1;
+                    combats += 1;
+                    if !going(self) {
+                        break 'phases;
+                    }
+                    self.phase_triggers(a, Phase::Combat);
+                    self.combat(a);
+                    if self.human.is_some() {
+                        self.empty_pool();
+                    }
+                    if self.players[a].extra_mains > 0
+                        && self.players[a].extra_combats > 0
+                        && combats < 5
+                        && going(self)
+                    {
+                        self.players[a].extra_mains -= 1;
+                        self.post_combat_main(a);
+                    }
+                }
+                if !going(self) {
                     break;
                 }
-                self.phase_triggers(a, Phase::Combat);
-                self.combat(a);
-                if self.human.is_some() {
-                    self.empty_pool();
+                if !second_main {
+                    second_main = true;
+                } else if self.players[a].extra_mains > 0 {
+                    self.players[a].extra_mains -= 1;
+                } else {
+                    break;
+                }
+                self.post_combat_main(a);
+                if self.players[a].extra_combats == 0 && self.players[a].extra_mains == 0
+                    || combats >= 5
+                {
+                    break;
                 }
             }
             self.players[a].extra_combats = 0;
-            if self.players[a].alive && self.alive_count() > 1 && !self.end_turn {
-                if self.is_human(a) {
-                    self.human_main(a, true);
-                } else {
-                    ai::main_phase(self, a, true);
-                }
-            }
+            self.players[a].extra_mains = 0;
+        }
+    }
+
+    /// A main phase after a combat (the second main phase, or an additional one).
+    fn post_combat_main(&mut self, a: usize) {
+        if self.is_human(a) {
+            self.human_main(a, true);
+        } else {
+            ai::main_phase(self, a, true);
         }
     }
 
@@ -3392,8 +3427,7 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// The cleanup step of player `a`'s turn: hand size, damage and "this turn" effects end.
-    /// The cleanup step; another follows while abilities trigger or state-based actions
+    /// The cleanup step of player `a`'s turn; another follows while abilities trigger or state-based actions
     /// are performed during one (CR 514.3a; bounded, against loops).
     fn cleanup(&mut self, a: usize) {
         for step in 0..5 {
