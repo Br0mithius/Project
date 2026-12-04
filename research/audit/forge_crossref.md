@@ -57,6 +57,23 @@ either. The probe snapshot (`probe_snapshot`) is re-accepted only with the chang
 - 3.13 Bot mana pools not emptied between steps outside main phases. CR 500.4.
 - 3.14 No priority window between first-strike and regular damage (tricks can't be cast there).
 
+## 4. Keywords (Forge keyword/Keyword.java vs ours)
+
+Pool: data/cards.json (1,277 cards) and league_data/decks (10 lists, 290 unique cards). Every
+Forge keyword that appears in the pool is parsed and played; the ones we lack outright
+(cascade, undying/persist as keywords, exalted, myriad, annihilator, ninjutsu, storm, phasing,
+landwalk, madness, escape/delve/unearth, evoke/dash/blitz/foretell/bestow, melee/dethrone,
+mutate/morph, monarch/initiative, populate/explore/discover, cumulative upkeep...) appear 0
+times in the pool and decks, so they change no result today; implement them when the pool
+grows. Partial rules in keywords we do play:
+
+| # | Finding | Deck / pool uses | Where | CR |
+|---|---------|------------------|-------|----|
+| 4.1 ✔ | Noncombat damage: lifelink and deathtouch only count when the source is a creature (`s.is_creature()`), so a lifelink/deathtouch spell or noncreature permanent gives nothing. | 18/35 lifelink, 13/37 deathtouch | resolve.rs ~2962, ~3000, ~3076 | 702.15b, 702.2b |
+| 4.2 | Amass finds only a token Army (`Tok::Army`), not a nontoken or changeling Army. | 12/14 | resolve.rs ~6526 | 701.47a |
+| 4.3 | Protection: your own spells may target your protected creature (`&& !mine`); Auras/Equipment of that quality don't fall off or are blocked from attaching (overlaps 3.4); "gains protection from" grants not modelled. | 0/1 | resolve.rs ~1062, mod.rs attach/equip, state.rs ~1130 | 702.16b-d |
+| 4.4 | Coverage report marks all KEYWORDS_PLAYED as exact (mod.rs ~3592) even where partial. | - | mod.rs | - |
+
 ## Consistent with Forge (checked)
 
 Commander tax per commander from the command zone only; commander damage combat-only, per
