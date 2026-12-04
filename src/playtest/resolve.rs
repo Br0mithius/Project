@@ -2113,19 +2113,37 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Runs triggered abilities until none are waiting (bounded, against loops).
+    /// Triggered abilities waiting at the same time, in the order they resolve: APNAP (CR
+    /// 603.3b) - the active player puts theirs on the stack first, then each other player
+    /// in turn order, so the last player's resolve first and the active player's last. A
+    /// player's own keep the order they were made in (the first resolves first).
+    pub fn apnap_order(&self, waiting: &mut [Pending]) {
+        let n = self.players.len().max(1);
+        let a = self.active;
+        waiting.sort_by_key(|x| std::cmp::Reverse((x.ctrl as usize + n - a % n) % n));
+    }
+
+    /// Runs triggered abilities until none are waiting (bounded, against loops). Waiting
+    /// triggers go on a stack in APNAP order, and the stack resolves last in, first out: a
+    /// trigger made while another resolves goes on top and resolves before older ones (CR
+    /// 405.5).
     pub fn run_pending(&mut self) {
         let mut guard = 0;
-        while !self.pending.is_empty() {
+        // Triggered abilities on the stack, the top last.
+        let mut stack: Vec<Pending> = Vec::new();
+        loop {
+            if !self.pending.is_empty() {
+                let mut waiting = std::mem::take(&mut self.pending);
+                self.apnap_order(&mut waiting);
+                stack.extend(waiting.into_iter().rev());
+            }
+            let Some(pend) = stack.pop() else { break };
             guard += 1;
             if guard > 60 || self.alive_count() <= 1 {
                 self.pending.clear();
                 break;
             }
-            // Active player's triggers first (APNAP), then in the order they happened.
-            let a = self.active as u8;
-            let k = self.pending.iter().position(|p| p.ctrl == a).unwrap_or(0);
-            let pend = self.pending.remove(k);
+            let ended = self.end_turn;
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
                 self.resolve_pending(pend.clone());
@@ -2136,6 +2154,11 @@ impl<'a> Game<'a> {
             self.resolve_pending(pend);
             self.batch_one_or_more(from);
             self.sba();
+            // Time Stop exiles the rest of the stack.
+            if self.end_turn && !ended {
+                stack.clear();
+                self.pending.clear();
+            }
         }
     }
 
@@ -3109,6 +3132,15 @@ impl<'a> Game<'a> {
             || t.contains("return that card")
             || t.contains("return that creature");
         if itself {
+            // A token (a copy of a card) that left isn't in any graveyard: nothing returns.
+            if ctx
+                .snap
+                .as_ref()
+                .is_some_and(|s| s.is_token() && s.card.is_some())
+                && self.src_idx(ctx).is_none()
+            {
+                return Some(None);
+            }
             let r = ctx
                 .snap
                 .as_ref()
@@ -3220,11 +3252,7 @@ impl<'a> Game<'a> {
                     .map(|x| x.id)
                     .collect();
                 self.note(|| format!("P{} chooses {}", me, if odd { "odd" } else { "even" }));
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.destroy(i);
-                    }
-                }
+                self.destroy_all(&ids);
             }
             // "Destroy each nonland permanent with mana value X whose controller was dealt
             // combat damage by ~ this turn" (Steel Hellkite), with the X paid.
@@ -3239,50 +3267,42 @@ impl<'a> Game<'a> {
                     .filter(|y| !only_hit || hit & (1 << y.ctrl.min(7)) != 0)
                     .map(|y| y.id)
                     .collect();
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.destroy(i);
-                    }
-                }
+                self.destroy_all(&ids);
             }
             Effect::Destroy(t) => {
                 let harmful = t.whose != Whose::Yours;
                 let mut n = 0;
                 let mut lost_lands: Vec<usize> = Vec::new();
                 let outer = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
-                let ids = self.choose(ctx, t, harmful);
+                let mut ids = self.choose(ctx, t, harmful);
                 self.ext.destroying = outer;
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.focus_card = self.perms[i].card.filter(|_| !t.mass);
-                        let x = self.perms[i].clone();
-                        if self.destroy(i) {
-                            n += 1;
-                            if x.is(T_LAND) {
-                                lost_lands.push(x.ctrl as usize);
-                            }
-                            // "... and all other permanents with the same name as that
-                            // permanent" (Maelstrom Pulse).
-                            if text.contains("all other permanents with the same name") {
-                                let name = x.card.map(|r| self.card(r).name.clone());
-                                let same: Vec<u32> = self
-                                    .perms
-                                    .iter()
-                                    .filter(|y| {
-                                        name.is_some()
-                                            && y.card.map(|r| self.card(r).name.clone()) == name
-                                    })
-                                    .map(|y| y.id)
-                                    .collect();
-                                for sid in same {
-                                    if let Some(j) = self.idx(sid) {
-                                        if self.destroy(j) {
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                if let Some(i) = ids.last().and_then(|&id| self.idx(id)) {
+                    self.focus_card = self.perms[i].card.filter(|_| !t.mass);
+                }
+                // "... and all other permanents with the same name as that permanent"
+                // (Maelstrom Pulse): destroyed with it, at the same time.
+                if text.contains("all other permanents with the same name") {
+                    let names: Vec<String> = ids
+                        .iter()
+                        .filter_map(|&id| self.idx(id))
+                        .filter(|&i| !self.perms[i].has(INDESTRUCTIBLE) && self.perms[i].shield == 0)
+                        .filter_map(|i| self.perms[i].card.map(|r| self.card(r).name.clone()))
+                        .collect();
+                    let same: Vec<u32> = self
+                        .perms
+                        .iter()
+                        .filter(|y| {
+                            !ids.contains(&y.id)
+                                && y.card.is_some_and(|r| names.contains(&self.card(r).name))
+                        })
+                        .map(|y| y.id)
+                        .collect();
+                    ids.extend(same);
+                }
+                for x in self.destroy_all(&ids) {
+                    n += 1;
+                    if x.is(T_LAND) {
+                        lost_lands.push(x.ctrl as usize);
                     }
                 }
                 self.last_destroyed = n;
@@ -4266,6 +4286,7 @@ impl<'a> Game<'a> {
             Effect::Edict { .. }
                 if text.contains("of each permanent type and sacrifices the rest") =>
             {
+                let mut all_gone: Vec<u32> = Vec::new();
                 for o in self.opponents(me) {
                     let theirs: Vec<usize> = (0..self.perms.len())
                         .filter(|&i| self.perms[i].ctrl as usize == o)
@@ -4325,12 +4346,10 @@ impl<'a> Game<'a> {
                         .map(|&i| self.perms[i].id)
                         .filter(|id| !keep.contains(id))
                         .collect();
-                    for id in gone {
-                        if let Some(i) = self.idx(id) {
-                            self.sacrifice(i);
-                        }
-                    }
+                    all_gone.extend(gone);
                 }
+                // (All at once: CR 603.10a.)
+                self.sacrifice_all(&all_gone);
             }
             Effect::Edict { each_opponent } => {
                 let mut victims: Vec<usize> = if *each_opponent {
@@ -4357,6 +4376,10 @@ impl<'a> Game<'a> {
                     .unwrap_or(1);
                 self.ext.you_sacrificed = false;
                 self.ext.you_sacrificed_card = None;
+                // Each player chooses, then all of them are sacrificed at the same time (CR
+                // 603.10a): what was chosen is set aside while the next one is picked.
+                let mut chosen: Vec<u32> = Vec::new();
+                let mut aside: Vec<(usize, Perm)> = Vec::new();
                 for o in victims {
                     let types = if text.contains("creature or planeswalker") {
                         T_CREATURE | T_PLANESWALKER
@@ -4374,11 +4397,16 @@ impl<'a> Game<'a> {
                                     .filter(|r| r.0 as usize == me && x.tok == Tok::None)
                                     .map(|r| r.1);
                             }
-                            self.sacrifice(i);
+                            chosen.push(self.perms[i].id);
+                            aside.push((i, self.perms.remove(i)));
                             self.ext.you_sacrificed |= o == me;
                         }
                     }
                 }
+                while let Some((i, x)) = aside.pop() {
+                    self.perms.insert(i, x);
+                }
+                self.sacrifice_all(&chosen);
             }
             // "If you sacrificed a creature this way, create a 4/4 Beast" (Garruk, Veiled
             // Butcher): nothing when you had no creature to sacrifice.
@@ -8503,7 +8531,8 @@ impl<'a> Game<'a> {
                     self.leave(i, Zone::Hand, false);
                 } else if let (Some(r), true) = (
                     ctx.card_ref,
-                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand"),
+                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand")
+                        && !ctx.snap.as_ref().is_some_and(|s| s.is_token()),
                 ) {
                     // Angelic Destiny: from the graveyard it went to with its creature.
                     let pl = &mut self.players[r.0 as usize];
@@ -9414,7 +9443,9 @@ impl<'a> Game<'a> {
                         .and_then(|s| s.card)
                         .or_else(|| self.src_idx(ctx).and_then(|i| self.perms[i].card))
                         .or(ctx.card_ref);
-                    let on_battlefield = self.src_idx(ctx).is_some();
+                    // (A token that left isn't in the graveyard.)
+                    let on_battlefield = self.src_idx(ctx).is_some()
+                        || ctx.snap.as_ref().is_some_and(|s| s.is_token());
                     if let (Some(r), false) = (r, on_battlefield) {
                         let o = r.0 as usize;
                         if let Some(k) = self.players[o].graveyard.iter().rposition(|&c| c == r.1) {

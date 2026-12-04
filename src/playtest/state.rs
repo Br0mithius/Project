@@ -2698,9 +2698,10 @@ impl<'a> Game<'a> {
             self.died_this_turn += 1;
             self.dead.push(perm.clone());
         }
-        // Dies / leaves triggers of the permanent itself.
+        // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
+        // has the card's abilities (CR 707.2).
         if let Some(r) = perm.card {
-            if to_gy && perm.tok == Tok::None {
+            if to_gy && matches!(perm.tok, Tok::None | Tok::Creature | Tok::Other) {
                 let abilities = self.abilities_of(&perm);
                 for (ai, a) in abilities.iter().enumerate() {
                     // "When enchanted creature dies" (Ferocity of the Hunt): only when the
@@ -2865,13 +2866,74 @@ impl<'a> Game<'a> {
         true
     }
 
+    /// Permanents `ids` leave the battlefield at the same time ("destroy all creatures",
+    /// "each player sacrifices a creature"), each by `each` (which must call `leave` exactly
+    /// once on it): as with state-based deaths, every death is announced while all of them
+    /// are still here, so "whenever another creature dies" on one of them sees the others
+    /// (CR 603.10a), and "whenever one or more creatures die" triggers once (CR 603.2c).
+    pub fn leave_together(&mut self, ids: &[u32], mut each: impl FnMut(&mut Self, usize)) {
+        let from = self.pending.len();
+        let mut announced = Vec::new();
+        for &id in ids {
+            let Some(i) = self.idx(id) else { continue };
+            if self.dies_to_graveyard(&self.perms[i]) {
+                let snap = self.perms[i].clone();
+                self.emit_about(Ev::Death, snap.ctrl as usize, &snap);
+                announced.push(id);
+            }
+        }
+        for &id in ids {
+            if let Some(i) = self.idx(id) {
+                self.ext.deaths_announced = announced.contains(&id);
+                each(self, i);
+                self.ext.deaths_announced = false;
+            }
+        }
+        self.batch_one_or_more(from);
+    }
+
+    /// Destroys permanents `ids` at the same time (see `leave_together`); indestructible and
+    /// shield counters stop it as for `destroy`. Returns those that left, as they were.
+    pub fn destroy_all(&mut self, ids: &[u32]) -> Vec<Perm> {
+        let mut going = Vec::new();
+        let mut gone = Vec::new();
+        for &id in ids {
+            let Some(i) = self.idx(id) else { continue };
+            if going.contains(&id) {
+                continue;
+            }
+            let x = &mut self.perms[i];
+            if x.has(INDESTRUCTIBLE) {
+                continue;
+            }
+            if x.shield > 0 {
+                x.shield -= 1;
+                x.damage = 0;
+                continue;
+            }
+            going.push(id);
+        }
+        self.leave_together(&going, |g, i| {
+            gone.push(g.perms[i].clone());
+            g.leave_why = super::audit::LeaveWhy::Destroyed;
+            g.leave(i, Zone::Graveyard, false);
+        });
+        gone
+    }
+
+    /// Sacrifices permanents `ids` at the same time (see `leave_together`).
+    pub fn sacrifice_all(&mut self, ids: &[u32]) {
+        self.leave_together(ids, |g, i| g.sacrifice(i));
+    }
+
     pub fn sacrifice(&mut self, i: usize) {
         let p = self.perms[i].ctrl as usize;
         let subject = self.perms[i].clone();
         self.leave_why = super::audit::LeaveWhy::Sacrificed;
         self.leave(i, Zone::Graveyard, false);
-        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability.
-        if let (Some(r), Tok::None) = (subject.card, subject.tok) {
+        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability (a token
+        // copy's too).
+        if let (Some(r), Tok::None | Tok::Creature | Tok::Other) = (subject.card, subject.tok) {
             let abilities = self.abilities_of(&subject);
             for (ai, a) in abilities.iter().enumerate() {
                 if matches!(a.trig, Trig::Event(Ev::Sacrifice, _))
@@ -3277,8 +3339,8 @@ impl<'a> Game<'a> {
                 .count() as i16;
             self.perms[i].counters += givers * angels;
         }
-        self.after_enter(i);
-        // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die.
+        // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die
+        // and before its enters triggers look at it (CR 614.1c).
         for (kind, n, cond) in &c.enters_counters {
             let Some(i) = self.idx(id) else { break };
             let ok = match cond {
@@ -3358,6 +3420,9 @@ impl<'a> Game<'a> {
             }
             self.recalc();
         }
+        if let Some(i) = self.idx(id) {
+            self.after_enter(i);
+        }
         self.idx(id)
     }
 
@@ -3368,6 +3433,10 @@ impl<'a> Game<'a> {
         }
         let id = self.perms[i].id;
         let ctrl = self.perms[i].ctrl as usize;
+        // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
+        // "whenever a creature with power 4 or greater enters" looks at.
+        self.recalc();
+        let Some(i) = self.idx(id) else { return };
         let snap = self.perms[i].clone();
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).
@@ -4187,6 +4256,7 @@ impl<'a> Game<'a> {
             return;
         };
         let mut new: Vec<Pending> = self.pending.drain(from..).collect();
+        self.apnap_order(&mut new);
         if !new.is_empty() {
             for pend in new.iter_mut() {
                 if let Some(src) = pend.source {
@@ -4761,22 +4831,10 @@ impl<'a> Game<'a> {
             // They all die at once (CR 704.3): "whenever another creature dies" on one of them
             // sees the others (CR 603.10a) - the deaths are announced while all are still here,
             // and "whenever one or more creatures die" triggers once for them all.
-            let from = self.pending.len();
-            for &id in &going {
-                let Some(i) = self.idx(id) else { continue };
-                if self.dies_to_graveyard(&self.perms[i]) {
-                    let snap = self.perms[i].clone();
-                    self.emit_about(Ev::Death, snap.ctrl as usize, &snap);
-                }
-            }
-            for id in going {
-                if let Some(i) = self.idx(id) {
-                    self.leave_why = super::audit::LeaveWhy::Sba;
-                    self.ext.deaths_announced = true;
-                    self.leave(i, Zone::Graveyard, true);
-                }
-            }
-            self.batch_one_or_more(from);
+            self.leave_together(&going, |g, i| {
+                g.leave_why = super::audit::LeaveWhy::Sba;
+                g.leave(i, Zone::Graveyard, true);
+            });
             if !changed {
                 break;
             }
