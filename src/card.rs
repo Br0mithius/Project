@@ -389,7 +389,26 @@ impl Card {
     /// Courtyard) counts for none. (Persona review, 3 Dec: the builder counted those as full
     /// colour sources and left fetch lands out as colourless.)
     pub fn colour_sources(&self) -> ColorSet {
+        self.colour_sources_for(None)
+    }
+
+    /// `colour_sources` for a deck led by `commander`: mana restricted to some spells counts
+    /// when the commander itself meets the restriction - Villainous Hideout ("a Villain spell
+    /// or an ability of a Villain source") for Thanos, a Villain whose casting and power-up it
+    /// pays; Avengers Tower for a Hero; Castle Doom for an artifact commander; Secluded
+    /// Courtyard (a chosen creature type) for any creature commander. (Builder benchmark, 4
+    /// Dec: counting such mana for no deck cost a Thanos pool 9.6 points; counting it for
+    /// every deck put six of these lands in Andrew's mono-red build.)
+    pub fn colour_sources_for(&self, commander: Option<&Card>) -> ColorSet {
         let text = self.front_text().to_lowercase();
+        let allowed = |line: &str| -> bool {
+            let Some(c) = commander else { return false };
+            let ty = c.type_line.to_lowercase();
+            (line.contains("hero spell") && ty.contains("hero"))
+                || (line.contains("villain spell") && ty.contains("villain"))
+                || (line.contains("artifact spell") && ty.contains("artifact"))
+                || (line.contains("of the chosen type") && ty.contains("creature"))
+        };
         if self.is_land()
             && (text.contains("search your library for a basic land card")
                 || text.contains("mana of the chosen color"))
@@ -398,7 +417,7 @@ impl Card {
         }
         let mut set = ColorSet(0);
         for line in text.split('\n') {
-            if line.contains("spend this mana only") {
+            if line.contains("spend this mana only") && !allowed(line) {
                 continue;
             }
             if line.contains("mana of any color")

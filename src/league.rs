@@ -294,7 +294,8 @@ pub fn rank_pack<'a>(
                     continue;
                 }
                 let (s, why) = if card.is_land() {
-                    let useful = card.colour_sources().0 & id.0 != 0;
+                    let cmdr = probe.commander.as_deref().and_then(|n| db.get(n));
+                    let useful = card.colour_sources_for(cmdr).0 & id.0 != 0;
                     (
                         if useful { 2.0 } else { 0.0 },
                         vec!["mana for your colours".to_string()],

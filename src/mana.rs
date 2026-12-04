@@ -66,12 +66,13 @@ pub struct Castability {
 fn sources(deck: &Deck, db: &CardDb) -> ([u32; 5], u32) {
     let mut src = [0u32; 5];
     let mut lands = 0;
+    let cmdr = deck.commander.as_deref().and_then(|n| db.get(n));
     for (c, n) in crate::analysis::resolved(deck, db) {
         if !c.is_land() {
             continue;
         }
         lands += n;
-        for i in c.colour_sources().indices() {
+        for i in c.colour_sources_for(cmdr).indices() {
             src[i] += n;
         }
     }

@@ -670,7 +670,7 @@ pub fn build_with(
         let useful = if analysis::variant_on(1024) {
             land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless()
         } else {
-            land.colour_sources().0 & wanted.0 != 0
+            land.colour_sources_for(Some(cmd)).0 & wanted.0 != 0
                 || needs_colorless && land.makes_colorless()
                 || measured.is_some_and(|p| p.value >= 0.0)
         };

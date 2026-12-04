@@ -2850,8 +2850,9 @@ impl App {
                     .deck
                     .identity(&self.db)
                     .unwrap_or(crate::card::ColorSet(0b11111));
-                let usable = crate::card::ColorSet(c.colour_sources().0 & id.0);
-                let restricted = c.produces().0 & !c.colour_sources().0 != 0;
+                let cmdr = self.deck.commander.as_deref().and_then(|n| self.db.get(n));
+                let usable = crate::card::ColorSet(c.colour_sources_for(cmdr).0 & id.0);
+                let restricted = c.produces().0 & !c.colour_sources_for(cmdr).0 != 0;
                 let fetch = c
                     .text_lower()
                     .contains("search your library for a basic land card");

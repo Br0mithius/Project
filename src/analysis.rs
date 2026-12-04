@@ -286,13 +286,14 @@ pub fn stats(deck: &Deck, db: &CardDb) -> Stats {
         subtypes: BTreeMap::new(),
     };
     let mut mv_total = 0u32;
+    let cmdr = deck.commander.as_deref().and_then(|n| db.get(n));
     for (card, n) in resolved(deck, db) {
         *s.types.entry(card.main_type()).or_insert(0) += n;
         if card.is_land() {
             s.lands += n;
             // Land sources only (as `mana` counts them), and only mana any spell can use
             // (`Card::colour_sources`).
-            let prod = card.colour_sources();
+            let prod = card.colour_sources_for(cmdr);
             for i in prod.indices() {
                 s.sources[i] += n;
             }
@@ -2394,7 +2395,7 @@ pub fn autobuild(
         let useful = if variant_on(1024) {
             land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless()
         } else {
-            land.colour_sources().0 & wanted.0 != 0
+            land.colour_sources_for(Some(commander)).0 & wanted.0 != 0
                 || needs_colorless && land.makes_colorless()
                 || measured.is_some_and(|p| p.value >= 0.0)
         };
@@ -2457,6 +2458,7 @@ pub fn autobuild(
 /// that enter untapped). Without this a five-colour commander with a big pool would take
 /// every on-colour land it owns and overflow the deck.
 pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
+    let cmdr = deck.commander.as_deref().and_then(|n| db.get(n));
     let mut lands: Vec<(String, u32, f32)> = resolved(deck, db)
         .into_iter()
         .filter(|(c, _)| c.is_land())
@@ -2464,7 +2466,7 @@ pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
             let made = if variant_on(1024) {
                 c.produces()
             } else {
-                c.colour_sources()
+                c.colour_sources_for(cmdr)
             };
             let colors = (made.0 & wanted.0).count_ones() as f32;
             let tapped = c.text_lower().contains("enters tapped")
@@ -2737,7 +2739,7 @@ pub fn simulate(deck: &Deck, db: &CardDb, trials: u32) -> SimResult {
                 pips[i] == 0
                     || lands
                         .iter()
-                        .filter(|l| l.colour_sources().contains(i))
+                        .filter(|l| l.colour_sources_for(Some(cmd)).contains(i))
                         .count() as u32
                         >= pips[i]
             });
