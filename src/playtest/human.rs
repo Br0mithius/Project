@@ -1632,7 +1632,7 @@ impl<'a> Game<'a> {
         } else {
             c.extra_cost.as_ref()
         };
-        let (Some(ExtraCost::SacrificeOrPay(t, m)), false) = (extra, opts.free) else {
+        let Some(ExtraCost::SacrificeOrPay(t, m)) = extra else {
             return;
         };
         if ai::sac_for_cost(self, p, *t).is_none() {

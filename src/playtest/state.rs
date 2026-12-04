@@ -239,6 +239,9 @@ pub struct Player<'a> {
     /// Mana from rituals and the like, usable this step (any colour).
     pub pool: u8,
     pub extra_combats: u8,
+    /// Additional main phases, each after one of the additional combats ("an additional
+    /// combat phase followed by an additional main phase": Relentless Assault).
+    pub extra_mains: u8,
     /// How much each opponent has attacked this player recently (for retaliation).
     pub grudge: [f32; 8],
     /// The worth of this player's permanents each opponent's spells and abilities removed
@@ -1813,6 +1816,12 @@ impl<'a> Game<'a> {
             if x.tapped {
                 continue;
             }
+            // A creature's {T} abilities need it under your control since your most recent
+            // turn began, or haste - a land creature (Dryad Arbor, an animated manland that
+            // just came under your control) too (CR 302.6).
+            if x.is_creature() && x.sick && !x.has(HASTE) {
+                continue;
+            }
             match x.tok {
                 Tok::Treasure => {
                     out.push((i, 0b11111, 1, true));
@@ -1849,7 +1858,7 @@ impl<'a> Game<'a> {
                 out.push((i, 0b11111, 1, false));
                 continue;
             }
-            if land || c.mana_ability && !(x.is_creature() && x.sick && !x.has(HASTE)) {
+            if land || c.mana_ability {
                 let mut amount = match &c.mana_count {
                     Some(what) if what.contains("power") => x.p.clamp(0, 10) as u8,
                     Some(what) => self
@@ -4620,8 +4629,10 @@ impl<'a> Game<'a> {
         moved
     }
 
-    pub fn sba(&mut self) {
+    /// Performs state-based actions until none apply; true if any was performed.
+    pub fn sba(&mut self) -> bool {
         self.commanders_left_hand();
+        let mut any = false;
         loop {
             self.recalc();
             let mut changed = self.commanders_away();
@@ -4769,10 +4780,12 @@ impl<'a> Game<'a> {
             if !changed {
                 break;
             }
+            any = true;
         }
         if self.stats.is_some() {
             self.audit_eliminations();
         }
+        any
     }
 
     /// Lands `p` may play this turn: one, plus "you may play an additional land on each of

@@ -235,6 +235,7 @@ impl<'a> Game<'a> {
                 hijacked: false,
                 pool: 0,
                 extra_combats: 0,
+                extra_mains: 0,
                 grudge: [0.0; 8],
                 hurt: [0.0; 8],
                 last_spell: None,
@@ -589,8 +590,46 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // The total cost (CR 601.2f): the mana cost or an alternative cost, plus every cost
+        // increase and additional mana cost, then less every reduction (which only reduces
+        // the generic part, never below zero). Convoke and improvise help pay the result.
+        //
+        // Alternative costs of nothing: "without paying its mana cost" (the effect casting
+        // it), "you may cast spells from your hand without paying their mana costs"
+        // (Omniscience; Omnipresence up to the number of creatures you control; X spells are
+        // cast paying for the X instead), World War Hulk, a card in exile cast free or for
+        // life (Inside Information: life equal to its mana value).
+        let free_cast = matches!(src, Src::Hand(_))
+            && !cost.x
+            && (self.rules[p % 8] & R_FREE_FROM_HAND != 0
+                || self.rules[p % 8] & R_FREE_BY_CREATURES != 0 && {
+                    let mv = if back { cost.total() } else { c.mv as u32 };
+                    let creatures = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == p && x.is_creature())
+                        .count() as u32;
+                    mv <= creatures
+                });
+        let exiled = match src {
+            Src::Exile(k) => Some(&self.players[p].playable[k]),
+            _ => None,
+        };
+        if exiled.is_some_and(|x| x.pay_life) && self.players[p].life <= c.mv as i32 + 5 {
+            return None;
+        }
+        let no_mana_cost = opts.free
+            || free_cast
+            || self.next_spell_free(p, c, back)
+            || exiled.is_some_and(|x| x.pay_life || x.free);
         let mut x = None;
-        if cost.x {
+        if no_mana_cost {
+            // X is 0 when a spell is cast without paying its mana cost (CR 107.3b).
+            if cost.x {
+                x = Some(0);
+            }
+            cost = Mana::default();
+        } else if cost.x {
             // X spells: spend about half the remaining mana on X ("copy it X times": one
             // copy per worthwhile extra target).
             let spare = self.mana_available(p).saturating_sub(cost.total());
@@ -612,31 +651,15 @@ impl<'a> Game<'a> {
             cost = cost.plus_generic(n);
             x = Some(n as i32);
         }
+        // Increases and additional mana costs, paid also when the mana cost isn't (CR
+        // 118.9d). The commander tax.
         if let Src::Command(k) = src {
             let slot = self.players[p].command[k].1 as usize;
             cost = cost.plus_generic(2 * self.players[p].casts[slot.min(2)] as u32);
         }
-        // "You may cast spells from your hand without paying their mana costs" (Omniscience;
-        // Omnipresence up to the number of creatures you control). X spells are cast paying
-        // for the X instead.
-        let free_cast = matches!(src, Src::Hand(_))
-            && !cost.x
-            && (self.rules[p % 8] & R_FREE_FROM_HAND != 0
-                || self.rules[p % 8] & R_FREE_BY_CREATURES != 0 && {
-                    let mv = if back { cost.total() } else { c.mv as u32 };
-                    let creatures = self
-                        .perms
-                        .iter()
-                        .filter(|x| x.ctrl as usize == p && x.is_creature())
-                        .count() as u32;
-                    mv <= creatures
-                });
-        if opts.free {
-            return Some((Mana::default(), x, None));
-        }
         // "Noncreature spells your opponents cast cost {1} more" (Thalia, the Survivor).
-        let mut tax = 0u32;
         if self.rule_anywhere(R_SPELL_TAX) {
+            let mut tax = 0u32;
             for y in self.perms.iter().filter(|y| y.ctrl as usize != p) {
                 let Some(r) = y.card else { continue };
                 if y.no_abilities || y.blank {
@@ -650,7 +673,29 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            cost = cost.plus_generic(tax);
         }
+        // "You may cast this spell as though it had flash if you pay {2} more to cast it"
+        // (Harbinger of the Tides): the extra is paid whenever it isn't cast as a sorcery
+        // could be (another player's turn, or during combat).
+        if !back && (self.active != p || self.in_combat) && c.kw & FLASH == 0 {
+            if let Some(n) = c.abilities.iter().find_map(|a| {
+                let rest = a.text.split("as though it had flash if you pay {").nth(1)?;
+                rest.split('}').next()?.parse::<u32>().ok()
+            }) {
+                cost = cost.plus_generic(n);
+            }
+        }
+        if opts.offspring {
+            cost = cost.plus_generic(c.offspring.unwrap_or(0) as u32);
+        }
+        if opts.kicker {
+            if let Some(k) = c.kicker {
+                cost = add_mana(cost, &k);
+            }
+        }
+        // Reductions.
+        let mut less = 0u32;
         // "This spell costs {X} less to cast, where X is the greatest power among creatures
         // you control" (the Ghaltas).
         if let (Some(s), false) = (c.self_less, back) {
@@ -658,7 +703,7 @@ impl<'a> Game<'a> {
                 .perms
                 .iter()
                 .filter(|x| x.ctrl as usize == p && x.is_creature());
-            let n = match s {
+            less += match s {
                 SelfLess::GreatestToughness => mine.map(|x| x.t.max(0) as u32).max().unwrap_or(0),
                 SelfLess::GreatestPower => mine.map(|x| x.p.max(0) as u32).max().unwrap_or(0),
                 SelfLess::TotalPower => mine.map(|x| x.p.max(0) as u32).sum(),
@@ -667,13 +712,11 @@ impl<'a> Game<'a> {
                     .map(|x| x.p.max(0) as u32)
                     .sum(),
             };
-            cost = cost.minus_generic(n);
         }
         // "This spell costs {3} less to cast if ...", "{1} less for each ...", affinity.
         if !back {
-            let mut n = 0u32;
             for r in &c.self_reduce {
-                n += match r {
+                less += match r {
                     SelfReduce::If(k, cond) => {
                         if self.cond_holds(cond, p, None) {
                             *k as u32
@@ -686,10 +729,8 @@ impl<'a> Game<'a> {
                     }
                 };
             }
-            cost = cost.minus_generic(n);
         }
         // "Spells you cast cost {N} less" (and the like).
-        let mut less = 0;
         for x in self.perms.iter().filter(|x| x.ctrl as usize == p) {
             let Some(r) = x.card else { continue };
             let card = self.card(r);
@@ -729,60 +770,8 @@ impl<'a> Game<'a> {
                 less += n as u32;
             }
         }
-        if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            less += self.convoke_tappers(p, c).len() as u32;
-        }
-        cost = cost.minus_generic(less).plus_generic(tax);
-        // "You may cast this spell as though it had flash if you pay {2} more to cast it"
-        // (Harbinger of the Tides): the extra is paid whenever it isn't cast as a sorcery
-        // could be (another player's turn, or during combat).
-        if !back && (self.active != p || self.in_combat) && c.kw & FLASH == 0 {
-            if let Some(n) = c.abilities.iter().find_map(|a| {
-                let rest = a.text.split("as though it had flash if you pay {").nth(1)?;
-                rest.split('}').next()?.parse::<u32>().ok()
-            }) {
-                cost = cost.plus_generic(n);
-            }
-        }
-        if free_cast || self.next_spell_free(p, c, back) {
-            cost = Mana::default();
-        }
-        // Stashed cards: "mana of any type can be spent to cast those spells"; Inside
-        // Information: life equal to its mana value instead of its mana cost.
-        if let Src::Exile(k) = src {
-            let x = &self.players[p].playable[k];
-            // (Likewise Null Summoner's exiled card.)
-            if x.own_turn || x.needs_src.is_some() {
-                cost = Mana::generic(cost.total());
-            }
-            if x.pay_life {
-                if self.players[p].life <= c.mv as i32 + 5 {
-                    return None;
-                }
-                cost = Mana::default();
-            }
-            if x.free {
-                cost = Mana::default();
-            }
-        }
-        if opts.offspring {
-            cost = cost.plus_generic(c.offspring.unwrap_or(0) as u32);
-        }
-        // Vizier of the Menagerie: any mana pays for creature spells.
-        if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
-            let x = cost.x;
-            cost = Mana::generic(cost.total());
-            cost.x = x;
-        }
-        if opts.kicker {
-            if let Some(k) = c.kicker {
-                cost.generic = cost.generic.saturating_add(k.generic);
-                for i in 0..5 {
-                    cost.pips[i] += k.pips[i];
-                }
-            }
-        }
-        // "As an additional cost to cast this spell, ...".
+        // "As an additional cost to cast this spell, ..." (also when it's cast without
+        // paying its mana cost: CR 118.9); "or pay {N}" is an additional mana cost.
         let extra = if back {
             c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
         } else {
@@ -790,12 +779,29 @@ impl<'a> Game<'a> {
         };
         let mut pay = None;
         if let Some(e) = extra {
-            let how = self.extra_payment(p, e, &cost, matches!(src, Src::Hand(_)))?;
+            let base = cost.minus_generic(less);
+            let how = self.extra_payment(p, e, &base, matches!(src, Src::Hand(_)))?;
             let how = self.h_extra_pref(p, (list, idx), e, how);
             if let ExtraPay::Mana(m) = &how {
                 cost = add_mana(cost, m);
             }
             pay = Some(how);
+        }
+        cost = cost.minus_generic(less);
+        // Stashed cards: "mana of any type can be spent to cast those spells" (likewise Null
+        // Summoner's exiled card).
+        if exiled.is_some_and(|x| x.own_turn || x.needs_src.is_some()) {
+            cost = Mana::generic(cost.total());
+        }
+        // Vizier of the Menagerie: any mana pays for creature spells.
+        if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
+            let x = cost.x;
+            cost = Mana::generic(cost.total());
+            cost.x = x;
+        }
+        // Convoke / improvise: each creature or artifact tapped pays for {1} of the total.
+        if opts.convoke && (c.convoke || self.improvises(p, c)) {
+            cost = cost.minus_generic(self.convoke_tappers(p, c).len() as u32);
         }
         // A warded target is only worth it when the ward can be paid on top of the spell:
         // with what's left after casting it, there must still be a target (CR 702.21a).
@@ -1139,7 +1145,7 @@ impl<'a> Game<'a> {
             from_hand: matches!(src, Src::Hand(_)),
         };
         // Convoke / improvise: tap helpers first (the cost already counts them).
-        if opts.convoke && (c.convoke || self.improvises(p, c)) && !opts.free {
+        if opts.convoke && (c.convoke || self.improvises(p, c)) {
             let tappers = self.convoke_tappers(p, c);
             let mut base = self
                 .cast_cost(
@@ -1291,8 +1297,9 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        // Additional costs: the sacrifice or discard (mana was paid with the rest).
-        if !opts.free {
+        // Additional costs: the sacrifice or discard (mana was paid with the rest), also
+        // when the spell is cast without paying its mana cost (CR 118.9).
+        {
             match extra {
                 Some(ExtraPay::Sacrifice(id)) => {
                     // The player at the table says what they give up.
@@ -1325,7 +1332,7 @@ impl<'a> Game<'a> {
                 Some(ExtraPay::Discard) => self.discard(p),
                 _ => {}
             }
-            if by_flashback && c.flashback_discard {
+            if by_flashback && c.flashback_discard && !opts.free {
                 self.discard(p);
             }
         }
@@ -3265,6 +3272,7 @@ impl<'a> Game<'a> {
         }
         let hijacked = std::mem::take(&mut self.players[a].hijacked);
         self.phase_triggers(a, Phase::Upkeep);
+        self.empty_pools();
         // (A player who lost in their upkeep takes no further actions - CR 800.4a.)
         if !first_turn && self.players[a].alive {
             self.ext.draw_step_first = true;
@@ -3276,6 +3284,7 @@ impl<'a> Game<'a> {
         }
         self.run_pending();
         self.sba();
+        self.empty_pools();
         if self.players[a].alive {
             self.main_turn(a, hijacked);
         }
@@ -3316,9 +3325,8 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        if self.human.is_some() {
-            self.empty_pool();
-        }
+        // (The end step ends.)
+        self.empty_pools();
         self.cleanup(a);
     }
 
@@ -3355,30 +3363,73 @@ impl<'a> Game<'a> {
             } else {
                 ai::main_phase(self, a, false);
             }
+            self.empty_pools();
             // Extra combats added during a combat ("after this phase, there is an additional
             // combat phase") count too (CR 505.1a); at most five in a turn (loops).
+            // An additional main phase granted with an additional combat follows one of
+            // the combats (CR 505.1a, 500.8): between combats while more are to come, else
+            // after the second main phase (an extra combat granted during it).
             self.players[a].extra_combats = self.players[a].extra_combats.saturating_add(1);
             let mut combats = 0;
-            while self.players[a].extra_combats > 0 && combats < 5 {
-                self.players[a].extra_combats -= 1;
-                combats += 1;
-                if self.alive_count() <= 1 || !self.players[a].alive || self.end_turn {
+            let mut second_main = false;
+            let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
+            'phases: loop {
+                while self.players[a].extra_combats > 0 && combats < 5 {
+                    self.players[a].extra_combats -= 1;
+                    combats += 1;
+                    if !going(self) {
+                        break 'phases;
+                    }
+                    self.phase_triggers(a, Phase::Combat);
+                    self.combat(a);
+                    self.empty_pools();
+                    if self.players[a].extra_mains > 0
+                        && self.players[a].extra_combats > 0
+                        && combats < 5
+                        && going(self)
+                    {
+                        self.players[a].extra_mains -= 1;
+                        self.post_combat_main(a);
+                    }
+                }
+                if !going(self) {
                     break;
                 }
-                self.phase_triggers(a, Phase::Combat);
-                self.combat(a);
-                if self.human.is_some() {
-                    self.empty_pool();
+                if !second_main {
+                    second_main = true;
+                } else if self.players[a].extra_mains > 0 {
+                    self.players[a].extra_mains -= 1;
+                } else {
+                    break;
+                }
+                self.post_combat_main(a);
+                if self.players[a].extra_combats == 0 && self.players[a].extra_mains == 0
+                    || combats >= 5
+                {
+                    break;
                 }
             }
             self.players[a].extra_combats = 0;
-            if self.players[a].alive && self.alive_count() > 1 && !self.end_turn {
-                if self.is_human(a) {
-                    self.human_main(a, true);
-                } else {
-                    ai::main_phase(self, a, true);
-                }
-            }
+            self.players[a].extra_mains = 0;
+        }
+    }
+
+    /// A main phase after a combat (the second main phase, or an additional one).
+    fn post_combat_main(&mut self, a: usize) {
+        if self.is_human(a) {
+            self.human_main(a, true);
+        } else {
+            ai::main_phase(self, a, true);
+        }
+        self.empty_pools();
+    }
+
+    /// Mana empties from every player's pool at the end of each step and phase (CR 500.4):
+    /// also what a bot floated answering on another player's turn.
+    pub(crate) fn empty_pools(&mut self) {
+        self.empty_pool();
+        for pl in self.players.iter_mut() {
+            pl.pool = 0;
         }
     }
 
@@ -3396,8 +3447,19 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// The cleanup step of player `a`'s turn: hand size, damage and "this turn" effects end.
+    /// The cleanup step of player `a`'s turn; another follows while abilities trigger or state-based actions
+    /// are performed during one (CR 514.3a; bounded, against loops).
     fn cleanup(&mut self, a: usize) {
+        for step in 0..5 {
+            if !self.cleanup_step(a, step == 0) || self.alive_count() <= 1 {
+                break;
+            }
+        }
+    }
+
+    /// One cleanup step: discard to hand size, damage and "until end of turn" effects end.
+    /// True if an ability triggered or a state-based action was performed during it.
+    fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
         // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
         // size is ten" (The Ten Rings).
@@ -3414,7 +3476,7 @@ impl<'a> Game<'a> {
             self.discard(a);
         }
         self.cause = outer;
-        if self.stats.is_some() {
+        if first && self.stats.is_some() {
             self.audit_turn_end(a);
         }
         self.ext.hand_power.clear();
@@ -3466,8 +3528,9 @@ impl<'a> Game<'a> {
             pl.playable.retain(|x| x.until != now);
         }
         self.fog = false;
+        let triggered = !self.pending.is_empty();
         self.run_pending();
-        self.sba();
+        self.sba() || triggered
     }
 
     /// A rough standing for games that hit the round limit.

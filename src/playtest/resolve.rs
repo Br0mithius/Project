@@ -6734,6 +6734,10 @@ impl<'a> Game<'a> {
             Effect::ExtraCombat => {
                 if self.active == me {
                     self.players[me].extra_combats = (self.players[me].extra_combats + 1).min(3);
+                    // "An additional combat phase followed by an additional main phase".
+                    if text.contains("followed by an additional main phase") {
+                        self.players[me].extra_mains = (self.players[me].extra_mains + 1).min(3);
+                    }
                 }
             }
             Effect::Blink => {

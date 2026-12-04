@@ -1096,7 +1096,7 @@ impl<'a> Game<'a> {
                 how.push(label);
             }
         }
-        let paid = if opts.free {
+        let paid = if opts.free && cost.total() == 0 {
             "free".to_string()
         } else {
             format!("{} = {}", fmt_mana(cost), cost.total())
