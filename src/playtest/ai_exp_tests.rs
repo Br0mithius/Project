@@ -805,3 +805,35 @@ fn act_pay_values_a_resolving_cost() {
     assert_ne!(l1, 3, "the flag: the -2 isn't spent for nothing");
     assert_eq!(c1, 1, "the flag: the 7/7 stays");
 }
+
+#[test]
+fn draw_engine_deck_counts_the_library() {
+    let d = prep(&[card(
+        "The Ten Rings",
+        "{8}",
+        "Legendary Artifact",
+        "Your maximum hand size is ten.\nAt the beginning of your end step, if you have fewer than ten cards in hand, draw cards equal to the difference.",
+        None,
+    )]);
+    // The Ten Rings' worth with 12 cards left in the library and with 40.
+    let worth = |flags: u64, lib: usize| {
+        let mut g = game(&[&d, &d], flags);
+        g.players[0].library = vec![0; lib];
+        g.players[0].hand = vec![0, 0, 0];
+        spell_value(&g, 0, 0, false, false)
+    };
+    assert_eq!(
+        worth(0, 12),
+        worth(0, 40),
+        "default: the library isn't counted"
+    );
+    assert!(
+        worth(exp::DRAW_ENGINE_DECK, 12) < worth(0, 12) - 5.0,
+        "the flag: a thin library"
+    );
+    assert_eq!(
+        worth(exp::DRAW_ENGINE_DECK, 40),
+        worth(0, 40),
+        "the flag: a deep one"
+    );
+}

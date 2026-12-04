@@ -1815,6 +1815,13 @@ pub mod exp {
     /// logs: -2 activated with nothing worth sacrificing, the bot then declined, and the
     /// Jace token's own draw was never used).
     pub const ACT_PAY: u64 = 1 << 39;
+    /// A permanent that refills the hand every turn ("At the beginning of your end step, if
+    /// you have fewer than ten cards in hand, draw cards equal to the difference" - The Ten
+    /// Rings) loses worth when the library can't feed it four more turns: a 60-card deck
+    /// draws itself out. Default: rated as any engine (campaign audit, 4 Dec: The Ten Rings
+    /// -8.5 +- 1.1 in Bard, King of Dale's deck on both stages; logs: decked at 50 life with
+    /// ten cards in hand).
+    pub const DRAW_ENGINE_DECK: u64 = 1 << 40;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
@@ -3938,6 +3945,20 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             v += 2.5 + c.loyalty as f32 * 0.5;
         }
         v += engine_value(&c.abilities);
+        // `exp::DRAW_ENGINE_DECK`: a hand refill every turn against the library left.
+        if exp_on(g, p, exp::DRAW_ENGINE_DECK)
+            && c.abilities.iter().any(|a| {
+                matches!(a.trig, Trig::Phase { .. })
+                    && a.text.contains("draw cards equal to the difference")
+            })
+        {
+            let pl = &g.players[p];
+            let per_turn = (10 - pl.hand.len().saturating_sub(1) as i32).max(4) as f32;
+            let runway = pl.library.len() as f32 / per_turn;
+            if runway < 4.0 {
+                v -= (4.0 - runway) * 4.0;
+            }
+        }
         // (Experiment) doubled creature damage: what our creatures' power adds, in place of
         // the static's flat rating.
         if exp_on(g, p, exp::DOUBLE_DAMAGE_VALUE) {
