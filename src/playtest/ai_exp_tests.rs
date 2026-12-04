@@ -639,3 +639,29 @@ fn herald_safe_keeps_the_lifeline_home() {
         );
     }
 }
+
+#[test]
+fn protect_fit_uses_protection_only_where_it_helps() {
+    // exp::PROTECT_FIT: indestructible answers "destroy", not "exile".
+    let resilience = card(
+        "Divine Resilience",
+        "{W}",
+        "Instant",
+        "Target creature you control gains indestructible until end of turn.",
+        None,
+    );
+    let plains = card("Plains", "", "Basic Land — Plains", "{T}: Add {W}.", None);
+    let d = prep(&[plains, resilience, vanilla("Big Beast", "{4}", "5", "5")]);
+    for (flags, text, cast) in [
+        (0, "exile target creature.", true),
+        (ai::exp::PROTECT_FIT, "exile target creature.", false),
+        (ai::exp::PROTECT_FIT, "destroy target creature.", true),
+    ] {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        let beast = put(&mut g, 0, 2);
+        g.players[0].hand.push(1);
+        let done = ai::protect_from(&mut g, 0, beast, "", text);
+        assert_eq!(done, cast, "flags {} against {:?}", flags, text);
+    }
+}
