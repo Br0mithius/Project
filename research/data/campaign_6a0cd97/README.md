@@ -14,7 +14,11 @@ Plan: `research/ROADMAP.md` ("Card values by commander"). Tool: `examples/measur
   when these values ship). Binaries: league_Andrew, peer_Bilbo, league_Drake ran on
   measure_commander built at 6a0cd97; every later deck on the one built at e9dd075, whose
   simulation code is identical (the diff to 6a0cd97 is the builder's land choice, unused here,
-  and the `--colours` option).
+  and the `--colours` option). From the deck after owner_Thanos_S6 on (and all of stage 2),
+  the binary built at 3b5b848: same simulation for every seat (the bot-rule candidates added
+  since are off unless a seat sets them), and the deck's own spells played in the first chunk
+  only (`simvalues::measure_opts`) - checked identical to the e9dd075 binary on 153 values over
+  two chunks (Storm deck, seed 1, 20 games each).
 - league_Javi is measured in its played colours (`--colours WBG`): Super-Skrull's identity is
   WUBRG but the deck's mana is black-green-white.
 - All rows are in `research/data/results.tsv` (kind card_value, commit 6a0cd97, stage 1/2).
