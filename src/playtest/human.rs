@@ -2149,7 +2149,21 @@ impl<'a> Game<'a> {
                     })
                     .map(|at| at.attacker)
                     .collect();
-                (!can.is_empty()).then(|| (self.perms[b].id, self.perm_desc(&self.perms[b]), can))
+                (!can.is_empty()).then(|| (b, can))
+            })
+            // A creature that can block more than one attacker (CR 509.1a) is listed once
+            // for each block it may make.
+            .flat_map(|(b, can)| {
+                let n = self.max_blocks(b).min(can.len());
+                let (id, desc) = (self.perms[b].id, self.perm_desc(&self.perms[b]));
+                (0..n).map(move |k| {
+                    let desc = if k == 0 {
+                        desc.clone()
+                    } else {
+                        format!("{} (block {})", desc, k + 1)
+                    };
+                    (id, desc, can.clone())
+                })
             })
             .collect();
         if blockers.is_empty() || atts.is_empty() {

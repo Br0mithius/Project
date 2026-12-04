@@ -7602,12 +7602,16 @@ fn declare_attacks_inner(
         .map(|x| x.0)
         .filter(|id| !spares.contains(id))
         .collect();
+    // A goaded creature attacks a player other than all its goaders if it can (CR 701.15b).
+    let all_opps = g.opponents(me);
     let goad_ok = |a: usize, o: usize| {
+        let m = g.perms[a].goad;
+        let goader = |p: usize| m & (1 << (p % 8)) != 0;
         g.may_attack_player(a, o)
-            && match g.perms[a].goad {
-                Some(gd) if opps.len() > 1 => gd as usize != o,
-                _ => true,
-            }
+            && (!goader(o)
+                || all_opps
+                    .iter()
+                    .all(|&p| goader(p) || !g.may_attack_player(a, p)))
     };
     // Group plan: send a group at one opponent, predict their blocks with the blocking AI,
     // drop attackers that would just die, and keep the best opponent's plan.

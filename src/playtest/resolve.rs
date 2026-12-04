@@ -2992,7 +2992,13 @@ impl<'a> Game<'a> {
         };
         self.last_excess = n - lethal.max(0) as i32;
         x.hurt_by = ctx.src.unwrap_or(0);
-        let dealt = self.damage_perm(i, n as i16, deathtouch);
+        // Wither and infect: as -1/-1 counters.
+        let kw = src
+            .as_ref()
+            .filter(|s| s.is_creature())
+            .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
+            | if deathtouch { DEATHTOUCH } else { 0 };
+        let dealt = self.damage_perm_kw(i, n as i16, kw);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -3052,7 +3058,10 @@ impl<'a> Game<'a> {
         }
         let n = n + self.damage_bonus(ctx.ctrl, o);
         let n = n * self.damage_times(ctx.ctrl, ctx.src, o);
-        self.damage_player(ctx.ctrl, o, n, 0);
+        let infect = self
+            .src_perm(ctx)
+            .is_some_and(|s| s.has(INFECT) && s.is_creature());
+        self.damage_player(ctx.ctrl, o, n, 0, infect);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
         if n > 0 {
@@ -3933,18 +3942,20 @@ impl<'a> Game<'a> {
                     let (Some(a), Some(b)) = (self.idx(my_id), self.idx(id)) else {
                         continue;
                     };
-                    let (pa, da) = (self.perms[a].p, self.perms[a].has(DEATHTOUCH));
-                    let (pb, db) = (self.perms[b].p, self.perms[b].has(DEATHTOUCH));
+                    // (Deathtouch, wither and infect count in a fight.)
+                    let fkw = DEATHTOUCH | WITHER | INFECT;
+                    let (pa, da) = (self.perms[a].p, self.perms[a].eff_kw & fkw);
+                    let (pb, db) = (self.perms[b].p, self.perms[b].eff_kw & fkw);
                     // Damage doublers (Twinflame Tyrant) double fight and bite damage too.
                     let (ca, cb) = (self.perms[a].ctrl as usize, self.perms[b].ctrl as usize);
                     let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
-                    self.damage_perm(b, pa, da);
+                    self.damage_perm_kw(b, pa, da);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {
                             self.perms[a].hurt_by = id;
-                            self.damage_perm(a, pb, db);
+                            self.damage_perm_kw(a, pb, db);
                         }
                     }
                 }
@@ -6569,7 +6580,7 @@ impl<'a> Game<'a> {
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
-                        self.perms[i].goad = Some(me as u8);
+                        self.perms[i].goad |= 1 << (me % 8);
                     }
                 }
             }

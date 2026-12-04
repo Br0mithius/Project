@@ -62,7 +62,7 @@ impl<'a> Game<'a> {
 
     /// "Attacks each combat if able" (or goaded).
     pub fn must_attack(&self, i: usize) -> bool {
-        self.perms[i].goad.is_some()
+        self.perms[i].goad != 0
             || self.static_holds(i, |t| t.contains("attacks each combat if able"))
     }
 
@@ -148,16 +148,51 @@ impl<'a> Game<'a> {
 
     /// Mana per creature attacking player `d` (Propaganda; Dáin with an enduring story).
     pub fn attack_tax(&self, d: usize) -> u32 {
+        self.attack_tax_on(d, false)
+    }
+
+    /// Mana per creature attacking player `d` (`walker`: one of their planeswalkers, taxed
+    /// only by "can't attack you or planeswalkers you control": Baird, Sphere of Safety).
+    pub fn attack_tax_on(&self, d: usize, walker: bool) -> u32 {
         if self.rules.get(d).is_none_or(|r| r & R_ATTACK_TAX == 0) {
             return 0;
         }
+        let enchantments = || {
+            self.perms
+                .iter()
+                .filter(|y| y.ctrl as usize == d && y.is(T_ENCHANTMENT))
+                .count() as u32
+        };
         self.perms
             .iter()
             .filter(|x| x.ctrl as usize == d && self.perm_rules(x) & R_ATTACK_TAX != 0)
-            .filter_map(|x| x.card.and_then(|r| self.card(r).attack_tax.as_ref()))
-            .filter(|(_, cond)| self.cond_holds(cond, d, None))
-            .map(|(n, _)| *n as u32)
+            .filter_map(|x| {
+                let c = self.card(x.card?);
+                let (n, cond) = c.attack_tax.as_ref()?;
+                let how = c.attack_tax_how;
+                if walker && how & TAX_WALKERS == 0
+                    || how & TAX_UNTAPPED != 0 && x.tapped
+                    || !self.cond_holds(cond, d, None)
+                {
+                    return None;
+                }
+                Some(if how & TAX_PER_ENCHANTMENT != 0 {
+                    *n as u32 * enchantments()
+                } else {
+                    *n as u32
+                })
+            })
             .sum()
+    }
+
+    /// The attack tax per creature attacking `def`.
+    pub fn def_tax(&self, def: Def) -> u32 {
+        match def {
+            Def::Player(d) => self.attack_tax_on(d, false),
+            Def::Walker(w) => self
+                .idx(w)
+                .map_or(0, |i| self.attack_tax_on(self.perms[i].ctrl as usize, true)),
+        }
     }
 
     pub fn def_player(&self, d: Def) -> Option<usize> {
@@ -235,6 +270,27 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// A goaded creature attacks a player other than all the players who goaded it if it
+    /// can (CR 701.15b): one declared at a goader (or a goader's planeswalker) attacks the
+    /// first other opponent it may attack instead.
+    pub fn goad_targets(&self, a: usize, declared: &mut [(u32, Def)]) {
+        for (id, def) in declared.iter_mut() {
+            let Some(i) = self.idx(*id) else { continue };
+            let m = self.perms[i].goad;
+            let goader = |p: usize| m & (1 << (p % 8)) != 0;
+            if m == 0 || self.def_player(*def).is_none_or(|d| !goader(d)) {
+                continue;
+            }
+            if let Some(o) = self
+                .opponents(a)
+                .into_iter()
+                .find(|&o| !goader(o) && self.may_attack_player(i, o))
+            {
+                *def = Def::Player(o);
+            }
+        }
+    }
+
     pub fn combat(&mut self, a: usize) {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
@@ -256,20 +312,18 @@ impl<'a> Game<'a> {
             (Def::Player(d), Some(i)) => self.may_attack_player(i, d),
             _ => true,
         });
+        self.goad_targets(a, &mut declared);
         if self.is_human(a) {
             self.human_walker_attackers(a, &mut declared);
         }
         self.limit_walker_attackers(&mut declared);
-        // "Creatures can't attack you unless their controller pays {2} for each": what
-        // can't be paid for stays home.
+        // "Creatures can't attack you (or planeswalkers you control) unless their controller
+        // pays {2} for each": what can't be paid for stays home.
         if self.rule_anywhere(R_ATTACK_TAX) {
             let mut keep = Vec::new();
             let n = declared.len();
             for (id, def) in declared {
-                let tax = match def {
-                    Def::Player(d) => self.attack_tax(d),
-                    Def::Walker(_) => 0,
-                };
+                let tax = self.def_tax(def);
                 if tax == 0 || self.pay(a, &Mana::generic(tax)) {
                     keep.push((id, def));
                 }
@@ -528,7 +582,14 @@ impl<'a> Game<'a> {
                 if self.perms[bi].ctrl as usize != d || !self.can_block(bi, ai_) {
                     continue;
                 }
-                if attacks.iter().any(|x| x.blockers.contains(&b)) {
+                // One attacker per blocker, unless it "can block an additional creature" or
+                // "any number of creatures" (CR 509.1a).
+                let blocking = attacks.iter().filter(|x| x.blockers.contains(&b)).count();
+                if blocking >= self.max_blocks(bi)
+                    || attacks
+                        .iter()
+                        .any(|x| x.attacker == at_id && x.blockers.contains(&b))
+                {
                     continue;
                 }
                 // "Can't be blocked by more than one creature" (The Tiger God).
@@ -598,10 +659,12 @@ impl<'a> Game<'a> {
             at.blocked = !at.blockers.is_empty();
         }
         // "Whenever ~ blocks" and "whenever a creature blocks".
-        let blockers: Vec<u32> = attacks
-            .iter()
-            .flat_map(|at| at.blockers.iter().copied())
-            .collect();
+        let mut blockers: Vec<u32> = Vec::new();
+        for b in attacks.iter().flat_map(|at| at.blockers.iter().copied()) {
+            if !blockers.contains(&b) {
+                blockers.push(b);
+            }
+        }
         for &b in &blockers {
             if let Some(bi) = self.idx(b) {
                 self.perms[bi].blocking = true;
@@ -726,6 +789,7 @@ impl<'a> Game<'a> {
     pub fn end_combat(&mut self) {
         self.ext.attack_def.clear();
         self.ext.block_of.clear();
+        self.ext.first_struck = None;
         for x in self.perms.iter_mut() {
             x.attacking = false;
             x.blocking = false;
@@ -733,31 +797,156 @@ impl<'a> Game<'a> {
         self.recalc();
     }
 
-    /// One combat damage step (`first` = the first-strike step).
-    pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
-        let strikes = |x: &Perm| {
-            let fs = x.has(FIRST_STRIKE | DOUBLE_STRIKE);
-            if first {
-                fs
+    /// Is attacker `i` still in combat (CR 506.4): a creature, controlled by the attacking
+    /// player `a`?
+    fn still_attacking(&self, i: usize, a: usize) -> bool {
+        let x = &self.perms[i];
+        x.is_creature() && x.ctrl as usize == a
+    }
+
+    /// Is blocker `b` still in combat (CR 506.4): a creature, controlled by the player it
+    /// blocked for (the attacked player, or the planeswalker's controller, as attackers were
+    /// declared)?
+    fn still_blocking(&self, b: usize, at: &Attack) -> bool {
+        let d = self
+            .ext
+            .attack_def
+            .iter()
+            .find(|e| e.0 == at.attacker)
+            .map(|e| e.1 as usize)
+            .or_else(|| self.def_player(at.def));
+        let x = &self.perms[b];
+        x.is_creature() && Some(x.ctrl as usize) == d
+    }
+
+    /// How many creatures blocker `b` can block (CR 509.1a): one, plus one for each "can
+    /// block an additional creature each combat"; "can block any number of creatures".
+    pub fn max_blocks(&self, b: usize) -> usize {
+        let p = self.perms[b].ctrl as usize;
+        if self.static_holds(b, |t| t.contains("~ can block any number of creatures"))
+            || self.controls_static(p, None, |t| {
+                t.contains("creatures you control can block any number of creatures")
+            })
+        {
+            return usize::MAX;
+        }
+        let more = |t: &str| {
+            if t.contains("can block an additional two creatures") {
+                2
+            } else if t.contains("can block an additional creature") {
+                1
             } else {
-                !x.has(FIRST_STRIKE) || x.has(DOUBLE_STRIKE)
+                0
             }
         };
-        let any_first = attacks.iter().any(|at| {
-            self.idx(at.attacker)
-                .is_some_and(|i| self.perms[i].has(FIRST_STRIKE | DOUBLE_STRIKE))
-                || at.blockers.iter().any(|b| {
-                    self.idx(*b)
-                        .is_some_and(|i| self.perms[i].has(FIRST_STRIKE | DOUBLE_STRIKE))
+        let own: usize = self
+            .statics_of(b)
+            .filter(|(a, ok)| *ok && a.text.contains("~ can block an additional"))
+            .map(|(a, _)| more(&a.text))
+            .sum();
+        let id = self.perms[b].id;
+        let granted: usize = (0..self.perms.len())
+            .filter(|&i| self.perms[i].ctrl as usize == p)
+            .flat_map(|i| {
+                self.statics_of(i)
+                    .filter(|(_, ok)| *ok)
+                    .map(move |(a, _)| (i, a))
+            })
+            .filter(|(i, a)| {
+                a.text
+                    .contains("creature you control can block an additional")
+                    && !(a.text.contains("other creature") && self.perms[*i].id == id)
+                    || a.text
+                        .contains("creatures you control can block an additional")
+                        && !(a.text.contains("other creatures") && self.perms[*i].id == id)
+            })
+            .map(|(_, a)| more(&a.text))
+            .sum();
+        1 + own + granted
+    }
+
+    /// One combat damage step (`first` = the first-strike step).
+    pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
+        // Attackers and blockers that left, stopped being creatures or changed controller
+        // are removed from combat (CR 506.4): they deal and are dealt no combat damage. A
+        // blocked attacker stays blocked.
+        let mut attacks: Vec<Attack> = attacks.to_vec();
+        for at in attacks.iter_mut() {
+            let Some(i) = self.idx(at.attacker) else {
+                continue;
+            };
+            if !self.still_attacking(i, a) {
+                self.perms[i].attacking = false;
+                continue;
+            }
+            let keep: Vec<u32> = at
+                .blockers
+                .iter()
+                .copied()
+                .filter(|&b| {
+                    let ok = self.idx(b).is_some_and(|bi| self.still_blocking(bi, at));
+                    if !ok {
+                        if let Some(bi) = self.idx(b) {
+                            self.perms[bi].blocking = false;
+                        }
+                    }
+                    ok
                 })
-        });
-        if first && !any_first {
-            return;
+                .collect();
+            at.blockers = keep;
         }
+        attacks.retain(|at| {
+            self.idx(at.attacker)
+                .is_some_and(|i| self.still_attacking(i, a))
+        });
+        let attacks = &attacks[..];
+        let in_combat: Vec<u32> = attacks
+            .iter()
+            .flat_map(|at| std::iter::once(at.attacker).chain(at.blockers.iter().copied()))
+            .collect();
+        let has_fs = |g: &Self, id: u32| {
+            g.idx(id)
+                .is_some_and(|i| g.perms[i].has(FIRST_STRIKE | DOUBLE_STRIKE))
+        };
+        let any_first = in_combat.iter().any(|&id| has_fs(self, id));
+        if first {
+            // Who has first strike or double strike as the first-strike step begins: only
+            // they deal damage now, and in the regular step only those that didn't, plus
+            // those with double strike then (CR 510.4, 702.7c, 702.4d).
+            self.ext.first_struck = any_first.then(|| {
+                in_combat
+                    .iter()
+                    .copied()
+                    .filter(|&id| has_fs(self, id))
+                    .collect()
+            });
+            if !any_first {
+                return;
+            }
+        }
+        let struck = if first {
+            None
+        } else {
+            self.ext.first_struck.take()
+        };
+        let strikes = |x: &Perm| {
+            if first {
+                x.has(FIRST_STRIKE | DOUBLE_STRIKE)
+            } else {
+                match &struck {
+                    Some(v) => !v.contains(&x.id) || x.has(DOUBLE_STRIKE),
+                    // There was no first-strike step: everything deals damage.
+                    None => true,
+                }
+            }
+        };
         // (target perm or player, amount, source id)
         let mut to_perms: Vec<(u32, i16, u32)> = Vec::new();
         let mut to_players: Vec<(usize, i32, u32, bool)> = Vec::new();
         let mut to_walkers: Vec<(u32, i16, u32)> = Vec::new();
+        // Each blocker's attackers: a creature blocking several divides its damage among
+        // them (CR 510.1d).
+        let mut blocked_by: Vec<(u32, Vec<u32>)> = Vec::new();
         for at in attacks {
             let Some(ai_) = self.idx(at.attacker) else {
                 continue;
@@ -812,11 +1001,51 @@ impl<'a> Game<'a> {
                 }
             }
             for &bi in &blockers {
-                let b = &self.perms[bi];
-                let power = self.combat_power(b);
-                if strikes(b) && power > 0 {
-                    to_perms.push((x.id, power, b.id));
+                let b = self.perms[bi].id;
+                match blocked_by.iter_mut().find(|e| e.0 == b) {
+                    Some(e) => e.1.push(x.id),
+                    None => blocked_by.push((b, vec![x.id])),
                 }
+            }
+        }
+        for (b, atts) in blocked_by {
+            let Some(bi) = self.idx(b) else { continue };
+            let bl = self.perms[bi].clone();
+            let power = self.combat_power(&bl);
+            if !strikes(&bl) || power <= 0 {
+                continue;
+            }
+            let targets: Vec<usize> = atts.iter().filter_map(|&id| self.idx(id)).collect();
+            if targets.len() <= 1 {
+                if let Some(&ti) = targets.first() {
+                    to_perms.push((self.perms[ti].id, power, b));
+                }
+                continue;
+            }
+            // Blocking several attackers: lethal damage to each in turn, the rest to the
+            // last (the player at the table divides it).
+            let asked = self
+                .is_human(bl.ctrl as usize)
+                .then(|| self.h_combat_damage(&bl, &targets, power));
+            let mut left = power;
+            for (k, &ti) in targets.iter().enumerate() {
+                let t = &self.perms[ti];
+                let lethal = if bl.has(DEATHTOUCH) {
+                    1
+                } else {
+                    (t.t - t.damage).max(0)
+                };
+                let give = if let Some(v) = &asked {
+                    v[k]
+                } else if k + 1 == targets.len() {
+                    left
+                } else {
+                    left.min(lethal)
+                };
+                if give > 0 {
+                    to_perms.push((t.id, give, b));
+                }
+                left -= give;
             }
         }
         // Apply (all at once: sources were read before any damage).
@@ -892,7 +1121,8 @@ impl<'a> Game<'a> {
             }
             let Some(ti) = self.idx(target) else { continue };
             // Prevented damage (shield counters, "prevent all damage") gives no life.
-            let dealt = self.damage_perm(ti, n, kw & DEATHTOUCH != 0);
+            // (Wither and infect: as -1/-1 counters.)
+            let dealt = self.damage_perm_kw(ti, n, kw);
             if dealt > 0 {
                 to_others.push((src, dealt as i32));
             }
@@ -943,7 +1173,9 @@ impl<'a> Game<'a> {
             let Some(&(ctrl, kw, _, cmd, toxic, owner)) = src_info.get(&src) else {
                 continue;
             };
-            if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 {
+            // A player who left the game is dealt no damage (CR 800.4a): no commander damage,
+            // lifelink or "deals combat damage to a player" either.
+            if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 || !self.players[p].alive {
                 continue;
             }
             let n = n * self.damage_times(ctrl as usize, Some(src), p);
@@ -955,7 +1187,7 @@ impl<'a> Game<'a> {
                 s.players[a].combat_to[p % 8] += n;
             }
             self.cause = super::audit::Cause::Combat(src, ctrl);
-            self.damage_player(a, p, n, toxic);
+            self.damage_player(a, p, n, toxic, kw & INFECT != 0);
             self.cause = outer_cause;
             if let Some(si) = self.idx(src) {
                 self.perms[si].dealt_damage = true;
@@ -984,7 +1216,16 @@ impl<'a> Game<'a> {
             }
             dealt.push(src);
         }
+        // All the combat damage one source with lifelink dealt this step is one life-gain
+        // event (CR 120.3f), however many creatures and players it was dealt to.
+        let mut gains: Vec<(usize, i32, u32)> = Vec::new();
         for (p, n, src) in lifelink {
+            match gains.iter_mut().find(|e| e.0 == p && e.2 == src) {
+                Some(e) => e.1 += n,
+                None => gains.push((p, n, src)),
+            }
+        }
+        for (p, n, src) in gains {
             self.cause = super::audit::Cause::Combat(src, p as u8);
             self.gain_life(p, n);
             self.cause = outer_cause;

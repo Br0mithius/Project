@@ -39,6 +39,10 @@ pub const NO_COMBAT_DAMAGE_BY: u32 = 1 << 24;
 /// "Prevent all damage that would be dealt by ..." (Old Fat Spider Can't See Me): combat
 /// damage and any other.
 pub const NO_DAMAGE_BY: u32 = 1 << 25;
+/// Damage to creatures as -1/-1 counters, to players as poison counters (CR 702.90).
+pub const INFECT: u32 = 1 << 26;
+/// Damage to creatures as -1/-1 counters (CR 702.80).
+pub const WITHER: u32 = 1 << 27;
 
 // Rule-changing statics a permanent has (`SimCard::rules`): what its controller's game
 // does differently while it's on the battlefield.
@@ -83,6 +87,12 @@ pub const R_FIRST_CREATURE_FLASH: u32 = 1 << 14;
 pub const R_SPELL_TAX: u32 = 1 << 15;
 /// It taxes attacks on its controller (`SimCard::attack_tax`).
 pub const R_ATTACK_TAX: u32 = 1 << 16;
+/// `SimCard::attack_tax_how`: attacks on its controller's planeswalkers are taxed too.
+pub const TAX_WALKERS: u8 = 1;
+/// The tax is per enchantment its controller controls (Sphere of Safety).
+pub const TAX_PER_ENCHANTMENT: u8 = 1 << 1;
+/// Only while the permanent is untapped (Archangel of Tithes).
+pub const TAX_UNTAPPED: u8 = 1 << 2;
 /// The rule of an Aura that steals what it enchants ("you control enchanted permanent":
 /// Confiscate): the theft happens as it's attached (`Game::attach_aura`).
 pub const STEALS_ATTACHED: &str = "steals the enchanted permanent";
@@ -248,7 +258,7 @@ pub fn rules_of(text: &str) -> u32 {
     r
 }
 
-pub const KEYWORDS: [(&str, u32); 22] = [
+pub const KEYWORDS: [(&str, u32); 24] = [
     ("flying", FLYING),
     ("reach", REACH),
     ("trample", TRAMPLE),
@@ -271,6 +281,8 @@ pub const KEYWORDS: [(&str, u32); 22] = [
     ("intimidate", INTIMIDATE),
     ("skulk", SKULK),
     ("flanking", FLANKING),
+    ("infect", INFECT),
+    ("wither", WITHER),
 ];
 
 // Card type bits.
@@ -1176,6 +1188,8 @@ pub struct SimCard {
     /// "Creatures can't attack you unless their controller pays {2} for each creature"
     /// (Propaganda; Dáin while you have an enduring story).
     pub attack_tax: Option<(u8, Cond)>,
+    /// How `attack_tax` applies: `TAX_WALKERS`, `TAX_PER_ENCHANTMENT`, `TAX_UNTAPPED` bits.
+    pub attack_tax_how: u8,
     /// "This spell costs {X} less to cast, where X is ..." (the Ghaltas).
     pub self_less: Option<SelfLess>,
     /// "This spell costs {N} less to cast if ... / for each ...", affinity.
@@ -4123,21 +4137,45 @@ pub fn compile(card: &Card) -> SimCard {
             .filter(|c| c.1 && a.text.contains("opponents cast"))
             .map(|c| (c.0, c.3))
     });
-    // "Creatures can't attack you unless their controller pays {2} for each creature".
-    let attack_tax = own_text
-        .lines()
-        .find(|l| l.contains("can't attack you unless their controller pays {"))
-        .and_then(|l| {
-            let n = number_after(l, "pays {")?;
-            Some((
-                n,
-                if l.contains("enduring story") {
-                    Cond::Storied
-                } else {
-                    Cond::Always
-                },
-            ))
-        });
+    // "Creatures can't attack you unless their controller pays {2} for each creature"
+    // (Propaganda, Ghostly Prison); "... attack you or planeswalkers you control unless
+    // their controller pays {1} for each of those creatures" (Baird, Archangel of Tithes "as
+    // long as ~ is untapped"); "{X} ..., where X is the number of enchantments you control"
+    // (Sphere of Safety); "{W/P}" (Norn's Annex, played as {1}).
+    let tax_line = own_text.lines().find(|l| {
+        l.contains("unless their controller pays {")
+            && (l.contains("can't attack you unless")
+                || l.contains("can't attack you or planeswalkers you control unless")
+                || l.contains("can't attack you or a planeswalker you control unless"))
+    });
+    let attack_tax_how = tax_line.map_or(0, |l| {
+        let mut how = 0;
+        if l.contains("can't attack you or") {
+            how |= TAX_WALKERS;
+        }
+        if l.contains("pays {x}") && l.contains("x is the number of enchantments you control") {
+            how |= TAX_PER_ENCHANTMENT;
+        }
+        if l.contains("as long as ~ is untapped") {
+            how |= TAX_UNTAPPED;
+        }
+        how
+    });
+    let attack_tax = tax_line.and_then(|l| {
+        let n = if attack_tax_how & TAX_PER_ENCHANTMENT != 0 || l.contains("pays {w/p}") {
+            1
+        } else {
+            number_after(l, "pays {")?
+        };
+        Some((
+            n,
+            if l.contains("enduring story") {
+                Cond::Storied
+            } else {
+                Cond::Always
+            },
+        ))
+    });
     let power_up_less = abilities
         .iter()
         .filter(|a| a.trig == Trig::Static && a.text.contains("power-up abilities"))
@@ -4307,6 +4345,7 @@ pub fn compile(card: &Card) -> SimCard {
         }),
         opp_tax,
         attack_tax,
+        attack_tax_how,
         self_less,
         self_reduce: self_reduce_of(&own_text, kw_words),
         rules,
