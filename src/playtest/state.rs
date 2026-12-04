@@ -1121,10 +1121,13 @@ impl<'a> Game<'a> {
         let land_pt = &self.ext.land_pt;
         for x in self.perms.iter_mut() {
             let (mut bp, mut bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
-            if hand_power.contains(&x.id) {
+            // Characteristic-defining P/T (layer 7a) is overridden by an effect that sets
+            // base power and toughness (7b, CR 613.4).
+            let cda = x.temp_base.is_none();
+            if cda && hand_power.contains(&x.id) {
                 bp = players[x.ctrl as usize % players.len()].hand.len() as i16;
             }
-            if land_pt.contains(&x.id) && !x.no_abilities {
+            if cda && land_pt.contains(&x.id) && !x.no_abilities {
                 bp = lands[x.ctrl as usize % 8];
                 bt = bp;
             }
@@ -1187,11 +1190,17 @@ impl<'a> Game<'a> {
                 x.hexproof_from = 0;
             }
         }
+        // Permanents whose base P/T an Aura sets (no characteristic-defining P/T then).
+        let mut based: Vec<u32> = Vec::new();
         for (a, s) in sets {
             let Some(i) = self.idx(a) else { continue };
+            based.push(a);
             let x = &mut self.perms[i];
-            x.p = s.power + x.counters + x.temp_p;
-            x.t = s.toughness + x.counters + x.temp_t;
+            // The new base, then counters and every modifier: until end of turn and
+            // "until your next turn" (`till`) alike (CR 613.4b-c).
+            let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
+            x.p = s.power + x.counters + x.temp_p + tp;
+            x.t = s.toughness + x.counters + x.temp_t + tt;
             if s.creature && !x.is(T_CREATURE) {
                 x.animated = true;
             }
@@ -1239,6 +1248,9 @@ impl<'a> Game<'a> {
                 .card
                 .and_then(|r| self.card(r).cda.as_ref())
                 .filter(|_| !src.no_abilities && !src.blank)
+                // A set base P/T ("has base power and toughness 0/0 until end of turn",
+                // Lignify) overrides it (CR 613.4b) rather than adding to it.
+                .filter(|_| src.temp_base.is_none() && !based.contains(&src.id))
             {
                 let k = self
                     .count_of(src.ctrl as usize, Some(src.id), &cda.phrase)

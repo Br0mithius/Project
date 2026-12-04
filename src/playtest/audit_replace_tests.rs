@@ -188,3 +188,55 @@ fn shrink_until_your_next_turn_lasts_until_then() {
     g.recalc();
     assert_eq!(perm(&g, o).t, 3, "gone at the start of my next turn");
 }
+
+/// 3.11: a set base P/T overrides a characteristic-defining P/T (Tarmogoyf under "base
+/// power and toughness 4/4" is 4/4); an Aura's base P/T (Eaten by Piranhas) keeps
+/// counters and "until your next turn" modifiers.
+#[test]
+fn set_base_pt_overrides_cda_and_keeps_other_modifiers() {
+    let db = db();
+    let d = prep(&[
+        db.get("Tarmogoyf").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        bear(),
+        db.get("Eaten by Piranhas").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].graveyard = vec![1, 2];
+    let goyf = put(&mut g, 0, 0);
+    g.recalc();
+    assert_eq!(
+        (perm(&g, goyf).p, perm(&g, goyf).t),
+        (2, 3),
+        "land + creature"
+    );
+    let i = g.idx(goyf).unwrap();
+    g.perms[i].temp_base = Some((4, 4));
+    g.recalc();
+    assert_eq!(
+        (perm(&g, goyf).p, perm(&g, goyf).t),
+        (4, 4),
+        "the set base replaces the CDA"
+    );
+    // Eaten by Piranhas on a Bear with a +1/+1 counter and +2/+2 until your next turn.
+    let b = put(&mut g, 0, 2);
+    let i = g.idx(b).unwrap();
+    g.perms[i].counters = 1;
+    g.until_next_turn(i, 2, 2, 0);
+    let ai = g.enter_card(0, 3, 0, false).unwrap();
+    let aura = g.perms[ai].id;
+    g.perms[ai].attached = Some(b);
+    g.recalc();
+    assert_eq!(
+        (perm(&g, b).p, perm(&g, b).t),
+        (4, 4),
+        "1/1 + counter + 2/2"
+    );
+    // On Tarmogoyf: 1/1, no CDA on top.
+    let ai = g.idx(aura).unwrap();
+    g.perms[ai].attached = Some(goyf);
+    let i = g.idx(goyf).unwrap();
+    g.perms[i].temp_base = None;
+    g.recalc();
+    assert_eq!((perm(&g, goyf).p, perm(&g, goyf).t), (1, 1));
+}
