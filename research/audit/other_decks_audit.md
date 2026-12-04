@@ -35,7 +35,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | M6 | Emrakul, the Exigent Doom (Thomas, John) | hand ability always rated negative, never used | `exp::EXILE_KEEP`: round-2 runs void (the text check never matched; fixed f567a6d), re-run in round 3 |
 | M7 | Divine Resilience (JD) | cast into exile, on an indestructible creature, or with nothing threatening | `exp::PROTECT_FIT` HOLDS: JD +0.67 / +0.26 (every -0.54), Spencer +0.14 / +0.04 (every -0.09), Drake and Will within +-0.1; to adopt (also covers M15, Snakeskin Veil) |
 | M8 | Thranduil and landfall creatures (Javi) | land played before a landfall creature that was castable without it (24 of 50 casts) | `exp::LANDFALL_FIRST` REJECTED (5f45289): Drake +1.70 / +1.75 (every -1.70) but Javi's Thranduil deck -1.14 / -0.72 (every +0.93) and Thanos S5 +0.02 / -0.77: forcing the landfall card out changes what is played. The narrower `LANDFALL_PLANNED` (order only, when the plan starts with it) is in round 3 |
-| M9 | Circuitous Route (Javi) | rated 1.0/2.5 regardless of landfall payoffs on board | OPEN |
+| M9 | Circuitous Route (Javi) | rated 1.0/2.5 regardless of landfall payoffs on board | COVERED by `exp::LANDFALL_VALUE` (M13, adopted 4 Dec) |
 | M10 | Fearsome Goblin Pair (John) | death trigger (amass 4, Great Goblin) apparently not valued | CANDIDATE `exp::DIES_VALUE`: no valuation looked at "when this dies" at all (weight 0); now half its effect when cast. Decks: John, Drake, Thomas |
 | M11 | Arbiter of Woe (opponent) | sacrifices its only creature, a 5/5 | REJECTED: the sacrifice is a mandatory casting cost and its worth was subtracted (v10.1 net); a vanilla 5/5 token for a flier that drains and discards each opponent and draws is a fair trade |
 | M12 | Getaway Barrel (Will) | v0.0 always, never cast (dies trigger and Castle Doom synergy unvalued) | CANDIDATE: its trigger compiles as a death trigger, covered by `exp::DIES_VALUE` (Will added to its runs) |
@@ -53,7 +53,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | # | What | Status |
 |---|---|---|
 | T1 | `card_play` counts no casts for counterspells cast on another player's turn (Negate, Refute, Essence Scatter, Flashfreeze "cast 0"; two readers) | FIXED (9148c0d): counterspells are paid outside `cast`, so the statistics never saw them; now recorded (Drake: Essence Scatter 191 casts in 600 games, was 0). Statistics only |
-| T2 | `stats` labels sources "land sources" but counts mana creatures/rocks; `mana` counts lands only; both list off-colour sources | OPEN |
+| T2 | `stats` labels sources "land sources" but counts mana creatures/rocks; `mana` counts lands only; both list off-colour sources | FIXED with A6 (efdcb3b): `stats` counts lands only, by the mana any spell can use, as `mana` does. Colours in the commander's identity are listed even with 0 pips (a five-colour commander playing two colours shows the other three): by design, it shows what the identity allows |
 
 ## App (command-line flows as eight other players; persona review, 3 Dec)
 
@@ -77,7 +77,7 @@ legal (60 cards, owned, in identity, singleton in Session 6, 26 lands).
 | A11 | `suggest` in a two-colour build offers only cards that add a new colour (Spencer) | BY DESIGN: Ramos has a five-colour identity and the build plays WB, so those cards are legal; each is marked "adds a new colour" |
 | A12 | Piper pairings ranked for players who don't own the Piper (`piper_free` default) | NOT A BUG: the code applies the league rule that the Piper is free as a partner (main-deck copies must be owned); the review brief described it wrongly |
 | A13 | cosmetic: misaligned columns, truncated type lines, grammar ("a Elves deck", "run 1 basics", "you draws") | FIXED: articles ("an artifact", "an Elves deck"), "you draw", "run 1 basic"; column alignment and truncated type lines left (display width) |
-| T2 | (from above) source counts in `stats` vs `mana` | OPEN |
+| T2 | (from above) source counts in `stats` vs `mana` | FIXED (see T2 above) |
 
 ## Builder notes (4 Dec)
 
