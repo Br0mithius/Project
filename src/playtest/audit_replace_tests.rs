@@ -157,3 +157,34 @@ fn your_opponents_cant_gain_life_is_per_player() {
     g.gain_life(0, 3);
     assert_eq!(g.players[0].life, 33, "its controller still gains life");
 }
+
+/// 3.10: "-1/-1 until your next turn" lasts through the opponents' turns and ends as its
+/// controller's next turn begins.
+#[test]
+fn shrink_until_your_next_turn_lasts_until_then() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        sorcery(
+            "Pall",
+            "Creatures your opponents control get -1/-1 until your next turn.",
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let o = put(&mut g, 1, 2);
+    cast_free(&mut g, 1);
+    assert_eq!((perm(&g, o).p, perm(&g, o).t), (2, 2));
+    g.cleanup(0);
+    g.recalc();
+    assert_eq!(
+        (perm(&g, o).p, perm(&g, o).t),
+        (2, 2),
+        "still -1/-1 after this turn ends"
+    );
+    g.take_turn(1, false);
+    g.recalc();
+    assert_eq!(perm(&g, o).t, 2, "and through the opponent's turn");
+    g.take_turn(0, false);
+    g.recalc();
+    assert_eq!(perm(&g, o).t, 3, "gone at the start of my next turn");
+}

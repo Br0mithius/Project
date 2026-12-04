@@ -2358,6 +2358,15 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "+N/+M (or -N/-M) until your next turn" from player `me`'s effect: it lasts until
+    /// `me`'s next turn begins (CR 611.2a; `Perm::till`). (One such effect per permanent:
+    /// a second adds to it and lasts until its own controller's next turn.)
+    pub(crate) fn until_next_turn(&mut self, i: usize, dp: i16, dt: i16, me: usize) {
+        let x = &mut self.perms[i];
+        let (p, t) = x.till.map_or((0, 0), |t| (t.0, t.1));
+        x.till = Some((p + dp, t + dt, me as u8));
+    }
+
     pub(crate) fn add_counters(&mut self, i: usize, n: i32) {
         let p = self.perms[i].ctrl as usize;
         let id = self.perms[i].id;
@@ -4096,9 +4105,10 @@ impl<'a> Game<'a> {
                     .filter(|_| text.contains(&format!("/-{}", n)))
                     .unwrap_or(n);
                 let harmful = to.whose != Whose::Yours;
-                // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 (until the end
-                // of this turn here), not a -1/-1 counter.
-                let temporary = *until_eot || text.contains("until your next turn");
+                // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 lasting until
+                // its controller's next turn (CR 611.2a), not a -1/-1 counter.
+                let next_turn = !*until_eot && text.contains("until your next turn");
+                let temporary = *until_eot || next_turn;
                 // (The bot aims a single -N/-N at the best creature it kills.)
                 let outer = std::mem::replace(
                     &mut self.ext.shrinking,
@@ -4113,7 +4123,9 @@ impl<'a> Game<'a> {
                         if text.contains("would die this turn, exile it instead") {
                             self.exile_if_dies_this_turn(i);
                         }
-                        if temporary {
+                        if next_turn {
+                            self.until_next_turn(i, -np, -n, me);
+                        } else if temporary {
                             self.perms[i].temp_p -= np;
                             self.perms[i].temp_t -= n;
                         } else {
@@ -5291,6 +5303,9 @@ impl<'a> Game<'a> {
                     if *until_eot || ctx.until_eot {
                         self.perms[i].temp_p += power as i16;
                         self.perms[i].temp_t += toughness as i16;
+                    } else if text.contains("until your next turn") {
+                        // "Get +1/+1 until your next turn": until its controller's next turn.
+                        self.until_next_turn(i, power as i16, toughness as i16, me);
                     } else {
                         // A one-off lasting buff: like counters.
                         self.perms[i].base_p += power as i16;
@@ -9027,7 +9042,7 @@ impl<'a> Game<'a> {
                 };
                 for id in self.choose(ctx, &t, harmful) {
                     if let Some(i) = self.idx(id) {
-                        self.perms[i].till = Some((dp, dt, me as u8));
+                        self.until_next_turn(i, dp, dt, me);
                     }
                 }
                 self.recalc();
