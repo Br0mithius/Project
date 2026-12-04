@@ -368,6 +368,27 @@ pub fn measure(
     done: &AtomicUsize,
     cancel: &AtomicBool,
 ) -> Vec<Measurement> {
+    measure_opts(
+        deck_name, deck, extra, opponents, rules, games, seed, done, cancel, true,
+    )
+}
+
+/// `measure`, with the deck's own spells measured only when `own` (without them only the
+/// outside cards are played, on the same games: every variant plays each numbered game on
+/// its own, so their values are exactly those `measure` gives).
+#[allow(clippy::too_many_arguments)]
+pub fn measure_opts(
+    deck_name: &str,
+    deck: &Prepared,
+    extra: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+    own: bool,
+) -> Vec<Measurement> {
     // The deck's spells, once each (by card index), and the slot an outside card goes in.
     let mut spells: Vec<u16> = Vec::new();
     for i in 0..deck.library_len() {
@@ -388,7 +409,8 @@ pub fn measure(
     let mut variants: Vec<Prepared> = (1..=7u32)
         .map(|mv| deck.with_swaps(&[(slot, compile(&vanilla(mv)))]))
         .collect();
-    for &i in &spells {
+    let own_spells: &[u16] = if own { &spells } else { &[] };
+    for &i in own_spells {
         let mv = deck.cards[i as usize].mv as u32;
         variants.push(deck.with_swaps(&[(i, compile(&vanilla(mv)))]));
     }
@@ -404,7 +426,7 @@ pub fn measure(
     let van = |mv: u32| mv.clamp(1, 7) as usize;
     let date = crate::ratings::today();
     let mut out = Vec::new();
-    for (k, &i) in spells.iter().enumerate() {
+    for (k, &i) in own_spells.iter().enumerate() {
         let c = &deck.cards[i as usize];
         let mv = c.mv as u32;
         // (deck - deck with the stand-in) + (the stand-in over a vanilla 3-drop)
@@ -421,7 +443,7 @@ pub fn measure(
         });
     }
     for (k, c) in extra.iter().enumerate() {
-        let m = o.diff(8 + spells.len() + k, van(3));
+        let m = o.diff(8 + own_spells.len() + k, van(3));
         out.push(Measurement {
             card: c.name.clone(),
             deck: deck_name.to_string(),

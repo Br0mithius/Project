@@ -131,7 +131,9 @@ fn main() {
     let t0 = std::time::Instant::now();
     for (k, chunk) in chunks.iter().enumerate() {
         let s = seed.wrapping_mul(1_000_003) ^ (k as u64 * 7907);
-        let peer_ms = simvalues::measure(
+        // The deck's own spells are kept from the first chunk only, so only it plays them
+        // (`measure_opts`: the other values are the same either way).
+        let peer_ms = simvalues::measure_opts(
             &name,
             &prepared,
             chunk,
@@ -141,8 +143,9 @@ fn main() {
             0xC0_33AD ^ s,
             &progress,
             &cancel,
+            k == 0,
         );
-        let table_ms = simvalues::measure(
+        let table_ms = simvalues::measure_opts(
             &name,
             &prepared,
             chunk,
@@ -152,6 +155,7 @@ fn main() {
             0x7AB1E ^ s,
             &progress,
             &cancel,
+            k == 0,
         );
         for p in &peer_ms {
             let is_chunk = chunk.iter().any(|c| c.name == p.card);
