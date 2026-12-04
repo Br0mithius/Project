@@ -74,7 +74,9 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
   stand-in rebuilt on 3 Dec from the owner's description (Super-Skrull, an Elf deck with white
   removal; black-green-white, his seven known trade picks, `examples/build_standin`); low
-  confidence. Javi isn't at the owner's next table, so no table number changes.
+  confidence. John's likewise (4 Dec): Simic, Elrond, Moon-Reader with The Prismatic Piper adding
+  green (Elrond is mono-blue), his known picks in those colours, no archetype forced; low
+  confidence. Neither is at the owner's next table, so no table number changes.
 
 Builder and optimiser (2 Dec): card values are read per deck (the commander's own precise
 measurements lead); auto-build keeps two minimums (5 locks, 4 ramp); the optimiser's
