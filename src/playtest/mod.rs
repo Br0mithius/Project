@@ -3255,6 +3255,7 @@ impl<'a> Game<'a> {
         }
         let hijacked = std::mem::take(&mut self.players[a].hijacked);
         self.phase_triggers(a, Phase::Upkeep);
+        self.empty_pools();
         // (A player who lost in their upkeep takes no further actions - CR 800.4a.)
         if !first_turn && self.players[a].alive {
             self.ext.draw_step_first = true;
@@ -3266,6 +3267,7 @@ impl<'a> Game<'a> {
         }
         self.run_pending();
         self.sba();
+        self.empty_pools();
         if self.players[a].alive {
             self.main_turn(a, hijacked);
         }
@@ -3306,9 +3308,8 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        if self.human.is_some() {
-            self.empty_pool();
-        }
+        // (The end step ends.)
+        self.empty_pools();
         self.cleanup(a);
     }
 
@@ -3352,6 +3353,7 @@ impl<'a> Game<'a> {
             } else {
                 ai::main_phase(self, a, false);
             }
+            self.empty_pools();
             // Extra combats added during a combat ("after this phase, there is an additional
             // combat phase") count too (CR 505.1a); at most five in a turn (loops).
             // An additional main phase granted with an additional combat follows one of
@@ -3370,9 +3372,7 @@ impl<'a> Game<'a> {
                     }
                     self.phase_triggers(a, Phase::Combat);
                     self.combat(a);
-                    if self.human.is_some() {
-                        self.empty_pool();
-                    }
+                    self.empty_pools();
                     if self.players[a].extra_mains > 0
                         && self.players[a].extra_combats > 0
                         && combats < 5
@@ -3410,6 +3410,16 @@ impl<'a> Game<'a> {
             self.human_main(a, true);
         } else {
             ai::main_phase(self, a, true);
+        }
+        self.empty_pools();
+    }
+
+    /// Mana empties from every player's pool at the end of each step and phase (CR 500.4):
+    /// also what a bot floated answering on another player's turn.
+    pub(crate) fn empty_pools(&mut self) {
+        self.empty_pool();
+        for pl in self.players.iter_mut() {
+            pl.pool = 0;
         }
     }
 

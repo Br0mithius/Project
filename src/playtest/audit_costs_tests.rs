@@ -315,3 +315,22 @@ fn extra_combat_grants_main_only_when_it_says_so() {
     // Spy twice; the Raider comes in the second main phase.
     assert_eq!(g.players[1].life, 28);
 }
+
+/// Every player's mana pool empties between steps and phases (CR 500.4, finding 3.13):
+/// mana a bot floated on another player's turn is gone after that step.
+#[test]
+fn mana_pools_empty_between_steps() {
+    let d = extra_combat_deck();
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[1].pool = 3;
+    g.players[0].pool = 2;
+    g.take_turn(0, false);
+    assert_eq!((g.players[0].pool, g.players[1].pool), (0, 0));
+    // Floated during the first main phase: gone by combat.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[1].pool = 3;
+    g.main_turn(0, false);
+    assert_eq!(g.players[1].pool, 0);
+}
