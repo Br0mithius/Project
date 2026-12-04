@@ -2465,12 +2465,11 @@ impl<'a> Game<'a> {
 
     // ------------------------------------------------------------ zones
 
-    pub fn draw(&mut self, p: usize, n: u32) {
-        // "If you would draw a card except the first one you draw in each of your draw
-        // steps, draw two cards instead" (Bard, King of Dale): a replacement applies once
-        // to each draw, so two of them make four.
-        let twice = self
-            .perms
+    /// "If you would draw a card except the first one you draw in each of your draw steps,
+    /// draw two cards instead" (Bard, King of Dale): how many times such replacements apply
+    /// to each of `p`'s draws (once each, so two of them make four).
+    pub fn draw_doublers(&self, p: usize) -> u32 {
+        self.perms
             .iter()
             .filter(|x| {
                 x.ctrl as usize == p
@@ -2482,7 +2481,11 @@ impl<'a> Game<'a> {
                     })
             })
             .count()
-            .min(4) as u32;
+            .min(4) as u32
+    }
+
+    pub fn draw(&mut self, p: usize, n: u32) {
+        let twice = self.draw_doublers(p);
         let mut total = 0;
         for _ in 0..n {
             total += if std::mem::take(&mut self.ext.draw_step_first) {

@@ -837,3 +837,23 @@ fn draw_engine_deck_counts_the_library() {
         "the flag: a deep one"
     );
 }
+
+#[test]
+fn draw_double_count_sees_the_doubled_draw() {
+    let d = prep(&[card(
+        "Bard, King of Dale",
+        "{4}{W}{U}",
+        "Legendary Creature — Human Noble Archer",
+        "Reach, vigilance\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.\nIf one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+        Some(("3", "5")),
+    )]);
+    // Bard on our side, six cards left: drawing four is drawing eight.
+    let worth = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 0);
+        g.players[0].library = vec![0; 6];
+        draw_value(&g, 0, 4)
+    };
+    assert!(worth(0) > -30.0, "default: four from six");
+    assert_eq!(worth(exp::DRAW_DOUBLE_COUNT), -30.0, "the flag: eight from six");
+}
