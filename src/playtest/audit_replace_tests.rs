@@ -326,3 +326,87 @@ fn rest_in_peace_exiles_everything_headed_to_a_graveyard() {
     assert_eq!(g.players[1].exile, vec![1]);
     assert_eq!(g.players[0].graveyard, vec![1]);
 }
+
+/// 2.3: regeneration (CR 701.19). A bot pays "{G}: Regenerate ~" when its creature would be
+/// destroyed (a destroy spell, lethal combat damage): it's tapped, its damage removed and
+/// it leaves combat. Not against "can't be regenerated", sacrifice or 0 toughness; a shield
+/// lasts until the turn ends.
+#[test]
+fn regeneration_replaces_destruction() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "River Boa",
+            "{1}{G}",
+            "Creature — Snake",
+            "Islandwalk\n{G}: Regenerate River Boa.",
+            Some(("2", "1")),
+        ),
+        sorcery("Murder", "Destroy target creature."),
+        sorcery(
+            "Pongify",
+            "Destroy target creature. It can't be regenerated.",
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let k = d.cards[1]
+        .abilities
+        .iter()
+        .position(|a| a.text.contains("regenerate ~"))
+        .expect("the regeneration ability");
+    assert!(
+        d.cards[1].abilities[k]
+            .effects
+            .iter()
+            .any(|e| matches!(e, crate::abilities::Effect::Rule(l) if l == "regenerates"))
+    );
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 2, 'G');
+    let boa = put(&mut g, 1, 1);
+    cast_free(&mut g, 2);
+    let x = perm(&g, boa);
+    assert!(x.tapped, "regenerated: tapped");
+    assert_eq!(x.regen, 0, "the shield is used up");
+    // Lethal combat damage: regenerated again with the second Forest, out of combat.
+    let i = g.idx(boa).unwrap();
+    g.perms[i].tapped = false;
+    let ogre = put(&mut g, 0, 4);
+    let at = vec![Attack {
+        attacker: ogre,
+        def: Def::Player(1),
+        blockers: vec![boa],
+        blocked: true,
+    }];
+    g.damage_step(0, &at, false);
+    g.sba();
+    let x = perm(&g, boa);
+    assert!(x.tapped && x.damage == 0 && !x.blocking);
+    assert!(g.idx(ogre).is_some(), "the Boa dealt its 2");
+    // No mana left: it dies to the next destroy.
+    cast_free(&mut g, 2);
+    assert!(g.idx(boa).is_none());
+    // "It can't be regenerated".
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 1, 'G');
+    let boa = put(&mut g, 1, 1);
+    cast_free(&mut g, 3);
+    assert!(g.idx(boa).is_none(), "Pongify: no regeneration");
+    // A shield ends at cleanup; it doesn't stop sacrifice or 0 toughness.
+    let mut g = game(&[&d, &d]);
+    let boa = put(&mut g, 0, 1);
+    let i = g.idx(boa).unwrap();
+    g.perms[i].regen = 1;
+    g.cleanup(0);
+    assert_eq!(perm(&g, boa).regen, 0);
+    let i = g.idx(boa).unwrap();
+    g.perms[i].regen = 1;
+    g.perms[i].temp_t = -1;
+    g.recalc();
+    g.sba();
+    assert!(g.idx(boa).is_none(), "0 toughness isn't destruction");
+    let boa = put(&mut g, 0, 1);
+    let i = g.idx(boa).unwrap();
+    g.perms[i].regen = 1;
+    g.sacrifice(i);
+    assert!(g.idx(boa).is_none(), "sacrifice isn't destruction");
+}

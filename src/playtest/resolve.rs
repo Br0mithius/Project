@@ -43,6 +43,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "you control an opponent's next turn",
     "stops all life gain",
     "stops opponents' life gain",
+    "regenerates",
     "gives poison counters",
     "returns itself to hand",
     "weakens a creature's attack",
@@ -128,6 +129,7 @@ const RULES_EXACT: &[&str] = &[
     "gives poison counters",
     "stops all life gain",
     "stops opponents' life gain",
+    "regenerates",
     "returns itself to hand",
     "damage to you",
     "mills opponents",
@@ -3312,15 +3314,22 @@ impl<'a> Game<'a> {
     pub fn apply(&mut self, ctx: &Ctx, e: &Effect) {
         let by = std::mem::replace(&mut self.ext.effect_ctrl, Some(ctx.ctrl as u8));
         self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
+        // "They can't be regenerated" (Wrath of God, Pongify).
+        let regen = std::mem::replace(
+            &mut self.ext.no_regen,
+            ctx.text.contains("can't be regenerated"),
+        );
         if !self.auditing() {
             self.apply_inner(ctx, e);
             self.ext.effect_ctrl = by;
+            self.ext.no_regen = regen;
             return;
         }
         let outer = std::mem::replace(&mut self.effect_kind, super::audit::effect_kind(e));
         self.apply_inner(ctx, e);
         self.effect_kind = outer;
         self.ext.effect_ctrl = by;
+        self.ext.no_regen = regen;
     }
 
     fn apply_inner(&mut self, ctx: &Ctx, e: &Effect) {
@@ -9710,6 +9719,26 @@ impl<'a> Game<'a> {
             // simply don't come back; the simulator's recursion only uses what's left there.
             "can't stay in a graveyard" | "exiles cards instead of the graveyard" => {}
             "stops all life gain" | "stops opponents' life gain" => {} // static, checked in `gain_life`
+            // "Regenerate ~", "regenerate target creature": a shield for this turn (CR
+            // 701.19; used in `Game::regenerates`). The target: the creature of ours most
+            // in danger (most damage taken relative to toughness), else the source.
+            "regenerates" => {
+                let pick = if text.contains("regenerate target creature") {
+                    (0..self.perms.len())
+                        .filter(|&i| {
+                            self.perms[i].ctrl as usize == me && self.perms[i].is_creature()
+                        })
+                        .max_by_key(|&i| {
+                            let x = &self.perms[i];
+                            (x.damage as i32 * 100 / (x.t as i32).max(1), x.p as i32)
+                        })
+                } else {
+                    self.src_idx(ctx)
+                };
+                if let Some(i) = pick {
+                    self.perms[i].regen = self.perms[i].regen.saturating_add(1);
+                }
+            }
             // Bolt Bend: the new target is picked where the spell is cast (`ai::redirect`).
             "redirects a spell" => self.ext.redirected = true,
             // Pain lands, Ancient Tomb, Sulfuric Vortex hitting its own controller.

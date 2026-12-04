@@ -2055,6 +2055,8 @@ pub const RULES: &[(&str, &str)] = &[
     ("base power and toughness", "sets base power/toughness"),
     ("players can't gain life", "stops all life gain"),
     ("opponents can't gain life", "stops opponents' life gain"),
+    ("regenerate ~", "regenerates"),
+    ("regenerate target creature", "regenerates"),
     ("opponent can't gain life", "stops opponents' life gain"),
     (
         "creatures with flying can't attack you or block",

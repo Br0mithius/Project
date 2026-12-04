@@ -3430,6 +3430,8 @@ impl<'a> Game<'a> {
         }
         for x in self.perms.iter_mut() {
             x.damage = 0;
+            // Regeneration shields last until the turn ends.
+            x.regen = 0;
             x.dealt_damage = false;
             x.deathtouched = false;
             x.temp_p = 0;

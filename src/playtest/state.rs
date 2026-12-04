@@ -187,6 +187,9 @@ pub struct Perm {
     pub named: Option<CardRef>,
     /// "+N/+M until your next turn": (power, toughness, whose next turn ends it).
     pub till: Option<(i16, i16, u8)>,
+    /// Regeneration shields (CR 701.19): the next destruction this turn taps it, removes
+    /// its damage and takes it out of combat instead.
+    pub regen: u8,
 }
 
 impl Perm {
@@ -756,6 +759,8 @@ pub struct GameExtra {
     pub redirected: bool,
     /// State-based actions already announced the deaths of the creatures leaving now.
     pub deaths_announced: bool,
+    /// The resolving effect says "it can't be regenerated" (Wrath of God).
+    pub no_regen: bool,
 }
 
 /// Per-player facts beyond the core zones and counts.
@@ -2861,6 +2866,105 @@ impl<'a> Game<'a> {
                 && x.card.is_some_and(|r| self.card(r).shuffles_from_graveyard))
     }
 
+    /// Permanent `i` would be destroyed: regeneration replaces it if it has a shield (CR
+    /// 701.19a) - or, for a bot, if its controller can pay for a "Regenerate ~" /
+    /// "Regenerate target creature" ability now (activated in response, in effect). True if
+    /// it was regenerated: tapped, damage removed, out of combat.
+    pub fn regenerates(&mut self, i: usize) -> bool {
+        let id = self.perms[i].id;
+        if self.perms[i].regen == 0 && !self.bot_regeneration(i) {
+            return false;
+        }
+        // (Paying can sacrifice a Treasure: find it again.)
+        let Some(i) = self.idx(id) else { return false };
+        let x = &mut self.perms[i];
+        x.regen -= 1;
+        x.tapped = true;
+        x.damage = 0;
+        x.deathtouched = false;
+        x.attacking = false;
+        x.blocking = false;
+        self.note(|| format!("  #{} regenerates", id));
+        true
+    }
+
+    /// A bot pays for a regeneration ability (mana and/or {T} only) that shields permanent
+    /// `i`: one of its own ("{B}: Regenerate ~") or one that regenerates a target creature.
+    fn bot_regeneration(&mut self, i: usize) -> bool {
+        let p = self.perms[i].ctrl as usize;
+        let id = self.perms[i].id;
+        if self.is_human(p) || !self.players[p].alive {
+            return false;
+        }
+        let mut found = None;
+        'outer: for (j, x) in self.perms.iter().enumerate() {
+            if x.ctrl as usize != p {
+                continue;
+            }
+            for (k, a) in self.abilities_of(x).iter().enumerate() {
+                let own = a.text.contains("regenerate ~") && x.id == id;
+                let other = a.text.contains("regenerate target creature");
+                if !(own || other)
+                    || !a
+                        .effects
+                        .iter()
+                        .any(|e| matches!(e, Effect::Rule(l) if l == "regenerates"))
+                {
+                    continue;
+                }
+                let Trig::Activated {
+                    tap,
+                    sac_self,
+                    sac_other,
+                    discard,
+                    life,
+                    extra,
+                    ..
+                } = &a.trig
+                else {
+                    continue;
+                };
+                if *sac_self
+                    || *sac_other
+                    || *discard
+                    || *life > 0
+                    || extra.remove > 0
+                    || extra.tap_others > 0
+                    || extra.sac_or_discard
+                    || *tap && x.tapped
+                {
+                    continue;
+                }
+                if let Some((cost, _)) = self.activation_plan(p, j, k) {
+                    if self.can_pay(p, &cost) {
+                        found = Some((x.id, k, cost, *tap));
+                        break 'outer;
+                    }
+                }
+            }
+        }
+        let Some((src, _k, cost, tap)) = found else {
+            return false;
+        };
+        if tap {
+            if let Some(j) = self.idx(src) {
+                self.perms[j].tapped = true;
+            }
+        }
+        if !self.pay_for(p, &cost, super::Purpose::Ability { src }) {
+            if let (true, Some(j)) = (tap, self.idx(src)) {
+                self.perms[j].tapped = false;
+            }
+            return false;
+        }
+        self.note(|| format!("P{} activates a regeneration ability for #{}", p, id));
+        if let Some(i) = self.idx(id) {
+            self.perms[i].regen += 1;
+            return true;
+        }
+        false
+    }
+
     /// Destroys a permanent (indestructible and shield counters stop it). True if it left.
     pub fn destroy(&mut self, i: usize) -> bool {
         let x = &mut self.perms[i];
@@ -2870,6 +2974,10 @@ impl<'a> Game<'a> {
         if x.shield > 0 {
             x.shield -= 1;
             x.damage = 0;
+            return false;
+        }
+        // "Destroy ... It can't be regenerated" (Wrath of God, Pongify).
+        if !self.ext.no_regen && self.regenerates(i) {
             return false;
         }
         self.leave_why = super::audit::LeaveWhy::Destroyed;
@@ -3102,6 +3210,7 @@ impl<'a> Game<'a> {
             returns_on_death: 0,
             named: None,
             till: None,
+            regen: 0,
         };
         match tok {
             Tok::Jace => {
@@ -4412,6 +4521,7 @@ impl<'a> Game<'a> {
             returns_on_death: 0,
             named: None,
             till: None,
+            regen: 0,
         }
     }
 
@@ -4562,10 +4672,13 @@ impl<'a> Game<'a> {
             for id in dead {
                 let Some(i) = self.idx(id) else { continue };
                 let x = &mut self.perms[i];
-                if x.is_creature() && x.t > 0 && x.shield > 0 && !x.deathtouched {
+                // Destroyed by lethal damage or deathtouch (not 0 toughness): a shield
+                // counter, or regeneration (CR 701.19, 704.5g-h).
+                let destroyed = x.is_creature() && x.t > 0;
+                if destroyed && x.shield > 0 && !x.deathtouched {
                     x.shield -= 1;
                     x.damage = 0;
-                } else {
+                } else if !(destroyed && self.regenerates(i)) {
                     going.push(id);
                 }
                 changed = true;
