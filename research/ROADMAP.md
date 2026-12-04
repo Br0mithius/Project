@@ -153,6 +153,13 @@ card values re-measured and the owner's confirmed swaps re-checked on fresh game
   mean, spread between decks) and its deviation in each deck. Rows the app can read, so
   deck-aware values improve auto-build for every commander.
 
+- Bot rules adopted during the campaign (its binary stays on the 6a0cd97 rules): a rule that
+  touches only cards in no measured deck or opponent changes nothing else, and those cards
+  are re-measured in every deck on the new code before the values ship (ANIMATE_ATTACHED:
+  Iron Man Armor). A rule that touches opponents' cards is measured but adopted only after
+  the campaign, with the cards it touches re-measured (COPY_LEGEND: Extravagant Replication,
+  in three peer decks).
+
 ### Cards that gain value together (same simulator)
 
 - Candidates from data, not guesses: pairs that are in play together in games of the

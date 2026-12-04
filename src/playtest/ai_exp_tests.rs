@@ -697,8 +697,11 @@ fn animate_attached_keeps_the_armor_on() {
         let i = g.idx(armor).unwrap();
         g.perms[i].attached.is_some() && !g.perms[i].is_creature()
     };
-    assert!(!run(0), "default: the Armor animates and falls off");
-    assert!(run(exp::ANIMATE_ATTACHED), "the flag: it stays on");
+    assert!(run(0), "default (adopted): it stays on");
+    assert!(
+        !run(exp::ANIMATE_ATTACHED),
+        "the bit (off): the Armor animates and falls off"
+    );
     // The Armor already animated this turn, unattached, next to our Bear: equipping it now
     // pays {2} for nothing (an Equipment that is a creature can't be attached).
     let equips = |flags: u64| {
@@ -715,11 +718,10 @@ fn animate_attached_keeps_the_armor_on() {
         main_phase(&mut g, 0, false);
         g.players[0].equips_turn
     };
-    assert!(equips(0) > 0, "default: equips the animated Armor");
-    assert_eq!(
-        equips(exp::ANIMATE_ATTACHED),
-        0,
-        "the flag: no equip while a creature"
+    assert_eq!(equips(0), 0, "default (adopted): no equip while a creature");
+    assert!(
+        equips(exp::ANIMATE_ATTACHED) > 0,
+        "the bit (off): equips the animated Armor"
     );
 }
 

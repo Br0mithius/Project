@@ -1794,11 +1794,11 @@ pub mod exp {
     /// An Equipment or Aura that can become a creature until end of turn ("{2}: If this
     /// Equipment isn't a creature, it becomes a 0/0 Construct ..." - Iron Man Armor) is not
     /// animated while it is attached to a creature: becoming a creature unattaches it (CR
-    /// 301.5c), so the wearer loses its bonus and the equip cost is paid again. Default:
-    /// rated as any one-turn attacker (campaign audit, 4 Dec: Iron Man Armor animated 3.5
-    /// times a game, below the vanilla stand-in in 13 of 16 decks, down to -6). With the
-    /// flag an animated Equipment is also not equipped that turn (it can't be attached while
-    /// it is a creature; default: the equip cost was paid and the attachment fell off).
+    /// 301.5c), so the wearer loses its bonus and the equip cost is paid again; and an
+    /// animated Equipment is not equipped that turn (it can't be attached while it is a
+    /// creature). ADOPTED (numbers below); before: rated as any one-turn attacker and equipped
+    /// for nothing (campaign audit, 4 Dec: Iron Man Armor animated 3.5 times a game, below the
+    /// vanilla stand-in in 13 of 16 decks, down to -6).
     pub const ANIMATE_ATTACHED: u64 = 1 << 36;
     /// "Create a token that's a copy of another target nonland permanent you control"
     /// (Extravagant Replication) picks by what the copy adds (`copy_gain`: a copy of our own
@@ -1819,7 +1819,8 @@ pub mod exp {
         | DOUBLE_DAMAGE_VALUE
         | LANDFALL_VALUE
         | LANDFALL_PLANNED
-        | EXILE_KEEP;
+        | EXILE_KEEP
+        | ANIMATE_ATTACHED;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -1829,6 +1830,10 @@ pub mod exp {
     //   +0.11/+0.03; DOUBLE_DAMAGE_VALUE Andrew +0.21/+0.19; LANDFALL_VALUE Drake +0.25/+0.40,
     //   Thranduil deck +0.07/+0.09; LANDFALL_PLANNED Drake +0.76/+0.82, Thanos S5 +0.32/+0.06,
     //   S6 +0.01/+0.12; EXILE_KEEP Thomas +0.34/+0.52, John +0.07/+0.02.
+    //   Campaign audit, 4 Dec: ANIMATE_ATTACHED measured on Iron Man Armor's value (in no
+    //   deck; 2,000 games, every seat with / without, seeds 11 / 12): Storm +2.00/+3.85,
+    //   Kwia +0.65/+0.55, Bilbo +2.30/+2.55, Will +0.55/+0.65, Bard the Bowman +1.75/+0.65,
+    //   Thomas +0.20/+0.40.
     // Retired (code removed):
     //   EDICT_COUNT (32): an edict counted every creature each player loses (Liliana's -4
     //                     counting both). Will -0.24/-0.14 (+0.16 to drop it): the -4 is worth
