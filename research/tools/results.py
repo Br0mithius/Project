@@ -9,6 +9,7 @@ table, never edited by hand.
     results.py import-ab <dir> --commit C --sim V --values NAME=N,... --every-seed S   (files NAME_DECK_one_sSEED.txt / NAME_DECK_every.txt)
     results.py add-slot <file> --deck D --seed S --commit C --sim V
     results.py add-values <values.tsv> --commander CMD --deck D --seed S --commit C --opponents O [--stage N]
+    results.py add-commander <measure_commander.tsv> --deck D --commit C --sim V --stage N   (table/peer kept)
     results.py view flags                  verdicts per bot rule
     results.py view commanders <out dir>   one folder per commander + summary.tsv (card average vs each deck)
     results.py check                       schema and duplicate check
@@ -168,6 +169,29 @@ def add_values(path, o):
     return rows
 
 
+def add_commander(path, o):
+    """A `measure_commander` TSV: the table and peer-field values kept apart, the 30/70 blend
+    as the value. The commander comes from the file's header."""
+    with open(path) as f:
+        lines = f.read().splitlines()
+    head = next((l for l in lines if l.startswith("# measure_commander:")), "")
+    cmd = head.split(": ", 1)[1].split(" - deck ")[0] if head else o.get("commander", "")
+    body = [l for l in lines if not l.startswith("#")]
+    rows = []
+    for r in csv.DictReader(body, delimiter="\t"):
+        rows.append(dict(
+            date=r["date"], commit=o["commit"], sim=o.get("sim", r["sim"]), kind="card_value",
+            commander=cmd, deck=o["deck"], subject=r["card"],
+            baseline="vanilla stand-in of its cost (spell nearest 3 mana's slot for outside cards)",
+            games=str(int(r["table_games"]) + int(r["peer_games"])), seed=r["seed"],
+            opponents="table 30% + peer field 70% (both kept)", value=r["value"], se=r["se"],
+            table_value=r["table_value"], table_se=r["table_se"], peer_value=r["peer_value"],
+            peer_se=r["peer_se"], stage=o.get("stage", "1"), source=os.path.basename(path),
+            note=r["kind"],
+        ))
+    return rows
+
+
 def pooled(vals):
     """Inverse-variance mean, its se, DerSimonian-Laird tau^2 and I^2 of (value, se) pairs."""
     w = [1 / max(s, 1e-6) ** 2 for _, s in vals]
@@ -263,6 +287,8 @@ def main():
         append(import_ab(pos[0], o))
     elif cmd == "add-slot":
         append(add_slot(pos[0], o))
+    elif cmd == "add-commander":
+        append(add_commander(pos[0], o))
     elif cmd == "add-values":
         append(add_values(pos[0], o))
     elif cmd == "view" and pos[0] == "flags":
