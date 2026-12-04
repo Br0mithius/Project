@@ -5,7 +5,7 @@
 //! against the real table and the peer field SEPARATELY, both kept, so any weighting can
 //! be computed later without playing again (the blend 30% table + 70% peer is written too).
 //!
-//! `cargo run --release --example measure_commander -- <data dir> <deck file> <games> <out.tsv> [--only <names file>]`
+//! `cargo run --release --example measure_commander -- <data dir> <deck file> <games> <out.tsv> [--only <names file>] [--colours <WUBRG>]`
 //!
 //! `<games>` is the total per card, split 30% table / 70% peer field. `SEED=<n>` plays a
 //! fresh set (stage 2 and confirmations). `--only` measures just the cards listed (one name
@@ -41,7 +41,12 @@ fn main() {
     db.attach_ratings(&dir);
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
     let deck = Deck::load(std::path::Path::new(&a[1]), &db).expect("deck");
-    let identity = deck.identity(&db).expect("deck identity");
+    // `--colours WBG`: only the colours the deck plays (Super-Skrull's identity is WUBRG; a
+    // black-green-white deck can't cast the other colours, so they're not measured there).
+    let identity = match a.iter().position(|x| x == "--colours") {
+        Some(i) => msh_deckbuilder::card::ColorSet::parse(&a[i + 1]).expect("colours"),
+        None => deck.identity(&db).expect("deck identity"),
+    };
     let name = deck
         .commanders()
         .iter()
