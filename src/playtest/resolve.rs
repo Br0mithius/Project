@@ -267,15 +267,138 @@ impl<'a> Game<'a> {
             .or_else(|| ctx.snap.clone())
     }
 
-    /// Doubling effects (CR 614) a player controls: "token", "counter" or "damage".
-    pub fn doubles(&self, p: usize, kind: &str) -> bool {
-        self.doubles_from(p, kind, None)
+    /// The multiplier a replacement effect's text applies ("twice that many": 2, "three
+    /// times that many": 3), or None for a one-for-one replacement ("that many 4/4 Angels
+    /// ... instead": Divine Visitation; "that many Dragons": Draconic Visitor).
+    fn multiplier(text: &str) -> Option<i64> {
+        if text.contains("three times that many") {
+            Some(3)
+        } else if text.contains("twice that many") {
+            Some(2)
+        } else {
+            None
+        }
     }
 
-    /// The same, for damage from source `src`: "double all damage equipped creature would
-    /// deal" (Mjolnir) only doubles what the equipped creature deals.
-    pub fn doubles_from(&self, p: usize, kind: &str, src: Option<u32>) -> bool {
-        self.doublers(p, kind, src, None) > 0
+    /// How many tokens are made when an effect would create `n` under player `p`'s control
+    /// (CR 616.1, 614.5: each doubling replacement applies to the result of the others, so
+    /// two Parallel Lives make four times as many). "Creature tokens" (Parallel Lives, Ojer
+    /// Taq) multiplies only creature tokens; "if one or more tokens would be created"
+    /// without "under your control" (Primal Vigor) applies to every player.
+    pub fn tokens_made(&self, p: usize, n: i32, creature: bool) -> i32 {
+        if n <= 0 {
+            return n;
+        }
+        let mut f: i64 = 1;
+        for x in &self.perms {
+            for a in self.abilities_of(x) {
+                if !a
+                    .effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::Doubler(k) if k.contains("token")))
+                {
+                    continue;
+                }
+                let t = a.text.as_str();
+                let Some(m) = Self::multiplier(t) else {
+                    continue;
+                };
+                if !t.contains("tokens would be created") && !t.contains("create one or more") {
+                    continue;
+                }
+                if t.contains("artifact tokens would be created") {
+                    continue;
+                }
+                if t.contains("creature tokens") && !creature {
+                    continue;
+                }
+                if t.contains("under your control") && x.ctrl as usize != p {
+                    continue;
+                }
+                f = (f * m).min(1 << 10);
+            }
+        }
+        (n as i64 * f).min(i32::MAX as i64) as i32
+    }
+
+    /// How many counters of `kind` end up on a permanent player `p` controls (a creature or
+    /// not) when an effect would put `n` there (CR 616.1, 614.5). Every replacement applies
+    /// in turn: "that many plus one" (Hardened Scales, Yoshimaru, Doc Samson) once per
+    /// copy, doublers (Doubling Season, Corpsejack Menace, Primal Vigor) each doubling
+    /// again. The affected permanent's controller orders them: the +1s before the doublings
+    /// for counters they want, the doublings first for -1/-1 counters.
+    pub fn counters_put(&self, p: usize, creature: bool, kind: CounterKind, n: i32) -> i32 {
+        let by = self.ext.effect_ctrl.map_or(p, |b| b as usize);
+        self.counters_put_by(p, by, creature, kind, n)
+    }
+
+    /// `counters_put`, with player `by` putting them ("if you would put": Doc Samson,
+    /// Vorinclex).
+    pub fn counters_put_by(
+        &self,
+        p: usize,
+        by: usize,
+        creature: bool,
+        kind: CounterKind,
+        n: i32,
+    ) -> i32 {
+        if n <= 0 {
+            return n;
+        }
+        let mut plus: i64 = 0;
+        let mut f: i64 = 1;
+        for x in &self.perms {
+            let ctrl = x.ctrl as usize;
+            if ctrl == p {
+                let r = self.perm_rules(x);
+                // Hardened Scales, Yoshimaru: +1/+1 counters on a creature you control.
+                if r & R_EXTRA_COUNTER != 0 && kind == CounterKind::Plus && creature {
+                    plus += 1;
+                }
+                // Doc Samson: "if you would put ... counters on a permanent you control".
+                if r & R_EXTRA_ANY_COUNTER != 0 && by == p {
+                    plus += 1;
+                }
+            }
+            for a in self.abilities_of(x) {
+                if !a
+                    .effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::Doubler(k) if k.contains("counter")))
+                {
+                    continue;
+                }
+                let t = a.text.as_str();
+                let Some(m) = Self::multiplier(t) else {
+                    continue;
+                };
+                // "+1/+1 counters would be put on a creature" (Corpsejack Menace).
+                if t.contains("+1/+1 counters would be put")
+                    && (kind != CounterKind::Plus || !creature)
+                {
+                    continue;
+                }
+                let applies = if t.contains("if you would put") {
+                    // Vorinclex: counters its controller puts, on anything.
+                    by == ctrl
+                } else if t.contains("you control") {
+                    ctrl == p
+                } else {
+                    // "On a creature" (Primal Vigor): anyone's.
+                    true
+                };
+                if applies {
+                    f = (f * m).min(1 << 10);
+                }
+            }
+        }
+        let n = n as i64;
+        let total = if kind == CounterKind::Minus {
+            n * f + plus
+        } else {
+            (n + plus) * f
+        };
+        total.min(10_000) as i32
     }
 
     /// What damage from player `p`'s source `src` to something player `to` controls (or to
@@ -286,7 +409,7 @@ impl<'a> Game<'a> {
         1 << self.doublers(p, "damage", src, Some(to)).min(8)
     }
 
-    /// How many doubling effects of `kind` apply (see `doubles_from`, `damage_times`).
+    /// How many damage doubling effects apply (see `damage_times`).
     fn doublers(&self, p: usize, kind: &str, src: Option<u32>, to: Option<usize>) -> u32 {
         self.perms
             .iter()
@@ -322,16 +445,33 @@ impl<'a> Game<'a> {
     /// red Dragon creature tokens with flying are created instead" (Draconic Visitor): the
     /// creature token player `p`'s artifact tokens become.
     pub fn artifact_tokens_become(&self, p: usize) -> Option<(i32, i32, u32, Vec<String>)> {
+        self.tokens_become(p, true, false)
+    }
+
+    /// One-for-one token replacements (CR 614.1a): "artifact tokens would be created ...
+    /// that many 5/5 Dragons instead" (Draconic Visitor), "creature tokens would be created
+    /// under your control, that many 4/4 white Angel creature tokens with flying are created
+    /// instead" (Divine Visitation): what a token of player `p` that is an artifact and/or a
+    /// creature becomes.
+    pub fn tokens_become(
+        &self,
+        p: usize,
+        artifact: bool,
+        creature: bool,
+    ) -> Option<(i32, i32, u32, Vec<String>)> {
         self.perms
             .iter()
             .filter(|x| x.ctrl as usize == p)
             .find_map(|x| {
                 self.abilities_of(x).iter().find_map(|a| {
-                    if a.trig != Trig::Static
-                        || !a
-                            .text
-                            .contains("artifact tokens would be created under your control")
-                    {
+                    let t = &a.text;
+                    let artifacts = artifact
+                        && t.contains("artifact tokens would be created under your control");
+                    let creatures = creature
+                        && t.contains(
+                            "creature tokens would be created under your control, that many",
+                        );
+                    if a.trig != Trig::Static || !(artifacts || creatures) {
                         return None;
                     }
                     let rest = a.text.split("that many ").nth(1)?;
@@ -2222,9 +2362,9 @@ impl<'a> Game<'a> {
         if !self.last_countered.contains(&id) {
             self.last_countered.push(id);
         }
-        let n = if self.doubles(p, "counter") { n * 2 } else { n };
-        // Yoshimaru, Doc Samson: "that many plus one".
-        let n = n + self.extra_counters(p, n);
+        // Doublers, Hardened Scales, Doc Samson (`counters_put`).
+        let creature = self.perms[i].is_creature();
+        let n = self.counters_put(p, creature, CounterKind::Plus, n);
         self.perms[i].counters += n as i16;
         // Who put them: the player whose effect is resolving, else its controller. ("As
         // long as you've put one or more +1/+1 counters on ~ this turn": Beast.)
@@ -2238,16 +2378,6 @@ impl<'a> Game<'a> {
         self.emit_about(Ev::Counters, p, &snap);
     }
 
-    /// Counters added on top of `n` +1/+1 counters put on a permanent player `p` controls
-    /// ("that many plus one": Yoshimaru for +1/+1 counters, Doc Samson for any kind).
-    pub(crate) fn extra_counters(&self, p: usize, n: i32) -> i32 {
-        if n <= 0 {
-            return 0;
-        }
-        let r = self.rules[p % 8];
-        i32::from(r & R_EXTRA_COUNTER != 0) + i32::from(r & R_EXTRA_ANY_COUNTER != 0)
-    }
-
     /// Plan, lore and other counters; fires "when the Nth counter is put" abilities.
     pub fn add_other_counters(&mut self, i: usize, n: i16) {
         // Doc Samson: "that many plus one of each of those kinds of counters".
@@ -2256,6 +2386,11 @@ impl<'a> Game<'a> {
         } else {
             n
         };
+        self.add_other_counters_raw(i, n);
+    }
+
+    /// `add_other_counters` with the replacement effects already applied (`counters_put`).
+    pub fn add_other_counters_raw(&mut self, i: usize, n: i16) {
         let before = self.perms[i].other_counters;
         self.perms[i].other_counters += n;
         let after = self.perms[i].other_counters;
@@ -2650,19 +2785,14 @@ impl<'a> Game<'a> {
                     if !self.players[ctrl as usize].alive {
                         continue;
                     }
-                    let n = if self.doubles(ctrl as usize, "token") {
-                        n as i32 * 2
-                    } else {
-                        n as i32
-                    };
+                    let n = self.tokens_made(ctrl as usize, n as i32, true);
+                    let angels = self.tokens_become(ctrl as usize, false, true);
                     for _ in 0..n.min(20) {
-                        let i = self.make_token(
-                            ctrl as usize,
-                            p as i32,
-                            t as i32,
-                            kw,
-                            subtypes.clone(),
-                        );
+                        let (p, t, kw, subs) =
+                            angels
+                                .clone()
+                                .unwrap_or((p as i32, t as i32, kw, subtypes.clone()));
+                        let i = self.make_token(ctrl as usize, p, t, kw, subs);
                         self.after_enter(i);
                     }
                 }
@@ -3985,7 +4115,12 @@ impl<'a> Game<'a> {
                             self.perms[i].temp_p -= np;
                             self.perms[i].temp_t -= n;
                         } else {
-                            self.perms[i].counters -= n;
+                            // -1/-1 counters: the creature's controller's counter
+                            // replacements apply (Doubling Season doubles them too).
+                            let p = self.perms[i].ctrl as usize;
+                            let creature = self.perms[i].is_creature();
+                            let n = self.counters_put(p, creature, CounterKind::Minus, n as i32);
+                            self.perms[i].counters -= n as i16;
                         }
                     }
                 }
@@ -4897,9 +5032,7 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                if self.doubles(me, "token") {
-                    n *= 2;
-                }
+                n = self.tokens_made(me, n, true);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
                 // Abilities in quotes, a name ("Zabu, a legendary ... token"): the card's token.
@@ -4907,7 +5040,8 @@ impl<'a> Game<'a> {
                     .card_ref
                     .filter(|_| text.contains('"') || text.contains(", a legendary "))
                     .filter(|&r| self.card(r).token.is_some());
-                let dragons = self.artifact_tokens_become(me).filter(|_| artifact);
+                // Draconic Visitor's Dragons, Divine Visitation's Angels.
+                let dragons = self.tokens_become(me, artifact, true);
                 // (A cap on runaway counts; "X is your life total" - Ajani, Caller of the
                 // Pride - is a real 30 or 40.)
                 let cap = if text.contains("x is your life total") {
@@ -4968,10 +5102,7 @@ impl<'a> Game<'a> {
                 self.token_copies(ctx, n);
             }
             Effect::ItemTokens { amount, kind } => {
-                let mut n = self.x_value(ctx, amount).max(0);
-                if self.doubles(me, "token") {
-                    n *= 2;
-                }
+                let n = self.x_value(ctx, amount).max(0);
                 // "Gift a Treasure": the opponent gets the gift; its bonus is checked as a condition.
                 // "Destroy target permanent. They create a Treasure token" (Vraska): theirs.
                 let to = if text.contains("gift") {
@@ -4985,6 +5116,8 @@ impl<'a> Game<'a> {
                 } else {
                     me
                 };
+                // (Noncreature tokens: Parallel Lives doesn't double them.)
+                let n = self.tokens_made(to, n, false);
                 // An Equipment token's bonus: "with 'Equipped creature gets +1/+2'".
                 let kind = if kind == "equipment" {
                     let pt = text
@@ -6491,11 +6624,7 @@ impl<'a> Game<'a> {
                     }
                 };
                 // (Doubling Season doubles the loyalty counters an effect puts on him.)
-                let k = if self.doubles(me, "counter") {
-                    k * 2
-                } else {
-                    k
-                };
+                let k = self.counters_put(me, false, CounterKind::Other, k as i32) as i16;
                 self.perms[i].loyalty += k;
                 if k > 0 {
                     self.loyalty_added(i);
@@ -7690,12 +7819,13 @@ impl<'a> Game<'a> {
                     } else {
                         1
                     };
-                    // Doubling Season: twice as many of any kind an effect puts on a
-                    // permanent its controller controls.
-                    let amt = if self.doubles(self.perms[i].ctrl as usize, "counter") {
-                        amt * 2
-                    } else {
+                    // Doubling Season, Doc Samson: any kind an effect puts on a permanent
+                    // its controller controls (`counters_put`).
+                    let amt = if kind == "finality" {
                         amt
+                    } else {
+                        let p = self.perms[i].ctrl as usize;
+                        self.counters_put(p, false, CounterKind::Other, amt)
                     };
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).
@@ -7717,14 +7847,14 @@ impl<'a> Game<'a> {
                         }
                         "hone" if amt > 0 => {
                             let before = self.perms[i].other_counters;
-                            self.add_other_counters(i, amt as i16);
+                            self.add_other_counters_raw(i, amt as i16);
                             if let Some(i) = self.idx(id) {
                                 let added = self.perms[i].other_counters - before;
                                 self.perms[i].hone += added.max(0);
                             }
                             self.recalc();
                         }
-                        _ if amt > 0 => self.add_other_counters(i, amt as i16),
+                        _ if amt > 0 => self.add_other_counters_raw(i, amt as i16),
                         _ => {}
                     }
                 }
@@ -8330,14 +8460,15 @@ impl<'a> Game<'a> {
                     kinds.split_whitespace().map(str::to_string).collect(),
                 ))
             });
-        let n = if self.doubles(me, "token") { n * 2 } else { n };
+        // (Each copy is doubled by what doubles its kind of token: `tokens_made`.)
         let mut made = Vec::new();
         // 'Except it has haste and "At the beginning of the end step, if you don't control a
         // planeswalker, sacrifice this creature"' (Face Yourself): kept while its controller
         // has a planeswalker.
         let unless_walker = sac_at_end && text.contains("if you don't control a planeswalker");
         for m in &token_models {
-            for _ in 0..n.min(10) {
+            let k = self.tokens_made(me, n, m.is(T_CREATURE));
+            for _ in 0..k.min(10) {
                 let t = self.make_token(
                     me,
                     m.base_p as i32,
@@ -8359,7 +8490,9 @@ impl<'a> Game<'a> {
             }
         }
         for (r, model) in &models {
-            for _ in 0..n.min(10) {
+            let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
+            let k = self.tokens_made(me, n, creature);
+            for _ in 0..k.min(10) {
                 let t = self.new_perm(me, me, Some(*r), Tok::Other);
                 let x = &mut self.perms[t];
                 if let Some(m) = model {

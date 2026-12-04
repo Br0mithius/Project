@@ -6,3 +6,136 @@ use super::tests::*;
 use super::*;
 use crate::card::Card;
 use crate::db::CardDb;
+
+const PARALLEL_LIVES: &str = "If one or more creature tokens would be created under your control, twice that many of those tokens are created instead.";
+const ANOINTED_PROCESSION: &str = "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.";
+const HARDENED_SCALES: &str = "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.";
+const CORPSEJACK: &str = "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on it instead.";
+const DIVINE_VISITATION: &str = "If one or more creature tokens would be created under your control, that many 4/4 white Angel creature tokens with flying are created instead.";
+const OJER_TAQ: &str = "Vigilance\nIf one or more creature tokens would be created under your control, three times that many of those tokens are created instead.";
+
+fn bear() -> Card {
+    card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))
+}
+
+fn ench(name: &str, text: &str) -> Card {
+    card(name, "{2}{G}", "Enchantment", text, None)
+}
+
+fn sorcery(name: &str, text: &str) -> Card {
+    card(name, "{0}", "Sorcery", text, None)
+}
+
+/// Casts player 0's card `idx` (a free sorcery) from hand.
+fn cast_free(g: &mut Game, idx: u16) {
+    g.active = 0;
+    g.players[0].hand = vec![idx];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "cast");
+    g.run_pending();
+    g.sba();
+}
+
+fn tokens_of(g: &Game, p: usize) -> usize {
+    g.perms
+        .iter()
+        .filter(|x| x.ctrl as usize == p && x.is_token())
+        .count()
+}
+
+/// 1.3: token doublers stack (CR 616.1); Parallel Lives doubles only creature tokens;
+/// Ojer Taq triples; Divine Visitation replaces one for one.
+#[test]
+fn token_doublers_stack_and_respect_their_wording() {
+    let d = prep(&[
+        ench("Parallel Lives", PARALLEL_LIVES),
+        ench("Anointed Procession", ANOINTED_PROCESSION),
+        sorcery("Raise", "Create a 1/1 white Soldier creature token."),
+        sorcery("Loot", "Create a Treasure token."),
+        ench("Divine Visitation", DIVINE_VISITATION),
+        card(
+            "Ojer Taq",
+            "{4}{W}{W}",
+            "Legendary Creature — God",
+            OJER_TAQ,
+            Some(("6", "6")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    cast_free(&mut g, 2);
+    assert_eq!(tokens_of(&g, 0), 4, "two doublers: four Soldiers");
+    let before = tokens_of(&g, 0);
+    cast_free(&mut g, 3);
+    assert_eq!(
+        tokens_of(&g, 0) - before,
+        2,
+        "a Treasure is doubled by Anointed Procession only"
+    );
+    // Ojer Taq triples creature tokens, and stacks with the doublers.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 5);
+    cast_free(&mut g, 2);
+    assert_eq!(tokens_of(&g, 0), 6, "x2 x3");
+    // Divine Visitation: one 4/4 flying Angel per token, not a doubler.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 4);
+    cast_free(&mut g, 2);
+    assert_eq!(tokens_of(&g, 0), 1, "not doubled");
+    let a = g.perms.iter().find(|x| x.is_token()).unwrap();
+    assert_eq!((a.p, a.t), (4, 4));
+    assert!(a.has(FLYING));
+}
+
+/// 1.3: counter replacements apply one after another: Hardened Scales' +1 per copy first,
+/// then each doubler again; -1/-1 counters are doubled for the creature's controller.
+#[test]
+fn counter_replacements_stack_in_the_controllers_order() {
+    let db = db();
+    let d = prep(&[
+        db.get("Doubling Season").unwrap().clone(),
+        ench("Hardened Scales", HARDENED_SCALES),
+        ench("Corpsejack Menace", CORPSEJACK),
+        bear(),
+        sorcery(
+            "Grow",
+            "Put a +1/+1 counter on target creature you control.",
+        ),
+        sorcery("Wither", "Put a -1/-1 counter on target creature."),
+        card("Relic", "{3}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    let b = put(&mut g, 0, 3);
+    cast_free(&mut g, 4);
+    assert_eq!(
+        perm(&g, b).counters,
+        4,
+        "Doubling Season and Corpsejack: x4"
+    );
+    // Two Hardened Scales and a Doubling Season: (1 + 2) * 2.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 3);
+    cast_free(&mut g, 4);
+    assert_eq!(perm(&g, b).counters, 6, "+1 +1 then doubled");
+    // Corpsejack only doubles +1/+1 counters on creatures.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 2);
+    let r = put(&mut g, 0, 6);
+    let i = g.idx(r).unwrap();
+    assert_eq!(g.counters_put(0, false, CounterKind::Plus, 1), 1);
+    assert_eq!(g.counters_put(0, true, CounterKind::Other, 1), 1);
+    assert_eq!(g.counters_put(0, true, CounterKind::Plus, 1), 2);
+    let _ = i;
+    // -1/-1 counters on a creature under Doubling Season: doubled.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 1, 0);
+    let b = put(&mut g, 1, 3);
+    cast_free(&mut g, 5);
+    assert!(g.idx(b).is_none(), "two -1/-1 counters kill the 2/2");
+}

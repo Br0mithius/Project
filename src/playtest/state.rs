@@ -31,6 +31,17 @@ pub enum Tok {
     Equip(i8, i8),
 }
 
+/// Which counters replacement effects are asked about (`Game::counters_put`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CounterKind {
+    /// +1/+1 counters.
+    Plus,
+    /// -1/-1 counters.
+    Minus,
+    /// Any other kind (loyalty, shield, charge...).
+    Other,
+}
+
 #[derive(Debug, Clone)]
 pub struct Perm {
     pub id: u32,
@@ -3111,8 +3122,9 @@ impl<'a> Game<'a> {
         }
         if c.is(T_PLANESWALKER) {
             // (Doubling Season: it enters with twice the loyalty counters.)
-            let twice = c.loyalty > 0 && self.doubles(ctrl, "counter");
-            self.perms[i].loyalty = c.loyalty * if twice { 2 } else { 1 };
+            self.perms[i].loyalty =
+                self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, c.loyalty as i32)
+                    as i16;
         }
         // (The type the player at the table named for it, asked once.)
         let mut type_named: Option<String> = None;
@@ -3263,12 +3275,8 @@ impl<'a> Game<'a> {
             }
             match kind.as_str() {
                 "+1/+1" => {
-                    let k = if self.doubles(ctrl, "counter") {
-                        k * 2
-                    } else {
-                        k
-                    };
-                    let k = k + self.extra_counters(ctrl, k);
+                    let creature = self.perms[i].is(T_CREATURE);
+                    let k = self.counters_put_by(ctrl, ctrl, creature, CounterKind::Plus, k);
                     self.perms[i].counters += k as i16;
                     // Counters put on it by its controller as it enters: "whenever one or
                     // more +1/+1 counters are put on another creature you control" sees them
@@ -3282,21 +3290,11 @@ impl<'a> Game<'a> {
                     self.ext.counters_entering = false;
                 }
                 "shield" => {
-                    let k = if self.doubles(ctrl, "counter") {
-                        k * 2
-                    } else {
-                        k
-                    };
-                    let k = k + i32::from(self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0);
+                    let k = self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, k);
                     self.perms[i].shield += k as u8
                 }
                 _ => {
-                    let k = if self.doubles(ctrl, "counter") {
-                        k * 2
-                    } else {
-                        k
-                    };
-                    let k = k + i32::from(self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0);
+                    let k = self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, k);
                     self.perms[i].other_counters += k as i16;
                     if kind == "hone" {
                         self.perms[i].hone += k as i16;

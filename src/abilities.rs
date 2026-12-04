@@ -1779,7 +1779,7 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
     } else if s.contains("double the number of") {
         // A one-off doubling of the counters there now (Mossborn Hydra, Biogenic Upgrade).
         out.push(Effect::Rule("doubles counters".into()));
-    } else if s.contains("twice that many") {
+    } else if s.contains("twice that many") || s.contains("three times that many") {
         out.push(Effect::Doubler(if s.contains("token") {
             "tokens".into()
         } else {
