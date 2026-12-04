@@ -918,6 +918,7 @@ fn blink_pick(g: &Game, me: usize, not: Option<u32>, types: u16, cmdr: bool) -> 
                 && x.card.is_some()
                 && Some(x.id) != not
                 && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                && !(x.attacking && exp_on(g, me, exp::BLINK_ATTACKER))
         })
         .map(|i| (blink_gain(g, i), i))
         .filter(|(v, _)| *v > 0.0)
@@ -1800,6 +1801,11 @@ pub mod exp {
     /// flag an animated Equipment is also not equipped that turn (it can't be attached while
     /// it is a creature; default: the equip cost was paid and the attachment fell off).
     pub const ANIMATE_ATTACHED: u64 = 1 << 36;
+    /// A blink never picks one of our attacking creatures: it comes back as a new object,
+    /// out of combat, and its damage is lost. Default: picked like any creature (campaign
+    /// audit, 4 Dec: The Mighty Thor, Jane Foster's attack trigger blinked our attacking
+    /// Archive Arbiter for 4 life, losing its 4 damage, turn after turn).
+    pub const BLINK_ATTACKER: u64 = 1 << 37;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.

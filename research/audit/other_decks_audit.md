@@ -44,6 +44,7 @@ CANDIDATE (bot or rating change, to be judged by paired games) / REJECTED / OPEN
 | M15 | Snakeskin Veil (Drake) | cast as a +1/+1 counter in the main phase, never in answer to removal | covered by `exp::PROTECT_FIT` (held for an answer it fits) |
 | M16 | Iron Man Armor (campaign, every deck) | below the vanilla stand-in in 13 of 16 decks (down to -6.2 +- 1.7); `card_play`: its "{2}: becomes a creature until end of turn" activated 3.5 times a game, which unattaches it (CR 301.5c) so the wearer loses +2/+1 and flying | CANDIDATE `exp::ANIMATE_ATTACHED`: not animated while attached. Measuring: the card with and without, 2,000 games, six decks |
 | M17 | The Ten Rings (campaign) | -8.2 +- 1.8 in Bard, King of Dale, +3.4 elsewhere | CHECKED, no fault: maximum hand size ten is applied; it is cast late (turn 14) and draws up to ten each end step, so its worth plausibly depends on the deck (not traced further). Left as measured; stage 2 re-measures it where it varies |
+| M18 | The Mighty Thor, Jane Foster (campaign, -1.6 +- 1.0 over 3 decks) | game logs (its own deck, seed 1): the attack trigger blinked our attacking Archive Arbiter three turns running - out of combat, 4 damage lost each time for 4 life | CANDIDATE `exp::BLINK_ATTACKER`: a blink never picks one of our attackers. Measuring on the Thor peer deck (policy_ab, one seat two seeds, every seat) |
 
 ## Tools
 
