@@ -2103,19 +2103,37 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Runs triggered abilities until none are waiting (bounded, against loops).
+    /// Triggered abilities waiting at the same time, in the order they resolve: APNAP (CR
+    /// 603.3b) - the active player puts theirs on the stack first, then each other player
+    /// in turn order, so the last player's resolve first and the active player's last. A
+    /// player's own keep the order they were made in (the first resolves first).
+    pub fn apnap_order(&self, waiting: &mut [Pending]) {
+        let n = self.players.len().max(1);
+        let a = self.active;
+        waiting.sort_by_key(|x| std::cmp::Reverse((x.ctrl as usize + n - a % n) % n));
+    }
+
+    /// Runs triggered abilities until none are waiting (bounded, against loops). Waiting
+    /// triggers go on a stack in APNAP order, and the stack resolves last in, first out: a
+    /// trigger made while another resolves goes on top and resolves before older ones (CR
+    /// 405.5).
     pub fn run_pending(&mut self) {
         let mut guard = 0;
-        while !self.pending.is_empty() {
+        // Triggered abilities on the stack, the top last.
+        let mut stack: Vec<Pending> = Vec::new();
+        loop {
+            if !self.pending.is_empty() {
+                let mut waiting = std::mem::take(&mut self.pending);
+                self.apnap_order(&mut waiting);
+                stack.extend(waiting.into_iter().rev());
+            }
+            let Some(pend) = stack.pop() else { break };
             guard += 1;
             if guard > 60 || self.alive_count() <= 1 {
                 self.pending.clear();
                 break;
             }
-            // Active player's triggers first (APNAP), then in the order they happened.
-            let a = self.active as u8;
-            let k = self.pending.iter().position(|p| p.ctrl == a).unwrap_or(0);
-            let pend = self.pending.remove(k);
+            let ended = self.end_turn;
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
                 self.resolve_pending(pend.clone());
@@ -2126,6 +2144,11 @@ impl<'a> Game<'a> {
             self.resolve_pending(pend);
             self.batch_one_or_more(from);
             self.sba();
+            // Time Stop exiles the rest of the stack.
+            if self.end_turn && !ended {
+                stack.clear();
+                self.pending.clear();
+            }
         }
     }
 

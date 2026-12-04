@@ -95,3 +95,48 @@ fn each_player_sacrifices_at_the_same_time() {
     assert!(!g.perms.iter().any(|x| x.is_creature()));
     assert_eq!(g.players[1].life, l1 - 2, "Artist saw both sacrifices");
 }
+
+/// 1.2: triggers waiting at the same time go on the stack in APNAP order, so the active
+/// player's resolve last (CR 603.3b); a trigger made while one resolves goes on top and
+/// resolves before older waiting ones (CR 405.5).
+#[test]
+fn triggers_resolve_apnap_newest_first() {
+    let enchantment = |name: &str, text: &str| card(name, "{1}", "Enchantment", text, None);
+    let d0 = prep(&[
+        bear(),
+        enchantment("Alpha", "Whenever a creature dies, you gain 1 life."),
+        enchantment(
+            "Delta",
+            "Whenever another creature enters, you gain 1 life.",
+        ),
+    ]);
+    let d1 = prep(&[
+        bear(),
+        enchantment(
+            "Beta",
+            "Whenever a creature dies, create a 1/1 white Spirit creature token.",
+        ),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    put(&mut g, 1, 1);
+    let b = put(&mut g, 1, 0);
+    g.log = Some(Vec::new());
+    let i = g.idx(b).unwrap();
+    g.perms[i].damage = 5;
+    g.sba();
+    g.run_pending();
+    let order: Vec<&str> = g
+        .log
+        .iter()
+        .flatten()
+        .filter_map(|l| {
+            ["Alpha", "Beta", "Delta"]
+                .into_iter()
+                .find(|n| l.contains(&format!("resolves {}", n)))
+        })
+        .collect();
+    assert_eq!(order, ["Beta", "Delta", "Alpha"]);
+}

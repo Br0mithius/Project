@@ -4216,6 +4216,7 @@ impl<'a> Game<'a> {
             return;
         };
         let mut new: Vec<Pending> = self.pending.drain(from..).collect();
+        self.apnap_order(&mut new);
         if !new.is_empty() {
             for pend in new.iter_mut() {
                 if let Some(src) = pend.source {
