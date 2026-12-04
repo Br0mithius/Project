@@ -759,10 +759,10 @@ fn copy_legend_copies_what_adds_a_permanent() {
             .filter(|x| x.ctrl == 0 && g.perm_name(x).starts_with("Bear"))
             .count()
     };
+    assert_eq!(bears(0), 2, "default (adopted): copies the Bear");
     assert_eq!(
-        bears(0),
+        bears(exp::COPY_LEGEND),
         1,
-        "default: copies the legend (lost to the legend rule)"
+        "the bit (off): copies the legend (lost to the legend rule)"
     );
-    assert_eq!(bears(exp::COPY_LEGEND), 2, "the flag: copies the Bear");
 }

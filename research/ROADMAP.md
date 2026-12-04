@@ -156,9 +156,11 @@ card values re-measured and the owner's confirmed swaps re-checked on fresh game
 - Bot rules adopted during the campaign (its binary stays on the 6a0cd97 rules): a rule that
   touches only cards in no measured deck or opponent changes nothing else, and those cards
   are re-measured in every deck on the new code before the values ship (ANIMATE_ATTACHED:
-  Iron Man Armor). A rule that touches opponents' cards is measured but adopted only after
-  the campaign, with the cards it touches re-measured (COPY_LEGEND: Extravagant Replication,
-  in three peer decks).
+  Iron Man Armor). A rule that touches opponents' cards (COPY_LEGEND: Extravagant
+  Replication, in three peer decks) is adopted in the code at once, but the campaign binary
+  keeps the old rule to the end, so all its values share one simulator; the cards it touches
+  are re-measured on the new code, and the shift it gives those three opponents (+1 to +4
+  points) is noted with the values.
 
 ### Cards that gain value together (same simulator)
 

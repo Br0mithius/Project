@@ -1803,7 +1803,7 @@ pub mod exp {
     /// "Create a token that's a copy of another target nonland permanent you control"
     /// (Extravagant Replication) picks by what the copy adds (`copy_gain`: a copy of our own
     /// legend only replaces it), so a mana rock or a nonlegendary creature beats a legend.
-    /// Default: the most valuable permanent (campaign audit, 4 Dec: Extravagant Replication
+    /// ADOPTED (numbers below); before: the most valuable permanent (campaign audit, 4 Dec: Extravagant Replication
     /// -7.6 +- 2.8 in the Bard the Bowman deck; logs: it copied Koma, Zetalpa and Bard the
     /// Bowman each upkeep and the legend rule took the copy or the original).
     pub const COPY_LEGEND: u64 = 1 << 38;
@@ -1820,7 +1820,8 @@ pub mod exp {
         | LANDFALL_VALUE
         | LANDFALL_PLANNED
         | EXILE_KEEP
-        | ANIMATE_ATTACHED;
+        | ANIMATE_ATTACHED
+        | COPY_LEGEND;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -1833,7 +1834,8 @@ pub mod exp {
     //   Campaign audit, 4 Dec: ANIMATE_ATTACHED measured on Iron Man Armor's value (in no
     //   deck; 2,000 games, every seat with / without, seeds 11 / 12): Storm +2.00/+3.85,
     //   Kwia +0.65/+0.55, Bilbo +2.30/+2.55, Will +0.55/+0.65, Bard the Bowman +1.75/+0.65,
-    //   Thomas +0.20/+0.40.
+    //   Thomas +0.20/+0.40. COPY_LEGEND (8,000 paired games): Bard the Bowman +4.08/+3.85
+    //   (-4.14 every seat), Bilbo +1.14, Thor +3.38 (one seed each).
     // Retired (code removed):
     //   EDICT_COUNT (32): an edict counted every creature each player loses (Liliana's -4
     //                     counting both). Will -0.24/-0.14 (+0.16 to drop it): the -4 is worth
