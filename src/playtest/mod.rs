@@ -3393,7 +3393,19 @@ impl<'a> Game<'a> {
     }
 
     /// The cleanup step of player `a`'s turn: hand size, damage and "this turn" effects end.
+    /// The cleanup step; another follows while abilities trigger or state-based actions
+    /// are performed during one (CR 514.3a; bounded, against loops).
     fn cleanup(&mut self, a: usize) {
+        for step in 0..5 {
+            if !self.cleanup_step(a, step == 0) || self.alive_count() <= 1 {
+                break;
+            }
+        }
+    }
+
+    /// One cleanup step: discard to hand size, damage and "until end of turn" effects end.
+    /// True if an ability triggered or a state-based action was performed during it.
+    fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
         // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
         // size is ten" (The Ten Rings).
@@ -3410,7 +3422,7 @@ impl<'a> Game<'a> {
             self.discard(a);
         }
         self.cause = outer;
-        if self.stats.is_some() {
+        if first && self.stats.is_some() {
             self.audit_turn_end(a);
         }
         self.ext.hand_power.clear();
@@ -3462,8 +3474,9 @@ impl<'a> Game<'a> {
             pl.playable.retain(|x| x.until != now);
         }
         self.fog = false;
+        let triggered = !self.pending.is_empty();
         self.run_pending();
-        self.sba();
+        self.sba() || triggered
     }
 
     /// A rough standing for games that hit the round limit.

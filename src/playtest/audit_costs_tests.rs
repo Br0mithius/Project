@@ -218,3 +218,26 @@ fn summoning_sick_land_creature_makes_no_mana() {
     g.perms[j].animated = true;
     assert_eq!(g.mana_available(0), 2);
 }
+
+/// Something triggering during cleanup brings another cleanup step (CR 514.3a, finding
+/// 3.2): a pump from a discard trigger ends with the turn.
+#[test]
+fn second_cleanup_after_a_trigger() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Madcap",
+            "{1}{G}",
+            "Creature — Beast",
+            "Whenever you discard a card, target creature you control gets +2/+2 until end of turn.",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let id = put(&mut g, 0, 1);
+    g.players[0].hand = vec![0; 8];
+    g.cleanup(0);
+    assert_eq!(g.players[0].hand.len(), 7);
+    let x = perm(&g, id);
+    assert_eq!((x.temp_p, x.p), (0, 2));
+}

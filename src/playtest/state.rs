@@ -4424,8 +4424,10 @@ impl<'a> Game<'a> {
         }
     }
 
-    pub fn sba(&mut self) {
+    /// Performs state-based actions until none apply; true if any was performed.
+    pub fn sba(&mut self) -> bool {
         self.commanders_left_hand();
+        let mut any = false;
         loop {
             self.recalc();
             let mut changed = false;
@@ -4518,10 +4520,12 @@ impl<'a> Game<'a> {
             if !changed {
                 break;
             }
+            any = true;
         }
         if self.stats.is_some() {
             self.audit_eliminations();
         }
+        any
     }
 
     /// Lands `p` may play this turn: one, plus "you may play an additional land on each of
