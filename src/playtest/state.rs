@@ -2666,9 +2666,10 @@ impl<'a> Game<'a> {
             self.died_this_turn += 1;
             self.dead.push(perm.clone());
         }
-        // Dies / leaves triggers of the permanent itself.
+        // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
+        // has the card's abilities (CR 707.2).
         if let Some(r) = perm.card {
-            if to_gy && perm.tok == Tok::None {
+            if to_gy && matches!(perm.tok, Tok::None | Tok::Creature | Tok::Other) {
                 let abilities = self.abilities_of(&perm);
                 for (ai, a) in abilities.iter().enumerate() {
                     // "When enchanted creature dies" (Ferocity of the Hunt): only when the
@@ -2894,8 +2895,9 @@ impl<'a> Game<'a> {
         let subject = self.perms[i].clone();
         self.leave_why = super::audit::LeaveWhy::Sacrificed;
         self.leave(i, Zone::Graveyard, false);
-        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability.
-        if let (Some(r), Tok::None) = (subject.card, subject.tok) {
+        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability (a token
+        // copy's too).
+        if let (Some(r), Tok::None | Tok::Creature | Tok::Other) = (subject.card, subject.tok) {
             let abilities = self.abilities_of(&subject);
             for (ai, a) in abilities.iter().enumerate() {
                 if matches!(a.trig, Trig::Event(Ev::Sacrifice, _))

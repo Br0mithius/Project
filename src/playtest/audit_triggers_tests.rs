@@ -140,3 +140,49 @@ fn triggers_resolve_apnap_newest_first() {
         .collect();
     assert_eq!(order, ["Beta", "Delta", "Alpha"]);
 }
+
+/// 1.6: a token copy of a card has its "when ~ dies" ability (CR 707.2); a "return it"
+/// on it doesn't take the copied card from a graveyard.
+#[test]
+fn token_copies_have_their_own_dies_triggers() {
+    let d0 = prep(&[
+        card(
+            "Gravecaller",
+            "{2}{B}",
+            "Creature — Zombie",
+            "When Gravecaller dies, you gain 3 life.",
+            Some(("2", "2")),
+        ),
+        card(
+            "Homing Shade",
+            "{1}{B}",
+            "Creature — Shade",
+            "When Homing Shade dies, return it to its owner's hand.",
+            Some(("1", "1")),
+        ),
+    ]);
+    let mut g = game(&[&d0, &d0]);
+    let life = g.players[0].life;
+    let t = g.new_perm(0, 0, Some((0, 0)), Tok::Other);
+    g.after_enter(t);
+    // A plain creature token dies with it: no trigger of its own.
+    let plain = g.make_token(0, 1, 1, 0, vec!["spirit".into()]);
+    g.after_enter(plain);
+    for x in g.perms.iter_mut() {
+        x.damage = 9;
+    }
+    g.sba();
+    g.run_pending();
+    assert_eq!(g.players[0].life, life + 3, "the copy's own dies trigger");
+    // The copied Shade's card is in the graveyard; the dying copy doesn't return it.
+    g.players[0].graveyard.push(1);
+    let s = g.new_perm(0, 0, Some((0, 1)), Tok::Other);
+    g.after_enter(s);
+    let id = g.perms[s].id;
+    let i = g.idx(id).unwrap();
+    g.perms[i].damage = 9;
+    g.sba();
+    g.run_pending();
+    assert!(g.players[0].graveyard.contains(&1));
+    assert!(!g.players[0].hand.contains(&1));
+}

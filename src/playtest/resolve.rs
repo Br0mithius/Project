@@ -3114,6 +3114,15 @@ impl<'a> Game<'a> {
             || t.contains("return that card")
             || t.contains("return that creature");
         if itself {
+            // A token (a copy of a card) that left isn't in any graveyard: nothing returns.
+            if ctx
+                .snap
+                .as_ref()
+                .is_some_and(|s| s.is_token() && s.card.is_some())
+                && self.src_idx(ctx).is_none()
+            {
+                return Some(None);
+            }
             let r = ctx
                 .snap
                 .as_ref()
@@ -8503,7 +8512,8 @@ impl<'a> Game<'a> {
                     self.leave(i, Zone::Hand, false);
                 } else if let (Some(r), true) = (
                     ctx.card_ref,
-                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand"),
+                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand")
+                        && !ctx.snap.as_ref().is_some_and(|s| s.is_token()),
                 ) {
                     // Angelic Destiny: from the graveyard it went to with its creature.
                     let pl = &mut self.players[r.0 as usize];
@@ -9414,7 +9424,9 @@ impl<'a> Game<'a> {
                         .and_then(|s| s.card)
                         .or_else(|| self.src_idx(ctx).and_then(|i| self.perms[i].card))
                         .or(ctx.card_ref);
-                    let on_battlefield = self.src_idx(ctx).is_some();
+                    // (A token that left isn't in the graveyard.)
+                    let on_battlefield = self.src_idx(ctx).is_some()
+                        || ctx.snap.as_ref().is_some_and(|s| s.is_token());
                     if let (Some(r), false) = (r, on_battlefield) {
                         let o = r.0 as usize;
                         if let Some(k) = self.players[o].graveyard.iter().rposition(|&c| c == r.1) {
