@@ -410,8 +410,8 @@ impl<'a> Game<'a> {
                 false,
             );
             if let Some(i) = pick {
-                self.perms[i].temp_p += plains;
-                self.perms[i].temp_t += plains;
+                self.perms[i].temp_p = stat_add(self.perms[i].temp_p, plains as i32);
+                self.perms[i].temp_t = stat_add(self.perms[i].temp_t, plains as i32);
             }
         }
         // A person playing along may stop to see each bot attack (the Play tab).
@@ -446,12 +446,12 @@ impl<'a> Game<'a> {
                 let x = &mut self.perms[i];
                 x.attacking = true;
                 x.attacked_turn = true;
-                x.temp_p += weaken;
+                x.temp_p = stat_add(x.temp_p, weaken as i32);
                 // Garruk: creatures attacking one of his controller's opponents get +2/+2
                 // and trample.
                 if let Some((p, t, kw)) = bonus {
-                    x.temp_p += p;
-                    x.temp_t += t;
+                    x.temp_p = stat_add(x.temp_p, p as i32);
+                    x.temp_t = stat_add(x.temp_t, t as i32);
                     x.temp_kw |= kw;
                 }
             }

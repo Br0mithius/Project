@@ -1050,9 +1050,9 @@ fn keep_rule_matches_a_typical_player() {
     assert!(keeps(&[0, 0, 0, 0, 0, 0, 1], 1), "6 lands after a mulligan");
 }
 
-/// A double striker's doubled power is worked out wide enough: 20,000 doubled
-/// doesn't fit an i16, and the wrapped (negative) number used to read as "no
-/// attack coming", so the Fog stayed in hand.
+/// A double striker's doubled power is worked out wide enough. (Before stats were capped
+/// at `STAT_CAP`, a power past 16,383 doubled into a negative `i16`, which read as "no
+/// attack coming", and the Fog stayed in hand.)
 #[test]
 fn fog_answers_a_huge_double_striker() {
     let d = prep(&[
@@ -1077,7 +1077,7 @@ fn fog_answers_a_huge_double_striker() {
     g.players[1].hand.push(1);
     let colossus = put(&mut g, 0, 2);
     let i = g.idx(colossus).unwrap();
-    assert_eq!(g.perms[i].p, 20000);
+    assert_eq!(g.perms[i].p, state::STAT_CAP, "a printed 20,000 is capped");
     assert!(g.perms[i].has(DOUBLE_STRIKE));
     let at = vec![Attack {
         attacker: colossus,
@@ -1087,6 +1087,50 @@ fn fog_answers_a_huge_double_striker() {
     }];
     ai::before_blocks(&mut g, 1, &at);
     assert!(g.fog, "Fogs the lethal double strike");
+}
+
+/// Stats don't wrap: counters, damage and the power and toughness `recalc` works out stay
+/// at `STAT_CAP` once sums pass it (counter doublers get there in real games; an `i16`
+/// used to wrap negative at 32,768 and kill the creature).
+#[test]
+fn stats_are_capped_instead_of_wrapping() {
+    let cap = state::STAT_CAP;
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("9", "9"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 1);
+    let giant = put(&mut g, 0, 2);
+    let i = g.idx(bear).unwrap();
+    // 20,000 counters, twice: 40,000 doesn't fit an i16.
+    g.add_counters(i, 20_000);
+    g.add_counters(i, 20_000);
+    g.recalc();
+    let i = g.idx(bear).expect("the Bear is alive: nothing wrapped negative");
+    assert_eq!(g.perms[i].counters, cap);
+    assert_eq!((g.perms[i].p, g.perms[i].t), (cap, cap), "base plus counters, capped");
+    // A boost on top stays at the cap; a shrink comes off the capped number.
+    g.perms[i].temp_p = 30_000;
+    g.perms[i].temp_t = -100;
+    g.recalc();
+    assert_eq!((g.perms[i].p, g.perms[i].t), (cap, cap - 98));
+    // The bot's "biggest creature" compares power * 2 + toughness, which at the cap
+    // doesn't fit an i16 either.
+    g.perms[i].temp_t = 0;
+    g.recalc();
+    assert_eq!(ai::best_fighter(&g, 0), Some(i), "the capped Bear, not the 9/9");
+    assert_eq!(ai::best_fighter_except(&g, 0, Some(giant)), Some(i));
+    // Damage adds up to the cap, not past it.
+    g.damage_perm_kw(i, 16_000, 0);
+    g.damage_perm_kw(i, 16_000, 0);
+    g.damage_perm_kw(i, 16_000, 0);
+    assert_eq!(g.perms[i].damage, cap);
+    // A wide number is capped, not cut to its low 16 bits: a 70,000/70,000 token (70,000
+    // as an i16 is 4,464).
+    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]);
+    assert_eq!((g.perms[tok].p, g.perms[tok].base_t), (cap, cap));
 }
 
 #[test]
