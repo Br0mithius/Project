@@ -1,9 +1,10 @@
 # Design: the stack, priority and a layer system
 
-Status: reviewed on 5 Dec 2026 (`/mnt/project-files/design/stack_priority_layers_review.md`
-in the project files). Verdict: steps S1 and S2 may start; S3, S4 and L1 wait for the review's
-required changes R1 to R17, which this revision takes in. Each change is marked with its
-number. R16 (section 8.4) is settled by the card-values thread's fallback (PR 10).
+Status: reviewed on 5 Dec 2026 (`stack_priority_layers_review.md`, next to this file). The
+review asked for the required changes R1 to R17 before steps S3, S4 and L1; this revision
+takes them in, each marked with its number, and a second review confirmed all seventeen. So
+S1 and S2 start now and S3, S4 and L1 may follow them. R16 (section 8.4) is settled by the
+card-values thread's fallback (PR 10).
 
 Scope: the three structural gaps that `research/rules/cr-map.md` ranks first: no stack (CR 405),
 no priority (CR 117), no layer system (CR 613), and the gap that must move with them, targets
@@ -477,8 +478,10 @@ Target: within the cumulative budget of section 4.2, and no measurable change (w
 
 ## 7. Migration path
 
-Each step is one PR, reviewed independently, with CI green, a `sim_bench` number and a
-statement of whether seeded results change. The two tracks are independent until S5.
+Each step is one PR, reviewed independently, with CI green, its speed measured with
+`examples/baseline.rs` against the cumulative budget of section 4.2, and a statement of
+whether seeded results change (with the log-hash comparison of section 6 when it says they
+do not). The two tracks are independent until S5.
 
 Stack and priority
 
@@ -564,8 +567,9 @@ comparability, and each has a rule:
    cards from the probe snapshot and reports the paired difference on the league decks (old
    binary against new, same seeds): win rate per deck, the share of games whose log hash
    changed and the share whose winner changed. Card values measured on an older
-   version are not mixed with newer ones; the existing rule in `simvalues.rs` (rows count
-   only at the current version) already enforces that.
+   version are used per card as a fallback, marked stale, when the current version has no
+   value for that card (PR 10, section 8.4). Research that needs one version only runs in
+   strict mode (`MSH_STRICT_VALUES=1`), where rows count only at the current version.
 
 ### 8.4 The deck builder across the version bumps (R16)
 
