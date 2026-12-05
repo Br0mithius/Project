@@ -100,6 +100,8 @@ pub struct SimValues {
     /// Land measurements (deck label tagged `LAND_TAG`): win-rate points over a basic, a
     /// different scale from the spells', so kept apart (`land_power`).
     lands: BTreeMap<String, Vec<Measurement>>,
+    /// Only current-version rows count (`set_strict`).
+    strict: bool,
 }
 
 /// Marks a measurement's deck label as a land measured against a basic
@@ -112,6 +114,7 @@ impl SimValues {
         let mut v = SimValues {
             rows: read_rows(&dir.join(FILE)),
             shipped: read_rows(&dir.join(DEFAULT_FILE)),
+            strict: std::env::var("MSH_STRICT_VALUES").is_ok_and(|v| v == "1"),
             ..Default::default()
         };
         v.recompute();
@@ -177,7 +180,7 @@ impl SimValues {
         self.recompute();
     }
 
-    /// A card's measured power (current simulator version only).
+    /// A card's measured power (which measurements count: `current`).
     pub fn power(&self, card: &str) -> Option<Power> {
         self.power.get(card).copied()
     }
@@ -189,7 +192,7 @@ impl SimValues {
         v
     }
 
-    /// The decks measured with the current simulator, and how many cards each.
+    /// The decks whose measurements are in use, and how many cards each.
     pub fn decks(&self) -> BTreeMap<String, usize> {
         let mut out = BTreeMap::new();
         for m in self.current().filter(|m| !m.deck.contains(LAND_TAG)) {
@@ -202,17 +205,68 @@ impl SimValues {
         self.power.is_empty()
     }
 
-    /// Current-simulator measurements: the user's, and the shipped ones they don't replace.
+    /// The measurements in use: the user's, and the shipped ones they don't replace.
+    ///
+    /// Per card (spells and lands apart), the rows of the current simulator version when
+    /// the card has any. Otherwise - unless `strict` - the rows of the newest older version
+    /// it has: a card measured before a rules or bot change is still far better known than
+    /// an unmeasured one, and without this every `SIM_VERSION` bump switched all values off
+    /// until the re-measurement shipped (the builder benchmark fell from 25% to 12%). Such
+    /// cards are reported by `stale`. Rows stamped with a later version never count.
     fn current(&self) -> impl Iterator<Item = &Measurement> {
+        let key = |m: &Measurement| (m.card.clone(), m.deck.contains(LAND_TAG));
+        let mut newest: BTreeMap<(String, bool), u32> = BTreeMap::new();
+        for m in self.rows.iter().chain(self.shipped.iter()) {
+            if m.sim == SIM_VERSION || (!self.strict && m.sim < SIM_VERSION) {
+                let v = newest.entry(key(m)).or_insert(m.sim);
+                *v = (*v).max(m.sim);
+            }
+        }
+        let used = move |m: &Measurement| newest.get(&key(m)) == Some(&m.sim);
+        let used2 = used.clone();
         self.rows
             .iter()
-            .chain(self.shipped.iter().filter(|s| {
+            .chain(self.shipped.iter().filter(move |s| {
                 !self
                     .rows
                     .iter()
-                    .any(|r| r.card == s.card && r.deck == s.deck && r.sim == SIM_VERSION)
+                    .any(|r| r.card == s.card && r.deck == s.deck && used2(r))
             }))
-            .filter(|m| m.sim == SIM_VERSION)
+            .filter(move |m| used(m))
+    }
+
+    /// Only current-version measurements count (`true`), for research that must not mix
+    /// simulators; the app's default (`false`) falls back to older ones, see `current`.
+    /// `load` sets it from `MSH_STRICT_VALUES=1`.
+    pub fn set_strict(&mut self, strict: bool) {
+        self.strict = strict;
+        self.recompute();
+    }
+
+    pub fn strict(&self) -> bool {
+        self.strict
+    }
+
+    /// Cards (spells and lands) whose values in use were measured on an older simulator
+    /// version, and the newest such version: what the app labels as stale.
+    pub fn stale(&self) -> Option<(usize, u32)> {
+        let mut cards: std::collections::BTreeSet<(&str, bool)> = Default::default();
+        let mut newest = 0;
+        for m in self.current().filter(|m| m.sim != SIM_VERSION) {
+            cards.insert((&m.card, m.deck.contains(LAND_TAG)));
+            newest = newest.max(m.sim);
+        }
+        (!cards.is_empty()).then_some((cards.len(), newest))
+    }
+
+    /// One line for the app and tool output when stale values are in use.
+    pub fn stale_note(&self) -> Option<String> {
+        self.stale().map(|(n, v)| {
+            format!(
+                "{n} card{} use stale values (measured on simulator version {v} or older; the code is at {SIM_VERSION}): re-measure to refresh them",
+                if n == 1 { "" } else { "s" }
+            )
+        })
     }
 
     fn recompute(&mut self) {
@@ -623,11 +677,48 @@ mod tests {
         // A re-measure replaces the same card in the same deck.
         v.add(vec![m("Sol Ring", "a", 6.0, 0.5)]);
         assert_eq!(v.power("Sol Ring").unwrap().decks, 3);
-        // Another simulator version doesn't count.
+        // A later simulator version doesn't count.
         let mut old = m("Ramos, Dragon Engine", "a", 3.0, 0.3);
         old.sim = SIM_VERSION + 100;
         v.add(vec![old]);
         assert!(v.power("Ramos, Dragon Engine").is_none());
+        assert!(v.stale().is_none());
+    }
+
+    #[test]
+    fn older_values_are_a_labelled_fallback_per_card() {
+        let old = |card: &str, deck: &str, value: f32, sim: u32| Measurement {
+            sim,
+            ..m(card, deck, value, 0.5)
+        };
+        let mut v = SimValues {
+            shipped: vec![
+                old("Sol Ring", "a", 5.0, SIM_VERSION - 2),
+                old("Sol Ring", "b", 9.0, SIM_VERSION - 3),
+                old("Truck Toss", "a", -1.0, SIM_VERSION - 2),
+                old("Command Tower", &format!("a{LAND_TAG}"), 1.0, SIM_VERSION - 1),
+            ],
+            ..Default::default()
+        };
+        v.recompute();
+        // Nothing current: each card's newest older version is used, and said to be stale.
+        assert_eq!(v.power("Sol Ring").unwrap().decks, 1, "only its newest version");
+        assert!((v.power("Sol Ring").unwrap().value - 5.0).abs() < 1e-4);
+        assert!(v.land_power("Command Tower", None).is_some());
+        assert_eq!(v.stale(), Some((3, SIM_VERSION - 1)));
+        assert!(v.stale_note().unwrap().contains("stale"));
+        // A current measurement of one card replaces that card's old rows, not the others'.
+        v.add(vec![m("Sol Ring", "c", 3.0, 0.5)]);
+        let p = v.power("Sol Ring").unwrap();
+        assert!((p.value - 3.0).abs() < 1e-4 && p.decks == 1);
+        assert!(v.power("Truck Toss").is_some());
+        assert_eq!(v.stale().unwrap().0, 2);
+        // Strict: current rows only.
+        v.set_strict(true);
+        assert!(v.power("Sol Ring").is_some());
+        assert!(v.power("Truck Toss").is_none());
+        assert!(v.land_power("Command Tower", None).is_none());
+        assert!(v.stale().is_none());
     }
 
     #[test]

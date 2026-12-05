@@ -92,6 +92,12 @@ fn main() {
         games,
         mean * 100.0
     );
+    // Which card values the builds used (`MSH_STRICT_VALUES=1`: current version only).
+    match db.sim_values.stale_note() {
+        Some(note) => println!("card values: {note}"),
+        None if db.sim_values.strict() => println!("card values: current simulator version only (strict)"),
+        None => println!("card values: current simulator version"),
+    }
     for (k, &v) in variants.iter().enumerate() {
         let off = n * (k + 1);
         let mut changed = 0;

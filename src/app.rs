@@ -1911,6 +1911,9 @@ impl App {
                 return;
             }
             println!("Card power by playtests (win-rate points over a vanilla 3-drop):");
+            if let Some(note) = self.db.sim_values.stale_note() {
+                println!("{}", self.style.dim(&format!("Note: {note}.")));
+            }
             for (name, p) in all.iter().take(n) {
                 println!(
                     "  {:+5.1} ± {:.1}  {:2} deck{}{}  {}",
