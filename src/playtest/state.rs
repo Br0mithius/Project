@@ -3666,7 +3666,7 @@ impl<'a> Game<'a> {
                     self.perms[e].attached = Some(self.perms[g].id);
                 }
             }
-            // A Saga enters with a lore counter (CR 714.3a) - two with Doc Samson's "that
+            // A Saga enters with a lore counter (CR 715.3a) - two with Doc Samson's "that
             // many plus one": chapters I and II both trigger.
             let lore = if c.is(T_SAGA) {
                 let doc = self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0;
@@ -4807,6 +4807,28 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Do permanents `a` and `b` have the same name? Cards and token copies of cards by
+    /// the name of the face that is up; other tokens by what they are - a token's name is
+    /// its subtypes unless the effect that made it says otherwise (CR 111.4), so two
+    /// Treasures or two Goblin tokens share a name, and a token never shares one with a
+    /// card it doesn't copy.
+    pub fn same_name(&self, a: &Perm, b: &Perm) -> bool {
+        let face = |x: &Perm| {
+            x.card.map(|r| {
+                let c = self.card(r);
+                match (&c.back, x.transformed) {
+                    (Some(back), true) => back.name.as_str(),
+                    _ => c.name.as_str(),
+                }
+            })
+        };
+        match (face(a), face(b)) {
+            (Some(x), Some(y)) => x == y,
+            (None, None) => a.tok == b.tok && a.subtypes == b.subtypes,
+            _ => false,
+        }
+    }
+
     /// The legend rule (CR 704.5j): a player controlling two or more legendary permanents
     /// with the same name chooses one; the others go to the graveyard (not destroyed). The
     /// bot keeps its commander, else one that isn't sacrificed at end of turn, else the one
@@ -5037,7 +5059,7 @@ impl<'a> Game<'a> {
                 changed = true;
             }
             // A Saga with as many lore counters as its last chapter number is sacrificed,
-            // unless one of its chapter abilities is still waiting or resolving (CR 714.4).
+            // unless one of its chapter abilities is still waiting or resolving (CR 715.4).
             let sagas: Vec<u32> = self
                 .perms
                 .iter()

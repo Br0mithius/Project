@@ -1,0 +1,18 @@
+$ baseline /tmp/tmp.hPyqoBS7Ph/s6 20000 --seed 2 --threads 4 --hero league_data/decks/Brom - Thanos Session 6 singleton (tested).txt --peer
+20000 games, seed 2, 4 thread(s), 40 life, pool of 12 decks + hero
+time 74.8 s: 16034 games/min, 4008 per thread, 14.97 ms/game per thread
+mean rounds 18.55, round-limit games 1232 (6.16%), draws 3, wins by seat [5399, 5149, 4798, 4651], checksum 7fe0be935fc3c2f9
+  win%     se  games  deck
+ 33.28   0.33  20000  HERO Brom - Thanos Session 6 singleton (tested) [Thanos, the Mad Titan]
+ 30.20   0.65   5014  peer Bard, King of Dale
+ 29.36   0.64   5011  peer Thanos, the Mad Titan
+ 27.13   0.63   4983  peer King T'Challa
+ 24.38   0.60   5061  peer Kwia Vigorbloom
+ 24.33   0.60   5085  peer Storm, Windrider
+ 22.86   0.60   4825  peer Elenda, Saint of Dusk
+ 22.79   0.59   5038  peer Bard the Bowman
+ 22.67   0.59   5051  peer The Mighty Thor, Jane Foster
+ 17.40   0.53   5069  peer Black Widow, Double Agent
+ 15.68   0.51   5050  peer Vraska, Soul of Stone
+ 15.54   0.52   4937  peer Bilbo, Thief in the Night
+ 14.25   0.50   4876  peer Bifur, Melodic Rider

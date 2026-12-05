@@ -45,7 +45,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    stacking doublers, cost order, legend rule and attachments as state-based actions,
 //    combat fixes, infect, regeneration, Rest in Peace, and commanders bounced or leaving
 //    the hand uncast.
-pub const SIM_VERSION: u32 = 10;
+// 11: the open items of that cross-check (its Status section): a window for tricks between
+//    the first-strike and the regular combat damage step (3.14), and Maelstrom Pulse
+//    destroys each same-name permanent on its own.
+pub const SIM_VERSION: u32 = 11;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

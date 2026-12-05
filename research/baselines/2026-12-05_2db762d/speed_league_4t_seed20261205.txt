@@ -1,0 +1,14 @@
+$ baseline /tmp/tmp.hPyqoBS7Ph/s5 10000 --seed 20261205 --threads 4 league_data/decks/Brom - Thanos Session 5 (tested).txt league_data/decks/Andrew.txt league_data/decks/Drake.txt league_data/decks/JD.txt league_data/decks/Javi.txt league_data/decks/John.txt league_data/decks/Spencer.txt league_data/decks/Thomas.txt league_data/decks/Will.txt
+10000 games, seed 20261205, 4 thread(s), 40 life, pool of 9 decks
+time 24.9 s: 24111 games/min, 6028 per thread, 9.95 ms/game per thread
+mean rounds 14.74, round-limit games 128 (1.28%), draws 3, wins by seat [2808, 2557, 2390, 2242], checksum 4510469a989c9d12
+  win%     se  games  deck
+ 73.61   0.66   4486  Brom - Thanos Session 5 (tested) [Thanos, the Mad Titan]
+ 38.65   0.73   4411  JD [Nick Fury, Agent of S.H.I.E.L.D.]
+ 24.54   0.64   4483  Thomas [Thorin Oakenshield]
+ 22.79   0.63   4431  Will [Smaug, Wicked Worm]
+ 20.13   0.60   4510  John [Elrond, Moon-Reader + The Prismatic Piper]
+ 16.49   0.56   4415  Drake [Tatyova, Benthic Druid]
+ 13.91   0.52   4391  Javi [Super-Skrull]
+  7.19   0.38   4507  Spencer [Ramos, Dragon Engine]
+  7.08   0.39   4366  Andrew [Gandalf, Goblins' Bane + The Prismatic Piper]

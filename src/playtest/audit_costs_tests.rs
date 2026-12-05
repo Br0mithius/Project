@@ -316,7 +316,7 @@ fn extra_combat_grants_main_only_when_it_says_so() {
     assert_eq!(g.players[1].life, 28);
 }
 
-/// Every player's mana pool empties between steps and phases (CR 500.4, finding 3.13):
+/// Every player's mana pool empties between steps and phases (CR 500.5, finding 3.13):
 /// mana a bot floated on another player's turn is gone after that step.
 #[test]
 fn mana_pools_empty_between_steps() {
