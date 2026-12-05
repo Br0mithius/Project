@@ -2302,11 +2302,14 @@ impl<'a> Game<'a> {
             if self.stack.len() <= base {
                 break;
             }
+            // (Only triggered abilities are above `base`: a spell cast while one of them
+            // resolves has left the stack before that call returns.)
             let Some(StackItem {
                 kind: StackKind::Ability(pend),
                 ..
             }) = self.stack.pop()
             else {
+                debug_assert!(false, "a spell above the triggers being run");
                 break;
             };
             guard += 1;

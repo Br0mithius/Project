@@ -1437,8 +1437,39 @@ impl<'a> Game<'a> {
         if self.auditing() {
             self.audit_cast(p, src, (list, idx), back, &cost, x, opts, commander_slot);
         }
-        // Cast triggers go on the stack above the spell and resolve first, every player's
-        // (APNAP) - before the spell resolves or the permanent enters (CR 603.3).
+        // The spell is on the stack (CR 601.2a, 405.1): everything its resolution needs is
+        // kept with it. Cast triggers go on the stack above the spell and resolve first,
+        // every player's (APNAP) - before the spell resolves or the permanent enters
+        // (CR 603.3).
+        let on_stack = self.next_stack_id;
+        self.next_stack_id += 1;
+        self.stack.push(StackItem {
+            id: on_stack,
+            ctrl: p as u8,
+            kind: StackKind::Spell(Box::new(SpellOnStack {
+                ctrl: p,
+                list,
+                idx,
+                back,
+                src,
+                offspring: opts.offspring,
+                x,
+                x_paid,
+                kicked,
+                overloaded,
+                teamwork,
+                gift,
+                from_graveyard,
+                commander_slot,
+                hasty,
+                goggles,
+                must_target,
+                watch,
+                spell_types,
+                outer,
+                outer_split,
+            })),
+        });
         self.run_pending();
         self.sba();
         // A person playing along may stop to see each bot spell (the Play tab).
@@ -1456,6 +1487,44 @@ impl<'a> Game<'a> {
             || spell_types & (T_INSTANT | T_SORCERY) != 0
                 && self.rules[p % 8] & R_SPELLS_UNCOUNTERABLE != 0;
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
+            if let Some(sp) = self.take_spell(on_stack) {
+                self.spell_countered(sp);
+            }
+            return true;
+        }
+        match self.take_spell(on_stack) {
+            Some(sp) => self.resolve_spell(sp),
+            None => true,
+        }
+    }
+
+    /// Takes the spell `id` off the stack: it resolves or is countered (CR 608.2n, 701.6a).
+    /// It is the top object: whatever was put above it has resolved.
+    fn take_spell(&mut self, id: u32) -> Option<SpellOnStack> {
+        let k = self.stack.iter().rposition(|x| x.id == id)?;
+        debug_assert_eq!(k + 1, self.stack.len(), "the spell is the top of the stack");
+        match self.stack.remove(k).kind {
+            StackKind::Spell(sp) => Some(*sp),
+            StackKind::Ability(_) => None,
+        }
+    }
+
+    /// A countered spell leaves the stack for its owner's graveyard, or where the
+    /// counterspell or the spell itself says (CR 701.6a).
+    fn spell_countered(&mut self, sp: SpellOnStack) {
+        let SpellOnStack {
+            ctrl: p,
+            list,
+            idx,
+            src,
+            commander_slot,
+            spell_types,
+            outer,
+            outer_split,
+            ..
+        } = sp;
+        let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        {
             let to = if commander_slot > 0 {
                 "command zone"
             } else {
@@ -1501,8 +1570,36 @@ impl<'a> Game<'a> {
             self.ext.countered_caster = None;
             (self.casting, self.cur_x) = outer;
             self.ext.split_second = outer_split;
-            return true;
         }
+    }
+
+    /// The spell resolves (CR 608): a permanent spell enters the battlefield, an instant
+    /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
+    fn resolve_spell(&mut self, sp: SpellOnStack) -> bool {
+        let SpellOnStack {
+            ctrl: p,
+            list,
+            idx,
+            back,
+            src,
+            offspring,
+            x,
+            x_paid,
+            kicked,
+            overloaded,
+            teamwork,
+            gift,
+            from_graveyard,
+            commander_slot,
+            hasty,
+            goggles,
+            must_target,
+            watch,
+            spell_types,
+            outer,
+            outer_split,
+        } = sp;
+        let c: &'a SimCard = &self.players[list].cards[idx as usize];
         self.ext.countered_caster = None;
         // The player at the table says what their Aura enchants, once (it attaches as it
         // enters, below).
@@ -1568,7 +1665,7 @@ impl<'a> Game<'a> {
                     }
                 }
             }
-            if opts.offspring && c.offspring.is_some() {
+            if offspring && c.offspring.is_some() {
                 let t = self.new_perm(p, p, Some((list as u8, idx)), Tok::Other);
                 self.perms[t].base_p = 1;
                 self.perms[t].base_t = 1;
