@@ -26,3 +26,12 @@ lto = true
 inherits = "release"
 strip = false
 debug = "line-tables-only"
+
+# For CI: optimized so the tests run at release speed, but without the
+# whole-program LTO pass that makes a release build of every target slow.
+# Symbols are kept so a failing test prints a readable backtrace.
+# `cargo build --profile ci --bins --examples` and `cargo test --profile ci`
+[profile.ci]
+inherits = "release"
+lto = false
+strip = false
