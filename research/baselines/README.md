@@ -15,6 +15,28 @@ so the results do not depend on the thread count or the machine. Every run print
 all its results: **the same commit, seed and arguments must print the same checksum**, and a
 different checksum after a change means the change altered play.
 
+## Comparing two commits: the speed gate
+
+`research/baselines/speed_compare.sh <base ref> [<new ref>]` (new ref: `HEAD`) builds `baseline`
+at both commits and prints a Markdown table for the pull request:
+
+- **Instructions per game** (valgrind), league decks and peer field, with deck loading
+  subtracted. The same binary gives the same count to about 0.01% however busy the machine is,
+  so this is the number to quote for a speed change and to gate on. Wall-clock time in the cloud
+  varies by 5 to 15% between runs and can't resolve a few per cent.
+- **Whether play is identical**: `baseline --log-hash` on 2,000 league and 2,000 peer-field games
+  (every line of every log) and the result checksums of the same games played without the log.
+  A speed change must print "Play is identical".
+- **Wall-clock games a minute**, the two binaries alternating, as a rough cross-check.
+
+Both refs must be committed. Builds are cached by commit in `target/speed_compare/`. About 15
+minutes on 4 cores when both commits need building. `GAMES`, `HASH_GAMES`, `WALL_GAMES`, `REPS`,
+`SKIP_WALL=1` and `SKIP_HASH=1` change what it runs (see the script's header).
+
+Example (main before and after the rules-text speedup, PR 13, with the stack step S1 between
+them): 88.9 to 68.4 million instructions a league game (-23.1%), 201.6 to 144.3 million a
+peer-field game (-28.4%); wall-clock 1.24 and 1.27 times the games a minute.
+
 ## 2026-12-05, commit 2db762d (current main: rules fixes merged, SIM_VERSION 10)
 
 Raw output: `2026-12-05_2db762d/`. Same machine, commands and seeds as the pre-merge section

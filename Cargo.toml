@@ -17,7 +17,7 @@ ureq = "3.4.2"
 [features]
 # Checks every precomputed answer about an ability's text (`playtest::compile::FACTS`)
 # against a search of the text as it is used. For proving a build plays the same games:
-# `cargo run --release --features verify-facts --example sim_fingerprint -- ...`.
+# `cargo run --release --features verify-facts --example baseline -- <data dir> 2000 --peer`.
 verify-facts = []
 
 [target.'cfg(windows)'.dependencies]
