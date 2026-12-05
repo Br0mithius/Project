@@ -917,6 +917,45 @@ fn wheel_hand_keeps_a_castable_hand() {
         !g.players[0].graveyard.is_empty()
     };
     assert!(wheeled(0, 2), "default: three castable Bears wheeled away");
-    assert!(!wheeled(exp::WHEEL_HAND, 2), "the flag: a castable hand is kept");
-    assert!(wheeled(exp::WHEEL_HAND, 3), "the flag: nine-drops go back for new cards");
+    assert!(
+        !wheeled(exp::WHEEL_HAND, 2),
+        "the flag: a castable hand is kept"
+    );
+    assert!(
+        wheeled(exp::WHEEL_HAND, 3),
+        "the flag: nine-drops go back for new cards"
+    );
+}
+
+#[test]
+fn copy_next_cast_needs_a_spell_to_copy() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Way of the Cryomancer",
+            "{2}{U}",
+            "Legendary Enchantment",
+            "When Way of the Cryomancer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[-1]: Surveil 1\" and \"[-3]: Draw a card.\")\nPlaneswalkers you control have \"[-3]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\"",
+            None,
+        ),
+        vanilla("Big", "{5}{U}", "6", "6"),
+    ]);
+    // Way of the Cryomancer and its Jace (5), our 6/6 out, no instant or sorcery in hand:
+    // after our main phase, was the -3 "copy the next spell" spent (loyalty 2, nothing drawn)?
+    let wasted = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![0; 30];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+        jace.loyalty == 2 && g.players[0].library.len() == 30
+    };
+    assert!(wasted(0), "default: -3 for a copy of nothing");
+    assert!(
+        !wasted(exp::COPY_NEXT_CAST),
+        "the flag: not without a spell to copy"
+    );
 }

@@ -1844,6 +1844,13 @@ pub mod exp {
     /// 5 Dec: -4.4 +- 1.1 in Vraska's deck, -2.5 in Bifur's on fresh games; logs: a kept
     /// hand of five wheeled away on turn 5).
     pub const WHEEL_HAND: u64 = 1 << 43;
+    /// `COPY_SPELL_VALUE` for the other wording of the same effect: "When you next cast an
+    /// instant or sorcery spell this turn, copy that spell" (the planeswalker ability Way of
+    /// the Cryomancer grants; a loyalty cost, so all the mana is left for the spell).
+    /// Default: valued as a token copy of the best creature (campaign audit, 5 Dec: Way of
+    /// the Cryomancer -3.2, -2.6 and -2.4 in three decks on fresh games; the engine already
+    /// read both wordings).
+    pub const COPY_NEXT_CAST: u64 = 1 << 44;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
@@ -2878,10 +2885,18 @@ fn effect_now_with(
         // left can cast after this (2 for itself).
         Effect::Copy
             if text.contains("your next instant or sorcery")
-                && exp_on(g, p, exp::COPY_SPELL_VALUE) =>
+                && exp_on(g, p, exp::COPY_SPELL_VALUE)
+                || text.contains("you next cast an instant or sorcery")
+                    && exp_on(g, p, exp::COPY_NEXT_CAST) =>
         {
             let pl = &g.players[p];
-            let left = g.mana_available(p).saturating_sub(2);
+            // (Teach by Example costs two mana; the loyalty ability costs none.)
+            let own_cost = if text.contains("your next instant or sorcery") {
+                2
+            } else {
+                0
+            };
+            let left = g.mana_available(p).saturating_sub(own_cost);
             pl.hand
                 .iter()
                 .filter_map(|&idx| {
