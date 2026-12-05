@@ -861,3 +861,90 @@ fn draw_double_count_sees_the_doubled_draw() {
         "the flag: eight from six"
     );
 }
+
+#[test]
+fn cmdr_lethal_finds_the_kill_by_commander_damage() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Warlord",
+            "{5}{R}",
+            "Legendary Creature — Giant",
+            "Trample",
+            Some(("8", "8")),
+        ),
+        vanilla("Sprat", "{G}", "1", "1"),
+        vanilla("Brute", "{5}{R}", "8", "8"),
+    ]);
+    // Round 6 (the middle-rounds hold): our 8/8 commander has dealt P1 `dealt` damage; P1
+    // (30 life) has a 1/1 to chump with, P2 is open at 20 life. Who is attacked.
+    let run = |flags: u64, cmdr: u16, dealt: i32| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put_commander(&mut g, 0, cmdr);
+        put(&mut g, 1, 2);
+        g.players[1].cmd_damage[0][1] = dealt;
+        g.players[2].life = 20;
+        g.round = 6;
+        g.active = 0;
+        let mut why = Vec::new();
+        let out = declare_attacks_why(&g, 0, Some(&mut why));
+        (out.first().map(|x| x.1), why.join("\n"))
+    };
+    let (def, why) = run(exp::CMDR_LETHAL, 1, 14);
+    assert_eq!(def, Some(Def::Player(1)), "7 tramples over the 1/1: 21\n{why}");
+    assert!(why.contains("commander damage reaches 21"), "{why}");
+    assert_ne!(run(0, 1, 14).0, Some(Def::Player(1)), "default: no kill seen");
+    assert_ne!(
+        run(exp::CMDR_LETHAL, 1, 13).0,
+        Some(Def::Player(1)),
+        "13 + 7 is not 21"
+    );
+    assert_ne!(
+        run(exp::CMDR_LETHAL, 3, 14).0,
+        Some(Def::Player(1)),
+        "no trample: the 1/1 chumps the commander"
+    );
+}
+
+#[test]
+fn danger_weighted_counts_an_opponent_by_who_it_would_attack() {
+    let d = engine_deck();
+    // P1 attacks us (P0) with a 3/3; P2, with a 12/12, acts before our next turn. `lead`
+    // has two more 12/12s (untapped only for us), so P2 would rather hurt that player.
+    // What P2's power counts for, and whether our 2/2 chumps the 3/3 at `life`.
+    let run = |flags: u64, lead: Option<usize>, life: i32| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 0, 7);
+        let ogre = put(&mut g, 1, 5);
+        put(&mut g, 2, 6);
+        if let Some(p) = lead {
+            for _ in 0..2 {
+                let id = put(&mut g, p, 6);
+                let i = g.idx(id).unwrap();
+                g.perms[i].tapped = p != 0;
+            }
+        }
+        g.players[0].life = life;
+        g.active = 1;
+        let at = vec![Attack {
+            attacker: ogre,
+            def: Def::Player(0),
+            blockers: vec![],
+            blocked: false,
+        }];
+        (danger_before_turn(&g, 0, 1), declare_blocks(&g, 0, &at).len())
+    };
+    assert_eq!(run(0, None, 30).0, 9, "default: four fifths of 12");
+    assert_eq!(run(0, Some(1), 30).0, 9, "default: whoever P2 would rather hit");
+    let even = run(exp::DANGER_WEIGHTED, None, 30).0;
+    let other = run(exp::DANGER_WEIGHTED, Some(1), 30).0;
+    let us = run(exp::DANGER_WEIGHTED, Some(0), 30).0;
+    assert!(other < even && even < us, "{other} {even} {us}");
+    assert!(us <= 12, "never more than all of it");
+    // A life total where the default chumps to stay out of P2's reach and the weighted
+    // danger (P2 wants P1) doesn't.
+    let flips: Vec<i32> = (4..=20)
+        .filter(|&l| run(0, Some(1), l).1 == 1 && run(exp::DANGER_WEIGHTED, Some(1), l).1 == 0)
+        .collect();
+    assert!(!flips.is_empty(), "the flag changes a block");
+}

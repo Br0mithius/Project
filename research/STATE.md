@@ -1,4 +1,4 @@
-# Where everything stands (4 Dec 2026, evening)
+# Where everything stands (5 Dec 2026)
 
 One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
 carry numbers that later work replaced); `ROADMAP.md` is what is left.
@@ -69,17 +69,22 @@ each list.
   that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
   BLINK_ATTACKER.
 
-## Card values by commander (campaign, running)
+## Card values by commander (campaign of 5 Dec, SIM_VERSION 12: done)
 
-- Stage 1 done (4 Dec 18:33): 22 decks (the owner's two lists, the eight league stand-ins,
-  the twelve peer decks), every legal nonland card, 500 paired games each - 14,127 values,
-  table and peer field kept apart. Preview folders: `values_by_commander/` (generated).
-- Stage 2 running: 5,685 picked values (rules fixed beforehand in `tools/stage2_pick.py`),
-  1,500 more games each on fresh seeds; then Iron Man Armor and Extravagant Replication are
-  re-measured on the adopted rules (stage r1), the folders regenerated, and the values
-  exported to the app as SIM_VERSION 9. (5 Dec: the code is now at SIM_VERSION 10 after the
-  rules cross-check merge, so values stamped 9 are kept as research data but don't count as
-  current in the app; current values need re-measuring on the merged code.)
+- Played on the final rules batch (main c3e1684, `SIM_VERSION` 12), on GitHub runners from
+  inputs frozen in the repo with checksums (`data/campaign_c3e1684/`): 22 decks (the owner's
+  two lists, the eight league stand-ins, the twelve peer decks). Stage 1: every legal nonland
+  card, 500 paired games - 14,110 values. Stage 2: 4,972 picked values (rules fixed
+  beforehand in `tools/stage2_pick.py`), 1,500 more games each on fresh seeds. Folders:
+  `values_by_commander/` (generated).
+- Exported to the app (`data/sim_card_values_default.tsv`, 14,110 rows stamped 12). The
+  builder benchmark (44 decks, 1,000 games, on the version-12 code): 25.29% with the old
+  version-8 values (stale fallback), 35.61% with stage 1 alone, **37.74%** with the export.
+- Earlier campaigns, kept as research data: `data/campaign_6a0cd97/` (4 Dec, rules of
+  6a0cd97, stopped in stage 2) and `data/campaign_e1ce5a3/` (5 Dec, `SIM_VERSION` 10,
+  stage 1 only, a screening pass before the rules batch finished).
+- Not done on these values yet: the owner's confirmed swaps re-checked, Drake's build (A7),
+  the S6 gate (B1), the `OWN_SE_MAX` question, and the land values (below).
 - What stage 1 already shows: table and peer-field values agree (true-score correlation
   0.83), single-deck values at 500 games are mostly noise (the averages over many decks are
   the reliable part), and a deck that rarely wins compresses every card toward 0.
@@ -91,13 +96,13 @@ each list.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 8 (1 Dec). The code is at
-  SIM_VERSION 13 since the rules cross-check merged on 5 Dec (10), its open items
-  followed (11 and 12, `audit/forge_crossref.md`) and stats stopped wrapping (13), so
-  these rows are stale: since 5 Dec the app uses a card's newest older value when it has no
-  current one and says so (before that they did not count at all, which halved the builder
-  benchmark); they are being re-measured (`research/data/campaign_e1ce5a3/`). They were measured on the 1 Dec code: the league decks, the table, every card the Thanos host can play, and
-  both lists with their pools.
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 12 (5 Dec): every legal
+  card in each of the 22 campaign decks, one row per card and deck, labelled with the
+  commander. The 34 land-against-a-basic rows of both Thanos lists are still the version-8
+  ones (2 Dec) and the app marks them stale until they are measured again. When the code's
+  version moves on, a card keeps its newest older value and the app says so.
+  The code is at SIM_VERSION 13 since stats stopped wrapping (5 Dec: 21 of 30,000
+  peer-field games play differently), so these rows now count as the newest older values.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
   stand-in rebuilt on 3 Dec from the owner's description (Super-Skrull, an Elf deck with white

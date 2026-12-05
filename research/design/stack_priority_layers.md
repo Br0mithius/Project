@@ -269,6 +269,24 @@ thread raises the absolute numbers but not the budget: each step is also compare
 main it branched from, and must stay within 2% (S1, S2, S3 PRs) or 5% (S4, L1) of it. That
 leaves the engine above 5,100 games a minute per core against a floor of 2,000.
 
+**The budget is read in instructions per game** (added with the speed gate, PR 15), from
+`research/baselines/speed_compare.sh <base> <head>`, not from wall-clock games a minute. The
+same binary gives the same instruction count to about 0.01% on any machine, while the clock
+in the cloud varies by 5 to 15% and has misread small changes both ways (PR 8: 3% slower by
+the clock, 0.2% by instructions; PR 13: 1.24 times by the clock, 1.30 by instructions). So
+"within 2% of the main it branched from" is `MAX_RISE=2` (5% is `MAX_RISE=5`), and "N% of the
+PR 7 numbers" means instructions per game no more than 1/N of the reference below. Games a
+minute stay as the plain-language floor (2,000) and are still printed for the record.
+
+| Reference (PR 7 engine, 2db762d) | Instructions per game | 98% | 95% | 90% | 85% |
+|---|---|---|---|---|---|
+| League decks | 94.47 million | 96.4 | 99.4 | 105.0 | 111.1 |
+| Peer field | 182.35 million | 186.1 | 191.9 | 202.6 | 214.5 |
+
+(100 games, seed 2, today's decks and card data; the reference binary is the 2db762d engine
+with PR 7's `baseline` tool. Main after S2, 7f74775, is at 72.96 and 131.83 million: the
+speed thread's PR 13 took off 23% and 28%, and S1 and S2 together cost about 0.1%.)
+
 The speed thread is optimising `recalc` and rules-text searches now. This design adds no
 `recalc` calls (R1) and no text searches on hot paths: every "does this card say ..." this
 design needs is a bit computed in `compile.rs`. Timing between the two threads is in

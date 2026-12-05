@@ -1093,3 +1093,99 @@ simulators. On the untouched values file the benchmark is 25.30% again ("1200 ca
 stale values"). The values are still stale: the re-measurement on the final rules is
 `research/data/campaign_e1ce5a3/` (stage 1 on version 10 is a screening pass; stage 2 and
 the export wait for the rules batch in progress).
+
+## 5 Dec: pilot proposal P2 - attacks see a kill by commander damage (`CMDR_LETHAL`)
+
+From `research/ai/forge-ai-comparison.md`. The attack planner's lethal search looked at
+life only; blocks already knew that 21 combat damage from one commander kills (CR 903.10a,
+checked against the current Comprehensive Rules: "21 or more combat damage by the same commander over the course of the game"). With the flag, a
+commander whose damage gets past the defender's best block of it (unblockable by what they
+have, or trample over their toughest blocker) and reaches 21 with what it already dealt
+attacks that player like any lethal swing, and the middle-rounds hold lets it go.
+
+`policy_ab`, 12,000 paired games a deck, commit 961a4d1 (SIM_VERSION 12), rows in
+`research/data/results.tsv`, raw output in `research/data/pilot_ab/`:
+
+| Deck | One seat | Fresh seed (77001) | Every seat, a seat that stops |
+|---|---|---|---|
+| Thanos Session 5 | +0.03 ± 0.02 | +0.05 ± 0.03 | -0.03 ± 0.02 |
+| Thanos Session 6 | +0.01 ± 0.03 | +0.03 ± 0.03 | -0.01 ± 0.03 |
+| Drake | -0.01 ± 0.01 | +0.01 ± 0.01 | +0.01 ± 0.01 |
+| Will | +0.08 ± 0.03 | +0.07 ± 0.03 | -0.08 ± 0.02 |
+| JD | 0.00 | 0.00 | 0.00 |
+| Andrew | 0.00 | 0.00 | 0.00 |
+| Spencer | +0.02 ± 0.01 | +0.03 ± 0.01 | -0.02 ± 0.01 |
+| Mean | +0.019 ± 0.007 | +0.027 ± 0.008 | -0.019 ± 0.006 |
+
+The same three passes on the main of before the 5 Dec rules merges (522aaf9) gave +0.017 ±
+0.006, +0.021 ± 0.008 and -0.016 ± 0.006. How often: the rule finds a kill in 15 of 1,000
+games of the Session 5 list (players killed by its commander damage 34 -> 37 per 1,000),
+14 of Will's (16 -> 22), 3 of Drake's. Speed: +0.2% instructions a game under callgrind
+(`sim_bench`, 400 games). Five wall-clock runs of each side differed by 5% among
+themselves on the cloud machine, so wall-clock time cannot show a 2% gate there; the
+instruction count is the figure to use.
+
+Verdict: small, positive, more than two standard errors above zero on both seeds, and a
+seat that stops loses the same. It clears the near-free bar of the report. The flag stays
+off in this change; it joins `exp::ADOPTED` with the next batch of bot rules, with one
+SIM_VERSION bump for the batch (values are being re-measured on 12 now).
+
+## 5 Dec: pilot proposal P5 - danger weighted by who attacks whom (`DANGER_WEIGHTED`): not shown
+
+From `research/ai/forge-ai-comparison.md`. `danger_before_turn` (the damage that may come
+at us before our next turn; it prices life in blocks and combat removal) counts four
+fifths of the power of every opponent who acts before us. With the flag each opponent's
+power counts by how much that opponent wants to hurt us: its own attack weight for us
+(`weight` plus `alarm`, the figure its attack planner uses) as a share of its weights for
+all its opponents, scaled so an even table gives today's four fifths, capped at all of it.
+(The report suggested `crack_back`'s two fixed weights; those depend on whom we attacked
+this turn, which a blocker doesn't have, so the attack weights stand in.)
+
+`policy_ab`, 12,000 paired games a deck, commit 3f896a1 (SIM_VERSION 12):
+
+| Deck | One seat | Every seat, a seat that stops | Fresh seed (77001) |
+|---|---|---|---|
+| Thanos Session 5 | +0.14 ± 0.06 | -0.11 ± 0.06 | +0.02 ± 0.06 |
+| Thanos Session 6 | 0.00 ± 0.05 | +0.02 ± 0.05 | 0.00 ± 0.06 |
+| Drake | -0.04 ± 0.04 | +0.04 ± 0.03 | +0.03 ± 0.03 |
+| Will | +0.05 ± 0.02 | -0.04 ± 0.02 | not run |
+| JD | -0.02 ± 0.04 | +0.05 ± 0.04 | not run |
+| Andrew | -0.03 ± 0.03 | +0.01 ± 0.03 | not run |
+| Spencer | +0.01 ± 0.01 | -0.01 ± 0.01 | not run |
+| Mean | +0.016 ± 0.015 | -0.006 ± 0.014 | |
+
+The fresh-seed pass was cut short by a machine restart after three decks and not resumed:
+the first pass already misses the bar (the pooled gain is one standard error from zero),
+and the one deck that looked positive, Session 5, came back at +0.02 on fresh games.
+
+Verdict: not shown. The effect, if any, is under 0.05 points either way; the flat four
+fifths was not hiding a larger error. The flag stays in the code, off, with its test.
+
+
+## 5 Dec (later): card values re-measured on SIM_VERSION 12 and shipped
+
+Campaign `research/data/campaign_c3e1684/` (main c3e1684, the final rules batch): the 22
+decks, `measure_commander`, table 30% / peer field 70% kept apart. Stage 1 every legal
+nonland card on 500 paired games (seed 1): 14,110 values. Stage 2 by `stage2_pick.py`
+(rules fixed before the data): 4,972 values on 1,500 more games (seed 2) - (a) disagree
+between decks 4,838, (b) top 25 of a deck 550, (c) |z| >= 3 deviation 31. Ran on GitHub
+runners, one job per deck, from inputs frozen in the repo with checksums; the binary's
+commit, compiler and checksum are in `BINARY_s1.txt` / `BINARY_s2.txt`. A cloud-box build
+gave the same values as the runner on the screening campaign (329 of 329 rows identical).
+
+Shipped as `data/sim_card_values_default.tsv` (`export_values.py --commit c3e1684 --sim 12`,
+stages pooled by inverse variance). Builder benchmark, `builder_bench <s5 data> 1000`, 44
+decks, all on the version-12 code (`data/builder_bench_v12_*_2026-12-05.txt`):
+- old version-8 values through the stale fallback: 25.29%
+- stage 1 only: 35.61%
+- the export (stages 1 and 2): 37.74%
+The gain is mostly coverage: the old file had one deck's worth of rows for most commanders
+(33 cards each) and every card only in the Thanos host; the new one has every legal card
+in each of the 22 decks, so a commander's own measurements lead in the builder. Caveat: the
+panel's opponents are the table and peer field the values were measured against (other
+games, same decks), so the figure says the builder now builds much better against this
+field, not how much of that carries to other opponents.
+
+Not covered: land-against-a-basic values (`measure_lands`) are not part of the campaign;
+the 34 rows of both Thanos lists are carried over from version 8 and marked stale by the
+app. The owner's confirmed swaps, A7, B1 and `OWN_SE_MAX` are not re-checked on these values.

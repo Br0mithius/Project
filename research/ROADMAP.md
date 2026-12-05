@@ -10,7 +10,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
-3. The app ships card values measured with the same code it runs. **Done** (v8, 1 Dec; v9 after phase 2).
+3. The app ships card values measured with the same code it runs. **Done** (v12, 5 Dec: `data/campaign_c3e1684/`; lands still v8).
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
@@ -174,6 +174,12 @@ for the app need re-measuring on the merged code.)
   1 Dec when only some decks had rows): the current rule against shrinking every deck's own
   value toward the cross-deck mean by its se. Then the owner's confirmed swaps, Drake's build
   (A7) and the S6 gate (B1) on the new values.
+
+(5 Dec, later: done on the final rules batch instead. `data/campaign_c3e1684/`, main c3e1684,
+`SIM_VERSION` 12, 22 decks with both owner lists, both stages, exported with `--sim 12`;
+builder benchmark 25.29% -> 37.74%. Open from the list above: `OWN_SE_MAX` at the
+campaign's precision, the owner's confirmed swaps, A7 and B1 on the new values, and the
+land values.)
 
 ### Cards that gain value together (same simulator)
 
