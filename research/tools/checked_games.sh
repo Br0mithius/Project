@@ -9,7 +9,9 @@ N=${1:-3000}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 cp data/* "$W/"; cp research/s5_setup/* "$W/"
 L=league_data/decks
-cargo build --profile checked --locked --example baseline
+# (verify-recalc: every recalc the engine skips still does the work and panics if the
+# board would have changed.)
+cargo build --profile checked --locked --features verify-recalc --example baseline
 B=target/checked/examples/baseline
 T=$(nproc)
 "$B" "$W" "$N" --threads "$T" "$L/Brom - Thanos Session 5 (tested).txt" \

@@ -249,6 +249,8 @@ pub struct RecalcInputs {
     game: RecalcGame,
     last_targets: Vec<u32>,
     last_countered: Vec<u32>,
+    /// The power and toughness of the permanent that last left (what `x_value` reads of it).
+    last_left_pt: Option<(i16, i16)>,
     ext: RecalcExt,
     hand_power: Vec<u32>,
     land_pt: Vec<u32>,
@@ -295,6 +297,7 @@ struct RecalcExt {
     last_bounced: i32,
     /// The colours of the spell being cast (`cast_probe`: "for each of that spell's colors").
     cast_colors: Option<u8>,
+    mana_spent_cast: i32,
 }
 
 /// A player's plain values (`Player`, `PlayerExtra`).
@@ -436,7 +439,7 @@ impl RecalcInputs {
             cur_x,
             casting,
             entering_kicked,
-            last_left: _,
+            last_left,
             last_discarded,
             last_countered,
             last_destroyed,
@@ -524,6 +527,8 @@ impl RecalcInputs {
             self.game.dmg_flag != *dmg_flag,
             self.game.dmg_flag = *dmg_flag
         );
+        let left_pt = last_left.as_ref().map(|x| (x.p, x.t));
+        piece!(self.last_left_pt != left_pt, self.last_left_pt = left_pt);
         piece!(
             differ(&self.last_targets, last_targets),
             copy_into(&mut self.last_targets, last_targets)
@@ -560,7 +565,7 @@ impl RecalcInputs {
             casting_from_hand: _,
             casting_prepared: _,
             temp_artifacts: _,
-            mana_spent_cast: _,
+            mana_spent_cast,
             loyalty_emit: _,
             discard_by: _,
             life_gained_again: _,
@@ -656,6 +661,12 @@ impl RecalcInputs {
         piece!(
             self.ext.cast_colors != cast_probe.as_ref().map(|x| x.colors),
             self.ext.cast_colors = cast_probe.as_ref().map(|x| x.colors)
+        );
+        // (No static ability reads this today, but `x_value` does, and `dyn_values` can
+        // reach `x_value`: when in doubt, compared.)
+        piece!(
+            self.ext.mana_spent_cast != *mana_spent_cast,
+            self.ext.mana_spent_cast = *mana_spent_cast
         );
         piece!(
             differ(&self.hand_power, hand_power),
