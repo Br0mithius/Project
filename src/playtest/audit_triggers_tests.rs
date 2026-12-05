@@ -620,3 +620,81 @@ fn a_targeting_trigger_waits_on_the_stack_in_apnap_order() {
         assert!(g.stack.is_empty() && g.pending.is_empty() && !g.ext.announcing);
     }
 }
+
+fn pump_game(announce: bool, spell: &str, bear_text: &str) -> (Game<'static>, u32, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Trick", "{G}", "Instant", spell, None),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+        card("Ox", "{2}{G}", "Creature — Ox", "", Some(("3", "3"))),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 4, 'G');
+    let ox = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, ox, bear)
+}
+
+/// Pump and grant spells announce their target (step S3a, part 5). "Gets +3/+3 and gains
+/// trample" is two effects on one target: it is chosen once, as the spell is cast, and both
+/// effects land on it.
+#[test]
+fn a_pump_spell_announces_its_one_target() {
+    let text = "Target creature gets +3/+3 and gains trample until end of turn.";
+    let (mut g, ox, _) = pump_game(true, text, "");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert_eq!(log.iter().filter(|l| l.contains("targets Ox")).count(), 1, "{log:#?}");
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("targets Ox") < at("resolves Trick"), "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (6, 6));
+    assert!(x.has(TRAMPLE));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// CR 608.2b: the announced creature is destroyed in response, so the spell doesn't
+/// resolve; it does not go looking for another creature.
+#[test]
+fn a_pump_spell_whose_target_is_gone_does_not_resolve() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Trick",
+            "{G}",
+            "Instant",
+            "Target creature gets +3/+3 and gains trample until end of turn.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Ox", "{2}{G}", "Creature — Ox", "", Some(("3", "3"))),
+        card(
+            "Snare",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, destroy target creature.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.ext.announce_targets = true;
+    g.active = 0;
+    lands(&mut g, 0, 4, 'G');
+    let ox = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    put(&mut g, 1, 4);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(ox).is_none(), "the Snare destroyed the announced Ox: {log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    let x = &g.perms[g.idx(bear).unwrap()];
+    assert_eq!((x.p, x.t), (2, 2), "{log:#?}");
+    assert!(!x.has(TRAMPLE));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}

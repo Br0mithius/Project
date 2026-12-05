@@ -1506,6 +1506,8 @@ impl<'a> Game<'a> {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
+                SlotKind::Pump => ab.effects.first().map_or("other", super::audit::effect_kind),
+                SlotKind::Same => self.effect_kind,
             };
             // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
             let ids = match kind {
@@ -1522,6 +1524,9 @@ impl<'a> Game<'a> {
                     self.ext.own_pick = o;
                     ids
                 }
+                // (`Effect::Pump`, `Effect::Grant`: a plain `pick`.)
+                SlotKind::Pump => self.choose_new(ctx, t, harmful),
+                SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
                 // deals nothing (`Effect::Damage` under `announcing`).
