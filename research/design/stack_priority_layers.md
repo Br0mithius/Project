@@ -151,6 +151,64 @@ come from one place (`next_id`), a permanent that changes zones gets a new id, s
 target stops matching. Card targets in a graveyard get the same check through a per-card
 zone-change counter.
 
+### 3.4 Triggers set off while a spell is announced
+
+Found in the review of PR 33. "Whenever you cast a spell that targets ..." abilities, and
+"becomes the target" abilities in general, are set off as targets are chosen.
+`Game::spell_target_chosen` (`state.rs`) drains them from `pending` and resolves them on the
+spot. That predates the stack: when targets were chosen on resolution there was nowhere else
+for them to go. By the rules they trigger during casting and wait (CR 603.3); "whenever
+you cast" abilities trigger when the spell has become cast (CR 601.2i); all of them are put
+on the stack the next time a player would receive priority (ordered by CR 603.3b), above
+the spell.
+
+With one target the inline order shows the same sequence the rules give (target chosen,
+trigger resolves, spell resolves), which is why PRs 24 to 33 could leave it. It is wrong in
+three ways that matter later:
+
+1. Two targets. A trigger set off by the first target resolves before the second target is
+   chosen, so the second choice sees a board the rules say it cannot see yet.
+2. Order with other cast triggers. The inline trigger always resolves before `on_cast`'s
+   triggers (prowess, extort, "whenever you cast"), whatever their controllers and APNAP
+   order say.
+3. No responses. These triggers never become stack objects, so the priority loop of S4
+   would not see them.
+
+Step S3t fixes it, behind `ANNOUNCE_TARGETS` like the rest of S3a:
+
+- While `ext.announcing` is set, `spell_target_chosen` still raises the event with
+  `cast_target`, still records each trigger in `CastWatch::fired` (so it does not fire a
+  second time) and still sets `Pending::subject` to the target, but leaves the triggers in
+  `pending`. It resolves nothing and saves nothing.
+- `cast_inner` already calls `run_pending` after `announce_spell`. That call puts them on
+  the stack above the spell together with `on_cast`'s triggers, which are already in
+  `pending` at that point, in one APNAP ordering.
+- With the switch off, and for abilities not yet announced, nothing changes: targets are
+  chosen on resolution and the inline path stays until S3b deletes it with the rest of the
+  at-resolution path. Old against new hashes are equal with the switch off.
+- The nested-`announcing` save and restore that PR 33 added to `resolve_pending` stays as a
+  guard; the assertion in `hurt` and `hurt_player` stays.
+- A trigger with several targets of its own ("those creatures gain flying") gets one
+  `Pending` per chosen target today. That is kept; merging them into one stack object with
+  a subject list goes with the first multi-target ability.
+
+Ward is the same shape and is deliberately not part of S3t. Ward is a triggered ability
+(CR 702.21a); the engine pays it or marks the spell countered while the target is chosen.
+Until a player can respond, paying on announcement and paying when the trigger resolves
+give the same result, except that the mana is committed a moment earlier. Ward moves to a
+stack trigger in S4, in the PR that adds `may_respond`, and is listed there.
+
+Tests owed with S3t: a trigger set off by an announced target is on the stack above the
+spell (log order); with the caster as the active player, an opponent's "becomes the
+target" trigger resolves before the caster's own cast triggers, and the reverse when the
+opponent is the active player (the active player's triggers go on the stack first and so
+resolve last; a player orders their own); and, with the first multi-target ability, a
+second target is chosen against the board as it was before the first target's trigger
+resolved.
+
+Not modelled: the second pass of CR 603.3b for abilities that trigger on another ability
+triggering. Nothing in the pool needs it.
+
 ## 4. Priority
 
 ### 4.1 The loop
@@ -521,8 +579,9 @@ Stack and priority
 | S1 | `StackItem`, `Game::stack`; `run_pending`'s private list becomes the real stack; triggers are stack items. | Same. Old against new logs equal. | no |
 | S2 | Split `cast_inner` and `activate_inner` into `announce` and `resolve_top`; spells and abilities pass through the stack but resolve at once. `respond_to_spell` is called between the two. | Same. | no |
 | S3a | Targets on announcement, built behind one compile-time switch that is off (R14): one effect kind per PR learns to take stored targets (destroy and exile; damage; pump and grant; Auras; counterspells; the rest), whole abilities move when all their kinds can (R13). `legal_now` on resolution. | Same while the switch is off (old against new hashes equal). With the switch on in tests only, each PR's unit tests run. | no |
+| S3t | Triggers set off by an announced target stay pending during announcement and go on the stack above the spell once it is cast (section 3.4). Required before any multi-target ability is announced and before S3b. | Same while the switch is off. Switch on: these triggers are ordered with the other cast triggers. | no |
 | S3b | Flip the switch, delete the at-resolution path for migrated abilities. | Changes: the bot picks targets before costs are paid, before cast triggers resolve and before a counterspell answers, so on a slightly different board; a target made illegal in between now fizzles. | yes, once |
-| S4 | `priority_round` with the dirty flag and the fast path, in every step. Bots act only in today's windows; protection stays inside resolution (R17). Human gets full priority. | Rules changes only, listed in section 4.3 rule 1. | yes |
+| S4 | `priority_round` with the dirty flag and the fast path, in every step. Bots act only in today's windows; protection stays inside resolution (R17). Human gets full priority. Ward becomes a trigger on the stack (section 3.4). | Rules changes only, listed in section 4.3 rule 1. | yes |
 | S5 | New bot uses of priority as `ai::exp` flags, each measured. Protection and regeneration special cases in `resolve.rs` are replaced by responses. | Bot behaviour, adopted rule by rule. | yes, per adopted batch |
 
 Layers
@@ -550,7 +609,7 @@ Order and dependencies between the tracks and with other work:
   affected player's choice need the priority loop for the human prompt.
 
 Size estimate, in reviewable PRs: S1 two (the log hash, then the stack), S2 two, S3a about
-six, S3b one, S4 three or four (setters and the dirty flag, `may_respond`, the loop, the
+six, S3t one, S3b one, S4 three or four (setters and the dirty flag, `may_respond`, the loop, the
 human windows), S5 open ended; L0 one, L1 two, L2 one, L3 one or none.
 
 ### 7.1 Replacement effects that must not regress (R12)
