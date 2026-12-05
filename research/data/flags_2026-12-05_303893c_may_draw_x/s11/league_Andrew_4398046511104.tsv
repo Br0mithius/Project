@@ -1,0 +1,3 @@
+# measure_commander: Gandalf, Goblins' Bane + The Prismatic Piper - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Andrew.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Uncover the Moon-Letters	outside	1.500	0.762	600	0.214	0.277	1400	0.600	0.300	8	11	2026-12-05
