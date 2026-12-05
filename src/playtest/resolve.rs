@@ -1483,6 +1483,7 @@ impl<'a> Game<'a> {
     pub(crate) fn announce_targets_of(
         &mut self,
         ctx: &Ctx,
+        ab: &SimAbility,
         slots: &[(&Target, bool, SlotKind)],
         card: (CardRef, bool),
     ) -> Announced {
@@ -1504,6 +1505,7 @@ impl<'a> Game<'a> {
             self.effect_kind = match kind {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
+                SlotKind::Damage => "damage",
             };
             // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
             let ids = match kind {
@@ -1520,6 +1522,18 @@ impl<'a> Game<'a> {
                     self.ext.own_pick = o;
                     ids
                 }
+                // Damage chooses its own way (what dies to it, a player's face): the
+                // effect itself runs up to its choice and what targeting sets off, and
+                // deals nothing (`Effect::Damage` under `announcing`).
+                SlotKind::Damage => {
+                    let excess = self.last_excess;
+                    self.ext.announce_out.clear();
+                    if let Some(e) = ab.effects.first() {
+                        self.apply(ctx, e);
+                    }
+                    self.last_excess = excess;
+                    std::mem::take(&mut self.ext.announce_out)
+                }
             };
             out.slots.push_back(ids);
             if std::mem::take(&mut self.ext.ward_countered) {
@@ -1532,6 +1546,34 @@ impl<'a> Game<'a> {
         self.ext.ward_countered = outer_ward;
         (self.last_targets, self.last_ctrl, self.targeted) = saved;
         out
+    }
+
+    /// The next announced target of the ability resolving now, if it has announced
+    /// targets: one entry per target it asks for, in order. Once they are used up,
+    /// whatever else it chooses, it chooses as it resolves.
+    fn take_stored_slot(&mut self) -> Option<Vec<u32>> {
+        if self.ext.announcing {
+            return None;
+        }
+        let a = self.ext.stored_targets.as_mut()?;
+        let ids = a.slots.pop_front();
+        debug_assert!(
+            ids.is_some(),
+            "an announced ability asked for more targets than it announced"
+        );
+        if a.slots.is_empty() {
+            self.ext.stored_targets = None;
+        }
+        ids
+    }
+
+    /// `legal_now` for an announced target that may be a player (`player_subject`): a
+    /// player is a legal target while still in the game.
+    fn target_legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+        match subject_player(id) {
+            Some(o) => self.players.get(o).is_some_and(|p| p.alive),
+            None => self.legal_now(ctx, t, id),
+        }
     }
 
     /// Is the announced target `id` still a legal target for `t` (CR 608.2b)? It is on the
@@ -1635,16 +1677,9 @@ impl<'a> Game<'a> {
                     self.ext.ward_countered = true;
                     return Vec::new();
                 }
-                // One entry per target the ability asks for, in order. Once they are used
-                // up, whatever else it chooses, it chooses as it resolves.
-                if let Some(ids) = a.slots.pop_front() {
-                    if a.slots.is_empty() {
-                        self.ext.stored_targets = None;
-                    }
+                if let Some(ids) = self.take_stored_slot() {
                     return self.stored_now(ctx, t, harmful, ids);
                 }
-                debug_assert!(false, "an announced ability asked for more targets than it announced");
-                self.ext.stored_targets = None;
             }
         }
         // "For each opponent, ... up to one target creature that player controls".
@@ -1980,7 +2015,7 @@ impl<'a> Game<'a> {
                 for (ids, &(t, _, _)) in a.slots.iter().zip(&slots) {
                     for &id in ids {
                         any = true;
-                        legal |= self.legal_now(&ctx, t, id);
+                        legal |= self.target_legal_now(&ctx, t, id);
                     }
                 }
                 if any && !legal {
@@ -4269,7 +4304,27 @@ impl<'a> Game<'a> {
                             }
                             return;
                         }
-                        let mut hit = self.h_damage_target(ctx, to, n);
+                        // Step S3a: the target announced as the spell was cast, if it is
+                        // still legal (CR 608.2b); else chosen now.
+                        let stored = self.take_stored_slot();
+                        let from_store = stored.is_some();
+                        let announcing = self.ext.announcing;
+                        let mut hit = match stored {
+                            Some(ids) => match ids.first() {
+                                Some(&id) if !self.target_legal_now(ctx, to, id) => {
+                                    self.note(|| {
+                                        "    (its target is gone or no longer legal)".into()
+                                    });
+                                    ai::Hit::None
+                                }
+                                Some(&id) => match subject_player(id) {
+                                    Some(o) => ai::Hit::Player(o),
+                                    None => ai::Hit::Perm(id),
+                                },
+                                None => ai::Hit::None,
+                            },
+                            None => self.h_damage_target(ctx, to, n),
+                        };
                         // (A player this ability already hit isn't an "other target": the next
                         // opponent, if there is one.)
                         if let ai::Hit::Player(o) = hit {
@@ -4283,7 +4338,7 @@ impl<'a> Game<'a> {
                         }
                         // An instance of Photon Blast Barrage: the creature its plan gives it
                         // (`GameExtra::barrage`), while that one is still a legal target.
-                        if ctx.card.is_some_and(ai::copies_x_times) {
+                        if ctx.card.is_some_and(ai::copies_x_times) && !from_store {
                             let t1 = Target { count: 1, ..*to };
                             let cands = self.candidates(ctx, &t1, true);
                             while !self.ext.barrage.is_empty() {
@@ -4302,7 +4357,7 @@ impl<'a> Game<'a> {
                         // nothing dies to it, the best of the opponents' legal targets still takes
                         // the damage (Magnificent End's tapped creature, Helicarrier Strike's
                         // attacker).
-                        if matches!(hit, ai::Hit::None) && !text.contains("up to ") {
+                        if matches!(hit, ai::Hit::None) && !text.contains("up to ") && !from_store {
                             let t1 = Target { count: 1, ..*to };
                             let all = self.candidates(ctx, &t1, true);
                             let best = all
@@ -4324,12 +4379,23 @@ impl<'a> Game<'a> {
                                 hit = ai::Hit::Perm(self.perms[i].id);
                             }
                         }
-                        if hit != ai::Hit::None {
+                        if hit != ai::Hit::None && !announcing {
                             self.ext.dmg_hits.push(hit);
                         }
                         match hit {
+                            // (Announced: targeting happened as the spell was cast.)
+                            ai::Hit::Player(o) if from_store => {
+                                self.note(|| format!("    {} damage aimed at P{}", n, o));
+                                self.hurt_player(ctx, o, n)
+                            }
+                            ai::Hit::Perm(id) if from_store => self.hurt(ctx, id, n),
                             ai::Hit::Player(o) => {
                                 self.spell_target_chosen(None, Some(o));
+                                if announcing {
+                                    self.note(|| format!("    {} damage aimed at P{}", n, o));
+                                    self.ext.announce_out.push(player_subject(o));
+                                    return;
+                                }
                                 self.note(|| format!("    {} damage aimed at P{}", n, o));
                                 self.hurt_player(ctx, o, n)
                             }
@@ -4353,6 +4419,10 @@ impl<'a> Game<'a> {
                                     if paid {
                                         self.actor = ctx.ctrl as u8;
                                         self.emit_targeted(id);
+                                        if announcing {
+                                            self.ext.announce_out.push(id);
+                                            return;
+                                        }
                                         self.hurt(ctx, id, n);
                                         // The Black Arrow, aimed by the player at the table.
                                         if let (true, Some(sub)) = (asked, &slays) {

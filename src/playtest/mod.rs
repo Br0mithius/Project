@@ -1569,7 +1569,7 @@ impl<'a> Game<'a> {
             watch.map(|w| CastWatch { live: true, ..w }),
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
-        let announced = self.announce_targets_of(&ctx, &slots, ((list as u8, idx), back));
+        let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
         self.ext.must_target = outer_must;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
         // (The stack may have grown above the spell; it is still there.)

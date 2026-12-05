@@ -1430,7 +1430,27 @@ pub fn announced_spell(c: &SimCard) -> Option<&SimAbility> {
 pub enum SlotKind {
     Destroy,
     Exile,
+    /// "~ deals N damage to any target / target creature ...": one target, which may be a
+    /// player (kept as `state::player_subject`).
+    Damage,
 }
+
+/// Wordings the damage effect treats specially (several targets, divided damage, damage by
+/// another source, a player named by the text): not announced yet.
+const ANNOUNCE_DAMAGE_NOT_YET: &[&str] = &[
+    "each opponent",
+    "each player",
+    "divided",
+    "other target",
+    "each of",
+    "dealt damage this way",
+    "gains \"{t}",
+    "deals damage equal to",
+    "loyalty",
+    "player has exactly",
+    "may put it on the top",
+    "fight",
+];
 
 /// Rules text the resolver reads to treat a target specially. An ability with any of it
 /// keeps choosing at resolution until the step that teaches that case.
@@ -1458,8 +1478,8 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// The targets this ability chooses on announcement, in the order its effects ask for
 /// them, or `None` when it still chooses as it resolves. The whole ability moves or none
 /// of it does (design R13): every effect must be of a kind that can take stored targets.
-/// So far: one "destroy target ..." or "exile target ..." effect, a single target, no
-/// mode, condition, option or cost on resolution.
+/// So far: one "destroy target ...", "exile target ..." or "deals N damage to (any) target
+/// ..." effect, a single target, no mode, condition, option or cost on resolution.
 pub fn announce_slots(
     ab: &SimAbility,
 ) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
@@ -1482,11 +1502,18 @@ pub fn announce_slots(
             target,
             until: false,
         } => (target, SlotKind::Exile),
+        Effect::Damage { to, .. }
+            if to.whose != crate::abilities::Whose::Yours
+                && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| ab.text.contains(w)) =>
+        {
+            (to, SlotKind::Damage)
+        }
         _ => return None,
     };
     if t.mass
         || t.count > 1
-        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::AnyTarget | Kind::Other)
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
+        || t.kind == Kind::AnyTarget && kind != SlotKind::Damage
         || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER)
     {
         return None;

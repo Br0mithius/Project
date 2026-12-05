@@ -637,6 +637,7 @@ impl RecalcInputs {
             announcing: _,
             spell_targets: _,
             stored_targets: _,
+            announce_out: _,
             legal_check: _,
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
@@ -1648,6 +1649,9 @@ pub struct GameExtra {
     pub spell_targets: Option<Announced>,
     /// The announced targets of the ability resolving now (`choose_new` reads them).
     pub stored_targets: Option<Announced>,
+    /// While `announcing`: what an effect that chooses its own way (damage) settled on,
+    /// for `announce_targets_of` to store.
+    pub announce_out: Vec<u32>,
     /// `candidates` is asked what is a legal target now (for an announced target as its
     /// ability resolves), not what the caster would choose: ward it could not pay again
     /// and a cost reduction's "must target" don't count.
