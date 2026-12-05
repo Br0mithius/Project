@@ -861,14 +861,23 @@ impl<'a> Game<'a> {
         src: Option<u32>,
         a: &SimAbility,
     ) -> bool {
-        // An activated ability's targets are in its effect, after the cost.
-        let body = match a.trig {
+        // An activated ability's targets are in its effect, after the cost. (Asked of the
+        // whole text first, which is answered without a search: what the text doesn't hold,
+        // its effect doesn't either.)
+        let body = || match a.trig {
             Trig::Activated { .. } => a.text.split_once(": ").map_or("", |x| x.1),
             _ => a.text.as_str(),
         };
         // "Return ~ from your graveyard to the battlefield attached to target creature you
         // control with power 1 or less" (Eagle's Rescue).
-        if let Some(rest) = body.split("attached to target creature you control").nth(1) {
+        if let Some(rest) = has!(a.text, "attached to target creature you control")
+            .then(|| {
+                body()
+                    .split("attached to target creature you control")
+                    .nth(1)
+            })
+            .flatten()
+        {
             let most = rest
                 .strip_prefix(" with power ")
                 .and_then(|r| r.split(" or less").next())
@@ -887,8 +896,15 @@ impl<'a> Game<'a> {
                 self.effects_targets_exist(p, c, src, a, text, &a.effects[r])
             });
         }
-        if !body.contains("target") || body.contains("up to") {
+        if !has!(a.text, "target") {
             return true;
+        }
+        let activated = matches!(a.trig, Trig::Activated { .. });
+        if activated || has!(a.text, "up to") {
+            let body = body();
+            if !body.contains("target") || body.contains("up to") {
+                return true;
+            }
         }
         self.effects_targets_exist(p, c, src, a, &a.text, &a.effects)
     }
@@ -2351,10 +2367,13 @@ impl<'a> Game<'a> {
                 }
                 // "This ability costs {1} less to activate for each Equipment you control"
                 // (The Lonely Mountain).
-                if let Some(n) = ab
-                    .text
-                    .split("this ability costs {1} less to activate for each ")
-                    .nth(1)
+                if let Some(n) = has!(ab.text, "this ability costs {1} less to activate for each ")
+                    .then(|| {
+                        ab.text
+                            .split("this ability costs {1} less to activate for each ")
+                            .nth(1)
+                    })
+                    .flatten()
                     .and_then(|what| self.count_of(p, Some(x.id), what))
                 {
                     cost = cost.minus_generic(n.max(0) as u32);
@@ -2362,10 +2381,16 @@ impl<'a> Game<'a> {
                 // "This ability costs {1} less to activate if it targets a creature with
                 // power 3 or less" (Raft Security Officer): the target is chosen as it
                 // resolves, so only when every creature it could be aimed at is that small.
-                if let Some(rest) = ab
-                    .text
-                    .split("less to activate if it targets a creature with power ")
-                    .nth(1)
+                if let Some(rest) = has!(
+                    ab.text,
+                    "less to activate if it targets a creature with power "
+                )
+                .then(|| {
+                    ab.text
+                        .split("less to activate if it targets a creature with power ")
+                        .nth(1)
+                })
+                .flatten()
                 {
                     let n = rest
                         .split_whitespace()

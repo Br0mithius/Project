@@ -268,6 +268,108 @@ pub fn rule_handling(label: &str) -> (&'static str, &'static str) {
     }
 }
 
+/// The wordings `count_of` looks for in what it is asked to count (`pc!` there).
+const COUNT_FACTS: &[&str] = &[
+    "discarded this way",
+    "that spell's color",
+    "destroyed this way",
+    "returned to your hand this way",
+    "graveyard from their library this turn",
+    "cards drawn this way",
+    "you've discarded this turn",
+    "you discarded this turn",
+    "card type",
+    "graveyard",
+    "in your hand",
+    "in your graveyard",
+    "opponents' graveyards",
+    "all graveyards",
+    "equipment attached",
+    "aura and equipment attached",
+    "+1/+1 counter on ~",
+    "counter on it",
+    "with a +1/+1 counter on it",
+    "basic land type",
+    "different power",
+    "different mana value",
+    "your opponents control",
+    "opponents control",
+    "you don't control",
+    "you control",
+    "on the battlefield",
+    " named ~",
+    "of that type",
+    "of the chosen type",
+    "legendary",
+    "basic ",
+    "attacking",
+    "with a +1/+1 counter",
+];
+
+/// The index of `phrase` in `COUNT_FACTS`, worked out by the compiler.
+const fn count_fact(phrase: &str) -> usize {
+    let p = phrase.as_bytes();
+    let mut i = 0;
+    while i < COUNT_FACTS.len() {
+        let f = COUNT_FACTS[i].as_bytes();
+        if f.len() == p.len() {
+            let mut k = 0;
+            while k < f.len() && f[k] == p[k] {
+                k += 1;
+            }
+            if k == f.len() {
+                return i;
+            }
+        }
+        i += 1;
+    }
+    panic!("this wording is not in COUNT_FACTS: add it there")
+}
+const _: () = assert!(COUNT_FACTS.len() <= 64);
+
+/// What `count_of` is asked to count: the part of `phrase` that names it (up to the first
+/// punctuation, without "the number of", " plus ..." or " and its ..."), and one bit per
+/// entry of `COUNT_FACTS` it contains. Searched for once per distinct phrase and thread, then
+/// remembered: the same few hundred phrases are counted thousands of times a game.
+fn counted(phrase: &str) -> (&str, u64) {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    thread_local! {
+        static SEEN: RefCell<HashMap<Box<str>, (u32, u32, u64)>> = RefCell::new(HashMap::new());
+    }
+    let (from, to, facts) = SEEN.with(|seen| {
+        if let Some(known) = seen.borrow().get(phrase) {
+            return *known;
+        }
+        let p = phrase
+            .split(['.', ',', ';', '"', '('])
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches("the ")
+            .trim_start_matches("number of ")
+            .trim();
+        let p = p.split(" plus ").next().unwrap_or(p).trim();
+        let p = p.split(" and its ").next().unwrap_or(p).trim();
+        let mut facts = 0u64;
+        for (i, f) in COUNT_FACTS.iter().enumerate() {
+            if p.contains(f) {
+                facts |= 1 << i;
+            }
+        }
+        // (`p` is a piece of `phrase`: kept as where it starts and ends.)
+        let from = if p.is_empty() {
+            0
+        } else {
+            p.as_ptr() as usize - phrase.as_ptr() as usize
+        };
+        let known = (from as u32, (from + p.len()) as u32, facts);
+        seen.borrow_mut().insert(phrase.into(), known);
+        known
+    });
+    (&phrase[from as usize..to as usize], facts)
+}
+
 impl<'a> Game<'a> {
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
@@ -476,14 +578,20 @@ impl<'a> Game<'a> {
             .filter(|x| x.ctrl as usize == p)
             .find_map(|x| {
                 self.abilities_of(x).iter().find_map(|a| {
-                    let t = &a.text;
+                    if !matches!(a.trig, Trig::Static) {
+                        return None;
+                    }
                     let artifacts = artifact
-                        && t.contains("artifact tokens would be created under your control");
-                    let creatures = creature
-                        && t.contains(
-                            "creature tokens would be created under your control, that many",
+                        && has!(
+                            a.text,
+                            "artifact tokens would be created under your control"
                         );
-                    if !matches!(a.trig, Trig::Static) || !(artifacts || creatures) {
+                    let creatures = creature
+                        && has!(
+                            a.text,
+                            "creature tokens would be created under your control, that many"
+                        );
+                    if !(artifacts || creatures) {
                         return None;
                     }
                     let rest = a.text.split("that many ").nth(1)?;
@@ -714,16 +822,18 @@ impl<'a> Game<'a> {
     /// Counts what a "for each ..." / "the number of ..." phrase names, for player `me`
     /// (`src`: the permanent the text belongs to). None if the phrase isn't understood.
     pub fn count_of(&self, me: usize, src: Option<u32>, phrase: &str) -> Option<i32> {
-        let p = phrase
-            .split(['.', ',', ';', '"', '('])
-            .next()
-            .unwrap_or("")
-            .trim()
-            .trim_start_matches("the ")
-            .trim_start_matches("number of ")
-            .trim();
-        let p = p.split(" plus ").next().unwrap_or(p).trim();
-        let p = p.split(" and its ").next().unwrap_or(p).trim();
+        // The part of the phrase that says what to count, and which of the wordings looked
+        // for below it holds: worked out once per distinct phrase (`counted`).
+        let (p, facts) = counted(phrase);
+        macro_rules! pc {
+            ($lit:literal) => {{
+                const I: usize = count_fact($lit);
+                let holds = facts >> I & 1 == 1;
+                #[cfg(any(test, feature = "verify-facts"))]
+                assert_eq!(holds, p.contains($lit), "count_of: {:?} in {:?}", $lit, p);
+                holds
+            }};
+        }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
         // Card types named as whole words ("an Island" isn't a land word).
@@ -762,11 +872,11 @@ impl<'a> Game<'a> {
                     .count() as i32,
             );
         }
-        if p.contains("discarded this way") {
+        if pc!("discarded this way") {
             return Some(self.last_discarded);
         }
         // "A +1/+1 counter for each of that spell's colors" (Ramos): colourless is none.
-        if p.contains("that spell's color") {
+        if pc!("that spell's color") {
             return Some(
                 self.ext
                     .cast_probe
@@ -774,14 +884,14 @@ impl<'a> Game<'a> {
                     .map_or(0, |x| (x.colors & 0b11111).count_ones() as i32),
             );
         }
-        if p.contains("destroyed this way") {
+        if pc!("destroyed this way") {
             return Some(self.last_destroyed);
         }
-        if p.contains("returned to your hand this way") {
+        if pc!("returned to your hand this way") {
             return Some(self.ext.last_bounced);
         }
         // "Cards that were put into target player's graveyard from their library this turn".
-        if p.contains("graveyard from their library this turn") {
+        if pc!("graveyard from their library this turn") {
             return Some(
                 (0..self.players.len())
                     .filter(|&o| alive(o))
@@ -790,16 +900,16 @@ impl<'a> Game<'a> {
                     .unwrap_or(0),
             );
         }
-        if p.contains("cards drawn this way") {
+        if pc!("cards drawn this way") {
             return Some(self.last_drawn);
         }
-        if p.contains("you've discarded this turn") || p.contains("you discarded this turn") {
+        if pc!("you've discarded this turn") || pc!("you discarded this turn") {
             return Some(pl.discarded_turn as i32);
         }
         if p.starts_with("player") {
             return Some((0..self.players.len()).filter(|&o| alive(o)).count() as i32);
         }
-        if p.contains("card type") && p.contains("graveyard") {
+        if pc!("card type") && pc!("graveyard") {
             let mut seen = 0u16;
             for o in (0..self.players.len()).filter(|&o| alive(o)) {
                 for &c in &self.players[o].graveyard {
@@ -815,14 +925,14 @@ impl<'a> Game<'a> {
             }
             return Some(seen.count_ones() as i32);
         }
-        if p.contains("in your hand") {
+        if pc!("in your hand") {
             return Some(cards_matching(&pl.hand, pl.cards, type_words(p)));
         }
-        if p.contains("in your graveyard") {
+        if pc!("in your graveyard") {
             return Some(cards_matching(&pl.graveyard, pl.cards, type_words(p)));
         }
-        if p.contains("opponents' graveyards") || p.contains("all graveyards") {
-            let all = p.contains("all graveyards");
+        if pc!("opponents' graveyards") || pc!("all graveyards") {
+            let all = pc!("all graveyards");
             return Some(
                 (0..self.players.len())
                     .filter(|&o| alive(o) && (all || o != me))
@@ -834,7 +944,7 @@ impl<'a> Game<'a> {
             );
         }
         let src_perm = src.and_then(|id| self.idx(id)).map(|i| &self.perms[i]);
-        if p.contains("equipment attached") || p.contains("aura and equipment attached") {
+        if pc!("equipment attached") || pc!("aura and equipment attached") {
             let id = src_perm.and_then(|s| s.attached.filter(|_| s.is(T_EQUIPMENT | T_AURA)));
             let host = id.or(src);
             return Some(
@@ -846,9 +956,7 @@ impl<'a> Game<'a> {
         }
         // ("Each creature you control with a +1/+1 counter on it" - Inspiring Call - counts
         // creatures, below.)
-        if p.contains("+1/+1 counter on ~")
-            || p.contains("counter on it") && !p.contains("with a +1/+1 counter on it")
-        {
+        if pc!("+1/+1 counter on ~") || pc!("counter on it") && !pc!("with a +1/+1 counter on it") {
             return Some(src_perm.map_or(0, |x| x.counters.max(0) as i32));
         }
         // "For each fellowship counter on ~": its other counters.
@@ -856,7 +964,7 @@ impl<'a> Game<'a> {
             return Some(src_perm.map_or(0, |x| x.other_counters.max(0) as i32));
         }
         let mine = |x: &&Perm| x.ctrl as usize == me;
-        if p.contains("basic land type") {
+        if pc!("basic land type") {
             let mut n = 0;
             for t in ["plains", "island", "swamp", "mountain", "forest"] {
                 if self
@@ -870,7 +978,7 @@ impl<'a> Game<'a> {
             }
             return Some(n);
         }
-        if p.contains("different power") {
+        if pc!("different power") {
             let mut seen: Vec<i16> = self
                 .perms
                 .iter()
@@ -882,7 +990,7 @@ impl<'a> Game<'a> {
             seen.dedup();
             return Some(seen.len() as i32);
         }
-        if p.contains("different mana value") {
+        if pc!("different mana value") {
             let mut seen: Vec<u8> = self
                 .perms
                 .iter()
@@ -913,14 +1021,14 @@ impl<'a> Game<'a> {
                 .filter_map(|o| self.count_of(o, None, &format!("{} you control", what)))
                 .max();
         }
-        let side = if p.contains("your opponents control")
-            || p.contains("opponents control")
-            || p.contains("you don't control")
+        let side = if pc!("your opponents control")
+            || pc!("opponents control")
+            || pc!("you don't control")
         {
             Some(false)
-        } else if p.contains("you control") || p.starts_with("attacking ") {
+        } else if pc!("you control") || p.starts_with("attacking ") {
             Some(true)
-        } else if p.contains("on the battlefield") {
+        } else if pc!("on the battlefield") {
             None
         } else {
             return None;
@@ -962,10 +1070,10 @@ impl<'a> Game<'a> {
             .contains(w)
         });
         // "Named ~": copies of this card.
-        let named = p.contains(" named ~");
+        let named = pc!(" named ~");
         let src_card = src_perm.and_then(|x| x.card);
         // "Of that type" / "of the chosen type": the type most of them share.
-        if p.contains("of that type") || p.contains("of the chosen type") {
+        if pc!("of that type") || pc!("of the chosen type") {
             let mine: Vec<&Perm> = self
                 .perms
                 .iter()
@@ -988,10 +1096,10 @@ impl<'a> Game<'a> {
                 .unwrap_or(0);
             return Some(best as i32);
         }
-        let legendary = p.contains("legendary");
-        let basic = p.contains("basic ");
-        let attacking = p.contains("attacking");
-        let with_counter = p.contains("with a +1/+1 counter");
+        let legendary = pc!("legendary");
+        let basic = pc!("basic ");
+        let attacking = pc!("attacking");
+        let with_counter = pc!("with a +1/+1 counter");
         let types = type_words(&words.join(" "));
         // A creature type or a land type ("Forests", "Elves", "Gates", "Merfolk"), or a name.
         let sub: Option<String> = if types == 0 {
@@ -1106,6 +1214,9 @@ impl<'a> Game<'a> {
         let another = t.other || text.contains("another") && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
+        // (Asked once here, not once per permanent below.)
+        let others_named =
+            !t.other && (text.contains("each other ") || text.contains("all other "));
         // "... target player controls": one player's things (an opponent's, to harm).
         let one_player = (r.has(restrict::ONE_PLAYER) && t.mass).then(|| {
             if harmful {
@@ -1189,7 +1300,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             // "Put a +1/+1 counter on each other creature you control": not the source.
-            let mass_other = t.other || text.contains("each other ") || text.contains("all other ");
+            let mass_other = t.other || others_named;
             if Some(x.id) == src_id && (another || t.mass && mass_other) {
                 continue;
             }
