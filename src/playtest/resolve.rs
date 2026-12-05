@@ -1814,6 +1814,10 @@ impl<'a> Game<'a> {
                 .is_some_and(|a| a.card == pend.card && a.back == pend.back);
         let stored = if mine { self.ext.spell_targets.take() } else { None };
         let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
+        // A trigger that targeting sets off ("whenever you cast a spell that targets",
+        // ward) can resolve while a spell is still being announced: it resolves for real.
+        let outer_announcing = std::mem::replace(&mut self.ext.announcing, false);
+        let outer_out = std::mem::take(&mut self.ext.announce_out);
         // (A Saga whose chapter ability is resolving isn't sacrificed meanwhile: `sba`.)
         let src = pend.source;
         if let Some(id) = src {
@@ -1826,6 +1830,8 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.stored_targets = outer_stored;
+        self.ext.announcing = outer_announcing;
+        self.ext.announce_out = outer_out;
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {
             w.live = live;
         }
@@ -3498,6 +3504,8 @@ impl<'a> Game<'a> {
 
     /// Deals noncombat damage from a source to a permanent.
     fn hurt(&mut self, ctx: &Ctx, id: u32, n: i32) {
+        // (Announcing a spell chooses targets; nothing is dealt until it resolves.)
+        debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         // "Prevent all damage that would be dealt by" the source (Old Fat Spider).
         if self
             .src_idx(ctx)
@@ -3610,6 +3618,7 @@ impl<'a> Game<'a> {
     }
 
     fn hurt_player(&mut self, ctx: &Ctx, o: usize, n: i32) {
+        debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         if self
             .src_idx(ctx)
             .is_some_and(|s| self.perms[s].has(NO_DAMAGE_BY))

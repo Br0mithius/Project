@@ -537,3 +537,37 @@ fn a_damage_spell_checks_its_announced_target() {
     let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
     assert!(at("pays the ward") < at("resolves Bolt"), "{log:#?}");
 }
+
+/// A trigger that the announcement itself sets off resolves for real, not in "announcing"
+/// mode: "whenever you cast a spell that targets a creature, deal 1 damage to any target"
+/// chooses and deals its damage while the spell that set it off is still being announced
+/// (it used to be taken for that spell's own choice and dealt nothing).
+#[test]
+fn a_trigger_set_off_by_an_announced_target_resolves_for_real() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Pinger",
+            "{1}{R}",
+            "Enchantment",
+            "Whenever you cast a spell that targets a creature, Pinger deals 1 damage to any target.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.ext.announce_targets = true;
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("resolves Pinger")), "{log:#?}");
+    assert_eq!(g.players[1].life, 29, "the Pinger's trigger dealt its 1 damage: {log:#?}");
+    assert!(g.idx(bear).is_none(), "and the Bolt its 3 to the Bear it announced: {log:#?}");
+    assert!(!g.ext.announcing && g.ext.announce_out.is_empty());
+}
