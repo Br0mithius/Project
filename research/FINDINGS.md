@@ -1308,8 +1308,10 @@ that are flipped for the seat of that deck, behind `ai::exp::DECK_PROFILE` (bit 
 no game changes until the adoption batch turns it on).
 
 The bar for a deck's entry: the deck's own one-seat gain is at least +0.3 and two standard
-errors over zero, pooled over at least three seeds, with no seed negative. One seat is the
-right test here, because the setting is only ever played by that deck.
+errors over zero, pooled over at least three seeds, with no seed negative, measured with
+the adopted rules on (added at the adoption of 14: an entry measured on older defaults can
+overlap a rule adopted since). One seat is the right test here, because the setting is
+only ever played by that deck.
 
 First entry, Thanos reads the refitted win predictor. `WIN_SCORE_V2`, one seat, 12,000
 paired games a seed (seeds 4242001 / 77001 / 88001; the third run after the decks were
@@ -1330,3 +1332,52 @@ exactly 0.
 
 Next: settings that follow from what a deck holds rather than from its commander's name,
 so decks the builder makes get them too; and a sweep of the existing rules deck by deck.
+
+## 5 Dec (evening): pilot batch adopted (SIM_VERSION 14)
+
+Two rules join `ai::exp::ADOPTED`, so they play by default and their bits turn them off:
+`CMDR_LETHAL` and `RACE_HOLD`. `WIN_SCORE_V2`, `DANGER_WEIGHTED` and `DECK_PROFILE` stay
+off.
+
+Why `DECK_PROFILE` stays off (review of the adoption PR): with `RACE_HOLD` adopted, the
+Thanos entry is worth about nothing. Dropping it from the batch costs 0.07 ± 0.14 over six
+runs, against +0.5 when it was measured on the old defaults: the race hold and the refitted
+predictor fix overlapping mistakes in who Thanos attacks and when. The switch and the entry
+stay in the code, off. The entry bar gains a rule: a deck's entry is measured with the
+adopted rules on, and re-measured after each adoption batch. The batch shares one version bump, 13 to 14. The version-12 numbers
+above carry over to 13, because the review of that bump found 0 of 10,000 league games
+and at most 0.1% of peer games played differently.
+
+`CMDR_LETHAL` re-run after the double-block fix (PR 21), same recipe, raw output
+`research/data/pilot_ab/CMDR_LETHAL_FIX_*` (three decimals): one seat +0.018 ± 0.006
+(Will +0.07, Session 5 +0.03, Spencer +0.03, Session 6 +0.01, Drake -0.01, JD and Andrew
+0); fresh seed +0.028 ± 0.007; every seat, a seat that stops -0.020 ± 0.006. Unchanged from
+the run before the fix, and it still clears the near-free bar.
+
+`DECK_PROFILE`, after review of PR 37 (measured on the old defaults, before the finding
+above):
+- The Thanos entry no longer applies to every Thanos deck. It applies to Brom's two lists
+  and close variants of them: at least three quarters of the distinct card names on each
+  side are on the other. The peer field's Thanos list shares 15 of 59 names with either
+  list, so it plays like every deck, and the field the card values are measured against
+  does not move. A builder variant of Brom's lists (a few swaps) keeps the setting.
+- Session 6 was weaker on the seed run after the decks were picked (+0.17). Two more seeds
+  for both lists, so three run after the pick:
+
+| list | 88001 / 99001 / 110001 | after the pick | all five seeds |
+|---|---|---|---|
+| Session 5 | +0.69 / +0.19 / +0.66 | +0.51 ± 0.18 | +0.54 ± 0.14 |
+| Session 6 | +0.17 / +0.63 / +0.50 | +0.43 ± 0.18 | +0.54 ± 0.14 |
+
+  Both hold out of sample.
+
+Spencer and `RACE_HOLD`: the review of PR 36 suggested leaving Spencer's deck out. Its
+pooled figure is -0.04 ± 0.05, not distinguishable from zero and short of the entry bar,
+so it plays the rule like every deck.
+
+Speed, and the next baseline for the speed gate: `sim_bench /tmp/run 400` under callgrind
+(the data dir is `data/*` plus `research/s5_setup/*`), main (ab04c55) before
+this batch against the batch: 31.59e9 -> 32.97e9 instructions, +4.4% (79.0M -> 82.4M a
+game). The review of PR 36 measured +4.1% with every seat playing `RACE_HOLD`; the rest is
+noise between the two benches plus `CMDR_LETHAL`'s 0.2%. Later speed gates compare against
+82.4M instructions a game on this bench.

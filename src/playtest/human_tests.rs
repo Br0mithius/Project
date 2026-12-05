@@ -1403,6 +1403,9 @@ fn the_player_chooses_what_blocks_a_creature_that_must_be_blocked() {
     put(&mut g, 0, 1);
     let wurm = put(&mut g, 1, 0);
     g.ext.must_be_blocked.push(wurm);
+    // The bot's Wurm must attack for the block to be asked: the race hold (adopted) would
+    // keep it home against the Cub and the Knight, so this seat plays without it.
+    g.players[1].ai_flags = crate::playtest::ai::exp::RACE_HOLD;
     let log: Log = Default::default();
     let l2 = log.clone();
     human(&mut g, move |ask, _| match ask {

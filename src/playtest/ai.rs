@@ -1968,7 +1968,9 @@ pub mod exp {
         | ANIMATE_ATTACHED
         | COPY_LEGEND
         | SECOND_STRIKE_TRICK
-        | MULTI_BLOCK;
+        | MULTI_BLOCK
+        | CMDR_LETHAL
+        | RACE_HOLD;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -2214,9 +2216,12 @@ pub mod exp {
     /// more than +0.01. It fires in 15 of 1,000 games of the Session 5 Thanos list (kills
     /// by commander damage 34 -> 37 per 1,000), 14 of Will's Smaug (16 -> 22), 3 of Drake's.
     /// Speed: +0.2% instructions a game (callgrind, `sim_bench` 400 games; the wall-clock
-    /// runs differed by 5% among themselves and can't show a 2% gate). Clears the near-free
-    /// bar of the report; it joins `ADOPTED` with the next batch (one SIM_VERSION bump for
-    /// the batch), so it is still off here.
+    /// runs differed by 5% among themselves and can't show a 2% gate).
+    /// Re-run on the fixed rule (same recipe, raw output research/data/pilot_ab/
+    /// CMDR_LETHAL_FIX_*): one seat +0.018 ± 0.006 (Will +0.07, Session 5 +0.03, Spencer
+    /// +0.03, Session 6 +0.01, Drake -0.01, JD and Andrew 0); fresh seed +0.028 ± 0.007;
+    /// every seat, a seat that stops -0.020 ± 0.006. Clears the near-free bar of the report:
+    /// adopted with SIM_VERSION 14 (in `ADOPTED`; the bit turns it off).
     pub const CMDR_LETHAL: u64 = 1 << 48;
 
     /// P5. The damage that may come at us before our next turn (`danger_before_turn`: it
@@ -2255,7 +2260,9 @@ pub mod exp {
     /// defender's side of the race adds little: what counts is that tapping exposes us at all.
     /// Speed: with every seat playing it games last 1.8% more rounds (17.02 -> 17.32) and
     /// cost 4.5% more instructions (callgrind, `sim_bench` 400 games): over the report's
-    /// 2% gate. Clears the win-rate bar; whether the slowdown is accepted is open.
+    /// 2% gate. Clears the win-rate bar. Adopted with SIM_VERSION 14, slowdown accepted
+    /// (the gate guards the 2,000 games a minute floor; we run about three times that per
+    /// core); the new per-game cost is the next speed-gate baseline. The bit turns it off.
     pub const RACE_HOLD: u64 = 1 << 50;
 
     /// P3. Who is likeliest to win (`weight`: who gets attacked, targeted and countered) is
@@ -2281,7 +2288,10 @@ pub mod exp {
 
     /// A deck plays with its own settings (`deck_profile`: rules of this module flipped
     /// for the seat of that deck, each on that deck's own measurements). Default: every
-    /// deck is played by the same rules.
+    /// deck is played by the same rules. Kept off at SIM_VERSION 14: with `RACE_HOLD`
+    /// adopted, the only entry (Thanos, `WIN_SCORE_V2`) is worth about nothing (review of
+    /// the adoption, six runs: dropping it costs 0.07 ± 0.14); the two rules overlap. An
+    /// entry is measured with the adopted rules on (see `deck_profile`).
     pub const DECK_PROFILE: u64 = 1 << 53;
 }
 
@@ -2338,17 +2348,51 @@ pub fn exp_on(g: &Game, p: usize, bit: u64) -> bool {
 }
 
 /// Some decks need to be played differently: the rules of `exp` that are flipped for the
-/// seat of a deck with this commander while `exp::DECK_PROFILE` is on (a rule that is off
-/// for the table plays for this deck; one that is on would stop). A rule gets in for a
-/// deck only on that deck's own measurement, repeated on fresh games (`research/FINDINGS.md`).
-pub fn deck_profile(commander: &str) -> u64 {
-    match commander {
-        // WIN_SCORE_V2, one seat, 12,000 paired games a seed: Session 5 list +0.61 / +0.57,
-        // Session 6 list +0.71 / +0.68 (each ± 0.32); as a rule for every deck it was not
-        // shown (Will -0.04 / -0.28).
-        "Thanos, the Mad Titan" => exp::WIN_SCORE_V2,
-        _ => 0,
+/// seat of this deck while `exp::DECK_PROFILE` is on (a rule that is off for the table plays
+/// for this deck; one that is on would stop). `cards` are the main deck's card names. A rule
+/// gets in for a deck only on that deck's own measurement, repeated on fresh games
+/// (`research/FINDINGS.md`) with the adopted rules on (an entry measured against older
+/// defaults can overlap a rule adopted since), and only for the lists it was measured on
+/// and close variants of them: other decks with the same commander (the peer field's, a
+/// builder's fresh build) play like every deck.
+pub fn deck_profile(commander: &str, cards: &[&str]) -> u64 {
+    // WIN_SCORE_V2, one seat, 12,000 paired games a seed (see FINDINGS, "some decks need to
+    // be played differently"); as a rule for every deck it was not shown (Will -0.17).
+    const THANOS_LISTS: [&str; 2] = [
+        include_str!("../../league_data/decks/Brom - Thanos Session 5 (tested).txt"),
+        include_str!("../../league_data/decks/Brom - Thanos Session 6 singleton (tested).txt"),
+    ];
+    if commander == "Thanos, the Mad Titan" && THANOS_LISTS.iter().any(|l| close_to(cards, l)) {
+        return exp::WIN_SCORE_V2;
     }
+    0
+}
+
+/// `cards` is one of the measured lists or a close variant: at least three quarters of the
+/// distinct card names on each side are on the other (Brom's Session 5 and Session 6 lists
+/// share 47 of 48 and 54; the peer field's Thanos list shares 15 of 59 with either).
+fn close_to(cards: &[&str], list: &str) -> bool {
+    let mut names: Vec<&str> = Vec::new();
+    let mut in_deck = false;
+    for line in list.lines().map(str::trim) {
+        match line {
+            "Deck" => in_deck = true,
+            "Commander" | "Sideboard" => in_deck = false,
+            _ if in_deck => {
+                if let Some((n, name)) = line.split_once(' ') {
+                    if n.parse::<u32>().is_ok() && !names.contains(&name) {
+                        names.push(name);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut mine: Vec<&str> = cards.to_vec();
+    mine.sort_unstable();
+    mine.dedup();
+    let shared = mine.iter().filter(|c| names.contains(c)).count();
+    !names.is_empty() && shared * 4 >= names.len() * 3 && shared * 4 >= mine.len() * 3
 }
 
 /// Can `p` cast card `c` at instant speed right now: flash, or a rule that gives it (High

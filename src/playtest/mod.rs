@@ -98,7 +98,11 @@ impl Prepared {
                 commanders.push(((cards.len() - 1) as u16, slot));
             }
         }
-        let ai_profile = deck.commander.as_deref().map_or(0, ai::deck_profile);
+        let names: Vec<&str> = deck.cards.keys().map(String::as_str).collect();
+        let ai_profile = deck
+            .commander
+            .as_deref()
+            .map_or(0, |c| ai::deck_profile(c, &names));
         Prepared {
             cards,
             library,
