@@ -3,7 +3,7 @@
 Inputs: the engine's own coverage table (examples/sim_coverage --tsv), data/cards.json, the
 real league decks, the peer field. Adds, per card, the rule areas its text touches where the
 engine is known to be partial (see cr-map.md). Usage:
-  cards.py <repo> <coverage.tsv> <out.tsv>"""
+  card_conformance.py <repo> <coverage.tsv> <out.tsv>"""
 import csv, json, re, sys, os, glob, collections
 repo, cov, out = sys.argv[1:4]
 cards = json.load(open(os.path.join(repo, 'data/cards.json')))
@@ -82,7 +82,6 @@ for c in cards:
         engine_notes=' || '.join(parts.get(n, []))))
 w = csv.DictWriter(open(out, 'w', newline=''), fieldnames=list(rows[0].keys()), delimiter='\t', quoting=csv.QUOTE_NONE, escapechar='\\')
 w.writeheader(); w.writerows(rows)
-json.dump({'flags': [(f[0], f[1], f[2], f[3]) for f in FLAGS]}, open(out + '.flags.json', 'w'))
 # summary
 def tab(key, rs):
     return collections.Counter(r[key] for r in rs)
