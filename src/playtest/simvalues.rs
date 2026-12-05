@@ -299,13 +299,19 @@ impl SimValues {
         // Only precise own measurements lead: the league decks' own rows (1,500 games, about
         // +/-1 each) cost 0.9 points on the benchmark when they did; the owner's lists'
         // (+/-0.4) gained (1 Dec).
-        let own: Vec<&Measurement> = match commander {
+        // (`own_se_max` below zero, a benchmark variant: the limit is on the commander's rows
+        // pooled, not on each row - three decks at +/-0.9 make +/-0.5.)
+        let pooled_limit = own_se_max < 0.0;
+        let mut own: Vec<&Measurement> = match commander {
             Some(c) => ms
                 .iter()
-                .filter(|m| m.deck.contains(c) && m.se <= own_se_max)
+                .filter(|m| m.deck.contains(c) && (pooled_limit || m.se <= own_se_max))
                 .collect(),
             None => Vec::new(),
         };
+        if pooled_limit && !own.is_empty() && combine(&own).se > -own_se_max {
+            own.clear();
+        }
         let base = self.power.get(card).copied()?;
         // No measurement with this commander: the pooled value as before. (The random-effects
         // mean, whose wider error made the builder trust measurements less for every

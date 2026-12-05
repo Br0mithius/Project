@@ -1115,3 +1115,23 @@ rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
 - Open decision for the owner: the engine session's branch (claude/festive-goldberg-inhmrc,
   rules fixes from a Forge comparison, about 3,900 lines) is not merged. It changes how many
   cards play, so it decides whether these values ship as they are.
+
+## 5 Dec (night): engine fixes merged, values shipped as version 9, builder benchmark
+
+- Engine session's rules fixes (Forge comparison, about 30 differences) merged at d402851
+  after three checks: 633 tests, `sim_fuzz` on three decks, and a paired sample - the stage-2
+  picks of four decks (1,118 values) re-measured on the merged engine with the same seeds.
+  Stage 1 predicts the new values as well as the old stage 2 (covariance ratios 1.01, 1.16,
+  1.03, 0.93), so the fixes don't move card values and the campaign is kept, not re-run
+  (`data/engine_shift_2026-12-05/`).
+- `data/sim_card_values_default.tsv` is now the campaign: 14,127 rows, every legal card in
+  each of 22 decks, labelled by commander; `SIM_VERSION` 9.
+- Builder benchmark (44 auto-built decks, 2,000 games, two seeds; raw files
+  `data/builder_bench_values_v9_seed*.txt`): with the new values the panel wins 36.1% /
+  37.9%; switched back to the previous values -13.59 +- 0.22 / -13.53 +- 0.22. Part of that is
+  home advantage - the values were measured against this same table and peer field - but that
+  is the field the app builds for. Letting every commander's own rows lead: +0.41 / -0.13 at
+  any precision, +0.15 / -0.51 up to se 1.0 - no gain on average, with Thanos builds +15 on
+  both seeds (three measured decks) and Elenda's -11 / -14 (one deck): the rule should look at
+  a commander's rows pooled. That variant is on the benchmark now.
+
