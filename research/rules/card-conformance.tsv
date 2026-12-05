@@ -1,0 +1,1278 @@
+card	set	type	league_decks	thanos	peer_decks	engine_status	class_main	class_with_fix_branch	open_rule_flags	flags_fixed_on_branch	engine_notes
+A.I.M. Labs	MSH	Land	0		1	exact	exact	exact			
+A.I.M. Scientists	MSH	Creature — Human Scientist Villain	0		0	exact	exact	exact			
+A.I.M. Synthoids	MSH	Artifact Creature — Robot Villain	0		0	exact	exact	exact			
+Abomination, Terrifying Titan	MSH	Legendary Creature — Gamma Villain	0		0	exact	exact	exact			
+Abrade	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Absorbing Man	MSH	Legendary Creature — Human Villain	1		0	approx	approximated	approximated	COPY TILL-NEXT		[approx] beginning of Main: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Abyssal Harvester	FDN	Creature — Demon Warlock	0		0	exact	exact, rules gap	exact, rules gap	COPY	MASS-DIE TOKEN-COPY	
+Academic Ascent	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Adamant Will	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Adaptive Automaton	FDN	Artifact Creature — Construct	0		0	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour) || [approx] static: Rule \"becomes the chosen creature type\": \"of the chosen type\" lords pump the type most of your creatures share; the card itself gets that type as it enters
+Adventuring Gear	FDN	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Aegis Turtle	FDN	Creature — Turtle	0		0	exact	exact	exact			
+Aerial Doombot	MSH	Artifact Creature — Robot Villain	0		0	exact	exact	exact			
+Aerid Konstrari	FRA	Legendary Creature — Elder Sphinx	0		0	exact	exact	exact			
+Aetherize	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Affectionate Indrik	FDN	Creature — Beast	0		0	exact	exact	exact			
+Afterthought Sentry	FRA	Artifact Creature — Gargoyle	0		0	approx	approximated	approximated			[approx] attacks: Rule \"exiles a graveyard card\": special rule acted on in a simplified way
+Agent 13, Sharon Carter	MSH	Legendary Creature — Human Spy Hero	0		0	exact	exact	exact			
+Agent Maria Hill	MSH	Legendary Creature — Human Spy Hero	0		0	exact	exact	exact			
+Agent Phil Coulson	MSH	Legendary Creature — Human Spy Hero	0		0	exact	exact	exact			
+Agent of Atlas	MSH	Creature — Human Spy Hero	0		0	exact	exact	exact			
+Agents of HYDRA	MSH	Creature — Human Spy Villain	0		0	exact	exact	exact			
+Agents of S.H.I.E.L.D.	MSH	Creature — Human Spy Hero	0		0	exact	exact	exact			
+Aggressive Mammoth	FDN	Creature — Elephant	0		0	exact	exact	exact			
+Ajani Resolute	FRA	Legendary Planeswalker — Ajani	0		0	approx	approximated	approximated			[approx] event: GainLife: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] loyalty ability: Rule \"you get an emblem\": special rule acted on in a simplified way
+Ajani Unrelenting	FRA	Legendary Planeswalker — Ajani	0		2	exact	exact	exact			
+Ajani's Anguish	FRA	Enchantment	0		0	exact	exact	exact			
+Ajani's Pridemate	FDN	Creature — Cat Soldier	0		0	exact	exact	exact			
+Ajani, Caller of the Pride	FDN	Legendary Planeswalker — Ajani	0		0	exact	exact	exact			
+Alesha, Who Laughs at Fate	FDN	Legendary Creature — Human Warrior	0		0	exact	exact, rules gap	exact		STRIKE	
+Alien Invasion	MSH	Enchantment	0		0	approx	approximated	approximated			[approx] beginning of Combat: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Along the Crooked Way	HOB	Enchantment	0		0	exact	exact, rules gap	exact		AMASS	
+Ambush Wolf	FDN	Creature — Wolf	0		0	approx	approximated	approximated	TIMING		[approx] enters: Rule \"exiles a graveyard card\": special rule acted on in a simplified way
+An Offer You Can't Refuse	FDN	Instant	0		0	approx	approximated	approximated	TIMING COUNTER		[approx] spell resolves: Rule \"gives an opponent a token\": special rule acted on in a simplified way
+An Unexpected Party	HOB	Enchantment	0		0	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour)
+Ancestor Dragon	FDN	Creature — Dragon	1		1	exact	exact	exact			
+Angel of Finality	FDN	Creature — Angel	0		0	approx	approximated	approximated			[approx] enters: Rule \"exiles a graveyard\": special rule acted on in a simplified way
+Angel of Vitality	FDN	Creature — Angel	0		0	exact	exact	exact			
+Angelic Destiny	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Angelic Edict	FDN	Sorcery	1		1	exact	exact	exact			
+Ant-Man's Army	MSH	Creature — Insect	0		0	exact	exact	exact			
+Ant-Man, Colony Commander	MSH	Legendary Creature — Human Rogue Hero	0		0	exact	exact	exact			
+Anthem of Champions	FDN	Enchantment	0		0	exact	exact	exact			
+Apex Witchstalker	FRA	Creature — Wolf	0		1	exact	exact	exact			
+Apothecary Stomper	FDN	Creature — Elephant	0		0	exact	exact	exact			
+Arahbo, the First Fang	FDN	Legendary Creature — Cat Avatar	0		0	exact	exact	exact			
+Arbiter of Woe	FDN	Creature — Demon	3	yes	2	exact	exact	exact			
+Arc Reactor	MSH	Artifact	0		0	exact	exact	exact			
+Arcane Amphisbaena	FRA	Creature — Snake	0		0	exact	exact	exact			
+Arcane Epiphany	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Arcane Signet	LEAGUE	Artifact	8	yes	1	exact	exact	exact			
+Arcanis the Omnipotent	FDN	Legendary Creature — Wizard	1		1	exact	exact	exact			
+Archive Arbiter	FRA	Artifact Creature — Sphinx	1		10	exact	exact	exact			
+Archmage of Runes	FDN	Creature — Giant Wizard	1		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction
+Archway Angel	FDN	Creature — Angel	0		1	exact	exact	exact			
+Ares, God of War	MSH	Legendary Creature — God Warrior Villain	0		0	approx	approximated	approximated		MASS-DIE	[approx] static: no parsed effect; simulator reads the text (\"attacks each combat if able\")
+Armasaur Guide	FDN	Creature — Dinosaur	0		0	exact	exact	exact			
+Armor Wars	MSH	Enchantment — Saga	0		0	approx	approximated	approximated		COST-ORDER SAGA	[approx] Saga chapter: Rule \"spells cost less this turn\": special rule acted on in a simplified way
+Arni, Humble Scribe	FRA	Legendary Creature — Human Wizard	0		0	exact	exact	exact			
+Arni, Renowned Champion	FRA	Legendary Creature — Human Berserker	0		0	exact	exact	exact			
+Arnim Zola, Bio-Fanatic	MSH	Legendary Artifact Creature — Scientist Villain	0		0	exact	exact	exact			
+Artifist Acumen	FRA	Sorcery	0		0	exact	exact, rules gap	exact		STRIKE	
+Asgardian Citadel	MSH	Land	3		3	exact	exact	exact			
+Ashroot Animist	FDN	Creature — Lizard Druid	0		0	exact	exact	exact			
+Atlantean Cavalry	MSH	Creature — Merfolk Soldier	0		0	exact	exact	exact			
+Atlantis Attacks	MSH	Sorcery	0		1	exact	exact	exact			
+Attercop	HOB	Creature — Spider	2	yes	0	exact	exact	exact			
+Attuma, Atlantean Warlord	MSH	Legendary Creature — Merfolk Warrior Villain	0		0	exact	exact	exact			
+Aurelia, the Warleader	FDN	Legendary Creature — Angel	1		0	exact	exact, rules gap	exact		EXTRA-COMBAT	
+Austere Command	LEAGUE	Sorcery	1		2	exact	exact, rules gap	exact		MASS-DIE	
+Authority of the Consuls	FDN	Enchantment	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" opponents control\")
+Avatar of Burgeoning Echoes	FRA	Creature — Avatar	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Avengers Assemble!	MSH	Enchantment	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Avengers Disassembled	MSH	Sorcery	0		0	exact	exact	exact			
+Avengers Hangar	MSH	Land	1		6	exact	exact	exact			
+Avengers Tower	MSH	Land	8	yes	12	approx	approximated	approximated			[approx] activated ability: Dig: look at the top N (3 if unnamed), take the best
+Avengers: Under Siege	MSH	Enchantment — Saga	3	yes	1	exact	exact, rules gap	exact		SAGA	
+Awaken the Inferno	FRA	Sorcery	0		0	exact	exact	exact			
+Axgard Cavalry	FDN	Creature — Dwarf Berserker	0		0	exact	exact	exact			
+Ayli, Eternal Pilgrim	FDN	Legendary Creature — Kor Cleric	0		0	exact	exact	exact			
+Azog, Moria's Ruin	HOB	Legendary Creature — Goblin Soldier	0		2	exact	exact, rules gap	exact		AMASS	
+Azorius Guildgate	FDN	Land — Gate	1		6	exact	exact	exact			
+Bake into a Pie	FDN	Instant	0		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Balin, Loremaster	HOB	Legendary Creature — Dwarf Bard	1		0	exact	exact	exact			
+Ball Lightning	FDN	Creature — Elemental	0		0	exact	exact	exact			
+Ballyrush Banneret	FDN	Creature — Kithkin Soldier	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction
+Balmor, Battlemage Captain	FDN	Legendary Creature — Bird Wizard	1		0	exact	exact	exact			
+Banishing Light	FDN	Enchantment	0		0	exact	exact	exact			
+Banner of Kinship	FDN	Artifact	0		0	approx	approximated	approximated	CHOICE	ENTERS-WITH	[approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Bard the Bowman	HOB	Legendary Creature — Human Archer	0		3	exact	exact	exact			
+Bard's Company	HOB	Creature — Human Citizen	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" if you control \")
+Bard, King of Dale	HOB	Legendary Creature — Human Noble Archer	0		1	approx	approximated	approximated		DOUBLER	[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Baron Helmut Zemo	MSH	Legendary Creature — Human Noble Villain	0		0	approx	approximated	approximated		FREE-CAST	[approx] activated ability: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Baron Strucker, HYDRA Overlord	MSH	Legendary Creature — Human Villain	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction
+Basilisk Collar	FDN	Artifact — Equipment	1		4	exact	exact, rules gap	exact		ATTACH	
+Battle-Rattle Shaman	FDN	Creature — Goblin Shaman	0		0	exact	exact	exact			
+Battlesong Berserker	FDN	Creature — Human Berserker	0		0	exact	exact	exact			
+Baxter Building	MSH	Land	10	yes	12	exact	exact	exact			
+Bear Cub	FDN	Creature — Bear	0		0	exact	exact	exact			
+Beast Within	LEAGUE	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Beast, Erudite Aerialist	MSH	Legendary Creature — Mutant Scientist Hero	0		0	exact	exact	exact			
+Beast-Kin Ranger	FDN	Creature — Elf Ranger	1		0	exact	exact	exact			
+Bejeweled Warg	HOB	Creature — Wolf	0		0	exact	exact	exact			
+Belladonna Took	HOB	Legendary Creature — Halfling Citizen	0		0	exact	exact	exact			
+Beorn the Fierce	HOB	Legendary Creature — Bear Shapeshifter Warrior	1		1	approx	approximated	approximated			[approx] beginning of Combat: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Beorn's Hospitality	HOB	Enchantment	3	yes	0	approx	approximated	approximated			[approx] activated ability: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not | Rule \"becomes a creature\": special rule acted on in a simplified way
+Beorn, Reluctant Host	HOB	Legendary Creature — Human Bear Shapeshifter	0		0	exact	exact	exact			
+Bestial Incursion	FRA	Sorcery	0		0	exact	exact	exact			
+Bifur, Melodic Rider	HOB	Legendary Creature — Dwarf Bard	0		1	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Bigfin Bouncer	FDN	Creature — Shark Pirate	0		0	exact	exact	exact			
+Bilbo Baggins, Burglar	HOB	Legendary Creature — Halfling Rogue	0		3	exact	exact	exact			
+Bilbo's Deadly Slice	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Bilbo's Gambit	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Bilbo, Luckwearer	HOB	Legendary Creature — Halfling Rogue	0		0	approx	approximated	approximated		CONTROL	[approx] spell resolves: Rule \"exchanges control\": special rule acted on in a simplified way
+Bilbo, Thief in the Night	HOB	Legendary Creature — Halfling Rogue	0		1	approx	approximated	approximated		COST-ORDER GY-REPLACE	[approx] static: no parsed effect; simulator reads the text (\"from anywhere other than your hand cost {\")
+Billowing Shriekmass	FDN	Creature — Spirit	0		0	exact	exact	exact			
+Biogenic Upgrade	FDN	Sorcery	0		0	approx	approximated	approximated		DOUBLER	[approx] spell resolves: Rule \"doubles counters\": special rule acted on in a simplified way
+Birnin Zana Plaza	MSH	Land	3		3	exact	exact	exact			
+Bishop's Soldier	FDN	Creature — Vampire Soldier	0		0	exact	exact	exact			
+Bite Down	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Black Panther, Vanguard	MSH	Legendary Creature — Human Warrior Hero	0		0	exact	exact	exact			
+Black Widow, Double Agent	MSH	Legendary Creature — Human Hero Villain	0		1	exact	exact, rules gap	exact		STRIKE	
+Black Widow, Super Spy	MSH	Legendary Creature — Human Spy Hero	0		0	exact	exact	exact			
+Blanchwood Armor	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Blasphemous Act	LEAGUE	Sorcery	1		0	exact	exact, rules gap	exact		COST-ORDER	
+Blasphemous Edict	FDN	Sorcery	0		0	none	no effect	no effect		MASS-DIE	[none] spell resolves: no parsed effect
+Blazing Crescendo	MSH	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Blessed Ghoul	FRA	Creature — Zombie Cleric	0		0	exact	exact	exact			
+Bloodfell Caves	FDN	Land	5	yes	1	exact	exact	exact			
+Bloodline Recollector	FRA	Creature — Vampire Warlock	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Bloodthirsty Conqueror	FDN	Creature — Vampire Knight	0		1	exact	exact	exact			
+Bloodtithe Collector	FDN	Creature — Vampire Noble	0		1	exact	exact	exact			
+Bloombrute	FRA	Creature — Plant Elemental	0		1	exact	exact	exact			
+Blossom-Blessed Angel	FRA	Creature — Angel Cleric	0		1	exact	exact, rules gap	exact, rules gap	COPY		
+Blossoming Sands	FDN	Land	5	yes	3	exact	exact	exact			
+Bofur, Reliable Guardian	HOB	Legendary Creature — Dwarf Scout	0		0	exact	exact	exact			
+Bojuka Bog	LEAGUE	Land	1		2	approx	approximated	approximated		MASS-DIE	[approx] enters: Rule \"exiles a graveyard\": special rule acted on in a simplified way
+Bold Biochemist	MSH	Creature — Human Scientist	0		0	exact	exact	exact			
+Bolg of the North	HOB	Legendary Creature — Goblin Soldier	1		0	exact	exact, rules gap	exact		AMASS	
+Bolg's Company	HOB	Creature — Goblin Soldier	0		0	exact	exact	exact			
+Bolt Bend	FDN	Instant	1		0	approx	approximated	approximated	TIMING	COST-ORDER	[approx] spell resolves: Rule \"redirects a spell\": special rule acted on in a simplified way
+Boltwave	FDN	Sorcery	0		0	exact	exact	exact			
+Bombur, Gentle Dreamer	HOB	Legendary Creature — Dwarf Bard	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"doesn't untap\")
+Boros Charm	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE	
+Boros Guildgate	FDN	Land — Gate	3		2	exact	exact	exact			
+Borough Backup	MSH	Sorcery	0		0	exact	exact	exact			
+Bothersome Noisemaker	HOB	Creature — Goblin Bard	0		0	exact	exact, rules gap	exact		AMASS	
+Boughside Wanderers	HOB	Creature — Elf Scout	2		0	approx	approximated	approximated			[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Brass's Bounty	FDN	Sorcery	0		0	exact	exact	exact			
+Brave Brawler	MSH	Creature — Human Warrior Hero	0		0	exact	exact	exact			
+Brazen Scourge	FDN	Creature — Gremlin	0		0	exact	exact	exact			
+Break Under Pressure	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Brineborn Cutthroat	FDN	Creature — Merfolk Pirate	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Broken Wings	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Bruce Banner	MSH	Legendary Creature — Human Scientist Hero	0		0	exact	exact, rules gap	exact		EXTRA-COMBAT	
+Budding Insurgent	FRA	Creature — Dryad Scout	1		0	exact	exact	exact			
+Bulk Up	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Bullseye, Death Dealer	MSH	Legendary Creature — Human Assassin Villain	0		0	exact	exact	exact			
+Burglar Rat	FDN	Creature — Rat	0		0	exact	exact	exact			
+Burn, Burn, Tree and Fern	HOB	Enchantment — Saga	0		0	exact	exact, rules gap	exact		SAGA	
+Burnished Hart	FDN	Artifact Creature — Elk	1		0	exact	exact	exact			
+Burrog Befuddler	FDN	Creature — Frog Wizard	0		0	approx	approximated	approximated	TIMING		[approx] enters: Rule \"weakens a creature's attack\": special rule acted on in a simplified way
+Burst Lightning	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Bushwhack	FDN	Sorcery	0		0	exact	exact	exact			
+Cackling Prowler	FDN	Creature — Hyena Rogue	0		0	exact	exact	exact			
+Call Damage Control	MSH	Sorcery	0		0	exact	exact	exact			
+Campus Crier	FRA	Creature — Human Advisor	0		0	exact	exact	exact			
+Campus Guide	FDN	Artifact Creature — Golem	0		0	exact	exact	exact			
+Cancel	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Cantankerous Keepers	HOB	Creature — Elf Soldier	0		0	approx	approximated	approximated		COST-ORDER	[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Captain America's Shield	MSH	Legendary Artifact — Equipment	1		7	approx	approximated	approximated		ATTACH	[approx] event: EachAttacker: Lock: can't attack or block (abilities kept); short locks tap and stun
+Captain America, Living Legend	MSH	Legendary Creature — Human Soldier Hero	0		0	exact	exact	exact			
+Captain America, Super-Soldier	MSH	Legendary Creature — Human Soldier Hero	1		0	approx	approximated	approximated		STRIKE ENTERS-WITH	[approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Captain America, Wings of Freedom	MSH	Legendary Creature — Human Soldier Hero	0		0	exact	exact, rules gap	exact		STRIKE	
+Captain Mar-Vell, Space-Born	MSH	Legendary Creature — Kree Soldier Hero	1		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"opponent has cast a spell this turn\")
+Captain Marvel, Earth's Protector	MSH	Legendary Creature — Human Kree Hero	3	yes	5	approx	approximated	approximated	TIMING		[approx] power-up: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Carnelian Orb of Dragonkind	FDN	Artifact	0		0	exact	exact	exact			
+Carnivorous Cultivator	FRA	Creature — Elf Warlock	0		0	exact	exact	exact			
+Cast Away Doubt	FRA	Sorcery	0		0	exact	exact	exact			
+Castle Doom	MSH	Land	6		5	exact	exact	exact			
+Cat Collector	FDN	Creature — Human Citizen	0		2	exact	exact	exact			
+Cathar Commando	FDN	Creature — Human Soldier	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Celebrate the Mountain-king	HOB	Enchantment	6	yes	11	exact	exact	exact			
+Celestial Armor	FDN	Artifact — Equipment	0		0	exact	exact, rules gap	exact, rules gap	TIMING	ATTACH	
+Cemetery Recruitment	FDN	Sorcery	0		0	exact	exact	exact			
+Cephalid Inkmage	FDN	Creature — Octopus Wizard	0		0	exact	exact	exact			
+Chandra's Emberling	FRA	Creature — Gremlin Elemental	0		0	exact	exact	exact			
+Chandra, Chill of Compliance	FRA	Legendary Planeswalker — Chandra	0		1	approx	approximated	approximated			[approx] loyalty ability: Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] loyalty ability: Rule \"you get an emblem\": special rule acted on in a simplified way
+Chandra, Flameshaper	FDN	Legendary Planeswalker — Chandra	0		1	approx	approximated	approximated	COPY	TOKEN-COPY	[approx] loyalty ability: Dig: look at the top N (3 if unnamed), take the best
+Chandra, Torch of Defiance	FRA	Legendary Planeswalker — Chandra	1		0	approx	approximated	approximated			[approx] loyalty ability: Dig: look at the top N (3 if unnamed), take the best || [approx] loyalty ability: Rule \"you get an emblem\": special rule acted on in a simplified way
+Chaos Warp	LEAGUE	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Charge the Sanctum	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE	
+Charming Prince	FDN	Creature — Human Noble	1		1	exact	exact, rules gap	exact		BLINK	
+Chart a Course	FDN	Sorcery	0		0	exact	exact	exact			
+Chief Warg's Company	HOB	Creature — Wolf	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Chromatic Lantern	LEAGUE	Artifact	2		0	exact	exact	exact			
+Circuitous Route	FDN	Sorcery	1		0	exact	exact	exact			
+Claim the Kingdom	MSH	Enchantment — Plan	0		0	approx	approximated	approximated			[approx] event: Landfall: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] reflexive (\"when you do\"): OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Clash of Elements	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Claws Out	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Clinquant Skymage	FDN	Creature — Bird Wizard	1		0	exact	exact	exact			
+Cloak and Dagger, Entwined	MSH	Legendary Creature — Human Hero	0		2	exact	exact	exact			
+Cloudblazer	FDN	Creature — Human Scout	2	yes	5	exact	exact	exact			
+Codie, Ravenous Codex	FRA	Legendary Artifact Creature — Book Construct	0		0	approx	approximated	approximated	COPY		[approx] event: Cast: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Colleen Wing, Street Samurai	MSH	Legendary Creature — Human Samurai Hero	0		0	exact	exact	exact			
+Command Beacon	LEAGUE	Land	0		0	exact	exact	exact			
+Command Tower	LEAGUE	Land	10	yes	12	exact	exact	exact			
+Command the Stage	FRA	Sorcery	0		0	exact	exact	exact			
+Commander's Sphere	LEAGUE	Artifact	0		0	exact	exact	exact			
+Compel Brutality	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Confiscate	FDN	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] static: Rule \"steals the enchanted permanent\": special rule acted on in a simplified way
+Confusticate and Bebother	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Construct a Cosmic Cube	MSH	Enchantment — Plan	0		0	approx	approximated	approximated			[approx] event: Draw: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] reflexive (\"when you do\"): Rule \"you control an opponent's next turn\": special rule acted on in a simplified way
+Consuming Aberration	FDN	Creature — Horror	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"equal to the number of \")
+Corsair Captain	FDN	Creature — Human Pirate	0		0	exact	exact	exact			
+Cosmic Cube	MSH	Artifact	0		1	approx	approximated	approximated		FREE-CAST	[approx] event: OthersAttack: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Countersculpt	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Counterspell	LEAGUE	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Courageous Goblin	FDN	Creature — Goblin	0		0	exact	exact	exact			
+Crackling Cyclops	FDN	Creature — Cyclops Wizard	0		0	exact	exact	exact			
+Craftwork Crusher	FRA	Artifact Creature — Boar Construct	0		1	exact	exact	exact			
+Crash Through	FDN	Sorcery	1		0	exact	exact	exact			
+Craterclaw Colossus	FRA	Artifact Creature — Beast Construct	0		0	exact	exact	exact			
+Crawling Barrens	FDN	Land	0		0	approx	approximated	approximated			[approx] activated ability: Rule \"becomes a creature\": special rule acted on in a simplified way
+Crimson Operative	MSH	Artifact Creature — Human Villain	0		0	approx	approximated	approximated			[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Crossbones, Malicious Mercenary	MSH	Legendary Creature — Human Mercenary Villain	0		0	exact	exact	exact			
+Crossway Troublemakers	FDN	Creature — Vampire	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Crow of Dark Tidings	FDN	Creature — Zombie Bird	0		0	exact	exact	exact			
+Crowd of True Believers	MSH	Creature — Human Citizen	0		0	exact	exact	exact			
+Crude Bent Blade	HOB	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Cruel Alliance	MSH	Sorcery	0		0	exact	exact	exact			
+Cruel Calculations	FRA	Sorcery	0		0	exact	exact	exact			
+Crusader of Odric	FDN	Creature — Human Soldier	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Crux of Fate	LEAGUE	Sorcery	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Cryotheory Adept	FRA	Creature — Human Wizard	0		0	approx	approximated	approximated			[approx] activated ability: Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Crypt Feaster	FDN	Creature — Zombie	0		0	exact	exact	exact			
+Cryptic Caves	FDN	Land	0		0	exact	exact	exact			
+Crystal Barricade	FDN	Artifact Creature — Wall	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Cultivate	LEAGUE	Sorcery	0		0	exact	exact	exact			
+Cultivator's Caravan	FDN	Artifact — Vehicle	1		0	exact	exact	exact			
+Curator of Destinies	FDN	Creature — Sphinx	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"~ can't be countered\") || [approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Curse-Marred Demon	FRA	Creature — Demon	0		0	exact	exact	exact			
+Dancing from Dark to Dawn	HOB	Enchantment	0		0	exact	exact	exact			
+Danitha, Spear of Agony	FRA	Legendary Creature — Human Knight	0		0	exact	exact, rules gap	exact		STRIKE	
+Danitha, Sword of Hope	FRA	Legendary Creature — Human Knight	0		0	exact	exact, rules gap	exact		STRIKE	
+Daredevil, Man Without Fear	MSH	Legendary Creature — Human Hero	2		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"look at the top \") || [approx] event: OthersAttack: Dig: look at the top N (3 if unnamed), take the best
+Dark Deed	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Dark Fortress	MSH	Land	2		0	exact	exact	exact			
+Dark Matter Manipulator	FRA	Creature — Human Warlock	0		0	exact	exact	exact			
+Darklight Phoenix	FRA	Creature — Phoenix	0		0	exact	exact	exact			
+Darksteel Colossus	FDN	Artifact Creature — Golem	2		2	approx	approximated	approximated			[approx] static: Rule \"can't stay in a graveyard\": special rule acted on in a simplified way
+Dauntless Veteran	FDN	Creature — Human Soldier	0		0	exact	exact	exact			
+Dawnwing Marshal	FDN	Creature — Cat Soldier	0		0	exact	exact	exact			
+Day of Judgment	FDN	Sorcery	0		1	exact	exact, rules gap	exact		MASS-DIE	
+Dazzling Angel	FDN	Creature — Angel	0		0	exact	exact	exact			
+Deadly Brew	FDN	Sorcery	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Deadly Plot	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Deadly Riposte	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Death Baron	FDN	Creature — Zombie Wizard	0		0	exact	exact	exact			
+Death to Our Enemies	MSH	Enchantment — Plan	1		2	approx	approximated	approximated			[approx] event: Cast: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Deathmark	FDN	Sorcery	0		0	exact	exact	exact			
+Decoy Ploy	MSH	Instant	0		1	exact	exact, rules gap	exact, rules gap	TIMING		
+Dedicated Commons	FRA	Land	2		3	exact	exact	exact			
+Demolition Field	FDN	Land	2		0	exact	exact	exact			
+Demonic Pact	FDN	Enchantment	0		0	exact	exact	exact			
+Denzilore Fatehold	FRA	Legendary Creature — Elder Sphinx	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Dependable Quinjet	MSH	Artifact — Vehicle	3	yes	0	exact	exact	exact			
+Depower	MSH	Instant	0		0	approx	approximated	approximated	TIMING	COST-ORDER	[approx] spell resolves: Rule \"weakens a creature's attack\": special rule acted on in a simplified way
+Desecration Demon	FDN	Creature — Demon	1		2	exact	exact	exact			
+Desert Were-Worm	HOB	Creature — Dragon Wurm	1		0	exact	exact, rules gap	exact		EXTRA-COMBAT	
+Deserted Beach	FRA	Land	0		2	exact	exact	exact			
+Desolation Prowler	HOB	Creature — Wolf	0		0	exact	exact	exact			
+Desolation of Smaug	HOB	Sorcery	0		0	exact	exact	exact			
+Desperate Futurescribe	FRA	Creature — Kor Scout	0		0	exact	exact	exact			
+Devout Decree	FDN	Sorcery	0		0	exact	exact	exact			
+Diamond Mare	FDN	Artifact Creature — Horse	0		0	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour)
+Dictate of Kruphix	FDN	Enchantment	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Dimir Guildgate	FDN	Land — Gate	1		0	exact	exact	exact			
+Diregraf Ghoul	FDN	Creature — Zombie	0		0	exact	exact	exact			
+Disenchant	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Dismal Backwater	FDN	Land	3	yes	0	exact	exact	exact			
+Dive Down	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Divine Resilience	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Diviner of Victory	FRA	Creature — Dwarf Wizard	0		1	exact	exact, rules gap	exact, rules gap	COPY		
+Divining Duelist	FRA	Creature — Merfolk Wizard	0		0	approx	approximated	approximated	TIMING		[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun
+Doc Samson, Super Psychiatrist	MSH	Legendary Creature — Gamma Doctor Hero	0		2	approx	approximated	approximated		DOUBLER	[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Doctor Doom	MSH	Legendary Creature — Human Scientist Villain	3	yes	2	exact	exact	exact			
+Doom Reigns Supreme	MSH	Enchantment — Plan	0		1	approx	approximated	approximated		FREE-CAST	[approx] event: OtherEnters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] reflexive (\"when you do\"): FreeSpell: casts the best affordable card from hand, or the top card, for free
+Dori, Bearer of Friends	HOB	Legendary Creature — Dwarf Warrior	0		0	exact	exact	exact			
+Doubling Season	FDN	Enchantment	0		0	approx	approximated	approximated		DOUBLER	[approx] static: Doubler: doubles tokens, counters or damage (no stacking order) || [approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals | Doubler: doubles tokens, counters or damage (no stacking order)
+Down in the Valley	HOB	Enchantment — Saga	1		0	approx	approximated	approximated		SAGA	[approx] Saga chapter: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Down, Down to Goblin-town	HOB	Enchantment — Saga	0		0	exact	exact, rules gap	exact		AMASS SAGA	
+Draconic Visitor	FRA	Creature — Dragon	1		0	approx	approximated	approximated			[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Dragon Fodder	FDN	Sorcery	0		0	exact	exact	exact			
+Dragon Mage	FDN	Creature — Dragon Wizard	2		0	exact	exact	exact			
+Dragon Trainer	FDN	Creature — Human	0		0	exact	exact	exact			
+Dragonlord's Servant	FDN	Creature — Goblin Shaman	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction
+Dragonmaster Outcast	FDN	Creature — Human Shaman	0		0	exact	exact	exact			
+Drake Hatcher	FDN	Creature — Human Wizard	0		0	approx	approximated	approximated			[approx] deals combat damage to a player: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Drakuseth, Maw of Flames	FDN	Legendary Creature — Dragon	2		2	exact	exact	exact			
+Dread Summons	FDN	Sorcery	0		0	exact	exact	exact			
+Dreaded Bat-Cloud	HOB	Creature — Bat	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\"died this turn\")
+Dreadwing Scavenger	FDN	Creature — Nightmare Bird	0		0	exact	exact	exact			
+Driver of the Dead	FDN	Creature — Vampire	0		0	exact	exact	exact			
+Drogskol Reaver	FDN	Creature — Spirit	0		1	exact	exact, rules gap	exact		STRIKE	
+Dropkick Bomber	FDN	Creature — Goblin Warrior	0		0	exact	exact	exact			
+Druid of the Cowl	FDN	Creature — Elf Druid	1		0	exact	exact	exact			
+Dryad Militant	FDN	Creature — Dryad Soldier	0		0	approx	approximated	approximated		GY-REPLACE	[approx] static: Rule \"exiles cards instead of the graveyard\": special rule acted on in a simplified way
+Duress	FDN	Sorcery	0		0	exact	exact	exact			
+Duskwatch Hunter	HOB	Creature — Wolf	0		0	approx	approximated	approximated			[approx] static: Rule \"hard to block\": combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature
+Dwalin, Weaponmaster	HOB	Legendary Creature — Dwarf Warrior	0		0	approx	approximated	approximated		STRIKE	[approx] enters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] attacks: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Dwarven Mattock	HOB	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Dwarven Mauler	HOB	Creature — Dwarf Warrior	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" that target\")
+Dwarven Provisioner	HOB	Creature — Dwarf Citizen	0		0	exact	exact	exact			
+Dwarven Shortsword	HOB	Artifact — Equipment	1		1	exact	exact, rules gap	exact		ATTACH	
+Dwynen's Elite	FDN	Creature — Elf Warrior	2		0	exact	exact	exact			
+Dwynen, Gilt-Leaf Daen	FDN	Legendary Creature — Elf Warrior	1		0	exact	exact	exact			
+Dáin Ironfoot	HOB	Legendary Creature — Dwarf Warrior	0		1	exact	exact, rules gap	exact		STRIKE	
+Dáin's Company	HOB	Creature — Dwarf Warrior	0		0	approx	approximated	approximated			[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Dáin, Lord of the Iron Hills	HOB	Legendary Creature — Dwarf Noble	3	yes	9	approx	approximated	approximated		ATTACK-TAX	[approx] static: no parsed effect; simulator reads the text (\"as long as you have an enduring story\")
+Eager Trufflesnout	FDN	Creature — Boar	0		0	exact	exact	exact			
+Eagle of the Great Shelf	HOB	Creature — Bird Soldier	0		0	exact	exact	exact			
+Eagle's Rescue	HOB	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Eardrum Rattler	FRA	Creature — Human Bard	0		0	exact	exact	exact			
+Earth's Mightiest Heroes	MSH	Sorcery	0		0	approx	approximated	approximated			[approx] spell resolves: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Eaten Alive	FDN	Sorcery	0		0	exact	exact	exact			
+Eaten by Piranhas	FDN	Enchantment — Aura	0		0	approx	approximated	approximated	TIMING	BASE-PT ATTACH	[approx] static: no parsed effect; simulator reads the text (\"base power and toughness\")
+Echo, Perceptive Prodigy	MSH	Legendary Creature — Human Hero	1		0	approx	approximated	approximated	COPY		[approx] activated ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Edgar, Ancient Bloodlord	FRA	Legendary Creature — Vampire Noble	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Edgar, Moonlit Sovereign	FRA	Legendary Creature — Werewolf Noble	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Electroduplicate	FDN	Sorcery	0		0	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Elektra, Daughter of the Hand	MSH	Legendary Creature — Human Ninja Villain	0		0	approx	approximated	approximated			[approx] keyword: keyword sneak {1}{b}{b} is simplified
+Elementalist Adept	FDN	Creature — Human Wizard	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Elenda, Saint of Dusk	FDN	Legendary Creature — Vampire Knight	0		1	exact	exact	exact			
+Elfsworn Giant	FDN	Creature — Giant	0		0	exact	exact	exact			
+Elrond, Moon-Reader	HOB	Legendary Creature — Elf Noble	1		0	exact	exact, rules gap	exact		BLINK	
+Elspeth's Smite	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	GY-REPLACE	
+Elven Passage	HOB	Land	2		0	exact	exact	exact			
+Elven Raft-Steerer	HOB	Creature — Elf Pilot	0		0	approx	approximated	approximated			[approx] event: Landfall: Lock: can't attack or block (abilities kept); short locks tap and stun
+Elvenking's Halls	HOB	Land	3		0	exact	exact	exact			
+Elvenking's Harper	HOB	Creature — Elf Bard	0		0	exact	exact	exact			
+Elvish Archdruid	FDN	Creature — Elf Druid	0		0	exact	exact	exact			
+Elvish Regrower	FDN	Creature — Elf Druid	1		0	exact	exact	exact			
+Emergency Phytomedic	FRA	Creature — Dryad Cleric	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Empyrean Eagle	FDN	Creature — Bird Spirit	0		0	exact	exact	exact			
+Emrakul, the Exigent Doom	FRA	Legendary Creature — Eldrazi	2		3	exact	exact	exact			
+Enchanted River's Grasp	HOB	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun || [approx] static: no parsed effect; simulator reads the text (\"doesn't untap\")
+Enigma Drake	FDN	Creature — Drake	1		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" in your graveyard\")
+Enlightened Confidant	FRA	Creature — Kor Cleric	0		0	exact	exact	exact			
+Entrust the Spark	FRA	Sorcery	0		0	exact	exact	exact			
+Epic Fight	MSH	Sorcery	0		0	exact	exact	exact			
+Erudite Wizard	FDN	Creature — Human Wizard	0		0	exact	exact	exact			
+Esgaroth Garrison	HOB	Creature — Human Soldier	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Essence Burn	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	GY-REPLACE	
+Essence Scatter	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Etali, Primal Storm	FDN	Legendary Creature — Elder Dinosaur	0		2	approx	approximated	approximated		FREE-CAST	[approx] attacks: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Evil's Thrall	MSH	Sorcery	0		1	exact	exact, rules gap	exact		CONTROL	
+Evolving Wilds	FDN	Land	4		0	exact	exact	exact			
+Exclusion Mage	FDN	Creature — Human Wizard	0		0	exact	exact	exact			
+Exemplar of Light	FDN	Creature — Angel	0		4	exact	exact	exact			
+Exotic Orchard	LEAGUE	Land	8		12	exact	exact	exact			
+Expedition Map	FDN	Artifact	0		0	exact	exact	exact			
+Exsanguinate	FDN	Sorcery	1		3	exact	exact	exact			
+Extended Absence	FRA	Instant	0		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Extrapolate the Impossible	FRA	Sorcery	0		0	approx	approximated	approximated			[approx] spell resolves: Rule \"fetches a card from outside the game\": special rule acted on in a simplified way
+Extravagant Replication	FDN	Enchantment	0		3	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Eye of Jace	FRA	Artifact	0		0	exact	exact	exact			
+Face Yourself	FRA	Sorcery	0		0	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Faebloom Trick	FDN	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Lock: can't attack or block (abilities kept); short locks tap and stun
+Fake Your Own Death	FDN	Instant	1		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Rule \"returns when it dies\": special rule acted on in a simplified way
+Falcon's Wing Harness	MSH	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Falcon, Winged Wonder	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Fanatical Firebrand	FDN	Creature — Goblin Pirate	0		0	exact	exact	exact			
+Fateful Discovery	HOB	Enchantment	0		0	exact	exact	exact			
+Fatehold Annex	FRA	Land	0		6	exact	exact	exact			
+Fatehold Charm	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Fatehold Chronologist	FRA	Creature — Bird Wizard	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Fateshaper Aspirant	FRA	Creature — Rhino Cleric	0		0	exact	exact	exact			
+Fblthp, Impossibly Lost	FRA	Legendary Creature — Homunculus	1		6	exact	exact	exact			
+Fblthp, Knows the Way	FRA	Legendary Creature — Homunculus Scout	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Fearsome Goblin Pair	HOB	Creature — Goblin Soldier	0		0	exact	exact, rules gap	exact		AMASS	
+Feed the Swarm	LEAGUE	Sorcery	0		0	exact	exact	exact			
+Feldon's Cane	FDN	Artifact	1		0	exact	exact	exact			
+Felidar Cub	FDN	Creature — Cat Beast	0		0	exact	exact	exact			
+Felidar Retreat	FDN	Enchantment	1		7	exact	exact	exact			
+Felidar Savior	FDN	Creature — Cat Beast	0		0	exact	exact	exact			
+Felling Blow	FDN	Sorcery	0		0	exact	exact	exact			
+Fellwar Stone	LEAGUE	Artifact	3		1	exact	exact	exact			
+Ferocity of the Hunt	FRA	Enchantment — Aura	0		0	exact	exact, rules gap	exact, rules gap	TIMING	ATTACH	
+Fiendish Panda	FDN	Creature — Bear Demon	0		0	exact	exact	exact			
+Fierce Empath	FDN	Creature — Elf	2		0	exact	exact	exact			
+Fiery Annihilation	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	GY-REPLACE	
+Fin Fang Foom	MSH	Legendary Creature — Alien Dragon Villain	1		0	approx	approximated	approximated	COPY		[approx] event: Cast: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Finale of Revelation	FDN	Sorcery	0		2	exact	exact	exact			
+Fire Elemental	FDN	Creature — Elemental	0		0	exact	exact	exact			
+Firebrand Archer	FDN	Creature — Human Archer	0		0	exact	exact	exact			
+Fireshrieker	FDN	Artifact — Equipment	1		0	exact	exact, rules gap	exact		ATTACH	
+Firespitter Whelp	FDN	Creature — Dragon	0		0	exact	exact	exact			
+Fishing Pole	FDN	Artifact — Equipment	0		0	approx	approximated	approximated		ATTACH	[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Fisk Tower	MSH	Land	2		2	exact	exact	exact			
+Flamewake Phoenix	FDN	Creature — Phoenix	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"attacks each combat if able\")
+Flashfreeze	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Fleeting Distraction	FDN	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Rule \"weakens a creature's attack\": special rule acted on in a simplified way
+Fleeting Flight	FDN	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Rule \"prevents combat damage to or by one creature\": special rule acted on in a simplified way
+Flickering Hound	FRA	Creature — Dog	0		0	exact	exact, rules gap	exact		BLINK	
+Flourishing Grapple	FRA	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Lock: can't attack or block (abilities kept); short locks tap and stun
+Fog Bank	FDN	Creature — Wall	1		0	approx	approximated	approximated			[approx] static: Rule \"prevents combat damage to or by one creature\": special rule acted on in a simplified way
+Formidable Commons	FRA	Land	2		1	exact	exact	exact			
+Frenzied Goblin	FDN	Creature — Goblin Berserker	0		0	exact	exact	exact			
+Front Porch Sentries	HOB	Creature — Goblin Soldier	0		0	exact	exact	exact			
+Frostbite Pyromental	FRA	Creature — Elemental	0		0	exact	exact	exact			
+Frozen in Ice	MSH	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun || [approx] static: no parsed effect; simulator reads the text (\"become untapped\")
+Fulminous Forte	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Fumigate	FDN	Sorcery	3	yes	7	exact	exact, rules gap	exact		MASS-DIE	
+Futurist Forge	MSH	Artifact	3	yes	0	exact	exact	exact			
+Fynn, the Fangbearer	FDN	Legendary Creature — Human Warrior	1		0	exact	exact	exact			
+Fíli the Pathfinder	HOB	Legendary Creature — Dwarf Scout	1		0	exact	exact	exact			
+Galion, Elvenking's Butler	HOB	Legendary Creature — Elf Advisor	0		0	approx	approximated	approximated		BASE-PT	[approx] attacks: Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Gallia, Tragic Host	FRA	Legendary Creature — Zombie Satyr	0		0	exact	exact	exact			
+Gallia, the Merrymaker	FRA	Legendary Creature — Satyr	0		0	exact	exact	exact			
+Gandalf, Goblins' Bane	HOB	Legendary Creature — Avatar Wizard	1		1	approx	approximated	approximated			[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Gandalf, Spark Starter	HOB	Legendary Creature — Avatar Wizard	0		0	exact	exact	exact			
+Gandalf, Wandering Wizard	HOB	Legendary Creature — Avatar Wizard	0		0	exact	exact	exact			
+Gardenize	FRA	Enchantment	0		0	approx	approximated	approximated		MASS-DIE	[approx] event: Death: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Garna, Bloodfist of Keld	FDN	Legendary Creature — Human Berserker	1		0	exact	exact, rules gap	exact		MASS-DIE	
+Garruk's Uprising	FDN	Enchantment	1		0	exact	exact	exact			
+Garruk, Curse Breaker	FRA	Legendary Planeswalker — Garruk	0		1	approx	approximated	approximated	TILL-NEXT		[approx] loyalty ability: Rule \"attacks change until your next turn\": special rule acted on in a simplified way
+Garruk, Veiled Butcher	FRA	Legendary Planeswalker — Garruk	2		0	approx	approximated	approximated	TILL-NEXT	MASS-DIE GY-REPLACE	[approx] static: no parsed effect; simulator reads the text (\" an opponent controls\") || [approx] loyalty ability: Rule \"gets +N/+N until your next turn\": special rule acted on in a simplified way
+Gate Colossus	FDN	Artifact Creature — Construct	1		0	approx	approximated	approximated		COST-ORDER	[approx] static: Rule \"hard to block\": combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature || [approx] event: OtherEnters: Rule \"returns to the top of the library\": special rule acted on in a simplified way
+Gatekeeper of Malakir	FDN	Creature — Vampire Warrior	0		0	exact	exact	exact			
+Gateway Sneak	FDN	Creature — Vedalken Rogue	0		0	exact	exact	exact			
+Gathering Place	MSH	Land	1		0	exact	exact	exact			
+Gathering of Darkness	HOB	Sorcery	0		0	exact	exact, rules gap	exact		AMASS	
+Geist of Saint Thalia	FRA	Legendary Creature — Spirit Cleric	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\"creature spell\")
+Generous Revival	FRA	Sorcery	0		0	exact	exact, rules gap	exact		DOUBLER	
+Genesis Wave	FDN	Sorcery	0		0	approx	approximated	approximated			[approx] spell resolves: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Germinate Recruits	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Getaway Barrel	HOB	Artifact	1		0	approx	approximated	approximated			[approx] dies: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Ghalta the Immovable	FRA	Legendary Creature — Elder Dinosaur	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" you control\") || [approx] static: no parsed effect; simulator reads the text (\" you control\") || [approx] static: no parsed effect; simulator reads the text (\" you control\")
+Ghalta the Unstoppable	FRA	Legendary Creature — Elder Dinosaur	1		1	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Ghalta, Primal Hunger	FDN	Legendary Creature — Elder Dinosaur	2		1	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Ghitu Lavarunner	FDN	Creature — Human Wizard	0		0	exact	exact	exact			
+Ghost, Spectral Saboteur	MSH	Legendary Creature — Human Rogue Villain	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Giada, Font of Hope	FDN	Legendary Creature — Angel	0		0	approx	approximated	approximated		DOUBLER ENTERS-WITH	[approx] static: no parsed effect; simulator reads the text (\" +1/+1 counter\")
+Giant Cindermaw	FDN	Creature — Dinosaur Beast	0		0	exact	exact	exact			
+Giant Growth	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Giant's Boulder	HOB	Artifact	1		1	exact	exact	exact			
+Giant-Sized Flying Ant	MSH	Creature — Insect	0		0	approx	approximated	approximated	TIMING		[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun
+Gideon the Oathless	FRA	Legendary Creature — Human Mercenary	0		0	exact	exact	exact			
+Gideon's Memorial	FRA	Legendary Artifact	0		1	exact	exact	exact			
+Gigantic Big Bear	HOB	Creature — Bear	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"~ can't be countered\")
+Gigantosaurus	FDN	Creature — Dinosaur	1		0	exact	exact	exact			
+Gilded Lotus	FDN	Artifact	1		0	exact	exact	exact			
+Gleaming Barrier	FDN	Artifact Creature — Wall	0		0	exact	exact	exact			
+Gleaming Bastion	MSH	Land	3	yes	3	exact	exact	exact			
+Gleaming Splendor	HOB	Enchantment	0		2	exact	exact	exact			
+Gnarlback Rhino	FDN	Creature — Rhino	0		0	exact	exact	exact			
+Gnarlid Colony	FDN	Creature — Beast	0		0	exact	exact, rules gap	exact		ENTERS-WITH	
+Gnashing of Teeth	HOB	Sorcery	0		0	exact	exact, rules gap	exact		GY-REPLACE	
+Go Nuts!	MSH	Sorcery	0		0	exact	exact	exact			
+Goblin Boarders	FDN	Creature — Goblin Pirate	0		0	exact	exact, rules gap	exact		ENTERS-WITH	
+Goblin Firebomb	FDN	Artifact	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Goblin Negotiation	FDN	Sorcery	0		0	exact	exact	exact			
+Goblin Oriflamme	FDN	Enchantment	0		0	exact	exact	exact			
+Goblin Plate Mail	HOB	Artifact — Equipment	1		0	exact	exact, rules gap	exact		AMASS ATTACH	
+Goblin Smuggler	FDN	Creature — Goblin Rogue	0		0	exact	exact	exact			
+Goblin Surprise	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Goblin-town	HOB	Land	2		0	exact	exact	exact			
+Goblin-town Flunkies	HOB	Creature — Goblin Soldier	0		0	exact	exact, rules gap	exact		AMASS	
+Goldvein Pick	FDN	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Golgari Guildgate	FDN	Land — Gate	2		0	exact	exact	exact			
+Gollum the Abandoned	HOB	Legendary Creature — Halfling Horror	0		0	approx	approximated	approximated			[approx] enters: Rule \"exiles a graveyard card\": special rule acted on in a simplified way
+Gollum, Riddle Master	HOB	Legendary Creature — Halfling Horror	0		0	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour)
+Gollum, Silent Slinker	HOB	Legendary Creature — Halfling Horror	0		0	exact	exact	exact			
+Good-Fortune Unicorn	FDN	Creature — Unicorn	0		0	exact	exact	exact			
+Gorehorn Raider	FDN	Creature — Minotaur Pirate	0		0	exact	exact	exact			
+Graft Surgeon	FRA	Creature — Human Cleric	0		0	approx	approximated	approximated		ENTERS-WITH	[approx] dies: Rule \"moves its counters\": special rule acted on in a simplified way
+Grappling Kraken	FDN	Creature — Kraken	0		0	approx	approximated	approximated			[approx] event: Landfall: Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Gratuitous Violence	FDN	Enchantment	1		0	approx	approximated	approximated			[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Great Fierce Bee	HOB	Creature — Insect	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Great Gilded Boat	HOB	Artifact — Vehicle	0		0	exact	exact	exact			
+Great Ugly-Looking Goblin	HOB	Creature — Goblin Soldier	0		0	exact	exact, rules gap	exact		AMASS	
+Greenhouse Propagator	FRA	Creature — Cat Druid	0		3	exact	exact	exact			
+Grim Reaper, Lethal Legionnaire	MSH	Legendary Creature — Human Villain	0		0	approx	approximated	approximated		GY-REPLACE	[approx] attacks: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Grim Repriser	FRA	Creature — Zombie Bard	0		0	approx	approximated	approximated		GY-REPLACE	[approx] activated ability: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Grow from the Ashes	FDN	Sorcery	1		0	exact	exact	exact			
+Gruul Guildgate	FDN	Land — Gate	1		0	exact	exact	exact			
+Guarded Heir	FDN	Creature — Human Noble	0		0	exact	exact	exact			
+Guardian of the Halls	HOB	Creature — Elf Soldier	0		0	exact	exact	exact			
+Guerrilla Gorilla	MSH	Creature — Ape Soldier Hero	0		0	exact	exact	exact			
+Guiding Hydra	FRA	Creature — Hydra Horror	0		0	exact	exact, rules gap	exact		ENTERS-WITH	
+Gundabad Opportunist	HOB	Creature — Goblin Rogue	0		0	approx	approximated	approximated			[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Gutless Plunderer	FDN	Creature — Skeleton Pirate	0		0	exact	exact	exact			
+Guttersnipe	FDN	Creature — Goblin Shaman	0		0	exact	exact	exact			
+H.E.R.B.I.E. Scout Unit	MSH	Artifact Creature — Robot Scout	1		7	approx	approximated	approximated			[approx] enters: Rule \"puts a land from hand onto the battlefield\": special rule acted on in a simplified way
+HULK SMASH!	MSH	Instant	1	yes	0	exact	exact, rules gap	exact, rules gap	TIMING		
+HYDRA Assault Robot	MSH	Artifact Creature — Robot Villain	1		0	exact	exact	exact			
+HYDRA Infiltration	MSH	Enchantment	0		0	exact	exact	exact			
+HYDRA Troopers	MSH	Creature — Human Soldier Villain	0		0	exact	exact	exact			
+Halana and Alena, Partners	FDN	Legendary Creature — Human Ranger	0		0	exact	exact, rules gap	exact		STRIKE	
+Hall of Echoes	FRA	Land	0		0	approx	approximated	approximated	COPY		[approx] activated ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords | Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Hallway Heckler	FRA	Creature — Elemental Sorcerer	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Hapatra, the Desert Fang	FRA	Legendary Creature — Human Cleric	1		1	exact	exact	exact			
+Hapatra, the Desert Frost	FRA	Legendary Creature — Human Wizard	0		6	approx	approximated	approximated			[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Harbinger of the Tides	FDN	Creature — Merfolk Wizard	0		0	approx	approximated	approximated			[approx] static: condition decided by chance | no parsed effect; simulator reads the text (\"as though it had flash if you pay {\")
+Hare Apparent	FDN	Creature — Rabbit Noble	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"any number of\")
+Harmless Offering	FDN	Sorcery	0		0	approx	approximated	approximated			[approx] spell resolves: Rule \"gives a permanent away\": special rule acted on in a simplified way
+Haunted Ridge	FRA	Land	0		0	exact	exact	exact			
+Hawkeye's Bow	MSH	Artifact — Equipment	1		0	exact	exact, rules gap	exact		ATTACH	
+Hawkeye, Master Marksman	MSH	Legendary Creature — Human Archer Hero	0		0	exact	exact, rules gap	exact		STRIKE	
+Hawkeye, Young Avenger	MSH	Legendary Creature — Human Archer Hero	1		0	approx	approximated	approximated			[approx] static: Rule \"adds to noncombat damage\": special rule acted on in a simplified way
+Head of the Hunt	HOB	Creature — Wolf	0		0	exact	exact, rules gap	exact, rules gap	TIMING	GY-REPLACE	
+Healer's Hawk	FDN	Creature — Bird	1		0	exact	exact	exact			
+Heartfire Immolator	FDN	Creature — Human Wizard	1		0	exact	exact	exact			
+Heartstring Puller	FRA	Creature — Elf Sorcerer	0		0	exact	exact	exact			
+Heartwood Crafter	FRA	Creature — Elf Artificer	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Hedron Archive	FDN	Artifact	2		11	exact	exact	exact			
+Helicarrier Strike	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Hell's Kitchen	MSH	Land	1		0	exact	exact	exact			
+Hellcat, Undying Vigilante	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Helpful Hunter	FDN	Creature — Cat	0		0	exact	exact	exact			
+Herald of Eternal Dawn	FDN	Creature — Angel	1		4	approx	approximated	approximated	TIMING		[approx] static: no parsed effect; simulator reads the text (\"lose the game\")
+Herald of Faith	FDN	Creature — Angel	0		0	exact	exact	exact			
+Heraldic Banner	FDN	Artifact	1		0	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour)
+Hercules, Prince of Power	MSH	Legendary Creature — Demigod Warrior Hero	0		0	exact	exact	exact			
+Hero in Training	MSH	Creature — Human Hero	0		6	exact	exact	exact			
+Hero's Downfall	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Heroes' Bane	FDN	Creature — Hydra	0		0	exact	exact, rules gap	exact		ENTERS-WITH	
+Heroic Feast	MSH	Enchantment	0		0	exact	exact	exact			
+Heroic Reinforcements	FDN	Sorcery	0		0	exact	exact	exact			
+Hex Magic	MSH	Sorcery — Arcane	1		0	exact	exact, rules gap	exact		MASS-DIE	
+Hexhaven Battalion	FRA	Sorcery	0		0	exact	exact	exact			
+Hexhaven Dueling Arena	FRA	Land	0		0	exact	exact	exact			
+Hexhaven Invigorator	FRA	Creature — Chimera Horror	0		0	exact	exact	exact			
+Hidden Lair	MSH	Land	1		0	exact	exact	exact			
+Hidetsugu's Second Rite	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+High Fae Trickster	FDN	Creature — Faerie Wizard	0		0	approx	approximated	approximated	TIMING		[approx] static: no parsed effect; compiled into rules bits 0x400
+High-Society Hunter	FDN	Creature — Vampire Noble	0		2	exact	exact, rules gap	exact		MASS-DIE	
+Highborn Vampire	FDN	Creature — Vampire Warrior	0		0	exact	exact	exact			
+Hinterland Sanctifier	FDN	Creature — Rabbit Cleric	1		0	exact	exact	exact			
+Hire a Crew	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Hoarding Dragon	FDN	Creature — Dragon	1		0	approx	approximated	approximated			[approx] dies: Rule \"returns the exiled card\": special rule acted on in a simplified way
+Hobbit Hole	HOB	Land	2		0	exact	exact	exact			
+Homunculus Horde	FDN	Creature — Homunculus	0		0	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Hour of Defeat	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Hulk, Gamma Goliath	MSH	Legendary Creature — Gamma Berserker Hero	1		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Hulkling, Burgeoning Bruiser	MSH	Legendary Creature — Kree Skrull Hero	0		0	exact	exact	exact			
+Human Torch, Johnny Storm	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Hungering Puppetbeast	FRA	Artifact Creature — Beast Construct	0		0	exact	exact	exact			
+Hungry Ghoul	FDN	Creature — Zombie	0		0	exact	exact	exact			
+Hunter's Axe	FRA	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Hydraulic Helper	MSH	Artifact Creature — Robot	0		0	exact	exact	exact			
+I Am Iron Man	MSH	Instant	0		0	approx	approximated	approximated	TIMING	BASE-PT	[approx] spell resolves: Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Icewind Elemental	FDN	Creature — Elemental	0		0	exact	exact	exact			
+Icy Reception	FRA	Instant	0		0	approx	approximated	approximated	TIMING COUNTER		[approx] spell resolves: Rule \"weakens attackers\": special rule acted on in a simplified way
+Identity Echo	FRA	Enchantment	0		0	approx	approximated	approximated			[approx] activated ability: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Immersturm Predator	FDN	Creature — Vampire Dragon	1		0	approx	approximated	approximated			[approx] event: Tapped: Rule \"exiles a graveyard card\": special rule acted on in a simplified way
+Impact Tremors	FDN	Enchantment	1		0	exact	exact	exact			
+Imperious Perfect	FDN	Creature — Elf Warrior	2		0	exact	exact	exact			
+Imprisoned in the Moon	FDN	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] static: Lock: can't attack or block (abilities kept); short locks tap and stun
+Incinerating Blast	FDN	Sorcery	0		0	exact	exact	exact			
+Infernal Vessel	FDN	Creature — Human Cleric	0		0	exact	exact	exact			
+Infestation Sage	FDN	Creature — Elf Warlock	1		0	exact	exact	exact			
+Infinite Coursework	FRA	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun || [approx] static: no parsed effect; simulator reads the text (\"doesn't untap\")
+Ingenious Leonin	FDN	Creature — Cat Soldier	0		0	exact	exact, rules gap	exact		STRIKE	
+Ingris Stingerquill	FRA	Legendary Creature — Elder Sphinx	0		0	exact	exact	exact			
+Innovative Commons	FRA	Land	1		2	exact	exact	exact			
+Inside Information	HOB	Sorcery	0		0	approx	approximated	approximated			[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Inspiration from Beyond	FDN	Sorcery	0		0	exact	exact	exact			
+Inspired Tethermage	FRA	Creature — Elf Warrior	0		0	exact	exact	exact			
+Inspiring Call	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Inspiring Overseer	FDN	Creature — Angel Cleric	1		11	exact	exact	exact			
+Inspiring Paladin	FDN	Creature — Human Knight	0		0	exact	exact	exact			
+Into the Roil	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Invisible Woman, Sue Storm	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Involuntary Employment	FDN	Sorcery	0		0	exact	exact, rules gap	exact		CONTROL	
+Iron Fist, Living Weapon	MSH	Legendary Creature — Human Warrior Hero	0		0	exact	exact	exact			
+Iron Hills	HOB	Land	1		2	exact	exact	exact			
+Iron Hills Blacksmith	HOB	Creature — Dwarf Artificer	0		0	exact	exact, rules gap	exact		STRIKE	
+Iron Hills Stalwart	HOB	Creature — Dwarf Warrior	0		0	exact	exact	exact			
+Iron Lad, Diverging Destiny	MSH	Legendary Artifact Creature — Human Hero	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"look at the top \")
+Iron Man Armor	MSH	Artifact — Equipment	0		0	approx	approximated	approximated		ATTACH	[approx] activated ability: Rule \"becomes a creature\": special rule acted on in a simplified way
+Iron Man, Master of Machines	MSH	Legendary Artifact Creature — Human Hero	1	yes	0	exact	exact	exact			
+Ironheart, Clever Champion	MSH	Legendary Artifact Creature — Human Hero	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"creature spell\")
+Izzet Guildgate	FDN	Land — Gate	1		1	exact	exact	exact			
+Jace's Machinations	FRA	Instant	0		0	none	no effect	no effect	TIMING		[none] spell resolves: Rule \"loyalty abilities at instant speed\": Jace's Machinations only: timing of Jace abilities
+Jace, Reality Sculptor	FRA	Legendary Planeswalker — Jace	0		0	approx	approximated	approximated	TILL-NEXT	MASS-DIE	[approx] loyalty ability: Rule \"attacks change until your next turn\": special rule acted on in a simplified way || [approx] loyalty ability: Rule \"exiles opponents' libraries\": special rule acted on in a simplified way
+Jazal Goldmane	FDN	Legendary Creature — Cat Warrior	0		0	exact	exact, rules gap	exact		STRIKE	
+Jennifer Walters	MSH	Legendary Creature — Human Advisor Hero	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"during your turn\") || [approx] static: no parsed effect; simulator reads the text (\"during your turn\")
+Jessica Jones, Private Eye	MSH	Legendary Creature — Human Detective Hero	0		0	approx	approximated	approximated			[approx] activated ability: Dig: look at the top N (3 if unnamed), take the best
+Jiang Yanggu, Alone	FRA	Legendary Creature — Human Berserker	0		0	exact	exact	exact			
+Jiang Yanggu, Never Alone	FRA	Legendary Creature — Human Druid	0		0	exact	exact	exact			
+Joraga Invocation	FDN	Sorcery	0		0	exact	exact	exact			
+Joust Through	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Juggernaut	FDN	Artifact Creature — Juggernaut	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"attacks each combat if able\") || [approx] static: Rule \"hard to block\": combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature
+Jungle Hollow	FDN	Land	3	yes	0	exact	exact	exact			
+Justice, Vance Astrovik	MSH	Legendary Creature — Mutant Hero	0		4	exact	exact	exact			
+K'un-Lun Warrior	MSH	Creature — Human Warrior Hero	0		0	exact	exact	exact			
+Ka-Zar of the Savage Land	MSH	Legendary Creature — Human Barbarian Hero	1		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"look at the top \") || [approx] static: Dig: look at the top N (3 if unnamed), take the best
+Kaito, Cunning Infiltrator	FDN	Legendary Planeswalker — Kaito	0		0	approx	approximated	approximated			[approx] event: CombatDamageAny: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] loyalty ability: Rule \"you get an emblem\": special rule acted on in a simplified way
+Kalastria Highborn	FDN	Creature — Vampire Shaman	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Kang the Conqueror	MSH	Legendary Creature — Human Villain	1		1	exact	exact	exact			
+Kang, Temporal Tyrant	MSH	Legendary Creature — Human Villain	0		0	exact	exact	exact			
+Kargan Dragonrider	FDN	Creature — Human Warrior	0		0	exact	exact	exact			
+Karn, Argent Defender	FRA	Legendary Artifact Creature — Golem	0		0	approx	approximated	approximated			[approx] static: no parsed effect; compiled into rules bits 0x2
+Karn, Gilded Guardian	FRA	Legendary Artifact Creature — Golem	0		0	exact	exact	exact			
+Keeper of the Quiet Hour	FRA	Artifact Creature — Chimera	0		0	exact	exact	exact			
+Kellan, Planar Trailblazer	FDN	Legendary Creature — Human Faerie Scout	0		0	approx	approximated	approximated		STRIKE	[approx] activated ability: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not || [approx] deals combat damage to a player: Dig: look at the top N (3 if unnamed), take the best
+Key to the Side-Door	HOB	Artifact	0		0	exact	exact	exact			
+Kid Loki	MSH	Legendary Creature — God Hero Villain	0		0	exact	exact	exact			
+Killmonger, Scourge of Wakanda	MSH	Legendary Creature — Human Mercenary Villain	0		0	exact	exact	exact			
+Kindled Fury	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE	
+Kindred Judgment	FRA	Sorcery	0		0	exact	exact, rules gap	exact		MASS-DIE	
+King T'Challa	MSH	Legendary Creature — Human Noble Hero	0		2	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE	
+Kingpin's Enforcers	MSH	Creature — Human Villain	0		0	exact	exact	exact			
+Kiora of Fire and Ashes	FRA	Legendary Creature — Merfolk Noble	0		1	exact	exact	exact			
+Kiora of Salt and Sand	FRA	Legendary Creature — Merfolk Noble	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Kiora, the Rising Tide	FDN	Legendary Creature — Merfolk Noble	0		0	exact	exact	exact			
+Kitesail Corsair	FDN	Creature — Human Pirate	0		0	exact	exact	exact			
+Klaw, Sonic Subjugator	MSH	Legendary Creature — Human Rogue Villain	0		0	exact	exact	exact			
+Knight of Grace	FDN	Creature — Human Knight	0		0	exact	exact, rules gap	exact		STRIKE	
+Knight of Malice	FDN	Creature — Human Knight	0		0	exact	exact, rules gap	exact		STRIKE	
+Knight of Wundagore	MSH	Creature — Cat Knight Villain	0		0	exact	exact	exact			
+Koma, World-Eater	FDN	Legendary Creature — Serpent	2		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"~ can't be countered\")
+Konstrari Annex	FRA	Land	1		1	exact	exact	exact			
+Konstrari Charm	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Konstrari Improviser	FRA	Creature — Human Artificer	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Koth of the Homestead	FRA	Legendary Creature — Human Citizen	0		1	exact	exact	exact			
+Koth, the Geomancer	FRA	Legendary Creature — Human Warrior	0		0	exact	exact	exact			
+Kree Commandos	MSH	Creature — Kree Soldier Villain	0		0	exact	exact	exact			
+Kree Sentinel	MSH	Artifact Creature — Kree Robot Villain	0		2	exact	exact	exact			
+Krenko, Mob Boss	FDN	Legendary Creature — Goblin Warrior	0		0	exact	exact	exact			
+Kwia Vigorbloom	FRA	Legendary Creature — Elder Sphinx	1		2	exact	exact	exact			
+Kykar, Zephyr Awakener	FDN	Legendary Creature — Bird Wizard	0		1	exact	exact, rules gap	exact		BLINK	
+Kíli the Resourceful	HOB	Legendary Creature — Dwarf Scout	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"as long as you have an enduring story\")
+Lake-town	HOB	Land	0		5	exact	exact	exact			
+Lake-town Lookout	HOB	Creature — Human Scout	0		0	exact	exact	exact			
+Lake-town Mariners	HOB	Creature — Human Citizen	0		0	exact	exact, rules gap	exact		BLINK	
+Lake-town Toymaker	HOB	Creature — Human Artificer	0		0	exact	exact, rules gap	exact		STRIKE	
+Lakeshore Apothecary	HOB	Creature — Human Cleric	0		0	exact	exact	exact			
+Large Bear	HOB	Creature — Bear	0		0	exact	exact	exact			
+Last Gasp	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Last Light of Durin's Day	HOB	Enchantment	0		0	approx	approximated	approximated			[approx] event: OtherEnters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Lathliss, Dragon Queen	FDN	Legendary Creature — Dragon	1		0	exact	exact	exact			
+Lathril, Blade of the Elves	FDN	Legendary Creature — Elf Noble	0		0	exact	exact	exact			
+Leader, Super-Genius	MSH	Legendary Creature — Gamma Scientist Villain	0		0	exact	exact	exact			
+Leonin Skyhunter	FDN	Creature — Cat Knight	0		0	exact	exact	exact			
+Leonin Vanguard	FDN	Creature — Cat Soldier	0		0	exact	exact	exact			
+Leyline Axe	FDN	Artifact — Equipment	0		0	approx	approximated	approximated		ATTACH	[approx] static: condition decided by chance | no parsed effect; simulator reads the text (\" on the battlefield\")
+Lich's Relic	FRA	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Lightning Strike	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Lightshell Duo	FDN	Creature — Rat Otter	0		0	exact	exact	exact			
+Liliana the Faultless	FRA	Legendary Creature — Human Cleric	0		0	exact	exact	exact			
+Liliana the Repentant	FRA	Legendary Creature — Human Warlock	0		0	exact	exact	exact			
+Liliana, Dreadhorde General	FDN	Legendary Planeswalker — Liliana	1		1	exact	exact, rules gap	exact		MASS-DIE	
+Linden, the Steadfast Queen	FDN	Legendary Creature — Human Noble	0		2	exact	exact	exact			
+Little Bear	HOB	Creature — Bear	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Living Library	FRA	Artifact Creature — Book Illusion	0		0	exact	exact	exact			
+Llanowar Elves	FDN	Creature — Elf Druid	3		0	exact	exact	exact			
+Loki Laufeyson	MSH	Legendary Creature — God Sorcerer Villain	0		0	approx	approximated	approximated	COPY		[approx] activated ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Loki, God of Mischief	MSH	Legendary Creature — God Sorcerer Villain	0		0	exact	exact	exact			
+Long Lake Nuisance	HOB	Creature — Bird	0		0	exact	exact	exact			
+Long-Bodied Grey Dog	HOB	Creature — Dog	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Loot, Exuberant Explorer	FDN	Legendary Creature — Beast Noble	0		1	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"play an additional land on each of your turns\") || [approx] activated ability: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Loot, the Anomaly	FRA	Legendary Creature — Beast Horror	0		0	approx	approximated	approximated			[approx] static: condition decided by chance | no parsed effect; simulator reads the text (\"combat damage\")
+Loot, the Nexus	FRA	Legendary Creature — Beast Noble	0		0	exact	exact	exact			
+Los Diablos Missile Base	MSH	Land	0		0	exact	exact	exact			
+Loyal Tutor	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Luke Cage, Power Man	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Lull	LEAGUE	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Luminous Rebuke	FDN	Instant	0		1	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Lunar Insight	FDN	Sorcery	0		1	exact	exact	exact			
+Lyra Dawnbringer	FDN	Legendary Creature — Angel	0		3	exact	exact, rules gap	exact		STRIKE	
+Lyra, Archangel of Dawn	FRA	Legendary Creature — Angel Knight	0		0	exact	exact	exact			
+Lyra, Tolarian Archangel	FRA	Legendary Creature — Angel Wizard	0		1	exact	exact	exact			
+M.O.D.O.K.	MSH	Legendary Artifact Creature — Villain	0		0	exact	exact	exact			
+Maalfeld Twins	FDN	Creature — Zombie	0		0	exact	exact	exact			
+Mabel, Bitter Recluse	FRA	Legendary Creature — Mouse Warlock	0		0	approx	approximated	approximated			[approx] enters: Rule \"removes counters\": special rule acted on in a simplified way
+Mabel, Valley Hero	FRA	Legendary Creature — Mouse Soldier	0		0	exact	exact	exact			
+Macabre Waltz	FDN	Sorcery	0		0	exact	exact	exact			
+Machinesmith Automaton	MSH	Artifact Creature — Robot Villain	1		0	exact	exact	exact			
+Madame Hydra	MSH	Legendary Creature — Human Villain	0		0	exact	exact	exact			
+Madame Masque	MSH	Legendary Creature — Human Villain	0		0	exact	exact	exact			
+Maelstrom Pulse	FDN	Sorcery	0		0	exact	exact	exact			
+Magnificent End	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Magnigoth Sentry	FDN	Creature — Treefolk	0		0	exact	exact	exact			
+Make Your Move	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Make a Stand	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Marauding Blight-Priest	FDN	Creature — Vampire Cleric	1		0	exact	exact	exact			
+Marwyn, the Clearcutter	FRA	Legendary Creature — Elf Warrior	0		0	exact	exact	exact			
+Marwyn, the Preserver	FRA	Legendary Creature — Elf Druid	1		0	exact	exact	exact			
+Massacre Girl, Most Wanted	FRA	Legendary Creature — Human Assassin	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Massacre Wurm	FDN	Creature — Phyrexian Wurm	3	yes	0	exact	exact, rules gap	exact		MASS-DIE	
+Master of Barbs	FRA	Creature — Lizard Bard	0		0	exact	exact	exact			
+Master's Councillors	HOB	Creature — Human Advisor	1		2	exact	exact	exact			
+Maze's End	FDN	Land	0		0	exact	exact	exact			
+Mazemind Tome	FDN	Artifact — Book	0		0	exact	exact	exact			
+Medic's Kitesail	FRA	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Memory Trap	FRA	Enchantment	0		1	exact	exact	exact			
+Mentor of the Meek	FDN	Creature — Human Soldier	0		0	exact	exact	exact			
+Meteor Golem	FDN	Artifact Creature — Golem	0		1	exact	exact	exact			
+Meticulous Commons	FRA	Land	2		3	exact	exact	exact			
+Micromancer	FDN	Creature — Human Wizard	1		0	exact	exact	exact			
+Midnight Reaper	FDN	Creature — Zombie Knight	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Midnight Snack	FDN	Enchantment	0		0	exact	exact	exact			
+Mild-Mannered Librarian	FDN	Creature — Human	0		0	exact	exact	exact			
+Mind Meanderer	FRA	Creature — Bird Fish Illusion	0		0	exact	exact	exact			
+Mind Stone	LEAGUE	Artifact	0		12	exact	exact	exact			
+Mindseeker Oculus	FRA	Creature — Homunculus	0		0	exact	exact	exact			
+Mindsparker	FDN	Creature — Elemental	0		0	exact	exact, rules gap	exact		STRIKE	
+Mirkwood	HOB	Land	1		0	exact	exact	exact			
+Mirkwood Meditator	HOB	Creature — Elf Druid	0		0	approx	approximated	approximated		BASE-PT	[approx] event: Landfall: Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Mirkwood Nurturer	HOB	Creature — Elf Ranger	0		0	exact	exact	exact			
+Mirkwood Pathmaker	HOB	Creature — Elf Ranger	1		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Mischievous Mystic	FDN	Creature — Human Wizard	2		0	exact	exact	exact			
+Mischievous Pup	FDN	Creature — Dog	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Mister Fantastic, Reed Richards	MSH	Legendary Creature — Human Scientist Hero	0		1	exact	exact	exact			
+Mister Hyde, Monster Within	MSH	Legendary Creature — Human Villain	0		0	exact	exact	exact			
+Misty Knight, Hero for Hire	MSH	Legendary Creature — Human Detective Hero	0		0	exact	exact	exact			
+Misty Mountains Raider	HOB	Creature — Goblin Soldier	0		0	exact	exact, rules gap	exact		AMASS	
+Mjölnir, Hammer of Thor	MSH	Legendary Artifact — Equipment	0		1	approx	approximated	approximated		ATTACH	[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Mocking Sprite	FDN	Creature — Faerie Rogue	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction
+Mockingbird, Ace Agent	MSH	Legendary Creature — Human Spy Hero	0		0	exact	exact, rules gap	exact		STRIKE	
+Mold Adder	FDN	Creature — Fungus Snake	0		0	exact	exact	exact			
+Mole Man, Moloid Master	MSH	Legendary Creature — Human Villain	1		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"from your graveyard\")
+Moment of Craving	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Moment of Glory	HOB	Sorcery	0		0	exact	exact	exact			
+Moment of Triumph	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Monica Rambeau	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Monologue Tax	LEAGUE	Enchantment	0		0	exact	exact	exact			
+Moon Girl and Devil Dinosaur	MSH	Legendary Creature — Human Dinosaur Hero	0		0	approx	approximated	approximated		BASE-PT	[approx] event: Draw: Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Moonstone, Harsh Mistress	MSH	Legendary Creature — Human Doctor Villain	0		0	approx	approximated	approximated			[approx] event: Discard: Dig: look at the top N (3 if unnamed), take the best
+Mortify	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Mossborn Hydra	FDN	Creature — Elemental Hydra	0		0	approx	approximated	approximated		DOUBLER ENTERS-WITH	[approx] event: Landfall: Rule \"doubles counters\": special rule acted on in a simplified way
+Most Decrepit Old Bird	HOB	Creature — Bird	0		0	approx	approximated	approximated			[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Ms. Marvel, Kamala Khan	MSH	Legendary Creature — Mutant Inhuman Hero	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"no maximum hand size\") || [approx] event: Cast: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Muldrotha, the Gravetide	FDN	Legendary Creature — Elemental Avatar	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"from your graveyard\")
+Multiply by Zero	FRA	Instant	0		0	approx	approximated	approximated	TIMING	BASE-PT	[approx] spell resolves: Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Multiversal Incursion	MSH	Sorcery	0		0	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Murdock's Crusade	MSH	Sorcery	4	yes	0	exact	exact	exact			
+Murmuring Volume	FRA	Artifact — Book	0		0	exact	exact	exact			
+My Precious	HOB	Legendary Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Myojin of Night's Reach	FDN	Legendary Creature — Spirit	0		0	approx	approximated	approximated		ENTERS-WITH	[approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Mystic Archaeologist	FDN	Creature — Human Wizard	0		0	exact	exact	exact			
+Mystical Teachings	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Namor the Sub-Mariner	MSH	Legendary Creature — Mutant Merfolk Villain	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Nasty Little Rabbit	HOB	Creature — Rabbit	0		0	exact	exact	exact			
+Needletooth Pack	FDN	Creature — Dinosaur	0		0	exact	exact	exact			
+Negate	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Nessian Hornbeetle	FDN	Creature — Insect	0		0	exact	exact	exact			
+New Horizons	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Nick Fury, Agent of S.H.I.E.L.D.	MSH	Legendary Creature — Human Spy Hero	1		0	approx	approximated	approximated			[approx] power-up: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Night Nurse, Healer of Heroes	MSH	Legendary Creature — Human Doctor Hero	0		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Nighthowl Pursuer	HOB	Creature — Wolf	0		0	exact	exact	exact			
+Nine-Lives Familiar	FDN	Creature — Cat	0		0	approx	approximated	approximated		ENTERS-WITH	[approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] dies: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Ninja of the Hand	MSH	Creature — Human Ninja Villain	0		0	exact	exact	exact			
+Niv-Mizzet, Visionary	FDN	Legendary Creature — Dragon Wizard	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"no maximum hand size\")
+No Admittance	FRA	Sorcery	0		0	exact	exact	exact			
+Nori, Teller of Tales	HOB	Legendary Creature — Dwarf Bard	0		0	exact	exact, rules gap	exact		STRIKE	
+Null Summoner	FRA	Creature — Human Warlock	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" in your graveyard\")
+Nullpriest of Oblivion	FDN	Creature — Vampire Cleric	0		0	exact	exact	exact			
+Obliterating Bolt	FDN	Sorcery	0		0	exact	exact, rules gap	exact		GY-REPLACE	
+Offer Immortality	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Okoye, Dora Milaje Leader	MSH	Legendary Creature — Human Warrior Hero	0		0	exact	exact	exact			
+Old Fat Spider	HOB	Creature — Spider	0		3	approx	approximated	approximated			[approx] static: Rule \"hard to block\": combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature
+Old Fat Spider Can't See Me	HOB	Enchantment — Saga	1		4	none	no effect	no effect		SAGA	[none] Saga chapter: no parsed effect
+Old Thrush	HOB	Creature — Bird	0		0	exact	exact	exact			
+Omnipresence	FRA	Enchantment	0		0	approx	approximated	approximated		FREE-CAST	[approx] static: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Omniscience	FDN	Enchantment	0		0	approx	approximated	approximated		FREE-CAST	[approx] static: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Opt	FDN	Instant	2		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Orcrist, Goblin-cleaver	HOB	Legendary Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Ordeal of Nylea	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Ordinary Bear	HOB	Creature — Bear	0		0	exact	exact	exact			
+Ori, Keeper of Songs	HOB	Legendary Creature — Dwarf Bard	0		0	exact	exact	exact			
+Origin of the Avengers	MSH	Enchantment — Saga	0		1	exact	exact, rules gap	exact		SAGA	
+Orzhov Guildgate	FDN	Land — Gate	1		2	exact	exact	exact			
+Overgrown Farmland	FRA	Land	1		2	exact	exact	exact			
+Overrun	FDN	Sorcery	1		0	exact	exact	exact			
+Overwrite the Multiverse	FRA	Sorcery	1		2	exact	exact, rules gap	exact		MASS-DIE	
+Ovika, Enigma Goliath	FDN	Legendary Creature — Phyrexian Nightmare	1		0	exact	exact	exact			
+Pacifism	FDN	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] static: Lock: can't attack or block (abilities kept); short locks tap and stun
+Painful Quandary	FDN	Enchantment	0		1	exact	exact	exact			
+Panther Pounce	MSH	Instant	1	yes	0	exact	exact, rules gap	exact, rules gap	TIMING		
+Paradox Shaper	FRA	Creature — Octopus Wizard	0		0	approx	approximated	approximated			[approx] activated ability: Rule \"recycles a graveyard card\": special rule acted on in a simplified way
+Part in Friendship	HOB	Enchantment	0		1	approx	approximated	approximated		MASS-DIE	[approx] event: Death: Dig: look at the top N (3 if unnamed), take the best | FreeSpell: casts the best affordable card from hand, or the top card, for free
+Path of Ancestry	LEAGUE	Land	8		12	exact	exact	exact			
+Patient Instructor	HOB	Creature — Human Citizen	0		0	exact	exact	exact			
+Patriot, Shield Wielder	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Pelakka Wurm	FDN	Creature — Wurm	1		1	exact	exact	exact			
+Perfected Theory	FRA	Instant	0		0	approx	approximated	approximated	TIMING	BASE-PT	[approx] spell resolves: Rule \"sets base power/toughness\": special rule acted on in a simplified way | Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Perforating Artist	FDN	Creature — Devil	0		0	exact	exact	exact			
+Pet Avengers	MSH	Creature — Dragon Cat Dog Bird Frog Hero	0		0	exact	exact	exact			
+Photon Blast Barrage	MSH	Sorcery	1		0	exact	exact, rules gap	exact, rules gap	COPY		
+Phyrexian Arena	FDN	Enchantment	0		0	exact	exact	exact			
+Pia, Aether Ascetic	FRA	Legendary Creature — Human Druid	0		0	exact	exact	exact			
+Pia, Determined Rebuilder	FRA	Legendary Creature — Human Artificer	0		0	exact	exact	exact			
+Pilfer	FDN	Sorcery	0		0	exact	exact	exact			
+Pinecone Strike	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	GY-REPLACE	
+Pirate's Cutlass	FDN	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Plan for All Outcomes	FRA	Enchantment	1		0	exact	exact	exact			
+Plunder the Trollshaws	HOB	Instant	0		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Political Triumph	MSH	Enchantment — Plan	3	yes	10	approx	approximated	approximated			[approx] event: OtherEnters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Pompous Battlemage	FRA	Creature — Goblin Sorcerer	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Pongify	LEAGUE	Instant	1		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Powerful Broker	MSH	Creature — Human Villain	1		0	exact	exact	exact			
+Prayer of Binding	FDN	Enchantment	1		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Precise Redaction	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Predator Ooze	FDN	Creature — Ooze	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Predictive Preparations	FRA	Sorcery	0		0	exact	exact	exact			
+Preposterous Proportions	FDN	Sorcery	0		0	exact	exact	exact			
+Prideful Parent	FDN	Creature — Cat	0		0	exact	exact	exact			
+Primal Might	FDN	Sorcery	1		0	exact	exact	exact			
+Primal Witchstalker	FRA	Creature — Wolf	0		0	exact	exact	exact			
+Prime Speaker Zegana	FDN	Legendary Creature — Merfolk Wizard	1		0	exact	exact, rules gap	exact		ENTERS-WITH	
+Primeval Bounty	FDN	Enchantment	1		0	exact	exact	exact			
+Proctor of Potential	FRA	Creature — Human Cleric	0		0	approx	approximated	approximated		GY-REPLACE	[approx] activated ability: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Proft, Consulting Detective	FRA	Legendary Creature — Human Detective	0		0	exact	exact	exact			
+Proft, Sinister Mastermind	FRA	Legendary Creature — Human Rogue	0		1	exact	exact	exact			
+Progenitus	FDN	Legendary Creature — Hydra Avatar	0		0	approx	approximated	approximated	PROT		[approx] static: Rule \"can't stay in a graveyard\": special rule acted on in a simplified way
+Project Deathlok Soldier	MSH	Artifact Creature — Zombie Soldier	0		0	exact	exact	exact			
+Propaganda	LEAGUE	Enchantment	2		7	approx	approximated	approximated		ATTACK-TAX	[approx] static: no parsed effect; simulator reads the text (\"can't attack\")
+Prophesied End	FRA	Instant	0		1	exact	exact, rules gap	exact, rules gap	TIMING		
+Protege's Awakening	FRA	Sorcery	0		0	exact	exact	exact			
+Prudent Fateseer	FRA	Creature — Dwarf Wizard	0		0	exact	exact	exact			
+Pulse Tracker	FDN	Creature — Vampire Rogue	0		0	exact	exact	exact			
+Punishing Punch	MSH	Instant	0		1	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Puppet Crafting	FRA	Enchantment — Aura	0		0	approx	approximated	approximated		BASE-PT ATTACH	[approx] static: Rule \"sets base power/toughness\": special rule acted on in a simplified way | Rule \"turns a permanent into a creature\": special rule acted on in a simplified way
+Pym Particles	MSH	Sorcery	1		1	exact	exact	exact			
+Pym Technologies	MSH	Land	4	yes	0	exact	exact	exact			
+Pyre Rhymer	FRA	Creature — Elemental Sorcerer	0		0	approx	approximated	approximated	COPY		[approx] spell resolves: Rule \"mountains make an extra red mana\": special rule acted on in a simplified way
+Pyromancer's Goggles	FDN	Legendary Artifact	0		0	approx	approximated	approximated	COPY		[approx] activated ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Quake, Agent of S.H.I.E.L.D.	MSH	Legendary Creature — Inhuman Spy Hero	0		0	approx	approximated	approximated			[approx] event: Cast: Lock: can't attack or block (abilities kept); short locks tap and stun
+Quakestrider Ceratops	FDN	Creature — Dinosaur	1		0	exact	exact	exact			
+Quarrel	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Quick Study	FDN	Instant	0		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Quick-Draw Katana	FDN	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Quicksilver, Brash Blur	MSH	Legendary Creature — Mutant Hero	0		0	approx	approximated	approximated			[approx] static: condition decided by chance | no parsed effect; simulator reads the text (\" on the battlefield\") || [approx] power-up: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Quilled Greatwurm	FDN	Creature — Wurm	0		1	exact	exact	exact			
+Radagast of Rhosgobel	HOB	Legendary Creature — Avatar Wizard	1		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\"creature spell\")
+Raft Security Officer	MSH	Creature — Human Soldier	0		0	approx	approximated	approximated		COST-ORDER	[approx] activated ability: Lock: can't attack or block (abilities kept); short locks tap and stun
+Rage into the Valley	HOB	Sorcery	1	yes	1	exact	exact, rules gap	exact		AMASS	
+Ragged Short Spear	HOB	Artifact — Equipment	1		0	exact	exact, rules gap	exact		ATTACH	
+Raging Redcap	FDN	Creature — Goblin Knight	0		0	exact	exact, rules gap	exact		STRIKE	
+Raise the Past	FDN	Sorcery	0		0	exact	exact	exact			
+Rakdos Guildgate	FDN	Land — Gate	1		0	exact	exact	exact			
+Ramos, Dragon Engine	FDN	Legendary Artifact Creature — Dragon	1		0	exact	exact	exact			
+Rampaging Baloths	FDN	Creature — Beast	1		1	exact	exact	exact			
+Rampart Hunter	FRA	Creature — Horror	0		0	exact	exact	exact			
+Rank Rat	FRA	Creature — Zombie Rat	0		0	exact	exact	exact			
+Rapacious Dragon	FDN	Creature — Dragon	0		1	exact	exact	exact			
+Rapid Rescue	MSH	Instant	2	yes	0	approx	approximated	approximated	TIMING		[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Ravenhill Flock	HOB	Creature — Bird	0		0	exact	exact	exact			
+Ravening Warg	HOB	Creature — Wolf	0		0	exact	exact	exact			
+Ravenous Amulet	FDN	Artifact	0		0	approx	approximated	approximated			[approx] activated ability: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Ravenous Giant	FDN	Creature — Giant	0		0	exact	exact	exact			
+Reassembling Skeleton	FDN	Creature — Skeleton Warrior	0		0	exact	exact	exact			
+Reclamation Sage	FDN	Creature — Elf Shaman	2		0	exact	exact	exact			
+Recursive Recruitment	FRA	Sorcery	0		0	exact	exact	exact			
+Red Guardian, Super-Soldier	MSH	Legendary Creature — Human Soldier Villain	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Red Hulk	MSH	Legendary Creature — Gamma Berserker Villain	3	yes	3	exact	exact	exact			
+Red Room Recruit	MSH	Creature — Human Spy Villain	0		0	exact	exact	exact			
+Redcap Gutter-Dweller	FDN	Creature — Goblin Warrior	0		0	approx	approximated	approximated			[approx] beginning of Upkeep: Dig: look at the top N (3 if unnamed), take the best
+Refute	FDN	Instant	2		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Refute Destiny	FRA	Sorcery	0		0	exact	exact	exact			
+Regal Caracal	FDN	Creature — Cat	0		0	exact	exact	exact			
+Release the Dogs	FDN	Sorcery	0		0	exact	exact	exact			
+Reptil, Dinomorpher	MSH	Legendary Creature — Human Hero	0		0	approx	approximated	approximated		BASE-PT	[approx] activated ability: Rule \"sets base power/toughness\": special rule acted on in a simplified way || [approx] activated ability: Rule \"sets base power/toughness\": special rule acted on in a simplified way
+Repulsor Blast	MSH	Sorcery	0		0	exact	exact	exact			
+Repurposed Enforcer	FRA	Creature — Human Soldier	0		0	exact	exact	exact			
+Rescue Girl, First Responder	FRA	Legendary Creature — Human Cleric	0		0	exact	exact	exact			
+Resolute Reinforcements	FDN	Creature — Human Soldier	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Restorative Technique	MSH	Sorcery	0		0	exact	exact	exact			
+Restore with Empathy	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Return to the Light Realms	FRA	Sorcery	0		0	exact	exact	exact			
+Revenge of the Rats	FDN	Sorcery	0		0	exact	exact	exact			
+Reverent Howl	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Rewrite History	MSH	Enchantment — Plan	0		0	approx	approximated	approximated			[approx] event: Tapped: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Rewrite Regrets	FRA	Sorcery	0		0	exact	exact	exact			
+Rhovanion Rampager	HOB	Creature — Wolf	0		0	exact	exact, rules gap	exact		AMASS	
+Rick Jones, Destined Sidekick	MSH	Legendary Creature — Human Advisor	0		0	approx	approximated	approximated			[approx] activated ability: Dig: look at the top N (3 if unnamed), take the best
+Riddles in the Dark	HOB	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Rise of the Dark Realms	FDN	Sorcery	0		0	exact	exact	exact			
+Rise of the Deathbringer	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	MASS-DIE	
+Rite of Replication	FDN	Sorcery	0		4	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Rite of the Dragoncaller	FDN	Enchantment	0		0	exact	exact	exact			
+River's Rebuke	FDN	Sorcery	1		2	exact	exact	exact			
+Roads Go Ever, Ever On	HOB	Enchantment — Saga	0		0	approx	approximated	approximated		SAGA	[approx] Saga chapter: Rule \"returns an exiled card\": special rule acted on in a simplified way || [approx] Saga chapter: Rule \"returns an exiled card\": special rule acted on in a simplified way
+Robot Domination	MSH	Enchantment — Plan	0		0	approx	approximated	approximated			[approx] event: ToGraveyard: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Rockfall Vale	FRA	Land	0		0	exact	exact	exact			
+Rogue's Passage	FDN	Land	0		0	exact	exact	exact			
+Roiling Canopy	FRA	Land	1		2	exact	exact	exact			
+Roll-Roll-Roll-Roll	HOB	Enchantment — Saga	1		0	exact	exact, rules gap	exact		BLINK SAGA	
+Ronin, Shadow Stalker	MSH	Legendary Creature — Human Rogue Hero	1		0	exact	exact	exact			
+Room of Refuge	FRA	Land — Cave	2		0	exact	exact, rules gap	exact, rules gap	CHOICE		
+Roxxon Brutes	MSH	Creature — Human Berserker Villain	0		0	exact	exact	exact			
+Ruby, Daring Tracker	FDN	Legendary Creature — Human Scout	1		0	exact	exact	exact			
+Rugged Highlands	FDN	Land	2	yes	0	exact	exact	exact			
+Run Away Together	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Rune-Scarred Demon	FDN	Creature — Demon	0		1	exact	exact	exact			
+Rune-Sealed Wall	FDN	Artifact Creature — Wall	0		0	exact	exact	exact			
+Ruric Thar, Biomagus	FRA	Legendary Creature — Ogre Crab Wizard	0		4	exact	exact	exact			
+Ruric Thar, Magecrusher	FRA	Legendary Creature — Ogre Warrior	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"~ can't be countered\")
+S.H.I.E.L.D. Deployment Drone	MSH	Artifact Creature — Robot	0		0	exact	exact	exact			
+S.H.I.E.L.D. Flying Car	MSH	Artifact — Vehicle	0		0	exact	exact, rules gap	exact, rules gap	TIMING	BLINK	
+S.H.I.E.L.D. Helicarrier	MSH	Artifact — Vehicle	0		0	exact	exact	exact			
+S.H.I.E.L.D. Spy Kit	MSH	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Saheeli, Consul of Oversight	FRA	Legendary Creature — Human Advisor	0		0	exact	exact	exact			
+Samut, Hazoret's Champion	FRA	Legendary Creature — Human Warrior Cleric	0		0	exact	exact	exact			
+Samut, Tyrant of Naktamun	FRA	Legendary Creature — Human Wizard	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Sanctum Lurker	FRA	Creature — Horror	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\") || [approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Sanguine Indulgence	FDN	Sorcery	0		0	exact	exact, rules gap	exact		COST-ORDER	
+Sanguine Syphoner	FDN	Creature — Vampire Warlock	0		0	exact	exact	exact			
+Savage Land Dinosaur	MSH	Creature — Dinosaur	0		0	exact	exact	exact			
+Savage Ventmaw	FDN	Creature — Dragon	0		0	exact	exact	exact			
+Savannah Lions	FDN	Creature — Cat	0		0	exact	exact	exact			
+Scavenging Ooze	FDN	Creature — Ooze	0		0	approx	approximated	approximated			[approx] activated ability: Rule \"exiles a graveyard card\": special rule acted on in a simplified way
+Scientist Supreme of A.I.M.	MSH	Legendary Creature — Human Scientist Villain	0		0	approx	approximated	approximated	COPY		[approx] activated ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Scorching Dragonfire	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	GY-REPLACE	
+Scoured Barrens	FDN	Land	3	yes	2	exact	exact	exact			
+Scrawling Crawler	FDN	Artifact Creature — Phyrexian Construct	1		0	exact	exact	exact			
+Screeching Soulbreaker	FRA	Creature — Siren Bard	0		0	exact	exact	exact			
+Searslicer Goblin	FDN	Creature — Goblin Warrior	0		0	exact	exact	exact			
+Seasoned Cryomancer	FRA	Creature — Human Wizard	0		0	approx	approximated	approximated			[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Secluded Courtyard	FDN	Land	8		12	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour)
+Secret Invasion	MSH	Enchantment — Aura	1		1	approx	approximated	approximated	COPY	ATTACH	[approx] enters: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Seeker's Folly	FDN	Sorcery	0		0	exact	exact	exact			
+Seismic Rupture	FDN	Sorcery	0		0	exact	exact	exact			
+Seize the Spoils	FDN	Sorcery	0		0	exact	exact	exact			
+Selesnya Guildgate	FDN	Land — Gate	1		2	exact	exact	exact			
+Self-Reflection	FDN	Sorcery	0		0	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Semester Foreseer	FRA	Creature — Human Wizard	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Serpent Specialist	MSH	Creature — Human Snake Villain	0		0	exact	exact	exact			
+Serra Angel	FDN	Creature — Angel	0		0	exact	exact	exact			
+Settle the Wreckage	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	MASS-DIE	
+Shang-Chi, Master of Kung Fu	MSH	Legendary Creature — Human Warrior Hero	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Shatterwing Pegasus	FRA	Creature — Pegasus	0		0	exact	exact	exact			
+She-Hulk, Jade Defender	MSH	Legendary Creature — Gamma Hero	2	yes	0	exact	exact	exact			
+Shipwreck Dowser	FDN	Creature — Merfolk Wizard	0		1	exact	exact	exact			
+Shipwreck Marsh	FRA	Land	0		0	exact	exact	exact			
+Shivan Dragon	FDN	Creature — Dragon	0		0	exact	exact	exact			
+Shuri, Wakandan Inventor	MSH	Legendary Creature — Human Artificer Hero	1		0	approx	approximated	approximated	COPY	COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction || [approx] activated ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Silence the Echo	FRA	Sorcery	0		0	exact	exact	exact			
+Silvan Reveler	HOB	Creature — Elf Citizen	1		0	exact	exact	exact			
+Simic Guildgate	FDN	Land — Gate	2		0	exact	exact	exact			
+Simulacrum Shaper	FRA	Creature — Elf Druid	2		0	exact	exact	exact			
+Sire of Seven Deaths	FDN	Creature — Eldrazi	4		4	exact	exact, rules gap	exact		STRIKE	
+Skeleton Archer	FDN	Creature — Skeleton Archer	0		0	exact	exact	exact			
+Skilled Battlecarver	FRA	Creature — Human Warrior	0		0	exact	exact	exact			
+Skyknight Squire	FDN	Creature — Cat Scout	0		0	exact	exact	exact			
+Skyraker Giant	FDN	Creature — Giant	0		0	exact	exact	exact			
+Skyship Buccaneer	FDN	Creature — Human Pirate	0		0	exact	exact	exact			
+Slagstorm	FDN	Sorcery	0		0	exact	exact	exact			
+Slumbering Cerberus	FDN	Creature — Dog	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"doesn't untap\")
+Smaug the Magnificent	HOB	Legendary Creature — Dragon	1		0	exact	exact	exact			
+Smaug's Fury	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Smaug, Wicked Worm	HOB	Legendary Creature — Dragon	1		0	exact	exact	exact			
+Smaug, the Great Calamity	HOB	Legendary Creature — Dragon	0		0	exact	exact	exact			
+Snakeskin Veil	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Snowslope Hunter	HOB	Creature — Goblin Ranger	0		0	approx	approximated	approximated			[approx] activated ability: Dig: look at the top N (3 if unnamed), take the best
+Sol Ring	LEAGUE	Artifact	9	yes	12	exact	exact	exact			
+Solarium Sentry	FRA	Creature — Cat Soldier	0		1	exact	exact	exact			
+Solemn Simulacrum	FDN	Artifact Creature — Golem	0		3	exact	exact	exact			
+Solitary Cell	FRA	Artifact	0		0	exact	exact	exact			
+Solve for Disappointment	FRA	Sorcery	0		0	exact	exact	exact			
+Something Worth Saving	FRA	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Sorcerous Spyglass	FDN	Artifact	0		0	approx	approximated	approximated			[approx] static: Rule \"names a card\": names an opponent's card on entering; its activated abilities stop | Rule \"looks at an opponent's hand\": part of naming a card (Sorcerous Spyglass) || [approx] static: Rule \"shuts off a named card's abilities\": names an opponent's card on entering; its activated abilities stop
+Soul-Guide Lantern	FDN	Artifact	0		0	approx	approximated	approximated			[approx] enters: Rule \"exiles a graveyard card\": special rule acted on in a simplified way || [approx] activated ability: Rule \"exiles a graveyard\": special rule acted on in a simplified way
+Soul-Shackled Zombie	FDN	Creature — Zombie	0		0	approx	approximated	approximated			[approx] enters: Rule \"exiles a graveyard card\": special rule acted on in a simplified way
+Soulstone Sanctuary	FDN	Land	0		0	approx	approximated	approximated			[approx] activated ability: Rule \"becomes a creature\": special rule acted on in a simplified way
+Sound the Trumpets	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Sower of Chaos	FDN	Creature — Devil	1		0	exact	exact	exact			
+Spectral Sailor	FDN	Creature — Spirit Pirate	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Speed, Young Avenger	MSH	Legendary Creature — Mutant Hero	0		0	exact	exact	exact			
+Speedball, New Warrior	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Sphinx of False Conclusions	FRA	Creature — Sphinx Illusion	0		0	exact	exact, rules gap	exact, rules gap	TIMING COPY	TOKEN-COPY	
+Sphinx of Forgotten Lore	FDN	Creature — Sphinx	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Sphinx of the Final Word	FDN	Creature — Sphinx	1		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"~ can't be countered\") || [approx] static: no parsed effect; simulator reads the text (\" you control\")
+Sphinx's Approach	FRA	Instant	0		0	none	no effect	no effect	TIMING		[none] spell resolves: no parsed effect
+Spider-Man, To the Rescue	MSH	Legendary Creature — Spider Human Hero	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Spider-Woman, Secret Agent	MSH	Legendary Creature — Spider Human Spy Hero	0		0	approx	approximated	approximated	TIMING		[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun
+Spinner of Souls	FDN	Creature — Spider Spirit	0		0	approx	approximated	approximated		MASS-DIE	[approx] event: Death: Dig: look at the top N (3 if unnamed), take the best
+Spitfire Lagac	FDN	Creature — Lizard	0		0	exact	exact	exact			
+Springbloom Druid	FDN	Creature — Elf Druid	1		0	exact	exact	exact			
+Squad Rallier	FDN	Creature — Human Scout	0		0	approx	approximated	approximated			[approx] activated ability: Dig: look at the top N (3 if unnamed), take the best
+Stab	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Stark Industries	MSH	Land	1		1	exact	exact	exact			
+Stark Industries Executive	MSH	Creature — Human Advisor	1		0	exact	exact	exact			
+Starlight Snare	FDN	Enchantment — Aura	0		0	approx	approximated	approximated		ATTACH	[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun || [approx] static: no parsed effect; simulator reads the text (\"doesn't untap\")
+Stasis Snare	FDN	Enchantment	2	yes	1	exact	exact, rules gap	exact, rules gap	TIMING		
+Stature, Size Shifter	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+Steel Hellkite	FDN	Artifact Creature — Dragon	0		1	exact	exact, rules gap	exact		MASS-DIE	
+Sting, Bilbo's Sword	HOB	Legendary Artifact — Equipment	0		0	approx	approximated	approximated	TIMING	ATTACH	[approx] enters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Stingcaster Mage	FRA	Creature — Human Wizard	0		0	exact	exact	exact			
+Stingerquill Annex	FRA	Land	1		1	exact	exact	exact			
+Stingerquill Charm	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE SPELL-KW	
+Stingerquill Voxmancer	FRA	Creature — Goblin Sorcerer	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Stinging Vitriol	FRA	Sorcery	0		0	exact	exact	exact			
+Stir Up Trouble	HOB	Sorcery	0		0	exact	exact	exact			
+Stolen Stark Tech	MSH	Artifact — Equipment	2		0	exact	exact, rules gap	exact, rules gap	TIMING	ATTACH	
+Stone by Sunlight	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Stone-Giant of High Pass	HOB	Creature — Giant	0		0	exact	exact	exact			
+Stony-Voiced Goblins	HOB	Creature — Goblin Bard	2	yes	0	exact	exact	exact			
+Storm Fleet Spy	FDN	Creature — Human Pirate	0		0	exact	exact	exact			
+Storm, Windrider	MSH	Legendary Creature — Mutant Hero	3	yes	2	exact	exact	exact			
+Strix Lookout	FDN	Creature — Bird	0		0	exact	exact	exact			
+Stroke of Midnight	FDN	Instant	1		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Stromkirk Bloodthief	FDN	Creature — Vampire Rogue	0		0	exact	exact	exact			
+Stromkirk Noble	FDN	Creature — Vampire Noble	0		0	approx	approximated	approximated			[approx] static: Rule \"hard to block\": combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature
+Strongbox Raider	FDN	Creature — Orc Pirate	0		0	approx	approximated	approximated			[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Subterranean Cavern	MSH	Land	0		0	exact	exact	exact			
+Sun-Blessed Healer	FDN	Creature — Human Cleric	0		0	exact	exact	exact			
+Super Intelligence	MSH	Enchantment — Aura	1		0	exact	exact, rules gap	exact		ATTACH	
+Super Speed	MSH	Enchantment — Aura	0		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE ATTACH	
+Super Strength	MSH	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Super Suit	MSH	Artifact — Equipment	0		0	exact	exact, rules gap	exact, rules gap	TIMING	ATTACH	
+Super Villain Lockup	MSH	Enchantment	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Super-Adaptoid	MSH	Legendary Artifact Creature — Robot Villain	2		6	approx	approximated	approximated		STRIKE	[approx] static: no parsed effect; simulator reads the text (\" you control\") || [approx] enters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] attacks: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Super-Skrull	MSH	Legendary Creature — Skrull Shapeshifter Villain	1		0	exact	exact	exact			
+Super-Soldier Serum	MSH	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Supper for Spiders	HOB	Instant	0		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Sure Strike	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE	
+Sureshot Sower	FRA	Creature — Human Archer	0		0	exact	exact	exact			
+Surgical Precision	FRA	Sorcery	0		0	exact	exact	exact			
+Surrak, the Hunt Caller	FDN	Legendary Creature — Human Warrior	0		0	exact	exact	exact			
+Surveillance Phantasm	FRA	Creature — Bird Illusion	0		1	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"scried or surveilled this turn\")
+Surveillance Room	MSH	Land	10	yes	12	exact	exact	exact			
+Suspicious Shambler	FDN	Creature — Zombie	0		0	exact	exact	exact			
+Swab Goblin	FDN	Creature — Goblin Pirate	0		0	exact	exact	exact			
+Swiftblade Vindicator	FDN	Creature — Human Soldier	0		0	exact	exact, rules gap	exact		STRIKE	
+Swiftfoot Boots	FDN	Artifact — Equipment	1		0	exact	exact, rules gap	exact		ATTACH	
+Swiftwater Cliffs	FDN	Land	3	yes	1	exact	exact	exact			
+Swords to Plowshares	LEAGUE	Instant	1		2	exact	exact, rules gap	exact, rules gap	TIMING		
+Swordsman, Sharp Scoundrel	MSH	Legendary Creature — Human Hero Villain	0		0	exact	exact	exact			
+Sylvan Scavenging	FDN	Enchantment	0		0	exact	exact	exact			
+Syr Alin, the Lion's Claw	FDN	Legendary Creature — Human Knight	0		0	exact	exact, rules gap	exact		STRIKE	
+Tajuru Pathwarden	FDN	Creature — Elf Warrior Ally	0		0	exact	exact	exact			
+Take Up the Shield	MSH	Instant	2		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Tam's Resistance	FRA	Sorcery	0		0	exact	exact	exact			
+Tam, the Possibility	FRA	Legendary Creature — Gorgon Wizard	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; compiled into cost reduction
+Tarmogoyf	FRA	Creature — Lhurgoyf	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"all graveyards\")
+Taskmaster, Mercenary Mimic	MSH	Legendary Creature — Human Mercenary Villain	0		0	approx	approximated	approximated	COPY TILL-NEXT		[approx] beginning of Main: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Tatyova, Benthic Druid	FDN	Legendary Creature — Merfolk Druid	1		0	exact	exact	exact			
+Taurean Mauler	FDN	Creature — Shapeshifter	0		0	exact	exact	exact			
+Teach by Example	FDN	Instant	1		0	approx	approximated	approximated	TIMING COPY		[approx] spell resolves: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Team Tactics	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	STRIKE	
+Tempest Djinn	FDN	Creature — Djinn	0		0	exact	exact	exact			
+Temple of Abandon	FDN	Land	0		0	exact	exact	exact			
+Temple of Deceit	FDN	Land	0		0	exact	exact	exact			
+Temple of Enlightenment	FDN	Land	0		3	exact	exact	exact			
+Temple of Epiphany	FDN	Land	0		0	exact	exact	exact			
+Temple of Malady	FDN	Land	0		0	exact	exact	exact			
+Temple of Malice	FDN	Land	1		0	exact	exact	exact			
+Temple of Mystery	FDN	Land	1		0	exact	exact	exact			
+Temple of Plenty	FDN	Land	0		2	exact	exact	exact			
+Temple of Silence	FDN	Land	0		2	exact	exact	exact			
+Temple of Triumph	FDN	Land	0		1	exact	exact	exact			
+Tenured Tethermage	FRA	Creature — Human Artificer	0		0	exact	exact	exact			
+Terminal Criticism	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Terror of Mount Velus	FDN	Creature — Dragon	0		0	exact	exact, rules gap	exact		STRIKE	
+Tether Technician	FRA	Creature — Minotaur Artificer	0		0	exact	exact	exact			
+Tethermage's Advantage	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Tetsuko Umezawa, Fugitive	FRA	Legendary Creature — Human Rogue	0		0	exact	exact	exact			
+Tetsuko Umezawa, Pursuer	FRA	Legendary Creature — Human Mercenary	0		0	exact	exact, rules gap	exact		STRIKE	
+Teyo, Diamondblade Mage	FRA	Legendary Creature — Human Warlock	0		0	approx	approximated	approximated	TIMING		[approx] enters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Teyo, Lightshield Expert	FRA	Legendary Creature — Human Cleric	0		0	approx	approximated	approximated	TIMING		[approx] enters: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Thalia, the Survivor	FRA	Legendary Creature — Human Soldier	0		1	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\"creature spell\")
+Thanos, the Mad Titan	MSH	Legendary Creature — Eternal Villain	2	yes	1	exact	exact, rules gap	exact		MASS-DIE	
+The Arkenstone	HOB	Legendary Artifact	0		1	exact	exact	exact			
+The Astonishing Ant-Man	MSH	Legendary Creature — Human Scientist Hero	0		0	exact	exact	exact			
+The Black Arrow	HOB	Legendary Artifact — Equipment	1		2	exact	exact, rules gap	exact, rules gap	TIMING	ATTACH	
+The Chief Warg	HOB	Legendary Creature — Wolf	0		0	exact	exact	exact			
+The Coming of Galactus	MSH	Enchantment — Saga	0		0	exact	exact, rules gap	exact		SAGA	
+The Eagles Are Coming!	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+The Echoverse Fulcrum	FRA	Legendary Artifact	0		0	exact	exact, rules gap	exact		MASS-DIE	
+The Great Goblin	HOB	Legendary Creature — Goblin Noble	0		0	approx	approximated	approximated		MASS-DIE	[approx] event: Death: Dig: look at the top N (3 if unnamed), take the best
+The Kingpin of Crime	MSH	Legendary Creature — Human Villain	0		0	approx	approximated	approximated			[approx] event: OthersAttack: Rule \"assigns combat damage by toughness\": special rule acted on in a simplified way
+The Lonely Mountain	HOB	Land — Mountain	3		2	exact	exact, rules gap	exact		COST-ORDER	
+The Lord of the Eagles	HOB	Legendary Creature — Bird Noble	0		4	approx	approximated	approximated	TIMING	COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" you control\")
+The Master of Lake-town	HOB	Legendary Creature — Human Advisor	0		0	exact	exact	exact			
+The Masters of Evil	MSH	Legendary Creature — Human Villain	0		0	exact	exact	exact			
+The Mighty Thor, Jane Foster	MSH	Legendary Creature — Human God Hero	0		1	exact	exact, rules gap	exact		BLINK	
+The Mind Stone	MSH	Legendary Artifact — Infinity Stone	3	yes	7	exact	exact, rules gap	exact		BLINK	
+The Misty Mountains Cold	HOB	Enchantment — Saga	0		0	exact	exact, rules gap	exact		SAGA	
+The Mountain-king's Return	HOB	Enchantment — Saga	0		0	exact	exact, rules gap	exact		SAGA	
+The Notary Hobbits	HOB	Legendary Creature — Halfling Advisor	0		0	exact	exact	exact			
+The Prismatic Piper	CMR	Legendary Creature — Shapeshifter	2		0	none	no effect	no effect			[none] static: condition decided by chance | no parsed effect and nothing in the simulator reads it
+The Queen of Dale	HOB	Legendary Creature — Human Noble	0		0	exact	exact	exact			
+The Ruinous Wrecking Crew	MSH	Legendary Creature — Human Villain	0		0	exact	exact, rules gap	exact		MASS-DIE ENTERS-WITH	
+The Sackville-Bagginses	HOB	Legendary Creature — Halfling Citizen	0		0	exact	exact	exact			
+The Scarlet Witch	MSH	Legendary Creature — Mutant Warlock Hero	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\"where x is ~'s power\")
+The Sentry, Golden Guardian	MSH	Legendary Creature — Human Hero	2		5	approx	approximated	approximated			[approx] enters: Rule \"an opponent creates a creature token\": special rule acted on in a simplified way
+The Serpent Society	MSH	Legendary Creature — Human Snake Villain	0		1	exact	exact, rules gap	exact		MASS-DIE	
+The Super Hero Civil War	MSH	Enchantment — Saga	0		1	exact	exact, rules gap	exact		CONTROL SAGA	
+The Ten Rings	MSH	Legendary Artifact	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"maximum hand size is ten\")
+The Theorist, Jace Beleren	FRA	Legendary Planeswalker — Jace	1		4	exact	exact	exact			
+The Thing, Ben Grimm	MSH	Legendary Creature — Human Hero	0		0	exact	exact	exact			
+The Unbeatable Squirrel Girl	MSH	Legendary Creature — Squirrel Human Hero	0		0	exact	exact	exact			
+The Vision	MSH	Legendary Artifact Creature — Robot Hero	1		4	exact	exact, rules gap	exact		STRIKE	
+The Wondrous Wasp	MSH	Legendary Creature — Human Hero	0		1	approx	approximated	approximated	TIMING		[approx] enters: Lock: can't attack or block (abilities kept); short locks tap and stun
+Theoretical Necromancer	FRA	Creature — Vampire Warlock	0		0	exact	exact	exact			
+Theorist's Proxy	FRA	Creature — Illusion	0		1	none	no effect	no effect	TIMING		[none] activated ability: no parsed effect
+Theorist's Sanctum	FRA	Land — Island	1		3	exact	exact	exact			
+Theorix Annex	FRA	Land	0		1	exact	exact	exact			
+Theorix Charm	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Theorix Metamage	FRA	Creature — Shade Wizard	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Think Twice	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Thirst for Knowledge	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Thor Odinson	MSH	Legendary Creature — God Warrior Hero	0		1	exact	exact	exact			
+Thor, God of Thunder	MSH	Legendary Creature — God Warrior Hero	4	yes	0	approx	approximated	approximated			[approx] enters: Dig: look at the top N (3 if unnamed), take the best
+Thorin Oakenshield	HOB	Legendary Creature — Dwarf Noble	2		1	exact	exact	exact			
+Thorin's Last Stand	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Thorin, Mountain-king	HOB	Legendary Creature — Dwarf Noble	0		0	exact	exact	exact			
+Thornweald Archer	FDN	Creature — Elf Archer	2		0	exact	exact	exact			
+Thornwood Falls	FDN	Land	2		0	exact	exact	exact			
+Thought Vessel	LEAGUE	Artifact	4	yes	0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"no maximum hand size\")
+Thousand-Year Storm	FDN	Enchantment	0		0	approx	approximated	approximated	COPY		[approx] event: Cast: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Thranduil's Company	HOB	Creature — Elf Soldier	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Thranduil's Decree	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER	FREE-CAST	
+Thranduil, Sindarin Liege	HOB	Legendary Creature — Elf Noble	0		0	approx	approximated	approximated			[approx] spell resolves: Dig: look at the top N (3 if unnamed), take the best
+Thranduil, the Elvenking	HOB	Legendary Creature — Elf Noble	0		0	none	no effect	no effect			[none] static: Rule \"copies abilities from the graveyard\": Thranduil, the Elvenking only: Elf activated abilities from the graveyard
+Thrashing Brontodon	FDN	Creature — Dinosaur	0		0	exact	exact	exact			
+Three Tree Mascot	FDN	Artifact Creature — Shapeshifter	0		0	exact	exact	exact			
+Thrill of Possibility	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Through the Forest Gate	HOB	Sorcery	0		0	approx	approximated	approximated			[approx] spell resolves: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Thrór's Map	HOB	Legendary Artifact	0		0	exact	exact	exact			
+Thunderbolts Conspiracy	MSH	Enchantment	0		0	approx	approximated	approximated	TIMING	MASS-DIE GY-REPLACE	[approx] event: Death: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Tidings of War	HOB	Sorcery	0		0	exact	exact, rules gap	exact		AMASS	
+Tigra, Feline Fury	MSH	Legendary Creature — Cat Human Hero	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Time Stop	FDN	Instant	0		0	approx	approximated	approximated	TIMING END-TURN	MASS-DIE	[approx] spell resolves: Rule \"ends the turn\": special rule acted on in a simplified way
+Tinybones, Bauble Burglar	FDN	Legendary Creature — Skeleton Rogue	0		0	approx	approximated	approximated			[approx] event: Discard: Rule \"stashes the discarded card\": special rule acted on in a simplified way || [approx] static: no parsed effect; simulator reads the text (\"during your turn\")
+Tinybones, Pocket Nuisance	FRA	Legendary Creature — Skeleton Rogue	0		0	exact	exact	exact			
+Titanbones, Towering Heart	FRA	Legendary Creature — Skeleton Druid	0		0	exact	exact	exact			
+Titania, Rugged Rumbler	MSH	Legendary Creature — Human Villain	0		0	exact	exact	exact			
+Tolarian Terror	FDN	Creature — Serpent	0		0	approx	approximated	approximated		COST-ORDER	[approx] static: no parsed effect; simulator reads the text (\" in your graveyard\")
+Tom, Bert, and William	HOB	Legendary Creature — Troll	0		0	exact	exact	exact			
+Tomik, Izzet Sparkmage	FRA	Legendary Creature — Human Wizard	0		0	approx	approximated	approximated			[approx] static: Rule \"adds to noncombat damage\": special rule acted on in a simplified way
+Tomik, Orzhov Lawmage	FRA	Legendary Creature — Human Advisor	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Tony Stark	MSH	Legendary Creature — Human Artificer Hero	0		0	approx	approximated	approximated			[approx] activated ability: Dig: look at the top N (3 if unnamed), take the best
+Too Evil to Stay Dead	MSH	Sorcery	0		0	exact	exact	exact			
+Tragic Banshee	FDN	Creature — Spirit	0		0	exact	exact	exact			
+Training Compound	MSH	Land	4	yes	0	exact	exact	exact			
+Training Regimen	MSH	Enchantment	0		0	exact	exact	exact			
+Tranquil Cove	FDN	Land	2	yes	5	exact	exact	exact			
+Transformative Commons	FRA	Land	1		1	exact	exact	exact			
+Traxos, Academy Guardian	FRA	Legendary Artifact Creature — Dragon Construct	0		2	approx	approximated	approximated		COST-ORDER	[approx] static: condition decided by chance | no parsed effect; simulator reads the text (\"cast a noncreature spell this turn\")
+Traxos, Scourge Eternal	FRA	Legendary Artifact Creature — Dragon Construct	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"doesn't untap\")
+Treetop Snarespinner	FDN	Creature — Spider	0		0	exact	exact	exact			
+Tribute to Hunger	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Trickster's Stratagem	MSH	Sorcery	0		0	exact	exact	exact			
+Troll Negotiations	HOB	Sorcery	0		0	exact	exact	exact			
+Troop of Ponies	HOB	Creature — Horse	0		0	exact	exact	exact			
+Truck Toss	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Trygon Predator	FDN	Creature — Beast	1		0	exact	exact	exact			
+Twinblade Blessing	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact, rules gap	TIMING	ATTACH	
+Twinblade Paladin	FDN	Creature — Human Knight	0		0	exact	exact	exact			
+Twinflame Tyrant	FDN	Creature — Dragon	0		0	approx	approximated	approximated			[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Twinned Vision	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Twisted Fates	FRA	Sorcery	0		0	exact	exact	exact			
+U.S.Agent, John Walker	MSH	Legendary Creature — Human Soldier Hero	0		0	exact	exact	exact			
+Uldaros Theorix	FRA	Legendary Creature — Elder Sphinx	0		0	approx	approximated	approximated		FREE-CAST	[approx] enters: FreeSpell: casts the best affordable card from hand, or the top card, for free
+Ultron Drone	MSH	Artifact Creature — Robot Villain	1		0	exact	exact	exact			
+Ultron, Artificial Malevolence	MSH	Legendary Artifact Creature — Robot Villain	1		0	exact	exact, rules gap	exact, rules gap	COPY	TOKEN-COPY	
+Uncharted Haven	FDN	Land	2		0	approx	approximated	approximated	CHOICE		[approx] static: the choice is made where it's used (best type / colour)
+Uncharted Voyage	FDN	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Uncover the Moon-Letters	HOB	Enchantment	0		0	exact	exact	exact			
+Undercover Skrull	MSH	Creature — Skrull Shapeshifter Villain	0		0	exact	exact	exact			
+Undulating Witness	FRA	Creature — Serpent	0		0	exact	exact	exact			
+Undying Malice	FDN	Instant	1		0	approx	approximated	approximated	TIMING		[approx] spell resolves: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not | Rule \"returns when it dies\": special rule acted on in a simplified way
+Uneasy Partings	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Unflinching Courage	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Unflinching Hortimancer	FRA	Creature — Human Cleric	0		0	exact	exact	exact			
+Unliving Legionnaire	MSH	Creature — Vampire Villain	0		0	exact	exact	exact			
+Unsummon	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Untamed Hunger	FDN	Enchantment — Aura	0		0	exact	exact, rules gap	exact		ATTACH	
+Valkyrie's Call	FDN	Enchantment	0		5	exact	exact, rules gap	exact		MASS-DIE	
+Valorous Stance	FDN	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Vampire Gourmand	FDN	Creature — Vampire	0		0	exact	exact	exact			
+Vampire Interloper	FDN	Creature — Vampire Scout	0		0	exact	exact	exact			
+Vampire Neonate	FDN	Creature — Vampire	0		0	exact	exact	exact			
+Vampire Nighthawk	FDN	Creature — Vampire Shaman	1	yes	0	exact	exact	exact			
+Vampire Soulcaller	FDN	Creature — Vampire Warlock	0		0	exact	exact	exact			
+Vampire Spawn	FDN	Creature — Vampire	0		0	exact	exact	exact			
+Vampiric Rites	FDN	Enchantment	1		0	exact	exact	exact			
+Vandalblast	LEAGUE	Sorcery	0		0	exact	exact	exact			
+Vanguard Seraph	FDN	Creature — Angel Warrior	0		0	exact	exact	exact			
+Variable Chaser	FRA	Creature — Human Wizard	0		1	exact	exact, rules gap	exact, rules gap	COPY		
+Velvetwing Butterflies	HOB	Creature — Insect	0		0	approx	approximated	approximated			[approx] spell resolves: Lock: can't attack or block (abilities kept); short locks tap and stun
+Vengeful Bloodwitch	FDN	Creature — Vampire Warlock	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Venom Connoisseur	FDN	Creature — Human Druid	0		0	exact	exact	exact			
+Verdant Kraken	FRA	Creature — Plant Kraken	1		1	exact	exact, rules gap	exact, rules gap	TILL-NEXT		
+Viashino Pyromancer	FDN	Creature — Lizard Wizard	0		0	exact	exact	exact			
+Vibranium Energy Daggers	MSH	Artifact — Equipment	1		0	exact	exact, rules gap	exact		ATTACH	
+Vigorbloom Annex	FRA	Land	2		3	exact	exact	exact			
+Vigorbloom Charm	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Vigorbloom Vanguard	FRA	Creature — Troll Druid	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Vile Entomber	FDN	Creature — Zombie Warlock	0		0	exact	exact	exact			
+Villainous Hideout	MSH	Land	8	yes	12	exact	exact	exact			
+Vindictive Triumph	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	BLINK	
+Vinelasher Adept	FRA	Creature — Rhino Soldier	0		0	exact	exact	exact			
+Violent Echoes	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Vision Quest	MSH	Sorcery	0		0	exact	exact	exact			
+Vision of Love	MSH	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Visions of Villainy	MSH	Instant	3	yes	0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Viv Vision, Teen Synthezoid	MSH	Legendary Artifact Creature — Robot Hero	1		0	exact	exact	exact			
+Vivien Reid	FDN	Legendary Planeswalker — Vivien	0		1	approx	approximated	approximated			[approx] loyalty ability: Dig: look at the top N (3 if unnamed), take the best || [approx] loyalty ability: Rule \"you get an emblem\": special rule acted on in a simplified way
+Vizier of the Menagerie	FDN	Creature — Snake Cleric	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\"look at the top \") || [approx] static: Dig: look at the top N (3 if unnamed), take the best
+Void Extrapolator	FRA	Creature — Aetherborn Warlock	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Volcanic Villain	MSH	Creature — Elemental Villain	0		0	exact	exact	exact			
+Volley Veteran	FDN	Creature — Goblin Warrior	0		0	exact	exact	exact			
+Voracious Greatshark	FDN	Creature — Shark	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Vow to Erebor	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Vraska's Final Mercy	FRA	Sorcery	0		0	exact	exact	exact			
+Vraska, Soul of Stone	FRA	Legendary Creature — Gorgon Wizard	0		1	exact	exact	exact			
+Vraska, the Cutting Glare	FRA	Legendary Creature — Gorgon Assassin	0		0	exact	exact	exact			
+Wakandan Drone Flock	MSH	Artifact Creature — Robot	0		0	exact	exact	exact			
+Wakandan Royal Guard	MSH	Creature — Human Soldier Hero	0		0	exact	exact	exact			
+War Machine, Legacy of Iron	MSH	Legendary Artifact Creature — Human Hero	0		0	exact	exact	exact			
+Wardens of the Cycle	FDN	Creature — Elf Warlock	1		0	exact	exact	exact			
+Warg Tactics	HOB	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Wargling	HOB	Creature — Wolf	0		0	exact	exact	exact			
+Warrior's Blades	FRA	Artifact — Equipment	0		0	approx	approximated	approximated		COST-ORDER ATTACH	[approx] static: no parsed effect; simulator reads the text (\" +1/+1 counter\")
+Wary Thespian	FDN	Creature — Cat Druid	0		0	exact	exact	exact			
+Way of the Cryomancer	FRA	Legendary Enchantment	0		0	approx	approximated	approximated	COPY		[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not || [approx] loyalty ability: Copy: token copy of a creature; spell copies repeat your last instant/sorcery; \"becomes a copy\" takes size and keywords
+Way of the Deathbringer	FRA	Legendary Enchantment	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Way of the Healer	FRA	Legendary Enchantment	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Way of the Mentor	FRA	Legendary Enchantment	0		0	approx	approximated	approximated			[approx] event: GainLife: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Way of the Mind Sculptor	FRA	Legendary Enchantment	0		0	exact	exact	exact			
+Way of the Necromancer	FRA	Legendary Enchantment	0		0	approx	approximated	approximated		MASS-DIE	[approx] event: Death: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Way of the Paradox	FRA	Legendary Enchantment	0		0	exact	exact	exact			
+Way of the Pyromancer	FRA	Legendary Enchantment	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Way of the Warlord	FRA	Legendary Enchantment	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+Way of the Wildspeaker	FRA	Legendary Enchantment	0		0	approx	approximated	approximated			[approx] static: Rule \"grants an ability\": a quoted trigger a permanent gains becomes its own; \"base power equal to\" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+We Say Thee Nay!	MSH	Instant — Arcane	0		0	exact	exact, rules gap	exact, rules gap	TIMING COUNTER		
+Web Up	MSH	Enchantment	2	yes	1	exact	exact	exact			
+Well-Worn Spatula	HOB	Artifact — Equipment	0		0	exact	exact, rules gap	exact		ATTACH	
+Whiplash Wordsmith	FRA	Creature — Vampire Sorcerer	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+Whiplash, Vengeful Engineer	MSH	Legendary Creature — Human Artificer Villain	1		0	exact	exact	exact			
+White Tiger, Ava Ayala	MSH	Legendary Creature — Human Hero	0		0	approx	approximated	approximated			[approx] power-up: Rule \"hard to block\": combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature
+White Widow, Free Agent	MSH	Legendary Creature — Human Hero Villain	0		0	exact	exact	exact			
+Wiccan, Rising Magician	MSH	Legendary Creature — Mutant Warlock Hero	0		1	exact	exact, rules gap	exact		BLINK	
+Widow's Bite	MSH	Instant	1		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Wildborn Preserver	FDN	Creature — Elf Archer	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Wilderland Scrounger	HOB	Creature — Wolf	0		0	exact	exact	exact			
+Wildheart Invoker	FDN	Creature — Elf Shaman	0		0	exact	exact	exact			
+Wildwood Scourge	FDN	Creature — Hydra	0		0	exact	exact, rules gap	exact		ENTERS-WITH	
+Wilt-Leaf Liege	FDN	Creature — Elf Knight	0		0	exact	exact	exact			
+Wind-Scarred Crag	FDN	Land	3	yes	2	exact	exact	exact			
+Winter Soldier, Icy Assassin	MSH	Legendary Creature — Human Assassin Villain	0		0	approx	approximated	approximated		GY-REPLACE	[approx] activated ability: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+Winter, Team Player	FRA	Legendary Creature — Human Warrior	0		0	exact	exact	exact			
+Winter, Tormented Loner	FRA	Legendary Creature — Human Warlock	0		0	exact	exact	exact			
+Wishclaw Talisman	FDN	Artifact	0		0	approx	approximated	approximated		ENTERS-WITH	[approx] static: OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals || [approx] activated ability: Rule \"gives itself to an opponent\": special rule acted on in a simplified way
+Witness Protection	FDN	Enchantment — Aura	1		0	approx	approximated	approximated		BASE-PT ATTACH	[approx] static: no parsed effect; simulator reads the text (\"base power and toughness\")
+Wizard's Staff	HOB	Artifact — Equipment	0		0	approx	approximated	approximated		ATTACH	[approx] static: no parsed effect; simulator reads the text (\"equipped creature\")
+Wolverine, Fierce Fighter	MSH	Legendary Creature — Mutant Berserker Hero	0		0	approx	approximated	approximated			[approx] static: Rule \"heals himself\": special rule acted on in a simplified way
+Wonder Man, Hollywood Hero	MSH	Legendary Creature — Human Performer Hero	0		0	approx	approximated	approximated			[approx] static: no parsed effect; simulator reads the text (\" you control\")
+Wood Elves	HOB	Creature — Elf Scout	2		0	exact	exact	exact			
+Woodland Weavemaster	HOB	Creature — Elf Druid	0		0	exact	exact	exact			
+Woodwork Prodigy	FRA	Creature — Cat Druid	0		0	exact	exact, rules gap	exact, rules gap	COPY		
+World War Hulk	MSH	Enchantment — Saga	0		0	approx	approximated	approximated		FREE-CAST SAGA	[approx] Saga chapter: Rule \"the next spell this turn is free\": special rule acted on in a simplified way
+Worlds Within Worlds	MSH	Sorcery	0		0	exact	exact, rules gap	exact		MASS-DIE	
+Worn Powerstone	LEAGUE	Artifact	1		0	exact	exact	exact			
+Wrath of the Bloodmane	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING	COST-ORDER	
+Wrecking Gecko	FRA	Artifact Creature — Lizard Construct	0		0	exact	exact	exact			
+Yargle, Glutton of Urborg	FRA	Legendary Creature — Frog Spirit	0		0	exact	exact	exact			
+Yargle, Goliath of Otaria	FRA	Legendary Creature — Frog Spirit	0		0	exact	exact	exact			
+Yellowjacket, Heartless Marauder	MSH	Legendary Creature — Human Rogue Villain	0		0	exact	exact	exact			
+Yoshimaru, Beloved Companion	FRA	Legendary Creature — Dog	0		0	approx	approximated	approximated		DOUBLER	[approx] static: Doubler: doubles tokens, counters or damage (no stacking order)
+Yoshimaru, Scrappy Stray	FRA	Legendary Creature — Dog	0		0	exact	exact	exact			
+Your Fate Ends Here	FRA	Instant	0		0	exact	exact, rules gap	exact, rules gap	TIMING		
+Youthful Valkyrie	FDN	Creature — Angel	0		0	exact	exact	exact			
+Yuriko, Blade of the Mighty	FRA	Legendary Creature — Human Samurai	0		0	none	no effect	no effect		STRIKE	[none] static: no parsed effect and nothing in the simulator reads it
+Yuriko, Hope from the Shadows	FRA	Legendary Creature — Human Ninja	0		0	approx	approximated	approximated	TIMING		[approx] enters: Rule \"weakens a creature's attack\": special rule acted on in a simplified way
+Zetalpa, Primal Dawn	FDN	Legendary Creature — Elder Dinosaur	3	yes	8	exact	exact, rules gap	exact		STRIKE	
+Zimone, Paradox Sculptor	FDN	Legendary Creature — Human Wizard	0		0	approx	approximated	approximated		DOUBLER	[approx] activated ability: Rule \"doubles counters\": special rule acted on in a simplified way
+Zombify	FDN	Sorcery	1		0	exact	exact	exact			
+Zul Ashur, Lich Lord	FDN	Legendary Creature — Zombie Warlock	0		0	exact	exact	exact			
+Óin the Brave	HOB	Legendary Creature — Dwarf Warrior	0		0	exact	exact	exact			
