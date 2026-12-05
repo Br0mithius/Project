@@ -59,7 +59,7 @@ fn saga() -> Card {
 }
 
 /// A Saga proliferated to its last chapter is sacrificed once that chapter has resolved
-/// (a state-based action, CR 714.4), not on its controller's next turn - and not while the
+/// (a state-based action, CR 715.4), not on its controller's next turn - and not while the
 /// chapter is still waiting.
 #[test]
 fn a_saga_at_its_last_chapter_is_sacrificed_as_a_state_based_action() {

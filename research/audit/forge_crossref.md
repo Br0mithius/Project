@@ -46,7 +46,7 @@ either. The probe snapshot (`probe_snapshot`) is re-accepted only with the chang
 - 3.2 No second cleanup step when something triggers in cleanup. mod.rs `cleanup`. CR 514.3a.
 - 3.3 Drawing from an empty library loses at once, not at the next SBA check. state.rs ~2452. CR 704.5b.
 - 3.4 No SBA for Auras/Equipment attached illegally (equipment on a no-longer-creature). CR 704.5m-n.
-- 3.5 Saga's last chapter checked only on its turn lore counter (proliferate). mod.rs ~3300. CR 714.4.
+- 3.5 Saga's last chapter checked only on its turn lore counter (proliferate). mod.rs ~3300. CR 715.4.
 - 3.6 A creature can block only one attacker ("can block an additional creature"). combat.rs ~531. CR 509.1a.
 - 3.7 Attackers/blockers never removed from combat (non-creature, control returned on a player leaving). CR 506.4.
 - 3.8 Lifelink from one source split into two gain events (trample over a blocker). combat.rs ~893/973. CR 120.3f.
@@ -54,7 +54,7 @@ either. The probe snapshot (`probe_snapshot`) is re-accepted only with the chang
 - 3.10 "-X/-X until your next turn" ends at end of turn. resolve.rs ~3969. CR 611.2a.
 - 3.11 Temporary base P/T stacks with a characteristic-defining P/T instead of overriding; aura base P/T (Lignify) drops "until your next turn" boosts. state.rs ~1112, ~1180. CR 613.4.
 - 3.12 Damage "+1" always before doubling; the affected player would choose 2n+1. resolve.rs ~2961. CR 616.1.
-- 3.13 Bot mana pools not emptied between steps outside main phases. CR 500.4.
+- 3.13 Bot mana pools not emptied between steps outside main phases. CR 500.5.
 - 3.14 No priority window between first-strike and regular damage (tricks can't be cast there).
 
 ## 4. Keywords (Forge keyword/Keyword.java vs ours)
