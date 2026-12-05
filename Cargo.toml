@@ -6,6 +6,7 @@ default-run = "msh-deckbuilder"
 
 [dependencies]
 aho-corasick = "1"
+smallvec = "1"
 eframe = { version = "0.37.0", default-features = false, features = ["clipboard", "default_fonts", "glow", "wayland", "x11"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 regex = "1"

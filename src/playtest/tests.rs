@@ -13194,3 +13194,33 @@ fn recalc_skips_change_no_whole_game() {
         skipped
     );
 }
+
+/// `token_abilities` answers "none" early for the token kinds without an entry in its table:
+/// the kinds it lets through are exactly the ones the table holds.
+#[test]
+fn token_ability_table_matches_its_shortcut() {
+    let db = db();
+    let d = prep_db(&db, &["Forest"]);
+    let mut g = game(&[&d, &d]);
+    let kinds = [
+        (Tok::Treasure, false),
+        (Tok::Food, true),
+        (Tok::Clue, true),
+        (Tok::Map, true),
+        (Tok::Blood, true),
+        (Tok::Jace, true),
+        (Tok::Army, false),
+        (Tok::Germ, false),
+        (Tok::Other, false),
+        (Tok::Heartwood, false),
+        (Tok::Lotus, false),
+        (Tok::Equip(1, 0), false),
+    ];
+    for (tok, has) in kinds {
+        let i = g.make_token(0, 1, 1, 0, vec![]);
+        g.perms[i].tok = tok;
+        g.perms[i].card = None;
+        let n = g.abilities_of(&g.perms[i]).len();
+        assert_eq!(n > 0, has, "{:?} has {} abilities", tok, n);
+    }
+}
