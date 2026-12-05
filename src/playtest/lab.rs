@@ -193,6 +193,7 @@ impl Prepared {
             library: self.library.clone(),
             commanders: self.commanders.clone(),
             ai_flags: self.ai_flags,
+            ai_profile: self.ai_profile,
         };
         let cmd: Vec<u16> = self.commanders.iter().map(|c| c.0).collect();
         let mut moved = vec![false; out.library.len()];

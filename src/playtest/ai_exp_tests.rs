@@ -31,6 +31,7 @@ fn prep(cards: &[Card]) -> Prepared {
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,
+        ai_profile: 0,
     }
 }
 
@@ -1008,5 +1009,48 @@ fn race_hold_asks_about_the_race_not_the_round() {
         run(f | exp::NO_HOLD_MID, 3, 5, Some(14)),
         1,
         "no hold at all"
+    );
+}
+
+#[test]
+fn win_score_v2_reads_the_refitted_predictor() {
+    let d = engine_deck();
+    // P1 has two mana rocks and two cards more in hand, P2 a 12/12 and 8 more life: who
+    // seat 0 wants to hurt more.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 1, 11);
+        put(&mut g, 1, 11);
+        g.players[1].hand = vec![4, 4];
+        put(&mut g, 2, 6);
+        g.players[2].life = 38;
+        (weight(&g, 0, 1), weight(&g, 0, 2))
+    };
+    let (w1, w2) = run(0);
+    assert!(w2 > w1, "old fit: life and power lead ({w1} {w2})");
+    let (v1, v2) = run(exp::WIN_SCORE_V2);
+    assert!(v1 > v2, "refit: mana and cards lead ({v1} {v2})");
+}
+
+#[test]
+fn deck_profile_flips_a_rule_for_that_deck_only() {
+    assert_eq!(deck_profile("Thanos, the Mad Titan"), exp::WIN_SCORE_V2);
+    assert_eq!(deck_profile("Smaug, Wicked Worm"), 0);
+    let mut thanos = engine_deck();
+    thanos.ai_profile = deck_profile("Thanos, the Mad Titan");
+    let other = engine_deck();
+    // Seat 0 plays the Thanos list, seat 1 another deck; both seats get the same flags.
+    let on = |flags: u64, seat: usize| {
+        let mut g = game(&[&thanos, &other, &other], flags);
+        g.players[1].ai_flags = flags;
+        exp_on(&g, seat, exp::WIN_SCORE_V2)
+    };
+    assert!(!on(0, 0), "off by default: the deck's settings wait for the switch");
+    assert!(on(exp::DECK_PROFILE, 0), "the switch: the Thanos seat reads the refit");
+    assert!(!on(exp::DECK_PROFILE, 1), "and no other seat does");
+    assert!(on(exp::WIN_SCORE_V2, 1), "the rule's own flag still turns it on anywhere");
+    assert!(
+        !on(exp::DECK_PROFILE | exp::WIN_SCORE_V2, 0),
+        "a flag flips: on a deck that has the rule it turns it off (on against off)"
     );
 }

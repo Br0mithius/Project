@@ -61,6 +61,9 @@ pub struct Prepared {
     /// the standard AI. A deck and its copy with a flag set, compared on the same games,
     /// measure the behaviour with one seat changed.
     pub ai_flags: u64,
+    /// The play settings of this deck (`ai::deck_profile`): `ai::exp` rules flipped for
+    /// its seat while `ai::exp::DECK_PROFILE` is on. 0 = plays like every other deck.
+    pub ai_profile: u64,
 }
 
 impl Prepared {
@@ -95,11 +98,13 @@ impl Prepared {
                 commanders.push(((cards.len() - 1) as u16, slot));
             }
         }
+        let ai_profile = deck.commander.as_deref().map_or(0, ai::deck_profile);
         Prepared {
             cards,
             library,
             commanders,
             ai_flags: 0,
+            ai_profile,
         }
     }
 }
@@ -219,6 +224,7 @@ impl<'a> Game<'a> {
                 recast: Vec::new(),
                 command: d.commanders.clone(),
                 ai_flags: d.ai_flags,
+                ai_profile: d.ai_profile,
                 casts: [0; 3],
                 cmd_damage: [[0; 3]; 8],
                 alive: true,
@@ -3927,6 +3933,12 @@ pub fn play_game(decks: &[&Prepared], rules: &Rules, rng: &mut Rng) -> usize {
 
 /// Plays a game to its end; returns the winner's seat (`NO_WINNER` for a draw).
 pub fn play(g: &mut Game) -> usize {
+    play_observed(g, &mut |_| {})
+}
+
+/// `play`, with `at_round` called at the start of every round (before its first turn) to
+/// look at the game: for collecting positions (`examples/win_fit`). It can't change it.
+pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
     // A log set after `Game::new` still gets statistics (they name who eliminated whom).
     if g.log.is_some() && g.stats.is_none() {
         g.stats = Some(Box::new(audit::Stats::new(g.players.len())));
@@ -3934,6 +3946,7 @@ pub fn play(g: &mut Game) -> usize {
     let n = g.players.len();
     for round in 1..=MAX_ROUNDS {
         g.round = round;
+        at_round(g);
         for a in 0..n {
             if !g.players[a].alive {
                 continue;
