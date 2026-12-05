@@ -29,3 +29,7 @@ Plan: `research/ROADMAP.md` ("Card values by commander"). Tool: `examples/measur
 - Reading the values: they are win-rate points in that deck, so a deck that rarely wins
   (Spencer's stand-in: mean peer-field se 0.38 against 1-2 elsewhere) shows every card
   close to 0. Part of the between-deck spread is this scale, not the card.
+- 5 Dec 04:5x: the session's worker restarted during league_Spencer's stage 2 and stopped every
+  job. Relaunched; `measure_commander` skipped the 319 values already written and measured the
+  other 156 (the same seed family; the resumed cards restart at chunk 0, so they share the
+  first chunk's games). No row is duplicated (`results.py check`).
