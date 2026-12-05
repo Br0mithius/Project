@@ -453,6 +453,18 @@ layer design must not make it slower in the common case:
   those their filters reach) are sorted, the rest stay on the fast path. A token copy has
   fixed copiable values, set when it is created; it does not count as a layer 1 effect and
   never trips the general path.
+- **Measured (L0, 5 Dec, `baseline <data> 10000 --layer-count`).** Share of games, of
+  `recalc` calls and of permanents per call off the fast path: league decks 29.5%, 3.7%,
+  0.10% (all from Auras that change type, colour, abilities and base power and toughness
+  together); peer field 48.6%, 5.8%, 0.17% (control changes 3.6% of calls, lost abilities
+  2.3%). The share of calls sits at the 5% line rather than clearly on one side of it (a
+  review run with the Session 5 list as hero against the league decks gave 4.0% of calls
+  and 0.07% of permanents), so it does not decide. The share of games does: 30 to 49% of
+  games would trip a per-game flag, against 0.07 to 0.17% of permanents that are affected.
+  The layer 2 number is an upper bound: it counts every permanent whose controller is not
+  its owner, which includes cards put onto the battlefield under another player's control,
+  not only control-changing effects. **Decision: L1 takes the general path per
+  permanent**, not per game.
 - `Game::effects` is a flat vector reused across calls; `Effect613` is `Copy`-sized apart
   from the filter.
 

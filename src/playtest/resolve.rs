@@ -9,6 +9,13 @@ use crate::abilities::{Amount, Effect, Kind, Target, Whose};
 use crate::has;
 use crate::restrict;
 
+/// What a targeted permanent's owner did about it (`Game::owner_answers`).
+enum Answer {
+    Stands,
+    Redirected(u32),
+    Gone,
+}
+
 /// Where an ability is resolving from.
 #[derive(Clone)]
 pub struct Ctx<'a> {
@@ -1123,7 +1130,8 @@ impl<'a> Game<'a> {
             None
         };
         // A spell cast for less because it targets a tapped (attacking) creature targets one.
-        let must = if src_id.is_none() && harmful && !t.mass {
+        // (Checked as the spell is cast, not again when it resolves.)
+        let must = if src_id.is_none() && harmful && !t.mass && !self.ext.legal_check.get() {
             self.ext.must_target
         } else {
             0
@@ -1221,7 +1229,8 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                if !mine && !self.ward_payable(me, x) {
+                // (A choice, not a rule: a warded permanent is a legal target.)
+                if !mine && !self.ext.legal_check.get() && !self.ward_payable(me, x) {
                     continue;
                 }
             }
@@ -1356,7 +1365,163 @@ impl<'a> Game<'a> {
         self.choose(ctx, t, harmful)
     }
 
+    /// Step S3a: chooses the targets of an announced ability as its spell is cast, one
+    /// entry per slot. The choice, ward and the triggers that targeting sets off happen
+    /// now; the targets' owners answer when the ability resolves (`stored_now`).
+    pub(crate) fn announce_targets_of(
+        &mut self,
+        ctx: &Ctx,
+        slots: &[(&Target, bool, SlotKind)],
+        card: (CardRef, bool),
+    ) -> Announced {
+        let mut out = Announced {
+            card: card.0,
+            back: card.1,
+            ..Default::default()
+        };
+        // What the resolver remembers between effects belongs to whatever is resolving.
+        let saved = (
+            std::mem::take(&mut self.last_targets),
+            self.last_ctrl,
+            self.targeted,
+        );
+        let outer_ward = std::mem::replace(&mut self.ext.ward_countered, false);
+        let outer = std::mem::replace(&mut self.ext.announcing, true);
+        let outer_kind = self.effect_kind;
+        for &(t, harmful, kind) in slots {
+            self.effect_kind = match kind {
+                SlotKind::Destroy => "destroy",
+                SlotKind::Exile => "exile",
+            };
+            // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
+            let ids = match kind {
+                SlotKind::Destroy => {
+                    let o = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.destroying = o;
+                    ids
+                }
+                SlotKind::Exile => {
+                    let give_up = !harmful && !t.mass;
+                    let o = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.own_pick = o;
+                    ids
+                }
+            };
+            out.slots.push_back(ids);
+            if std::mem::take(&mut self.ext.ward_countered) {
+                out.warded = true;
+                break;
+            }
+        }
+        self.effect_kind = outer_kind;
+        self.ext.announcing = outer;
+        self.ext.ward_countered = outer_ward;
+        (self.last_targets, self.last_ctrl, self.targeted) = saved;
+        out
+    }
+
+    /// Step S3a: an announced target as the ability resolves (CR 608.2b). A target that
+    /// left the battlefield or is no longer a legal one is dropped; then its owner may
+    /// answer (redirect, protection), as in `choose_new`.
+    fn stored_now(&mut self, ctx: &Ctx, t: &Target, harmful: bool, ids: Vec<u32>) -> Vec<u32> {
+        let n = t.count.max(1) as usize;
+        let mut out = Vec::new();
+        for id in ids {
+            // Legal now: what the ability could target, to harm or not (the caster's
+            // reason for the choice is not a rule).
+            self.ext.legal_check.set(true);
+            let legal = self.idx(id).is_some_and(|i| {
+                self.candidates(ctx, t, true).contains(&i)
+                    || self.candidates(ctx, t, false).contains(&i)
+            });
+            self.ext.legal_check.set(false);
+            if !legal {
+                self.note(|| "    (its target is gone or no longer legal)".into());
+                continue;
+            }
+            let owner = self.perms[self.idx(id).unwrap()].ctrl as usize;
+            if owner != ctx.ctrl {
+                match self.owner_answers(ctx, t, harmful, n, id, owner) {
+                    Answer::Stands => {}
+                    Answer::Redirected(new_id) => {
+                        out.push(new_id);
+                        continue;
+                    }
+                    Answer::Gone => continue,
+                }
+            }
+            out.push(id);
+        }
+        if let Some(i) = out.first().and_then(|&id| self.idx(id)) {
+            self.last_ctrl = Some(self.perms[i].ctrl);
+        }
+        if !out.is_empty() {
+            self.last_targets = out.clone();
+        }
+        out
+    }
+
+    /// What the owner of a targeted permanent does about it: send the spell elsewhere
+    /// (Bolt Bend) or protect the target. (The new target of a redirected spell is
+    /// announced here.)
+    fn owner_answers(
+        &mut self,
+        ctx: &Ctx,
+        t: &Target,
+        harmful: bool,
+        n: usize,
+        id: u32,
+        owner: usize,
+    ) -> Answer {
+        // "Change the target of target spell or ability with a single target" (Bolt
+        // Bend): the owner sends it at something of the caster's (or another
+        // opponent's) instead.
+        if harmful && n == 1 {
+            let mut alts = self.candidates(ctx, t, true);
+            if t.whose == Whose::Any {
+                alts.extend(self.candidates(ctx, t, false));
+            }
+            alts.retain(|&j| self.perms[j].ctrl as usize != owner);
+            if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
+                self.spell_target_chosen(Some(new_id), None);
+                let Some(j) = self.idx(new_id) else {
+                    return Answer::Gone;
+                };
+                let snap = self.perms[j].clone();
+                self.actor = ctx.ctrl as u8;
+                self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
+                self.last_ctrl = Some(snap.ctrl);
+                return Answer::Redirected(new_id);
+            }
+        }
+        if harmful && {
+            let by = self.human.is_some().then(|| self.source_label(ctx));
+            ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
+        } {
+            // The owner answered with protection; check the target is still legal.
+            match self.idx(id) {
+                Some(j) if !self.perms[j].has(HEXPROOF | SHROUD) => {}
+                _ => return Answer::Gone,
+            }
+        }
+        Answer::Stands
+    }
+
     fn choose_new(&mut self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<u32> {
+        // Step S3a: this ability's targets were chosen as its spell was cast.
+        if !t.mass && !self.ext.announcing {
+            if let Some(a) = self.ext.stored_targets.as_mut() {
+                if a.warded {
+                    self.note(|| "    (the target's ward isn't paid: it's countered)".into());
+                    self.ext.ward_countered = true;
+                    return Vec::new();
+                }
+                let ids = a.slots.pop_front().unwrap_or_default();
+                return self.stored_now(ctx, t, harmful, ids);
+            }
+        }
         // "For each opponent, ... up to one target creature that player controls".
         if t.restr.has(restrict::PER_OPPONENT) && !t.mass {
             let one = Target {
@@ -1437,34 +1602,16 @@ impl<'a> Game<'a> {
                     self.ext.ward_countered = true;
                     return Vec::new();
                 }
-                // "Change the target of target spell or ability with a single target" (Bolt
-                // Bend): the owner sends it at something of the caster's (or another
-                // opponent's) instead.
-                if harmful && n == 1 {
-                    let mut alts = self.candidates(ctx, t, true);
-                    if t.whose == Whose::Any {
-                        alts.extend(self.candidates(ctx, t, false));
-                    }
-                    alts.retain(|&j| self.perms[j].ctrl as usize != owner);
-                    if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
-                        self.spell_target_chosen(Some(new_id), None);
-                        let Some(j) = self.idx(new_id) else { continue };
-                        let snap = self.perms[j].clone();
-                        self.actor = ctx.ctrl as u8;
-                        self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
-                        self.last_ctrl = Some(snap.ctrl);
-                        out.push(new_id);
-                        continue;
-                    }
-                }
-                if harmful && {
-                    let by = self.human.is_some().then(|| self.source_label(ctx));
-                    ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
-                } {
-                    // The owner answered with protection; check the target is still legal.
-                    match self.idx(id) {
-                        Some(j) if !self.perms[j].has(HEXPROOF | SHROUD) => {}
-                        _ => continue,
+                // The owner's answers (on announcement they wait for the resolution:
+                // `stored_now`).
+                if !self.ext.announcing {
+                    match self.owner_answers(ctx, t, harmful, n, id, owner) {
+                        Answer::Stands => {}
+                        Answer::Redirected(new_id) => {
+                            out.push(new_id);
+                            continue;
+                        }
+                        Answer::Gone => continue,
                     }
                 }
             }
@@ -1496,6 +1643,17 @@ impl<'a> Game<'a> {
                 pend.cast && pend.source.is_none() && pend.card == w.card && pend.back == w.back;
             std::mem::replace(&mut w.live, live)
         });
+        // Step S3a: the cast spell's own ability takes the targets announced for it;
+        // anything resolving inside it has none.
+        let mine = pend.cast
+            && pend.source.is_none()
+            && self
+                .ext
+                .spell_targets
+                .as_ref()
+                .is_some_and(|a| a.card == pend.card && a.back == pend.back);
+        let stored = if mine { self.ext.spell_targets.take() } else { None };
+        let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
         // (A Saga whose chapter ability is resolving isn't sacrificed meanwhile: `sba`.)
         let src = pend.source;
         if let Some(id) = src {
@@ -1507,6 +1665,7 @@ impl<'a> Game<'a> {
                 self.ext.resolving.remove(k);
             }
         }
+        self.ext.stored_targets = outer_stored;
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {
             w.live = live;
         }

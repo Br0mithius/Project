@@ -1189,3 +1189,15 @@ field, not how much of that carries to other opponents.
 Not covered: land-against-a-basic values (`measure_lands`) are not part of the campaign;
 the 34 rows of both Thanos lists are carried over from version 8 and marked stale by the
 app. The owner's confirmed swaps, A7, B1 and `OWN_SE_MAX` are not re-checked on these values.
+
+## 5 Dec (night): land values of both Thanos lists on SIM_VERSION 12
+
+`measure_lands`, each nonbasic land of the list against its most common basic, 24,000
+games (table 30% / peer field 70%), code of c3e1684 (`data/campaign_c3e1684/lands/`).
+Session 5 / Session 6, win-rate points, ± about 0.24: Command Tower +1.21 / +1.32, Baxter
+Building +0.75 / +1.77, Dismal Backwater +0.71 / +1.11, Jungle Hollow +0.66 / +1.02,
+Bloodfell Caves +0.55 / +0.88, Surveillance Room +0.49 / +0.82. At or below a basic in both
+lists: Villainous Hideout -0.54 / -0.12, Tranquil Cove -0.04 / -0.06; one set of games, so
+candidates to test against a basic on fresh games, not recommendations. The shipped file
+now has no version-8 row left.
+

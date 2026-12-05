@@ -624,6 +624,14 @@ impl RecalcInputs {
             deaths_announced: _,
             resolving: _,
             no_regen: _,
+            // (L0's tally, written after a recalc; S3a's target announcement, read while a
+            // spell is cast or resolves and by the search for targets.)
+            layer_count: _,
+            announce_targets: _,
+            announcing: _,
+            spell_targets: _,
+            stored_targets: _,
+            legal_check: _,
         } = ext;
         piece!(
             self.ext.countered_mv != *countered_mv,
@@ -1319,6 +1327,18 @@ pub enum StackKind {
     Spell(Box<SpellOnStack>),
 }
 
+/// Targets chosen on announcement (step S3a of research/design/stack_priority_layers.md):
+/// one entry per target the ability asks for, in the order its effects ask.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Announced {
+    /// The spell's card and face (its own ability takes these targets, nothing else does).
+    pub card: CardRef,
+    pub back: bool,
+    pub slots: std::collections::VecDeque<Vec<u32>>,
+    /// A target's ward was not paid: the spell is countered when it would resolve.
+    pub warded: bool,
+}
+
 /// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
 /// its resolution.
 #[derive(Debug, Clone)]
@@ -1350,6 +1370,9 @@ pub struct SpellOnStack {
     pub must_target: u8,
     /// For "whenever you cast a spell that targets ...".
     pub watch: Option<CastWatch>,
+    /// Its targets, chosen as it was cast (CR 601.2c): only with `GameExtra::announce_targets`
+    /// on, and only for a spell whose ability is announced (`compile::announce_slots`).
+    pub targets: Option<Announced>,
     pub spell_types: u16,
     /// `Game::casting`, `cur_x` and split second as they were before this spell: put back
     /// when it has left the stack.
@@ -1548,9 +1571,73 @@ pub struct CastWatch {
     pub fired: Vec<(u32, u16)>,
 }
 
+/// What `recalc` saw, for the decision how wide the layer fast path must be (L0). A
+/// permanent is "general" when an effect in layers 2 to 5 applies to it, it has lost its
+/// abilities (layer 6), or an effect sets its base power and toughness (7b); everything
+/// else (counters, pumps, anthems, Equipment, keyword grants, characteristic-defining
+/// P/T) commutes and stays on the fast path. Token copies have fixed copiable values and
+/// are not counted (the engine has no other layer 1 effect).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LayerCount {
+    /// `recalc` calls, and those with at least one general permanent.
+    pub calls: u64,
+    pub general_calls: u64,
+    /// Permanents seen over all calls, and the general ones among them.
+    pub perms: u64,
+    pub general_perms: u64,
+    /// General permanents by kind, `LAYER_KINDS` order (one permanent can be several).
+    pub perms_by_kind: [u64; 5],
+    /// Calls with at least one permanent of the kind.
+    pub calls_by_kind: [u64; 5],
+}
+
+/// The kinds `LayerCount` tells apart.
+pub const LAYER_KINDS: [&str; 5] = [
+    // (Controller is not the owner: an upper bound, it includes cards put onto the
+    // battlefield under another player's control.)
+    "control changed (layer 2)",
+    "type changed (layer 4)",
+    "colour changed (layer 5)",
+    "lost all abilities (layer 6)",
+    "base power/toughness set (layer 7b)",
+];
+
+impl LayerCount {
+    pub fn add(&mut self, o: &LayerCount) {
+        self.calls += o.calls;
+        self.general_calls += o.general_calls;
+        self.perms += o.perms;
+        self.general_perms += o.general_perms;
+        for k in 0..5 {
+            self.perms_by_kind[k] += o.perms_by_kind[k];
+            self.calls_by_kind[k] += o.calls_by_kind[k];
+        }
+    }
+}
+
 /// Turn-by-turn facts the rules text asks about, kept apart from the core game state.
 #[derive(Debug, Clone, Default)]
 pub struct GameExtra {
+    /// Layer step L0 (research/design/stack_priority_layers.md, section 5): when set,
+    /// every `recalc` counts the permanents under an effect that the planned layer fast
+    /// path can't take. Off in play (`None`: one branch per `recalc`); the baseline tool's
+    /// `--layer-count` turns it on. Counting changes nothing in the game.
+    pub layer_count: Option<Box<LayerCount>>,
+    /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
+    /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
+    /// in play (off until S3b); tests turn it on.
+    pub announce_targets: bool,
+    /// Targets are being chosen on announcement: the choice and what targeting sets off
+    /// (ward, "becomes the target") happen now, the owner's answers when it resolves.
+    pub announcing: bool,
+    /// The resolving spell's announced targets, until its own ability takes them.
+    pub spell_targets: Option<Announced>,
+    /// The announced targets of the ability resolving now (`choose_new` reads them).
+    pub stored_targets: Option<Announced>,
+    /// `candidates` is asked what is a legal target now (for an announced target as its
+    /// ability resolves), not what the caster would choose: ward it could not pay again
+    /// and a cost reduction's "must target" don't count.
+    pub legal_check: std::cell::Cell<bool>,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in
@@ -2156,6 +2243,14 @@ impl<'a> Game<'a> {
     /// run still changed a result (a second run can then change more: an anthem that turns
     /// on a "power 4 or greater" condition). Otherwise the results already stand.
     pub fn recalc(&mut self) {
+        self.recalc_or_skip();
+        // (Counted on every call, skipped or not, as before the skip existed.)
+        if self.ext.layer_count.is_some() {
+            self.count_layers();
+        }
+    }
+
+    fn recalc_or_skip(&mut self) {
         self.tick += 1;
         // (The inputs as they were, to name what changed.)
         #[cfg(feature = "recalc-trace")]
@@ -2775,6 +2870,62 @@ impl<'a> Game<'a> {
             }
         }
         moved
+    }
+
+    /// L0: one `recalc`'s entry in `GameExtra::layer_count` (see `LayerCount`). Reads the
+    /// board only.
+    fn count_layers(&mut self) {
+        // Permanents whose base P/T an Aura sets ("is a 5/5 Construct creature").
+        let based: Vec<u32> = self
+            .perms
+            .iter()
+            .filter(|x| !x.no_abilities)
+            .filter_map(|x| {
+                let (r, a) = (x.card?, x.attached?);
+                self.card(r).attached_sets.map(|_| a)
+            })
+            .collect();
+        let mut one = LayerCount {
+            calls: 1,
+            ..Default::default()
+        };
+        let mut seen = [false; 5];
+        for x in &self.perms {
+            let printed = x.card.map(|r| self.card(r));
+            let kinds = [
+                x.ctrl != x.owner,
+                x.animated
+                    || x.temp_creature
+                    || x.crewed
+                    || x.retyped
+                    || x.all_types
+                    || printed.is_some_and(|c| {
+                        c.static_subtype.as_ref().is_some_and(|sub| {
+                            !c.subtypes.contains(sub) && x.subtypes.contains(sub)
+                        })
+                    }),
+                x.retyped,
+                x.blank || x.no_abilities || x.temp_blank,
+                x.temp_base.is_some() || based.contains(&x.id),
+            ];
+            one.perms += 1;
+            if kinds.contains(&true) {
+                one.general_perms += 1;
+            }
+            for k in 0..5 {
+                if kinds[k] {
+                    one.perms_by_kind[k] += 1;
+                    seen[k] = true;
+                }
+            }
+        }
+        for k in 0..5 {
+            one.calls_by_kind[k] = seen[k] as u64;
+        }
+        one.general_calls = seen.contains(&true) as u64;
+        if let Some(c) = self.ext.layer_count.as_deref_mut() {
+            c.add(&one);
+        }
     }
 
     /// Checks a condition for player `p` (and the source permanent, if any).

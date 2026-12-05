@@ -1400,6 +1400,92 @@ pub struct SimAbility {
     pub gate: Option<Gate>,
 }
 
+/// Step S3a's switch: choose targets on announcement. Off until S3b flips it (with a
+/// `SIM_VERSION` bump); `GameExtra::announce_targets` starts from it.
+pub const ANNOUNCE_TARGETS: bool = false;
+
+/// The one spell ability of an instant or sorcery whose targets are chosen as it is cast
+/// (`announce_slots`), if the card is such a spell.
+pub fn announced_spell(c: &SimCard) -> Option<&SimAbility> {
+    if !c.is(T_INSTANT | T_SORCERY) {
+        return None;
+    }
+    let mut own = c.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
+    match (own.next(), own.next()) {
+        (Some(ab), None) if announce_slots(ab).is_some() => Some(ab),
+        _ => None,
+    }
+}
+
+/// What an announced target is for: the effect sets the bot's choice up differently.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotKind {
+    Destroy,
+    Exile,
+}
+
+/// Rules text the resolver reads to treat a target specially. An ability with any of it
+/// keeps choosing at resolution until the step that teaches that case.
+const ANNOUNCE_NOT_YET: &[&str] = &[
+    "odd or even",
+    "mana value x",
+    "all other permanents with the same name",
+    "controller may search",
+    "up to that many target",
+    "choose target creature you control.",
+    "target opponent",
+    "target player",
+    "equipped creature",
+    "enchanted creature",
+    "that player controls",
+    "defending player",
+    "another",
+    "put all cards exiled this way",
+    "shuffles it into",
+    "shuffle it into",
+    "target equipment",
+    "return",
+];
+
+/// The targets this ability chooses on announcement, in the order its effects ask for
+/// them, or `None` when it still chooses as it resolves. The whole ability moves or none
+/// of it does (design R13): every effect must be of a kind that can take stored targets.
+/// So far: one "destroy target ..." or "exile target ..." effect, a single target, no
+/// mode, condition, option or cost on resolution.
+pub fn announce_slots(
+    ab: &SimAbility,
+) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
+    use crate::abilities::Kind;
+    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    if !matches!(ab.trig, Trig::Spell)
+        || !matches!(ab.cond, Cond::Always)
+        || ab.optional
+        || ab.modal
+        || ab.pay.is_some()
+        || ab.gate.is_some()
+        || ab.effects.len() != 1
+        || ANNOUNCE_NOT_YET.iter().any(|w| ab.text.contains(w))
+    {
+        return None;
+    }
+    let (t, kind) = match &ab.effects[0] {
+        Effect::Destroy(t) => (t, SlotKind::Destroy),
+        Effect::Exile {
+            target,
+            until: false,
+        } => (target, SlotKind::Exile),
+        _ => return None,
+    };
+    if t.mass
+        || t.count > 1
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::AnyTarget | Kind::Other)
+        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER)
+    {
+        return None;
+    }
+    Some(vec![(t, t.whose != crate::abilities::Whose::Yours, kind)])
+}
+
 /// Does this ability work from the graveyard (and only there)?
 pub fn graveyard_ability(text: &str) -> bool {
     text.contains("~ from your graveyard")
