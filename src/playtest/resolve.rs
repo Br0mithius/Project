@@ -1477,6 +1477,36 @@ impl<'a> Game<'a> {
         self.choose(ctx, t, harmful)
     }
 
+    /// What `Effect::Shrink` works out before it chooses (and its announcement too): the
+    /// toughness and power it takes away, whether it lasts until its controller's next turn,
+    /// whether it is temporary at all, and what the bot aims with (`ext.shrinking`).
+    fn shrink_terms(
+        &self,
+        ctx: &Ctx,
+        amount: &Amount,
+        to: &Target,
+        until_eot: bool,
+    ) -> (i16, i16, bool, bool, Option<i16>) {
+        let text = ctx.text;
+        let n = stat(self.x_value(ctx, amount));
+        // "Gets -3/-1": the power part can differ.
+        let np = text
+            .split(" -")
+            .nth(1)
+            .and_then(|r| r.split('/').next())
+            .and_then(|d| d.parse::<i16>().ok())
+            .filter(|_| text.contains(&format!("/-{}", n)))
+            .unwrap_or(n);
+        let harmful = to.whose != Whose::Yours;
+        // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 lasting until
+        // its controller's next turn (CR 611.2a), not a -1/-1 counter.
+        let next_turn = !until_eot && text.contains("until your next turn");
+        let temporary = until_eot || next_turn;
+        let shrinking =
+            (harmful && temporary && !to.mass && to.count <= 1 && np >= 0).then_some(n);
+        (n, np, next_turn, temporary, shrinking)
+    }
+
     /// Step S3a: chooses the targets of an announced ability as its spell is cast, one
     /// entry per slot. The choice, ward and the triggers that targeting sets off happen
     /// now; the targets' owners answer when the ability resolves (`stored_now`).
@@ -1506,7 +1536,9 @@ impl<'a> Game<'a> {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
-                SlotKind::Pump => ab.effects.first().map_or("other", super::audit::effect_kind),
+                SlotKind::Pick | SlotKind::Shrink => {
+                    ab.effects.first().map_or("other", super::audit::effect_kind)
+                }
                 SlotKind::Same => self.effect_kind,
             };
             // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
@@ -1524,8 +1556,21 @@ impl<'a> Game<'a> {
                     self.ext.own_pick = o;
                     ids
                 }
-                // (`Effect::Pump`, `Effect::Grant`: a plain `pick`.)
-                SlotKind::Pump => self.choose_new(ctx, t, harmful),
+                // (`Effect::Pump`, `Effect::Grant`, `Effect::PlusCounters`: a plain `pick`.)
+                SlotKind::Pick => self.choose_new(ctx, t, harmful),
+                SlotKind::Shrink => {
+                    let Some(Effect::Shrink {
+                        amount, until_eot, ..
+                    }) = ab.effects.first()
+                    else {
+                        unreachable!("a shrink slot comes from Effect::Shrink")
+                    };
+                    let (.., shrinking) = self.shrink_terms(ctx, amount, t, *until_eot);
+                    let o = std::mem::replace(&mut self.ext.shrinking, shrinking);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.shrinking = o;
+                    ids
+                }
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
@@ -4586,25 +4631,11 @@ impl<'a> Game<'a> {
                 to,
                 until_eot,
             } => {
-                let n = stat(self.x_value(ctx, amount));
-                // "Gets -3/-1": the power part can differ.
-                let np = text
-                    .split(" -")
-                    .nth(1)
-                    .and_then(|r| r.split('/').next())
-                    .and_then(|d| d.parse::<i16>().ok())
-                    .filter(|_| text.contains(&format!("/-{}", n)))
-                    .unwrap_or(n);
                 let harmful = to.whose != Whose::Yours;
-                // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 lasting until
-                // its controller's next turn (CR 611.2a), not a -1/-1 counter.
-                let next_turn = !*until_eot && text.contains("until your next turn");
-                let temporary = *until_eot || next_turn;
+                let (n, np, next_turn, temporary, shrinking) =
+                    self.shrink_terms(ctx, amount, to, *until_eot);
                 // (The bot aims a single -N/-N at the best creature it kills.)
-                let outer = std::mem::replace(
-                    &mut self.ext.shrinking,
-                    (harmful && temporary && !to.mass && to.count <= 1 && np >= 0).then_some(n),
-                );
+                let outer = std::mem::replace(&mut self.ext.shrinking, shrinking);
                 let ids = self.choose(ctx, to, harmful);
                 self.ext.shrinking = outer;
                 for id in ids {

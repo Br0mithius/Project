@@ -698,3 +698,103 @@ fn a_pump_spell_whose_target_is_gone_does_not_resolve() {
     assert!(!x.has(TRAMPLE));
     assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
 }
+
+/// A -N/-N spell announces its target too (part 6), with the same aim as before: the best
+/// creature it kills on the board as the spell is cast. The 3/3 the Alarm makes in response
+/// is not considered (with the switch off it would be chosen on resolution).
+#[test]
+fn a_shrink_spell_announces_the_creature_it_kills() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Gasp", "{1}{B}", "Instant", "Target creature gets -3/-3 until end of turn.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 3/3 green Beast creature token.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        let bear = put(&mut g, 1, 2);
+        put(&mut g, 1, 3);
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let beast = g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3);
+        if announce {
+            assert!(g.idx(bear).is_none(), "the announced Bear dies: {log:#?}");
+            assert!(beast, "the 3/3 made in response lives: {log:#?}");
+            let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap();
+            assert!(at("targets Bear") < at("resolves Alarm"), "{log:#?}");
+        } else {
+            assert!(g.idx(bear).is_some() && !beast, "on resolution the 3/3 is the better kill: {log:#?}");
+        }
+    }
+}
+
+/// "Put a +1/+1 counter on target creature you control. It gains hexproof until end of
+/// turn": one target, chosen once; "it" is that creature.
+#[test]
+fn a_counter_and_it_gains_spell_announces_one_target() {
+    let text = "Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.";
+    let (mut g, ox, bear) = pump_game(true, text, "");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert_eq!(log.iter().filter(|l| l.contains("targets Ox")).count(), 1, "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (4, 4), "{log:#?}");
+    assert!(x.has(HEXPROOF), "{log:#?}");
+    assert!(!g.perms[g.idx(bear).unwrap()].has(HEXPROOF));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// CR 608.2b: when the one target is gone, the whole spell does nothing, including the life
+/// it would gain. (Chosen on resolution, the old way, the life was gained anyway.)
+#[test]
+fn a_spell_whose_target_is_gone_gains_no_life_either() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Craving",
+            "{B}",
+            "Instant",
+            "Target creature gets -2/-2 until end of turn. You gain 2 life.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Snare",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever you cast a spell, destroy target creature an opponent controls.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        put(&mut g, 0, 3);
+        let bear = put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        assert!(g.idx(bear).is_none(), "{log:#?}");
+        let life = g.players[0].life;
+        if announce {
+            assert_eq!(life, 30, "the spell doesn't resolve: {log:#?}");
+            assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+        } else {
+            assert_eq!(life, 32, "{log:#?}");
+        }
+    }
+}
