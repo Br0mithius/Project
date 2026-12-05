@@ -31,6 +31,7 @@ fn prep(cards: &[Card]) -> Prepared {
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,
+        ai_profile: 0,
     }
 }
 
@@ -1029,4 +1030,27 @@ fn win_score_v2_reads_the_refitted_predictor() {
     assert!(w2 > w1, "old fit: life and power lead ({w1} {w2})");
     let (v1, v2) = run(exp::WIN_SCORE_V2);
     assert!(v1 > v2, "refit: mana and cards lead ({v1} {v2})");
+}
+
+#[test]
+fn deck_profile_flips_a_rule_for_that_deck_only() {
+    assert_eq!(deck_profile("Thanos, the Mad Titan"), exp::WIN_SCORE_V2);
+    assert_eq!(deck_profile("Smaug, Wicked Worm"), 0);
+    let mut thanos = engine_deck();
+    thanos.ai_profile = deck_profile("Thanos, the Mad Titan");
+    let other = engine_deck();
+    // Seat 0 plays the Thanos list, seat 1 another deck; both seats get the same flags.
+    let on = |flags: u64, seat: usize| {
+        let mut g = game(&[&thanos, &other, &other], flags);
+        g.players[1].ai_flags = flags;
+        exp_on(&g, seat, exp::WIN_SCORE_V2)
+    };
+    assert!(!on(0, 0), "off by default: the deck's settings wait for the switch");
+    assert!(on(exp::DECK_PROFILE, 0), "the switch: the Thanos seat reads the refit");
+    assert!(!on(exp::DECK_PROFILE, 1), "and no other seat does");
+    assert!(on(exp::WIN_SCORE_V2, 1), "the rule's own flag still turns it on anywhere");
+    assert!(
+        !on(exp::DECK_PROFILE | exp::WIN_SCORE_V2, 0),
+        "a flag flips: on a deck that has the rule it turns it off (on against off)"
+    );
 }

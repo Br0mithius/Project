@@ -75,6 +75,7 @@ pub(super) fn deck(cards: &[Card]) -> Prepared {
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,
+        ai_profile: 0,
     }
 }
 

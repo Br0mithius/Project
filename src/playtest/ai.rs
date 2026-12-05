@@ -2278,6 +2278,11 @@ pub mod exp {
     /// Thanos lists gain about +0.6 as the one seat on both seeds, each two standard
     /// errors from zero. Off.
     pub const WIN_SCORE_V2: u64 = 1 << 51;
+
+    /// A deck plays with its own settings (`deck_profile`: rules of this module flipped
+    /// for the seat of that deck, each on that deck's own measurements). Default: every
+    /// deck is played by the same rules.
+    pub const DECK_PROFILE: u64 = 1 << 53;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -2324,7 +2329,26 @@ pub fn exp_on(g: &Game, p: usize, bit: u64) -> bool {
     // Adopted rules (`exp::ADOPTED`) are on by default; their bit then turns them off, so
     // results measured under the bit keep their meaning (on vs off) and one run with all of
     // them checks the batch.
-    (on ^ exp::ADOPTED) & bit & !exp::STANDARD != 0
+    let mut on = on ^ exp::ADOPTED;
+    // A deck's own play settings flip rules for its seat (`deck_profile`).
+    if on & exp::DECK_PROFILE != 0 {
+        on ^= g.players[p].ai_profile;
+    }
+    on & bit & !exp::STANDARD != 0
+}
+
+/// Some decks need to be played differently: the rules of `exp` that are flipped for the
+/// seat of a deck with this commander while `exp::DECK_PROFILE` is on (a rule that is off
+/// for the table plays for this deck; one that is on would stop). A rule gets in for a
+/// deck only on that deck's own measurement, repeated on fresh games (`research/FINDINGS.md`).
+pub fn deck_profile(commander: &str) -> u64 {
+    match commander {
+        // WIN_SCORE_V2, one seat, 12,000 paired games a seed: Session 5 list +0.61 / +0.57,
+        // Session 6 list +0.71 / +0.68 (each ± 0.32); as a rule for every deck it was not
+        // shown (Will -0.04 / -0.28).
+        "Thanos, the Mad Titan" => exp::WIN_SCORE_V2,
+        _ => 0,
+    }
 }
 
 /// Can `p` cast card `c` at instant speed right now: flash, or a rule that gives it (High
