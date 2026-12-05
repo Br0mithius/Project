@@ -94,9 +94,10 @@ Neither is needed for the 2,000 floor. If the searching pilot later needs more h
 2. Do A only once the pilot's scoring has settled, starting with keyed reuse of payment plans
    (the least state-dependent part) and measuring before going further.
 
-For a searching pilot specifically, a third lever may matter more than either: search clones
-the game state many times, so the cost of `Game::clone` and of the allocator (6% today) would
-grow. Measure a prototype search before choosing.
+For a searching pilot specifically, a third lever comes before either: search has to copy the
+game state many times, and `Game` does not implement `Clone` today. The pilot first needs a
+cheap way to copy a game, and the allocator's share (6% today) would grow with every copy.
+Measure a prototype search before choosing.
 
 ## Smaller items left
 
