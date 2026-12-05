@@ -4,6 +4,7 @@
 use super::ai;
 use super::compile::*;
 use super::state::*;
+use crate::has;
 
 /// What an attacker is attacking.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,7 +28,7 @@ impl<'a> Game<'a> {
         // "creatures you control can attack as though they didn't have defender" (Ghalta).
         let defender = x.has(DEFENDER)
             && !self.static_holds(i, |t| {
-                t.contains("~ can attack as though it didn't have defender")
+                has!(t, "~ can attack as though it didn't have defender")
             })
             && self
                 .rules
@@ -36,7 +37,7 @@ impl<'a> Game<'a> {
         // "~ can't attack unless you control two or more other Wolves".
         let barred = self
             .statics_of(i)
-            .any(|(a, ok)| a.text.contains("~ can't attack unless") && !ok);
+            .any(|(a, ok)| has!(a.text, "~ can't attack unless") && !ok);
         x.is_creature()
             && !x.tapped
             && !(x.sick && !x.has(HASTE))
@@ -51,19 +52,23 @@ impl<'a> Game<'a> {
         let p = x.ctrl as usize;
         self.abilities_of(x)
             .iter()
-            .filter(|a| a.trig == Trig::Static)
+            .filter(|a| matches!(a.trig, Trig::Static))
             .map(move |a| (a, self.cond_holds(&a.cond, p, Some(i))))
     }
 
     /// Does permanent `i` have a static ability with this wording, whose condition holds?
-    pub fn static_holds(&self, i: usize, f: impl Fn(&str) -> bool) -> bool {
-        self.statics_of(i).any(|(a, ok)| ok && f(&a.text))
+    pub fn static_holds(&self, i: usize, f: impl Fn(&AbText) -> bool) -> bool {
+        // (The wording first: checking the condition is the dearer of the two.)
+        let x = &self.perms[i];
+        let p = x.ctrl as usize;
+        self.abilities_of(x).iter().any(|a| {
+            matches!(a.trig, Trig::Static) && f(&a.text) && self.cond_holds(&a.cond, p, Some(i))
+        })
     }
 
     /// "Attacks each combat if able" (or goaded).
     pub fn must_attack(&self, i: usize) -> bool {
-        self.perms[i].goad != 0
-            || self.static_holds(i, |t| t.contains("attacks each combat if able"))
+        self.perms[i].goad != 0 || self.static_holds(i, |t| has!(t, "attacks each combat if able"))
     }
 
     /// "~ can't be blocked by Walls / Humans / creatures with power 2 or less".
@@ -104,7 +109,7 @@ impl<'a> Game<'a> {
     pub fn flyers_barred(&self, d: usize) -> bool {
         (0..self.perms.len()).any(|i| {
             self.perms[i].ctrl as usize == d
-                && self.static_holds(i, |t| t.contains("creatures with flying can't attack you"))
+                && self.static_holds(i, |t| has!(t, "creatures with flying can't attack you"))
         })
     }
 
@@ -211,7 +216,7 @@ impl<'a> Game<'a> {
             Def::Walker(w) => {
                 let protected = self.idx(w).is_some_and(|i| {
                     self.controls_static(self.perms[i].ctrl as usize, None, |t| {
-                        t.contains("no more than one creature can attack ~ each combat")
+                        has!(t, "no more than one creature can attack ~ each combat")
                     })
                 });
                 if !protected {
@@ -462,10 +467,10 @@ impl<'a> Game<'a> {
             };
             let x = self.perms[i].clone();
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
-                if ab.trig == Trig::Attacks {
+                if matches!(ab.trig, Trig::Attacks) {
                     // "Whenever ~ attacks while you control ..." (Wilderland Scrounger): true
                     // as it attacks, or it doesn't trigger.
-                    if ab.text.contains(" attacks while ")
+                    if has!(ab.text, " attacks while ")
                         && !self.cond_holds(&ab.cond, x.ctrl as usize, Some(i))
                     {
                         continue;
@@ -594,7 +599,7 @@ impl<'a> Game<'a> {
                 }
                 // "Can't be blocked by more than one creature" (The Tiger God).
                 let one_only = self.static_holds(ai_, |t| {
-                    t.contains("can't be blocked by more than one creature")
+                    has!(t, "can't be blocked by more than one creature")
                 });
                 if let Some(at) = attacks.iter_mut().find(|x| x.attacker == at_id) {
                     if one_only && !at.blockers.is_empty() {
@@ -822,9 +827,9 @@ impl<'a> Game<'a> {
     /// block an additional creature each combat"; "can block any number of creatures".
     pub fn max_blocks(&self, b: usize) -> usize {
         let p = self.perms[b].ctrl as usize;
-        if self.static_holds(b, |t| t.contains("~ can block any number of creatures"))
+        if self.static_holds(b, |t| has!(t, "~ can block any number of creatures"))
             || self.controls_static(p, None, |t| {
-                t.contains("creatures you control can block any number of creatures")
+                has!(t, "creatures you control can block any number of creatures")
             })
         {
             return usize::MAX;
@@ -840,7 +845,7 @@ impl<'a> Game<'a> {
         };
         let own: usize = self
             .statics_of(b)
-            .filter(|(a, ok)| *ok && a.text.contains("~ can block an additional"))
+            .filter(|(a, ok)| *ok && has!(a.text, "~ can block an additional"))
             .map(|(a, _)| more(&a.text))
             .sum();
         let id = self.perms[b].id;
@@ -852,12 +857,10 @@ impl<'a> Game<'a> {
                     .map(move |(a, _)| (i, a))
             })
             .filter(|(i, a)| {
-                a.text
-                    .contains("creature you control can block an additional")
-                    && !(a.text.contains("other creature") && self.perms[*i].id == id)
-                    || a.text
-                        .contains("creatures you control can block an additional")
-                        && !(a.text.contains("other creatures") && self.perms[*i].id == id)
+                has!(a.text, "creature you control can block an additional")
+                    && !(has!(a.text, "other creature") && self.perms[*i].id == id)
+                    || has!(a.text, "creatures you control can block an additional")
+                        && !(has!(a.text, "other creatures") && self.perms[*i].id == id)
             })
             .map(|(_, a)| more(&a.text))
             .sum();
@@ -1288,7 +1291,7 @@ impl<'a> Game<'a> {
                     .iter()
                     .filter(|e| **e == (x.id, k as u16))
                     .count();
-                for _ in 0..later + (ab.trig == Trig::CombatDamage) as usize {
+                for _ in 0..later + (matches!(ab.trig, Trig::CombatDamage)) as usize {
                     self.pending.push(Pending {
                         ctrl: x.ctrl,
                         source: Some(x.id),

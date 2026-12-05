@@ -4,6 +4,7 @@
 use super::compile::*;
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
+use crate::{has, trig_has};
 use std::sync::OnceLock;
 
 /// A card in a player's deck list: (whose list, index).
@@ -355,6 +356,65 @@ pub struct Pending {
     pub cast: bool,
 }
 
+/// One object on the stack (CR 405.1), the top of the stack last in `Game::stack`.
+/// (Design: research/design/stack_priority_layers.md. Step S1: triggered abilities are
+/// stack objects; spells and activated abilities still resolve inside their call.)
+#[derive(Debug, Clone)]
+pub struct StackItem {
+    /// Unique among stack objects of this game (its own counter: permanents' ids, which
+    /// logs print, are not shifted by it).
+    pub id: u32,
+    pub ctrl: u8,
+    pub kind: StackKind,
+}
+
+#[derive(Debug, Clone)]
+pub enum StackKind {
+    /// A triggered ability that has been put on the stack (CR 603.3), or an activated
+    /// ability (CR 602.2a): `activate` queues it like a trigger and runs the stack at once.
+    Ability(Pending),
+    /// A spell that has been cast and not yet resolved or been countered (CR 601.2).
+    Spell(Box<SpellOnStack>),
+}
+
+/// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
+/// its resolution.
+#[derive(Debug, Clone)]
+pub struct SpellOnStack {
+    /// Who cast it.
+    pub ctrl: usize,
+    /// The card: whose card list it is in (a stolen card is in its owner's), and its index.
+    pub list: usize,
+    pub idx: u16,
+    /// Its back face or Adventure half was cast.
+    pub back: bool,
+    pub src: super::Src,
+    /// Its offspring cost was paid.
+    pub offspring: bool,
+    pub x: Option<i32>,
+    pub x_paid: Option<i32>,
+    pub kicked: bool,
+    pub overloaded: bool,
+    pub teamwork: bool,
+    pub gift: bool,
+    pub from_graveyard: bool,
+    /// 1 or 2 when it is its controller's commander.
+    pub commander_slot: u8,
+    /// Mana that gives the creature haste was spent on it (Carnelian Orb of Dragonkind).
+    pub hasty: bool,
+    /// Pyromancer's Goggles' mana was spent on it: it is copied.
+    pub goggles: Option<u32>,
+    /// It was cast for less because it targets a certain kind of creature (CR 601.2f).
+    pub must_target: u8,
+    /// For "whenever you cast a spell that targets ...".
+    pub watch: Option<CastWatch>,
+    pub spell_types: u16,
+    /// `Game::casting`, `cur_x` and split second as they were before this spell: put back
+    /// when it has left the stack.
+    pub outer: (Option<(CardRef, bool)>, Option<i32>),
+    pub outer_split: bool,
+}
+
 /// Context for resolving a spell's own abilities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CastFlags {
@@ -380,6 +440,10 @@ pub struct Game<'a> {
     /// "if it's a Zombie card, ...".
     pub focus_card: Option<CardRef>,
     pub pending: Vec<Pending>,
+    /// The stack (CR 405), the top last. Triggered abilities wait here between being put on
+    /// it (`run_pending`) and resolving.
+    pub stack: Vec<StackItem>,
+    pub next_stack_id: u32,
     pub fog: bool,
     pub in_combat: bool,
     /// Guards against endless trigger loops.
@@ -906,7 +970,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
             effects,
-            text: text.to_string(),
+            text: text.into(),
             until_eot: false,
             counter_goal: None,
             filter: Filter::default(),
@@ -936,7 +1000,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
             effects,
-            text: text.to_string(),
+            text: text.into(),
             until_eot: false,
             counter_goal: None,
             filter: Filter::default(),
@@ -1306,7 +1370,8 @@ impl<'a> Game<'a> {
                 continue;
             }
             for a in self.abilities_of(src) {
-                if a.trig != Trig::Static || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
+                if !matches!(a.trig, Trig::Static)
+                    || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
                 {
                     continue;
                 }
@@ -1322,20 +1387,12 @@ impl<'a> Game<'a> {
                         } => {
                             // "+1/+1 for each Forest you control": the reader's typical count
                             // (3 per unit) becomes the real one.
-                            let per_each = a.text.split("for each ").nth(1).and_then(|rest| {
+                            let per_each = a.text.for_each().and_then(|rest| {
                                 self.count_of(src.ctrl as usize, Some(src.id), rest)
                             });
                             // "+2/+0 for every seven cards in your graveyard".
                             let per_each = per_each.or_else(|| {
-                                let rest = a.text.split("for every ").nth(1)?;
-                                let (n, what) = rest.split_once(' ')?;
-                                let n = match n {
-                                    "two" => 2,
-                                    "three" => 3,
-                                    "five" => 5,
-                                    "seven" => 7,
-                                    d => d.parse().ok()?,
-                                };
+                                let (n, what) = a.text.for_every()?;
                                 // (Not scaled by the reader: three "units" per step.)
                                 self.count_of(src.ctrl as usize, Some(src.id), what)
                                     .map(|k| 3 * (k / n))
@@ -1442,17 +1499,11 @@ impl<'a> Game<'a> {
                 continue;
             }
             for a in &self.card(r).abilities {
-                if a.trig == Trig::Static
+                if matches!(a.trig, Trig::Static)
                     && (a.text.starts_with("equipped creature")
                         || a.text.starts_with("enchanted creature"))
                 {
-                    if let Some(n) = a
-                        .text
-                        .split("ward {")
-                        .nth(1)
-                        .and_then(|r| r.split('}').next())
-                        .and_then(|d| d.parse::<u8>().ok())
-                    {
+                    if let Some(n) = a.text.ward() {
                         wards.push((t, n));
                     }
                 }
@@ -1467,7 +1518,7 @@ impl<'a> Game<'a> {
                 let Some((_, a)) = self.card(r).emblems.get(k as usize) else {
                     continue;
                 };
-                if a.trig != Trig::Static {
+                if !matches!(a.trig, Trig::Static) {
                     continue;
                 }
                 for e in &a.effects {
@@ -1506,8 +1557,8 @@ impl<'a> Game<'a> {
             let _ = c;
             let on = !x.blank
                 && self.abilities_of(x).iter().any(|a| {
-                    a.trig == Trig::Static
-                        && a.text.contains("is all creature types")
+                    matches!(a.trig, Trig::Static)
+                        && has!(a.text, "is all creature types")
                         && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
                 });
             if on != x.all_types {
@@ -1530,8 +1581,8 @@ impl<'a> Game<'a> {
             let on = !x.blank
                 && !x.no_abilities
                 && self.abilities_of(x).iter().any(|a| {
-                    a.trig == Trig::Static
-                        && a.text.contains(" in addition to its other types")
+                    matches!(a.trig, Trig::Static)
+                        && has!(a.text, " in addition to its other types")
                         && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
                 });
             if on != x.subtypes.iter().any(|s| s == sub) {
@@ -1604,10 +1655,8 @@ impl<'a> Game<'a> {
                 continue;
             }
             for a in &self.card(r).abilities {
-                if a.trig != Trig::Static
-                    || !a
-                        .text
-                        .contains("artifacts and creatures you control have ward {")
+                if !matches!(a.trig, Trig::Static)
+                    || !has!(a.text, "artifacts and creatures you control have ward {")
                 {
                     continue;
                 }
@@ -1616,13 +1665,7 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                if let Some(n) = a
-                    .text
-                    .split("ward {")
-                    .nth(1)
-                    .and_then(|r| r.split('}').next())
-                    .and_then(|d| d.parse::<u8>().ok())
-                {
+                if let Some(n) = a.text.ward() {
                     group_wards.push((x.ctrl as usize, n));
                 }
             }
@@ -2211,8 +2254,8 @@ impl<'a> Game<'a> {
                 discard: false,
                 ..
             } if *mana > 0
-                && (a.text.contains("mana of any color")
-                    || a.text.contains("any combination of colors")) =>
+                && (has!(a.text, "mana of any color")
+                    || has!(a.text, "any combination of colors")) =>
             {
                 a.effects.iter().find_map(|e| match e {
                     crate::abilities::Effect::AddMana(n) => {
@@ -2531,10 +2574,9 @@ impl<'a> Game<'a> {
             .filter(|x| {
                 x.ctrl as usize == p
                     && self.abilities_of(x).iter().any(|a| {
-                        a.trig == Trig::Static
-                            && a.text
-                                .contains("if you would draw a card except the first one")
-                            && a.text.contains("draw two cards instead")
+                        matches!(a.trig, Trig::Static)
+                            && has!(a.text, "if you would draw a card except the first one")
+                            && has!(a.text, "draw two cards instead")
                     })
             })
             .count()
@@ -2596,9 +2638,11 @@ impl<'a> Game<'a> {
             .filter(|x| {
                 x.ctrl as usize == p
                     && self.abilities_of(x).iter().any(|a| {
-                        a.trig == Trig::Static
-                            && a.text
-                                .contains("if you would gain life, you gain that much life plus 1")
+                        matches!(a.trig, Trig::Static)
+                            && has!(
+                                a.text,
+                                "if you would gain life, you gain that much life plus 1"
+                            )
                     })
             })
             .count() as i32;
@@ -2627,7 +2671,7 @@ impl<'a> Game<'a> {
             let mine = x.ctrl as usize == p;
             self.abilities_of(x).iter().any(|a| {
                 let t = &a.text;
-                a.trig == Trig::Static
+                matches!(a.trig, Trig::Static)
                     && (t.contains("players can't gain life")
                         || !mine
                             && (t.contains("your opponents can't gain life")
@@ -2826,7 +2870,7 @@ impl<'a> Game<'a> {
                     let host = perm.attached.filter(|&id| {
                         self.idx(id).is_none() && self.dead.iter().any(|d| d.id == id)
                     });
-                    if a.trig == Trig::Dies && (!of_host || host.is_some()) {
+                    if matches!(a.trig, Trig::Dies) && (!of_host || host.is_some()) {
                         self.pending.push(Pending {
                             ctrl: perm.ctrl,
                             source: None,
@@ -3009,8 +3053,8 @@ impl<'a> Game<'a> {
                 continue;
             }
             for (k, a) in self.abilities_of(x).iter().enumerate() {
-                let own = a.text.contains("regenerate ~") && x.id == id;
-                let other = a.text.contains("regenerate target creature");
+                let own = has!(a.text, "regenerate ~") && x.id == id;
+                let other = has!(a.text, "regenerate target creature");
                 if !(own || other)
                     || !a
                         .effects
@@ -3226,10 +3270,7 @@ impl<'a> Game<'a> {
                 self.players[r.0 as usize].cards[r.1 as usize]
                     .abilities
                     .iter()
-                    .any(|a| {
-                        a.text
-                            .contains("all other damage already dealt to him is healed")
-                    })
+                    .any(|a| has!(a.text, "all other damage already dealt to him is healed"))
             })
         {
             self.perms[i].damage = 0;
@@ -3271,8 +3312,8 @@ impl<'a> Game<'a> {
     pub fn that_many(&mut self, from: usize, n: i32) {
         for k in from..self.pending.len() {
             let says = self.pending_ability(&self.pending[k]).is_some_and(|a| {
-                (a.text.contains("that much") || a.text.contains("that many"))
-                    && !a.text.contains("where x is")
+                (has!(a.text, "that much") || has!(a.text, "that many"))
+                    && !has!(a.text, "where x is")
             });
             if says && self.pending[k].x.is_none() {
                 self.pending[k].x = Some(n);
@@ -3307,9 +3348,9 @@ impl<'a> Game<'a> {
         // "This creature enters prepared" (Semester Foreseer): its spell copy is castable.
         let prepared = card.is_some_and(|r| {
             self.card(r).abilities.iter().any(|a| {
-                a.trig == Trig::Static
+                matches!(a.trig, Trig::Static)
                     && a.effects.contains(&Effect::Prepared)
-                    && a.text.contains("enters prepared")
+                    && has!(a.text, "enters prepared")
             })
         });
         let mut perm = Perm {
@@ -3466,10 +3507,9 @@ impl<'a> Game<'a> {
         // "As ~ enters, choose a creature type. ~ is the chosen type in addition to its
         // other types" (Adaptive Automaton): the type most of its controller's other
         // creatures share (the one its "of the chosen type" bonus is counted for).
-        if c.abilities
-            .iter()
-            .any(|a| a.trig == Trig::Static && a.text.contains("~ is the chosen type in addition"))
-        {
+        if c.abilities.iter().any(|a| {
+            matches!(a.trig, Trig::Static) && has!(a.text, "~ is the chosen type in addition")
+        }) {
             let id = self.perms[i].id;
             let mut count: Vec<(String, usize)> = Vec::new();
             for x in self
@@ -3501,7 +3541,7 @@ impl<'a> Game<'a> {
         // controller's creatures share now, kept from then on.
         if c.abilities
             .iter()
-            .any(|a| a.text.contains("enters, choose a creature type"))
+            .any(|a| has!(a.text, "enters, choose a creature type"))
         {
             let id = self.perms[i].id;
             let bot = self.chosen_type(ctrl, Some(id));
@@ -3521,7 +3561,7 @@ impl<'a> Game<'a> {
         // opponents' nonland permanents have (what their decks have shown), odd on a tie.
         if c.abilities
             .iter()
-            .any(|a| a.trig == Trig::Static && a.text.contains("enters, choose odd or even"))
+            .any(|a| matches!(a.trig, Trig::Static) && has!(a.text, "enters, choose odd or even"))
         {
             let (mut odd, mut even) = (0, 0);
             for y in self.perms.iter() {
@@ -3557,8 +3597,8 @@ impl<'a> Game<'a> {
                 .filter(|y| y.ctrl as usize == ctrl && y.id != id)
                 .filter(|y| {
                     self.abilities_of(y).iter().any(|a| {
-                        a.trig == Trig::Static
-                            && a.text.contains("each other angel you control enters with an additional +1/+1 counter")
+                        matches!(a.trig, Trig::Static)
+                            && has!(a.text, "each other angel you control enters with an additional +1/+1 counter")
                     })
                 })
                 .count() as i16;
@@ -3585,7 +3625,7 @@ impl<'a> Game<'a> {
                             || !c
                                 .abilities
                                 .iter()
-                                .any(|a| a.text.contains("if you cast it from your hand")))
+                                .any(|a| has!(a.text, "if you cast it from your hand")))
                 }
                 Cond::Teamwork | Cond::Gift | Cond::CastFromGraveyard => false,
                 c => self.cond_holds(c, ctrl, Some(i)),
@@ -3680,7 +3720,7 @@ impl<'a> Game<'a> {
                 0
             };
             for (ai, a) in c.abilities.iter().enumerate() {
-                let fire = a.trig == Trig::Enters && !hushed
+                let fire = matches!(a.trig, Trig::Enters) && !hushed
                     || matches!(a.trig, Trig::Chapter(n) if (n as i16) <= lore);
                 if fire {
                     self.pending.push(Pending {
@@ -4025,15 +4065,15 @@ impl<'a> Game<'a> {
                 // "Attacks a player alone": only the event combat sends for a creature that
                 // is the one attacker of its defending player.
                 if ev == Ev::OthersAttack
-                    && a.text.contains("attacks a player alone") != self.ext.alone_emit
+                    && has!(a.text, "attacks a player alone") != self.ext.alone_emit
                 {
                     continue;
                 }
                 // Noncombat damage to a player: not for "deals combat damage" abilities.
                 if ev == Ev::CombatDamageAny
                     && self.ext.noncombat_hit
-                    && (trigger_part(&a.text).contains("combat damage")
-                        || !trigger_part(&a.text).contains("damage to a player"))
+                    && (trig_has!(a.text, "combat damage")
+                        || !trig_has!(a.text, "damage to a player"))
                 {
                     continue;
                 }
@@ -4045,7 +4085,7 @@ impl<'a> Game<'a> {
                 // Outcomes): the first this turn, even if it was cast before this was here.
                 if ev == Ev::Cast
                     && self.players[p].noncreature_spells_turn != 1
-                    && trigger_part(&a.text).contains("cast your first noncreature spell each turn")
+                    && trig_has!(a.text, "cast your first noncreature spell each turn")
                 {
                     continue;
                 }
@@ -4053,7 +4093,7 @@ impl<'a> Game<'a> {
                 // one cast from the command zone, a graveyard or exile, nor a free copy.
                 if ev == Ev::Cast
                     && !self.ext.casting_from_hand
-                    && trigger_part(&a.text).contains("spell from your hand")
+                    && trig_has!(a.text, "spell from your hand")
                 {
                     continue;
                 }
@@ -4061,13 +4101,13 @@ impl<'a> Game<'a> {
                 // of a prepare spell cast from a prepared creature.
                 if ev == Ev::Cast
                     && !self.ext.casting_prepared
-                    && trigger_part(&a.text).contains("cast a prepared spell")
+                    && trig_has!(a.text, "cast a prepared spell")
                 {
                     continue;
                 }
                 // "Whenever an opponent casts a spell with mana value of the chosen quality"
                 // (Gollum, Riddle Master): odd or even, as chosen when this entered.
-                if ev == Ev::Cast && a.text.contains("mana value of the chosen quality") {
+                if ev == Ev::Cast && has!(a.text, "mana value of the chosen quality") {
                     let mv = self.casting.map(|(r, back)| {
                         let c = self.card(r);
                         let base = match (&c.back, back) {
@@ -4090,7 +4130,7 @@ impl<'a> Game<'a> {
                 // "Whenever you put one or more loyalty counters on a planeswalker": only
                 // loyalty counters, and nothing else listens for those.
                 if ev == Ev::Counters
-                    && trigger_part(&a.text).contains("loyalty counter") != self.ext.loyalty_emit
+                    && trig_has!(a.text, "loyalty counter") != self.ext.loyalty_emit
                 {
                     continue;
                 }
@@ -4101,8 +4141,8 @@ impl<'a> Game<'a> {
                 // "Whenever an opponent casts their first noncreature spell each turn" (The
                 // Queen of Dale): each opponent's own first one - once for each of them, and
                 // not a later spell when the first came before this was here.
-                let their_first = ev == Ev::Cast
-                    && trigger_part(&a.text).contains("their first noncreature spell each turn");
+                let their_first =
+                    ev == Ev::Cast && trig_has!(a.text, "their first noncreature spell each turn");
                 if their_first && self.players[p].noncreature_spells_turn != 1 {
                     continue;
                 }
@@ -4118,9 +4158,8 @@ impl<'a> Game<'a> {
                 }
                 let mine = src.ctrl as usize == p;
                 if ev == Ev::Counters {
-                    let tp = trigger_part(&a.text);
                     // "+1/+1 counters are put on ..." (Wildwood Scourge): not other kinds.
-                    if tp.contains("+1/+1 counter") && !self.ext.counters_plus {
+                    if trig_has!(a.text, "+1/+1 counter") && !self.ext.counters_plus {
                         continue;
                     }
                     // A permanent entering with counters isn't yet there for its own
@@ -4128,11 +4167,13 @@ impl<'a> Game<'a> {
                     if self.ext.counters_entering && subject.is_some_and(|s| s.id == src.id) {
                         continue;
                     }
-                    if tp.contains("you put") {
+                    if trig_has!(a.text, "you put") {
                         // "Whenever you put a +1/+1 counter on a creature" (Ant-Man, Knight
                         // of Wundagore): who puts it, on anyone's creature unless it says
                         // "you control".
-                        if self.ext.counters_by != src.ctrl || tp.contains("you control") && !mine {
+                        if self.ext.counters_by != src.ctrl
+                            || trig_has!(a.text, "you control") && !mine
+                        {
                             continue;
                         }
                     } else if f.yours.is_some_and(|y| y != mine) {
@@ -4145,26 +4186,24 @@ impl<'a> Game<'a> {
                 }
                 if ev == Ev::GainLife
                     && self.ext.life_gained_again
-                    && trigger_part(&a.text).contains("gain life for the first time")
+                    && trig_has!(a.text, "gain life for the first time")
                 {
                     continue;
                 }
                 if ev == Ev::CombatDamageAny && self.ext.combat_damage_no_player {
-                    let tp = trigger_part(&a.text);
-                    if tp.contains("player") || tp.contains("opponent") {
+                    if trig_has!(a.text, "player") || trig_has!(a.text, "opponent") {
                         continue;
                     }
                 }
                 if ev == Ev::Targeted {
-                    let tp = trigger_part(&a.text);
                     // A player became the target: only for "a player or permanent becomes
                     // the target".
-                    if subject.is_none() && !tp.contains("a player or permanent becomes") {
+                    if subject.is_none() && !trig_has!(a.text, "a player or permanent becomes") {
                         continue;
                     }
                     // "Becomes the target of an ability you control" (Loki, God of
                     // Mischief): an ability, not a spell, of this permanent's controller.
-                    if tp.contains("of an ability you control")
+                    if trig_has!(a.text, "of an ability you control")
                         && (self.actor != src.ctrl
                             || self.ext.cast_watch.as_ref().is_some_and(|w| w.live))
                     {
@@ -4173,15 +4212,14 @@ impl<'a> Game<'a> {
                 }
                 // "Whenever a source you control deals noncombat damage to an opponent".
                 if ev == Ev::NoncombatDamage
-                    && trigger_part(&a.text).contains("you control")
+                    && trig_has!(a.text, "you control")
                     && self.actor != src.ctrl
                 {
                     continue;
                 }
                 if let Some(s) = subject {
                     // Self-referential events ("whenever ~ is dealt damage", "becomes the target").
-                    let about_self =
-                        a.text.contains("whenever ~") && !a.text.contains("whenever ~ or");
+                    let about_self = has!(a.text, "whenever ~") && !has!(a.text, "whenever ~ or");
                     if matches!(
                         ev,
                         Ev::Damaged
@@ -4200,34 +4238,33 @@ impl<'a> Game<'a> {
                     let attached_text = a.text.starts_with("whenever equipped creature")
                         || a.text.starts_with("whenever enchanted creature");
                     if (attached_text
-                        || a.text.contains("equipped creature") && ev != Ev::EachAttacker)
+                        || has!(a.text, "equipped creature") && ev != Ev::EachAttacker)
                         && src.attached != Some(s.id)
                     {
                         continue;
                     }
                     // "Becomes the target of a spell or ability an opponent controls".
                     if ev == Ev::Targeted
-                        && trigger_part(&a.text).contains("an opponent controls")
+                        && trig_has!(a.text, "an opponent controls")
                         && self.actor == src.ctrl
                     {
                         continue;
                     }
                     // "... attacks alone".
                     if ev == Ev::EachAttacker
-                        && a.text.contains(" alone")
+                        && has!(a.text, " alone")
                         && self.perms.iter().filter(|x| x.attacking).count() != 1
                     {
                         continue;
                     }
                     // "If it's the first time that creature has become tapped this turn".
                     if ev == Ev::Tapped
-                        && a.text
-                            .contains("first time that creature has become tapped")
+                        && has!(a.text, "first time that creature has become tapped")
                         && s.taps != 1
                     {
                         continue;
                     }
-                    if a.text.contains("with deathtouch") && !s.has(DEATHTOUCH) {
+                    if has!(a.text, "with deathtouch") && !s.has(DEATHTOUCH) {
                         continue;
                     }
                     if f.other && s.id == src.id {
@@ -4262,7 +4299,7 @@ impl<'a> Game<'a> {
                             Some((bits, id)) => {
                                 let hit = bits & f.targets & 0x0F != 0
                                     || f.targets & TGT_SELF != 0 && id == Some(src.id);
-                                let again = a.text.contains("those creatures");
+                                let again = has!(a.text, "those creatures");
                                 if !hit
                                     || !again
                                         && self
@@ -4311,7 +4348,7 @@ impl<'a> Game<'a> {
                 // (Likewise "one or more opponents are dealt noncombat damage": Master of
                 // Barbs.)
                 if matches!(ev, Ev::Tapped | Ev::NoncombatDamage)
-                    && trigger_part(&a.text).contains("one or more")
+                    && trig_has!(a.text, "one or more")
                     && self
                         .pending
                         .iter()
@@ -4321,7 +4358,7 @@ impl<'a> Game<'a> {
                 }
                 // "Whenever a player discards one or more cards" (Tinybones, Pocket
                 // Nuisance): once for each player in one discard event.
-                if ev == Ev::Discard && trigger_part(&a.text).contains("discards one or more") {
+                if ev == Ev::Discard && trig_has!(a.text, "discards one or more") {
                     let key = (src.id, ai as u16, p as u8, self.ext.effect_serial);
                     if self.ext.discard_seen.contains(&key) || seen_add.contains(&key) {
                         continue;
@@ -4718,7 +4755,7 @@ impl<'a> Game<'a> {
             let batch = pend.subject.is_some()
                 && self
                     .pending_ability(pend)
-                    .is_some_and(|a| trigger_part(&a.text).contains("one or more"));
+                    .is_some_and(|a| trig_has!(a.text, "one or more"));
             if batch && seen.contains(&key) {
                 self.pending.remove(k);
                 continue;
@@ -4923,8 +4960,8 @@ impl<'a> Game<'a> {
                                 pend.snapshot.as_ref().is_some_and(|s| {
                                     s.card == Some(card) && s.owner as usize == p
                                 }) && self.pending_ability(pend).is_some_and(|a| {
-                                    a.text.contains("return")
-                                        && a.text.contains("to the battlefield")
+                                    has!(a.text, "return")
+                                        && has!(a.text, "to the battlefield")
                                 })
                             });
                     let zone = if in_gy { "graveyard" } else { "exile" };
@@ -5169,9 +5206,8 @@ impl<'a> Game<'a> {
             .filter(|(_, x)| x.ctrl as usize == p)
             .filter(|(i, x)| {
                 self.abilities_of(x).iter().any(|a| {
-                    a.trig == Trig::Static
-                        && a.text
-                            .contains("play an additional land on each of your turns")
+                    matches!(a.trig, Trig::Static)
+                        && has!(a.text, "play an additional land on each of your turns")
                         && self.cond_holds(&a.cond, p, Some(*i))
                 })
             })
@@ -5193,16 +5229,18 @@ impl<'a> Game<'a> {
     /// can't target this player.
     pub fn player_hexproof(&self, p: usize) -> bool {
         self.controls_static(p, None, |t| {
-            t.contains("you have hexproof") || t.contains("you and ") && t.contains("have hexproof")
+            has!(t, "you have hexproof") || has!(t, "you and ") && has!(t, "have hexproof")
         })
     }
 
-    pub fn controls_static(&self, p: usize, not: Option<u32>, f: impl Fn(&str) -> bool) -> bool {
+    pub fn controls_static(&self, p: usize, not: Option<u32>, f: impl Fn(&AbText) -> bool) -> bool {
         self.perms.iter().enumerate().any(|(i, x)| {
             x.ctrl as usize == p
                 && Some(x.id) != not
                 && self.abilities_of(x).iter().any(|a| {
-                    a.trig == Trig::Static && f(&a.text) && self.cond_holds(&a.cond, p, Some(i))
+                    matches!(a.trig, Trig::Static)
+                        && f(&a.text)
+                        && self.cond_holds(&a.cond, p, Some(i))
                 })
         })
     }

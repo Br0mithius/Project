@@ -1050,6 +1050,45 @@ fn keep_rule_matches_a_typical_player() {
     assert!(keeps(&[0, 0, 0, 0, 0, 0, 1], 1), "6 lands after a mulligan");
 }
 
+/// A double striker's doubled power is worked out wide enough: 20,000 doubled
+/// doesn't fit an i16, and the wrapped (negative) number used to read as "no
+/// attack coming", so the Fog stayed in hand.
+#[test]
+fn fog_answers_a_huge_double_striker() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Fog",
+            "{G}",
+            "Instant",
+            "Prevent all combat damage that would be dealt this turn.",
+            None,
+        ),
+        card(
+            "Colossus",
+            "{4}{G}",
+            "Creature — Giant",
+            "Double strike",
+            Some(("20000", "20000")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 1, 'G');
+    g.players[1].hand.push(1);
+    let colossus = put(&mut g, 0, 2);
+    let i = g.idx(colossus).unwrap();
+    assert_eq!(g.perms[i].p, 20000);
+    assert!(g.perms[i].has(DOUBLE_STRIKE));
+    let at = vec![Attack {
+        attacker: colossus,
+        def: Def::Player(1),
+        blockers: vec![],
+        blocked: false,
+    }];
+    ai::before_blocks(&mut g, 1, &at);
+    assert!(g.fog, "Fogs the lethal double strike");
+}
+
 #[test]
 fn hand_size_and_fog() {
     let d = prep(&[

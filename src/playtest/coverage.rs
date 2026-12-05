@@ -286,7 +286,7 @@ pub fn card_coverage(card: &Card) -> CardCoverage {
         parts.push(Part {
             id: format!("{}", k + 1),
             trigger: trig,
-            text: a.text.clone(),
+            text: a.text.to_string(),
             parsed_as,
             handling: how,
             notes: notes.join(" | "),

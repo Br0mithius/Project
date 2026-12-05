@@ -975,6 +975,390 @@ pub enum Cond {
     Not(Box<Cond>),
 }
 
+/// Phrases of an ability's text that the game asks about during play ("is this a 'whenever
+/// ~ ...' trigger?"). Searching the text for them each time was a quarter of a game's run
+/// time, so every ability's text carries the answers, worked out once when the text is made
+/// (`AbText`). Ask with `has!(a.text, "phrase")` (anywhere in the text) or
+/// `trig_has!(a.text, "phrase")` (in its trigger part, `trigger_part`): both mean exactly
+/// what `a.text.contains("phrase")` and `trigger_part(&a.text).contains("phrase")` mean, and
+/// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
+/// doesn't matter.
+pub const FACTS: &[&str] = &[
+    " alone",
+    " and gains \"",
+    " attacks while ",
+    " creature spell, it gains haste",
+    " in addition to its other types",
+    "+1/+1 counter",
+    ". when you do,",
+    ": harness ~",
+    ": until end of turn, whenever ~ deals combat damage to a player, ",
+    "a player or permanent becomes",
+    "activate only if",
+    "all other damage already dealt to him is healed",
+    "an opponent controls",
+    "any combination of colors",
+    "any opponent may sacrifice",
+    "artifact tokens would be created",
+    "artifacts and creatures you control have ward {",
+    "as though it had flash if you pay {",
+    "attacks a player alone",
+    "attacks each combat if able",
+    "can't be blocked by more than one creature",
+    "can't become untapped",
+    "card with mana value x or less",
+    "cast a prepared spell",
+    "cast your first noncreature spell each turn",
+    "cast ~ as though it had flash if",
+    "causes you to discard ~, put it onto the battlefield instead",
+    "choose both instead",
+    "choose two",
+    "choose up to x",
+    "combat damage",
+    "copy it",
+    "copy it x times",
+    "copy of it",
+    "creature you control can block an additional",
+    "creatures with flying can't attack you",
+    "creatures you control can block an additional",
+    "creatures you control can block any number of creatures",
+    "creatures you control of the chosen color",
+    "damage to a player",
+    "discard your hand",
+    "discards one or more",
+    "double",
+    "draw cards equal to the difference",
+    "draw two cards instead",
+    "each other angel you control enters with an additional +1/+1 counter",
+    "each power-up ability of permanents you control can be activated an additional time",
+    "enchanted permanent",
+    "enters prepared",
+    "enters with x +1/+1 counter",
+    "enters, choose a creature type",
+    "enters, choose odd or even",
+    "equal to twice its power",
+    "equipment",
+    "equipped",
+    "equipped creature",
+    "exile ~ from your hand",
+    "first time that creature has become tapped",
+    "for as long as it remains exiled",
+    "for as long as ~ remains on the battlefield",
+    "gain life for the first time",
+    "gift a card",
+    "hasn't been chosen",
+    "hasn't been chosen this turn",
+    "have hexproof",
+    "if a creature you control would deal damage",
+    "if at least one creature card was exiled this way",
+    "if you cast it from your hand",
+    "if you would draw a card except the first one",
+    "if you would gain life, you gain that much life plus 1",
+    "if ~ is a ",
+    "is all creature types",
+    "is in your opening hand, you may begin the game with",
+    "it becomes a 2/2",
+    "it deals that much damage plus 1 instead",
+    "it deals that much damage plus x, where x is ~'s power",
+    "life",
+    "loyalty counter",
+    "mana of any color",
+    "mana value of the chosen quality",
+    "mana value x",
+    "mana value x or less",
+    "maximum hand size is ten",
+    "no maximum hand size",
+    "no more than one creature can attack ~ each combat",
+    "of an ability you control",
+    "of enchanted creature's controller",
+    "one or more",
+    "only as a sorcery",
+    "opponent",
+    "other creature",
+    "other creatures",
+    "pay",
+    "phrase",
+    "play an additional land on each of your turns",
+    "player",
+    "prevent all damage that would be dealt by up to one target creature",
+    "regenerate target creature",
+    "regenerate ~",
+    "return",
+    "return ~ from your graveyard",
+    "sacrifice it",
+    "sacrifice ~",
+    "spell from your hand",
+    "spend this mana only",
+    "tap ~",
+    "target creature you control that's attacking alone",
+    "target opponent",
+    "target player",
+    "that many",
+    "that much",
+    "their first noncreature spell each turn",
+    "those creatures",
+    "time this ability has resolved this turn",
+    "to an opponent or a permanent an opponent controls",
+    "to its owner's hand. if you do,",
+    "to the battlefield",
+    "unless you have an enduring story",
+    "up to three times",
+    "up to two times",
+    "when that mana is spent to cast a red instant or sorcery",
+    "whenever a land you control enters",
+    "whenever one or more lands you control enter",
+    "whenever ~",
+    "whenever ~ or",
+    "where x is",
+    "with deathtouch",
+    "would connive, instead you draw a card",
+    "would deal noncombat damage to an opponent",
+    "you and ",
+    "you control",
+    "you control deals damage equal to",
+    "you have hexproof",
+    "you may cast the exiled card",
+    "you may cast ~ for as long as it remains exiled",
+    "you put",
+    "your next instant or sorcery",
+    "~ can attack as though it didn't have defender",
+    "~ can block an additional",
+    "~ can block any number of creatures",
+    "~ can't attack unless",
+    "~ from your graveyard",
+    "~ is the chosen type in addition",
+];
+
+const FACT_WORDS: usize = if FACTS.is_empty() {
+    1
+} else {
+    FACTS.len().div_ceil(64)
+};
+
+/// The index of `phrase` in `FACTS`, worked out by the compiler (`has!`, `trig_has!`).
+pub const fn fact(phrase: &str) -> usize {
+    let p = phrase.as_bytes();
+    let mut i = 0;
+    while i < FACTS.len() {
+        let f = FACTS[i].as_bytes();
+        if f.len() == p.len() {
+            let mut k = 0;
+            while k < f.len() && f[k] == p[k] {
+                k += 1;
+            }
+            if k == f.len() {
+                return i;
+            }
+        }
+        i += 1;
+    }
+    panic!("this phrase is not in compile::FACTS: add it there")
+}
+
+/// `has!(a.text, "phrase")`: does the ability's text contain the phrase? The same answer as
+/// `a.text.contains("phrase")`, read from the text's precomputed facts (`FACTS`).
+#[macro_export]
+macro_rules! has {
+    ($text:expr, $phrase:literal) => {{
+        const I: usize = $crate::playtest::compile::fact($phrase);
+        $text.fact(I)
+    }};
+}
+
+/// `trig_has!(a.text, "phrase")`: does the ability's trigger part contain the phrase? The
+/// same answer as `trigger_part(&a.text).contains("phrase")`.
+#[macro_export]
+macro_rules! trig_has {
+    ($text:expr, $phrase:literal) => {{
+        const I: usize = $crate::playtest::compile::fact($phrase);
+        $text.trig_fact(I)
+    }};
+}
+
+fn fact_matcher() -> &'static aho_corasick::AhoCorasick {
+    static M: std::sync::OnceLock<aho_corasick::AhoCorasick> = std::sync::OnceLock::new();
+    M.get_or_init(|| {
+        aho_corasick::AhoCorasick::builder()
+            .match_kind(aho_corasick::MatchKind::Standard)
+            .build(FACTS)
+            .expect("fact phrases")
+    })
+}
+
+/// An ability's lower-case rules text, with the answers to the questions the game asks about
+/// it during play (`FACTS`) and where its trigger part ends. Reads as a `str`; it can only
+/// be replaced whole (`AbText::from`), so the answers always match the text.
+#[derive(Clone)]
+pub struct AbText {
+    s: String,
+    /// `trigger_part(&s).len()`.
+    trig_len: u32,
+    /// Bit `i`: `s` contains `FACTS[i]`.
+    facts: [u64; FACT_WORDS],
+    /// Bit `i`: `trigger_part(&s)` contains `FACTS[i]`.
+    trig_facts: [u64; FACT_WORDS],
+    /// What follows the first "for each " (up to the next one): where it is in `s`.
+    for_each: Option<(u32, u32)>,
+    /// "for every <n> <what>": n, and where <what> (what follows the first "for every <n> ",
+    /// up to the next "for every ") is in `s`.
+    for_every: Option<(i32, u32, u32)>,
+    /// The number in the first "ward {N}" after the text's start.
+    ward: Option<u8>,
+}
+
+impl AbText {
+    pub fn new(s: String) -> AbText {
+        let trig_len = trigger_part(&s).len();
+        let (mut facts, mut trig_facts) = ([0u64; FACT_WORDS], [0u64; FACT_WORDS]);
+        if !FACTS.is_empty() {
+            for m in fact_matcher().find_overlapping_iter(&s) {
+                let i = m.pattern().as_usize();
+                facts[i / 64] |= 1 << (i % 64);
+                if m.end() <= trig_len {
+                    trig_facts[i / 64] |= 1 << (i % 64);
+                }
+            }
+        }
+        // The offset of a slice of `s` in it.
+        let at = |part: &str| (part.as_ptr() as usize - s.as_ptr() as usize) as u32;
+        let for_each = s
+            .split("for each ")
+            .nth(1)
+            .map(|rest| (at(rest), at(rest) + rest.len() as u32));
+        let for_every = s.split("for every ").nth(1).and_then(|rest| {
+            let (n, what) = rest.split_once(' ')?;
+            let n = match n {
+                "two" => 2,
+                "three" => 3,
+                "five" => 5,
+                "seven" => 7,
+                d => d.parse().ok()?,
+            };
+            Some((n, at(what), at(what) + what.len() as u32))
+        });
+        let ward = s
+            .split("ward {")
+            .nth(1)
+            .and_then(|r| r.split('}').next())
+            .and_then(|d| d.parse::<u8>().ok());
+        AbText {
+            s,
+            trig_len: trig_len as u32,
+            facts,
+            trig_facts,
+            for_each,
+            for_every,
+            ward,
+        }
+    }
+
+    /// `text.split("for each ").nth(1)`: what a "+1/+1 for each Forest you control" counts.
+    pub fn for_each(&self) -> Option<&str> {
+        self.for_each.map(|(a, b)| &self.s[a as usize..b as usize])
+    }
+
+    /// "+2/+0 for every seven cards in your graveyard": the number and what is counted
+    /// (`text.split("for every ").nth(1)` split at its first space, the number read).
+    pub fn for_every(&self) -> Option<(i32, &str)> {
+        self.for_every
+            .map(|(n, a, b)| (n, &self.s[a as usize..b as usize]))
+    }
+
+    /// "... has ward {1}": the number after the text's first "ward {" (past its start).
+    pub fn ward(&self) -> Option<u8> {
+        self.ward
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.s
+    }
+
+    /// The trigger of a triggered ability without its effect: `trigger_part` of the text.
+    pub fn trigger(&self) -> &str {
+        &self.s[..self.trig_len as usize]
+    }
+
+    /// Does the text contain `FACTS[i]`? (Use `has!`.)
+    #[inline]
+    pub fn fact(&self, i: usize) -> bool {
+        let on = self.facts[i / 64] >> (i % 64) & 1 != 0;
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(
+            on,
+            self.s.contains(FACTS[i]),
+            "fact {:?} of {:?}",
+            FACTS[i],
+            self.s
+        );
+        on
+    }
+
+    /// Does the trigger part contain `FACTS[i]`? (Use `trig_has!`.)
+    #[inline]
+    pub fn trig_fact(&self, i: usize) -> bool {
+        let on = self.trig_facts[i / 64] >> (i % 64) & 1 != 0;
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(
+            on,
+            trigger_part(&self.s).contains(FACTS[i]),
+            "trigger fact {:?} of {:?}",
+            FACTS[i],
+            self.s
+        );
+        on
+    }
+}
+
+impl std::ops::Deref for AbText {
+    type Target = str;
+    #[inline]
+    fn deref(&self) -> &str {
+        &self.s
+    }
+}
+
+impl From<String> for AbText {
+    fn from(s: String) -> AbText {
+        AbText::new(s)
+    }
+}
+
+impl From<&str> for AbText {
+    fn from(s: &str) -> AbText {
+        AbText::new(s.to_string())
+    }
+}
+
+impl std::fmt::Debug for AbText {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(&self.s, f)
+    }
+}
+
+impl std::fmt::Display for AbText {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.s)
+    }
+}
+
+impl PartialEq<str> for AbText {
+    fn eq(&self, o: &str) -> bool {
+        self.s == o
+    }
+}
+
+impl PartialEq<&str> for AbText {
+    fn eq(&self, o: &&str) -> bool {
+        self.s == *o
+    }
+}
+
+impl PartialEq for AbText {
+    fn eq(&self, o: &AbText) -> bool {
+        self.s == o.s
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct SimAbility {
     pub trig: Trig,
@@ -992,7 +1376,7 @@ pub struct SimAbility {
     pub mode_restr: Vec<crate::restrict::Restr>,
     pub effects: Vec<Effect>,
     /// Lower-case rules text (for X values and details).
-    pub text: String,
+    pub text: AbText,
     /// "Until end of turn" control changes (threaten effects).
     pub until_eot: bool,
     /// Reflexive abilities that fire when the card reaches N counters ("third plan counter").
@@ -1358,7 +1742,7 @@ impl SimAbility {
     /// Works only while the card is in the graveyard ("return ~ from your graveyard to your
     /// hand", "exile ~ from your graveyard: ...").
     pub fn graveyard_only(&self) -> bool {
-        self.text.contains("~ from your graveyard")
+        crate::has!(self.text, "~ from your graveyard")
     }
 }
 
@@ -3205,7 +3589,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     .map(|m| crate::restrict::object_restr(m))
                     .collect(),
                 effects,
-                text: a.text.clone(),
+                text: a.text.clone().into(),
                 until_eot: a.text.contains("until end of turn"),
                 counter_goal: if *w == When::Reflexive {
                     counter_goal(&a.text)
@@ -3303,7 +3687,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
         if instead[i] && out[i].text.contains("of those tokens") {
             let base = out[i - 1].text.clone();
             let alt = out[i].text.clone();
-            out[i].text = format!("{} {}", base, alt);
+            out[i].text = format!("{} {}", base, alt).into();
         }
     }
     // "II — This Saga gains 'Landfall — Whenever a land you control enters, create a 1/1
@@ -3396,7 +3780,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                 to,
                 until_eot: false,
             }],
-            text,
+            text: text.into(),
             ..a.clone()
         });
     }
