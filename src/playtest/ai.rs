@@ -2111,7 +2111,7 @@ pub mod exp {
     /// what it has already dealt that player reaches 21, attacks that player like any
     /// lethal swing, and the middle-rounds hold lets it go. Default: attacks look for a
     /// kill against life only (blocks already count lethal commander damage).
-    pub const CMDR_LETHAL: u64 = 1 << 42;
+    pub const CMDR_LETHAL: u64 = 1 << 48;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
