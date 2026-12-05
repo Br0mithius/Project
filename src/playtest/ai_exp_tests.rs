@@ -861,3 +861,47 @@ fn draw_double_count_sees_the_doubled_draw() {
         "the flag: eight from six"
     );
 }
+
+#[test]
+fn cmdr_lethal_finds_the_kill_by_commander_damage() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Warlord",
+            "{5}{R}",
+            "Legendary Creature — Giant",
+            "Trample",
+            Some(("8", "8")),
+        ),
+        vanilla("Sprat", "{G}", "1", "1"),
+        vanilla("Brute", "{5}{R}", "8", "8"),
+    ]);
+    // Round 6 (the middle-rounds hold): our 8/8 commander has dealt P1 `dealt` damage; P1
+    // (30 life) has a 1/1 to chump with, P2 is open at 20 life. Who is attacked.
+    let run = |flags: u64, cmdr: u16, dealt: i32| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put_commander(&mut g, 0, cmdr);
+        put(&mut g, 1, 2);
+        g.players[1].cmd_damage[0][1] = dealt;
+        g.players[2].life = 20;
+        g.round = 6;
+        g.active = 0;
+        let mut why = Vec::new();
+        let out = declare_attacks_why(&g, 0, Some(&mut why));
+        (out.first().map(|x| x.1), why.join("\n"))
+    };
+    let (def, why) = run(exp::CMDR_LETHAL, 1, 14);
+    assert_eq!(def, Some(Def::Player(1)), "7 tramples over the 1/1: 21\n{why}");
+    assert!(why.contains("commander damage reaches 21"), "{why}");
+    assert_ne!(run(0, 1, 14).0, Some(Def::Player(1)), "default: no kill seen");
+    assert_ne!(
+        run(exp::CMDR_LETHAL, 1, 13).0,
+        Some(Def::Player(1)),
+        "13 + 7 is not 21"
+    );
+    assert_ne!(
+        run(exp::CMDR_LETHAL, 3, 14).0,
+        Some(Def::Player(1)),
+        "no trample: the 1/1 chumps the commander"
+    );
+}
