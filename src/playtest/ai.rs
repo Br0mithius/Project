@@ -1830,6 +1830,13 @@ pub mod exp {
     /// Leader, Super-Genius -6.5, Arni, Humble Scribe -4.7, Uncover the Moon-Letters -4.3,
     /// Great Gilded Boat -3.2 - and The Ten Rings -8.5; the 60-card deck draws itself out).
     pub const DRAW_DOUBLE_COUNT: u64 = 1 << 41;
+    /// "You may draw X cards ... If you do, discard two cards" (Uncover the Moon-Letters, X
+    /// the mana spent on the spell just cast) is taken at the X it really is: three or more
+    /// cards, or two when the hand holds two lands to throw away; never one for two.
+    /// Default: judged at a typical X of three, so always taken (campaign audit, 5 Dec:
+    /// -4.3, -3.8 and -2.5 in three blue decks on fresh games; logs: one card drawn and
+    /// River's Rebuke and Swords to Plowshares discarded).
+    pub const MAY_DRAW_X: u64 = 1 << 42;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
@@ -3807,12 +3814,38 @@ pub fn wants_optional(g: &Game, ctx: &Ctx, ab: &SimAbility) -> bool {
     if t.contains("you may pay") {
         return g.players[ctx.ctrl].life > 10 || !t.contains("life");
     }
+    if let Some(ok) = may_draw_x(g, ctx, t) {
+        return ok;
+    }
     ability_now(g, ctx.ctrl, ab, ctx.src) >= 0.0
+}
+
+/// `exp::MAY_DRAW_X`: "you may draw X cards ... If you do, discard two cards" at the X it is
+/// now - `None` when the rule is off or the text is something else.
+fn may_draw_x(g: &Game, ctx: &Ctx, t: &str) -> Option<bool> {
+    if !(t.contains("you may draw x cards")
+        && t.contains("if you do, discard two cards")
+        && exp_on(g, ctx.ctrl, exp::MAY_DRAW_X))
+    {
+        return None;
+    }
+    let pl = &g.players[ctx.ctrl];
+    let x =
+        g.x_value(ctx, &crate::abilities::Amount { n: 3, x: true }) << g.draw_doublers(ctx.ctrl);
+    let lands = pl
+        .hand
+        .iter()
+        .filter(|&&c| pl.cards[c as usize].is(T_LAND))
+        .count();
+    Some(x <= pl.library.len() as i32 - 3 && (x >= 3 || x == 2 && lands >= 2))
 }
 
 /// Is paying a cost while an ability resolves ("you may sacrifice another creature. If you
 /// do, ...") worth what it gets?
 pub fn wants_to_pay(g: &Game, ctx: &Ctx, ab: &SimAbility, pc: &PayCost) -> bool {
+    if let Some(ok) = may_draw_x(g, ctx, ab.text.as_str()) {
+        return ok;
+    }
     let p = ctx.ctrl;
     let mut gain: f32 = ab
         .effects

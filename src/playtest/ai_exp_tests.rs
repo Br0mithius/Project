@@ -855,5 +855,40 @@ fn draw_double_count_sees_the_doubled_draw() {
         draw_value(&g, 0, 4)
     };
     assert!(worth(0) > -30.0, "default: four from six");
-    assert_eq!(worth(exp::DRAW_DOUBLE_COUNT), -30.0, "the flag: eight from six");
+    assert_eq!(
+        worth(exp::DRAW_DOUBLE_COUNT),
+        -30.0,
+        "the flag: eight from six"
+    );
+}
+
+#[test]
+fn may_draw_x_refuses_one_card_for_two() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Uncover the Moon-Letters",
+            "{3}{U}",
+            "Enchantment",
+            "Whenever you cast a noncreature spell, you may draw X cards, where X is the amount of mana spent to cast that spell. If you do, discard two cards.",
+            None,
+        ),
+        card("Peek", "{U}", "Instant", "Scry 1.", None),
+        vanilla("Big", "{4}{U}", "5", "5"),
+    ]);
+    // Uncover the Moon-Letters out, a one-mana spell cast with two good cards in hand: how
+    // many cards are in the graveyard afterwards (the spell, plus two if the draw is taken)?
+    let yard = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![3; 30];
+        g.players[0].hand = vec![2, 3, 3];
+        g.active = 0;
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.players[0].graveyard.len()
+    };
+    assert_eq!(yard(0), 3, "default: one card drawn, two discarded");
+    assert_eq!(yard(exp::MAY_DRAW_X), 1, "the flag: not for one card");
 }
