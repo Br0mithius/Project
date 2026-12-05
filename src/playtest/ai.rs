@@ -2102,6 +2102,27 @@ pub mod exp {
     /// Measured (1 Dec, 12,000): Session 5 -0.01 ± 0.13, Session 6 +0.09 ± 0.12, the
     /// field's Thanos +0.24 ± 0.15. Not adopted (no gain on the owner's lists).
     pub const POWERUP_PRECOMBAT: u64 = 1 << 20;
+
+    // ---- Pilot proposals from `research/ai/forge-ai-comparison.md` (5 Dec).
+
+    /// P2. The lethal search of the attack planner also finds a kill by commander damage
+    /// (CR 903.10a: 21 or more combat damage from the same commander over the game): a
+    /// commander of ours whose damage gets past the defender's best block of it, and with
+    /// what it has already dealt that player reaches 21, attacks that player like any
+    /// lethal swing, and the middle-rounds hold lets it go. Default: attacks look for a
+    /// kill against life only (blocks already count lethal commander damage).
+    /// Measured (5 Dec, `policy_ab`, 12,000 paired games a deck, seven decks; rows in
+    /// research/data/results.tsv, raw output in research/data/pilot_ab/): one seat, mean
+    /// +0.02 ± 0.01 (Session 5 +0.03, Session 6 +0.01, Will +0.08 ± 0.03, Spencer +0.02,
+    /// Drake -0.01, JD and Andrew 0); fresh seed +0.03 ± 0.01 (+0.05, +0.03, Will +0.07);
+    /// every seat playing it, a seat that stops -0.02 ± 0.01 (Will -0.08), never ahead by
+    /// more than +0.01. It fires in 15 of 1,000 games of the Session 5 Thanos list (kills
+    /// by commander damage 34 -> 37 per 1,000), 14 of Will's Smaug (16 -> 22), 3 of Drake's.
+    /// Speed: +0.2% instructions a game (callgrind, `sim_bench` 400 games; the wall-clock
+    /// runs differed by 5% among themselves and can't show a 2% gate). Clears the near-free
+    /// bar of the report; it joins `ADOPTED` with the next batch (one SIM_VERSION bump for
+    /// the batch), so it is still off here.
+    pub const CMDR_LETHAL: u64 = 1 << 48;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -8186,6 +8207,40 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
     through
 }
 
+/// Combat damage commander `a` gets through to `o` if `o` blocks it as well as it can:
+/// all of it when nothing of `o`'s can block it (or menace and one blocker), the trample
+/// over `o`'s toughest blocker (two for menace) otherwise.
+fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
+    let at = &g.perms[a];
+    let mut tough: Vec<i16> = (0..g.perms.len())
+        .filter(|&b| {
+            let x = &g.perms[b];
+            x.ctrl as usize == o && x.is_creature() && !x.tapped && g.can_block(b, a)
+        })
+        .map(|b| g.perms[b].t)
+        .collect();
+    let need = if at.has(MENACE) { 2 } else { 1 };
+    if tough.len() < need {
+        return (dmg_of(g, at) + g.players[o].attacked_power as i32).max(0);
+    }
+    if !at.has(TRAMPLE) {
+        return 0;
+    }
+    tough.sort_by(|x, y| y.cmp(x));
+    let soak: i32 = tough[..need].iter().map(|&t| t.max(0) as i32).sum();
+    (dmg_of(g, at) - soak).max(0)
+}
+
+/// (`exp::CMDR_LETHAL`) Does commander `a`, attacking `o`, bring its commander damage to
+/// that player to 21 (CR 903.10a) whatever `o` blocks it with?
+fn cmdr_kills(g: &Game, o: usize, a: usize) -> bool {
+    let x = &g.perms[a];
+    x.commander > 0
+        && g.players[o].cmd_damage[x.owner as usize % 8][x.commander as usize % 3]
+            + cmdr_through(g, o, a)
+            >= 21
+}
+
 /// No creature of `o` can block attacker `a` (flying, unblockable, ...).
 fn evades_all(g: &Game, o: usize, a: usize) -> bool {
     g.perms[a].has(FLYING | UNBLOCKABLE)
@@ -8721,6 +8776,10 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
             .map(|i| g.perms[i].p.max(0) as i32)
             .sum();
         dmg >= g.players[o].life
+            || (exp_on(g, me, exp::CMDR_LETHAL)
+                && out.iter().any(|(id, d)| {
+                    g.def_player(*d) == Some(o) && g.idx(*id).is_some_and(|i| cmdr_kills(g, o, i))
+                }))
     });
     if kills {
         return out;
@@ -8808,6 +8867,27 @@ fn declare_attacks_inner(
                 order = best_k(g, o, &order, k, &blockers);
             }
             if lethal_through(g, o, &order, &blockers) < life {
+                // (Experiment) no kill against life: 21 commander damage kills too.
+                if exp_on(g, me, exp::CMDR_LETHAL) {
+                    if let Some(&c) = order.iter().find(|&&a| cmdr_kills(g, o, a)) {
+                        lethal_spent += ltax;
+                        if let Some(w) = why.as_deref_mut() {
+                            w.push(format!(
+                                "lethal on P{}: commander damage reaches 21 -> [{}] attacks P{}",
+                                o,
+                                name(c),
+                                o
+                            ));
+                        }
+                        out.push((g.perms[c].id, Def::Player(o)));
+                        ready.retain(|&a| a != c);
+                        opps.retain(|&x| x != o);
+                        if opps.is_empty() || (ready.is_empty() && spares.is_empty()) {
+                            return out;
+                        }
+                        continue 'lethal;
+                    }
+                }
                 if ltax > 0 && lethal_through(g, o, &ready, &blockers) >= life {
                     if let Some(w) = why.as_deref_mut() {
                         w.push(format!(
