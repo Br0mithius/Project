@@ -841,7 +841,7 @@ fn an_aura_spell_chooses_what_it_enchants_as_it_is_cast() {
         if announce {
             assert_eq!(jail.attached, Some(bear), "{log:#?}");
             let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
-            assert!(at("Jail targets Bear") < at("resolves Other"), "{log:#?}");
+            assert!(at("aura targets Bear") < at("resolves Other"), "{log:#?}");
         } else {
             assert_ne!(jail.attached, Some(bear), "the 4/4 is the bigger threat: {log:#?}");
         }
@@ -873,7 +873,7 @@ fn an_aura_spell_pays_ward_as_it_is_cast() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let log = g.log.take().unwrap();
     let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
-    assert!(at("Jail targets Bear") < at("pays the ward"), "{log:#?}");
+    assert!(at("aura targets Bear") < at("pays the ward"), "{log:#?}");
     let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
     assert_eq!(jail.attached, Some(bear));
 
@@ -984,4 +984,21 @@ fn a_spell_whose_two_targets_are_both_illegal_does_not_resolve() {
     assert!(g.idx(bear).is_none() && g.idx(ox).is_none(), "{log:#?}");
     assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
     assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// An Aura spell targets (CR 303.4a), so announcing it sets off "becomes the target of a
+/// spell" abilities like any other announced target (review of PR 42). The trigger waits on
+/// the stack above the Aura and resolves first.
+#[test]
+fn an_aura_spell_sets_off_becomes_the_target() {
+    let bear = "Whenever this creature becomes the target of a spell an opponent controls, put a +1/+1 counter on it.";
+    let (mut g, bear) = aura_game(true, bear, "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let x = &g.perms[g.idx(bear).unwrap()];
+    assert_eq!((x.p, x.t), (3, 3), "the Bear's trigger resolved: {log:#?}");
+    let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
+    assert_eq!(jail.attached, Some(bear));
+    assert!(log.iter().any(|l| l.contains("aura") && l.contains("targets Bear")), "{log:#?}");
+    assert!(g.stack.is_empty());
 }
