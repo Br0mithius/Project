@@ -262,6 +262,8 @@ fn main() {
         seat_wins,
         sum
     );
+    #[cfg(feature = "recalc-trace")]
+    msh_deckbuilder::playtest::state::recalc_trace::report();
     println!("  win%     se  games  deck");
     let mut rows: Vec<usize> = (0..n).filter(|&i| played[i] > 0).collect();
     rows.sort_by(|&a, &b| {

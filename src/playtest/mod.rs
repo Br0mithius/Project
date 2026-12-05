@@ -264,7 +264,7 @@ impl<'a> Game<'a> {
             .collect();
         let mut g = Game {
             players,
-            perms: Vec::new(),
+            perms: Tracked::new(Vec::new()),
             next_id: 1,
             round: 0,
             active: 0,
@@ -301,6 +301,7 @@ impl<'a> Game<'a> {
             last_destroyed: 0,
             last_drawn: 0,
             ext: Default::default(),
+            recalc_state: Default::default(),
             rules: [0; 8],
             end_turn: false,
             stats: (log || stats).then(|| Box::new(audit::Stats::new(decks.len()))),
@@ -3643,25 +3644,44 @@ impl<'a> Game<'a> {
                 self.perms[i].finality = false;
             }
         }
-        for x in self.perms.iter_mut() {
-            x.damage = 0;
-            // Regeneration shields last until the turn ends.
-            x.regen = 0;
-            x.dealt_damage = false;
-            x.deathtouched = false;
-            x.temp_p = 0;
-            x.temp_t = 0;
-            x.temp_kw = 0;
-            x.temp_base = None;
-            x.temp_creature = false;
-            x.temp_blank = false;
-            x.returns_on_death = 0;
-            x.crewed = false;
-            if x.threaten_from.is_some() && x.ctrl as usize == a {
-                if x.threaten_longer {
-                    x.threaten_longer = false;
-                } else {
-                    x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
+        // (Looked at before it is written: a battlefield with nothing to wear off stays
+        // untouched, and the next recalc can skip its work.)
+        let wears_off = |x: &Perm| {
+            x.damage != 0
+                || x.regen != 0
+                || x.dealt_damage
+                || x.deathtouched
+                || x.temp_p != 0
+                || x.temp_t != 0
+                || x.temp_kw != 0
+                || x.temp_base.is_some()
+                || x.temp_creature
+                || x.temp_blank
+                || x.returns_on_death != 0
+                || x.crewed
+                || (x.threaten_from.is_some() && x.ctrl as usize == a)
+        };
+        if self.perms.iter().any(wears_off) {
+            for x in self.perms.iter_mut() {
+                x.damage = 0;
+                // Regeneration shields last until the turn ends.
+                x.regen = 0;
+                x.dealt_damage = false;
+                x.deathtouched = false;
+                x.temp_p = 0;
+                x.temp_t = 0;
+                x.temp_kw = 0;
+                x.temp_base = None;
+                x.temp_creature = false;
+                x.temp_blank = false;
+                x.returns_on_death = 0;
+                x.crewed = false;
+                if x.threaten_from.is_some() && x.ctrl as usize == a {
+                    if x.threaten_longer {
+                        x.threaten_longer = false;
+                    } else {
+                        x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
+                    }
                 }
             }
         }

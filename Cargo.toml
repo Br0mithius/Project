@@ -19,6 +19,12 @@ ureq = "3.4.2"
 # against a search of the text as it is used. For proving a build plays the same games:
 # `cargo run --release --features verify-facts --example baseline -- <data dir> 2000 --peer`.
 verify-facts = []
+# Checks, each time `Game::recalc` skips its work because nothing changed, that doing the
+# work would change nothing (tests always check this).
+verify-recalc = []
+# Tallies `Game::recalc` runs and skips and the code that touched the battlefield before each
+# run (`playtest::state::recalc_trace`); `baseline` prints it.
+recalc-trace = []
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }

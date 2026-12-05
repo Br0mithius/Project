@@ -13102,3 +13102,95 @@ fn audit_an_equipment_that_is_a_creature_falls_off() {
         "a creature Equipment falls off"
     );
 }
+
+fn recalc_skips() -> u64 {
+    super::state::RECALC_SKIPS.with(|n| n.get())
+}
+
+/// `recalc` skips its work when nothing it reads has changed since a run that changed nothing,
+/// and does the work again after a write to the battlefield or to a value it reads. (In tests
+/// every skip also does the work and panics if the board would have changed.)
+#[test]
+fn recalc_skips_only_an_unchanged_board() {
+    let d = prep(&[
+        card(
+            "Banner",
+            "{1}{W}",
+            "Enchantment",
+            "Creatures you control get +1/+1.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    g.recalc();
+    g.recalc();
+    assert_eq!((perm(&g, bear).p, perm(&g, bear).t), (3, 3));
+    let n = recalc_skips();
+    g.recalc();
+    g.recalc();
+    assert_eq!(
+        recalc_skips(),
+        n + 2,
+        "an unchanged board is not worked out again"
+    );
+    // A write to a permanent, straight through `perms`: the next recalc sees it.
+    let i = g.idx(bear).unwrap();
+    g.perms[i].base_p = 5;
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 2);
+    assert_eq!(perm(&g, bear).p, 6);
+    // A write that changes nothing still counts as a touch (the cautious side).
+    let same = g.perms[i].base_p;
+    g.perms[i].base_p = same;
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 2);
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 3);
+    // A value outside the battlefield that conditions and counts may read.
+    g.players[0].life -= 1;
+    g.recalc();
+    assert_eq!(
+        recalc_skips(),
+        n + 3,
+        "a changed life total is a changed input"
+    );
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 4);
+    // A card changing zones.
+    g.players[1].graveyard.push(0);
+    g.recalc();
+    assert_eq!(
+        recalc_skips(),
+        n + 4,
+        "a changed graveyard is a changed input"
+    );
+    // A new permanent.
+    let t = token(&mut g, 0, 1);
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 4);
+    assert_eq!(perm(&g, t).p, 2);
+}
+
+/// Whole league games with every skipped `recalc` checked against doing the work.
+#[test]
+fn recalc_skips_change_no_whole_game() {
+    let db = db();
+    let decks = league_decks(&db);
+    let rules = Rules::default();
+    let mut rng = Rng::new(20261205);
+    let n = recalc_skips();
+    for k in 0..24 {
+        let table: Vec<&Prepared> = (0..4).map(|s| &decks[(k + s * 3) % decks.len()]).collect();
+        let w = play_game(&table, &rules, &mut rng);
+        assert!(w < 4 || w == super::NO_WINNER);
+    }
+    let skipped = recalc_skips() - n;
+    assert!(
+        skipped > 24 * 200,
+        "only {} recalcs were skipped in 24 games",
+        skipped
+    );
+}
