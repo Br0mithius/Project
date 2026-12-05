@@ -24,8 +24,8 @@ if [ -z "${SKIP_SPEED:-}" ]; then
 for seed in 20261205 2 3; do run speed_league_1t_seed$seed "$W/s5" 10000 --seed $seed "$S5" "${OTHERS[@]}"; done
 run speed_league_4t_seed20261205 "$W/s5" 10000 --seed 20261205 --threads 4 "$S5" "${OTHERS[@]}"
 run speed_peer_1t "$W/s5" 10000 --peer
-# The older timing tool; on 2250976 it stops with an index error (no commander candidates
-# under the default rules), which is recorded instead of ending the run.
+# The older timing tool (it stopped with an index error on an empty collection before
+# this branch fixed it; a failure is recorded instead of ending the run).
 $B/sim_bench "$W/s5" 2000 > "$OUT/sim_bench.txt" 2>&1 || echo "sim_bench failed (exit $?)" >> "$OUT/sim_bench.txt"
 fi
 
