@@ -1433,9 +1433,12 @@ pub enum SlotKind {
     /// "~ deals N damage to any target / target creature ...": one target, which may be a
     /// player (kept as `state::player_subject`).
     Damage,
-    /// "Target creature gets +N/+N" or "gains <keywords>": harmful when it shrinks an
-    /// opponent's creature.
-    Pump,
+    /// Chosen by a plain `pick`: "target creature gets +N/+N", "gains <keywords>", "put a
+    /// +1/+1 counter on target creature".
+    Pick,
+    /// "Target creature gets -N/-N": the bot aims it at the best creature it kills
+    /// (`Game::shrink_terms`).
+    Shrink,
     /// The target of the slot before it, for a second effect on the same target: nothing
     /// is chosen (or paid, or set off) a second time.
     Same,
@@ -1445,12 +1448,22 @@ pub enum SlotKind {
 /// choice the text describes, a second creature): not announced yet.
 const ANNOUNCE_PUMP_NOT_YET: &[&str] = &[
     "do the same for",
-    "counter on",
     "your choice of",
     "for as long as",
     "fight",
     "each other",
     "up to",
+];
+
+/// Wordings the +1/+1 counter effect treats specially (connive, Black Widow's choice,
+/// tokens just made, counters spread out): not announced yet.
+const ANNOUNCE_COUNTERS_NOT_YET: &[&str] = &[
+    "connive",
+    "if you don't",
+    "each of them",
+    "distribute",
+    "if it's a creature",
+    "for each",
 ];
 
 /// Wordings the damage effect treats specially (several targets, divided damage, damage by
@@ -1497,67 +1510,85 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// them, or `None` when it still chooses as it resolves. The whole ability moves or none
 /// of it does (design R13): every effect must be of a kind that can take stored targets.
 /// So far: one "destroy target ...", "exile target ..." or "deals N damage to (any) target
-/// ..." effect, or "target creature gets +N/+N" and/or "gains <keywords>" on one target; a
-/// single target, no mode, condition, option or cost on resolution.
+/// ..." effect; or a pump, grant, -N/-N or +1/+1 counter on one target creature, which may
+/// be followed by more of the same on that creature and "you gain N life"; a single target,
+/// no mode, condition, option or cost on resolution.
 pub fn announce_slots(
     ab: &SimAbility,
 ) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
-    use crate::abilities::Kind;
+    use crate::abilities::{Kind, Whose};
+    use crate::restrict::PREV;
     if !matches!(ab.trig, Trig::Spell)
         || !matches!(ab.cond, Cond::Always)
         || ab.optional
         || ab.modal
         || ab.pay.is_some()
         || ab.gate.is_some()
+        || ab.effects.is_empty()
         || ANNOUNCE_NOT_YET.iter().any(|w| ab.text.contains(w))
     {
         return None;
     }
-    // "Target creature gets +2/+2 and gains flying until end of turn": two effects on the
-    // one target. The second takes the first's choice (`SlotKind::Same`).
-    let also = match &ab.effects[..] {
-        [_] => None,
-        [Effect::Pump { to, .. } | Effect::Grant { to, .. }, Effect::Grant { to: again, .. }]
-            if to == again && ab.text.matches("target").count() == 1 =>
-        {
-            Some(again)
-        }
-        _ => return None,
+    let text = ab.text.as_str();
+    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| text.contains(w));
+    // "Put a trample counter on target creature" is a counter, not a grant (`Effect::Grant`).
+    let grant_ok = |keywords: &[String]| {
+        pump_ok
+            && !keywords
+                .iter()
+                .any(|k| text.contains(&format!("{k} counter on")))
     };
-    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| ab.text.contains(w));
-    let (t, kind) = match &ab.effects[0] {
-        Effect::Destroy(t) => (t, SlotKind::Destroy),
+    let only = ab.effects.len() == 1;
+    let (t, harmful, kind) = match &ab.effects[0] {
+        Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
         Effect::Exile {
             target,
             until: false,
-        } => (target, SlotKind::Exile),
+        } if only => (target, target.whose != Whose::Yours, SlotKind::Exile),
         Effect::Damage { to, .. }
-            if to.whose != crate::abilities::Whose::Yours
-                && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| ab.text.contains(w)) =>
+            if only
+                && to.whose != Whose::Yours
+                && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>
         {
-            (to, SlotKind::Damage)
+            (to, true, SlotKind::Damage)
         }
         Effect::Pump { power, to, .. } if pump_ok => {
-            let harmful = *power < 0 && to.whose != crate::abilities::Whose::Yours;
-            return plain(to).then(|| {
-                let mut v = vec![(to, harmful, SlotKind::Pump)];
-                v.extend(also.map(|t| (t, false, SlotKind::Same)));
-                v
-            });
+            (to, *power < 0 && to.whose != Whose::Yours, SlotKind::Pick)
         }
-        Effect::Grant { to, .. } if pump_ok => {
-            return plain(to).then(|| {
-                let mut v = vec![(to, false, SlotKind::Pump)];
-                v.extend(also.map(|t| (t, false, SlotKind::Same)));
-                v
-            });
+        Effect::Grant { keywords, to, .. } if grant_ok(keywords) => (to, false, SlotKind::Pick),
+        Effect::Shrink { amount, to, .. } if !amount.x && pump_ok => {
+            (to, to.whose != Whose::Yours, SlotKind::Shrink)
+        }
+        Effect::PlusCounters { amount, to }
+            if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
+        {
+            (to, false, SlotKind::Pick)
         }
         _ => return None,
     };
     if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
         return None;
     }
-    Some(vec![(t, t.whose != crate::abilities::Whose::Yours, kind)])
+    let mut out = vec![(t, harmful, kind)];
+    // What may follow on the one target: "... and gains trample" (a second effect on the
+    // same target, which takes the first's choice: `SlotKind::Same`), "it gains hexproof"
+    // (the target just chosen, read back by `prev_ids`), "you gain 2 life" (no target).
+    if !only && text.matches("target").count() != 1 {
+        return None;
+    }
+    for e in &ab.effects[1..] {
+        match e {
+            Effect::Pump { to, .. } if pump_ok && to == t => out.push((to, false, SlotKind::Same)),
+            Effect::Grant { keywords, to, .. } if grant_ok(keywords) && to == t => {
+                out.push((to, false, SlotKind::Same))
+            }
+            Effect::Pump { to, .. } | Effect::Grant { to, .. }
+                if pump_ok && to.kind == Kind::It && to.restr.has(PREV) => {}
+            Effect::GainLife(n) if !n.x && !text.contains("each player gains") => {}
+            _ => return None,
+        }
+    }
+    Some(out)
 }
 
 /// One target the announcement can hold: a single permanent (or "any target"), not the
