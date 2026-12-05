@@ -50479,3 +50479,8 @@ date	commit	sim	kind	commander	deck	subject	baseline	games	seed	opponents	value	
 2026-12-05	6b9bbff	12	flag		Will	WIN_SCORE_V2 (2251799813685248)	every seat on, this seat standard	12000	4242001	table 30% + peer field 70%	+0.25	0.16	+0.28	0.34	+0.23	0.17		WIN_SCORE_V2_Will_every.txt	sign: a seat that drops the rule
 2026-12-05	6b9bbff	12	flag		Will	WIN_SCORE_V2 (2251799813685248)	standard bot	12000	4242001	table 30% + peer field 70%	-0.04	0.16	+0.07	0.34	-0.08	0.18		WIN_SCORE_V2_Will_one_s4242001.txt	one seat changed
 2026-12-05	6b9bbff	12	flag		Will	WIN_SCORE_V2 (2251799813685248)	standard bot	12000	77001	table 30% + peer field 70%	-0.28	0.16	-0.28	0.35	-0.28	0.18		WIN_SCORE_V2_Will_one_s77001.txt	one seat changed
+2026-12-05	454bb20	13	flag		S5	DECK_PROFILE (9007199254740992)	standard bot		4242001	table 30% + peer field 70%	+0.61	0.32	+0.22	0.37	+0.77	0.42		DECK_PROFILE_S5_one_s4242001.txt	one seat changed
+2026-12-05	6b9bbff	12	flag		JD	WIN_SCORE_V2 (2251799813685248)	standard bot	12000	88001	table 30% + peer field 70%	+0.33	0.20	+0.43	0.35	+0.28	0.25		WIN_SCORE_V2_JD_one_s88001.txt	one seat changed
+2026-12-05	6b9bbff	12	flag		S5	WIN_SCORE_V2 (2251799813685248)	standard bot	12000	88001	table 30% + peer field 70%	+0.69	0.32	+0.21	0.37	+0.90	0.43		WIN_SCORE_V2_S5_one_s88001.txt	one seat changed
+2026-12-05	6b9bbff	12	flag		S6	WIN_SCORE_V2 (2251799813685248)	standard bot	12000	88001	table 30% + peer field 70%	+0.17	0.31	+0.28	0.38	+0.12	0.41		WIN_SCORE_V2_S6_one_s88001.txt	one seat changed
+2026-12-05	6b9bbff	12	flag		Will	WIN_SCORE_V2 (2251799813685248)	standard bot	12000	88001	table 30% + peer field 70%	-0.20	0.17	-0.56	0.35	-0.05	0.18		WIN_SCORE_V2_Will_one_s88001.txt	one seat changed
