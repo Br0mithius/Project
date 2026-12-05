@@ -60,7 +60,7 @@ build() {
   local sha=$1 out="$CACHE/bin-$1-$RUSTC"
   [ -x "$out/baseline" ] && return
   echo "building $sha ..." >&2
-  if [ -d "$SRC" ]; then git -C "$SRC" checkout -q --detach "$sha"
+  if [ -d "$SRC" ]; then git -C "$SRC" checkout -q -f --detach "$sha" && git -C "$SRC" clean -fdq
   else git worktree add -q --detach "$SRC" "$sha"; fi
   (cd "$SRC" && CARGO_TARGET_DIR="$CACHE/target" cargo build --release --locked --example baseline >&2) \
     || die "the build of $sha failed"
