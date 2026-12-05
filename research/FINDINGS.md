@@ -1380,4 +1380,7 @@ Speed, and the next baseline for the speed gate: `sim_bench /tmp/run 400` under 
 this batch against the batch: 31.59e9 -> 32.97e9 instructions, +4.4% (79.0M -> 82.4M a
 game). The review of PR 36 measured +4.1% with every seat playing `RACE_HOLD`; the rest is
 noise between the two benches plus `CMDR_LETHAL`'s 0.2%. Later speed gates compare against
-82.4M instructions a game on this bench.
+82.4M instructions a game on this bench: `sim_bench <dir> 400` built with `--release` at
+commit 85cb126 (main after the batch; dee3c7a on the branch measured the same 32.97e9),
+`<dir>` holding the files of `data/` and `research/s5_setup/` copied into one folder,
+counted with `valgrind --tool=callgrind` ("Collected" over 400 games).
