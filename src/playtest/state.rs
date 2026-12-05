@@ -369,7 +369,8 @@ pub struct StackItem {
 
 #[derive(Debug, Clone)]
 pub enum StackKind {
-    /// A triggered ability that has been put on the stack (CR 603.3).
+    /// A triggered ability that has been put on the stack (CR 603.3), or an activated
+    /// ability (CR 602.2a): `activate` queues it like a trigger and runs the stack at once.
     Ability(Pending),
     /// A spell that has been cast and not yet resolved or been countered (CR 601.2).
     Spell(Box<SpellOnStack>),
