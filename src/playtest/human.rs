@@ -1632,7 +1632,7 @@ impl<'a> Game<'a> {
         } else {
             c.extra_cost.as_ref()
         };
-        let (Some(ExtraCost::SacrificeOrPay(t, m)), false) = (extra, opts.free) else {
+        let Some(ExtraCost::SacrificeOrPay(t, m)) = extra else {
             return;
         };
         if ai::sac_for_cost(self, p, *t).is_none() {
@@ -2149,7 +2149,21 @@ impl<'a> Game<'a> {
                     })
                     .map(|at| at.attacker)
                     .collect();
-                (!can.is_empty()).then(|| (self.perms[b].id, self.perm_desc(&self.perms[b]), can))
+                (!can.is_empty()).then(|| (b, can))
+            })
+            // A creature that can block more than one attacker (CR 509.1a) is listed once
+            // for each block it may make.
+            .flat_map(|(b, can)| {
+                let n = self.max_blocks(b).min(can.len());
+                let (id, desc) = (self.perms[b].id, self.perm_desc(&self.perms[b]));
+                (0..n).map(move |k| {
+                    let desc = if k == 0 {
+                        desc.clone()
+                    } else {
+                        format!("{} (block {})", desc, k + 1)
+                    };
+                    (id, desc, can.clone())
+                })
             })
             .collect();
         if blockers.is_empty() || atts.is_empty() {
@@ -3426,7 +3440,7 @@ impl<'a> Game<'a> {
         }
         for c in away {
             if surveil {
-                self.players[p].graveyard.push(c);
+                self.put_in_graveyard(p, c);
             } else {
                 self.players[p].library.insert(0, c);
             }
@@ -3530,7 +3544,7 @@ impl<'a> Game<'a> {
                 }
             }
             Dest::Hand => self.players[p].hand.push(c),
-            Dest::Graveyard => self.players[p].graveyard.push(c),
+            Dest::Graveyard => self.put_in_graveyard(p, c),
             Dest::Exile => self.players[p].exile.push(c),
             Dest::LibraryTop => self.players[p].library.push(c),
             Dest::LibraryBottom => self.players[p].library.insert(0, c),

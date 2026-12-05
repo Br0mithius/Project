@@ -31,6 +31,17 @@ pub enum Tok {
     Equip(i8, i8),
 }
 
+/// Which counters replacement effects are asked about (`Game::counters_put`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CounterKind {
+    /// +1/+1 counters.
+    Plus,
+    /// -1/-1 counters.
+    Minus,
+    /// Any other kind (loyalty, shield, charge...).
+    Other,
+}
+
 #[derive(Debug, Clone)]
 pub struct Perm {
     pub id: u32,
@@ -72,8 +83,9 @@ pub struct Perm {
     /// permanents you control can be activated an additional time": Wonder Man).
     pub powered_extra: bool,
     pub born: u32,
-    /// Goaded by this player (until their next turn).
-    pub goad: Option<u8>,
+    /// The players who goaded it, a bit per player: each goad lasts until that player's
+    /// next turn (CR 701.15b; several players can goad the same creature).
+    pub goad: u8,
     /// "Can't attack or block" (from an effect or an Aura), worked out by `recalc`.
     pub locked: bool,
     /// Locked by a one-off effect ("target creature can't attack or block for as long as...").
@@ -176,6 +188,9 @@ pub struct Perm {
     pub named: Option<CardRef>,
     /// "+N/+M until your next turn": (power, toughness, whose next turn ends it).
     pub till: Option<(i16, i16, u8)>,
+    /// Regeneration shields (CR 701.19): the next destruction this turn taps it, removes
+    /// its damage and takes it out of combat instead.
+    pub regen: u8,
 }
 
 impl Perm {
@@ -238,6 +253,9 @@ pub struct Player<'a> {
     /// Mana from rituals and the like, usable this step (any colour).
     pub pool: u8,
     pub extra_combats: u8,
+    /// Additional main phases, each after one of the additional combats ("an additional
+    /// combat phase followed by an additional main phase": Relentless Assault).
+    pub extra_mains: u8,
     /// How much each opponent has attacked this player recently (for retaliation).
     pub grudge: [f32; 8],
     /// The last instant or sorcery cast (for copy effects): (card, back face).
@@ -742,6 +760,10 @@ pub struct GameExtra {
     /// Combat damage is being dealt: permanents dealt damage, for one "is dealt damage"
     /// event each once it's all dealt (simultaneous damage is one event).
     pub defer_damaged: Option<Vec<(u32, i32)>>,
+    /// The attackers and blockers with first strike or double strike as this combat's
+    /// first-strike damage step began (None: there was no such step). The regular step
+    /// is for the others, and those with double strike (CR 510.4).
+    pub first_struck: Option<Vec<u32>>,
     /// The resolving spell or ability targeted something whose ward wasn't paid: it's
     /// countered (the rest of its effects don't happen).
     pub ward_countered: bool,
@@ -749,6 +771,10 @@ pub struct GameExtra {
     pub redirected: bool,
     /// State-based actions already announced the deaths of the creatures leaving now.
     pub deaths_announced: bool,
+    /// Sources of the triggered abilities resolving now (innermost last).
+    pub resolving: Vec<u32>,
+    /// The resolving effect says "it can't be regenerated" (Wrath of God).
+    pub no_regen: bool,
 }
 
 /// Per-player facts beyond the core zones and counts.
@@ -756,9 +782,17 @@ pub struct GameExtra {
 pub struct PlayerExtra {
     /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
     pub no_max_hand: bool,
-    /// Commanders put into this player's hand from the command zone (Command Beacon):
-    /// (card, commander slot) - still the commander when cast from there.
+    /// Commanders in this player's hand - put there from the command zone (Command Beacon)
+    /// or returned from the battlefield: (card, commander slot) - still the commander when
+    /// cast from there, and sent to the command zone if discarded (`commanders_left_hand`).
     pub commander_in_hand: Vec<(u16, u8)>,
+    /// Commanders in this player's graveyard or exile (card, commander slot, the owner
+    /// already chose to leave it there): still the commander if it comes back - cast from
+    /// there, returned to the battlefield or the hand (CR 903.9a, 903.3).
+    pub commander_away: Vec<(u16, u8, bool)>,
+    /// Attempted to draw from an empty library since state-based actions were last checked:
+    /// the player loses at the next check (CR 704.5b).
+    pub drew_from_empty: bool,
     /// Dealt noncombat damage this turn.
     pub noncombat_damaged_turn: bool,
     /// ... during the turn before this one (Command the Stage).
@@ -1113,10 +1147,13 @@ impl<'a> Game<'a> {
         let land_pt = &self.ext.land_pt;
         for x in self.perms.iter_mut() {
             let (mut bp, mut bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
-            if hand_power.contains(&x.id) {
+            // Characteristic-defining P/T (layer 7a) is overridden by an effect that sets
+            // base power and toughness (7b, CR 613.4).
+            let cda = x.temp_base.is_none();
+            if cda && hand_power.contains(&x.id) {
                 bp = players[x.ctrl as usize % players.len()].hand.len() as i16;
             }
-            if land_pt.contains(&x.id) && !x.no_abilities {
+            if cda && land_pt.contains(&x.id) && !x.no_abilities {
                 bp = lands[x.ctrl as usize % 8];
                 bt = bp;
             }
@@ -1182,11 +1219,17 @@ impl<'a> Game<'a> {
                 x.hexproof_from = 0;
             }
         }
+        // Permanents whose base P/T an Aura sets (no characteristic-defining P/T then).
+        let mut based: Vec<u32> = Vec::new();
         for (a, s) in sets {
             let Some(i) = self.idx(a) else { continue };
+            based.push(a);
             let x = &mut self.perms[i];
-            x.p = s.power + x.counters + x.temp_p;
-            x.t = s.toughness + x.counters + x.temp_t;
+            // The new base, then counters and every modifier: until end of turn and
+            // "until your next turn" (`till`) alike (CR 613.4b-c).
+            let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
+            x.p = s.power + x.counters + x.temp_p + tp;
+            x.t = s.toughness + x.counters + x.temp_t + tt;
             if s.creature && !x.is(T_CREATURE) {
                 x.animated = true;
             }
@@ -1234,6 +1277,9 @@ impl<'a> Game<'a> {
                 .card
                 .and_then(|r| self.card(r).cda.as_ref())
                 .filter(|_| !src.no_abilities && !src.blank)
+                // A set base P/T ("has base power and toughness 0/0 until end of turn",
+                // Lignify) overrides it (CR 613.4b) rather than adding to it.
+                .filter(|_| src.temp_base.is_none() && !based.contains(&src.id))
             {
                 let k = self
                     .count_of(src.ctrl as usize, Some(src.id), &cda.phrase)
@@ -1853,6 +1899,12 @@ impl<'a> Game<'a> {
             if x.tapped {
                 continue;
             }
+            // A creature's {T} abilities need it under your control since your most recent
+            // turn began, or haste - a land creature (Dryad Arbor, an animated manland that
+            // just came under your control) too (CR 302.6).
+            if x.is_creature() && x.sick && !x.has(HASTE) {
+                continue;
+            }
             match x.tok {
                 Tok::Treasure => {
                     out.push((i, 0b11111, 1, true));
@@ -1889,7 +1941,7 @@ impl<'a> Game<'a> {
                 out.push((i, 0b11111, 1, false));
                 continue;
             }
-            if land || c.mana_ability && !(x.is_creature() && x.sick && !x.has(HASTE)) {
+            if land || c.mana_ability {
                 let mut amount = match &c.mana_count {
                     Some(what) if what.contains("power") => x.p.clamp(0, 10) as u8,
                     Some(what) => self
@@ -2513,8 +2565,10 @@ impl<'a> Game<'a> {
                         }
                         self.note(|| format!("P{} draws from an empty library", p));
                     }
-                    if !self.cant_lose(p) && !self.ext.no_deck_loss {
-                        self.players[p].alive = false;
+                    // (They lose when state-based actions are next checked, unless they
+                    // can't lose then: CR 704.5b.)
+                    if !self.ext.no_deck_loss {
+                        self.players[p].px.drew_from_empty = true;
                     }
                     return;
                 }
@@ -2526,7 +2580,7 @@ impl<'a> Game<'a> {
         if n <= 0 || !self.players[p].alive {
             return;
         }
-        if self.no_lifegain() {
+        if self.no_lifegain(p) {
             return;
         }
         // "If you would gain life, you gain that much life plus 1 instead" (Angel of
@@ -2561,11 +2615,20 @@ impl<'a> Game<'a> {
         self.ext.life_gained_again = outer;
     }
 
-    fn no_lifegain(&self) -> bool {
+    /// Can player `p` not gain life: "players can't gain life" (Giant Cindermaw), "your
+    /// opponents can't gain life" (Erebos, Archfiend of Despair), "you can't gain life".
+    pub fn no_lifegain(&self, p: usize) -> bool {
         self.perms.iter().any(|x| {
-            self.abilities_of(x)
-                .iter()
-                .any(|a| a.trig == Trig::Static && a.text.contains("players can't gain life"))
+            let mine = x.ctrl as usize == p;
+            self.abilities_of(x).iter().any(|a| {
+                let t = &a.text;
+                a.trig == Trig::Static
+                    && (t.contains("players can't gain life")
+                        || !mine
+                            && (t.contains("your opponents can't gain life")
+                                || t.contains("each opponent can't gain life"))
+                        || mine && t.contains("you can't gain life"))
+            })
         })
     }
 
@@ -2589,13 +2652,20 @@ impl<'a> Game<'a> {
     }
 
     /// Damage to a player from `source_ctrl` (combat or not).
-    pub fn damage_player(&mut self, from: usize, to: usize, n: i32, toxic: u8) {
+    /// Damage from a source with infect gives poison counters instead of life loss
+    /// (CR 702.90b, 120.3b).
+    pub fn damage_player(&mut self, from: usize, to: usize, n: i32, toxic: u8, infect: bool) {
         if n <= 0 {
             return;
         }
-        let outer = std::mem::replace(&mut self.dmg_flag, true);
-        self.lose_life(to, n);
-        self.dmg_flag = outer;
+        let toxic = if infect {
+            toxic.saturating_add(n.clamp(0, u8::MAX as i32) as u8)
+        } else {
+            let outer = std::mem::replace(&mut self.dmg_flag, true);
+            self.lose_life(to, n);
+            self.dmg_flag = outer;
+            toxic
+        };
         if toxic > 0 {
             self.players[to].poison = self.players[to].poison.saturating_add(toxic);
             if self.auditing() {
@@ -2642,6 +2712,15 @@ impl<'a> Game<'a> {
                 .is_some_and(|r| self.card(r).shuffles_from_graveyard);
         let to = if shuffled_away {
             Zone::Library(true)
+        } else {
+            to
+        };
+        // Rest in Peace, Leyline of the Void: exiled instead, so it doesn't die (CR 700.4,
+        // no dies triggers). (A commander still goes to the command zone, below.)
+        let to = if matches!(to, Zone::Graveyard)
+            && self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None)
+        {
+            Zone::Exile
         } else {
             to
         };
@@ -2730,9 +2809,10 @@ impl<'a> Game<'a> {
             self.died_this_turn += 1;
             self.dead.push(perm.clone());
         }
-        // Dies / leaves triggers of the permanent itself.
+        // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
+        // has the card's abilities (CR 707.2).
         if let Some(r) = perm.card {
-            if to_gy && perm.tok == Tok::None {
+            if to_gy && matches!(perm.tok, Tok::None | Tok::Creature | Tok::Other) {
                 let abilities = self.abilities_of(&perm);
                 for (ai, a) in abilities.iter().enumerate() {
                     // "When enchanted creature dies" (Ferocity of the Hunt): only when the
@@ -2774,11 +2854,16 @@ impl<'a> Game<'a> {
             let owner = perm.owner as usize;
             if r.0 as usize == owner {
                 let pl = &mut self.players[owner];
-                if perm.commander > 0
-                    && matches!(to, Zone::Graveyard | Zone::Exile | Zone::Library(_))
-                {
+                // A commander put into the library goes to the command zone instead (a
+                // replacement effect, CR 903.9b); put into a graveyard or exile, its owner
+                // may move it there at the next state-based action check
+                // (`commanders_away`, CR 903.9a).
+                if perm.commander > 0 && matches!(to, Zone::Library(_)) {
                     pl.command.push((r.1, perm.commander));
                 } else {
+                    if perm.commander > 0 && matches!(to, Zone::Graveyard | Zone::Exile) {
+                        pl.px.commander_away.push((r.1, perm.commander, false));
+                    }
                     match to {
                         Zone::Graveyard => {
                             pl.graveyard.push(r.1);
@@ -2791,6 +2876,7 @@ impl<'a> Game<'a> {
                             // commander (cast from the hand without tax; it goes to the
                             // command zone when it next dies). Without this a bounced
                             // commander was an ordinary card for the rest of the game.
+                            // (Leaving the hand uncast: `commanders_left_hand`.)
                             if perm.commander > 0 {
                                 pl.px.commander_in_hand.push((r.1, perm.commander));
                             }
@@ -2856,8 +2942,7 @@ impl<'a> Game<'a> {
             }
         }
         // "... and you create a Treasure token" (Fake Your Own Death): also when the
-        // creature can't come back - a token, a commander moved to the command zone
-        // (ruling 2022-04-29).
+        // creature can't come back, a token say (ruling 2022-04-29).
         if perm.returns_on_death & RETURNS_TREASURE != 0
             && creature
             && to_gy
@@ -2873,7 +2958,113 @@ impl<'a> Game<'a> {
         let garruk = self.rule_anywhere(R_OPP_DIE_EXILE)
             && (0..self.players.len())
                 .any(|o| o != x.ctrl as usize && self.rules[o % 8] & R_OPP_DIE_EXILE != 0);
-        x.is_creature() && !x.finality && !garruk
+        x.is_creature()
+            && !x.finality
+            && !garruk
+            && !self.graveyard_exiled(x.owner as usize, x.tok != Tok::None)
+            // (Darksteel Colossus is shuffled away instead.)
+            && !(x.tok == Tok::None
+                && x.commander == 0
+                && x.card.is_some_and(|r| self.card(r).shuffles_from_graveyard))
+    }
+
+    /// Permanent `i` would be destroyed: regeneration replaces it if it has a shield (CR
+    /// 701.19a) - or, for a bot, if its controller can pay for a "Regenerate ~" /
+    /// "Regenerate target creature" ability now (activated in response, in effect). True if
+    /// it was regenerated: tapped, damage removed, out of combat.
+    pub fn regenerates(&mut self, i: usize) -> bool {
+        let id = self.perms[i].id;
+        if self.perms[i].regen == 0 && !self.bot_regeneration(i) {
+            return false;
+        }
+        // (Paying can sacrifice a Treasure: find it again.)
+        let Some(i) = self.idx(id) else { return false };
+        let x = &mut self.perms[i];
+        x.regen -= 1;
+        x.tapped = true;
+        x.damage = 0;
+        x.deathtouched = false;
+        x.attacking = false;
+        x.blocking = false;
+        self.note(|| format!("  #{} regenerates", id));
+        true
+    }
+
+    /// A bot pays for a regeneration ability (mana and/or {T} only) that shields permanent
+    /// `i`: one of its own ("{B}: Regenerate ~") or one that regenerates a target creature.
+    fn bot_regeneration(&mut self, i: usize) -> bool {
+        let p = self.perms[i].ctrl as usize;
+        let id = self.perms[i].id;
+        if self.is_human(p) || !self.players[p].alive {
+            return false;
+        }
+        let mut found = None;
+        'outer: for (j, x) in self.perms.iter().enumerate() {
+            if x.ctrl as usize != p {
+                continue;
+            }
+            for (k, a) in self.abilities_of(x).iter().enumerate() {
+                let own = a.text.contains("regenerate ~") && x.id == id;
+                let other = a.text.contains("regenerate target creature");
+                if !(own || other)
+                    || !a
+                        .effects
+                        .iter()
+                        .any(|e| matches!(e, Effect::Rule(l) if l == "regenerates"))
+                {
+                    continue;
+                }
+                let Trig::Activated {
+                    tap,
+                    sac_self,
+                    sac_other,
+                    discard,
+                    life,
+                    extra,
+                    ..
+                } = &a.trig
+                else {
+                    continue;
+                };
+                if *sac_self
+                    || *sac_other
+                    || *discard
+                    || *life > 0
+                    || extra.remove > 0
+                    || extra.tap_others > 0
+                    || extra.sac_or_discard
+                    || *tap && x.tapped
+                {
+                    continue;
+                }
+                if let Some((cost, _)) = self.activation_plan(p, j, k) {
+                    if self.can_pay(p, &cost) {
+                        found = Some((x.id, k, cost, *tap));
+                        break 'outer;
+                    }
+                }
+            }
+        }
+        let Some((src, _k, cost, tap)) = found else {
+            return false;
+        };
+        if tap {
+            if let Some(j) = self.idx(src) {
+                self.perms[j].tapped = true;
+            }
+        }
+        if !self.pay_for(p, &cost, super::Purpose::Ability { src }) {
+            if let (true, Some(j)) = (tap, self.idx(src)) {
+                self.perms[j].tapped = false;
+            }
+            return false;
+        }
+        self.note(|| format!("P{} activates a regeneration ability for #{}", p, id));
+        if let Some(i) = self.idx(id) {
+            self.perms[i].regen += 1;
+            return true;
+        }
+        false
     }
 
     /// Destroys a permanent (indestructible and shield counters stop it). True if it left.
@@ -2887,9 +3078,77 @@ impl<'a> Game<'a> {
             x.damage = 0;
             return false;
         }
+        // "Destroy ... It can't be regenerated" (Wrath of God, Pongify).
+        if !self.ext.no_regen && self.regenerates(i) {
+            return false;
+        }
         self.leave_why = super::audit::LeaveWhy::Destroyed;
         self.leave(i, Zone::Graveyard, false);
         true
+    }
+
+    /// Permanents `ids` leave the battlefield at the same time ("destroy all creatures",
+    /// "each player sacrifices a creature"), each by `each` (which must call `leave` exactly
+    /// once on it): as with state-based deaths, every death is announced while all of them
+    /// are still here, so "whenever another creature dies" on one of them sees the others
+    /// (CR 603.10a), and "whenever one or more creatures die" triggers once (CR 603.2c).
+    pub fn leave_together(&mut self, ids: &[u32], mut each: impl FnMut(&mut Self, usize)) {
+        let from = self.pending.len();
+        let mut announced = Vec::new();
+        for &id in ids {
+            let Some(i) = self.idx(id) else { continue };
+            if self.dies_to_graveyard(&self.perms[i]) {
+                let snap = self.perms[i].clone();
+                self.emit_about(Ev::Death, snap.ctrl as usize, &snap);
+                announced.push(id);
+            }
+        }
+        for &id in ids {
+            if let Some(i) = self.idx(id) {
+                self.ext.deaths_announced = announced.contains(&id);
+                each(self, i);
+                self.ext.deaths_announced = false;
+            }
+        }
+        self.batch_one_or_more(from);
+    }
+
+    /// Destroys permanents `ids` at the same time (see `leave_together`); indestructible,
+    /// shield counters and regeneration stop it as for `destroy`. Returns those that left, as they were.
+    pub fn destroy_all(&mut self, ids: &[u32]) -> Vec<Perm> {
+        let mut going = Vec::new();
+        let mut gone = Vec::new();
+        for &id in ids {
+            let Some(i) = self.idx(id) else { continue };
+            if going.contains(&id) {
+                continue;
+            }
+            let x = &mut self.perms[i];
+            if x.has(INDESTRUCTIBLE) {
+                continue;
+            }
+            if x.shield > 0 {
+                x.shield -= 1;
+                x.damage = 0;
+                continue;
+            }
+            // "Destroy ... It can't be regenerated" (Wrath of God).
+            if !self.ext.no_regen && self.regenerates(i) {
+                continue;
+            }
+            going.push(id);
+        }
+        self.leave_together(&going, |g, i| {
+            gone.push(g.perms[i].clone());
+            g.leave_why = super::audit::LeaveWhy::Destroyed;
+            g.leave(i, Zone::Graveyard, false);
+        });
+        gone
+    }
+
+    /// Sacrifices permanents `ids` at the same time (see `leave_together`).
+    pub fn sacrifice_all(&mut self, ids: &[u32]) {
+        self.leave_together(ids, |g, i| g.sacrifice(i));
     }
 
     pub fn sacrifice(&mut self, i: usize) {
@@ -2897,8 +3156,9 @@ impl<'a> Game<'a> {
         let subject = self.perms[i].clone();
         self.leave_why = super::audit::LeaveWhy::Sacrificed;
         self.leave(i, Zone::Graveyard, false);
-        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability.
-        if let (Some(r), Tok::None) = (subject.card, subject.tok) {
+        // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability (a token
+        // copy's too).
+        if let (Some(r), Tok::None | Tok::Creature | Tok::Other) = (subject.card, subject.tok) {
             let abilities = self.abilities_of(&subject);
             for (ai, a) in abilities.iter().enumerate() {
                 if matches!(a.trig, Trig::Event(Ev::Sacrifice, _))
@@ -2930,6 +3190,14 @@ impl<'a> Game<'a> {
     /// Deals `n` damage to permanent `i`; returns the damage actually dealt (0 if it was
     /// prevented), which is what lifelink gains (CR 702.15b).
     pub fn damage_perm(&mut self, i: usize, n: i16, deathtouch: bool) -> i16 {
+        self.damage_perm_kw(i, n, if deathtouch { DEATHTOUCH } else { 0 })
+    }
+
+    /// `damage_perm` from a source with keywords `kw`: deathtouch; wither and infect deal
+    /// damage to a creature as that many -1/-1 counters (CR 702.80a, 702.90b, 120.3d). It's
+    /// still damage dealt ("is dealt damage", lifelink).
+    pub fn damage_perm_kw(&mut self, i: usize, n: i16, kw: u32) -> i16 {
+        let deathtouch = kw & DEATHTOUCH != 0;
         if n <= 0 {
             return 0;
         }
@@ -2962,7 +3230,11 @@ impl<'a> Game<'a> {
             self.perms[i].damage = 0;
         }
         let x = &mut self.perms[i];
-        x.damage += n;
+        if kw & (WITHER | INFECT) != 0 && x.is_creature() {
+            x.counters -= n;
+        } else {
+            x.damage += n;
+        }
         if deathtouch {
             x.deathtouched = true;
             x.dt_by = x.hurt_by;
@@ -3066,7 +3338,7 @@ impl<'a> Game<'a> {
             powered: false,
             powered_extra: false,
             born: self.round,
-            goad: None,
+            goad: 0,
             locked: false,
             lock_effect: false,
             crewed: false,
@@ -3117,6 +3389,7 @@ impl<'a> Game<'a> {
             returns_on_death: 0,
             named: None,
             till: None,
+            regen: 0,
         };
         match tok {
             Tok::Jace => {
@@ -3151,6 +3424,11 @@ impl<'a> Game<'a> {
     ) -> Option<usize> {
         let r = (list as u8, idx);
         let i = self.new_perm(ctrl, list, Some(r), Tok::None);
+        // A commander back from a graveyard or exile is still the commander.
+        let px = &mut self.players[list].px;
+        if let Some(k) = px.commander_away.iter().position(|x| x.0 == idx) {
+            self.perms[i].commander = px.commander_away.remove(k).1;
+        }
         let id = self.perms[i].id;
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
@@ -3174,8 +3452,9 @@ impl<'a> Game<'a> {
         }
         if c.is(T_PLANESWALKER) {
             // (Doubling Season: it enters with twice the loyalty counters.)
-            let twice = c.loyalty > 0 && self.doubles(ctrl, "counter");
-            self.perms[i].loyalty = c.loyalty * if twice { 2 } else { 1 };
+            self.perms[i].loyalty =
+                self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, c.loyalty as i32)
+                    as i16;
         }
         // (The type the player at the table named for it, asked once.)
         let mut type_named: Option<String> = None;
@@ -3287,8 +3566,8 @@ impl<'a> Game<'a> {
                 .count() as i16;
             self.perms[i].counters += givers * angels;
         }
-        self.after_enter(i);
-        // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die.
+        // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die
+        // and before its enters triggers look at it (CR 614.1c).
         for (kind, n, cond) in &c.enters_counters {
             let Some(i) = self.idx(id) else { break };
             let ok = match cond {
@@ -3326,12 +3605,8 @@ impl<'a> Game<'a> {
             }
             match kind.as_str() {
                 "+1/+1" => {
-                    let k = if self.doubles(ctrl, "counter") {
-                        k * 2
-                    } else {
-                        k
-                    };
-                    let k = k + self.extra_counters(ctrl, k);
+                    let creature = self.perms[i].is(T_CREATURE);
+                    let k = self.counters_put_by(ctrl, ctrl, creature, CounterKind::Plus, k);
                     self.perms[i].counters += k as i16;
                     // Counters put on it by its controller as it enters: "whenever one or
                     // more +1/+1 counters are put on another creature you control" sees them
@@ -3345,21 +3620,11 @@ impl<'a> Game<'a> {
                     self.ext.counters_entering = false;
                 }
                 "shield" => {
-                    let k = if self.doubles(ctrl, "counter") {
-                        k * 2
-                    } else {
-                        k
-                    };
-                    let k = k + i32::from(self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0);
+                    let k = self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, k);
                     self.perms[i].shield += k as u8
                 }
                 _ => {
-                    let k = if self.doubles(ctrl, "counter") {
-                        k * 2
-                    } else {
-                        k
-                    };
-                    let k = k + i32::from(self.rules[ctrl % 8] & R_EXTRA_ANY_COUNTER != 0);
+                    let k = self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, k);
                     self.perms[i].other_counters += k as i16;
                     if kind == "hone" {
                         self.perms[i].hone += k as i16;
@@ -3367,6 +3632,9 @@ impl<'a> Game<'a> {
                 }
             }
             self.recalc();
+        }
+        if let Some(i) = self.idx(id) {
+            self.after_enter(i);
         }
         self.idx(id)
     }
@@ -3378,6 +3646,10 @@ impl<'a> Game<'a> {
         }
         let id = self.perms[i].id;
         let ctrl = self.perms[i].ctrl as usize;
+        // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
+        // "whenever a creature with power 4 or greater enters" looks at.
+        self.recalc();
+        let Some(i) = self.idx(id) else { return };
         let snap = self.perms[i].clone();
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).
@@ -3386,21 +3658,7 @@ impl<'a> Game<'a> {
                 || self.perm_rules(&snap) & R_NO_ETB_TRIGGERS != 0);
         if let Some(r) = snap.card.filter(|_| snap.tok == Tok::None) {
             let c = self.card(r);
-            // Legend rule: keep the newer one. Same name, not just the same card: a deck
-            // may hold a copy of its commander (the league isn't singleton yet).
-            if c.is(T_LEGENDARY) {
-                // (A token copy of it counts: Self-Reflection's Zetalpa token.)
-                if let Some(old) = self.perms.iter().position(|x| {
-                    x.id != id
-                        && x.ctrl as usize == ctrl
-                        && (x.tok == Tok::None || x.tok == Tok::Other && x.is(T_LEGENDARY))
-                        && x.card
-                            .is_some_and(|o| o == r || self.card(o).name == c.name)
-                }) {
-                    self.leave_why = super::audit::LeaveWhy::LegendRule;
-                    self.leave(old, Zone::Graveyard, true);
-                }
-            }
+            // (The legend rule is a state-based action: `legend_rule`.)
             if c.living_weapon {
                 let g = self.new_perm(ctrl, ctrl, None, Tok::Germ);
                 self.perms[g].sick = true;
@@ -3477,40 +3735,6 @@ impl<'a> Game<'a> {
                     .and_then(|j| self.perms[j].card);
                 if let Some(e) = self.idx(id) {
                     self.perms[e].named = named;
-                }
-            }
-        }
-        // A legendary token (Zabu) follows the legend rule too (CR 704.5j).
-        if let (Tok::Creature, Some(src), true) = (snap.tok, snap.tok_src, snap.is(T_LEGENDARY)) {
-            if let Some(old) = self.perms.iter().position(|x| {
-                x.id != id && x.ctrl as usize == ctrl && x.tok_src == Some(src) && x.is(T_LEGENDARY)
-            }) {
-                self.leave_why = super::audit::LeaveWhy::LegendRule;
-                self.leave(old, Zone::Graveyard, true);
-            }
-        }
-        // So does a token that's a copy of a legendary permanent ("create a token that's a
-        // copy of target creature you control": Self-Reflection on Thanos or Zetalpa): with
-        // the original it is two legends of one name. The older one goes, as above - unless
-        // the copy is gone at end of turn anyway (Electroduplicate), then the copy does.
-        // (Both stayed: two Zetalpas, two Thanoses.)
-        if let (Tok::Other, Some(r), true) = (snap.tok, snap.card, snap.is(T_LEGENDARY)) {
-            let name = &self.card(r).name;
-            if let Some(old) = self.perms.iter().position(|x| {
-                x.id != id
-                    && x.ctrl as usize == ctrl
-                    && x.is(T_LEGENDARY)
-                    && matches!(x.tok, Tok::None | Tok::Other)
-                    && x.card.is_some_and(|o| o == r || &self.card(o).name == name)
-            }) {
-                let goes = if snap.sac_at_end && !self.perms[old].sac_at_end {
-                    self.idx(id)
-                } else {
-                    Some(old)
-                };
-                if let Some(k) = goes {
-                    self.leave_why = super::audit::LeaveWhy::LegendRule;
-                    self.leave(k, Zone::Graveyard, true);
                 }
             }
         }
@@ -3639,10 +3863,44 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "If a card or token would be put into a graveyard from anywhere, exile it instead"
+    /// (Rest in Peace), "... into an opponent's graveyard ..." (Leyline of the Void): is a
+    /// card (or a token, `token`) going to player `owner`'s graveyard exiled instead?
+    pub fn graveyard_exiled(&self, owner: usize, token: bool) -> bool {
+        self.perms.iter().any(|x| {
+            if x.blank || x.no_abilities {
+                return false;
+            }
+            let Some(r) = x.card.filter(|_| matches!(x.tok, Tok::None | Tok::Other)) else {
+                return false;
+            };
+            // (A front face's text; no transformed back face has it.)
+            if x.transformed {
+                return false;
+            }
+            let f = self.card(r).gy_exile;
+            (f & GY_EXILE_ALL != 0 || f & GY_EXILE_OPP != 0 && x.ctrl as usize != owner)
+                && (!token || f & GY_EXILE_TOKENS != 0)
+        })
+    }
+
+    /// Puts card `c` of player `p` into their graveyard from anywhere but the battlefield
+    /// and the stack (surveil, "put the rest into your graveyard") - or into exile under
+    /// Rest in Peace.
+    pub fn put_in_graveyard(&mut self, p: usize, c: u16) {
+        if self.graveyard_exiled(p, false) {
+            self.players[p].exile.push(c);
+        } else {
+            self.players[p].graveyard.push(c);
+        }
+    }
+
     /// Puts a spell card of player `p` that resolved, was countered or fizzled into its
-    /// owner's graveyard - or into exile under Dryad Militant.
+    /// owner's graveyard - or into exile under Dryad Militant or Rest in Peace.
     pub fn spell_to_graveyard(&mut self, p: usize, c: u16) {
-        if self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled() {
+        if self.graveyard_exiled(p, false)
+            || self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled()
+        {
             self.players[p].exile.push(c);
         } else {
             self.players[p].graveyard.push(c);
@@ -3666,6 +3924,17 @@ impl<'a> Game<'a> {
         } else {
             cards
         };
+        // Rest in Peace: none of them gets there (no "put into a graveyard" triggers).
+        if !cards.is_empty() && self.graveyard_exiled(p, false) {
+            for &c in cards {
+                let pl = &mut self.players[p];
+                if let Some(k) = pl.graveyard.iter().rposition(|&x| x == c) {
+                    pl.graveyard.remove(k);
+                    pl.exile.push(c);
+                }
+            }
+            return;
+        }
         // Dryad Militant: the instant and sorcery cards among them (just put there by a
         // discard or a mill) are exiled instead.
         let rest: Vec<u16>;
@@ -4245,6 +4514,7 @@ impl<'a> Game<'a> {
             return;
         };
         let mut new: Vec<Pending> = self.pending.drain(from..).collect();
+        self.apnap_order(&mut new);
         if !new.is_empty() {
             for pend in new.iter_mut() {
                 if let Some(src) = pend.source {
@@ -4370,7 +4640,7 @@ impl<'a> Game<'a> {
             powered: false,
             powered_extra: false,
             born: 0,
-            goad: None,
+            goad: 0,
             locked: false,
             lock_effect: false,
             crewed: false,
@@ -4421,6 +4691,7 @@ impl<'a> Game<'a> {
             returns_on_death: 0,
             named: None,
             till: None,
+            regen: 0,
         }
     }
 
@@ -4454,10 +4725,248 @@ impl<'a> Game<'a> {
         }
     }
 
-    pub fn sba(&mut self) {
+    /// A commander tracked in its owner's hand (bounced, or Command Beacon's) that is no
+    /// longer there without having been cast: discarded, exiled or put into the library, it
+    /// goes to the command zone (as it would from the battlefield); put straight onto the
+    /// battlefield, the permanent is the commander; anywhere else the entry is dropped, so
+    /// the same card coming back to the hand later is not taken for a commander by a stale
+    /// entry.
+    fn commanders_left_hand(&mut self) {
+        for p in 0..self.players.len() {
+            let mut k = 0;
+            while k < self.players[p].px.commander_in_hand.len() {
+                let (c, slot) = self.players[p].px.commander_in_hand[k];
+                if self.players[p].hand.contains(&c) {
+                    k += 1;
+                    continue;
+                }
+                self.players[p].px.commander_in_hand.remove(k);
+                if !self.players[p].alive {
+                    continue;
+                }
+                let pl = &mut self.players[p];
+                // (Into a graveyard or exile: the owner's choice, `commanders_away`.)
+                let from = if pl.graveyard.contains(&c) || pl.exile.contains(&c) {
+                    pl.px.commander_away.push((c, slot, false));
+                    continue;
+                } else if let Some(i) = pl.library.iter().rposition(|&x| x == c) {
+                    pl.library.remove(i);
+                    "library"
+                } else {
+                    if let Some(perm) = self.perms.iter_mut().find(|x| {
+                        x.card == Some((p as u8, c))
+                            && x.owner as usize == p
+                            && x.tok == Tok::None
+                            && x.commander == 0
+                    }) {
+                        perm.commander = slot;
+                    }
+                    continue;
+                };
+                pl.command.push((c, slot));
+                let name = &self.players[p].cards[c as usize].name;
+                self.note(|| {
+                    format!(
+                        "  {} (P{}) -> command zone (from the {}, out of the hand)",
+                        name, p, from
+                    )
+                });
+            }
+        }
+    }
+
+    /// May Aura `aura` be attached to `host` now: its "enchant" type, and no protection
+    /// from the Aura's colours (CR 303.4d, 702.16c)?
+    pub fn can_enchant(&self, aura: &Perm, host: &Perm) -> bool {
+        let want = aura.card.map_or(0, |r| self.card(r).enchant);
+        let kind = want == 0
+            || (want & T_CREATURE != 0 && host.is_creature())
+            || host.types & want & !T_CREATURE != 0;
+        kind && host.protection & (PROT_ALL | (aura.colors & 0x1f)) == 0
+    }
+
+    /// The name the legend rule compares, for a legendary permanent: its card's (the face
+    /// up), also for a token copy; a legendary token's own name (the token its card makes).
+    fn legend_name(&self, x: &Perm) -> Option<&'a str> {
+        if !x.is(T_LEGENDARY) {
+            return None;
+        }
+        match (x.tok, x.card) {
+            (Tok::None | Tok::Creature | Tok::Other, Some(r)) => {
+                let c = self.card(r);
+                Some(match (&c.back, x.transformed) {
+                    (Some(b), true) => b.name.as_str(),
+                    _ => c.name.as_str(),
+                })
+            }
+            (Tok::Creature, None) => x
+                .tok_src
+                .and_then(|r| self.card(r).token.as_deref())
+                .map(|t| t.name.as_str()),
+            _ => None,
+        }
+    }
+
+    /// The legend rule (CR 704.5j): a player controlling two or more legendary permanents
+    /// with the same name chooses one; the others go to the graveyard (not destroyed). The
+    /// bot keeps its commander, else the one with the most counters and attachments, else
+    /// the newest. True if any went.
+    fn legend_rule(&mut self) -> bool {
+        let mut groups: Vec<(u8, &'a str, Vec<usize>)> = Vec::new();
+        for (i, x) in self.perms.iter().enumerate() {
+            let Some(name) = self.legend_name(x) else {
+                continue;
+            };
+            match groups.iter_mut().find(|g| g.0 == x.ctrl && g.1 == name) {
+                Some(g) => g.2.push(i),
+                None => groups.push((x.ctrl, name, vec![i])),
+            }
+        }
+        let mut going: Vec<u32> = Vec::new();
+        for (ctrl, name, cands) in groups.into_iter().filter(|g| g.2.len() > 1) {
+            let score = |i: usize| {
+                let x = &self.perms[i];
+                let attached = self
+                    .perms
+                    .iter()
+                    .filter(|y| y.attached == Some(x.id))
+                    .count();
+                let counters = x.counters.unsigned_abs() as usize
+                    + x.other_counters.max(0) as usize
+                    + x.loyalty.max(0) as usize
+                    + x.shield as usize;
+                // (Keep the one that isn't going at end of turn anyway: the original over an
+                // Electroduplicate copy.)
+                (x.commander > 0, !x.sac_at_end, counters + attached, x.id)
+            };
+            let bot = cands.iter().copied().max_by_key(|&i| score(i));
+            let keep = self
+                .h_pick(
+                    ctrl as usize,
+                    &cands,
+                    &format!("Legend rule: which {} do you keep?", name),
+                    bot,
+                    false,
+                )
+                .or(bot);
+            going.extend(
+                cands
+                    .iter()
+                    .filter(|&&i| Some(i) != keep)
+                    .map(|&i| self.perms[i].id),
+            );
+        }
+        for &id in &going {
+            if let Some(i) = self.idx(id) {
+                self.leave_why = super::audit::LeaveWhy::LegendRule;
+                self.leave(i, Zone::Graveyard, true);
+            }
+        }
+        !going.is_empty()
+    }
+
+    /// Commanders in a graveyard or exile (`PlayerExtra::commander_away`): put there since
+    /// the last check, the owner may move each to the command zone (CR 903.9a) - the player
+    /// at the table is asked; the bot moves it unless it is coming back by itself (exiled
+    /// "until ~ leaves the battlefield", a delayed return, a waiting trigger returning it).
+    /// One that has moved on is followed: onto the battlefield it is the commander, into the
+    /// hand it is tracked there, into the library it goes to the command zone instead. True
+    /// if one went to the command zone.
+    fn commanders_away(&mut self) -> bool {
+        let mut moved = false;
+        for p in 0..self.players.len() {
+            let mut k = 0;
+            while k < self.players[p].px.commander_away.len() {
+                let (c, slot, decided) = self.players[p].px.commander_away[k];
+                let pl = &self.players[p];
+                if !pl.alive {
+                    self.players[p].px.commander_away.remove(k);
+                    continue;
+                }
+                let in_gy = pl.graveyard.contains(&c);
+                if in_gy || pl.exile.contains(&c) {
+                    if decided {
+                        k += 1;
+                        continue;
+                    }
+                    let name = &pl.cards[c as usize].name;
+                    let card = (p as u8, c);
+                    let returns = self.perms.iter().any(|x| x.holding.contains(&(p as u8, card)))
+                        || self.ext.delayed.iter().any(|d| {
+                            matches!(d, Delayed::Return { owner, card: dc, ctrl, from_graveyard, .. }
+                                if *owner as usize == p && *dc == c && *ctrl as usize == p
+                                    && *from_graveyard == in_gy)
+                        })
+                        || in_gy
+                            && self.pending.iter().any(|pend| {
+                                pend.snapshot.as_ref().is_some_and(|s| {
+                                    s.card == Some(card) && s.owner as usize == p
+                                }) && self.pending_ability(pend).is_some_and(|a| {
+                                    a.text.contains("return")
+                                        && a.text.contains("to the battlefield")
+                                })
+                            });
+                    let zone = if in_gy { "graveyard" } else { "exile" };
+                    let to_command = self.h_yes(
+                        p,
+                        &format!(
+                            "{} is in your {}: put it into the command zone? (No: it stays)",
+                            name, zone
+                        ),
+                        !returns,
+                    );
+                    if !to_command {
+                        self.players[p].px.commander_away[k].2 = true;
+                        k += 1;
+                        continue;
+                    }
+                    self.players[p].px.commander_away.remove(k);
+                    let pl = &mut self.players[p];
+                    if in_gy {
+                        if let Some(i) = pl.graveyard.iter().rposition(|&x| x == c) {
+                            pl.graveyard.remove(i);
+                        }
+                        pl.recast.retain(|&x| x != c);
+                    } else if let Some(i) = pl.exile.iter().rposition(|&x| x == c) {
+                        pl.exile.remove(i);
+                    }
+                    pl.command.push((c, slot));
+                    let name = &self.players[p].cards[c as usize].name;
+                    self.note(|| {
+                        format!("  {} (P{}) -> command zone (from the {})", name, p, zone)
+                    });
+                    moved = true;
+                    continue;
+                }
+                self.players[p].px.commander_away.remove(k);
+                let pl = &mut self.players[p];
+                if pl.hand.contains(&c) {
+                    if !pl.px.commander_in_hand.iter().any(|x| x.0 == c) {
+                        pl.px.commander_in_hand.push((c, slot));
+                    }
+                } else if let Some(i) = pl.library.iter().rposition(|&x| x == c) {
+                    pl.library.remove(i);
+                    pl.command.push((c, slot));
+                    moved = true;
+                } else if let Some(x) = self.perms.iter_mut().find(|x| {
+                    x.card == Some((p as u8, c)) && x.owner as usize == p && x.tok == Tok::None
+                }) {
+                    if x.commander == 0 {
+                        x.commander = slot;
+                    }
+                }
+            }
+        }
+        moved
+    }
+
+    /// Performs state-based actions until none apply; true if any was performed.
+    pub fn sba(&mut self) -> bool {
+        self.commanders_left_hand();
+        let mut any = false;
         loop {
             self.recalc();
-            let mut changed = false;
+            let mut changed = self.commanders_away();
             // An Equipment that is also a creature can't equip a creature: it becomes
             // unattached (CR 301.5c, 704.5n) - Ultron's 2/2 token copy of an Equipment.
             for x in self.perms.iter_mut() {
@@ -4467,9 +4976,11 @@ impl<'a> Game<'a> {
                 }
             }
             for p in 0..self.players.len() {
+                let decked = std::mem::take(&mut self.players[p].px.drew_from_empty);
                 let pl = &self.players[p];
                 if pl.alive
-                    && (pl.life <= 0
+                    && (decked
+                        || pl.life <= 0
                         || pl.poison >= 10
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)
@@ -4503,6 +5014,56 @@ impl<'a> Game<'a> {
                     self.pending.retain(|x| x.ctrl as usize != p);
                 }
             }
+            if self.legend_rule() {
+                changed = true;
+            }
+            // Equipment attached to something that isn't a creature, or that has protection
+            // from it, becomes unattached and stays (CR 704.5n).
+            let loose: Vec<usize> = (0..self.perms.len())
+                .filter(|&k| {
+                    let x = &self.perms[k];
+                    x.is(T_EQUIPMENT)
+                        && !x.is(T_AURA)
+                        && x.attached.is_some_and(|a| {
+                            self.perms.iter().any(|y| {
+                                y.id == a
+                                    && (!y.is_creature()
+                                        || y.protection & (PROT_ALL | (x.colors & 0x1f)) != 0)
+                            })
+                        })
+                })
+                .collect();
+            for k in loose {
+                self.perms[k].attached = None;
+                changed = true;
+            }
+            // A Saga with as many lore counters as its last chapter number is sacrificed,
+            // unless one of its chapter abilities is still waiting or resolving (CR 714.4).
+            let sagas: Vec<u32> = self
+                .perms
+                .iter()
+                .filter(|x| {
+                    x.is(T_SAGA)
+                        && x.card.is_some_and(|r| {
+                            let ch = self.card(r).chapters as i16;
+                            ch > 0 && x.other_counters >= ch
+                        })
+                        && !self.ext.resolving.contains(&x.id)
+                        && !self.pending.iter().any(|p| {
+                            p.source == Some(x.id)
+                                && self
+                                    .pending_ability(p)
+                                    .is_some_and(|a| matches!(a.trig, Trig::Chapter(_)))
+                        })
+                })
+                .map(|x| x.id)
+                .collect();
+            for id in sagas {
+                if let Some(i) = self.idx(id) {
+                    self.sacrifice(i);
+                    changed = true;
+                }
+            }
             let dead: Vec<u32> = self
                 .perms
                 .iter()
@@ -4515,9 +5076,12 @@ impl<'a> Game<'a> {
                             && !x.is_creature()
                             && x.loyalty <= 0
                             && self.rules[x.ctrl as usize % 8] & R_WALKERS_STAY == 0)
+                        // An Aura on nothing, or on something it can't enchant now
+                        // (CR 704.5m).
                         || (x.is(T_AURA)
-                            && x.attached
-                                .is_none_or(|a| !self.perms.iter().any(|y| y.id == a)))
+                            && x.attached.is_none_or(|a| {
+                                !self.perms.iter().any(|y| y.id == a && self.can_enchant(x, y))
+                            }))
                 })
                 .map(|x| x.id)
                 .collect();
@@ -4525,10 +5089,13 @@ impl<'a> Game<'a> {
             for id in dead {
                 let Some(i) = self.idx(id) else { continue };
                 let x = &mut self.perms[i];
-                if x.is_creature() && x.t > 0 && x.shield > 0 && !x.deathtouched {
+                // Destroyed by lethal damage or deathtouch (not 0 toughness): a shield
+                // counter, or regeneration (CR 701.19, 704.5g-h).
+                let destroyed = x.is_creature() && x.t > 0;
+                if destroyed && x.shield > 0 && !x.deathtouched {
                     x.shield -= 1;
                     x.damage = 0;
-                } else {
+                } else if !(destroyed && self.regenerates(i)) {
                     going.push(id);
                 }
                 changed = true;
@@ -4536,29 +5103,19 @@ impl<'a> Game<'a> {
             // They all die at once (CR 704.3): "whenever another creature dies" on one of them
             // sees the others (CR 603.10a) - the deaths are announced while all are still here,
             // and "whenever one or more creatures die" triggers once for them all.
-            let from = self.pending.len();
-            for &id in &going {
-                let Some(i) = self.idx(id) else { continue };
-                if self.dies_to_graveyard(&self.perms[i]) {
-                    let snap = self.perms[i].clone();
-                    self.emit_about(Ev::Death, snap.ctrl as usize, &snap);
-                }
-            }
-            for id in going {
-                if let Some(i) = self.idx(id) {
-                    self.leave_why = super::audit::LeaveWhy::Sba;
-                    self.ext.deaths_announced = true;
-                    self.leave(i, Zone::Graveyard, true);
-                }
-            }
-            self.batch_one_or_more(from);
+            self.leave_together(&going, |g, i| {
+                g.leave_why = super::audit::LeaveWhy::Sba;
+                g.leave(i, Zone::Graveyard, true);
+            });
             if !changed {
                 break;
             }
+            any = true;
         }
         if self.stats.is_some() {
             self.audit_eliminations();
         }
+        any
     }
 
     /// Lands `p` may play this turn: one, plus "you may play an additional land on each of

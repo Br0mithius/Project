@@ -1,0 +1,387 @@
+//! Regression tests from the Forge cross-reference audit: simultaneous deaths, token-copy dies triggers, legend rule, commander zone choice, blink of commanders, SBAs (empty library, attachments, sagas).
+
+#![allow(unused_imports)]
+use super::combat::{Attack, Def};
+use super::tests::*;
+use super::*;
+use crate::card::Card;
+use crate::db::CardDb;
+
+// ------------------------------------------------------------ 3.3 empty library
+
+/// Drawing from an empty library loses at the next state-based action check, not at once
+/// (CR 704.5b), and "can't lose" is asked then.
+#[test]
+fn drawing_from_an_empty_library_loses_at_the_next_sba_check() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Angel",
+            "{7}",
+            "Artifact Creature — Angel",
+            "Flying\nYou can't lose the game and your opponents can't win the game.",
+            Some(("4", "4")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.players[0].library.clear();
+    g.draw(0, 1);
+    assert!(
+        g.players[0].alive,
+        "not until state-based actions are checked"
+    );
+    g.sba();
+    assert!(!g.players[0].alive);
+
+    // Can't lose at the time of the check: the attempted draw is forgotten after it.
+    g.players[1].library.clear();
+    let angel = put(&mut g, 1, 1);
+    g.draw(1, 1);
+    g.sba();
+    assert!(g.players[1].alive);
+    let i = g.idx(angel).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.sba();
+    assert!(g.players[1].alive, "the earlier draw doesn't lose later");
+}
+
+// ------------------------------------------------------------ 3.5 sagas
+
+fn saga() -> Card {
+    card(
+        "Tale",
+        "{1}{W}",
+        "Enchantment — Saga",
+        "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\n\
+         I — You gain 1 life.\nII — You gain 2 life.\nIII — You gain 5 life.",
+        None,
+    )
+}
+
+/// A Saga proliferated to its last chapter is sacrificed once that chapter has resolved
+/// (a state-based action, CR 714.4), not on its controller's next turn - and not while the
+/// chapter is still waiting.
+#[test]
+fn a_saga_at_its_last_chapter_is_sacrificed_as_a_state_based_action() {
+    let d = prep(&[Card::basic_land("Plains", 'W'), saga()]);
+    let mut g = game(&[&d, &d]);
+    let s = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, s).other_counters, 1);
+    let life = g.players[0].life;
+    let i = g.idx(s).unwrap();
+    g.add_other_counters(i, 2);
+    g.sba();
+    assert!(
+        g.idx(s).is_some(),
+        "chapters II and III haven't resolved yet"
+    );
+    g.run_pending();
+    assert_eq!(g.players[0].life, life + 7, "both chapters resolved");
+    assert!(g.idx(s).is_none(), "sacrificed after its last chapter");
+    assert!(g.players[0].graveyard.contains(&1));
+}
+
+// ------------------------------------------------------------ 3.4 attachments
+
+/// Card `idx` of player `p` onto the battlefield attached to `host`.
+fn attach(g: &mut Game, p: usize, idx: u16, host: u32) -> u32 {
+    let i = g.enter_card(p, idx, p, false).unwrap();
+    g.perms[i].attached = Some(host);
+    let id = g.perms[i].id;
+    g.run_pending();
+    id
+}
+
+/// An Aura on something it can no longer enchant goes to the graveyard; Equipment on a
+/// non-creature becomes unattached and stays (CR 704.5m, 704.5n).
+#[test]
+fn illegal_attachments_fall_off_as_state_based_actions() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Might",
+            "{G}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +2/+2.",
+            None,
+        ),
+        card(
+            "Blade",
+            "{1}",
+            "Artifact — Equipment",
+            "Equipped creature gets +1/+1.\nEquip {1}",
+            None,
+        ),
+        card(
+            "Blessing",
+            "{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +1/+1.",
+            None,
+        ),
+        card(
+            "Knight",
+            "{W}{W}",
+            "Creature — Knight",
+            "Protection from green",
+            Some(("2", "2")),
+        ),
+        card(
+            "Wild Growth",
+            "{G}",
+            "Enchantment — Aura",
+            "Enchant land\nEnchanted land has \"{T}: Add two mana of any one color.\"",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 1);
+    let land = put(&mut g, 0, 0);
+    let aura = attach(&mut g, 0, 2, bear);
+    let blade = attach(&mut g, 0, 3, bear);
+    let growth = attach(&mut g, 0, 6, land);
+    g.sba();
+    assert!(g.idx(aura).is_some() && g.idx(blade).is_some() && g.idx(growth).is_some());
+    // The Bear stops being a creature: the Aura falls off, the Equipment stays unattached.
+    let b = g.idx(bear).unwrap();
+    g.perms[b].types = T_ARTIFACT;
+    g.sba();
+    assert!(g.idx(aura).is_none(), "an Aura on a non-creature goes");
+    assert!(g.players[0].graveyard.contains(&2));
+    assert_eq!(
+        perm(&g, blade).attached,
+        None,
+        "the Equipment is unattached"
+    );
+    assert!(
+        g.idx(growth).is_some(),
+        "an Aura on a land it may enchant stays"
+    );
+
+    // Protection from the Aura's colour: it falls off.
+    let knight = put(&mut g, 1, 5);
+    let might2 = attach(&mut g, 1, 2, knight);
+    let blessing = attach(&mut g, 1, 4, knight);
+    g.sba();
+    assert!(g.idx(blessing).is_some(), "the white Aura stays");
+    assert!(
+        g.idx(might2).is_none(),
+        "the green Aura falls off protection from green"
+    );
+}
+
+// ------------------------------------------------------------ 1.7 legend rule
+
+/// The legend rule is a state-based action: gaining control of a same-name legend applies
+/// it, token copies count, and the bot keeps its commander (CR 704.5j).
+#[test]
+fn the_legend_rule_is_a_state_based_action() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let mine = put(&mut g, 0, 1);
+    let theirs = put(&mut g, 1, 1);
+    assert!(
+        g.idx(mine).is_some() && g.idx(theirs).is_some(),
+        "different controllers"
+    );
+    // Gaining control of theirs: one of the two goes - the newest by default.
+    let t = g.idx(theirs).unwrap();
+    g.perms[t].ctrl = 0;
+    g.sba();
+    assert!(g.idx(mine).is_none());
+    assert!(g.idx(theirs).is_some());
+    assert!(g.players[0].graveyard.contains(&1), "to the graveyard");
+
+    // A token copy of the commander: the commander is kept.
+    let cmd = put(&mut g, 1, 1);
+    let c = g.idx(cmd).unwrap();
+    g.perms[c].commander = 1;
+    let k = g.new_perm(1, 1, Some((1, 1)), Tok::Other);
+    let copy = g.perms[k].id;
+    g.sba();
+    assert!(g.idx(copy).is_none(), "the token copy goes");
+    assert!(g.idx(cmd).is_some(), "the commander stays");
+
+    // Indestructible doesn't help: it isn't destroyed.
+    let ai = g.enter_card(1, 1, 1, false).unwrap();
+    let a = g.perms[ai].id;
+    g.perms[ai].kw |= INDESTRUCTIBLE;
+    g.run_pending();
+    g.sba();
+    assert!(g.idx(a).is_none(), "the indestructible one goes too");
+    assert!(g.idx(cmd).is_some());
+}
+
+// ------------------------------------------------------------ 2.6 commander zone choice
+
+fn chief_deck() -> Prepared {
+    prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+        card(
+            "Reanimate",
+            "{B}",
+            "Sorcery",
+            "Put target creature card from a graveyard onto the battlefield under your control.",
+            None,
+        ),
+        card(
+            "Jailer",
+            "{2}{W}",
+            "Creature — Human",
+            "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.",
+            Some(("2", "2")),
+        ),
+    ])
+}
+
+/// A commander put into a graveyard goes to the command zone at the next state-based action
+/// check, as its owner's choice (CR 903.9a): the bot takes it; left there (here by hand), it
+/// is still the commander when it comes back.
+#[test]
+fn a_dead_commander_goes_to_the_command_zone_as_a_state_based_action() {
+    let d = chief_deck();
+    let mut g = game(&[&d, &d]);
+    let cmd = put(&mut g, 0, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    g.destroy(i);
+    assert!(
+        g.players[0].graveyard.contains(&1),
+        "in the graveyard until the check"
+    );
+    g.sba();
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].graveyard.contains(&1));
+
+    // Left in the graveyard (the owner said no), then returned: still the commander.
+    g.players[0].command.clear();
+    let cmd = put(&mut g, 0, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    g.destroy(i);
+    g.players[0].px.commander_away[0].2 = true;
+    g.sba();
+    assert!(g.players[0].command.is_empty());
+    assert!(g.players[0].graveyard.contains(&1));
+    let k = g.players[0]
+        .graveyard
+        .iter()
+        .rposition(|&c| c == 1)
+        .unwrap();
+    g.players[0].graveyard.remove(k);
+    let j = g.enter_card(0, 1, 0, false).unwrap();
+    assert_eq!(
+        g.perms[j].commander, 1,
+        "reanimated, it is the commander again"
+    );
+    assert!(g.players[0].px.commander_away.is_empty());
+}
+
+/// Exiled "until ~ leaves the battlefield", the bot leaves its commander in exile; it comes
+/// back as the commander when the exiler leaves.
+#[test]
+fn a_commander_exiled_until_the_exiler_leaves_waits_in_exile() {
+    let d = chief_deck();
+    let mut g = game(&[&d, &d]);
+    let cmd = put(&mut g, 1, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    let jailer = put(&mut g, 0, 3);
+    assert!(g.idx(cmd).is_none(), "exiled by the Jailer");
+    g.sba();
+    assert!(g.players[1].command.is_empty(), "it stays in exile");
+    assert!(g.players[1].exile.contains(&1));
+    let j = g.idx(jailer).unwrap();
+    g.leave(j, Zone::Graveyard, false);
+    g.sba();
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((1, 1)))
+        .expect("back on the battlefield");
+    assert_eq!(back.commander, 1);
+}
+
+// ------------------------------------------------------------ 1.11 blink of a commander
+
+fn blink_deck() -> Prepared {
+    prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Phaser",
+            "{1}{W}",
+            "Legendary Creature — Spirit",
+            "Whenever you gain life, exile ~, then return it to the battlefield under its owner's control.",
+            Some(("2", "2")),
+        ),
+        card(
+            "Drifter",
+            "{1}{W}",
+            "Legendary Creature — Spirit",
+            "Whenever you gain life, exile ~. Return it to the battlefield under its owner's control at the beginning of the next end step.",
+            Some(("2", "2")),
+        ),
+    ])
+}
+
+/// Blinking a commander exiles it - also another player's commander: returned at once it
+/// is still the commander; returned at the next end step under its owner's control, the bot
+/// leaves it in exile meanwhile and it comes back as the commander (CR 903.9a).
+#[test]
+fn a_blinked_commander_is_exiled_and_returns_as_the_commander() {
+    let d = blink_deck();
+    let mut g = game(&[&d, &d]);
+    // P1's commander, controlled by P0: P0's blink returns it to P1.
+    let cmd = put(&mut g, 1, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    g.perms[i].ctrl = 0;
+    g.gain_life(0, 1);
+    g.run_pending();
+    g.sba();
+    assert!(g.idx(cmd).is_none(), "it was exiled");
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((1, 1)))
+        .expect("returned at once");
+    assert_eq!(back.ctrl, 1, "under its owner's control");
+    assert_eq!(back.commander, 1, "still the commander");
+    assert!(g.players[1].command.is_empty());
+
+    // A delayed return: exiled now, back at the end step.
+    let late = put(&mut g, 0, 2);
+    let i = g.idx(late).unwrap();
+    g.perms[i].commander = 1;
+    g.gain_life(0, 1);
+    g.run_pending();
+    g.sba();
+    assert!(g.idx(late).is_none(), "exiled");
+    assert!(g.players[0].command.is_empty(), "the bot waits for it");
+    assert!(g.players[0].exile.contains(&2));
+    g.run_delayed(Phase::End);
+    g.sba();
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 2)))
+        .expect("returned at the end step");
+    assert_eq!(back.commander, 1, "still the commander");
+}

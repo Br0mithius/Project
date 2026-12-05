@@ -42,6 +42,8 @@ pub const RULES_MODELLED: &[&str] = &[
     "prevents combat damage to or by one creature",
     "you control an opponent's next turn",
     "stops all life gain",
+    "stops opponents' life gain",
+    "regenerates",
     "gives poison counters",
     "returns itself to hand",
     "weakens a creature's attack",
@@ -126,6 +128,8 @@ const RULES_EXACT: &[&str] = &[
     "can't block this turn",
     "gives poison counters",
     "stops all life gain",
+    "stops opponents' life gain",
+    "regenerates",
     "returns itself to hand",
     "damage to you",
     "mills opponents",
@@ -267,15 +271,138 @@ impl<'a> Game<'a> {
             .or_else(|| ctx.snap.clone())
     }
 
-    /// Doubling effects (CR 614) a player controls: "token", "counter" or "damage".
-    pub fn doubles(&self, p: usize, kind: &str) -> bool {
-        self.doubles_from(p, kind, None)
+    /// The multiplier a replacement effect's text applies ("twice that many": 2, "three
+    /// times that many": 3), or None for a one-for-one replacement ("that many 4/4 Angels
+    /// ... instead": Divine Visitation; "that many Dragons": Draconic Visitor).
+    fn multiplier(text: &str) -> Option<i64> {
+        if text.contains("three times that many") {
+            Some(3)
+        } else if text.contains("twice that many") {
+            Some(2)
+        } else {
+            None
+        }
     }
 
-    /// The same, for damage from source `src`: "double all damage equipped creature would
-    /// deal" (Mjolnir) only doubles what the equipped creature deals.
-    pub fn doubles_from(&self, p: usize, kind: &str, src: Option<u32>) -> bool {
-        self.doublers(p, kind, src, None) > 0
+    /// How many tokens are made when an effect would create `n` under player `p`'s control
+    /// (CR 616.1, 614.5: each doubling replacement applies to the result of the others, so
+    /// two Parallel Lives make four times as many). "Creature tokens" (Parallel Lives, Ojer
+    /// Taq) multiplies only creature tokens; "if one or more tokens would be created"
+    /// without "under your control" (Primal Vigor) applies to every player.
+    pub fn tokens_made(&self, p: usize, n: i32, creature: bool) -> i32 {
+        if n <= 0 {
+            return n;
+        }
+        let mut f: i64 = 1;
+        for x in &self.perms {
+            for a in self.abilities_of(x) {
+                if !a
+                    .effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::Doubler(k) if k.contains("token")))
+                {
+                    continue;
+                }
+                let t = a.text.as_str();
+                let Some(m) = Self::multiplier(t) else {
+                    continue;
+                };
+                if !t.contains("tokens would be created") && !t.contains("create one or more") {
+                    continue;
+                }
+                if t.contains("artifact tokens would be created") {
+                    continue;
+                }
+                if t.contains("creature tokens") && !creature {
+                    continue;
+                }
+                if t.contains("under your control") && x.ctrl as usize != p {
+                    continue;
+                }
+                f = (f * m).min(1 << 10);
+            }
+        }
+        (n as i64 * f).min(i32::MAX as i64) as i32
+    }
+
+    /// How many counters of `kind` end up on a permanent player `p` controls (a creature or
+    /// not) when an effect would put `n` there (CR 616.1, 614.5). Every replacement applies
+    /// in turn: "that many plus one" (Hardened Scales, Yoshimaru, Doc Samson) once per
+    /// copy, doublers (Doubling Season, Corpsejack Menace, Primal Vigor) each doubling
+    /// again. The affected permanent's controller orders them: the +1s before the doublings
+    /// for counters they want, the doublings first for -1/-1 counters.
+    pub fn counters_put(&self, p: usize, creature: bool, kind: CounterKind, n: i32) -> i32 {
+        let by = self.ext.effect_ctrl.map_or(p, |b| b as usize);
+        self.counters_put_by(p, by, creature, kind, n)
+    }
+
+    /// `counters_put`, with player `by` putting them ("if you would put": Doc Samson,
+    /// Vorinclex).
+    pub fn counters_put_by(
+        &self,
+        p: usize,
+        by: usize,
+        creature: bool,
+        kind: CounterKind,
+        n: i32,
+    ) -> i32 {
+        if n <= 0 {
+            return n;
+        }
+        let mut plus: i64 = 0;
+        let mut f: i64 = 1;
+        for x in &self.perms {
+            let ctrl = x.ctrl as usize;
+            if ctrl == p {
+                let r = self.perm_rules(x);
+                // Hardened Scales, Yoshimaru: +1/+1 counters on a creature you control.
+                if r & R_EXTRA_COUNTER != 0 && kind == CounterKind::Plus && creature {
+                    plus += 1;
+                }
+                // Doc Samson: "if you would put ... counters on a permanent you control".
+                if r & R_EXTRA_ANY_COUNTER != 0 && by == p {
+                    plus += 1;
+                }
+            }
+            for a in self.abilities_of(x) {
+                if !a
+                    .effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::Doubler(k) if k.contains("counter")))
+                {
+                    continue;
+                }
+                let t = a.text.as_str();
+                let Some(m) = Self::multiplier(t) else {
+                    continue;
+                };
+                // "+1/+1 counters would be put on a creature" (Corpsejack Menace).
+                if t.contains("+1/+1 counters would be put")
+                    && (kind != CounterKind::Plus || !creature)
+                {
+                    continue;
+                }
+                let applies = if t.contains("if you would put") {
+                    // Vorinclex: counters its controller puts, on anything.
+                    by == ctrl
+                } else if t.contains("you control") {
+                    ctrl == p
+                } else {
+                    // "On a creature" (Primal Vigor): anyone's.
+                    true
+                };
+                if applies {
+                    f = (f * m).min(1 << 10);
+                }
+            }
+        }
+        let n = n as i64;
+        let total = if kind == CounterKind::Minus {
+            n * f + plus
+        } else {
+            (n + plus) * f
+        };
+        total.min(10_000) as i32
     }
 
     /// What damage from player `p`'s source `src` to something player `to` controls (or to
@@ -286,7 +413,7 @@ impl<'a> Game<'a> {
         1 << self.doublers(p, "damage", src, Some(to)).min(8)
     }
 
-    /// How many doubling effects of `kind` apply (see `doubles_from`, `damage_times`).
+    /// How many damage doubling effects apply (see `damage_times`).
     fn doublers(&self, p: usize, kind: &str, src: Option<u32>, to: Option<usize>) -> u32 {
         self.perms
             .iter()
@@ -322,16 +449,33 @@ impl<'a> Game<'a> {
     /// red Dragon creature tokens with flying are created instead" (Draconic Visitor): the
     /// creature token player `p`'s artifact tokens become.
     pub fn artifact_tokens_become(&self, p: usize) -> Option<(i32, i32, u32, Vec<String>)> {
+        self.tokens_become(p, true, false)
+    }
+
+    /// One-for-one token replacements (CR 614.1a): "artifact tokens would be created ...
+    /// that many 5/5 Dragons instead" (Draconic Visitor), "creature tokens would be created
+    /// under your control, that many 4/4 white Angel creature tokens with flying are created
+    /// instead" (Divine Visitation): what a token of player `p` that is an artifact and/or a
+    /// creature becomes.
+    pub fn tokens_become(
+        &self,
+        p: usize,
+        artifact: bool,
+        creature: bool,
+    ) -> Option<(i32, i32, u32, Vec<String>)> {
         self.perms
             .iter()
             .filter(|x| x.ctrl as usize == p)
             .find_map(|x| {
                 self.abilities_of(x).iter().find_map(|a| {
-                    if a.trig != Trig::Static
-                        || !a
-                            .text
-                            .contains("artifact tokens would be created under your control")
-                    {
+                    let t = &a.text;
+                    let artifacts = artifact
+                        && t.contains("artifact tokens would be created under your control");
+                    let creatures = creature
+                        && t.contains(
+                            "creature tokens would be created under your control, that many",
+                        );
+                    if a.trig != Trig::Static || !(artifacts || creatures) {
                         return None;
                     }
                     let rest = a.text.split("that many ").nth(1)?;
@@ -1059,7 +1203,9 @@ impl<'a> Game<'a> {
                 if x.has(SHROUD) || (!mine && x.has(HEXPROOF)) {
                     continue;
                 }
-                if x.protection & src_colors != 0 && !mine {
+                // Protection from a colour: no source of that colour targets it, its
+                // controller's included (CR 702.16b).
+                if x.protection & src_colors != 0 {
                     continue;
                 }
                 // Protection from everything: no one can target it, its controller either.
@@ -1349,7 +1495,17 @@ impl<'a> Game<'a> {
                 pend.cast && pend.source.is_none() && pend.card == w.card && pend.back == w.back;
             std::mem::replace(&mut w.live, live)
         });
+        // (A Saga whose chapter ability is resolving isn't sacrificed meanwhile: `sba`.)
+        let src = pend.source;
+        if let Some(id) = src {
+            self.ext.resolving.push(id);
+        }
         self.resolve_pending_inner(pend);
+        if let Some(id) = src {
+            if let Some(k) = self.ext.resolving.iter().rposition(|&x| x == id) {
+                self.ext.resolving.remove(k);
+            }
+        }
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {
             w.live = live;
         }
@@ -2103,19 +2259,37 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Runs triggered abilities until none are waiting (bounded, against loops).
+    /// Triggered abilities waiting at the same time, in the order they resolve: APNAP (CR
+    /// 603.3b) - the active player puts theirs on the stack first, then each other player
+    /// in turn order, so the last player's resolve first and the active player's last. A
+    /// player's own keep the order they were made in (the first resolves first).
+    pub fn apnap_order(&self, waiting: &mut [Pending]) {
+        let n = self.players.len().max(1);
+        let a = self.active;
+        waiting.sort_by_key(|x| std::cmp::Reverse((x.ctrl as usize + n - a % n) % n));
+    }
+
+    /// Runs triggered abilities until none are waiting (bounded, against loops). Waiting
+    /// triggers go on a stack in APNAP order, and the stack resolves last in, first out: a
+    /// trigger made while another resolves goes on top and resolves before older ones (CR
+    /// 405.5).
     pub fn run_pending(&mut self) {
         let mut guard = 0;
-        while !self.pending.is_empty() {
+        // Triggered abilities on the stack, the top last.
+        let mut stack: Vec<Pending> = Vec::new();
+        loop {
+            if !self.pending.is_empty() {
+                let mut waiting = std::mem::take(&mut self.pending);
+                self.apnap_order(&mut waiting);
+                stack.extend(waiting.into_iter().rev());
+            }
+            let Some(pend) = stack.pop() else { break };
             guard += 1;
             if guard > 60 || self.alive_count() <= 1 {
                 self.pending.clear();
                 break;
             }
-            // Active player's triggers first (APNAP), then in the order they happened.
-            let a = self.active as u8;
-            let k = self.pending.iter().position(|p| p.ctrl == a).unwrap_or(0);
-            let pend = self.pending.remove(k);
+            let ended = self.end_turn;
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
                 self.resolve_pending(pend.clone());
@@ -2126,6 +2300,11 @@ impl<'a> Game<'a> {
             self.resolve_pending(pend);
             self.batch_one_or_more(from);
             self.sba();
+            // Time Stop exiles the rest of the stack.
+            if self.end_turn && !ended {
+                stack.clear();
+                self.pending.clear();
+            }
         }
     }
 
@@ -2216,15 +2395,24 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "+N/+M (or -N/-M) until your next turn" from player `me`'s effect: it lasts until
+    /// `me`'s next turn begins (CR 611.2a; `Perm::till`). (One such effect per permanent:
+    /// a second adds to it and lasts until its own controller's next turn.)
+    pub(crate) fn until_next_turn(&mut self, i: usize, dp: i16, dt: i16, me: usize) {
+        let x = &mut self.perms[i];
+        let (p, t) = x.till.map_or((0, 0), |t| (t.0, t.1));
+        x.till = Some((p + dp, t + dt, me as u8));
+    }
+
     pub(crate) fn add_counters(&mut self, i: usize, n: i32) {
         let p = self.perms[i].ctrl as usize;
         let id = self.perms[i].id;
         if !self.last_countered.contains(&id) {
             self.last_countered.push(id);
         }
-        let n = if self.doubles(p, "counter") { n * 2 } else { n };
-        // Yoshimaru, Doc Samson: "that many plus one".
-        let n = n + self.extra_counters(p, n);
+        // Doublers, Hardened Scales, Doc Samson (`counters_put`).
+        let creature = self.perms[i].is_creature();
+        let n = self.counters_put(p, creature, CounterKind::Plus, n);
         self.perms[i].counters += n as i16;
         // Who put them: the player whose effect is resolving, else its controller. ("As
         // long as you've put one or more +1/+1 counters on ~ this turn": Beast.)
@@ -2238,16 +2426,6 @@ impl<'a> Game<'a> {
         self.emit_about(Ev::Counters, p, &snap);
     }
 
-    /// Counters added on top of `n` +1/+1 counters put on a permanent player `p` controls
-    /// ("that many plus one": Yoshimaru for +1/+1 counters, Doc Samson for any kind).
-    pub(crate) fn extra_counters(&self, p: usize, n: i32) -> i32 {
-        if n <= 0 {
-            return 0;
-        }
-        let r = self.rules[p % 8];
-        i32::from(r & R_EXTRA_COUNTER != 0) + i32::from(r & R_EXTRA_ANY_COUNTER != 0)
-    }
-
     /// Plan, lore and other counters; fires "when the Nth counter is put" abilities.
     pub fn add_other_counters(&mut self, i: usize, n: i16) {
         // Doc Samson: "that many plus one of each of those kinds of counters".
@@ -2256,6 +2434,11 @@ impl<'a> Game<'a> {
         } else {
             n
         };
+        self.add_other_counters_raw(i, n);
+    }
+
+    /// `add_other_counters` with the replacement effects already applied (`counters_put`).
+    pub fn add_other_counters_raw(&mut self, i: usize, n: i16) {
         let before = self.perms[i].other_counters;
         self.perms[i].other_counters += n;
         let after = self.perms[i].other_counters;
@@ -2538,7 +2721,7 @@ impl<'a> Game<'a> {
             self.run_pending();
             self.casting = outer;
             if !copy {
-                self.players[r.0 as usize].graveyard.push(r.1);
+                self.spell_to_graveyard(r.0 as usize, r.1);
             }
         }
         self.run_pending();
@@ -2654,19 +2837,14 @@ impl<'a> Game<'a> {
                     if !self.players[ctrl as usize].alive {
                         continue;
                     }
-                    let n = if self.doubles(ctrl as usize, "token") {
-                        n as i32 * 2
-                    } else {
-                        n as i32
-                    };
+                    let n = self.tokens_made(ctrl as usize, n as i32, true);
+                    let angels = self.tokens_become(ctrl as usize, false, true);
                     for _ in 0..n.min(20) {
-                        let i = self.make_token(
-                            ctrl as usize,
-                            p as i32,
-                            t as i32,
-                            kw,
-                            subtypes.clone(),
-                        );
+                        let (p, t, kw, subs) =
+                            angels
+                                .clone()
+                                .unwrap_or((p as i32, t as i32, kw, subtypes.clone()));
+                        let i = self.make_token(ctrl as usize, p, t, kw, subs);
                         self.after_enter(i);
                     }
                 }
@@ -2817,10 +2995,9 @@ impl<'a> Game<'a> {
                 {
                     let x = self.perms[i].clone();
                     self.leave(i, Zone::Exile, false);
+                    // (A commander too: its owner may leave it in exile to come back.)
                     if let (Some(r), Some(s), Tok::None) = (x.card, self.src_idx(ctx), x.tok) {
-                        if x.commander == 0 {
-                            self.perms[s].holding.push((x.owner, r));
-                        }
+                        self.perms[s].holding.push((x.owner, r));
                     }
                     return;
                 }
@@ -2960,13 +3137,10 @@ impl<'a> Game<'a> {
         let Some(i) = self.idx(id) else { return };
         let owner = self.perms[i].ctrl as usize;
         // "If a source you control would deal noncombat damage to an opponent or a permanent
-        // an opponent controls, it deals that much damage plus 1 instead" (Tomik).
-        let n = n + self.damage_bonus(ctx.ctrl, owner);
+        // an opponent controls, it deals that much damage plus 1 instead" (Tomik), doublers.
+        let n = self.modified_damage(ctx.ctrl, ctx.src, owner, n);
         let src = self.src_perm(ctx);
-        let deathtouch = src
-            .as_ref()
-            .is_some_and(|s| s.has(DEATHTOUCH) && s.is_creature());
-        let n = n * self.damage_times(ctx.ctrl, ctx.src, owner);
+        let deathtouch = src.as_ref().is_some_and(|s| s.has(DEATHTOUCH));
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
             return;
         }
@@ -2996,12 +3170,18 @@ impl<'a> Game<'a> {
         };
         self.last_excess = n - lethal.max(0) as i32;
         x.hurt_by = ctx.src.unwrap_or(0);
-        let dealt = self.damage_perm(i, n as i16, deathtouch);
+        // Wither and infect: as -1/-1 counters.
+        let kw = src
+            .as_ref()
+            .filter(|s| s.is_creature())
+            .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
+            | if deathtouch { DEATHTOUCH } else { 0 };
+        let dealt = self.damage_perm_kw(i, n as i16, kw);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
         // (Prevented damage isn't dealt: no life for lifelink.)
-        if dealt > 0 && src.is_some_and(|s| s.has(LIFELINK) && s.is_creature()) {
+        if dealt > 0 && src.is_some_and(|s| s.has(LIFELINK)) {
             self.gain_life(ctx.ctrl, dealt as i32);
         }
     }
@@ -3013,6 +3193,17 @@ impl<'a> Game<'a> {
             self.perms[i].finality = true;
             self.ext.finality_this_turn.push(self.perms[i].id);
         }
+    }
+
+    /// Noncombat damage `n` from player `from`'s source `src` to player `to` or a permanent
+    /// `to` controls, after "plus 1" (Tomik) and doubling (Twinflame Tyrant) replacements.
+    /// The affected player orders them (CR 616.1) and takes the smaller result: doubled
+    /// first, then the bonus (2n+1, not 2n+2). No damage, no bonus.
+    fn modified_damage(&self, from: usize, src: Option<u32>, to: usize, n: i32) -> i32 {
+        if n <= 0 {
+            return n;
+        }
+        n * self.damage_times(from, src, to) + self.damage_bonus(from, to)
     }
 
     /// "... deals that much damage plus 1 instead" to an opponent or their permanents.
@@ -3054,9 +3245,9 @@ impl<'a> Game<'a> {
         {
             return;
         }
-        let n = n + self.damage_bonus(ctx.ctrl, o);
-        let n = n * self.damage_times(ctx.ctrl, ctx.src, o);
-        self.damage_player(ctx.ctrl, o, n, 0);
+        let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
+        let infect = self.src_perm(ctx).is_some_and(|s| s.has(INFECT));
+        self.damage_player(ctx.ctrl, o, n, 0, infect);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
         if n > 0 {
@@ -3076,10 +3267,7 @@ impl<'a> Game<'a> {
                 self.ext.noncombat_hit = false;
             }
         }
-        if self
-            .src_perm(ctx)
-            .is_some_and(|s| s.has(LIFELINK) && s.is_creature())
-        {
+        if self.src_perm(ctx).is_some_and(|s| s.has(LIFELINK)) {
             self.gain_life(ctx.ctrl, n);
         }
     }
@@ -3095,6 +3283,15 @@ impl<'a> Game<'a> {
             || t.contains("return that card")
             || t.contains("return that creature");
         if itself {
+            // A token (a copy of a card) that left isn't in any graveyard: nothing returns.
+            if ctx
+                .snap
+                .as_ref()
+                .is_some_and(|s| s.is_token() && s.card.is_some())
+                && self.src_idx(ctx).is_none()
+            {
+                return Some(None);
+            }
             let r = ctx
                 .snap
                 .as_ref()
@@ -3166,15 +3363,22 @@ impl<'a> Game<'a> {
     pub fn apply(&mut self, ctx: &Ctx, e: &Effect) {
         let by = std::mem::replace(&mut self.ext.effect_ctrl, Some(ctx.ctrl as u8));
         self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
+        // "They can't be regenerated" (Wrath of God, Pongify).
+        let regen = std::mem::replace(
+            &mut self.ext.no_regen,
+            ctx.text.contains("can't be regenerated"),
+        );
         if !self.auditing() {
             self.apply_inner(ctx, e);
             self.ext.effect_ctrl = by;
+            self.ext.no_regen = regen;
             return;
         }
         let outer = std::mem::replace(&mut self.effect_kind, super::audit::effect_kind(e));
         self.apply_inner(ctx, e);
         self.effect_kind = outer;
         self.ext.effect_ctrl = by;
+        self.ext.no_regen = regen;
     }
 
     fn apply_inner(&mut self, ctx: &Ctx, e: &Effect) {
@@ -3215,11 +3419,7 @@ impl<'a> Game<'a> {
                     .map(|x| x.id)
                     .collect();
                 self.note(|| format!("P{} chooses {}", me, if odd { "odd" } else { "even" }));
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.destroy(i);
-                    }
-                }
+                self.destroy_all(&ids);
             }
             // "Destroy each nonland permanent with mana value X whose controller was dealt
             // combat damage by ~ this turn" (Steel Hellkite), with the X paid.
@@ -3234,55 +3434,47 @@ impl<'a> Game<'a> {
                     .filter(|y| !only_hit || hit & (1 << y.ctrl.min(7)) != 0)
                     .map(|y| y.id)
                     .collect();
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.destroy(i);
-                    }
-                }
+                self.destroy_all(&ids);
             }
             Effect::Destroy(t) => {
                 let harmful = t.whose != Whose::Yours;
                 let mut n = 0;
                 let mut lost_lands: Vec<usize> = Vec::new();
                 let outer = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
-                let ids = self.choose(ctx, t, harmful);
+                let mut ids = self.choose(ctx, t, harmful);
                 self.ext.destroying = outer;
                 // "Destroy all creatures" (Fumigate): the others save their best one.
                 if t.mass && harmful {
                     let by = self.source_label(ctx);
                     ai::protect_from_wipe(self, me, &ids, &by);
                 }
-                for id in ids {
-                    if let Some(i) = self.idx(id) {
-                        self.focus_card = self.perms[i].card.filter(|_| !t.mass);
-                        let x = self.perms[i].clone();
-                        if self.destroy(i) {
-                            n += 1;
-                            if x.is(T_LAND) {
-                                lost_lands.push(x.ctrl as usize);
-                            }
-                            // "... and all other permanents with the same name as that
-                            // permanent" (Maelstrom Pulse).
-                            if text.contains("all other permanents with the same name") {
-                                let name = x.card.map(|r| self.card(r).name.clone());
-                                let same: Vec<u32> = self
-                                    .perms
-                                    .iter()
-                                    .filter(|y| {
-                                        name.is_some()
-                                            && y.card.map(|r| self.card(r).name.clone()) == name
-                                    })
-                                    .map(|y| y.id)
-                                    .collect();
-                                for sid in same {
-                                    if let Some(j) = self.idx(sid) {
-                                        if self.destroy(j) {
-                                            n += 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                if let Some(i) = ids.last().and_then(|&id| self.idx(id)) {
+                    self.focus_card = self.perms[i].card.filter(|_| !t.mass);
+                }
+                // "... and all other permanents with the same name as that permanent"
+                // (Maelstrom Pulse): destroyed with it, at the same time.
+                if text.contains("all other permanents with the same name") {
+                    let names: Vec<String> = ids
+                        .iter()
+                        .filter_map(|&id| self.idx(id))
+                        .filter(|&i| !self.perms[i].has(INDESTRUCTIBLE) && self.perms[i].shield == 0)
+                        .filter_map(|i| self.perms[i].card.map(|r| self.card(r).name.clone()))
+                        .collect();
+                    let same: Vec<u32> = self
+                        .perms
+                        .iter()
+                        .filter(|y| {
+                            !ids.contains(&y.id)
+                                && y.card.is_some_and(|r| names.contains(&self.card(r).name))
+                        })
+                        .map(|y| y.id)
+                        .collect();
+                    ids.extend(same);
+                }
+                for x in self.destroy_all(&ids) {
+                    n += 1;
+                    if x.is(T_LAND) {
+                        lost_lands.push(x.ctrl as usize);
                     }
                 }
                 self.last_destroyed = n;
@@ -3444,7 +3636,7 @@ impl<'a> Game<'a> {
                     }
                     if *until && !target.mass {
                         if let (Some(r), Some(s)) = (x.card, self.src_idx(ctx)) {
-                            if x.tok == Tok::None && x.commander == 0 {
+                            if x.tok == Tok::None {
                                 self.perms[s].holding.push((x.owner, r));
                             }
                         }
@@ -3951,18 +4143,20 @@ impl<'a> Game<'a> {
                     let (Some(a), Some(b)) = (self.idx(my_id), self.idx(id)) else {
                         continue;
                     };
-                    let (pa, da) = (self.perms[a].p, self.perms[a].has(DEATHTOUCH));
-                    let (pb, db) = (self.perms[b].p, self.perms[b].has(DEATHTOUCH));
+                    // (Deathtouch, wither and infect count in a fight.)
+                    let fkw = DEATHTOUCH | WITHER | INFECT;
+                    let (pa, da) = (self.perms[a].p, self.perms[a].eff_kw & fkw);
+                    let (pb, db) = (self.perms[b].p, self.perms[b].eff_kw & fkw);
                     // Damage doublers (Twinflame Tyrant) double fight and bite damage too.
                     let (ca, cb) = (self.perms[a].ctrl as usize, self.perms[b].ctrl as usize);
                     let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
-                    self.damage_perm(b, pa, da);
+                    self.damage_perm_kw(b, pa, da);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {
                             self.perms[a].hurt_by = id;
-                            self.damage_perm(a, pb, db);
+                            self.damage_perm_kw(a, pb, db);
                         }
                     }
                 }
@@ -3982,9 +4176,10 @@ impl<'a> Game<'a> {
                     .filter(|_| text.contains(&format!("/-{}", n)))
                     .unwrap_or(n);
                 let harmful = to.whose != Whose::Yours;
-                // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 (until the end
-                // of this turn here), not a -1/-1 counter.
-                let temporary = *until_eot || text.contains("until your next turn");
+                // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 lasting until
+                // its controller's next turn (CR 611.2a), not a -1/-1 counter.
+                let next_turn = !*until_eot && text.contains("until your next turn");
+                let temporary = *until_eot || next_turn;
                 // (The bot aims a single -N/-N at the best creature it kills.)
                 let outer = std::mem::replace(
                     &mut self.ext.shrinking,
@@ -3999,11 +4194,18 @@ impl<'a> Game<'a> {
                         if text.contains("would die this turn, exile it instead") {
                             self.exile_if_dies_this_turn(i);
                         }
-                        if temporary {
+                        if next_turn {
+                            self.until_next_turn(i, -np, -n, me);
+                        } else if temporary {
                             self.perms[i].temp_p -= np;
                             self.perms[i].temp_t -= n;
                         } else {
-                            self.perms[i].counters -= n;
+                            // -1/-1 counters: the creature's controller's counter
+                            // replacements apply (Doubling Season doubles them too).
+                            let p = self.perms[i].ctrl as usize;
+                            let creature = self.perms[i].is_creature();
+                            let n = self.counters_put(p, creature, CounterKind::Minus, n as i32);
+                            self.perms[i].counters -= n as i16;
                         }
                     }
                 }
@@ -4278,6 +4480,7 @@ impl<'a> Game<'a> {
             Effect::Edict { .. }
                 if text.contains("of each permanent type and sacrifices the rest") =>
             {
+                let mut all_gone: Vec<u32> = Vec::new();
                 for o in self.opponents(me) {
                     let theirs: Vec<usize> = (0..self.perms.len())
                         .filter(|&i| self.perms[i].ctrl as usize == o)
@@ -4337,12 +4540,10 @@ impl<'a> Game<'a> {
                         .map(|&i| self.perms[i].id)
                         .filter(|id| !keep.contains(id))
                         .collect();
-                    for id in gone {
-                        if let Some(i) = self.idx(id) {
-                            self.sacrifice(i);
-                        }
-                    }
+                    all_gone.extend(gone);
                 }
+                // (All at once: CR 603.10a.)
+                self.sacrifice_all(&all_gone);
             }
             Effect::Edict { each_opponent } => {
                 let mut victims: Vec<usize> = if *each_opponent {
@@ -4369,6 +4570,10 @@ impl<'a> Game<'a> {
                     .unwrap_or(1);
                 self.ext.you_sacrificed = false;
                 self.ext.you_sacrificed_card = None;
+                // Each player chooses, then all of them are sacrificed at the same time (CR
+                // 603.10a): what was chosen is set aside while the next one is picked.
+                let mut chosen: Vec<u32> = Vec::new();
+                let mut aside: Vec<(usize, Perm)> = Vec::new();
                 for o in victims {
                     let types = if text.contains("creature or planeswalker") {
                         T_CREATURE | T_PLANESWALKER
@@ -4386,11 +4591,16 @@ impl<'a> Game<'a> {
                                     .filter(|r| r.0 as usize == me && x.tok == Tok::None)
                                     .map(|r| r.1);
                             }
-                            self.sacrifice(i);
+                            chosen.push(self.perms[i].id);
+                            aside.push((i, self.perms.remove(i)));
                             self.ext.you_sacrificed |= o == me;
                         }
                     }
                 }
+                while let Some((i, x)) = aside.pop() {
+                    self.perms.insert(i, x);
+                }
+                self.sacrifice_all(&chosen);
             }
             // "If you sacrificed a creature this way, create a 4/4 Beast" (Garruk, Veiled
             // Butcher): nothing when you had no creature to sacrifice.
@@ -4837,7 +5047,9 @@ impl<'a> Game<'a> {
                     true,
                 );
                 let top = best.map(|j| cards.remove(j));
-                self.players[me].graveyard.extend(cards);
+                for c in cards {
+                    self.put_in_graveyard(me, c);
+                }
                 self.players[me].library.extend(top);
             }
             Effect::Scry(n) => {
@@ -4929,9 +5141,7 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                if self.doubles(me, "token") {
-                    n *= 2;
-                }
+                n = self.tokens_made(me, n, true);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
                 // Abilities in quotes, a name ("Zabu, a legendary ... token"): the card's token.
@@ -4939,7 +5149,8 @@ impl<'a> Game<'a> {
                     .card_ref
                     .filter(|_| text.contains('"') || text.contains(", a legendary "))
                     .filter(|&r| self.card(r).token.is_some());
-                let dragons = self.artifact_tokens_become(me).filter(|_| artifact);
+                // Draconic Visitor's Dragons, Divine Visitation's Angels.
+                let dragons = self.tokens_become(me, artifact, true);
                 // (A cap on runaway counts; "X is your life total" - Ajani, Caller of the
                 // Pride - is a real 30 or 40.)
                 let cap = if text.contains("x is your life total") {
@@ -5000,10 +5211,7 @@ impl<'a> Game<'a> {
                 self.token_copies(ctx, n);
             }
             Effect::ItemTokens { amount, kind } => {
-                let mut n = self.x_value(ctx, amount).max(0);
-                if self.doubles(me, "token") {
-                    n *= 2;
-                }
+                let n = self.x_value(ctx, amount).max(0);
                 // "Gift a Treasure": the opponent gets the gift; its bonus is checked as a condition.
                 // "Destroy target permanent. They create a Treasure token" (Vraska): theirs.
                 let to = if text.contains("gift") {
@@ -5017,6 +5225,8 @@ impl<'a> Game<'a> {
                 } else {
                     me
                 };
+                // (Noncreature tokens: Parallel Lives doesn't double them.)
+                let n = self.tokens_made(to, n, false);
                 // An Equipment token's bonus: "with 'Equipped creature gets +1/+2'".
                 let kind = if kind == "equipment" {
                     let pt = text
@@ -5188,6 +5398,9 @@ impl<'a> Game<'a> {
                     if *until_eot || ctx.until_eot {
                         self.perms[i].temp_p += power as i16;
                         self.perms[i].temp_t += toughness as i16;
+                    } else if text.contains("until your next turn") {
+                        // "Get +1/+1 until your next turn": until its controller's next turn.
+                        self.until_next_turn(i, power as i16, toughness as i16, me);
                     } else {
                         // A one-off lasting buff: like counters.
                         self.perms[i].base_p += power as i16;
@@ -5675,7 +5888,7 @@ impl<'a> Game<'a> {
                             if text.contains("put that card on top") {
                                 self.players[me].library.push(c);
                             } else if text.contains("put it into your graveyard") {
-                                self.players[me].graveyard.push(c);
+                                self.put_in_graveyard(me, c);
                             } else {
                                 self.players[me].exile.push(c);
                             }
@@ -6523,11 +6736,7 @@ impl<'a> Game<'a> {
                     }
                 };
                 // (Doubling Season doubles the loyalty counters an effect puts on him.)
-                let k = if self.doubles(me, "counter") {
-                    k * 2
-                } else {
-                    k
-                };
+                let k = self.counters_put(me, false, CounterKind::Other, k as i32) as i16;
                 self.perms[i].loyalty += k;
                 if k > 0 {
                     self.loyalty_added(i);
@@ -6555,7 +6764,16 @@ impl<'a> Game<'a> {
                 let army = self
                     .perms
                     .iter()
-                    .position(|x| x.ctrl as usize == me && x.tok == Tok::Army);
+                    .position(|x| x.ctrl as usize == me && x.tok == Tok::Army)
+                    // Any Army you control counts, a nontoken or changeling one too (CR
+                    // 701.47a).
+                    .or_else(|| {
+                        self.perms.iter().position(|x| {
+                            x.ctrl as usize == me
+                                && x.is_creature()
+                                && x.subtypes.iter().any(|s| s == "army")
+                        })
+                    });
                 // "Amass Goblins N": a 0/0 black Army that's also a Goblin - an Army already
                 // there becomes one too (CR 701.47a) - so "other Goblins you control get
                 // +1/+1" (Dropkick Bomber) counts it.
@@ -6601,7 +6819,7 @@ impl<'a> Game<'a> {
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
-                        self.perms[i].goad = Some(me as u8);
+                        self.perms[i].goad |= 1 << (me % 8);
                     }
                 }
             }
@@ -6746,6 +6964,10 @@ impl<'a> Game<'a> {
             Effect::ExtraCombat => {
                 if self.active == me {
                     self.players[me].extra_combats = (self.players[me].extra_combats + 1).min(3);
+                    // "An additional combat phase followed by an additional main phase".
+                    if text.contains("followed by an additional main phase") {
+                        self.players[me].extra_mains = (self.players[me].extra_mains + 1).min(3);
+                    }
                 }
             }
             Effect::Blink => {
@@ -6808,21 +7030,17 @@ impl<'a> Game<'a> {
                                 })
                         })
                     };
-                    let Some(i) = target else { return };
+                    let Some(i) = target else { break };
                     let x = self.perms[i].clone();
                     let (Some(r), Tok::None) = (x.card, x.tok) else {
+                        // (A token ceases to exist; the other target is still blinked.)
                         self.leave(i, Zone::Exile, false);
-                        return;
+                        continue;
                     };
-                    // A commander returned at once: its owner leaves it in exile (it isn't
-                    // moved to the command zone) and it comes back still a commander.
-                    let commander = x.commander;
-                    if commander > 0 {
-                        if delayed || x.owner as usize != me {
-                            return;
-                        }
-                        self.perms[i].commander = 0;
-                    }
+                    // A commander is exiled like anything else: returned at once it comes
+                    // back still the commander (state-based actions aren't checked in
+                    // between); returned later, its owner may move it to the command zone
+                    // meanwhile (`commanders_away`, CR 903.9a).
                     self.leave(i, Zone::Exile, false);
                     let owner = x.owner as usize;
                     let back_ctrl = if text.contains("under your control") {
@@ -6848,7 +7066,6 @@ impl<'a> Game<'a> {
                         self.players[owner].exile.remove(k);
                         if let Some(j) = self.enter_card(owner, r.1, back_ctrl, false) {
                             self.perms[j].sick = x.sick;
-                            self.perms[j].commander = commander;
                             // "Return that card to the battlefield tapped".
                             if text.contains("to the battlefield tapped") {
                                 self.perms[j].tapped = true;
@@ -6991,7 +7208,7 @@ impl<'a> Game<'a> {
                     } else if text.contains("put that card into your graveyard")
                         || text.contains("put it into your graveyard")
                     {
-                        self.players[me].graveyard.push(c);
+                        self.put_in_graveyard(me, c);
                     } else {
                         self.players[me].hand.push(c);
                     }
@@ -7638,7 +7855,7 @@ impl<'a> Game<'a> {
                     for _ in 0..looked {
                         if !self.players[me].library.is_empty() {
                             let c = self.players[me].library.remove(0);
-                            self.players[me].graveyard.push(c);
+                            self.put_in_graveyard(me, c);
                         }
                     }
                 }
@@ -7757,12 +7974,13 @@ impl<'a> Game<'a> {
                     } else {
                         1
                     };
-                    // Doubling Season: twice as many of any kind an effect puts on a
-                    // permanent its controller controls.
-                    let amt = if self.doubles(self.perms[i].ctrl as usize, "counter") {
-                        amt * 2
-                    } else {
+                    // Doubling Season, Doc Samson: any kind an effect puts on a permanent
+                    // its controller controls (`counters_put`).
+                    let amt = if kind == "finality" {
                         amt
+                    } else {
+                        let p = self.perms[i].ctrl as usize;
+                        self.counters_put(p, false, CounterKind::Other, amt)
                     };
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).
@@ -7784,14 +8002,14 @@ impl<'a> Game<'a> {
                         }
                         "hone" if amt > 0 => {
                             let before = self.perms[i].other_counters;
-                            self.add_other_counters(i, amt as i16);
+                            self.add_other_counters_raw(i, amt as i16);
                             if let Some(i) = self.idx(id) {
                                 let added = self.perms[i].other_counters - before;
                                 self.perms[i].hone += added.max(0);
                             }
                             self.recalc();
                         }
-                        _ if amt > 0 => self.add_other_counters(i, amt as i16),
+                        _ if amt > 0 => self.add_other_counters_raw(i, amt as i16),
                         _ => {}
                     }
                 }
@@ -8165,7 +8383,9 @@ impl<'a> Game<'a> {
             }
         }
         if t.contains("into your graveyard") {
-            self.players[me].graveyard.extend(rest);
+            for c in rest {
+                self.put_in_graveyard(me, c);
+            }
         } else if t.contains("on the bottom") {
             for c in rest {
                 self.players[me].library.insert(0, c);
@@ -8391,14 +8611,15 @@ impl<'a> Game<'a> {
                     kinds.split_whitespace().map(str::to_string).collect(),
                 ))
             });
-        let n = if self.doubles(me, "token") { n * 2 } else { n };
+        // (Each copy is doubled by what doubles its kind of token: `tokens_made`.)
         let mut made = Vec::new();
         // 'Except it has haste and "At the beginning of the end step, if you don't control a
         // planeswalker, sacrifice this creature"' (Face Yourself): kept while its controller
         // has a planeswalker.
         let unless_walker = sac_at_end && text.contains("if you don't control a planeswalker");
         for m in &token_models {
-            for _ in 0..n.min(10) {
+            let k = self.tokens_made(me, n, m.is(T_CREATURE));
+            for _ in 0..k.min(10) {
                 let t = self.make_token(
                     me,
                     m.base_p as i32,
@@ -8420,7 +8641,9 @@ impl<'a> Game<'a> {
             }
         }
         for (r, model) in &models {
-            for _ in 0..n.min(10) {
+            let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
+            let k = self.tokens_made(me, n, creature);
+            for _ in 0..k.min(10) {
                 let t = self.new_perm(me, me, Some(*r), Tok::Other);
                 let x = &mut self.perms[t];
                 if let Some(m) = model {
@@ -8559,7 +8782,8 @@ impl<'a> Game<'a> {
                     self.leave(i, Zone::Hand, false);
                 } else if let (Some(r), true) = (
                     ctx.card_ref,
-                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand"),
+                    text.starts_with("when enchanted creature dies, return ~ to its owner's hand")
+                        && !ctx.snap.as_ref().is_some_and(|s| s.is_token()),
                 ) {
                     // Angelic Destiny: from the graveyard it went to with its creature.
                     let pl = &mut self.players[r.0 as usize];
@@ -8967,7 +9191,7 @@ impl<'a> Game<'a> {
                 };
                 for id in self.choose(ctx, &t, harmful) {
                     if let Some(i) = self.idx(id) {
-                        self.perms[i].till = Some((dp, dt, me as u8));
+                        self.until_next_turn(i, dp, dt, me);
                     }
                 }
                 self.recalc();
@@ -9471,7 +9695,9 @@ impl<'a> Game<'a> {
                         .and_then(|s| s.card)
                         .or_else(|| self.src_idx(ctx).and_then(|i| self.perms[i].card))
                         .or(ctx.card_ref);
-                    let on_battlefield = self.src_idx(ctx).is_some();
+                    // (A token that left isn't in the graveyard.)
+                    let on_battlefield = self.src_idx(ctx).is_some()
+                        || ctx.snap.as_ref().is_some_and(|s| s.is_token());
                     if let (Some(r), false) = (r, on_battlefield) {
                         let o = r.0 as usize;
                         if let Some(k) = self.players[o].graveyard.iter().rposition(|&c| c == r.1) {
@@ -9622,7 +9848,27 @@ impl<'a> Game<'a> {
             // "can't stay in a graveyard", "exiles cards instead of the graveyard": the cards
             // simply don't come back; the simulator's recursion only uses what's left there.
             "can't stay in a graveyard" | "exiles cards instead of the graveyard" => {}
-            "stops all life gain" => {} // static, checked in `gain_life`
+            "stops all life gain" | "stops opponents' life gain" => {} // static, checked in `gain_life`
+            // "Regenerate ~", "regenerate target creature": a shield for this turn (CR
+            // 701.19; used in `Game::regenerates`). The target: the creature of ours most
+            // in danger (most damage taken relative to toughness), else the source.
+            "regenerates" => {
+                let pick = if text.contains("regenerate target creature") {
+                    (0..self.perms.len())
+                        .filter(|&i| {
+                            self.perms[i].ctrl as usize == me && self.perms[i].is_creature()
+                        })
+                        .max_by_key(|&i| {
+                            let x = &self.perms[i];
+                            (x.damage as i32 * 100 / (x.t as i32).max(1), x.p as i32)
+                        })
+                } else {
+                    self.src_idx(ctx)
+                };
+                if let Some(i) = pick {
+                    self.perms[i].regen = self.perms[i].regen.saturating_add(1);
+                }
+            }
             // Bolt Bend: the new target is picked where the spell is cast (`ai::redirect`).
             "redirects a spell" => self.ext.redirected = true,
             // Pain lands, Ancient Tomb, Sulfuric Vortex hitting its own controller.

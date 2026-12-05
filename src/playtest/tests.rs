@@ -5,12 +5,12 @@ use super::*;
 use crate::card::Card;
 use crate::db::CardDb;
 
-fn db() -> CardDb {
+pub(super) fn db() -> CardDb {
     let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     CardDb::load(&dir.join("cards.json")).unwrap()
 }
 
-fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) -> Card {
+pub(super) fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) -> Card {
     Card {
         name: name.into(),
         mana_cost: cost.into(),
@@ -27,7 +27,7 @@ fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) 
 }
 
 /// A deck of these cards (each once), nothing in the library.
-fn prep(cards: &[Card]) -> Prepared {
+pub(super) fn prep(cards: &[Card]) -> Prepared {
     Prepared {
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
@@ -36,7 +36,7 @@ fn prep(cards: &[Card]) -> Prepared {
     }
 }
 
-fn prep_db(db: &CardDb, names: &[&str]) -> Prepared {
+pub(super) fn prep_db(db: &CardDb, names: &[&str]) -> Prepared {
     let cards: Vec<Card> = names
         .iter()
         .map(|n| {
@@ -49,7 +49,7 @@ fn prep_db(db: &CardDb, names: &[&str]) -> Prepared {
 }
 
 /// An empty two-player game (no hands, no libraries) to set up by hand.
-fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
+pub(super) fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
     // The test board: 30 life (the league's own 40 is `league::LEAGUE_LIFE`; the life
     // totals asserted below are from 30).
     let rules = Rules {
@@ -67,7 +67,7 @@ fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
 }
 
 /// Puts card `idx` of player `p`'s list onto the battlefield, ready to act.
-fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
+pub(super) fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
     let i = g.enter_card(p, idx, p, false).unwrap();
     g.perms[i].sick = false;
     let id = g.perms[i].id;
@@ -76,7 +76,7 @@ fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
     id
 }
 
-fn lands(g: &mut Game, p: usize, n: usize, color: char) {
+pub(super) fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     let list: &[SimCard] = g.players[p].cards;
     let idx = list
         .iter()
@@ -87,7 +87,7 @@ fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     }
 }
 
-fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
+pub(super) fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
     &g.perms[g.idx(id).expect("still on the battlefield")]
 }
 
@@ -287,7 +287,7 @@ fn ai_blocks_for_value_and_chumps_only_to_survive() {
     assert!(!blocks.is_empty(), "chumps to survive");
 }
 
-fn attack_on(attackers: &[u32], d: usize) -> Vec<Attack> {
+pub(super) fn attack_on(attackers: &[u32], d: usize) -> Vec<Attack> {
     attackers
         .iter()
         .map(|&a| Attack {
@@ -796,6 +796,7 @@ fn commander_rules() {
     let i = g.perms.iter().position(|x| x.commander == 1).unwrap();
     // Dies: back to the command zone, and the next cast costs {2} more.
     g.destroy(i);
+    g.sba();
     assert_eq!(g.players[0].command.len(), 1);
     let again = g
         .cast_cost(0, Src::Command(0), CastOpts::default())
@@ -857,10 +858,7 @@ fn sagas_plans_and_jace() {
         if let Some(i) = g.idx(saga) {
             g.add_other_counters(i, 1);
             g.run_pending();
-            let ch = g.card(g.perms[i].card.unwrap()).chapters as i16;
-            if g.perms[i].other_counters >= ch {
-                g.sacrifice(i);
-            }
+            g.sba();
         }
     }
     assert!(
@@ -1112,7 +1110,7 @@ fn fire(g: &mut Game, id: u32, k: usize) {
 }
 
 /// The first ability of permanent `id` that `f` picks.
-fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
+pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
     let i = g.idx(id).expect("on the battlefield");
     g.abilities_of(&g.perms[i])
         .iter()
@@ -1120,7 +1118,7 @@ fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
         .expect("ability")
 }
 
-fn token(g: &mut Game, p: usize, power: i32) -> u32 {
+pub(super) fn token(g: &mut Game, p: usize, power: i32) -> u32 {
     let i = g.make_token(p, power, power, 0, vec![]);
     g.perms[i].sick = false;
     g.perms[i].id
@@ -1832,7 +1830,7 @@ fn removal_waits_for_a_threat_worth_it() {
 
 /// Resolves ability `k` of card `idx` (player 0's list) as if it triggered or was activated
 /// from permanent `src` (None: from nowhere / the graveyard).
-fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
+pub(super) fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
     g.pending.push(Pending {
         ctrl: 0,
         source: src,
@@ -1854,7 +1852,7 @@ fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
 }
 
 /// The index of the first ability of card `idx` whose text contains `what`.
-fn ability(d: &Prepared, idx: u16, what: &str) -> usize {
+pub(super) fn ability(d: &Prepared, idx: u16, what: &str) -> usize {
     d.cards[idx as usize]
         .abilities
         .iter()
@@ -4261,6 +4259,103 @@ fn a_bounced_commander_is_still_the_commander() {
     let j = g.idx(other).unwrap();
     g.leave(j, Zone::Hand, false);
     assert!(g.players[1].px.commander_in_hand.is_empty());
+}
+
+/// The whole trip: bounced, cast from the hand (no tax, same slot), killed - back in the
+/// command zone, with the tax only the casts from the command zone raised.
+#[test]
+fn a_bounced_commander_recast_from_hand_dies_to_the_command_zone() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'G');
+    g.players[0].command = vec![(1, 1)];
+    assert!(g.cast(0, Src::Command(0), CastOpts::default()));
+    let casts = g.players[0].casts;
+    assert_eq!(casts[1], 1);
+    let i = g.perms.iter().position(|x| x.commander == 1).unwrap();
+    g.leave(i, Zone::Hand, false);
+    g.sba();
+    assert!(g.players[0].command.is_empty());
+    let h = g.players[0].hand.iter().position(|&c| c == 1).unwrap();
+    // From the hand it costs its printed cost: no tax.
+    let cost = g
+        .cast_cost(0, Src::Hand(h), CastOpts::default())
+        .unwrap()
+        .total();
+    assert_eq!(cost, 2);
+    for l in g.perms.iter_mut() {
+        l.tapped = false;
+    }
+    assert!(g.cast(0, Src::Hand(h), CastOpts::default()));
+    assert_eq!(
+        g.players[0].casts, casts,
+        "no tax for the cast from the hand"
+    );
+    assert!(g.players[0].px.commander_in_hand.is_empty());
+    let i = g
+        .perms
+        .iter()
+        .position(|x| x.commander == 1)
+        .expect("still the commander");
+    g.destroy(i);
+    g.sba();
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].graveyard.contains(&1));
+    assert_eq!(g.players[0].casts, casts);
+}
+
+/// A commander discarded from the hand goes to the command zone, and its hand entry goes
+/// with it; one put into the library from the hand likewise.
+#[test]
+fn a_commander_leaving_the_hand_uncast_goes_to_the_command_zone() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{G}",
+            "Legendary Creature — Bear",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let cmd = put(&mut g, 0, 1);
+    let i = g.idx(cmd).unwrap();
+    g.perms[i].commander = 1;
+    g.leave(i, Zone::Hand, false);
+    let h = g.players[0].hand.iter().position(|&c| c == 1).unwrap();
+    g.discard_slot(0, h);
+    g.run_pending();
+    g.sba();
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].graveyard.contains(&1));
+    assert!(g.players[0].px.commander_in_hand.is_empty());
+    // Hand -> library (a wheel): the same.
+    g.players[0].command.clear();
+    g.players[0].hand.push(1);
+    g.players[0].px.commander_in_hand.push((1, 1));
+    let hand = std::mem::take(&mut g.players[0].hand);
+    g.players[0].library.extend(hand);
+    g.sba();
+    assert_eq!(g.players[0].command, vec![(1, 1)]);
+    assert!(!g.players[0].library.contains(&1));
+    // Put onto the battlefield from the hand uncast: the permanent is the commander.
+    g.players[0].command.clear();
+    g.players[0].hand.push(1);
+    g.players[0].px.commander_in_hand.push((1, 1));
+    g.players[0].hand.pop();
+    let id = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, id).commander, 1);
+    assert!(g.players[0].px.commander_in_hand.is_empty());
 }
 
 #[test]

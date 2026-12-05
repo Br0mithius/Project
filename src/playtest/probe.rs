@@ -234,7 +234,7 @@ fn snap(g: &Game) -> Snap {
                 tapped: x.tapped,
                 kw: x.eff_kw,
                 locked: x.locked || x.lock_effect,
-                goad: x.goad.is_some(),
+                goad: x.goad != 0,
                 attached: x.attached,
                 shield: x.shield,
                 stun: x.stun,
@@ -1180,8 +1180,23 @@ pub fn probe(card: &Card) -> String {
     }
     if let Some((n, cond)) = &c.attack_tax {
         sim.push(format!(
-            "attacking you costs {} per creature{}",
+            "attacking you{} costs {}{} per creature{}{}",
+            if c.attack_tax_how & TAX_WALKERS != 0 {
+                " or your planeswalkers"
+            } else {
+                ""
+            },
             n,
+            if c.attack_tax_how & TAX_PER_ENCHANTMENT != 0 {
+                " per enchantment you control"
+            } else {
+                ""
+            },
+            if c.attack_tax_how & TAX_UNTAPPED != 0 {
+                " while untapped"
+            } else {
+                ""
+            },
             if *cond == Cond::Always {
                 String::new()
             } else {
