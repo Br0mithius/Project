@@ -1079,3 +1079,39 @@ rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
   (about a fifth of the games; identical values, checked on 153); the campaign's remaining
   decks run on that binary. `group_measure` (2x2 card-group test) and `card_mechanics`
   (rules-text payoff/enabler tags) are ready for the card-group study.
+
+## 5 Dec: stage 2 done; its fresh games found six more misplays - five rules adopted, one rejected
+
+- Campaign: stage 2 finished (22 decks, 5,685 picked values on 1,500 fresh games each;
+  19,985 campaign rows). Two worker restarts on 5 Dec stopped the jobs; both resumed with no
+  duplicate rows. `values_by_commander/` regenerated from both stages.
+- What stage 2 says about stage 1: single-deck outliers at 500 games were mostly noise (Andrew:
+  stage 1 against stage 2 correlate 0.30, the top 25 fall from +1.76 to +0.73; Okoye in
+  Vraska's deck -8.2 then -0.1), so only values confirmed on fresh games were traced.
+- Real deck-dependence, confirmed on both stages: The Ten Rings +4.3 +- 0.8 in John's Elrond
+  deck and -8.5 +- 1.1 in Bard, King of Dale's (which draws double and decks itself).
+- Traced from confirmed low values (ledger M17, M21-M26), each rule tested on the card's value
+  with and without it, six decks, two seeds:
+  - ADOPTED `DRAW_ENGINE_DECK` (The Ten Rings: no hand-refill engine into a library too thin
+    for four turns): +1.43 +- 0.30; Bard, King of Dale +6.95 / +7.90. My first verdict on this
+    card ("no fault", 4 Dec) was wrong and is corrected in the ledger.
+  - ADOPTED `ACT_PAY` (Way of the Deathbringer: an activated ability's "you may sacrifice...
+    if you do" valued as casting values it): +1.11 +- 0.24, 12 of 12 runs positive.
+  - ADOPTED `COPY_NEXT_CAST` (Way of the Cryomancer: the copy-next-spell valuation for its
+    wording): +1.70 +- 0.29, 12 of 12.
+  - ADOPTED `MAY_DRAW_X` (Uncover the Moon-Letters: "draw X, discard two" taken at the real
+    X): +0.52 +- 0.22, never negative.
+  - ADOPTED `WHEEL_HAND` (Balin, Loremaster: wheel for the damage or a poor hand, not always):
+    Thomas's deck +0.06 / +0.18 (+- 0.07), Balin's value +0.35 to +1.60 elsewhere.
+  - REJECTED `DRAW_DOUBLE_COUNT` (draws valued at Bard's doubled count): -1.16 / -0.08. The
+    looters' low values in that deck (Leader -6.5, Arni -4.7) stand as a real anti-synergy.
+  - Checked, no fault: Liliana the Repentant (self-mill in token decks), Quick-Draw Katana.
+    Open, low priority: Night Nurse's flash timing (M20).
+- Re-measured on the adopted rules: Iron Man Armor and Extravagant Replication (stage r1; the
+  Armor's average -2.7 -> -1.6), then the five cards above (stage r2). These rows replace the
+  campaign's for those cards in the views and the export.
+- Tools: single-card measurements no longer replay the deck's own spells (4x faster, identical
+  values). Card groups: 20 nominated from the full campaign (`data/groups/`), not yet measured.
+- Open decision for the owner: the engine session's branch (claude/festive-goldberg-inhmrc,
+  rules fixes from a Forge comparison, about 3,900 lines) is not merged. It changes how many
+  cards play, so it decides whether these values ship as they are.
