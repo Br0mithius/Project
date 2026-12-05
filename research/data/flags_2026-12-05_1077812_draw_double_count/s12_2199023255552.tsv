@@ -1,0 +1,4 @@
+# measure_commander: Bard, King of Dale - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bard_King_of_Dale.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arni, Humble Scribe	outside	-1.667	1.353	600	-5.214	1.077	1400	-4.150	0.856	8	12	2026-12-05
+Leader, Super-Genius	outside	-4.500	1.598	600	-6.286	1.166	1400	-5.750	0.947	8	12	2026-12-05
