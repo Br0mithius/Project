@@ -1860,7 +1860,9 @@ impl<'a> Game<'a> {
                 .spell_targets
                 .as_ref()
                 .is_some_and(|a| a.card == pend.card && a.back == pend.back);
-        let stored = if mine { self.ext.spell_targets.take() } else { None };
+        // (A triggered ability that announced its own: `run_pending` hands them over.)
+        let own = self.ext.ability_stored.take();
+        let stored = if mine { self.ext.spell_targets.take() } else { own };
         let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
         // A trigger that targeting sets off ("whenever you cast a spell that targets",
         // ward) can resolve while a spell is still being announced: it resolves for real.
@@ -2672,12 +2674,77 @@ impl<'a> Game<'a> {
         for pend in waiting.into_iter().rev() {
             let id = self.next_stack_id;
             self.next_stack_id += 1;
+            // Step S3a, part 9: a triggered ability chooses its targets as it is put on
+            // the stack (CR 603.3d).
+            let announced = if self.ext.announce_targets {
+                self.announce_trigger(&pend)
+            } else {
+                None
+            };
             self.stack.push(StackItem {
                 id,
                 ctrl: pend.ctrl,
                 kind: StackKind::Ability(pend),
             });
+            if let Some(a) = announced {
+                self.ext.ability_targets.push((id, a));
+            }
         }
+    }
+
+    /// The targets of triggered ability `pend`, chosen as it goes on the stack, when it is
+    /// one whose targets can be (`compile::announce_slots` with `announced_trigger`): what
+    /// targeting sets off and ward happen now, the rest when it resolves, as for a spell.
+    fn announce_trigger(&mut self, pend: &Pending) -> Option<Announced> {
+        if pend.cast || pend.overloaded || pend.ability >= EMBLEM_BASE {
+            return None;
+        }
+        if !self.players.get(pend.ctrl as usize).is_some_and(|p| p.alive) {
+            return None;
+        }
+        let ab = self.pending_ability(pend)?;
+        if !announced_trigger(&ab.trig) {
+            return None;
+        }
+        let slots = announce_slots(ab)?;
+        // The creature the event was about, as it is or as it last was.
+        let about = pend.subject.and_then(|id| {
+            if id == u32::MAX {
+                self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
+            } else if let Some(o) = subject_player(id) {
+                Some(o)
+            } else {
+                self.idx(id)
+                    .map(|i| self.perms[i].ctrl as usize)
+                    .or_else(|| self.dead.iter().rev().find(|x| x.id == id).map(|x| x.ctrl as usize))
+            }
+        });
+        let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+        let ctx = Ctx {
+            ctrl: pend.ctrl as usize,
+            src: pend.source,
+            snap: pend.snapshot.clone(),
+            card,
+            card_ref: (pend.card.1 != NO_CARD).then_some(pend.card),
+            subject: pend.subject,
+            text: &ab.text,
+            until_eot: ab.until_eot,
+            overload: false,
+            card_restr: ab.card_restr,
+            x: pend.x,
+            paid: None,
+            teamwork: pend.teamwork,
+            about,
+        };
+        let outer = self.cause;
+        self.cause = if pend.card.1 == NO_CARD {
+            outer
+        } else {
+            super::audit::Cause::Card(pend.card, pend.ctrl)
+        };
+        let a = self.announce_targets_of(&ctx, ab, &slots, (pend.card, pend.back));
+        self.cause = outer;
+        Some(a)
     }
 
     /// Runs triggered abilities until none are waiting (bounded, against loops). Waiting
@@ -2697,6 +2764,7 @@ impl<'a> Game<'a> {
             // (Only triggered abilities are above `base`: a spell cast while one of them
             // resolves has left the stack before that call returns.)
             let Some(StackItem {
+                id: stack_id,
                 kind: StackKind::Ability(pend),
                 ..
             }) = self.stack.pop()
@@ -2708,6 +2776,7 @@ impl<'a> Game<'a> {
             if guard > 60 || self.alive_count() <= 1 {
                 self.pending.clear();
                 self.stack.truncate(base);
+                self.forget_ability_targets();
                 break;
             }
             let ended = self.end_turn;
@@ -2718,6 +2787,9 @@ impl<'a> Game<'a> {
             }
             // ("Whenever one or more creatures die" triggers once for a wrath.)
             let from = self.pending.len();
+            if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
+                self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
+            }
             self.resolve_pending(pend);
             self.batch_one_or_more(from);
             self.sba();
@@ -2725,8 +2797,24 @@ impl<'a> Game<'a> {
             if self.end_turn && !ended {
                 self.stack.truncate(base);
                 self.pending.clear();
+                self.forget_ability_targets();
             }
         }
+        debug_assert!(
+            self.ext
+                .ability_targets
+                .iter()
+                .all(|e| self.stack.iter().any(|x| x.id == e.0)),
+            "announced targets kept for an ability no longer on the stack"
+        );
+    }
+
+    /// Announced targets of triggered abilities that have left the stack unresolved.
+    fn forget_ability_targets(&mut self) {
+        let stack = &self.stack;
+        self.ext
+            .ability_targets
+            .retain(|e| stack.iter().any(|x| x.id == e.0));
     }
 
     /// The ability a pending trigger or activation would resolve.
