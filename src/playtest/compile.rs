@@ -1433,7 +1433,25 @@ pub enum SlotKind {
     /// "~ deals N damage to any target / target creature ...": one target, which may be a
     /// player (kept as `state::player_subject`).
     Damage,
+    /// "Target creature gets +N/+N" or "gains <keywords>": harmful when it shrinks an
+    /// opponent's creature.
+    Pump,
+    /// The target of the slot before it, for a second effect on the same target: nothing
+    /// is chosen (or paid, or set off) a second time.
+    Same,
 }
+
+/// Wordings the pump and grant effects treat specially (the target of another effect, a
+/// choice the text describes, a second creature): not announced yet.
+const ANNOUNCE_PUMP_NOT_YET: &[&str] = &[
+    "do the same for",
+    "counter on",
+    "your choice of",
+    "for as long as",
+    "fight",
+    "each other",
+    "up to",
+];
 
 /// Wordings the damage effect treats specially (several targets, divided damage, damage by
 /// another source, a player named by the text): not announced yet.
@@ -1479,23 +1497,34 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// them, or `None` when it still chooses as it resolves. The whole ability moves or none
 /// of it does (design R13): every effect must be of a kind that can take stored targets.
 /// So far: one "destroy target ...", "exile target ..." or "deals N damage to (any) target
-/// ..." effect, a single target, no mode, condition, option or cost on resolution.
+/// ..." effect, or "target creature gets +N/+N" and/or "gains <keywords>" on one target; a
+/// single target, no mode, condition, option or cost on resolution.
 pub fn announce_slots(
     ab: &SimAbility,
 ) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
     use crate::abilities::Kind;
-    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
     if !matches!(ab.trig, Trig::Spell)
         || !matches!(ab.cond, Cond::Always)
         || ab.optional
         || ab.modal
         || ab.pay.is_some()
         || ab.gate.is_some()
-        || ab.effects.len() != 1
         || ANNOUNCE_NOT_YET.iter().any(|w| ab.text.contains(w))
     {
         return None;
     }
+    // "Target creature gets +2/+2 and gains flying until end of turn": two effects on the
+    // one target. The second takes the first's choice (`SlotKind::Same`).
+    let also = match &ab.effects[..] {
+        [_] => None,
+        [Effect::Pump { to, .. } | Effect::Grant { to, .. }, Effect::Grant { to: again, .. }]
+            if to == again && ab.text.matches("target").count() == 1 =>
+        {
+            Some(again)
+        }
+        _ => return None,
+    };
+    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| ab.text.contains(w));
     let (t, kind) = match &ab.effects[0] {
         Effect::Destroy(t) => (t, SlotKind::Destroy),
         Effect::Exile {
@@ -1508,17 +1537,38 @@ pub fn announce_slots(
         {
             (to, SlotKind::Damage)
         }
+        Effect::Pump { power, to, .. } if pump_ok => {
+            let harmful = *power < 0 && to.whose != crate::abilities::Whose::Yours;
+            return plain(to).then(|| {
+                let mut v = vec![(to, harmful, SlotKind::Pump)];
+                v.extend(also.map(|t| (t, false, SlotKind::Same)));
+                v
+            });
+        }
+        Effect::Grant { to, .. } if pump_ok => {
+            return plain(to).then(|| {
+                let mut v = vec![(to, false, SlotKind::Pump)];
+                v.extend(also.map(|t| (t, false, SlotKind::Same)));
+                v
+            });
+        }
         _ => return None,
     };
-    if t.mass
-        || t.count > 1
-        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
-        || t.kind == Kind::AnyTarget && kind != SlotKind::Damage
-        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER)
-    {
+    if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
         return None;
     }
     Some(vec![(t, t.whose != crate::abilities::Whose::Yours, kind)])
+}
+
+/// One target the announcement can hold: a single permanent (or "any target"), not the
+/// source, a player, a spell or the target of an earlier effect.
+fn plain(t: &crate::abilities::Target) -> bool {
+    use crate::abilities::Kind;
+    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    !(t.mass
+        || t.count > 1
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
+        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER))
 }
 
 /// Does this ability work from the graveyard (and only there)?
