@@ -2150,6 +2150,21 @@ pub mod exp {
     /// `MSH_RACE_K` (default 0.2) times the share of the defenders' life it takes. Replaces
     /// the rounds 5-10 window of the middle-rounds hold and its lifelink exception (the
     /// life gained counts in our side of the race). `NO_HOLD_MID` still turns all holding off.
+    /// Measured (5 Dec, `policy_ab`, 12,000 paired games a deck, commit 6953240; rows in
+    /// research/data/results.tsv, raw output in research/data/pilot_ab/), against today's
+    /// default hold: one seat, mean of seven decks +0.39 ± 0.06 (Session 5 +1.24 ± 0.23,
+    /// Session 6 +1.02 ± 0.22, JD +0.24, Drake +0.18 ± 0.10, Andrew +0.13, Will +0.01,
+    /// Spencer -0.08 ± 0.07); fresh seed +0.35 ± 0.06 (+1.35, +0.75, JD -0.05, Drake +0.17,
+    /// Andrew +0.15, Will +0.08, Spencer 0.00); every seat playing it, a seat that goes back
+    /// to today's hold -0.25 ± 0.06 (Session 5 -0.84, Session 6 -1.00, Drake -0.30, JD
+    /// +0.02, Andrew +0.04, Spencer +0.13 ± 0.07, Will +0.21 ± 0.13). Against no hold at all
+    /// (`NO_HOLD_MID` on the same games): Session 5 no hold -0.69, race hold +1.24; Drake
+    /// -0.46 and +0.18; Will -0.19 and +0.01. Tuning on Session 5 (3,000 games): `MSH_RACE_K` 1 -0.3, 0.5 +0.7,
+    /// 0.2 +1.5, 0.1 +1.6, 0 +1.6; without the limit of three attackers +1.3. So the
+    /// defender's side of the race adds little: what counts is that tapping exposes us at all.
+    /// Speed: with every seat playing it games last 1.8% more rounds (17.02 -> 17.32) and
+    /// cost 4.5% more instructions (callgrind, `sim_bench` 400 games): over the report's
+    /// 2% gate. Clears the win-rate bar; whether the slowdown is accepted is open.
     pub const RACE_HOLD: u64 = 1 << 50;
 }
 

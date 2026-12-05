@@ -1,0 +1,15 @@
+== Brom - Thanos Session 5 (tested)
+table (12000 games): base win rate 67.27%
+peer field (12000 games): base win rate 36.54%
+flags 1125899906842624: +1.24 ± 0.23 win-rate pts  (table +1.31 ± 0.26, peer field +1.21 ± 0.31)
+flags 64: -0.69 ± 0.23 win-rate pts  (table -1.52 ± 0.28, peer field -0.33 ± 0.31)
+== Drake
+table (12000 games): base win rate 16.08%
+peer field (12000 games): base win rate 2.03%
+flags 1125899906842624: +0.18 ± 0.10 win-rate pts  (table +0.61 ± 0.24, peer field +0.00 ± 0.11)
+flags 64: -0.46 ± 0.14 win-rate pts  (table -1.17 ± 0.34, peer field -0.16 ± 0.14)
+== Will
+table (12000 games): base win rate 29.45%
+peer field (12000 games): base win rate 4.43%
+flags 1125899906842624: +0.01 ± 0.13 win-rate pts  (table +0.08 ± 0.26, peer field -0.02 ± 0.15)
+flags 64: -0.19 ± 0.18 win-rate pts  (table -0.49 ± 0.37, peer field -0.07 ± 0.20)

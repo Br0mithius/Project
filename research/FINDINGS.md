@@ -1209,3 +1209,58 @@ lists: Villainous Hideout -0.54 / -0.12, Tranquil Cove -0.04 / -0.06; one set of
 candidates to test against a basic on fresh games, not recommendations. The shipped file
 now has no version-8 row left.
 
+## 5 Dec: pilot proposal P1 - the attack hold asks about the race (`RACE_HOLD`)
+
+From `research/ai/forge-ai-comparison.md`. Today's hold: in rounds 5-10 an attack with one
+to three tapping attackers that can't kill and can be blocked is not made, except with a
+lifelink attacker of 3 power in a power-up commander deck. With the flag the round window
+and the lifelink exception go, and the position decides: such an attack is held, in any
+round, when the share of our life it exposes (the extra expected crack-back with those
+creatures tapped, `crack_back` out minus home, less what our lifelink attackers gain) is
+more than `MSH_RACE_K` (0.2) times the share of the defenders' life it takes (attacker
+damage over defender life, half if it can be blocked). Kills, unblockable attacks,
+vigilance and must-attack creatures go as before; `NO_HOLD_MID` still turns holding off.
+
+`policy_ab`, 12,000 paired games a deck, commit 6953240 (SIM_VERSION 12), against today's
+default:
+
+| Deck | One seat | Fresh seed (77001) | Every seat, a seat that goes back |
+|---|---|---|---|
+| Thanos Session 5 | +1.24 ± 0.23 | +1.35 ± 0.22 | -0.84 ± 0.23 |
+| Thanos Session 6 | +1.02 ± 0.22 | +0.75 ± 0.22 | -1.00 ± 0.22 |
+| Drake | +0.18 ± 0.10 | +0.17 ± 0.11 | -0.30 ± 0.11 |
+| Will | +0.01 ± 0.13 | +0.08 ± 0.13 | +0.21 ± 0.13 |
+| JD | +0.24 ± 0.17 | -0.05 ± 0.17 | +0.02 ± 0.17 |
+| Andrew | +0.13 ± 0.08 | +0.15 ± 0.08 | +0.04 ± 0.08 |
+| Spencer | -0.08 ± 0.07 | 0.00 ± 0.07 | +0.13 ± 0.07 |
+| Mean | +0.39 ± 0.06 | +0.35 ± 0.06 | -0.25 ± 0.06 |
+
+(One seat and every seat share a seed; the fresh seed is the independent repeat.)
+
+- Against no hold at all, same games (`race_hold_vs_no_hold.txt`): Session 5 no hold -0.69
+  ± 0.23, race hold +1.24; Drake no hold -0.46 ± 0.14, race hold +0.18; Will no hold -0.19 ± 0.18, race hold +0.01. The old finding
+  that holding in every round loses 2.4 points was about holding regardless of the board.
+- Tuning on Session 5, 3,000 games, one seat: K = 1 -0.3, 0.5 +0.7, 0.2 +1.5, 0.1 +1.6,
+  0 +1.6 (± 0.5); no limit on the number of attackers +1.3. The defenders' side of the
+  race adds little. What the rule really says is: a small blockable attack is not worth
+  opening ourselves at all, in any round, unless lifelink pays for it or the defender is
+  nearly dead. The gain is concentrated in the two Thanos lists; the other five decks are
+  between -0.08 and +0.24.
+- The lifelink exception is replaced, not kept: life gained counts in our side, and the
+  Thanos lists gain against today's default on both seeds.
+- Where it does not help: Spencer (-0.08 one seat, +0.13 ± 0.07 for a seat going back) and
+  Will (+0.21 ± 0.13 for a seat going back) are within two standard errors of zero but on
+  the wrong side.
+- Speed: with every seat playing it, games last 1.8% more rounds (17.02 to 17.32 over
+  3,000 pool games) and `sim_bench` executes 4.5% more instructions a game (callgrind, 400
+  games). That is over the 2% gate of the report. About 2 points of it are longer games,
+  which no code change removes; the rest is the rule's two extra crack-back estimates
+  each time attacks are planned.
+
+Verdict: clears the win-rate bar on both seeds and holds with every seat; misses the speed
+gate. Recommended for adoption with the slowdown accepted (the simulator runs about three
+times the 2,000 games a minute floor per core). Decided for the batch (coordinator, 5 Dec):
+adopt with the slowdown accepted, since the gate guards the floor and the floor is not near.
+Main has moved to SIM_VERSION 13 since these games; the review of that bump found 0 of
+10,000 league games and at most 0.1% of peer games changed, so the numbers carry over.
+
