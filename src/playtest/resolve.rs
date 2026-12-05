@@ -1145,7 +1145,7 @@ impl<'a> Game<'a> {
     }
 
     /// Can this permanent be hit by an effect of `kind`?
-    fn kind_ok(x: &Perm, kind: Kind) -> bool {
+    pub(crate) fn kind_ok(x: &Perm, kind: Kind) -> bool {
         match kind {
             Kind::Creature => x.is_creature(),
             Kind::CreatureOrPlaneswalker | Kind::AnyTarget => {
