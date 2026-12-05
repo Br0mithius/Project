@@ -1,5 +1,5 @@
 name: campaign
-# Card-value campaign on GitHub runners (research/tools/campaign/README.md).
+# Card-value campaign on GitHub runners (research/data/campaign_*/README.md).
 # Manual dispatch only: it never runs on ordinary pushes or pull requests. Started on a
 # branch, it reads research/tools/campaign/RUN there: one job per deck plays the stage named
 # in it with a binary built at the commit named in it, from the frozen inputs of the campaign
@@ -7,8 +7,9 @@ name: campaign
 on:
   workflow_dispatch:
 
+# Read-only by default; only the collect job, which commits the results, may write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: campaign-${{ github.ref }}
@@ -25,6 +26,11 @@ jobs:
       seed: ${{ steps.run.outputs.seed }}
       decks: ${{ steps.run.outputs.decks }}
     steps:
+      - name: Never on the default branch
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          echo "The campaign commits results to the branch it runs on: start it on a work branch, not ${{ github.event.repository.default_branch }}."
+          exit 1
       - uses: actions/checkout@v4
       - name: Read the RUN file
         id: run
@@ -39,7 +45,9 @@ jobs:
           path: code
       - name: System libraries for the GUI crate
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
-      - uses: dtolnay/rust-toolchain@stable
+      # The runner's own rustup (no third-party action); the version is recorded in BINARY.txt.
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Build measure_commander at the campaign's commit
         run: |
           cd code
@@ -97,8 +105,10 @@ jobs:
 
   collect:
     needs: [build, measure]
-    if: always() && needs.build.result == 'success'
+    if: always() && needs.build.result == 'success' && github.ref_name != github.event.repository.default_branch
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       CAMPAIGN: research/data/${{ needs.build.outputs.campaign }}
       STAGE: ${{ needs.build.outputs.stage }}
@@ -115,6 +125,7 @@ jobs:
           path: bin
       - name: Commit the results to the branch
         run: |
+          [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ] || { echo "refusing to push to the default branch"; exit 1; }
           cp bin/BINARY.txt "$CAMPAIGN/BINARY_s$STAGE.txt"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

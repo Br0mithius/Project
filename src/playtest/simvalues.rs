@@ -105,6 +105,9 @@ pub struct SimValues {
     lands: BTreeMap<String, Vec<Measurement>>,
     /// Only current-version rows count (`set_strict`).
     strict: bool,
+    /// Kept by `recompute` (`stale`, `stale_note`).
+    stale: Option<(usize, u32)>,
+    stale_note: Option<String>,
 }
 
 /// Marks a measurement's deck label as a land measured against a basic
@@ -112,7 +115,9 @@ pub struct SimValues {
 pub const LAND_TAG: &str = " [land vs basic]";
 
 impl SimValues {
-    /// The stored measurements (none if the file is missing or unreadable).
+    /// The stored measurements (none if the file is missing or unreadable). Every tool and
+    /// the app load values here, so this is where a run says on stderr, once, that it rests
+    /// on stale values or reads strictly (`version_note`).
     pub fn load(dir: &Path) -> SimValues {
         let mut v = SimValues {
             rows: read_rows(&dir.join(FILE)),
@@ -121,6 +126,10 @@ impl SimValues {
             ..Default::default()
         };
         v.recompute();
+        if v.stale.is_some() || v.strict {
+            static ONCE: std::sync::Once = std::sync::Once::new();
+            ONCE.call_once(|| eprintln!("card values: {}", v.version_note()));
+        }
         v
     }
 
@@ -253,6 +262,26 @@ impl SimValues {
     /// Cards (spells and lands) whose values in use were measured on an older simulator
     /// version, and the newest such version: what the app labels as stale.
     pub fn stale(&self) -> Option<(usize, u32)> {
+        self.stale
+    }
+
+    /// One line for the app and tool output when stale values are in use (kept ready by
+    /// `recompute`: the app's views ask every frame).
+    pub fn stale_note(&self) -> Option<&str> {
+        self.stale_note.as_deref()
+    }
+
+    /// Which values a tool's results rest on, for its output: the stale note, or that only
+    /// current-version values count.
+    pub fn version_note(&self) -> String {
+        match self.stale_note() {
+            Some(note) => note.to_string(),
+            None if self.strict => format!("current simulator version only (strict, {SIM_VERSION})"),
+            None => format!("current simulator version ({SIM_VERSION})"),
+        }
+    }
+
+    fn find_stale(&self) -> Option<(usize, u32)> {
         let mut cards: std::collections::BTreeSet<(&str, bool)> = Default::default();
         let mut newest = 0;
         for m in self.current().filter(|m| m.sim != SIM_VERSION) {
@@ -262,17 +291,14 @@ impl SimValues {
         (!cards.is_empty()).then_some((cards.len(), newest))
     }
 
-    /// One line for the app and tool output when stale values are in use.
-    pub fn stale_note(&self) -> Option<String> {
-        self.stale().map(|(n, v)| {
+    fn recompute(&mut self) {
+        self.stale = self.find_stale();
+        self.stale_note = self.stale.map(|(n, v)| {
             format!(
                 "{n} card{} use stale values (measured on simulator version {v} or older; the code is at {SIM_VERSION}): re-measure to refresh them",
                 if n == 1 { "" } else { "s" }
             )
-        })
-    }
-
-    fn recompute(&mut self) {
+        });
         let mut by: BTreeMap<String, Vec<Measurement>> = BTreeMap::new();
         let mut lands: BTreeMap<String, Vec<Measurement>> = BTreeMap::new();
         for m in self.current() {
