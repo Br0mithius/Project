@@ -1425,6 +1425,16 @@ pub fn announced_spell(c: &SimCard) -> Option<&SimAbility> {
     }
 }
 
+/// One target an announced ability chooses: which effect asks for it, the target, whether
+/// it is harmful to its owner, and how the effect sets the bot's choice up.
+#[derive(Debug, Clone, Copy)]
+pub struct Slot<'a> {
+    pub effect: usize,
+    pub target: &'a crate::abilities::Target,
+    pub harmful: bool,
+    pub kind: SlotKind,
+}
+
 /// What an announced target is for: the effect sets the bot's choice up differently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SlotKind {
@@ -1513,9 +1523,7 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// ..." effect; or a pump, grant, -N/-N or +1/+1 counter on one target creature, which may
 /// be followed by more of the same on that creature and "you gain N life"; a single target,
 /// no mode, condition, option or cost on resolution.
-pub fn announce_slots(
-    ab: &SimAbility,
-) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
+pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
     use crate::abilities::{Kind, Whose};
     use crate::restrict::PREV;
     if !matches!(ab.trig, Trig::Spell)
@@ -1539,54 +1547,79 @@ pub fn announce_slots(
                 .any(|k| text.contains(&format!("{k} counter on")))
     };
     let only = ab.effects.len() == 1;
-    let (t, harmful, kind) = match &ab.effects[0] {
-        Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
-        Effect::Exile {
+    let mut out: Vec<Slot> = Vec::new();
+    // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
+    let mut prev: Option<&crate::abilities::Target> = None;
+    for (k, e) in ab.effects.iter().enumerate() {
+        let slot = |target, harmful, kind| Slot {
+            effect: k,
             target,
-            until: false,
-        } if only => (target, target.whose != Whose::Yours, SlotKind::Exile),
-        Effect::Damage { to, .. }
-            if only
-                && to.whose != Whose::Yours
-                && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>
-        {
-            (to, true, SlotKind::Damage)
-        }
-        Effect::Pump { power, to, .. } if pump_ok => {
-            (to, *power < 0 && to.whose != Whose::Yours, SlotKind::Pick)
-        }
-        Effect::Grant { keywords, to, .. } if grant_ok(keywords) => (to, false, SlotKind::Pick),
-        Effect::Shrink { amount, to, .. } if !amount.x && pump_ok => {
-            (to, to.whose != Whose::Yours, SlotKind::Shrink)
-        }
-        Effect::PlusCounters { amount, to }
-            if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
-        {
-            (to, false, SlotKind::Pick)
-        }
-        _ => return None,
-    };
-    if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
-        return None;
-    }
-    let mut out = vec![(t, harmful, kind)];
-    // What may follow on the one target: "... and gains trample" (a second effect on the
-    // same target, which takes the first's choice: `SlotKind::Same`), "it gains hexproof"
-    // (the target just chosen, read back by `prev_ids`), "you gain 2 life" (no target).
-    if !only && text.matches("target").count() != 1 {
-        return None;
-    }
-    for e in &ab.effects[1..] {
-        match e {
-            Effect::Pump { to, .. } if pump_ok && to == t => out.push((to, false, SlotKind::Same)),
-            Effect::Grant { keywords, to, .. } if grant_ok(keywords) && to == t => {
-                out.push((to, false, SlotKind::Same))
+            harmful,
+            kind,
+        };
+        // What may follow on a target already chosen: a second effect on the same target,
+        // which takes the first's choice; "it gains hexproof" (the target just chosen, read
+        // back by `prev_ids`); "you gain 2 life" (no target).
+        if let Some(p) = prev {
+            match e {
+                Effect::Pump { to, .. } if pump_ok && to == p => {
+                    out.push(slot(to, false, SlotKind::Same));
+                    continue;
+                }
+                Effect::Grant { keywords, to, .. } if grant_ok(keywords) && to == p => {
+                    out.push(slot(to, false, SlotKind::Same));
+                    continue;
+                }
+                Effect::Pump { to, .. } | Effect::Grant { to, .. }
+                    if pump_ok && to.kind == Kind::It && to.restr.has(PREV) =>
+                {
+                    continue
+                }
+                Effect::GainLife(n) if !n.x && !text.contains("each player gains") => continue,
+                _ => {}
             }
-            Effect::Pump { to, .. } | Effect::Grant { to, .. }
-                if pump_ok && to.kind == Kind::It && to.restr.has(PREV) => {}
-            Effect::GainLife(n) if !n.x && !text.contains("each player gains") => {}
-            _ => return None,
         }
+        // A new target. Destroy and exile take no company yet: what they say after
+        // ("its controller ...") reads the destroyed permanent.
+        let (t, harmful, kind) = match e {
+            Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
+            Effect::Exile {
+                target,
+                until: false,
+            } if only => (target, target.whose != Whose::Yours, SlotKind::Exile),
+            Effect::Damage { to, .. }
+                if to.whose != Whose::Yours
+                    && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>
+            {
+                (to, true, SlotKind::Damage)
+            }
+            Effect::Pump { power, to, .. } if pump_ok => {
+                (to, *power < 0 && to.whose != Whose::Yours, SlotKind::Pick)
+            }
+            Effect::Grant { keywords, to, .. } if grant_ok(keywords) => {
+                (to, false, SlotKind::Pick)
+            }
+            Effect::Shrink { amount, to, .. } if !amount.x && pump_ok => {
+                (to, to.whose != Whose::Yours, SlotKind::Shrink)
+            }
+            Effect::PlusCounters { amount, to }
+                if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
+            {
+                (to, false, SlotKind::Pick)
+            }
+            _ => return None,
+        };
+        if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
+            return None;
+        }
+        out.push(slot(t, harmful, kind));
+        prev = Some(t);
+    }
+    // Each new target is one "target" in the text, so nothing else in it is a target that
+    // would still be chosen on resolution.
+    let chosen = out.iter().filter(|s| s.kind != SlotKind::Same).count();
+    if !only && text.matches("target").count() != chosen {
+        return None;
     }
     Some(out)
 }

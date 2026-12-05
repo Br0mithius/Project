@@ -1514,7 +1514,7 @@ impl<'a> Game<'a> {
         &mut self,
         ctx: &Ctx,
         ab: &SimAbility,
-        slots: &[(&Target, bool, SlotKind)],
+        slots: &[super::compile::Slot],
         card: (CardRef, bool),
     ) -> Announced {
         let mut out = Announced {
@@ -1531,14 +1531,14 @@ impl<'a> Game<'a> {
         let outer_ward = std::mem::replace(&mut self.ext.ward_countered, false);
         let outer = std::mem::replace(&mut self.ext.announcing, true);
         let outer_kind = self.effect_kind;
-        for &(t, harmful, kind) in slots {
+        for slot in slots {
+            let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
+            let effect = &ab.effects[slot.effect];
             self.effect_kind = match kind {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
-                SlotKind::Pick | SlotKind::Shrink => {
-                    ab.effects.first().map_or("other", super::audit::effect_kind)
-                }
+                SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
             // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
@@ -1559,9 +1559,9 @@ impl<'a> Game<'a> {
                 // (`Effect::Pump`, `Effect::Grant`, `Effect::PlusCounters`: a plain `pick`.)
                 SlotKind::Pick => self.choose_new(ctx, t, harmful),
                 SlotKind::Shrink => {
-                    let Some(Effect::Shrink {
+                    let Effect::Shrink {
                         amount, until_eot, ..
-                    }) = ab.effects.first()
+                    } = effect
                     else {
                         unreachable!("a shrink slot comes from Effect::Shrink")
                     };
@@ -1578,9 +1578,7 @@ impl<'a> Game<'a> {
                 SlotKind::Damage => {
                     let excess = self.last_excess;
                     self.ext.announce_out.clear();
-                    if let Some(e) = ab.effects.first() {
-                        self.apply(ctx, e);
-                    }
+                    self.apply(ctx, effect);
                     self.last_excess = excess;
                     std::mem::take(&mut self.ext.announce_out)
                 }
@@ -2068,7 +2066,7 @@ impl<'a> Game<'a> {
             if let Some(slots) = announce_slots(ab) {
                 let mut any = false;
                 let mut legal = false;
-                for (ids, &(t, _, _)) in a.slots.iter().zip(&slots) {
+                for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
                     for &id in ids {
                         any = true;
                         legal |= self.target_legal_now(&ctx, t, id);
