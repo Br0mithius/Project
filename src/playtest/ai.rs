@@ -4770,6 +4770,9 @@ fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts
 
 /// Everything `p` could do at sorcery speed, with its value and mana.
 fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
+    // (The board stays as it is while the options are listed: its mana sources are worked
+    // out once per player and purpose, not once per card weighed.)
+    let _sources = g.ext.sources_memo.scope();
     let mut out = Vec::new();
     let pl = &g.players[p];
     let push_cast =
