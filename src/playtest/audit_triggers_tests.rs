@@ -1099,3 +1099,76 @@ fn an_activated_ability_chooses_its_target_as_it_is_activated() {
         assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
     }
 }
+
+/// An Aura spell with nothing it could enchant can't be cast (CR 303.4a, 601.2c): refused
+/// before anything is paid, the card stays in hand. (Chosen as it entered, the old way, it
+/// was cast, entered and went to the graveyard. Instants and sorceries already had this
+/// check in `cast_plan`: the Shield can't be cast with no creature on the battlefield.)
+#[test]
+fn a_spell_with_no_legal_target_cant_be_cast() {
+    let shield = "Put a +1/+1 counter on target creature. It gains lifelink and indestructible until end of turn.";
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Shield", "{W}", "Instant", shield, None),
+        card(
+            "Jail",
+            "{1}{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature can't attack or block.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        for k in [1u16, 2] {
+            let mut g = game(&[&d, &d]);
+            g.ext.announce_targets = announce;
+            g.active = 0;
+            lands(&mut g, 0, 3, 'W');
+            g.players[0].hand = vec![k];
+            g.log = Some(Vec::new());
+            let cast = g.cast(0, Src::Hand(0), CastOpts::default());
+            let log = g.log.take().unwrap();
+            if k == 1 || announce {
+                assert!(!cast, "card {k}: {log:#?}");
+                assert_eq!(g.players[0].hand, vec![k]);
+                assert!(g.perms.iter().all(|x| !x.tapped), "nothing paid: {log:#?}");
+            } else {
+                assert!(cast, "{log:#?}");
+                assert_eq!(g.players[0].graveyard, vec![k], "{log:#?}");
+            }
+        }
+    }
+}
+
+/// CR 603.3d: a triggered ability with no legal target is removed from the stack, so the
+/// life it would also gain isn't gained. (Chosen on resolution, the old way, it was.)
+#[test]
+fn a_triggered_ability_with_no_legal_target_is_removed_from_the_stack() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Assassin",
+            "{1}{B}",
+            "Creature — Human Assassin",
+            "When this creature enters, it deals 3 damage to target creature an opponent controls. You gain 3 life.",
+            Some(("1", "1")),
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        if announce {
+            assert_eq!(g.players[0].life, 30, "{log:#?}");
+            assert!(log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+        } else {
+            assert_eq!(g.players[0].life, 33, "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    }
+}
