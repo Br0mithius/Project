@@ -4,9 +4,10 @@ on:
   pull_request:
 
 # A newer push to the same branch or pull request replaces the run in progress.
+# Runs on main are never cancelled, so every commit there gets a result.
 concurrency:
   group: tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
