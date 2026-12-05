@@ -22,3 +22,9 @@ deck, started by hand, results committed to the branch): `../campaign_e1ce5a3/RE
   Data folder: `inputs/data` plus `lands/collection.txt` (= `league_data/
   brom_pool_after_round4.txt`; no owned land outside either list). `export_values.py` puts
   these rows in the shipped file in place of the version-8 ones.
+- Lands stage in the workflow (added after the first, cloud-box land run): `RUN` with
+  `stage=lands`, `games=12000` runs `measure_lands` for the decks of `inputs/LANDS.txt`
+  (deck and row label) with `inputs/collection.txt` as the owner's pool, and commits
+  `lands/<deck>.tsv`, `lands/<deck>.txt` and `BINARY_lands.txt`. Run once on this campaign
+  to check it against the cloud-box result. The lands stage ignores `seed` in `RUN`
+  (`measure_lands` plays on its own fixed seeds), and `games` there is per opponent set.
