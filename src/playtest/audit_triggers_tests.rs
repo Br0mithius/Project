@@ -396,10 +396,10 @@ fn ward_is_paid_when_the_target_is_announced() {
     assert!(g.perms.iter().filter(|x| x.ctrl == 0).all(|x| x.tapped), "3 for Murder, 2 for ward");
 }
 
-/// Which abilities choose on announcement so far: one "destroy target" or "exile target"
-/// effect on an instant or sorcery. Everything else still chooses as it resolves.
+/// Which abilities choose on announcement so far: one "destroy target", "exile target" or
+/// "deals N damage to (any) target" effect on an instant or sorcery. Everything else still chooses as it resolves.
 #[test]
-fn only_plain_destroy_and_exile_spells_are_announced_so_far() {
+fn only_plain_destroy_exile_and_damage_spells_are_announced_so_far() {
     let d = prep(&[
         card("Murder", "{1}{B}{B}", "Instant", "Destroy target creature.", None),
         card("Journey", "{1}{W}", "Instant", "Exile target creature.", None),
@@ -409,7 +409,7 @@ fn only_plain_destroy_and_exile_spells_are_announced_so_far() {
         card("Slayer", "{2}{B}", "Creature — Human", "When Slayer enters, destroy target creature.", Some(("2", "2"))),
     ]);
     let announced: Vec<bool> = d.cards.iter().map(|c| announced_spell(c).is_some()).collect();
-    assert_eq!(announced, [true, true, false, false, false, false]);
+    assert_eq!(announced, [true, true, false, true, false, false]);
 }
 
 /// What makes an announced target illegal on resolution is the rules only (CR 608.2b),
@@ -454,4 +454,86 @@ fn legality_on_resolution_ignores_the_bots_caution() {
     assert!(g.legal_now(&ctx, &t, bear), "but it is a legal target");
     assert!(!g.ext.legal_check.get());
     assert!(!g.legal_now(&ctx, &t, u32::MAX - 7), "a permanent that is gone is not");
+}
+
+/// Stack step S3a, damage: player 0 holds Bolt ("3 damage to any target") with three
+/// Mountains; player 1 has a Bear with `bear_text`, `life` life and the Alarm that makes
+/// a 3/3 whenever an opponent casts a spell.
+fn bolt_game(announce: bool, bear_text: &str, life: i32) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 3/3 green Beast creature token.",
+            None,
+        ),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    let bear = put(&mut g, 1, 2);
+    put(&mut g, 1, 3);
+    g.players[1].life = life;
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// A damage spell's target is chosen as it is cast too: the Bear, not the 3/3 that the
+/// Alarm makes in response (which the old choice on resolution takes, switch off).
+#[test]
+fn a_damage_spell_keeps_the_target_chosen_as_it_was_cast() {
+    let (mut g, bear) = bolt_game(true, "", 30);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_none(), "the Bear, announced, takes the 3 damage");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3), "the 3/3 made in response lives");
+    assert_eq!(g.players[1].life, 30);
+    let log = g.log.take().unwrap();
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("damage targets Bear") < at("resolves Alarm"), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+    assert!(g.ext.announce_out.is_empty() && !g.ext.announcing);
+
+    let (mut g, bear) = bolt_game(false, "", 30);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_some(), "switch off: chosen on resolution, the 3/3 dies");
+    assert!(!g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3));
+}
+
+/// A player can be the announced target: lethal damage is aimed at the player as the
+/// spell is cast and dealt when it resolves.
+#[test]
+fn a_damage_spell_announces_a_player_as_its_target() {
+    let (mut g, bear) = bolt_game(true, "", 3);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[1].life, 0);
+    assert!(g.idx(bear).is_some() || !g.players[1].alive, "the Bear was not the target");
+    let log = g.log.take().unwrap();
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("damage aimed at P1") < at("resolves Alarm"), "{log:#?}");
+}
+
+/// The announced target of a damage spell is checked like any other (CR 608.2b), and ward
+/// is paid as it is announced.
+#[test]
+fn a_damage_spell_checks_its_announced_target() {
+    let text = "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.";
+    let (mut g, bear) = bolt_game(true, text, 30);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_some(), "hexproof in response: no damage");
+    assert_eq!(g.players[1].life, 30, "and it is not aimed anywhere else");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3), "nor at the 3/3");
+    assert!(g.log.take().unwrap().iter().any(|l| l.contains("it doesn't resolve")));
+
+    let (mut g, bear) = bolt_game(true, "Ward {2}", 30);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_none(), "ward paid on announcement, 3 damage dealt");
+    let log = g.log.take().unwrap();
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("pays the ward") < at("resolves Bolt"), "{log:#?}");
 }
