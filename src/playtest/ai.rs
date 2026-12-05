@@ -1847,7 +1847,9 @@ pub mod exp {
     /// Between the first-strike and the regular combat damage step (CR 510.3, 510.4) the
     /// bot casts a pump or protection trick that changes what the regular step does
     /// (`second_strike_tricks`). Default since the window exists (rules item 3.14, 5 Dec);
-    /// the bit plays without it: the seat passes in that window.
+    /// the bit plays without it: the seat passes in that window. A seat that drops it
+    /// (`policy_ab`, 8,000 paired games, seed 11): JD -0.23 ± 0.06, Spencer -0.03 ± 0.01;
+    /// 0.00 for Andrew, both Thanos lists, Javi and John (no trick in that window).
     pub const SECOND_STRIKE_TRICK: u64 = 1 << 42;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
