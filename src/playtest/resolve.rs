@@ -2428,7 +2428,7 @@ impl<'a> Game<'a> {
     pub(crate) fn until_next_turn(&mut self, i: usize, dp: i16, dt: i16, me: usize) {
         let x = &mut self.perms[i];
         let (p, t) = x.till.map_or((0, 0), |t| (t.0, t.1));
-        x.till = Some((p + dp, t + dt, me as u8));
+        x.till = Some((stat_add(p, dp as i32), stat_add(t, dt as i32), me as u8));
     }
 
     pub(crate) fn add_counters(&mut self, i: usize, n: i32) {
@@ -2440,7 +2440,7 @@ impl<'a> Game<'a> {
         // Doublers, Hardened Scales, Doc Samson (`counters_put`).
         let creature = self.perms[i].is_creature();
         let n = self.counters_put(p, creature, CounterKind::Plus, n);
-        self.perms[i].counters += n as i16;
+        self.perms[i].counters = stat_add(self.perms[i].counters, n as i32);
         // Who put them: the player whose effect is resolving, else its controller. ("As
         // long as you've put one or more +1/+1 counters on ~ this turn": Beast.)
         let by = self.ext.effect_ctrl.unwrap_or(p as u8);
@@ -2467,7 +2467,7 @@ impl<'a> Game<'a> {
     /// `add_other_counters` with the replacement effects already applied (`counters_put`).
     pub fn add_other_counters_raw(&mut self, i: usize, n: i16) {
         let before = self.perms[i].other_counters;
-        self.perms[i].other_counters += n;
+        self.perms[i].other_counters = stat_add(self.perms[i].other_counters, n as i32);
         let after = self.perms[i].other_counters;
         let x = self.perms[i].clone();
         if let Some(r) = x.card {
@@ -4228,15 +4228,15 @@ impl<'a> Game<'a> {
                         if next_turn {
                             self.until_next_turn(i, -np, -n, me);
                         } else if temporary {
-                            self.perms[i].temp_p -= np;
-                            self.perms[i].temp_t -= n;
+                            self.perms[i].temp_p = stat_add(self.perms[i].temp_p, -(np as i32));
+                            self.perms[i].temp_t = stat_add(self.perms[i].temp_t, -(n as i32));
                         } else {
                             // -1/-1 counters: the creature's controller's counter
                             // replacements apply (Doubling Season doubles them too).
                             let p = self.perms[i].ctrl as usize;
                             let creature = self.perms[i].is_creature();
                             let n = self.counters_put(p, creature, CounterKind::Minus, n as i32);
-                            self.perms[i].counters -= n as i16;
+                            self.perms[i].counters = stat_add(self.perms[i].counters, -(n as i32));
                         }
                     }
                 }
@@ -5427,15 +5427,15 @@ impl<'a> Game<'a> {
                         (power, toughness)
                     };
                     if *until_eot || ctx.until_eot {
-                        self.perms[i].temp_p += power as i16;
-                        self.perms[i].temp_t += toughness as i16;
+                        self.perms[i].temp_p = stat_add(self.perms[i].temp_p, power as i32);
+                        self.perms[i].temp_t = stat_add(self.perms[i].temp_t, toughness as i32);
                     } else if text.contains("until your next turn") {
                         // "Get +1/+1 until your next turn": until its controller's next turn.
                         self.until_next_turn(i, power as i16, toughness as i16, me);
                     } else {
                         // A one-off lasting buff: like counters.
-                        self.perms[i].base_p += power as i16;
-                        self.perms[i].base_t += toughness as i16;
+                        self.perms[i].base_p = stat_add(self.perms[i].base_p, power as i32);
+                        self.perms[i].base_t = stat_add(self.perms[i].base_t, toughness as i32);
                     }
                 }
             }
@@ -6768,7 +6768,7 @@ impl<'a> Game<'a> {
                 };
                 // (Doubling Season doubles the loyalty counters an effect puts on him.)
                 let k = self.counters_put(me, false, CounterKind::Other, k as i32) as i16;
-                self.perms[i].loyalty += k;
+                self.perms[i].loyalty = stat_add(self.perms[i].loyalty, k as i32);
                 if k > 0 {
                     self.loyalty_added(i);
                 }
@@ -7221,7 +7221,7 @@ impl<'a> Game<'a> {
                             (i, text.contains("with x additional +1/+1 counters"))
                         {
                             let x = self.cur_x.unwrap_or(0).max(0);
-                            self.perms[i].counters += x as i16;
+                            self.perms[i].counters = stat_add(self.perms[i].counters, x as i32);
                             if x >= 4 && text.contains("if x is 4 or greater, it gains haste") {
                                 self.perms[i].temp_kw |= HASTE;
                             }
@@ -8021,7 +8021,7 @@ impl<'a> Game<'a> {
                             if text.contains("loyalty counter on it if it's a planeswalker")
                                 && !self.perms[i].is(T_PLANESWALKER) => {}
                         "loyalty" => {
-                            self.perms[i].loyalty += amt as i16;
+                            self.perms[i].loyalty = stat_add(self.perms[i].loyalty, amt as i32);
                             if amt > 0 {
                                 self.loyalty_added(i);
                             }
@@ -8036,7 +8036,7 @@ impl<'a> Game<'a> {
                             self.add_other_counters_raw(i, amt as i16);
                             if let Some(i) = self.idx(id) {
                                 let added = self.perms[i].other_counters - before;
-                                self.perms[i].hone += added.max(0);
+                                self.perms[i].hone = stat_add(self.perms[i].hone, (added.max(0)) as i32);
                             }
                             self.recalc();
                         }
@@ -8861,7 +8861,7 @@ impl<'a> Game<'a> {
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
-                        self.perms[i].temp_p -= n;
+                        self.perms[i].temp_p = stat_add(self.perms[i].temp_p, -(n as i32));
                     }
                 }
             }
@@ -8900,7 +8900,7 @@ impl<'a> Game<'a> {
                     }
                     if let Some(i) = self.idx(id) {
                         let x = &mut self.perms[i];
-                        x.hone += old.hone.max(0);
+                        x.hone = stat_add(x.hone, (old.hone.max(0)) as i32);
                         x.shield += old.shield;
                         x.stun += old.stun;
                         if old.tok == Tok::None && !old.no_abilities {
@@ -9023,21 +9023,21 @@ impl<'a> Game<'a> {
                         x.stun -= k as u8;
                         left -= k;
                         let k = (-x.counters).max(0).min(left);
-                        x.counters += k;
+                        x.counters = stat_add(x.counters, k as i32);
                     } else {
                         if x.is(T_PLANESWALKER) {
                             let k = x.loyalty.max(0).min(left);
-                            x.loyalty -= k;
+                            x.loyalty = stat_add(x.loyalty, -(k as i32));
                             left -= k;
                         }
                         let k = x.counters.max(0).min(left);
-                        x.counters -= k;
+                        x.counters = stat_add(x.counters, -(k as i32));
                         left -= k;
                         let k = (x.shield as i16).min(left);
                         x.shield -= k as u8;
                         left -= k;
                         let k = x.other_counters.max(0).min(left);
-                        x.other_counters -= k;
+                        x.other_counters = stat_add(x.other_counters, -(k as i32));
                     }
                     self.recalc();
                 }

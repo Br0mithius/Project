@@ -42,3 +42,12 @@ debug = "line-tables-only"
 inherits = "release"
 lto = false
 strip = false
+
+# `ci` plus debug assertions and integer overflow checks: the engine's
+# `debug_assert!`s (stack empty at the end of a turn, ...) and every `+`/`*`
+# are checked while real games are played. CI plays a few thousand games with
+# `cargo run --profile checked --example baseline`.
+[profile.checked]
+inherits = "ci"
+debug-assertions = true
+overflow-checks = true

@@ -693,13 +693,13 @@ pub fn best_fighter_except(g: &Game, me: usize, not: Option<u32>) -> Option<usiz
         .filter(|&i| {
             g.perms[i].ctrl as usize == me && g.perms[i].is_creature() && Some(g.perms[i].id) != not
         })
-        .max_by_key(|&i| g.perms[i].p * 2 + g.perms[i].t)
+        .max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
 }
 
 pub fn best_fighter(g: &Game, me: usize) -> Option<usize> {
     (0..g.perms.len())
         .filter(|&i| g.perms[i].ctrl as usize == me && g.perms[i].is_creature())
-        .max_by_key(|&i| g.perms[i].p * 2 + g.perms[i].t)
+        .max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
 }
 
 pub fn sacrifice_choice(g: &Game, o: usize, types: u16) -> Option<usize> {

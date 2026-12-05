@@ -92,8 +92,8 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
 - `data/sim_card_values_default.tsv`: card values at SIM_VERSION 8 (1 Dec). The code is at
-  SIM_VERSION 12 since the rules cross-check merged on 5 Dec (10) and its open items
-  followed (11 and 12, `audit/forge_crossref.md`), so
+  SIM_VERSION 13 since the rules cross-check merged on 5 Dec (10), its open items
+  followed (11 and 12, `audit/forge_crossref.md`) and stats stopped wrapping (13), so
   these rows are stale: since 5 Dec the app uses a card's newest older value when it has no
   current one and says so (before that they did not count at all, which halved the builder
   benchmark); they are being re-measured (`research/data/campaign_e1ce5a3/`). They were measured on the 1 Dec code: the league decks, the table, every card the Thanos host can play, and

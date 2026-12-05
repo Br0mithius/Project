@@ -194,6 +194,21 @@ pub struct Perm {
     pub regen: u8,
 }
 
+/// The largest power, toughness, counter count or boost the engine keeps: sums past it
+/// stay at the cap instead of wrapping an `i16` (counter doublers reach it in real games).
+/// Half of `i16::MAX`, so that twice a stat, or the sum of two, still fits an `i16`.
+pub const STAT_CAP: i16 = 16_383;
+
+/// `n` as a stat: capped at `STAT_CAP` either way.
+pub fn stat(n: i32) -> i16 {
+    n.clamp(-(STAT_CAP as i32), STAT_CAP as i32) as i16
+}
+
+/// `a + b` as a stat (`stat`).
+pub fn stat_add(a: i16, b: i32) -> i16 {
+    stat((a as i32).saturating_add(b))
+}
+
 impl Perm {
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
@@ -1227,8 +1242,8 @@ impl<'a> Game<'a> {
                 bt = bp;
             }
             let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
-            x.p = bp + x.counters + x.temp_p + tp;
-            x.t = bt + x.counters + x.temp_t + tt;
+            x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
+            x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             x.eff_kw = x.kw | x.temp_kw;
             x.locked = x.lock_effect;
             x.blank = false;
@@ -1297,8 +1312,8 @@ impl<'a> Game<'a> {
             // The new base, then counters and every modifier: until end of turn and
             // "until your next turn" (`till`) alike (CR 613.4b-c).
             let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
-            x.p = s.power + x.counters + x.temp_p + tp;
-            x.t = s.toughness + x.counters + x.temp_t + tt;
+            x.p = stat(s.power as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
+            x.t = stat(s.toughness as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             if s.creature && !x.is(T_CREATURE) {
                 x.animated = true;
             }
@@ -1399,8 +1414,8 @@ impl<'a> Game<'a> {
                             });
                             match per_each {
                                 Some(k) => (
-                                    (*power * k / 3) as i16,
-                                    (*toughness * k / 3) as i16,
+                                    stat(*power as i32 * k as i32 / 3),
+                                    stat(*toughness as i32 * k as i32 / 3),
                                     0,
                                     false,
                                     Some(to),
@@ -1539,8 +1554,8 @@ impl<'a> Game<'a> {
         }
         for (i, dp, dt, kw, lock) in mods {
             let x = &mut self.perms[i];
-            x.p += dp;
-            x.t += dt;
+            x.p = stat_add(x.p, dp as i32);
+            x.t = stat_add(x.t, dt as i32);
             x.eff_kw |= kw;
             if lock {
                 x.eff_kw |= CANT_BLOCK;
@@ -2541,7 +2556,7 @@ impl<'a> Game<'a> {
                 .filter(|_| self.perms[i].fired & COUNTER_MANA_USED == 0)
                 .filter(|(need, ..)| self.perms[i].counters >= *need)
             {
-                self.perms[i].counters -= need;
+                self.perms[i].counters = stat_add(self.perms[i].counters, -(need as i32));
                 self.perms[i].fired |= COUNTER_MANA_USED;
             } else {
                 self.perms[i].tapped = true;
@@ -3256,7 +3271,7 @@ impl<'a> Game<'a> {
             return 0;
         }
         if x.is(T_PLANESWALKER) && !x.is_creature() {
-            x.loyalty -= n;
+            x.loyalty = stat_add(x.loyalty, -(n as i32));
             return n;
         }
         if x.shield > 0 {
@@ -3277,9 +3292,9 @@ impl<'a> Game<'a> {
         }
         let x = &mut self.perms[i];
         if kw & (WITHER | INFECT) != 0 && x.is_creature() {
-            x.counters -= n;
+            x.counters = stat_add(x.counters, -(n as i32));
         } else {
-            x.damage += n;
+            x.damage = stat_add(x.damage, n as i32);
         }
         if deathtouch {
             x.deathtouched = true;
@@ -3609,7 +3624,7 @@ impl<'a> Game<'a> {
                     y.ctrl as usize == ctrl && y.id != id && y.subtypes.iter().any(|s| s == "angel")
                 })
                 .count() as i16;
-            self.perms[i].counters += givers * angels;
+            self.perms[i].counters = stat_add(self.perms[i].counters, (givers * angels) as i32);
         }
         // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die
         // and before its enters triggers look at it (CR 614.1c).
@@ -3652,7 +3667,7 @@ impl<'a> Game<'a> {
                 "+1/+1" => {
                     let creature = self.perms[i].is(T_CREATURE);
                     let k = self.counters_put_by(ctrl, ctrl, creature, CounterKind::Plus, k);
-                    self.perms[i].counters += k as i16;
+                    self.perms[i].counters = stat_add(self.perms[i].counters, k as i32);
                     // Counters put on it by its controller as it enters: "whenever one or
                     // more +1/+1 counters are put on another creature you control" sees them
                     // (Wildwood Scourge), "as long as you've put ... this turn" too.
@@ -3670,9 +3685,9 @@ impl<'a> Game<'a> {
                 }
                 _ => {
                     let k = self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, k);
-                    self.perms[i].other_counters += k as i16;
+                    self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k as i32);
                     if kind == "hone" {
-                        self.perms[i].hone += k as i16;
+                        self.perms[i].hone = stat_add(self.perms[i].hone, k as i32);
                     }
                 }
             }
@@ -4626,8 +4641,8 @@ impl<'a> Game<'a> {
                     .card
                     .map_or(1, |r| lists[r.0 as usize][r.1 as usize].prowess.max(1))
                     as i16;
-                x.temp_p += n;
-                x.temp_t += n;
+                x.temp_p = stat_add(x.temp_p, n as i32);
+                x.temp_t = stat_add(x.temp_t, n as i32);
             }
         }
         // Extort: pay {1} per extort permanent to drain each opponent 1.
