@@ -2677,7 +2677,7 @@ impl<'a> Game<'a> {
             // Step S3a, part 9: a triggered ability chooses its targets as it is put on
             // the stack (CR 603.3d).
             let announced = if self.ext.announce_targets {
-                self.announce_trigger(&pend)
+                self.announce_on_stack(&pend)
             } else {
                 None
             };
@@ -2693,9 +2693,9 @@ impl<'a> Game<'a> {
     }
 
     /// The targets of triggered ability `pend`, chosen as it goes on the stack, when it is
-    /// one whose targets can be (`compile::announce_slots` with `announced_trigger`): what
+    /// one whose targets can be (`compile::announce_slots` with `announces_on_stack`): what
     /// targeting sets off and ward happen now, the rest when it resolves, as for a spell.
-    fn announce_trigger(&mut self, pend: &Pending) -> Option<Announced> {
+    fn announce_on_stack(&mut self, pend: &Pending) -> Option<Announced> {
         if pend.cast || pend.overloaded || pend.ability >= EMBLEM_BASE {
             return None;
         }
@@ -2703,7 +2703,7 @@ impl<'a> Game<'a> {
             return None;
         }
         let ab = self.pending_ability(pend)?;
-        if !announced_trigger(&ab.trig) {
+        if !announces_on_stack(&ab.trig) {
             return None;
         }
         let slots = announce_slots(ab)?;

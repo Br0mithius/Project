@@ -1062,3 +1062,40 @@ fn a_triggered_ability_whose_target_became_illegal_does_not_resolve() {
     assert_eq!(g.players[0].life, 30, "{log:#?}");
     assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
 }
+
+/// Step S3a, part 10: an activated ability chooses its target as it is activated (CR
+/// 602.2b), so the target's ward is paid then, before the ability resolves; chosen on
+/// resolution (switch off), ward is paid as it resolves.
+#[test]
+fn an_activated_ability_chooses_its_target_as_it_is_activated() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Pinger",
+            "{R}",
+            "Creature — Goblin",
+            "{1}: This creature deals 1 damage to target creature an opponent controls.",
+            Some(("1", "1")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward {1}", Some(("2", "2"))),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'R');
+        let pinger = put(&mut g, 0, 1);
+        let bear = put(&mut g, 1, 2);
+        g.log = Some(Vec::new());
+        assert!(g.activate(0, pinger, 0));
+        let log = g.log.take().unwrap();
+        let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+        assert_eq!(g.perms[g.idx(bear).unwrap()].damage, 1, "{log:#?}");
+        if announce {
+            assert!(at("pays the ward") < at("resolves Pinger"), "{log:#?}");
+        } else {
+            assert!(at("resolves Pinger") < at("pays the ward"), "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    }
+}
