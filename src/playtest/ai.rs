@@ -11,6 +11,7 @@ use super::resolve::Ctx;
 use super::state::*;
 use super::{CastOpts, ExtraPay, FROM_LIBRARY_TOP, Src};
 use crate::abilities::{Effect, Kind, Whose};
+use crate::has;
 use crate::restrict::{Dyn, Restr};
 
 // ------------------------------------------------------------ values
@@ -81,7 +82,7 @@ fn engine_value(abilities: &[SimAbility]) -> f32 {
         }
         // "Choose one that hasn't been chosen": every mode happens in turn - including
         // "you lose the game" (Demonic Pact).
-        let e: f32 = if a.modal && a.text.contains("hasn't been chosen") {
+        let e: f32 = if a.modal && has!(a.text, "hasn't been chosen") {
             if a.effects
                 .iter()
                 .any(|e| matches!(e, Effect::Rule(r) if r.contains("lose the game")))
@@ -842,7 +843,7 @@ pub fn copy_gain(g: &Game, me: usize, i: usize) -> f32 {
 fn arrival_value(c: &SimCard) -> f32 {
     c.abilities
         .iter()
-        .filter(|a| a.trig == Trig::Enters)
+        .filter(|a| matches!(a.trig, Trig::Enters))
         .flat_map(|a| a.effects.iter())
         .map(effect_value)
         .sum()
@@ -877,7 +878,7 @@ fn blink_gain(g: &Game, i: usize) -> f32 {
         let until: f32 = c
             .abilities
             .iter()
-            .filter(|a| a.trig == Trig::Enters)
+            .filter(|a| matches!(a.trig, Trig::Enters))
             .flat_map(|a| a.effects.iter())
             .filter(|e| matches!(e, Effect::Exile { until: true, .. }))
             .map(effect_value)
@@ -990,7 +991,7 @@ pub(crate) fn steals_attached(c: &SimCard) -> Option<bool> {
         a.effects
             .iter()
             .any(|e| matches!(e, Effect::Rule(r) if r == STEALS_ATTACHED))
-            .then(|| a.text.contains("enchanted permanent"))
+            .then(|| has!(a.text, "enchanted permanent"))
     })
 }
 
@@ -1117,7 +1118,7 @@ pub fn card_worth(g: &Game, p: usize, c: &SimCard) -> f32 {
     }
     // A spell that draws two or more is a card that makes cards.
     if c.abilities.iter().any(|a| {
-        a.trig == Trig::Spell
+        matches!(a.trig, Trig::Spell)
             && a.effects
                 .iter()
                 .any(|e| matches!(e, Effect::Draw { amount, you: true } if amount.n >= 2))
@@ -1586,7 +1587,7 @@ fn spell_abilities(c: &SimCard, back: bool) -> &[SimAbility] {
 fn effects_of(c: &SimCard, back: bool) -> impl Iterator<Item = &Effect> {
     spell_abilities(c, back)
         .iter()
-        .filter(|a| a.trig == Trig::Spell)
+        .filter(|a| matches!(a.trig, Trig::Spell))
         .flat_map(|a| a.effects.iter())
 }
 
@@ -1601,7 +1602,7 @@ fn is_flash_counter(c: &SimCard) -> bool {
         && c.kw & FLASH != 0
         && c.abilities
             .iter()
-            .any(|a| a.trig == Trig::Enters && a.effects.contains(&Effect::CounterSpell))
+            .any(|a| matches!(a.trig, Trig::Enters) && a.effects.contains(&Effect::CounterSpell))
 }
 
 fn is_fog(c: &SimCard) -> bool {
@@ -2160,9 +2161,9 @@ pub fn has_flash(g: &Game, p: usize, c: &SimCard) -> bool {
     // "... if you pay {2} more to cast it" (Harbinger of the Tides): always, for the extra
     // mana (`Game::cast_cost`).
     if c.abilities.iter().any(|a| {
-        a.trig == Trig::Static
-            && a.text.contains("cast ~ as though it had flash if")
-            && (a.text.contains("as though it had flash if you pay {")
+        matches!(a.trig, Trig::Static)
+            && has!(a.text, "cast ~ as though it had flash if")
+            && (has!(a.text, "as though it had flash if you pay {")
                 || g.cond_holds(&a.cond, p, None))
     }) {
         return true;
@@ -2306,7 +2307,7 @@ fn removal_effects(c: &SimCard) -> impl Iterator<Item = &Effect> {
     let lock = is_flash_lock(c);
     c.abilities
         .iter()
-        .filter(move |a| a.trig == Trig::Spell || lock && a.trig == Trig::Enters)
+        .filter(move |a| matches!(a.trig, Trig::Spell) || lock && matches!(a.trig, Trig::Enters))
         .flat_map(|a| a.effects.iter())
 }
 
@@ -2348,7 +2349,7 @@ fn is_spot_removal(c: &SimCard) -> bool {
 pub(crate) fn is_reactive_only(c: &SimCard) -> bool {
     c.is(T_INSTANT)
         && (spell_abilities(c, false).iter().any(|a| {
-            a.trig == Trig::Spell && !a.modal && a.effects.contains(&Effect::CounterSpell)
+            matches!(a.trig, Trig::Spell) && !a.modal && a.effects.contains(&Effect::CounterSpell)
         }) || effects_of(c, false).all(|e| {
             matches!(e, Effect::CounterSpell | Effect::Fog)
                 || matches!(e, Effect::Pump { until_eot: true, to, .. } | Effect::Grant { until_eot: true, to, .. } if !to.mass)
@@ -2909,7 +2910,7 @@ fn effect_now_with(
                         && !c
                             .abilities
                             .iter()
-                            .any(|a| a.text.contains("your next instant or sorcery")))
+                            .any(|a| has!(a.text, "your next instant or sorcery")))
                     .then(|| spell_value(g, p, idx, false, false))
                 })
                 .fold(0.0f32, f32::max)
@@ -3721,7 +3722,7 @@ fn ability_now(g: &Game, p: usize, a: &SimAbility, src: Option<u32>) -> f32 {
 /// card (`worth_removing`) - for a spell cast from the hand, which can wait for one.
 fn ability_now_with(g: &Game, p: usize, a: &SimAbility, src: Option<u32>, floor: bool) -> f32 {
     if a.modal {
-        let two = a.text.contains("choose two");
+        let two = has!(a.text, "choose two");
         let mut v: Vec<f32> = a
             .mode_groups()
             .into_iter()
@@ -3761,10 +3762,10 @@ fn ability_now_with(g: &Game, p: usize, a: &SimAbility, src: Option<u32>, floor:
 /// chosen, for "choose one that hasn't been chosen").
 pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usize> {
     // "Choose one. If this spell was cast using teamwork, choose both instead."
-    if ctx.teamwork && ab.text.contains("choose both instead") {
+    if ctx.teamwork && has!(ab.text, "choose both instead") {
         return (0..ab.mode_groups().len()).collect();
     }
-    let two = ab.text.contains("choose two");
+    let two = has!(ab.text, "choose two");
     let groups = ab.mode_groups();
     let mut v: Vec<(f32, usize)> = groups
         .iter()
@@ -3802,7 +3803,7 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
     let any_number = any_number_of_modes(ab);
     // "Choose up to X —" (The Ruinous Wrecking Crew): up to X different modes, each only
     // if it does something.
-    if ab.text.contains("choose up to x") {
+    if has!(ab.text, "choose up to x") {
         let x = ctx.x.or(g.cur_x).unwrap_or(1).max(0) as usize;
         return v
             .into_iter()
@@ -3857,13 +3858,13 @@ pub fn wants_to_pay(g: &Game, ctx: &Ctx, ab: &SimAbility, pc: &PayCost) -> bool 
         .sum();
     // "Create a token that's a copy of it" about the permanent that just entered (Ultron):
     // worth that permanent, plus a 2/2 body when "it becomes a 2/2 ... creature".
-    if ab.text.contains("copy of it") {
+    if has!(ab.text, "copy of it") {
         if let Some(i) = ctx
             .subject
             .filter(|&s| Some(s) != ctx.src)
             .and_then(|s| g.idx(s))
         {
-            let body = if !g.perms[i].is_creature() && ab.text.contains("it becomes a 2/2") {
+            let body = if !g.perms[i].is_creature() && has!(ab.text, "it becomes a 2/2") {
                 2.0
             } else {
                 0.0
@@ -3998,7 +3999,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
         if exp_on(g, p, exp::DRAW_ENGINE_DECK)
             && c.abilities.iter().any(|a| {
                 matches!(a.trig, Trig::Phase { .. })
-                    && a.text.contains("draw cards equal to the difference")
+                    && has!(a.text, "draw cards equal to the difference")
             })
         {
             let pl = &g.players[p];
@@ -4013,10 +4014,9 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
         // the static's flat rating.
         if exp_on(g, p, exp::DOUBLE_DAMAGE_VALUE) {
             for a in c.abilities.iter().filter(|a| {
-                a.trig == Trig::Static
-                    && a.text
-                        .contains("if a creature you control would deal damage")
-                    && a.text.contains("double")
+                matches!(a.trig, Trig::Static)
+                    && has!(a.text, "if a creature you control would deal damage")
+                    && has!(a.text, "double")
             }) {
                 let power: i32 = g
                     .perms
@@ -4029,7 +4029,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
         }
         // (Experiment) "when this dies": half its effect.
         if exp_on(g, p, exp::DIES_VALUE) {
-            for a in c.abilities.iter().filter(|a| a.trig == Trig::Dies) {
+            for a in c.abilities.iter().filter(|a| matches!(a.trig, Trig::Dies)) {
                 v += 0.5 * a.effects.iter().map(effect_value).sum::<f32>();
             }
         }
@@ -4038,20 +4038,18 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
         // and of toughness (as a body is valued).
         let planned_x = g.ext.value_x.get().filter(|_| c.cost.x);
         if let Some(x) = planned_x {
-            if c.abilities
-                .iter()
-                .any(|a| a.trig == Trig::Static && a.text.contains("enters with x +1/+1 counter"))
-            {
+            if c.abilities.iter().any(|a| {
+                matches!(a.trig, Trig::Static) && has!(a.text, "enters with x +1/+1 counter")
+            }) {
                 v += 1.6 * (x as f32 - 3.0);
             }
         }
         // Abilities about Equipment (Ronin's mana for Equipment, "sacrifice an Equipment
         // attached to ~") do nothing for a player without any.
-        let no_gear = true
-            && c.abilities.iter().any(|a| a.text.contains("equipment"))
-            && !has_equipment(g, p);
+        let no_gear =
+            true && c.abilities.iter().any(|a| has!(a.text, "equipment")) && !has_equipment(g, p);
         if no_gear {
-            for a in c.abilities.iter().filter(|a| a.text.contains("equipment")) {
+            for a in c.abilities.iter().filter(|a| has!(a.text, "equipment")) {
                 v -= engine_value(std::slice::from_ref(a));
             }
         }
@@ -4099,7 +4097,11 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                 .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
                 || (tuned!("MSH_KICKED_ETB_AFFORDABLE", 1.0) == 0.0
                     || exp_on(g, p, exp::OLD_RATINGS)));
-        for a in c.abilities.iter().filter(|a| a.trig == Trig::Enters) {
+        for a in c
+            .abilities
+            .iter()
+            .filter(|a| matches!(a.trig, Trig::Enters))
+        {
             if g.cond_holds(&a.cond, p, None)
                 || matches!(a.cond, Cond::Teamwork | Cond::Gift | Cond::Chance(_))
                 || a.cond == Cond::Kicked && kick_ok
@@ -4158,7 +4160,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
     } else {
         for a in spell_abilities(c, back)
             .iter()
-            .filter(|a| a.trig == Trig::Spell)
+            .filter(|a| matches!(a.trig, Trig::Spell))
         {
             let ok = match &a.cond {
                 Cond::Teamwork => c
@@ -4208,7 +4210,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                             && !exp_on(g, p, exp::OLD_RATINGS)) =>
                     {
                         let mut each = a.clone();
-                        each.text = each.text.replace("target", "each");
+                        each.text = each.text.replace("target", "each").into();
                         for e in each.effects.iter_mut() {
                             match e {
                                 Effect::Destroy(t)
@@ -4302,7 +4304,7 @@ pub(crate) fn attack_tax_value(g: &Game, p: usize, n: u32) -> f32 {
 pub fn copies_x_times(c: &SimCard) -> bool {
     c.abilities
         .iter()
-        .any(|a| a.trig == Trig::Spell && a.text.contains("copy it x times"))
+        .any(|a| matches!(a.trig, Trig::Spell) && has!(a.text, "copy it x times"))
 }
 
 /// For a "deals N damage to target creature" spell copied X times (Photon Blast Barrage):
@@ -4313,7 +4315,7 @@ pub fn barrage_plan(g: &Game, p: usize, c: &SimCard, budget: u32) -> (Vec<u32>, 
     let Some(n) = c
         .abilities
         .iter()
-        .filter(|a| a.trig == Trig::Spell && !a.text.contains("copy it"))
+        .filter(|a| matches!(a.trig, Trig::Spell) && !has!(a.text, "copy it"))
         .flat_map(|a| a.effects.iter())
         .find_map(|e| match e {
             Effect::Damage { amount, .. } => Some(amount.n.max(1) as i16),
@@ -4571,7 +4573,7 @@ pub(crate) fn other_zone_land(g: &Game, p: usize) -> Option<(bool, usize)> {
 pub(crate) fn both_modes_targetable(g: &Game, p: usize, c: &SimCard) -> bool {
     c.abilities
         .iter()
-        .filter(|a| a.trig == Trig::Spell && a.modal && a.text.contains("choose both instead"))
+        .filter(|a| matches!(a.trig, Trig::Spell) && a.modal && has!(a.text, "choose both instead"))
         .all(|a| {
             a.mode_groups().into_iter().enumerate().all(|(m, r)| {
                 let (text, restr) = a.mode_text(m);
@@ -4581,7 +4583,7 @@ pub(crate) fn both_modes_targetable(g: &Game, p: usize, c: &SimCard) -> bool {
                     mode_texts: Vec::new(),
                     mode_restr: Vec::new(),
                     effects: a.effects[r].to_vec(),
-                    text: text.to_string(),
+                    text: text.into(),
                     card_restr: restr,
                     ..a.clone()
                 };
@@ -4600,7 +4602,7 @@ fn teamwork_reaches_more(g: &Game, p: usize, c: &SimCard) -> bool {
     c.abilities
         .iter()
         .filter(|a| {
-            a.trig == Trig::Spell
+            matches!(a.trig, Trig::Spell)
                 && a.text.starts_with("choose target")
                 && a.effects.iter().any(|e| matches!(e, Effect::Reanimate))
         })
@@ -4714,7 +4716,7 @@ fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts
         || copies_x_times(c)
         || c.abilities
             .iter()
-            .any(|a| a.trig == Trig::Spell && a.text.contains("mana value x or less"))
+            .any(|a| matches!(a.trig, Trig::Spell) && has!(a.text, "mana value x or less"))
     {
         return Vec::new();
     }
@@ -4911,7 +4913,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 let keeps = exp_on(g, p, exp::EXILE_KEEP)
                     && c.abilities
                         .iter()
-                        .any(|a| a.text.contains("for as long as it remains exiled"));
+                        .any(|a| has!(a.text, "for as long as it remains exiled"));
                 let spent = if keeps {
                     // Ramp now: an extra mana a turn early on.
                     -(if g.round <= 8 { 1.5 } else { 0.5 })
@@ -5009,7 +5011,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 continue;
             };
             if g.can_pay(p, &cost) {
-                let v = if ab.text.contains("return ~ from your graveyard") {
+                let v = if has!(ab.text, "return ~ from your graveyard") {
                     // The card itself comes back (to the battlefield, or to hand).
                     pl.cards[idx as usize].value
                         * if ab.effects.contains(&Effect::Reanimate) {
@@ -5194,7 +5196,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                         // Clues and Food when there's mana to spare; other sacrifices when worth it.
                         v -= perm_value(g, i) * 0.5;
                     }
-                    if a.text.contains("pay") && a.text.contains("life") {
+                    if has!(a.text, "pay") && has!(a.text, "life") {
                         // Life is cheap while plentiful and dear when low ("Pay 3 life: ~
                         // connives" - M.O.D.O.K. - mustn't be paid down to nothing).
                         let life_now = g.players[p].life;
@@ -5265,7 +5267,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                             .card(r)
                             .abilities
                             .iter()
-                            .filter(|a| a.trig == Trig::Static || a.text.contains("equipped"))
+                            .filter(|a| matches!(a.trig, Trig::Static) || has!(a.text, "equipped"))
                             .flat_map(|a| a.effects.iter())
                             .map(effect_value)
                             .sum::<f32>(),
@@ -5308,7 +5310,7 @@ fn rock_first(g: &Game, p: usize, post: bool) -> Option<usize> {
             && c.abilities.iter().any(|a| {
                 mana_only(a)
                     && matches!(a.trig, Trig::Activated { mana: 0, tap: true, .. })
-                    && !a.text.contains("spend this mana only")
+                    && !has!(a.text, "spend this mana only")
             })
             && g.cast_cost(p, Src::Hand(h), CastOpts::default())
                 .is_some_and(|m| g.can_pay(p, &m))
@@ -5357,8 +5359,8 @@ fn waits_for_combat(g: &Game, p: usize, act: &Act) -> bool {
         return false;
     }
     !c.abilities.iter().any(|a| {
-        a.trig == Trig::Enters && a.effects.iter().any(|e| effect_value(e) >= 2.5)
-            || a.trig == Trig::Static
+        matches!(a.trig, Trig::Enters) && a.effects.iter().any(|e| effect_value(e) >= 2.5)
+            || matches!(a.trig, Trig::Static)
                 && a.effects.iter().any(
                     |e| matches!(e, Effect::Pump { to, .. } | Effect::Grant { to, .. } if to.mass),
                 )
@@ -5710,7 +5712,7 @@ fn is_draw_act(g: &Game, p: usize, act: &Act) -> bool {
     let c = &g.players[g.spell_list(p, src)].cards[idx as usize];
     !c.is(T_LAND)
         && spell_abilities(c, back).iter().any(|a| {
-            (c.is_permanent() || a.trig == Trig::Spell)
+            (c.is_permanent() || matches!(a.trig, Trig::Spell))
                 && a.effects
                     .iter()
                     .any(|e| matches!(e, Effect::Draw { you: true, .. }))
@@ -5986,9 +5988,8 @@ fn landfall_worth(g: &Game, p: usize) -> f32 {
             g.abilities_of(x)
                 .iter()
                 .filter(|a| {
-                    a.text.contains("whenever a land you control enters")
-                        || a.text
-                            .contains("whenever one or more lands you control enter")
+                    has!(a.text, "whenever a land you control enters")
+                        || has!(a.text, "whenever one or more lands you control enter")
                         || a.text.starts_with("landfall")
                 })
                 .map(|a| ability_now(g, p, a, None).max(0.0))
@@ -6003,9 +6004,8 @@ fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
     let landfall = |c: &SimCard| {
         c.is_permanent()
             && c.abilities.iter().any(|a| {
-                a.text.contains("whenever a land you control enters")
-                    || a.text
-                        .contains("whenever one or more lands you control enter")
+                has!(a.text, "whenever a land you control enters")
+                    || has!(a.text, "whenever one or more lands you control enter")
                     || a.text.starts_with("landfall")
             })
     };
@@ -6265,9 +6265,8 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                     .is_some_and(|c| {
                         c.is_permanent()
                             && c.abilities.iter().any(|a| {
-                                a.text.contains("whenever a land you control enters")
-                                    || a.text
-                                        .contains("whenever one or more lands you control enter")
+                                has!(a.text, "whenever a land you control enters")
+                                    || has!(a.text, "whenever one or more lands you control enter")
                                     || a.text.starts_with("landfall")
                             })
                     }),
@@ -6379,8 +6378,7 @@ fn counter_text(c: &SimCard) -> &str {
             a.mode_texts
                 .iter()
                 .find(|m| m.contains("counter target"))
-                .unwrap_or(&a.text)
-                .as_str()
+                .map_or(a.text.as_str(), |m| m.as_str())
         })
         .unwrap_or("")
 }
@@ -6598,7 +6596,8 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             if a.modal && a.effects.contains(&Effect::CounterSpell) {
                 continue;
             }
-            if a.trig == Trig::Spell && a.effects.iter().any(|e| *e != Effect::CounterSpell) {
+            if matches!(a.trig, Trig::Spell) && a.effects.iter().any(|e| *e != Effect::CounterSpell)
+            {
                 g.pending.push(Pending {
                     ctrl: o as u8,
                     source: None,
@@ -7045,11 +7044,12 @@ pub(crate) fn removal_kills(g: &Game, d: usize, c: &SimCard, i: usize) -> bool {
                 .abilities
                 .iter()
                 .find(|a| {
-                    a.trig == Trig::Spell && a.text.contains("you control deals damage equal to")
+                    matches!(a.trig, Trig::Spell)
+                        && has!(a.text, "you control deals damage equal to")
                 })
                 .map(|a| {
                     let p = best_fighter(g, d).map_or(0, |b| g.perms[b].p.max(0) as i32);
-                    if a.text.contains("equal to twice its power") {
+                    if has!(a.text, "equal to twice its power") {
                         2 * p
                     } else {
                         p
@@ -8229,9 +8229,9 @@ fn alarm(g: &Game, o: usize) -> f32 {
 /// Trick Arrows): (N, most modes), else None.
 pub(crate) fn paid_modes(ab: &SimAbility) -> Option<(u32, usize)> {
     let rest = ab.text.split("you may pay {").nth(1)?;
-    let most = if ab.text.contains("up to three times") {
+    let most = if has!(ab.text, "up to three times") {
         3
-    } else if ab.text.contains("up to two times") {
+    } else if has!(ab.text, "up to two times") {
         2
     } else {
         return None;
@@ -8271,9 +8271,7 @@ pub(crate) fn attack_trigger_value(g: &Game, a: usize, mana: u32) -> f32 {
         let fires = match &ab.trig {
             Trig::Attacks => !(ab.once_per_turn && k < 32 && x.fired & (1 << k) != 0),
             Trig::Event(Ev::Tapped, _) => {
-                !x.has(VIGILANCE)
-                    && ab.text.contains("whenever ~")
-                    && !ab.text.contains("whenever ~ or")
+                !x.has(VIGILANCE) && has!(ab.text, "whenever ~") && !has!(ab.text, "whenever ~ or")
             }
             _ => false,
         };
@@ -9199,8 +9197,10 @@ pub fn combat_tricks(g: &mut Game, p: usize, attacks: &[Attack]) {
         };
         let k = g.abilities_of(&g.perms[i]).iter().position(|a| {
             matches!(a.trig, Trig::Activated { .. })
-                && a.text
-                    .contains(": until end of turn, whenever ~ deals combat damage to a player, ")
+                && has!(
+                    a.text,
+                    ": until end of turn, whenever ~ deals combat damage to a player, "
+                )
         });
         if let Some(k) = k {
             g.activate(p, at.attacker, k);

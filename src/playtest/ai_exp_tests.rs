@@ -855,5 +855,9 @@ fn draw_double_count_sees_the_doubled_draw() {
         draw_value(&g, 0, 4)
     };
     assert!(worth(0) > -30.0, "default: four from six");
-    assert_eq!(worth(exp::DRAW_DOUBLE_COUNT), -30.0, "the flag: eight from six");
+    assert_eq!(
+        worth(exp::DRAW_DOUBLE_COUNT),
+        -30.0,
+        "the flag: eight from six"
+    );
 }

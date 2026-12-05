@@ -47,6 +47,7 @@ mod tests;
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
+use crate::has;
 use compile::*;
 use state::*;
 
@@ -348,8 +349,10 @@ impl<'a> Game<'a> {
                 .copied()
                 .filter(|&c| {
                     g.players[p].cards[c as usize].abilities.iter().any(|a| {
-                        a.text
-                            .contains("is in your opening hand, you may begin the game with")
+                        has!(
+                            a.text,
+                            "is in your opening hand, you may begin the game with"
+                        )
                     })
                 })
                 .collect();
@@ -647,21 +650,20 @@ impl<'a> Game<'a> {
             // X spells: spend about half the remaining mana on X ("copy it X times": one
             // copy per worthwhile extra target).
             let spare = self.mana_available(p).saturating_sub(cost.total());
-            let n =
-                if let Some(x) = opts.x {
-                    x as u32
-                } else if ai::copies_x_times(c) {
-                    let most = ai::copies_x(self, p, c, spare);
-                    opts.copies.map_or(most, |k| (k as u32).min(most))
-                } else if c.abilities.iter().any(|a| {
-                    a.trig == Trig::Spell && a.text.contains("card with mana value x or less")
-                }) {
-                    // "Search ... for an artifact creature card with mana value X or less" (Vision
-                    // Quest): the bigger the X, the better the card found.
-                    spare.max(1)
-                } else {
-                    (spare / 2).max(1)
-                };
+            let n = if let Some(x) = opts.x {
+                x as u32
+            } else if ai::copies_x_times(c) {
+                let most = ai::copies_x(self, p, c, spare);
+                opts.copies.map_or(most, |k| (k as u32).min(most))
+            } else if c.abilities.iter().any(|a| {
+                matches!(a.trig, Trig::Spell) && has!(a.text, "card with mana value x or less")
+            }) {
+                // "Search ... for an artifact creature card with mana value X or less" (Vision
+                // Quest): the bigger the X, the better the card found.
+                spare.max(1)
+            } else {
+                (spare / 2).max(1)
+            };
             cost = cost.plus_generic(n);
             x = Some(n as i32);
         }
@@ -844,7 +846,7 @@ impl<'a> Game<'a> {
     pub fn targets_exist(&self, p: usize, c: &SimCard, abilities: &[SimAbility]) -> bool {
         abilities
             .iter()
-            .filter(|a| a.trig == Trig::Spell)
+            .filter(|a| matches!(a.trig, Trig::Spell))
             .all(|a| self.ability_targets_exist(p, Some(c), None, a))
     }
 
@@ -1088,8 +1090,10 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p
                     && !x.tapped
                     && self.abilities_of(x).iter().any(|a| {
-                        a.text
-                            .contains("when that mana is spent to cast a red instant or sorcery")
+                        has!(
+                            a.text,
+                            "when that mana is spent to cast a red instant or sorcery"
+                        )
                     })
             })
         } else {
@@ -1137,7 +1141,7 @@ impl<'a> Game<'a> {
                                 .split("if that mana is spent on a ")
                                 .nth(1)
                                 .and_then(|r| r.split(" creature spell, it gains haste").next())
-                                .filter(|_| a.text.contains(" creature spell, it gains haste"))
+                                .filter(|_| has!(a.text, " creature spell, it gains haste"))
                                 .is_some_and(|kind| c.has_subtype(kind))
                         })
                 })
@@ -1353,7 +1357,7 @@ impl<'a> Game<'a> {
         let gift = opts.gift && c.gift;
         if gift {
             if let Some(o) = self.h_choose_opponent(p, 0, false) {
-                if c.abilities.iter().any(|a| a.text.contains("gift a card")) {
+                if c.abilities.iter().any(|a| has!(a.text, "gift a card")) {
                     self.draw(o, 1);
                 } else {
                     self.make_item(o, "treasure");
@@ -1401,7 +1405,7 @@ impl<'a> Game<'a> {
         // when the spell is then countered.
         if !back && c.is_permanent() {
             for (k, a) in c.abilities.iter().enumerate() {
-                if a.trig == Trig::Spell
+                if matches!(a.trig, Trig::Spell)
                     && (a.text.starts_with("when you cast ~")
                         || a.text.starts_with("when you cast this spell"))
                 {
@@ -1611,8 +1615,10 @@ impl<'a> Game<'a> {
                 }
             }
             for (k, a) in abilities.iter().enumerate() {
-                if a.trig == Trig::Spell
-                    || (back && a.trig != Trig::Static && !matches!(a.trig, Trig::Activated { .. }))
+                if matches!(a.trig, Trig::Spell)
+                    || (back
+                        && !matches!(a.trig, Trig::Static)
+                        && !matches!(a.trig, Trig::Activated { .. }))
                 {
                     self.pending.push(Pending {
                         ctrl: p as u8,
@@ -1652,7 +1658,7 @@ impl<'a> Game<'a> {
                 // "Exile ~." as the spell's last line (Finale of Revelation): not to the
                 // graveyard.
                 _ if abilities.iter().any(|a| {
-                    a.trig == Trig::Spell && a.text.trim_end_matches('.') == "exile ~"
+                    matches!(a.trig, Trig::Spell) && a.text.trim_end_matches('.') == "exile ~"
                 }) =>
                 {
                     self.players[list].exile.push(idx)
@@ -2015,7 +2021,7 @@ impl<'a> Game<'a> {
     fn choose_x(&self, p: usize, i: usize, ab: &SimAbility, fixed: u32, xs: u8) -> Option<i32> {
         let spare = self.mana_available(p).saturating_sub(fixed);
         let most = (spare / xs.max(1) as u32).min(12) as i32;
-        if ab.text.contains("mana value x") {
+        if has!(ab.text, "mana value x") {
             // Steel Hellkite: the mana value that destroys the most of the players it hit.
             let hit = self.perms[i].hit_turn;
             let mut best: Option<(f32, i32)> = None;
@@ -2121,7 +2127,7 @@ impl<'a> Game<'a> {
                     return None;
                 }
                 // "Harness ~": once harnessed, it stays so.
-                if x.powered && ab.text.contains(": harness ~") {
+                if x.powered && has!(ab.text, ": harness ~") {
                     return None;
                 }
                 if ab.once_per_turn && k < 32 && x.fired & (1 << k) != 0 {
@@ -2155,15 +2161,15 @@ impl<'a> Game<'a> {
                 }
                 // "Target creature you control that's attacking alone" (Crowd of True
                 // Believers): the only attacker.
-                if ab
-                    .text
-                    .contains("target creature you control that's attacking alone")
-                    && self.perms.iter().filter(|y| y.attacking).count() != 1
+                if has!(
+                    ab.text,
+                    "target creature you control that's attacking alone"
+                ) && self.perms.iter().filter(|y| y.attacking).count() != 1
                 {
                     return None;
                 }
                 // "Activate only if ..." (Boast: only if it attacked this turn).
-                if ab.text.contains("activate only if") && !self.cond_holds(&ab.cond, p, Some(i)) {
+                if has!(ab.text, "activate only if") && !self.cond_holds(&ab.cond, p, Some(i)) {
                     return None;
                 }
                 // "Remove any number of +1/+1 counters": all of them, X = how many.
@@ -2271,7 +2277,7 @@ impl<'a> Game<'a> {
                 }
                 // "[0]: ... Activate only if there are twenty-five or more loyalty counters
                 // among Jaces you control."
-                if ab.text.contains("activate only if") && !self.cond_holds(&ab.cond, p, Some(i)) {
+                if has!(ab.text, "activate only if") && !self.cond_holds(&ab.cond, p, Some(i)) {
                     return None;
                 }
                 Some((Mana::default(), None))
@@ -2375,7 +2381,7 @@ impl<'a> Game<'a> {
                 let Some(i) = self.idx(id) else { return false };
                 self.perms[i].activations += 1;
                 // (Harnessing an Infinity Stone turns on its "∞" ability: `Cond::Harnessed`.)
-                if ab.once || ab.text.contains(": harness ~") {
+                if ab.once || has!(ab.text, ": harness ~") {
                     self.perms[i].powered = true;
                 }
                 if ab.once_per_turn && k < 32 {
@@ -2471,7 +2477,7 @@ impl<'a> Game<'a> {
                 // additional time" (Wonder Man, Hollywood Hero).
                 let again = !self.perms[i].powered_extra
                     && self.controls_static(p, None, |t| {
-                        t.contains("each power-up ability of permanents you control can be activated an additional time")
+                        has!(t, "each power-up ability of permanents you control can be activated an additional time")
                     });
                 if again {
                     self.perms[i].powered_extra = true;
@@ -2575,7 +2581,7 @@ impl<'a> Game<'a> {
         if !(extra.from_graveyard || ab.graveyard_only()) {
             return None;
         }
-        if ab.text.contains("only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && self.active != p {
             return None;
         }
         if *life as i32 >= pl.life || *discard && pl.hand.is_empty() {
@@ -2584,7 +2590,7 @@ impl<'a> Game<'a> {
         if *sac_other && self.sac_fodder(p, u32::MAX, &ab.text).is_none() {
             return None;
         }
-        if ab.text.contains("activate only if") && !self.cond_holds(&ab.cond, p, None) {
+        if has!(ab.text, "activate only if") && !self.cond_holds(&ab.cond, p, None) {
             return None;
         }
         // A target it needs (Eagle's Rescue's creature with power 1 or less: CR 602.2b).
@@ -2689,14 +2695,14 @@ impl<'a> Game<'a> {
         if !extra.from_hand || c.cycling.is_some() {
             return None;
         }
-        if ab.text.contains("only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && self.active != p {
             return None;
         }
         if *life as i32 >= pl.life || *sac_other && self.sac_fodder(p, u32::MAX, &ab.text).is_none()
         {
             return None;
         }
-        if ab.text.contains("activate only if") && !self.cond_holds(&ab.cond, p, None) {
+        if has!(ab.text, "activate only if") && !self.cond_holds(&ab.cond, p, None) {
             return None;
         }
         Some(*cost)
@@ -2729,13 +2735,10 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        if ab.text.contains("exile ~ from your hand") {
+        if has!(ab.text, "exile ~ from your hand") {
             self.players[p].exile.push(idx);
             // "You may cast this card for as long as it remains exiled" (Emrakul).
-            if ab
-                .text
-                .contains("you may cast ~ for as long as it remains exiled")
-            {
+            if has!(ab.text, "you may cast ~ for as long as it remains exiled") {
                 self.players[p].playable.push(Playable {
                     card: (p as u8, idx),
                     until: (u32::MAX, p as u8),
@@ -3061,7 +3064,7 @@ impl<'a> Game<'a> {
                     let mut mine = x.ctrl as usize == a;
                     // "At the beginning of the upkeep of enchanted creature's controller"
                     // (Super Intelligence): that player's upkeep, whoever has the Aura.
-                    if ab.text.contains("of enchanted creature's controller") {
+                    if has!(ab.text, "of enchanted creature's controller") {
                         mine = x
                             .attached
                             .and_then(|id| self.idx(id))
@@ -3203,7 +3206,7 @@ impl<'a> Game<'a> {
                         c.no_untap
                             && !(storied
                                 && c.abilities.iter().any(|ab| {
-                                    ab.text.contains("unless you have an enduring story")
+                                    has!(ab.text, "unless you have an enduring story")
                                 }))
                     })
                     // "Enchanted creature ... doesn't untap during its controller's untap
@@ -3441,10 +3444,10 @@ impl<'a> Game<'a> {
         // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
         // size is ten" (The Ten Rings).
         let max = if self.players[a].px.no_max_hand
-            || self.controls_static(a, None, |t| t.contains("no maximum hand size"))
+            || self.controls_static(a, None, |t| has!(t, "no maximum hand size"))
         {
             usize::MAX
-        } else if self.controls_static(a, None, |t| t.contains("maximum hand size is ten")) {
+        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is ten")) {
             10
         } else {
             7

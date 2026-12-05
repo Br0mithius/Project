@@ -5,6 +5,7 @@ edition = "2024"
 default-run = "msh-deckbuilder"
 
 [dependencies]
+aho-corasick = "1"
 eframe = { version = "0.37.0", default-features = false, features = ["clipboard", "default_fonts", "glow", "wayland", "x11"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 regex = "1"
@@ -12,6 +13,12 @@ rustyline = "19.0.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 ureq = "3.4.2"
+
+[features]
+# Checks every precomputed answer about an ability's text (`playtest::compile::FACTS`)
+# against a search of the text as it is used. For proving a build plays the same games:
+# `cargo run --release --features verify-facts --example sim_fingerprint -- ...`.
+verify-facts = []
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }
