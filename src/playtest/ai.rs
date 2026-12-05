@@ -1844,6 +1844,12 @@ pub mod exp {
     /// Great Gilded Boat -3.2 - and The Ten Rings -8.5; the 60-card deck draws itself out).
     pub const DRAW_DOUBLE_COUNT: u64 = 1 << 41;
 
+    /// Between the first-strike and the regular combat damage step (CR 510.3, 510.4) the
+    /// bot casts a pump or protection trick that changes what the regular step does
+    /// (`second_strike_tricks`). Default since the window exists (rules item 3.14, 5 Dec);
+    /// the bit plays without it: the seat passes in that window.
+    pub const SECOND_STRIKE_TRICK: u64 = 1 << 42;
+
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     pub const ADOPTED: u64 = HERALD_SAFE
@@ -1857,7 +1863,8 @@ pub mod exp {
         | LANDFALL_PLANNED
         | EXILE_KEEP
         | ANIMATE_ATTACHED
-        | COPY_LEGEND;
+        | COPY_LEGEND
+        | SECOND_STRIKE_TRICK;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -9186,6 +9193,9 @@ pub fn second_strike_tricks(g: &mut Game, p: usize, attacks: &[Attack]) {
     let Some(struck) = g.ext.first_struck.clone() else {
         return;
     };
+    if !exp_on(g, p, exp::SECOND_STRIKE_TRICK) {
+        return;
+    }
     let pl = &g.players[p];
     let tricks: Vec<usize> = (0..pl.hand.len())
         .filter(|&h| {

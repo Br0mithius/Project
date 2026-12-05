@@ -129,10 +129,15 @@ damage doubling stacks; intervening-if rechecked; extra turns; loyalty once per 
     one (CR 510.3, 510.4; `Game::damage_steps`). Bots cast a pump or protection trick there
     when it saves their creature, kills the other one or makes an unblocked hit lethal,
     counting only what still deals damage (`ai::second_strike_tricks`); the human gets an
-    "After first-strike damage" window. Bots don't cast removal in that window yet.
+    "After first-strike damage" window. The bot rule has an off-switch
+    (`ai::exp::SECOND_STRIKE_TRICK`). Limits: bots don't cast removal in that window, and
+    only the attacking player and the defending players get it (as in the window after
+    blocks), not the other players at the table.
   - Maelstrom Pulse ("and all other permanents with the same name"): each one is destroyed
     or saved on its own; a target that survives (indestructible, a shield counter) no longer
-    spares the others.
+    spares the others. Tokens count: a token shares its name with the same kind of token
+    (two Treasures, two Goblin tokens - CR 111.4) and a token copy with its card
+    (`Game::same_name`).
 - Found by the merge review (5 Dec), not regressions, still open:
   - State-based actions are performed one kind after another inside `sba()` (players losing,
     legend rule, attachments, Sagas, lethal damage...), not all at the same time (CR 704.3).

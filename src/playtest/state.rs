@@ -4807,6 +4807,28 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Do permanents `a` and `b` have the same name? Cards and token copies of cards by
+    /// the name of the face that is up; other tokens by what they are - a token's name is
+    /// its subtypes unless the effect that made it says otherwise (CR 111.4), so two
+    /// Treasures or two Goblin tokens share a name, and a token never shares one with a
+    /// card it doesn't copy.
+    pub fn same_name(&self, a: &Perm, b: &Perm) -> bool {
+        let face = |x: &Perm| {
+            x.card.map(|r| {
+                let c = self.card(r);
+                match (&c.back, x.transformed) {
+                    (Some(back), true) => back.name.as_str(),
+                    _ => c.name.as_str(),
+                }
+            })
+        };
+        match (face(a), face(b)) {
+            (Some(x), Some(y)) => x == y,
+            (None, None) => a.tok == b.tok && a.subtypes == b.subtypes,
+            _ => false,
+        }
+    }
+
     /// The legend rule (CR 704.5j): a player controlling two or more legendary permanents
     /// with the same name chooses one; the others go to the graveyard (not destroyed). The
     /// bot keeps its commander, else one that isn't sacrificed at end of turn, else the one

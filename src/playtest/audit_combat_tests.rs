@@ -446,8 +446,8 @@ fn tricks_between_first_strike_and_regular_damage() {
     g.damage_steps(0, &[1], &[blocked(twin, 1, &[ogre])]);
     g.sba();
     assert!(g.players[1].hand.is_empty(), "the pump was cast in between");
-    assert!(g.idx(ogre).is_some(), "2 + 2 damage on a 6/6");
-    assert!(g.idx(twin).is_none(), "and it hit back");
+    assert_eq!(perm(&g, ogre).damage, 4, "2 + 2 damage on a 6/6");
+    assert!(g.idx(twin).is_none());
 
     // Without the trick the Ogre dies to the second hit.
     let mut g = game(&[&d, &d]);
@@ -512,4 +512,108 @@ fn the_window_between_damage_steps_needs_a_first_strike_step() {
     g.sba();
     assert!(g.players[0].hand.is_empty(), "pump for lethal");
     assert!(!g.players[1].alive, "2 first, then 2 + 3");
+}
+
+/// 3.14, the whole combat: the attack, the block, both trick windows and both damage steps
+/// (`Game::combat`). A double striker swings for lethal, the defender blocks, and the pump
+/// comes between the two hits.
+#[test]
+fn a_full_combat_goes_through_the_window_between_damage_steps() {
+    let d = prep(&[
+        vanilla(
+            "Twin",
+            "Double strike\nTwin attacks each combat if able.",
+            "2",
+            "2",
+        ),
+        vanilla("Ogre", "", "3", "3"),
+        growth(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let twin = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 1, 1);
+    lands(&mut g, 1, 1, 'G');
+    g.players[0].hand.clear();
+    g.players[1].hand = vec![2];
+    g.players[1].life = 4;
+    g.combat(0);
+    assert_eq!(g.players[1].life, 4, "blocked");
+    assert!(g.players[1].hand.is_empty(), "the pump was cast");
+    assert!(g.idx(ogre).is_some(), "saved between the two hits");
+    assert!(g.idx(twin).is_none());
+
+    // A seat with the off-switch passes in that window (`ai::exp::SECOND_STRIKE_TRICK`).
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let twin = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 1, 1);
+    lands(&mut g, 1, 1, 'G');
+    g.players[0].hand.clear();
+    g.players[1].hand = vec![2];
+    g.players[1].life = 4;
+    g.players[1].ai_flags = ai::exp::SECOND_STRIKE_TRICK;
+    g.combat(0);
+    assert_eq!(g.players[1].life, 4, "blocked");
+    assert_eq!(g.players[1].hand.len(), 1, "so the cast above was in that window");
+    assert!(g.idx(ogre).is_none() && g.idx(twin).is_none());
+}
+
+/// 3.14: what the bots do in the window. Double strike gained there deals regular damage
+/// (CR 702.4d); deathtouch gained there kills; a pump doesn't save a creature from
+/// deathtouch damage; an attacker saves itself.
+#[test]
+fn tricks_between_damage_steps_count_what_still_deals_damage() {
+    let twice = card(
+        "Twice",
+        "{G}",
+        "Instant",
+        "Target creature gains double strike until end of turn.",
+        None,
+    );
+    let venom = card(
+        "Venom",
+        "{G}",
+        "Instant",
+        "Target creature gains deathtouch until end of turn.",
+        None,
+    );
+    let d = prep(&[
+        vanilla("Striker", "First strike", "2", "2"),
+        vanilla("Brute", "", "3", "4"),
+        vanilla("Twin", "Double strike", "2", "2"),
+        vanilla("Asp", "Deathtouch", "1", "9"),
+        vanilla("Ogre", "", "3", "3"),
+        twice,
+        venom,
+        growth(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let fight = |att: u16, bl: u16, caster: usize, spell: u16| {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let a = put(&mut g, 0, att);
+        let b = put(&mut g, 1, bl);
+        lands(&mut g, caster, 1, 'G');
+        g.players[0].hand.clear();
+        g.players[1].hand.clear();
+        g.players[caster].hand = vec![spell];
+        in_combat(&mut g, &[a], &[b]);
+        g.damage_steps(0, &[1], &[blocked(a, 1, &[b])]);
+        g.sba();
+        (g.idx(a).is_some(), g.idx(b).is_some(), g.players[caster].hand.len())
+    };
+    // The Striker hit the Brute for 2 and wouldn't hit again: double strike gained now gives
+    // it a second hit, which kills.
+    assert_eq!(fight(0, 1, 0, 5), (false, false, 0), "double strike in the window");
+    // Deathtouch on the Brute changes nothing: its 3 damage kills the Striker anyway, and
+    // the Striker doesn't hit again. The card stays.
+    assert_eq!(fight(0, 1, 1, 6), (false, true, 1), "deathtouch changes nothing here");
+    // The Twin blocks the Asp (1/9): deathtouch on the Twin kills the Asp in the regular step.
+    assert_eq!(fight(3, 2, 1, 6), (false, false, 0), "deathtouch in the window");
+    // A pump doesn't save the Twin from the Asp's deathtouch, nor kill a 1/9: kept.
+    assert_eq!(fight(3, 2, 1, 7), (true, false, 1), "no pump against deathtouch");
+    // The attacking Ogre, hit for 2 by the blocking Twin, saves itself.
+    assert_eq!(fight(4, 2, 0, 7), (true, false, 0), "the attacker saves itself");
 }

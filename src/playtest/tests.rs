@@ -2393,6 +2393,17 @@ fn life_thresholds_sacrifices_and_amass() {
     assert!(g.idx(a).is_none(), "destroyed");
     let i = g.idx(b).expect("saved by its shield counter");
     assert_eq!(g.perms[i].shield, 0);
+    // Tokens share a name with each other (CR 111.4), not with a card: both tokens go, the
+    // creature card stays.
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 1, 'B');
+    let t1 = token(&mut g, 1, 6);
+    let t2 = token(&mut g, 1, 6);
+    g.focus = Some(t1);
+    fire_card(&mut g, 7, 0, None);
+    g.focus = None;
+    assert!(g.idx(t1).is_none() && g.idx(t2).is_none(), "both tokens");
+    assert_eq!(theirs(&g, T_LAND), 1);
 }
 
 #[test]
