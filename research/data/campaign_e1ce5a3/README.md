@@ -21,3 +21,10 @@ Same plan (`research/ROADMAP.md`, "Card values by commander"), same tool
   games, seed 1. `picks2/<deck>.txt` and `s2/<deck>.tsv`: stage 2, the picked cards, 1,500
   more games, seed 2.
 - Rows go in `research/data/results.tsv` (kind card_value, commit e1ce5a3, sim 10).
+- Stage 1 ran on 5 Dec (GitHub run 47461483176, about 85 minutes for the slowest deck, most
+  under 25): 14,110 values, in the results table as commit e1ce5a3, sim 10, stage 1. Checked
+  the same on two machines: the first 329 values of owner_Thanos_S5 from a cloud-box build
+  are identical to the runner's.
+- **Screening only.** The rules work moved the code to `SIM_VERSION` 11 the same day and a
+  further batch follows, so these values are not exported. Once that batch has merged, the
+  campaign is played again on the final commit (new folder, inputs re-frozen if data changed).
