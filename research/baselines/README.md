@@ -24,14 +24,23 @@ at both commits and prints a Markdown table for the pull request:
   subtracted. The same binary gives the same count to about 0.01% however busy the machine is,
   so this is the number to quote for a speed change and to gate on. Wall-clock time in the cloud
   varies by 5 to 15% between runs and can't resolve a few per cent.
-- **Whether play is identical**: `baseline --log-hash` on 2,000 league and 2,000 peer-field games
-  (every line of every log) and the result checksums of the same games played without the log.
-  A speed change must print "Play is identical".
+- **Whether play is identical**: `baseline --log-hash` on 10,000 league and 10,000 peer-field
+  games (every line of every log) and the result checksums of the same games played without
+  the log. A speed change must print "Play is identical". Fewer games is not proof: 500 league
+  games missed PR 8's rules change and 1,500 missed PR 6's.
 - **Wall-clock games a minute**, the two binaries alternating, as a rough cross-check.
 
-Both refs must be committed. Builds are cached by commit in `target/speed_compare/`. About 15
-minutes on 4 cores when both commits need building. `GAMES`, `HASH_GAMES`, `WALL_GAMES`, `REPS`,
-`SKIP_WALL=1` and `SKIP_HASH=1` change what it runs (see the script's header).
+As a gate, the exit status says whether the change passes: `GATE=1` exits 2 unless play is
+identical and 3 when instructions per game rise by more than 1% on either pool
+(`REQUIRE_SAME=1` and `MAX_RISE=<per cent>` set the two separately, for example `MAX_RISE=2`
+alone for a rules step with a 2% budget). A failed build, a crash or a missing valgrind count
+stops it with exit 1 and the error output, never with a number.
+
+Both refs must be committed. Builds are kept by commit and compiler version in
+`target/speed_compare/` (about 900 MB with the shared build directory; delete it freely).
+About 20 minutes on 4 cores when both commits need building. `GAMES`, `HASH_GAMES`,
+`WALL_GAMES`, `REPS`, `SKIP_WALL=1` and `SKIP_HASH=1` change what it runs (see the script's
+header).
 
 Example (main before and after the rules-text speedup, PR 13, with the stack step S1 between
 them): 88.9 to 68.4 million instructions a league game (-23.1%), 201.6 to 144.3 million a

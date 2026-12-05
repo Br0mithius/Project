@@ -13,39 +13,62 @@
 #      line of every game's log) and the result checksum of games played without the log.
 #   3. Wall-clock games a minute, the two binaries alternating, for the record.
 #
-# Both refs must be committed (uncommitted work isn't measured). The two builds go to
-# target/speed_compare/ (set CACHE to move it) and are kept there by commit, so a second run
-# against the same base only builds the new commit. Deck files and card data come from the new
-# ref for both, so the engines are compared on the same decks.
+# As a gate (exit status, for a thread or CI to rely on):
+#   REQUIRE_SAME=1  exit 2 when the two commits do not play identical games.
+#   MAX_RISE=<pct>  exit 3 when instructions per game rise by more than <pct> per cent on either
+#                   pool (MAX_RISE=2 for "within 2% of base"; MAX_RISE=0 for "no slower").
+#   GATE=1          both: REQUIRE_SAME=1 and MAX_RISE=1 (unless MAX_RISE is set), for a change
+#                   that claims to be a pure speedup or refactor.
+# Without these it reports and exits 0. A measurement that fails (a build, valgrind printing
+# no count, a binary that crashes) always stops the script with exit 1 and the error output.
 #
-# Settings (environment): GAMES=100 games per instruction count; HASH_GAMES=2000 games per
-# log-hash run; WALL_GAMES=3000 and REPS=3 for wall-clock; SKIP_WALL=1, SKIP_HASH=1 to leave a
-# part out. About 15 minutes on 4 cores when both commits need building, 8 when one does.
+# Both refs must be committed (uncommitted work isn't measured). The two builds go to
+# target/speed_compare/ (set CACHE to move it) and are kept there by commit and compiler
+# version, so a second run against the same base only builds the new commit. Each kept binary
+# is small, but the shared build directory there is about 900 MB: delete target/speed_compare
+# to get it back. Deck files and card data come from the new ref for both, so the engines are
+# compared on the same decks.
+#
+# Settings (environment): GAMES=100 games per instruction count; HASH_GAMES=10000 games per
+# pool for the identity check (the design's number: 500 league games missed a real rules
+# change, and 1,500 missed another); WALL_GAMES=3000 and REPS=3 for wall-clock; SKIP_WALL=1,
+# SKIP_HASH=1 to leave a part out (SKIP_HASH with REQUIRE_SAME is refused). About 20 minutes on
+# 4 cores when both commits need building, 12 when one does.
 set -euo pipefail
+shopt -s inherit_errexit 2>/dev/null || true
 BASE=${1:?usage: speed_compare.sh <base ref> [<new ref>]}
 NEW=${2:-HEAD}
-GAMES=${GAMES:-100}; HASH_GAMES=${HASH_GAMES:-2000}; WALL_GAMES=${WALL_GAMES:-3000}; REPS=${REPS:-3}
+GAMES=${GAMES:-100}; HASH_GAMES=${HASH_GAMES:-10000}; WALL_GAMES=${WALL_GAMES:-3000}; REPS=${REPS:-3}
+if [ -n "${GATE:-}" ]; then REQUIRE_SAME=1; MAX_RISE=${MAX_RISE:-1}; fi
+REQUIRE_SAME=${REQUIRE_SAME:-}; MAX_RISE=${MAX_RISE:-}
+die() { echo "speed_compare: $*" >&2; exit 1; }
+[ -z "$REQUIRE_SAME" ] || [ -z "${SKIP_HASH:-}" ] || die "REQUIRE_SAME (or GATE) cannot be combined with SKIP_HASH"
 ROOT=$(git rev-parse --show-toplevel)
 CACHE=${CACHE:-$ROOT/target/speed_compare}
 mkdir -p "$CACHE"
-command -v valgrind >/dev/null || { echo "valgrind is needed (apt-get install valgrind)" >&2; exit 1; }
+command -v valgrind >/dev/null || die "valgrind is needed (apt-get install valgrind)"
 
 A=$(git rev-parse --short=10 "$BASE^{commit}"); B=$(git rev-parse --short=10 "$NEW^{commit}")
 SRC="$CACHE/src"
 
-# Builds `baseline` at commit $1 into $CACHE/bin-$1 (once per commit).
+# A kept binary is only reused when it came from the same commit and the same compiler.
+RUSTC=$(rustc -vV | sed -n 's/^commit-hash: \(.\{10\}\).*/\1/p')
+[ -n "$RUSTC" ] || RUSTC=$(rustc -V | tr -c 'A-Za-z0-9.\n' '_')
+
+# Builds `baseline` at commit $1 into $CACHE/bin-$1-$RUSTC (once per commit and compiler).
 build() {
-  local sha=$1
-  [ -x "$CACHE/bin-$sha/baseline" ] && return
+  local sha=$1 out="$CACHE/bin-$1-$RUSTC"
+  [ -x "$out/baseline" ] && return
   echo "building $sha ..." >&2
   if [ -d "$SRC" ]; then git -C "$SRC" checkout -q --detach "$sha"
   else git worktree add -q --detach "$SRC" "$sha"; fi
-  (cd "$SRC" && CARGO_TARGET_DIR="$CACHE/target" cargo build --release --example baseline >&2)
-  mkdir -p "$CACHE/bin-$sha"
-  cp "$CACHE/target/release/examples/baseline" "$CACHE/bin-$sha/baseline"
+  (cd "$SRC" && CARGO_TARGET_DIR="$CACHE/target" cargo build --release --locked --example baseline >&2) \
+    || die "the build of $sha failed"
+  mkdir -p "$out"
+  cp "$CACHE/target/release/examples/baseline" "$out/baseline"
 }
 build "$A"; build "$B"
-BIN_A="$CACHE/bin-$A/baseline"; BIN_B="$CACHE/bin-$B/baseline"
+BIN_A="$CACHE/bin-$A-$RUSTC/baseline"; BIN_B="$CACHE/bin-$B-$RUSTC/baseline"
 
 # Data and decks: the new ref's, for both.
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
@@ -62,19 +85,27 @@ LEAGUE=("$L/Brom - Thanos Session 5 (tested).txt" "$L/Andrew.txt" "$L/Drake.txt"
 
 # Instructions executed by a run of `baseline` (callgrind's total).
 instr() {
-  valgrind --tool=callgrind --callgrind-out-file=/dev/null "$@" 2>&1 >/dev/null \
-    | sed -n 's/.*Collected : \([0-9]*\).*/\1/p'
+  local n
+  if ! valgrind --tool=callgrind --callgrind-out-file=/dev/null "$@" > /dev/null 2> "$W/valgrind.err"; then
+    cat "$W/valgrind.err" >&2; die "the run under valgrind failed: $*"
+  fi
+  n=$(sed -n 's/.*Collected : \([0-9]*\).*/\1/p' "$W/valgrind.err")
+  case "$n" in
+    ''|*[!0-9]*) cat "$W/valgrind.err" >&2; die "valgrind printed no instruction count for: $*" ;;
+  esac
+  echo "$n"
 }
 # Instructions per game for binary $1 on a pool ("league" or "peer"), seed 2.
 per_game() {
   local bin=$1 pool=$2 with none
   if [ "$pool" = league ]; then
-    with=$(instr "$bin" "$D" "$GAMES" --seed 2 "${LEAGUE[@]}")
-    none=$(instr "$bin" "$D" 0 --seed 2 "${LEAGUE[@]}")
+    with=$(instr "$bin" "$D" "$GAMES" --seed 2 "${LEAGUE[@]}") || exit 1
+    none=$(instr "$bin" "$D" 0 --seed 2 "${LEAGUE[@]}") || exit 1
   else
-    with=$(instr "$bin" "$D" "$GAMES" --seed 2 --peer)
-    none=$(instr "$bin" "$D" 0 --seed 2 --peer)
+    with=$(instr "$bin" "$D" "$GAMES" --seed 2 --peer) || exit 1
+    none=$(instr "$bin" "$D" 0 --seed 2 --peer) || exit 1
   fi
+  [ "$with" -gt "$none" ] || die "$GAMES games took no more instructions than none ($with, $none): $bin $pool"
   echo $(( (with - none) / GAMES ))
 }
 pct() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%+.2f%%", (b - a) * 100 / a }'; }
@@ -94,43 +125,71 @@ echo "| League decks | $IA_L | $IB_L | $(pct "$IA_L" "$IB_L") | $(ratio "$IA_L" 
 echo "| Peer field | $IA_P | $IB_P | $(pct "$IA_P" "$IB_P") | $(ratio "$IA_P" "$IB_P") |"
 echo
 
+status=0
 if [ -z "${SKIP_HASH:-}" ]; then
-  echo "comparing play ($HASH_GAMES games per run) ..." >&2
+  echo "comparing play ($HASH_GAMES games per pool) ..." >&2
   T=$(nproc); same=yes; detail=""
+  # Runs `baseline`; a crash stops the script with the binary's own error output.
+  play() {
+    local out=$1; shift
+    if ! "$@" > "$out" 2> "$W/play.err"; then
+      tail -20 "$W/play.err" >&2; die "the run failed: $*"
+    fi
+  }
+  # A commit from before `--log-hash` existed refuses the option: asked with no games to play.
+  knows_hash() { "$1" "$D" 0 --seed 1 --peer --log-hash "$W/probe" > /dev/null 2>&1 && [ -e "$W/probe" ]; }
+  hashes=yes
+  knows_hash "$BIN_A" && knows_hash "$BIN_B" || hashes=no
   for run in "league 11" "peer 12"; do
     set -- $run; pool=$1; seed=$2
+    if [ "$pool" = league ]; then decks=("${LEAGUE[@]}"); else decks=(--peer); fi
     for side in A B; do
       bin=BIN_$side
-      if [ "$pool" = league ]; then
-        "${!bin}" "$D" "$HASH_GAMES" --seed "$seed" --threads "$T" --log-hash "$W/h_${pool}_$side" "${LEAGUE[@]}" > /dev/null 2>&1 || true
-        "${!bin}" "$D" "$HASH_GAMES" --seed "$seed" --threads "$T" "${LEAGUE[@]}" 2>/dev/null | grep -o 'checksum [0-9a-f]*' > "$W/c_${pool}_$side"
-      else
-        "${!bin}" "$D" "$HASH_GAMES" --seed "$seed" --threads "$T" --peer --log-hash "$W/h_${pool}_$side" > /dev/null 2>&1 || true
-        "${!bin}" "$D" "$HASH_GAMES" --seed "$seed" --threads "$T" --peer 2>/dev/null | grep -o 'checksum [0-9a-f]*' > "$W/c_${pool}_$side"
+      if [ "$hashes" = yes ]; then
+        play /dev/null "${!bin}" "$D" "$HASH_GAMES" --seed "$seed" --threads "$T" --log-hash "$W/h_${pool}_$side" "${decks[@]}"
+        [ "$(wc -l < "$W/h_${pool}_$side")" -ge "$HASH_GAMES" ] || die "the log-hash file of $pool ($side) is short"
       fi
+      play "$W/o_${pool}_$side" "${!bin}" "$D" "$HASH_GAMES" --seed "$seed" --threads "$T" "${decks[@]}"
+      grep -o 'checksum [0-9a-f]*' "$W/o_${pool}_$side" > "$W/c_${pool}_$side" || die "no checksum printed for $pool ($side)"
     done
-    if [ ! -s "$W/h_${pool}_A" ] || [ ! -s "$W/h_${pool}_B" ]; then
+    if [ "$hashes" = no ]; then
       # A commit from before `--log-hash` existed: only the results can be compared.
       if cmp -s "$W/c_${pool}_A" "$W/c_${pool}_B"; then
-        detail="$detail $pool: results equal ($(cat "$W/c_${pool}_B")); a commit predates --log-hash, so logs were not compared."
+        same=unproven
+        detail="$detail $pool: results of $HASH_GAMES games equal ($(cat "$W/c_${pool}_B")); a commit predates --log-hash, so logs were not compared."
       else
-        same=no; detail="$detail $pool: results differ (seed $seed); a commit predates --log-hash."
+        differs=1; detail="$detail $pool: results differ (seed $seed); a commit predates --log-hash."
       fi
     elif ! cmp -s "$W/h_${pool}_A" "$W/h_${pool}_B"; then
-      same=no
+      differs=1
       first=$(diff "$W/h_${pool}_A" "$W/h_${pool}_B" | sed -n 's/^< \([0-9]*\) .*/\1/p' | head -1)
       n=$(diff "$W/h_${pool}_A" "$W/h_${pool}_B" | grep -c '^<' || true)
       detail="$detail $pool: $n of $HASH_GAMES logs differ, first game $first (seed $seed)."
     elif ! cmp -s "$W/c_${pool}_A" "$W/c_${pool}_B"; then
-      same=no; detail="$detail $pool: logs equal but results without the log differ (seed $seed)."
+      differs=1; detail="$detail $pool: logs equal but results without the log differ (seed $seed)."
     else
       detail="$detail $pool: $HASH_GAMES logs equal, $(cat "$W/c_${pool}_B") without the log."
     fi
   done
-  if [ "$same" = yes ]; then echo "**Play is identical.**$detail"
-  else echo "**Play differs** (the instruction counts then compare different games).$detail"; fi
+  if [ -n "${differs:-}" ]; then
+    echo "**Play differs** (the instruction counts then compare different games).$detail"
+    [ -z "$REQUIRE_SAME" ] || status=2
+  elif [ "$same" = unproven ]; then
+    echo "**Results are equal, logs not compared** (weaker than identical play).$detail"
+    [ -z "$REQUIRE_SAME" ] || status=2
+  else echo "**Play is identical.**$detail"; fi
   echo
 fi
+if [ -n "$MAX_RISE" ]; then
+  over=$(awk -v l="$MAX_RISE" -v a="$IA_L" -v b="$IB_L" -v c="$IA_P" -v d="$IB_P" \
+    'BEGIN { print ((b - a) * 100 / a > l || (d - c) * 100 / c > l) ? 1 : 0 }')
+  if [ "$over" = 1 ]; then
+    echo "**Gate: instructions per game rose by more than $MAX_RISE%.**"
+    [ "$status" != 0 ] || status=3
+  else echo "Gate: instructions per game within +$MAX_RISE% of base."; fi
+  echo
+fi
+[ "$status" != 2 ] || echo "**Gate: identical play was required and not shown.**"
 
 if [ -z "${SKIP_WALL:-}" ]; then
   echo "timing ($REPS alternating repeats) ..." >&2
@@ -154,3 +213,4 @@ if [ -z "${SKIP_WALL:-}" ]; then
     echo "| $pool | $a ($(span "$W/w_${pool}_A")) | $b ($(span "$W/w_${pool}_B")) | $(ratio "$b" "$a") |"
   done
 fi
+exit "$status"
