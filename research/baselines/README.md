@@ -37,9 +37,12 @@ ten league deck files: all ok.
 Four threads, league decks, seed 20261205: 24,111 games/min, same checksum as one thread.
 `sim_bench <data> 2000` (fixed): 7.93 ms/game (peer King T'Challa against the simulated league).
 
-**The rules-fix merge made games 7% slower on league decks and 11% slower on the peer field**
-(same machine, runs an hour apart, nothing else running). Still 1.7 to 3 times the 2,000 a
-minute target per core with the current rule-based bots.
+Against the pre-merge runs, games are 7% slower on league decks and 11% slower on the peer
+field (same machine, runs an hour apart, nothing else running). Treat this as a hint, not a
+measured regression: timing on this shared cloud machine varies about 4% from run to run
+(the independent review's repeat; the three seeds within one run agree to 2%), so the league
+figure is close to noise and only the peer-field figure is clearly outside it. Still 1.7 to 3
+times the 2,000 a minute target per core with the current rule-based bots.
 
 ### Where the time goes (callgrind, 150 league games, `profile_callgrind.txt`)
 
@@ -99,10 +102,12 @@ Peer field round robin: Storm 34.13, King T'Challa 32.14, Kwia 30.40, Bard, King
 ### Builder benchmark and coverage
 
 **`builder_bench <data> 1000`: the 44-deck panel's mean win rate fell from 25.37% to 12.25%.**
-Most likely cause (not yet proven by a re-run): the measured card values in
+Cause, confirmed by the independent review: the measured card values in
 `data/sim_card_values_default.tsv` are stamped SIM_VERSION 8 and `simvalues.rs` only reads
-rows of the current version (10), so auto-build now runs without any measured values. The
-app's auto-builds are that much weaker until the values are re-measured or re-stamped.
+rows of the current version (10), so auto-build runs without any measured values. With the
+rows re-stamped to 10 the panel is back at 25.59%. The app's auto-builds are that much weaker
+until the values are re-measured on the current engine (re-stamping is only a check: the
+values themselves were measured on the old rules).
 
 `sim_coverage`: unchanged (215 exact, 54 approximated, 2 no effect, of 271 kinds).
 
