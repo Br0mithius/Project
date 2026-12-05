@@ -1,0 +1,6 @@
+
+thread 'main' (5694) panicked at examples/sim_bench.rs:16:30:
+index out of bounds: the len is 0 but the index is 0
+stack backtrace:
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+sim_bench failed (exit 101)

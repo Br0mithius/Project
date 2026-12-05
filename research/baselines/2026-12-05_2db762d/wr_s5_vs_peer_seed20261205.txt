@@ -1,0 +1,18 @@
+$ baseline /tmp/tmp.hPyqoBS7Ph/s5 20000 --seed 20261205 --threads 4 --hero league_data/decks/Brom - Thanos Session 5 (tested).txt --peer
+20000 games, seed 20261205, 4 thread(s), 40 life, pool of 12 decks + hero
+time 73.0 s: 16444 games/min, 4111 per thread, 14.60 ms/game per thread
+mean rounds 18.45, round-limit games 1156 (5.78%), draws 6, wins by seat [5321, 5178, 4894, 4601], checksum 3bd81be1bdbb317a
+  win%     se  games  deck
+ 35.58   0.34  20000  HERO Brom - Thanos Session 5 (tested) [Thanos, the Mad Titan]
+ 31.44   0.66   4988  peer Bard, King of Dale
+ 27.58   0.63   5008  peer Thanos, the Mad Titan
+ 25.88   0.62   4985  peer King T'Challa
+ 23.65   0.60   4986  peer Kwia Vigorbloom
+ 23.37   0.61   4890  peer Storm, Windrider
+ 22.37   0.59   5006  peer Elenda, Saint of Dusk
+ 21.33   0.58   5064  peer The Mighty Thor, Jane Foster
+ 20.23   0.56   5096  peer Bard the Bowman
+ 17.59   0.54   5061  peer Black Widow, Double Agent
+ 16.09   0.52   4954  peer Bilbo, Thief in the Night
+ 14.90   0.50   5007  peer Vraska, Soul of Stone
+ 13.20   0.48   4955  peer Bifur, Melodic Rider

@@ -1,0 +1,17 @@
+$ baseline /tmp/tmp.hPyqoBS7Ph/s5 40000 --threads 4 --peer
+40000 games, seed 20261205, 4 thread(s), 40 life, pool of 12 decks
+time 176.7 s: 13585 games/min, 3396 per thread, 17.67 ms/game per thread
+mean rounds 17.93, round-limit games 1671 (4.18%), draws 7, wins by seat [10607, 10297, 9756, 9333], checksum 2c2ad8dc012850ab
+  win%     se  games  deck
+ 34.13   0.41  13265  peer Storm, Windrider
+ 32.14   0.41  13261  peer King T'Challa
+ 30.40   0.40  13339  peer Kwia Vigorbloom
+ 29.50   0.39  13424  peer Bard, King of Dale
+ 28.80   0.39  13227  peer The Mighty Thor, Jane Foster
+ 28.68   0.39  13402  peer Thanos, the Mad Titan
+ 22.92   0.36  13375  peer Black Widow, Double Agent
+ 21.60   0.36  13324  peer Vraska, Soul of Stone
+ 21.25   0.35  13443  peer Bard the Bowman
+ 20.07   0.35  13291  peer Elenda, Saint of Dusk
+ 19.52   0.34  13251  peer Bilbo, Thief in the Night
+ 11.06   0.27  13398  peer Bifur, Melodic Rider

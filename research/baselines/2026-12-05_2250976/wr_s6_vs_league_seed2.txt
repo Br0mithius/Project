@@ -1,0 +1,14 @@
+$ baseline /tmp/tmp.GCzDujgoGP/s6 20000 --seed 2 --threads 4 --hero league_data/decks/Brom - Thanos Session 6 singleton (tested).txt league_data/decks/Andrew.txt league_data/decks/Drake.txt league_data/decks/JD.txt league_data/decks/Javi.txt league_data/decks/John.txt league_data/decks/Spencer.txt league_data/decks/Thomas.txt league_data/decks/Will.txt
+20000 games, seed 2, 4 thread(s), 40 life, pool of 8 decks + hero
+time 48.2 s: 24902 games/min, 6226 per thread, 9.64 ms/game per thread
+mean rounds 15.85, round-limit games 366 (1.83%), draws 2, wins by seat [5349, 5033, 4920, 4696], checksum ffa9021a35e0cfb3
+  win%     se  games  deck
+ 74.41   0.31  20000  HERO Brom - Thanos Session 6 singleton (tested) [Thanos, the Mad Titan]
+ 20.33   0.47   7388  JD [Nick Fury, Agent of S.H.I.E.L.D.]
+ 10.62   0.36   7410  Will [Smaug, Wicked Worm]
+  9.62   0.34   7571  John [Elrond, Moon-Reader + The Prismatic Piper]
+  9.03   0.33   7346  Drake [Tatyova, Benthic Druid]
+  8.87   0.33   7422  Thomas [Thorin Oakenshield]
+  5.97   0.27   7551  Javi [Super-Skrull]
+  2.62   0.18   7642  Spencer [Ramos, Dragon Engine]
+  1.66   0.15   7670  Andrew [Gandalf, Goblins' Bane + The Prismatic Piper]

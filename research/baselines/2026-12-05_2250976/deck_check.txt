@@ -1,0 +1,10 @@
+Andrew: ok
+Brom - Thanos Session 5 (tested): ok
+Brom - Thanos Session 6 singleton (tested): ok
+Drake: ok
+JD: ok
+Javi: ok
+John: ok
+Spencer: ok
+Thomas: ok
+Will: ok
