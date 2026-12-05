@@ -638,6 +638,8 @@ impl RecalcInputs {
             spell_targets: _,
             stored_targets: _,
             legal_check: _,
+            // (Answers remembered from the board, not a value of the game.)
+            sources_memo: _,
         } = ext;
         piece!(
             self.ext.countered_mv != *countered_mv,
@@ -1887,6 +1889,59 @@ pub struct GameExtra {
     pub resolving: Vec<u32>,
     /// The resolving effect says "it can't be regenerated" (Wrath of God).
     pub no_regen: bool,
+    /// `sources` answers remembered while the game is only being looked at (`SourcesMemo`).
+    pub sources_memo: SourcesMemo,
+}
+
+/// One answer of `Game::sources`.
+type Sources = Vec<(usize, u8, u8, bool)>;
+
+/// What `Game::sources` answered, remembered while a function that only reads the game is
+/// weighing many payments on the same board (`ai::options` asks about 4,000 times a game).
+/// It is switched on by `SourcesMemo::scope` for as long as the caller holds the game by
+/// shared reference, so nothing can change under it; `GameExtra::paying`, the one input
+/// that does change meanwhile, is part of the key. A copy of the game starts with it off.
+#[derive(Default)]
+pub struct SourcesMemo {
+    on: std::cell::Cell<bool>,
+    /// (player, what was being paid for if the answer depended on it, the answer).
+    seen: std::cell::RefCell<Vec<(usize, Option<Purpose>, Sources)>>,
+}
+
+impl Clone for SourcesMemo {
+    fn clone(&self) -> SourcesMemo {
+        SourcesMemo::default()
+    }
+}
+
+impl std::fmt::Debug for SourcesMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SourcesMemo")
+    }
+}
+
+/// Keeps `SourcesMemo` on until dropped (`SourcesMemo::scope`).
+pub struct SourcesScope<'m> {
+    memo: &'m SourcesMemo,
+    opened: bool,
+}
+
+impl SourcesMemo {
+    /// Remembers `sources` answers until the returned value is dropped. Call it only where
+    /// the game is held by `&Game` for that whole time. (Nested scopes share the outer one.)
+    pub fn scope(&self) -> SourcesScope<'_> {
+        let opened = !self.on.replace(true);
+        SourcesScope { memo: self, opened }
+    }
+}
+
+impl Drop for SourcesScope<'_> {
+    fn drop(&mut self) {
+        if self.opened {
+            self.memo.on.set(false);
+            self.memo.seen.borrow_mut().clear();
+        }
+    }
 }
 
 /// Per-player facts beyond the core zones and counts.
@@ -3183,7 +3238,34 @@ impl<'a> Game<'a> {
 
     /// Untapped mana sources: (perm index, colours, amount, sacrificed when used).
     pub fn sources(&self, p: usize) -> Vec<(usize, u8, u8, bool)> {
+        let memo = &self.ext.sources_memo;
+        if !memo.on.get() {
+            return self.sources_now(p).0;
+        }
+        let paying = self.ext.paying.get();
+        let known = memo
+            .seen
+            .borrow()
+            .iter()
+            .find(|k| k.0 == p && k.1.is_none_or(|why| why == paying))
+            .map(|k| k.2.clone());
+        if let Some(known) = known {
+            #[cfg(any(test, feature = "verify-facts", feature = "verify-recalc"))]
+            assert_eq!(known, self.sources_now(p).0, "a remembered `sources` went stale");
+            return known;
+        }
+        let (out, asked) = self.sources_now(p);
+        memo.seen
+            .borrow_mut()
+            .push((p, asked.then_some(paying), out.clone()));
+        out
+    }
+
+    /// `sources`, worked out; and whether the answer depended on what is being paid for
+    /// (`GameExtra::paying`, through restricted mana).
+    fn sources_now(&self, p: usize) -> (Vec<(usize, u8, u8, bool)>, bool) {
         let mut out = Vec::new();
+        let mut asked = false;
         // 'Enchanted land has "{T}: Add two mana of any one color."' (New Horizons): the
         // lands under such an Aura, and how much they make.
         let land_mana: Vec<(u32, u8)> = self
@@ -3304,6 +3386,7 @@ impl<'a> Game<'a> {
                 // Restricted mana ("spend this mana only to cast a Hero spell"): for anything
                 // else only its plain {C} counts.
                 if let Some(so) = &c.spend_only {
+                    asked = true;
                     if !self.spend_ok(so, p) {
                         if c.free_mask == 0 {
                             continue;
@@ -3332,7 +3415,7 @@ impl<'a> Game<'a> {
         }
         // Cheapest-to-lose first: single-colour lands before rainbow sources, Treasures last.
         out.sort_by_key(|s| (s.3, s.1.count_ones(), s.2));
-        out
+        (out, asked)
     }
 
     pub fn mana_available(&self, p: usize) -> u32 {
