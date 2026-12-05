@@ -1104,13 +1104,12 @@ fn deck_profile_flips_a_rule_for_that_deck_only() {
         g.players[1].ai_flags = flags;
         exp_on(&g, seat, exp::WIN_SCORE_V2)
     };
-    // Adopted (SIM_VERSION 14): on by default, the bit plays every deck alike.
-    assert!(on(0, 0), "the Thanos seat reads the refit");
-    assert!(!on(0, 1), "and no other seat does");
-    assert!(!on(exp::DECK_PROFILE, 0), "the bit: the deck's settings are off");
+    assert!(!on(0, 0), "off by default: the deck's settings wait for the switch");
+    assert!(on(exp::DECK_PROFILE, 0), "the switch: the Thanos seat reads the refit");
+    assert!(!on(exp::DECK_PROFILE, 1), "and no other seat does");
     assert!(on(exp::WIN_SCORE_V2, 1), "the rule's own flag still turns it on anywhere");
     assert!(
-        !on(exp::WIN_SCORE_V2, 0),
+        !on(exp::DECK_PROFILE | exp::WIN_SCORE_V2, 0),
         "a flag flips: on a deck that has the rule it turns it off (on against off)"
     );
 }

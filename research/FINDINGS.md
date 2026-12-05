@@ -1308,8 +1308,10 @@ that are flipped for the seat of that deck, behind `ai::exp::DECK_PROFILE` (bit 
 no game changes until the adoption batch turns it on).
 
 The bar for a deck's entry: the deck's own one-seat gain is at least +0.3 and two standard
-errors over zero, pooled over at least three seeds, with no seed negative. One seat is the
-right test here, because the setting is only ever played by that deck.
+errors over zero, pooled over at least three seeds, with no seed negative, measured with
+the adopted rules on (added at the adoption of 14: an entry measured on older defaults can
+overlap a rule adopted since). One seat is the right test here, because the setting is
+only ever played by that deck.
 
 First entry, Thanos reads the refitted win predictor. `WIN_SCORE_V2`, one seat, 12,000
 paired games a seed (seeds 4242001 / 77001 / 88001; the third run after the decks were
@@ -1333,9 +1335,16 @@ so decks the builder makes get them too; and a sweep of the existing rules deck 
 
 ## 5 Dec (evening): pilot batch adopted (SIM_VERSION 14)
 
-Three rules join `ai::exp::ADOPTED`, so they play by default and their bits turn them off:
-`CMDR_LETHAL`, `RACE_HOLD` and `DECK_PROFILE`. `WIN_SCORE_V2` and `DANGER_WEIGHTED` stay
-off as table rules. The batch shares one version bump, 13 to 14. The version-12 numbers
+Two rules join `ai::exp::ADOPTED`, so they play by default and their bits turn them off:
+`CMDR_LETHAL` and `RACE_HOLD`. `WIN_SCORE_V2`, `DANGER_WEIGHTED` and `DECK_PROFILE` stay
+off.
+
+Why `DECK_PROFILE` stays off (review of the adoption PR): with `RACE_HOLD` adopted, the
+Thanos entry is worth about nothing. Dropping it from the batch costs 0.07 ± 0.14 over six
+runs, against +0.5 when it was measured on the old defaults: the race hold and the refitted
+predictor fix overlapping mistakes in who Thanos attacks and when. The switch and the entry
+stay in the code, off. The entry bar gains a rule: a deck's entry is measured with the
+adopted rules on, and re-measured after each adoption batch. The batch shares one version bump, 13 to 14. The version-12 numbers
 above carry over to 13, because the review of that bump found 0 of 10,000 league games
 and at most 0.1% of peer games played differently.
 
@@ -1345,7 +1354,8 @@ and at most 0.1% of peer games played differently.
 0); fresh seed +0.028 ± 0.007; every seat, a seat that stops -0.020 ± 0.006. Unchanged from
 the run before the fix, and it still clears the near-free bar.
 
-`DECK_PROFILE`, after review of PR 37:
+`DECK_PROFILE`, after review of PR 37 (measured on the old defaults, before the finding
+above):
 - The Thanos entry no longer applies to every Thanos deck. It applies to Brom's two lists
   and close variants of them: at least three quarters of the distinct card names on each
   side are on the other. The peer field's Thanos list shares 15 of 59 names with either

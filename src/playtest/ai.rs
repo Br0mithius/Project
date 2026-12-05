@@ -1970,8 +1970,7 @@ pub mod exp {
         | SECOND_STRIKE_TRICK
         | MULTI_BLOCK
         | CMDR_LETHAL
-        | RACE_HOLD
-        | DECK_PROFILE;
+        | RACE_HOLD;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -2288,8 +2287,11 @@ pub mod exp {
     pub const WIN_SCORE_V2: u64 = 1 << 51;
 
     /// A deck plays with its own settings (`deck_profile`: rules of this module flipped
-    /// for the seat of that deck, each on that deck's own measurements). Adopted with
-    /// SIM_VERSION 14; the bit plays every deck by the same rules.
+    /// for the seat of that deck, each on that deck's own measurements). Default: every
+    /// deck is played by the same rules. Kept off at SIM_VERSION 14: with `RACE_HOLD`
+    /// adopted, the only entry (Thanos, `WIN_SCORE_V2`) is worth about nothing (review of
+    /// the adoption, six runs: dropping it costs 0.07 ± 0.14); the two rules overlap. An
+    /// entry is measured with the adopted rules on (see `deck_profile`).
     pub const DECK_PROFILE: u64 = 1 << 53;
 }
 
@@ -2349,9 +2351,10 @@ pub fn exp_on(g: &Game, p: usize, bit: u64) -> bool {
 /// seat of this deck while `exp::DECK_PROFILE` is on (a rule that is off for the table plays
 /// for this deck; one that is on would stop). `cards` are the main deck's card names. A rule
 /// gets in for a deck only on that deck's own measurement, repeated on fresh games
-/// (`research/FINDINGS.md`), and only for the lists it was measured on and close variants
-/// of them: other decks with the same commander (the peer field's, a builder's fresh build)
-/// play like every deck.
+/// (`research/FINDINGS.md`) with the adopted rules on (an entry measured against older
+/// defaults can overlap a rule adopted since), and only for the lists it was measured on
+/// and close variants of them: other decks with the same commander (the peer field's, a
+/// builder's fresh build) play like every deck.
 pub fn deck_profile(commander: &str, cards: &[&str]) -> u64 {
     // WIN_SCORE_V2, one seat, 12,000 paired games a seed (see FINDINGS, "some decks need to
     // be played differently"); as a rule for every deck it was not shown (Will -0.17).
