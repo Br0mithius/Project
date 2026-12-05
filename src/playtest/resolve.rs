@@ -3452,12 +3452,14 @@ impl<'a> Game<'a> {
                     self.focus_card = self.perms[i].card.filter(|_| !t.mass);
                 }
                 // "... and all other permanents with the same name as that permanent"
-                // (Maelstrom Pulse): destroyed with it, at the same time.
+                // (Maelstrom Pulse): destroyed with it, at the same time. Each one is
+                // destroyed or saved on its own (indestructible, a shield counter,
+                // regeneration - CR 701.8, 702.12b): a target that survives doesn't spare
+                // the others (CR 608.2: the spell does as much as it can).
                 if text.contains("all other permanents with the same name") {
                     let names: Vec<String> = ids
                         .iter()
                         .filter_map(|&id| self.idx(id))
-                        .filter(|&i| !self.perms[i].has(INDESTRUCTIBLE) && self.perms[i].shield == 0)
                         .filter_map(|i| self.perms[i].card.map(|r| self.card(r).name.clone()))
                         .collect();
                     let same: Vec<u32> = self

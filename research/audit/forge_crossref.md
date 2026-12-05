@@ -55,7 +55,7 @@ either. The probe snapshot (`probe_snapshot`) is re-accepted only with the chang
 - 3.11 Temporary base P/T stacks with a characteristic-defining P/T instead of overriding; aura base P/T (Lignify) drops "until your next turn" boosts. state.rs ~1112, ~1180. CR 613.4.
 - 3.12 Damage "+1" always before doubling; the affected player would choose 2n+1. resolve.rs ~2961. CR 616.1.
 - 3.13 Bot mana pools not emptied between steps outside main phases. CR 500.4.
-- 3.14 No priority window between first-strike and regular damage (tricks can't be cast there).
+- 3.14 No priority window between first-strike and regular damage (tricks can't be cast there). CR 510.3, 510.4.
 
 ## 4. Keywords (Forge keyword/Keyword.java vs ours)
 
@@ -124,16 +124,21 @@ damage doubling stacks; intervening-if rechecked; extra turns; loyalty once per 
     draw (the enter snapshot used to be taken before recalc, power 0).
   - New Horizons: the probe puts every Aura on a Bear; an "Enchant land" Aura on a creature now
     goes to the graveyard (CR 704.5m).
+- Fixed after the merge (5 Dec, SIM_VERSION 11):
+  - 3.14: when there is a first-strike damage step, players get a window before the regular
+    one (CR 510.3, 510.4; `Game::damage_steps`). Bots cast a pump or protection trick there
+    when it saves their creature, kills the other one or makes an unblocked hit lethal,
+    counting only what still deals damage (`ai::second_strike_tricks`); the human gets an
+    "After first-strike damage" window. Bots don't cast removal in that window yet.
+  - Maelstrom Pulse ("and all other permanents with the same name"): each one is destroyed
+    or saved on its own; a target that survives (indestructible, a shield counter) no longer
+    spares the others.
 - Found by the merge review (5 Dec), not regressions, still open:
-  - Maelstrom Pulse ("and all other permanents with the same name"): when the target itself
-    survives (indestructible, a shield counter), its same-name permanents are spared too;
-    each should be destroyed or saved on its own.
   - State-based actions are performed one kind after another inside `sba()` (players losing,
     legend rule, attachments, Sagas, lethal damage...), not all at the same time (CR 704.3).
 - Known limits left: bots block one attacker per creature even when allowed more; AI combat
   evaluation ignores infect/wither and multi-blocks; attack-tax valuation in ai.rs is flat {1};
-  Norn's Annex {W/P} approximated as {1}; no priority window between the two cleanup steps or
-  between the first-strike and regular damage steps (3.14); bots never keep a commander in the
+  Norn's Annex {W/P} approximated as {1}; no priority window between the two cleanup steps; bots never keep a commander in the
   graveyard for a reanimation spell; "enchant creature you control" controller limits unchecked;
   proliferate and the Saga turn lore counter skip counter doublers; Divine Visitation doesn't
   turn token copies into Angels; mass "+X/+X until your next turn" isn't parsed; one `till`

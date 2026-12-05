@@ -9177,6 +9177,138 @@ fn try_trick(g: &mut Game, p: usize, h: usize, attacks: &[Attack]) -> bool {
     false
 }
 
+/// Between the first-strike and the regular combat damage step (CR 510.3, 510.4): a pump
+/// or protection trick that changes what the regular step does - saves a creature of ours,
+/// kills theirs, or makes an unblocked hit lethal. Only creatures that didn't deal
+/// first-strike damage, or that have double strike, deal damage now (CR 702.7c, 702.4d),
+/// and the damage already marked counts. (Instant-speed removal isn't cast here.)
+pub fn second_strike_tricks(g: &mut Game, p: usize, attacks: &[Attack]) {
+    let Some(struck) = g.ext.first_struck.clone() else {
+        return;
+    };
+    let pl = &g.players[p];
+    let tricks: Vec<usize> = (0..pl.hand.len())
+        .filter(|&h| {
+            is_trick(&pl.cards[pl.hand[h] as usize])
+                && g.can_cast(p, Src::Hand(h), CastOpts::default())
+        })
+        .collect();
+    for h in tricks {
+        if try_second_strike_trick(g, p, h, attacks, &struck) {
+            return;
+        }
+    }
+}
+
+fn try_second_strike_trick(
+    g: &mut Game,
+    p: usize,
+    h: usize,
+    attacks: &[Attack],
+    struck: &[u32],
+) -> bool {
+    let c = &g.players[p].cards[g.players[p].hand[h] as usize];
+    let (dp, dt, kw) = effects_of(c, false).fold((0i16, 0i16, 0u32), |acc, e| match e {
+        Effect::Pump {
+            power,
+            toughness,
+            until_eot: true,
+            ..
+        } => (acc.0 + *power as i16, acc.1 + *toughness as i16, acc.2),
+        Effect::Grant {
+            keywords,
+            until_eot: true,
+            ..
+        } => (acc.0, acc.1, acc.2 | keyword_bits(keywords)),
+        _ => acc,
+    });
+    // Does `x` deal damage in the regular step? Double strike gained now counts (CR
+    // 702.4d); first strike gained now changes nothing.
+    let strikes = |x: &Perm| !struck.contains(&x.id) || x.has(DOUBLE_STRIKE);
+    // Would `t` die to `n` damage from sources of which one has deathtouch (`touch`)?
+    let dies = |t: &Perm, n: i32, touch: bool| {
+        n > 0 && !t.has(INDESTRUCTIBLE | NO_DAMAGE) && (touch || n >= (t.t - t.damage) as i32)
+    };
+    // The damage `xs` deal now, and whether any of it is deathtouch damage.
+    let hit = |g: &Game, xs: &[&Perm]| {
+        xs.iter()
+            .filter(|x| strikes(x))
+            .map(|x| (g.combat_power(x).max(0) as i32, x.has(DEATHTOUCH)))
+            .filter(|x| x.0 > 0)
+            .fold((0, false), |(s, d), (n, t)| (s + n, d || t))
+    };
+    for at in attacks {
+        let Some(a) = g.idx(at.attacker) else {
+            continue;
+        };
+        if !g.perms[a].attacking {
+            continue;
+        }
+        let blockers: Vec<usize> = at
+            .blockers
+            .iter()
+            .filter_map(|b| g.idx(*b))
+            .filter(|&b| g.perms[b].blocking)
+            .collect();
+        let a_mine = g.perms[a].ctrl as usize == p;
+        let mine: Vec<usize> = if a_mine {
+            vec![a]
+        } else {
+            blockers
+                .iter()
+                .copied()
+                .filter(|&b| g.perms[b].ctrl as usize == p)
+                .collect()
+        };
+        for &m in &mine {
+            let mut boosted = g.perms[m].clone();
+            boosted.p += dp;
+            boosted.t += dt;
+            boosted.eff_kw |= kw;
+            // What hits my creature (an attacker facing several blockers may split its
+            // damage; assume it all lands here), and the one creature mine would kill.
+            let foes: Vec<&Perm> = if a_mine {
+                blockers.iter().map(|&b| &g.perms[b]).collect()
+            } else {
+                vec![&g.perms[a]]
+            };
+            let (n, touch) = hit(g, &foes);
+            let saved = dies(&g.perms[m], n, touch) && !dies(&boosted, n, touch);
+            let duel = (blockers.len() == 1).then(|| if a_mine { blockers[0] } else { a });
+            let kills = duel.is_some_and(|f| {
+                let foe = &g.perms[f];
+                let (n0, t0) = hit(g, &[&g.perms[m]]);
+                let (n1, t1) = hit(g, &[&boosted]);
+                !dies(foe, n0, t0) && dies(foe, n1, t1)
+            });
+            let worth = perm_value(g, m) + duel.map_or(0.0, |f| perm_value(g, f));
+            if (saved || kills) && worth >= 3.0 {
+                let id = g.perms[m].id;
+                cast_instant(g, p, h, Some(id), "combat trick: wins the regular damage step");
+                return true;
+            }
+        }
+        // Unblocked: pump for lethal with what still deals damage.
+        if a_mine && !at.blocked && dp > 0 && strikes(&g.perms[a]) {
+            if let Some(d) = g.def_player(at.def) {
+                let total: i32 = attacks
+                    .iter()
+                    .filter(|x| !x.blocked && g.def_player(x.def) == Some(d))
+                    .filter_map(|x| g.idx(x.attacker))
+                    .filter(|&i| g.perms[i].attacking && strikes(&g.perms[i]))
+                    .map(|i| g.combat_power(&g.perms[i]).max(0) as i32)
+                    .sum();
+                if total < g.players[d].life && total + dp as i32 >= g.players[d].life {
+                    let id = g.perms[a].id;
+                    cast_instant(g, p, h, Some(id), "combat trick: pump for lethal");
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 #[path = "ai_exp_tests.rs"]
 mod exp_tests;

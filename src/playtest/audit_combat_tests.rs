@@ -403,3 +403,113 @@ fn lifelink_is_one_event_per_source() {
     g.damage_step(0, &[blocked(x, 1, &[b])], false);
     assert_eq!(g.players[0].life, life + 6, "5 damage, one event: +1 once");
 }
+
+fn growth() -> Card {
+    card(
+        "Growth",
+        "{G}",
+        "Instant",
+        "Target creature gets +3/+3 until end of turn.",
+        None,
+    )
+}
+
+fn in_combat(g: &mut Game, attackers: &[u32], blockers: &[u32]) {
+    for &id in attackers {
+        let i = g.idx(id).unwrap();
+        g.perms[i].attacking = true;
+    }
+    for &id in blockers {
+        let i = g.idx(id).unwrap();
+        g.perms[i].blocking = true;
+    }
+}
+
+/// 3.14 (CR 510.3, 510.4): players get priority between the first-strike and the regular
+/// combat damage step. A blocker hurt by first-strike damage is saved by a pump there, and
+/// then deals its (pumped) damage in the regular step.
+#[test]
+fn tricks_between_first_strike_and_regular_damage() {
+    let d = prep(&[
+        vanilla("Twin", "Double strike", "2", "2"),
+        vanilla("Ogre", "", "3", "3"),
+        growth(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let twin = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 1, 1);
+    lands(&mut g, 1, 1, 'G');
+    g.players[1].hand = vec![2];
+    in_combat(&mut g, &[twin], &[ogre]);
+    g.damage_steps(0, &[1], &[blocked(twin, 1, &[ogre])]);
+    g.sba();
+    assert!(g.players[1].hand.is_empty(), "the pump was cast in between");
+    assert!(g.idx(ogre).is_some(), "2 + 2 damage on a 6/6");
+    assert!(g.idx(twin).is_none(), "and it hit back");
+
+    // Without the trick the Ogre dies to the second hit.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let twin = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 1, 1);
+    g.players[1].hand = vec![2];
+    in_combat(&mut g, &[twin], &[ogre]);
+    g.damage_steps(0, &[1], &[blocked(twin, 1, &[ogre])]);
+    g.sba();
+    assert!(g.idx(ogre).is_none());
+    assert_eq!(g.players[1].hand.len(), 1, "no mana, no trick");
+}
+
+/// 3.14: no first-strike step, no extra window (CR 510.4); and a creature that already
+/// dealt first-strike damage isn't worth a pump for the regular step (CR 702.7c).
+#[test]
+fn the_window_between_damage_steps_needs_a_first_strike_step() {
+    let d = prep(&[
+        vanilla("Striker", "First strike", "2", "2"),
+        vanilla("Bear", "", "2", "2"),
+        growth(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    // Two Bears trade: there is one damage step, and nothing is cast in it.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 1, 1);
+    lands(&mut g, 1, 1, 'G');
+    g.players[1].hand = vec![2];
+    in_combat(&mut g, &[a], &[b]);
+    g.damage_steps(0, &[1], &[blocked(a, 1, &[b])]);
+    g.sba();
+    assert_eq!(g.players[1].hand.len(), 1);
+    assert!(g.idx(a).is_none() && g.idx(b).is_none());
+
+    // An unblocked first striker has dealt its damage: pumping it now adds nothing, so the
+    // attacker keeps the trick even though 2 + 3 would have been lethal before damage.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let s = put(&mut g, 0, 0);
+    lands(&mut g, 0, 1, 'G');
+    g.players[0].hand = vec![2];
+    g.players[1].life = 5;
+    in_combat(&mut g, &[s], &[]);
+    g.damage_steps(0, &[1], &attack_on(&[s], 1));
+    g.sba();
+    assert_eq!(g.players[1].life, 3);
+    assert_eq!(g.players[0].hand.len(), 1);
+
+    // Next to it a Bear that hasn't dealt damage yet: the pump makes its hit lethal.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let s = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    lands(&mut g, 0, 1, 'G');
+    g.players[0].hand = vec![2];
+    g.players[1].life = 7;
+    in_combat(&mut g, &[s, bear], &[]);
+    g.damage_steps(0, &[1], &attack_on(&[s, bear], 1));
+    g.sba();
+    assert!(g.players[0].hand.is_empty(), "pump for lethal");
+    assert!(!g.players[1].alive, "2 first, then 2 + 3");
+}
