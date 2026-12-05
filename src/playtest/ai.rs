@@ -260,11 +260,11 @@ fn perm_value_uncached(g: &Game, i: usize) -> f32 {
     if x.card.is_some_and(|r| g.card(r).mana_ability) && !x.is(T_LAND) {
         v += 1.5;
     }
-    // An attack tax (Propaganda), at a flat rate (`attack_tax_value` reads the table's
-    // weights, which read this).
-    if let Some((n, _)) = x.card.and_then(|r| g.card(r).attack_tax.as_ref()) {
+    // An attack tax (Propaganda), by the mana it asks for each attacker now
+    // (`attack_tax_rate`; `attack_tax_value` reads the table's weights, which read this).
+    if let Some(c) = x.card.map(|r| g.card(r)).filter(|c| c.attack_tax.is_some()) {
         if !x.no_abilities && !x.blank {
-            v += 1.0 + 0.5 * *n as f32;
+            v += 1.0 + 0.5 * attack_tax_rate(g, x.ctrl as usize, c, false) as f32;
         }
     }
     if x.commander > 0 {
@@ -1852,6 +1852,15 @@ pub mod exp {
     /// 0.00 for Andrew, both Thanos lists, Javi and John (no trick in that window).
     pub const SECOND_STRIKE_TRICK: u64 = 1 << 42;
 
+    /// Blocking: a creature that can block more than one attacker (CR 509.1a: "can block an
+    /// additional creature", "any number of creatures") and already blocks also stops
+    /// another attacker's damage when it survives them all (`Blocking::extra_blocks`).
+    /// Default since 5 Dec; the bit plays without it (one attacker per blocker). Not
+    /// measured: no pool card has such an ability, so `policy_ab` reads 0 today. Measure it
+    /// when the first one enters the pool (the test
+    /// `no_pool_card_blocks_several_attackers_yet` fails then).
+    pub const MULTI_BLOCK: u64 = 1 << 43;
+
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     pub const ADOPTED: u64 = HERALD_SAFE
@@ -1866,7 +1875,8 @@ pub mod exp {
         | EXILE_KEEP
         | ANIMATE_ATTACHED
         | COPY_LEGEND
-        | SECOND_STRIKE_TRICK;
+        | SECOND_STRIKE_TRICK
+        | MULTI_BLOCK;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -4050,13 +4060,13 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
         }
         // "Creatures can't attack you unless their controller pays {2} for each" (Propaganda):
         // its effect lives outside the ability list (`SimCard::attack_tax`).
-        if let Some((n, cond)) = &c.attack_tax {
+        if let Some((_, cond)) = &c.attack_tax {
             let now = if g.cond_holds(cond, p, None) {
                 1.0
             } else {
                 0.4
             };
-            v += now * attack_tax_value(g, p, *n as u32);
+            v += now * attack_tax_value(g, p, attack_tax_rate(g, p, c, true));
         }
         if c.is(T_EQUIPMENT) {
             let has_creature = g
@@ -4249,6 +4259,24 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
 /// build with Propaganda for a creature): +4.0 win-rate points at 0.9 a point, +5.3 at 1.8,
 /// +2.7 at 0.3; with it in play the share of opponents' attackers sent at us fell from 38%
 /// to 22%.
+/// The mana an attack-tax card of `p`'s asks for each attacker: its printed number, or for
+/// "{X}, where X is the number of enchantments you control" (Sphere of Safety) that count -
+/// with the card itself when it is still to be cast (`cast`) and is an enchantment.
+pub(crate) fn attack_tax_rate(g: &Game, p: usize, c: &SimCard, cast: bool) -> u32 {
+    let Some((n, _)) = &c.attack_tax else {
+        return 0;
+    };
+    if c.attack_tax_how & super::compile::TAX_PER_ENCHANTMENT == 0 {
+        return *n as u32;
+    }
+    let mine = g
+        .perms
+        .iter()
+        .filter(|y| y.ctrl as usize == p && y.is(T_ENCHANTMENT))
+        .count() as u32;
+    *n as u32 * (mine + (cast && c.is(T_ENCHANTMENT)) as u32)
+}
+
 pub(crate) fn attack_tax_value(g: &Game, p: usize, n: u32) -> f32 {
     let mut turned_away = 0.0;
     for o in g.opponents(p) {
@@ -7466,11 +7494,15 @@ impl Blocking<'_, '_> {
             return (value, 0, 0, false);
         }
         let pl = &g.players[self.d];
-        let poison = x.card.map_or(0, |r| g.card(r).toxic as i32);
-        // (Commander damage is counted for the commander's owner.)
+        // Damage from a source with infect is poison counters, not life loss (CR 702.90b);
+        // toxic adds its counters to the damage (CR 702.164c).
+        let infect = x.has(INFECT);
+        let poison =
+            x.card.map_or(0, |r| g.card(r).toxic as i32) + if infect { c.through } else { 0 };
+        // (Commander damage is counted for the commander's owner; infect damage counts too.)
         let cmd = x.commander > 0
             && pl.cmd_damage[x.owner as usize % 8][x.commander as usize % 3] + c.through >= 21;
-        (value, c.through, poison, cmd)
+        (value, if infect { 0 } else { c.through }, poison, cmd)
     }
 
     fn terms(&self, plan: &BlockPlan) -> Vec<(f32, i32, i32, bool)> {
@@ -7843,6 +7875,81 @@ impl Blocking<'_, '_> {
         terms
     }
 
+    /// Blockers that can block more than one creature (CR 509.1a: "can block an additional
+    /// creature", "any number of creatures"; `Game::max_blocks`): one that already blocks
+    /// also stops another attacker's damage when it survives all of them together and the
+    /// score improves. It is counted as a wall there: no kill is claimed for its damage,
+    /// which it deals to the attackers the other passes gave it.
+    /// True if it added a block. Skipped in games without such a card
+    /// (`GameExtra::multi_block_cards`) and for a seat with `exp::MULTI_BLOCK`.
+    fn extra_blocks(&self, plan: &mut BlockPlan) -> bool {
+        let g = self.g;
+        let nb = self.blockers.len();
+        if !g.ext.multi_block_cards
+            || !exp_on(g, self.d, exp::MULTI_BLOCK)
+            || !self.blockers.iter().any(|&b| g.max_blocks(b) > 1)
+        {
+            return false;
+        }
+        let mut added = false;
+        let mut terms = self.terms(plan);
+        let mut cur = self.score_of(&terms);
+        let mut by_dmg: Vec<usize> = (0..self.atts.len()).collect();
+        by_dmg.sort_by_key(|&k| -dmg_of(g, &g.perms[self.atts[k]]));
+        for (j, &b) in self.blockers.iter().enumerate() {
+            let max = g.max_blocks(b);
+            if max <= 1 || !plan.used(b) {
+                continue;
+            }
+            let bx = &g.perms[b];
+            let immune = bx.has(INDESTRUCTIBLE | NO_DAMAGE);
+            for &k in &by_dmg {
+                let a = self.atts[k];
+                let mine: Vec<usize> = plan.pairs.iter().filter(|p| p.0 == b).map(|p| p.1).collect();
+                if mine.len() >= max {
+                    break;
+                }
+                let at = &g.perms[a];
+                if mine.contains(&a)
+                    || !self.able[k * nb + j]
+                    || at.has(MENACE) && !plan.blocked(a)
+                    || terms[k].1 == 0 && terms[k].2 == 0 && !terms[k].3
+                {
+                    continue;
+                }
+                // It must survive everything it blocks.
+                let foes = || mine.iter().chain(std::iter::once(&a)).map(|&f| &g.perms[f]);
+                let taken: i32 = foes().map(|f| dmg_of(g, f)).sum();
+                if !immune
+                    && (taken >= (bx.t - bx.damage) as i32
+                        || foes().any(|f| f.has(DEATHTOUCH) && dmg_of(g, f) > 0))
+                {
+                    continue;
+                }
+                let mut bl: Vec<usize> = plan.pairs.iter().filter(|p| p.1 == a).map(|p| p.0).collect();
+                bl.push(b);
+                let t = self.term(a, &bl);
+                let t = (terms[k].0, t.1, t.2, t.3);
+                let s = self.score_with(&terms, k, t);
+                if s > cur {
+                    if self.log {
+                        plan.why.push(format!(
+                            "{} also blocks {} (it can block {} creatures)",
+                            self.name(b),
+                            self.name(a),
+                            if max == usize::MAX { "any number of".into() } else { max.to_string() }
+                        ));
+                    }
+                    plan.pairs.push((b, a));
+                    terms[k] = t;
+                    cur = s;
+                    added = true;
+                }
+            }
+        }
+        added
+    }
+
     /// Tramplers that are already blocked but still push damage through: add one to three
     /// more chump blockers (most toughness for the value first) when that improves the score.
     fn stack_on_tramplers(
@@ -8042,6 +8149,9 @@ fn plan_blocks(
             plan = alt;
             score = s;
         }
+    }
+    if bk.extra_blocks(&mut plan) {
+        score = score.max(bk.score_of(&bk.terms(&plan)));
     }
     Some((score, plan))
 }

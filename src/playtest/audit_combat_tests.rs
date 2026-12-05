@@ -617,3 +617,136 @@ fn tricks_between_damage_steps_count_what_still_deals_damage() {
     // The attacking Ogre, hit for 2 by the blocking Twin, saves itself.
     assert_eq!(fight(4, 2, 0, 7), (true, false, 0), "the attacker saves itself");
 }
+
+/// Bots: a blocker that can block several creatures also stops a second attacker when it
+/// survives both (CR 509.1a).
+#[test]
+fn the_bot_blocks_several_attackers_with_one_creature() {
+    let d = prep(&[
+        vanilla("Bear", "", "2", "2"),
+        vanilla(
+            "Guard",
+            "This creature can block an additional creature each combat.",
+            "3",
+            "6",
+        ),
+        vanilla("Ogre", "", "5", "5"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let b1 = put(&mut g, 0, 0);
+    let b2 = put(&mut g, 0, 0);
+    let gd = put(&mut g, 1, 1);
+    g.players[1].life = 3;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[b1, b2], 1));
+    assert!(blocks.contains(&(gd, b1)) && blocks.contains(&(gd, b2)), "{:?}", blocks);
+
+    // A seat with the off-switch blocks one attacker per creature.
+    g.players[1].ai_flags = ai::exp::MULTI_BLOCK;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[b1, b2], 1));
+    assert_eq!(blocks.len(), 1, "{:?}", blocks);
+
+    // Not when the two together would kill it: an Ogre and a Bear deal 7 to a 3/6.
+    let mut g = game(&[&d, &d]);
+    let o = put(&mut g, 0, 2);
+    let b = put(&mut g, 0, 0);
+    put(&mut g, 1, 1);
+    g.players[1].life = 30;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[o, b], 1));
+    assert!(blocks.len() <= 1, "{:?}", blocks);
+
+    // A creature without the ability still blocks one.
+    let mut g = game(&[&d, &d]);
+    let b1 = put(&mut g, 0, 0);
+    let b2 = put(&mut g, 0, 0);
+    put(&mut g, 1, 2);
+    g.players[1].life = 3;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[b1, b2], 1));
+    assert_eq!(blocks.len(), 1);
+}
+
+/// Bots: unblocked damage from an infect creature is poison, not life (CR 702.90b): at
+/// seven poison counters a 3/3 infect attacker is lethal and gets a chump block; the same
+/// attacker without infect is let through at 40 life.
+#[test]
+fn the_bot_counts_infect_damage_as_poison() {
+    let d = prep(&[
+        vanilla("Plaguer", "Infect", "3", "3"),
+        vanilla("Ogre", "", "3", "3"),
+        vanilla("Cub", "", "1", "1"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let p = put(&mut g, 0, 0);
+    let cub = put(&mut g, 1, 2);
+    g.players[1].poison = 7;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[p], 1));
+    assert_eq!(blocks, vec![(cub, p)], "chumps: three more counters would be ten");
+
+    let mut g = game(&[&d, &d]);
+    let o = put(&mut g, 0, 1);
+    put(&mut g, 1, 2);
+    g.players[1].poison = 7;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[o], 1));
+    assert!(blocks.is_empty(), "plain damage at 40 life: no chump");
+}
+
+/// Bots price an attack tax at what it asks now: Sphere of Safety's {X} is the number of
+/// its controller's enchantments (itself included once cast), not a flat {1}.
+#[test]
+fn attack_tax_is_priced_at_its_real_rate() {
+    let d = prep(&[
+        card(
+            "Sphere of Safety",
+            "{4}{W}",
+            "Enchantment",
+            "Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control.",
+            None,
+        ),
+        card(
+            "Propaganda",
+            "{2}{U}",
+            "Enchantment",
+            "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+            None,
+        ),
+        vanilla("Ogre", "", "5", "5"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    let (sphere, prop) = (&g.players[0].cards[0], &g.players[0].cards[1]);
+    assert_eq!(ai::attack_tax_rate(&g, 0, prop, true), 2);
+    assert_eq!(ai::attack_tax_rate(&g, 0, sphere, true), 3, "two in play and itself");
+    assert_eq!(ai::attack_tax_rate(&g, 1, sphere, true), 1, "theirs: itself only");
+    // In play: worth more to its controller the more enchantments stand next to it.
+    put(&mut g, 1, 2);
+    let s = put(&mut g, 0, 0);
+    let i = g.idx(s).unwrap();
+    let three = ai::perm_value(&g, i);
+    assert_eq!(g.attack_tax(0), 2 + 2 + 3);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 1, 2);
+    let s = put(&mut g, 0, 0);
+    let i = g.idx(s).unwrap();
+    assert!(three > ai::perm_value(&g, i), "{{3}} beats {{1}}");
+}
+
+/// `ai::exp::MULTI_BLOCK` (the bot's extra blocks) is on by default but was never measured:
+/// no card in the pool lets a creature block more than one attacker. When the first one
+/// arrives this test fails: measure the rule with `policy_ab` on a deck that plays the
+/// card, record the numbers at the flag, then list the card here.
+#[test]
+fn no_pool_card_blocks_several_attackers_yet() {
+    let db = db();
+    let measured: [&str; 0] = [];
+    let found: Vec<String> = db
+        .cards
+        .iter()
+        .filter(|c| {
+            let t = c.oracle_text.to_lowercase();
+            t.contains("can block an additional") || t.contains("can block any number of creatures")
+        })
+        .map(|c| c.name.clone())
+        .filter(|n| !measured.contains(&n.as_str()))
+        .collect();
+    assert!(found.is_empty(), "measure ai::exp::MULTI_BLOCK with {:?}", found);
+}

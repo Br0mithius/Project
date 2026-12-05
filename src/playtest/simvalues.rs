@@ -48,7 +48,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 11: the open items of that cross-check (its Status section): a window for tricks between
 //    the first-strike and the regular combat damage step (3.14), and Maelstrom Pulse
 //    destroys each same-name permanent on its own.
-pub const SIM_VERSION: u32 = 11;
+// 12: state-based actions found by one check are performed together as one event (CR
+//    704.3); bots count infect damage as poison when blocking, block several attackers
+//    with a creature that may, and price an attack tax at its real rate.
+pub const SIM_VERSION: u32 = 12;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

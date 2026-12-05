@@ -138,11 +138,23 @@ damage doubling stacks; intervening-if rechecked; extra turns; loyalty once per 
     spares the others. Tokens count: a token shares its name with the same kind of token
     (two Treasures, two Goblin tokens - CR 111.4) and a token copy with its card
     (`Game::same_name`).
-- Found by the merge review (5 Dec), not regressions, still open:
-  - State-based actions are performed one kind after another inside `sba()` (players losing,
-    legend rule, attachments, Sagas, lethal damage...), not all at the same time (CR 704.3).
-- Known limits left: bots block one attacker per creature even when allowed more; AI combat
-  evaluation ignores infect/wither and multi-blocks; attack-tax valuation in ai.rs is flat {1};
+- Fixed after that (5 Dec, SIM_VERSION 12):
+  - State-based actions: each pass of `sba()` checks every condition on the same state, then
+    performs what it found at the same time, as one event (CR 704.3): players losing, the
+    legend rule, Sagas, lethal damage, 0 toughness, 0 loyalty and loose Auras. A legend-rule
+    victim and a creature with lethal damage now die together ("another creature dies" sees
+    both, "one or more" triggers once). The commander's move to the command zone
+    (CR 903.9a) is still done first, on its own.
+  - Bots, blocking: unblocked damage from an infect attacker is counted as poison counters,
+    not life (CR 702.90b); a creature that can block several attackers (CR 509.1a) also
+    stops a second one when it survives them together (`Blocking::extra_blocks`).
+  - Bots, attack taxes: a tax card is valued at what it asks now (`ai::attack_tax_rate`):
+    Sphere of Safety's {X} is the number of its controller's enchantments, not a flat {1}.
+  None of these cards is in the pool today (no infect, no multi-blockers, only Propaganda and
+  Dáin tax attacks), so only the state-based-action change can move a current result.
+- Known limits left: the attacking bot doesn't plan a poison kill with infect creatures, and
+  no bot prices the lasting -1/-1 counters of infect/wither on a surviving creature; an extra
+  block by a multi-blocker is only taken as a wall (no kill claimed for its divided damage);
   Norn's Annex {W/P} approximated as {1}; no priority window between the two cleanup steps; bots never keep a commander in the
   graveyard for a reanimation spell; "enchant creature you control" controller limits unchecked;
   proliferate and the Saga turn lore counter skip counter doublers; Divine Visitation doesn't
