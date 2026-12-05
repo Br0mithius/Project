@@ -1,4 +1,4 @@
-# Where everything stands (4 Dec 2026, evening)
+# Where everything stands (5 Dec 2026)
 
 One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
 carry numbers that later work replaced); `ROADMAP.md` is what is left.
@@ -63,26 +63,33 @@ each list.
   human_fuzz` (150,000+ random hand-played games, crashes found and fixed).
 - Other decks' audit (3-4 Dec, ledger `audit/other_decks_audit.md`): rules fixes with tests
   (Dictate of Kruphix, Bloodthirsty Conqueror, Fynn, Thorin's ward, River's Rebuke with Auras,
-  Equipment that is a creature, token power on entry) and twelve bot rules adopted
-  (`exp::ADOPTED`): the ten of 4 Dec night, then from the campaign ANIMATE_ATTACHED (Iron Man
-  Armor) and COPY_LEGEND (Extravagant Replication: +1 to +4 points in the three peer decks
-  that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
-  BLINK_ATTACKER.
+  Equipment that is a creature, token power on entry) and seventeen bot rules adopted
+  (`exp::ADOPTED`): the ten of 4 Dec night and seven from the campaign (next section).
+  Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE, BLINK_ATTACKER,
+  DRAW_DOUBLE_COUNT.
 
-## Card values by commander (campaign, running)
+## Card values by commander (campaign done, 5 Dec)
 
-- Stage 1 done (4 Dec 18:33): 22 decks (the owner's two lists, the eight league stand-ins,
-  the twelve peer decks), every legal nonland card, 500 paired games each - 14,127 values,
-  table and peer field kept apart. Preview folders: `values_by_commander/` (generated).
-- Stage 2 running: 5,685 picked values (rules fixed beforehand in `tools/stage2_pick.py`),
-  1,500 more games each on fresh seeds; then Iron Man Armor and Extravagant Replication are
-  re-measured on the adopted rules (stage r1), the folders regenerated, and the values
-  exported to the app as SIM_VERSION 9.
-- What stage 1 already shows: table and peer-field values agree (true-score correlation
-  0.83), single-deck values at 500 games are mostly noise (the averages over many decks are
-  the reliable part), and a deck that rarely wins compresses every card toward 0.
-- Then: card groups that gain value together across most decks (`tools/group_nominate.py`
-  nominates, `examples/group_measure` tests 2x2 in every legal deck).
+- 22 decks (the owner's two lists, the eight league stand-ins, the twelve peer decks), every
+  legal nonland card: 14,127 values on 500 paired games (stage 1), 5,685 of them again on
+  1,500 fresh games (stage 2, picked by rules fixed beforehand), table and peer field kept
+  apart. All in `data/results.tsv`; one folder per commander and the cross-deck summary in
+  `values_by_commander/` (generated).
+- How to read it: single-deck values at 500 games are mostly noise (stage 1 against stage 2
+  correlate about 0.3 in one deck); the averages over decks and the stage-2 values (+-0.7) are
+  the reliable part. Table and peer-field values agree (true-score correlation 0.83). A deck
+  that rarely wins (Spencer's stand-in) shows every card near 0.
+- The campaign doubled as an audit: cards far below a vanilla creature on fresh games were
+  traced in game logs. Seven bot rules adopted from it (ANIMATE_ATTACHED, COPY_LEGEND, ACT_PAY,
+  DRAW_ENGINE_DECK, MAY_DRAW_X, WHEEL_HAND, COPY_NEXT_CAST), two rejected with numbers kept
+  (BLINK_ATTACKER, DRAW_DOUBLE_COUNT); the seven cards they touch were re-measured on the new
+  rules in every deck (stages r1-r3) and replace their campaign rows.
+- Not done yet, waiting on one decision: the export to the app as SIM_VERSION 9
+  (`tools/export_values.py`), the builder follow-ups (A7, A8, B1, `OWN_SE_MAX`) and the
+  card-group tests (20 groups nominated in `data/groups/`). The engine session's rules fixes
+  (branch claude/festive-goldberg-inhmrc, merged with this branch at 6a7fb4b, 633 tests) are
+  not merged here; a sample of campaign values is being re-measured on that engine to see
+  how far they move before deciding whether the values ship as they are.
 
 ## What the app uses
 
