@@ -2107,11 +2107,15 @@ pub mod exp {
 
     /// P2. The lethal search of the attack planner also finds a kill by commander damage
     /// (CR 903.10a: 21 or more combat damage from the same commander over the game): a
-    /// commander of ours whose damage gets past the defender's best block of it, and with
+    /// commander of ours whose damage gets past a block by everything that could block it
+    /// (unblockable by what they have, or trample over all of their toughness), and with
     /// what it has already dealt that player reaches 21, attacks that player like any
     /// lethal swing, and the middle-rounds hold lets it go. Default: attacks look for a
     /// kill against life only (blocks already count lethal commander damage).
-    /// Measured (5 Dec, `policy_ab`, 12,000 paired games a deck, seven decks; rows in
+    /// Measured before the double-block fix of the same day (the rule then let only the
+    /// toughest blocker soak a trampler, so it announced some kills a double block stops;
+    /// the re-run on the fixed rule is owed before adoption): 5 Dec, `policy_ab`,
+    /// 12,000 paired games a deck, seven decks; rows in
     /// research/data/results.tsv, raw output in research/data/pilot_ab/): one seat, mean
     /// +0.02 ± 0.01 (Session 5 +0.03, Session 6 +0.01, Will +0.08 ± 0.03, Spencer +0.02,
     /// Drake -0.01, JD and Andrew 0); fresh seed +0.03 ± 0.01 (+0.05, +0.03, Will +0.07);
@@ -8247,12 +8251,13 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
     through
 }
 
-/// Combat damage commander `a` gets through to `o` if `o` blocks it as well as it can:
-/// all of it when nothing of `o`'s can block it (or menace and one blocker), the trample
-/// over `o`'s toughest blocker (two for menace) otherwise.
+/// Combat damage commander `a` gets through to `o` however `o` blocks it: all of it when
+/// nothing of `o`'s can block it (or menace and one blocker); otherwise nothing without
+/// trample, and with trample what is left after every creature that could block it has
+/// soaked its toughness (the defender may put them all in front of it).
 fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
     let at = &g.perms[a];
-    let mut tough: Vec<i16> = (0..g.perms.len())
+    let tough: Vec<i16> = (0..g.perms.len())
         .filter(|&b| {
             let x = &g.perms[b];
             x.ctrl as usize == o && x.is_creature() && !x.tapped && g.can_block(b, a)
@@ -8266,13 +8271,12 @@ fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
     if !at.has(TRAMPLE) {
         return 0;
     }
-    tough.sort_by(|x, y| y.cmp(x));
-    let soak: i32 = tough[..need].iter().map(|&t| t.max(0) as i32).sum();
+    let soak: i32 = tough.iter().map(|&t| t.max(0) as i32).sum();
     (dmg_of(g, at) - soak).max(0)
 }
 
 /// (`exp::CMDR_LETHAL`) Does commander `a`, attacking `o`, bring its commander damage to
-/// that player to 21 (CR 903.10a) whatever `o` blocks it with?
+/// that player to 21 (CR 903.10a) even if `o` blocks it with everything that can?
 fn cmdr_kills(g: &Game, o: usize, a: usize) -> bool {
     let x = &g.perms[a];
     x.commander > 0
