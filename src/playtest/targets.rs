@@ -5,6 +5,7 @@ use super::compile::*;
 use super::resolve::Ctx;
 use super::state::*;
 use crate::abilities::Amount;
+use crate::has;
 use crate::restrict::{self, Dyn, Obj, Restr};
 
 impl<'a> Game<'a> {
@@ -106,7 +107,7 @@ impl<'a> Game<'a> {
         let about_creatures = c
             .abilities
             .iter()
-            .any(|a| a.text.contains("creatures you control of the chosen color"));
+            .any(|a| has!(a.text, "creatures you control of the chosen color"));
         if about_creatures || !c.mana_ability && !c.is(T_LAND) {
             let col = self.chosen_color(p);
             let any = self
