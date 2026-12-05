@@ -14,3 +14,10 @@ GitHub runners through the dispatch-only `campaign` workflow
   games per opponent set (the lands stage ignores the seed).
 - `BINARY_<stage>.txt`: commit, compiler and checksums of the binaries each stage ran on.
 - Rows: `research/data/results.tsv`, kind card_value, commit 85cb126, sim 14.
+- Stages 1 and 2 done 5 Dec (runs 47562154645, 47571142756): 14,110 and 6,868 values; lands
+  run 47562202418 (side branch). The export agrees with the version-12 values within noise
+  (per-value z: mean -0.03, sd 0.87; 4 of 14,110 beyond 3), but scored 0.3 to 0.5 points
+  below them on the builder benchmark on four seeds, and the two pooled scored about a point
+  above either (`research/data/builder_bench_v14/`): the values are limited by games.
+- `picks3/` and `s3/`: stage 3, every card of stage 1 again, 1,500 games, seed 3, so every
+  value rests on at least 2,000 games on this one simulator.
