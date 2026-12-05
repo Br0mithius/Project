@@ -1010,3 +1010,23 @@ fn race_hold_asks_about_the_race_not_the_round() {
         "no hold at all"
     );
 }
+
+#[test]
+fn win_score_v2_reads_the_refitted_predictor() {
+    let d = engine_deck();
+    // P1 has two mana rocks and two cards more in hand, P2 a 12/12 and 8 more life: who
+    // seat 0 wants to hurt more.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 1, 11);
+        put(&mut g, 1, 11);
+        g.players[1].hand = vec![4, 4];
+        put(&mut g, 2, 6);
+        g.players[2].life = 38;
+        (weight(&g, 0, 1), weight(&g, 0, 2))
+    };
+    let (w1, w2) = run(0);
+    assert!(w2 > w1, "old fit: life and power lead ({w1} {w2})");
+    let (v1, v2) = run(exp::WIN_SCORE_V2);
+    assert!(v1 > v2, "refit: mana and cards lead ({v1} {v2})");
+}

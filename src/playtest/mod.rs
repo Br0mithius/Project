@@ -3927,6 +3927,12 @@ pub fn play_game(decks: &[&Prepared], rules: &Rules, rng: &mut Rng) -> usize {
 
 /// Plays a game to its end; returns the winner's seat (`NO_WINNER` for a draw).
 pub fn play(g: &mut Game) -> usize {
+    play_observed(g, &mut |_| {})
+}
+
+/// `play`, with `at_round` called at the start of every round (before its first turn) to
+/// look at the game: for collecting positions (`examples/win_fit`). It can't change it.
+pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
     // A log set after `Game::new` still gets statistics (they name who eliminated whom).
     if g.log.is_some() && g.stats.is_none() {
         g.stats = Some(Box::new(audit::Stats::new(g.players.len())));
@@ -3934,6 +3940,7 @@ pub fn play(g: &mut Game) -> usize {
     let n = g.players.len();
     for round in 1..=MAX_ROUNDS {
         g.round = round;
+        at_round(g);
         for a in 0..n {
             if !g.players[a].alive {
                 continue;

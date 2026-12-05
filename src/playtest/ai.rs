@@ -193,12 +193,20 @@ pub fn weight_peek(g: &Game, me: usize, o: usize) -> f32 {
             return v;
         }
     }
+    let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
+    let score = |q: usize| {
+        if v2 {
+            win_score_v2(g, q, perm_value_peek)
+        } else {
+            win_score_peek(g, q)
+        }
+    };
     let max = g
         .opponents(me)
         .iter()
-        .map(|&q| win_score_peek(g, q))
+        .map(|&q| score(q))
         .fold(f32::MIN, f32::max);
-    weight_from(g, me, o, win_score_peek(g, o) - max)
+    weight_from(g, me, o, score(o) - max)
 }
 
 /// `weight`, given how `o`'s win score compares with the likeliest opponent's.
@@ -339,6 +347,81 @@ fn threat_parts_uncached(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> 
     (threat, score)
 }
 
+/// Number of `win_features`.
+pub const WIN_FEATURES: usize = 10;
+/// Their names, in order (the header of `examples/win_fit`'s output).
+pub const WIN_FEATURE_NAMES: [&str; WIN_FEATURES] = [
+    "life", "hand", "power", "lands", "board", "evasive", "cmd_taken", "rocks", "cmdr_out",
+    "creatures",
+];
+
+/// What the win predictor reads of player `o`: life, cards in hand, creature power, lands,
+/// the board's value (`value` of each nonland permanent), the power of its fliers and
+/// unblockables, the most commander damage it has taken from one commander, its nonland
+/// mana permanents, its commanders on the battlefield, and its creatures.
+fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN_FEATURES] {
+    let pl = &g.players[o];
+    let mut f = [0.0f32; WIN_FEATURES];
+    f[0] = pl.life as f32;
+    f[1] = pl.hand.len() as f32;
+    for (i, x) in g.perms.iter().enumerate() {
+        if x.ctrl as usize != o {
+            continue;
+        }
+        if x.is(T_LAND) {
+            f[3] += 1.0;
+        } else {
+            f[4] += value(g, i);
+            if x.card.is_some_and(|r| g.card(r).mana_ability) {
+                f[7] += 1.0;
+            }
+        }
+        if x.is_creature() {
+            let p = x.p.max(0) as f32;
+            f[2] += p;
+            f[9] += 1.0;
+            if x.has(FLYING | UNBLOCKABLE) {
+                f[5] += p;
+            }
+        }
+        if x.commander > 0 && x.owner as usize == o {
+            f[8] += 1.0;
+        }
+    }
+    f[6] = pl.cmd_damage.iter().flatten().copied().max().unwrap_or(0) as f32;
+    f
+}
+
+/// (`exp::WIN_SCORE_V2`) How likely `o` is to win, as log-odds up to a constant: the
+/// conditional logit of `research/tools/win_fit.py` on `examples/win_fit` positions (30,000
+/// four-player games of the table and peer-field decks at SIM_VERSION 12, rounds 3-12).
+/// On held-out games it names the eventual winner 37.7% of the time (the old fit 34.5%;
+/// round 3: 30% against 24%) with a log-loss of 1.278 against 1.430.
+const WIN_V2_EARLY: [f32; WIN_FEATURES] = [
+    0.0227, 0.1226, -0.0294, 0.1709, 0.0169, 0.0356, -0.0166, 0.2504, -0.0399, -0.0827,
+];
+const WIN_V2_LATE: [f32; WIN_FEATURES] = [
+    0.0238, 0.0681, -0.0349, 0.0830, 0.0235, 0.0277, -0.0312, 0.1485, -0.0687, 0.0031,
+];
+
+fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
+    if !g.players[o].alive {
+        return f32::MIN;
+    }
+    let f = win_features(g, o, value);
+    let b = if g.round <= 6 {
+        &WIN_V2_EARLY
+    } else {
+        &WIN_V2_LATE
+    };
+    f.iter().zip(b).map(|(x, c)| x * c).sum()
+}
+
+/// `win_features` without filling caches (for collecting positions to fit the predictor).
+pub fn win_features_peek(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
+    win_features(g, o, perm_value_peek)
+}
+
 /// How much `me` wants to hurt opponent `o`: the biggest threat, whoever attacked it, and
 /// whoever is close to dead.
 /// Mana value of a permanent for "odd or even" checks (tokens are 0; token copies keep the
@@ -436,12 +519,20 @@ pub fn weight(g: &Game, me: usize, o: usize) -> f32 {
 }
 
 fn weight_uncached(g: &Game, me: usize, o: usize) -> f32 {
+    let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
+    let score = |q: usize| {
+        if v2 {
+            win_score_v2(g, q, perm_value)
+        } else {
+            win_score(g, q)
+        }
+    };
     let max = g
         .opponents(me)
         .iter()
-        .map(|&q| win_score(g, q))
+        .map(|&q| score(q))
         .fold(f32::MIN, f32::max);
-    let w = weight_from(g, me, o, win_score(g, o) - max);
+    let w = weight_from(g, me, o, score(o) - max);
     // `lab focus`: the table ganging up on our seat.
     match g.ext.hated {
         Some((seat, k)) if seat == o && seat != me => w * k,
@@ -2166,6 +2257,27 @@ pub mod exp {
     /// cost 4.5% more instructions (callgrind, `sim_bench` 400 games): over the report's
     /// 2% gate. Clears the win-rate bar; whether the slowdown is accepted is open.
     pub const RACE_HOLD: u64 = 1 << 50;
+
+    /// P3. Who is likeliest to win (`weight`: who gets attacked, targeted and countered) is
+    /// read from the predictor refitted on SIM_VERSION 12 games (`win_score_v2`: ten terms,
+    /// separate coefficients to round 6 and after) instead of the five-term fit made before
+    /// the rules audits. Default: the old fit.
+    /// Fitted on 30,000 games of the seven decks (`examples/win_fit.rs` writes the
+    /// positions, `research/tools/win_fit.py` fits them): on held-out games the leader it
+    /// names goes on to win 37.7% of the time against 34.5% for the old fit (log loss
+    /// 1.278 against 1.430).
+    /// Measured (5 Dec, `policy_ab`, 12,000 paired games a deck, seven decks, SIM_VERSION
+    /// 12 code; rows in research/data/results.tsv, raw output in research/data/pilot_ab/):
+    /// one seat, mean +0.25 ± 0.08 (Session 5 +0.61 ± 0.32, Session 6 +0.71 ± 0.31, JD
+    /// +0.52 ± 0.20, Drake +0.06, Andrew +0.02, Will -0.04, Spencer -0.12 ± 0.08); fresh
+    /// seed +0.16 ± 0.08 (Session 5 +0.57, Session 6 +0.68, JD +0.15, Spencer +0.12, Drake
+    /// -0.05, Andrew -0.08, Will -0.28 ± 0.16); every seat playing it, a seat that goes
+    /// back -0.04 ± 0.08 (Session 5 -0.37, Drake -0.22, JD -0.17, Session 6 -0.03, Spencer
+    /// +0.10, Andrew +0.15, Will +0.25 ± 0.16). Not shown: under the +0.3 bar on both
+    /// seeds, and a table that all plays it gives a seat nothing for staying with it. Both
+    /// Thanos lists gain about +0.6 as the one seat on both seeds, each two standard
+    /// errors from zero. Off.
+    pub const WIN_SCORE_V2: u64 = 1 << 51;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
