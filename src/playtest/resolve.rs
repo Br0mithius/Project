@@ -9,6 +9,13 @@ use crate::abilities::{Amount, Effect, Kind, Target, Whose};
 use crate::has;
 use crate::restrict;
 
+/// What a targeted permanent's owner did about it (`Game::owner_answers`).
+enum Answer {
+    Stands,
+    Redirected(u32),
+    Gone,
+}
+
 /// Where an ability is resolving from.
 #[derive(Clone)]
 pub struct Ctx<'a> {
@@ -261,6 +268,108 @@ pub fn rule_handling(label: &str) -> (&'static str, &'static str) {
     }
 }
 
+/// The wordings `count_of` looks for in what it is asked to count (`pc!` there).
+const COUNT_FACTS: &[&str] = &[
+    "discarded this way",
+    "that spell's color",
+    "destroyed this way",
+    "returned to your hand this way",
+    "graveyard from their library this turn",
+    "cards drawn this way",
+    "you've discarded this turn",
+    "you discarded this turn",
+    "card type",
+    "graveyard",
+    "in your hand",
+    "in your graveyard",
+    "opponents' graveyards",
+    "all graveyards",
+    "equipment attached",
+    "aura and equipment attached",
+    "+1/+1 counter on ~",
+    "counter on it",
+    "with a +1/+1 counter on it",
+    "basic land type",
+    "different power",
+    "different mana value",
+    "your opponents control",
+    "opponents control",
+    "you don't control",
+    "you control",
+    "on the battlefield",
+    " named ~",
+    "of that type",
+    "of the chosen type",
+    "legendary",
+    "basic ",
+    "attacking",
+    "with a +1/+1 counter",
+];
+
+/// The index of `phrase` in `COUNT_FACTS`, worked out by the compiler.
+const fn count_fact(phrase: &str) -> usize {
+    let p = phrase.as_bytes();
+    let mut i = 0;
+    while i < COUNT_FACTS.len() {
+        let f = COUNT_FACTS[i].as_bytes();
+        if f.len() == p.len() {
+            let mut k = 0;
+            while k < f.len() && f[k] == p[k] {
+                k += 1;
+            }
+            if k == f.len() {
+                return i;
+            }
+        }
+        i += 1;
+    }
+    panic!("this wording is not in COUNT_FACTS: add it there")
+}
+const _: () = assert!(COUNT_FACTS.len() <= 64);
+
+/// What `count_of` is asked to count: the part of `phrase` that names it (up to the first
+/// punctuation, without "the number of", " plus ..." or " and its ..."), and one bit per
+/// entry of `COUNT_FACTS` it contains. Searched for once per distinct phrase and thread, then
+/// remembered: the same few hundred phrases are counted thousands of times a game.
+fn counted(phrase: &str) -> (&str, u64) {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    thread_local! {
+        static SEEN: RefCell<HashMap<Box<str>, (u32, u32, u64)>> = RefCell::new(HashMap::new());
+    }
+    let (from, to, facts) = SEEN.with(|seen| {
+        if let Some(known) = seen.borrow().get(phrase) {
+            return *known;
+        }
+        let p = phrase
+            .split(['.', ',', ';', '"', '('])
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches("the ")
+            .trim_start_matches("number of ")
+            .trim();
+        let p = p.split(" plus ").next().unwrap_or(p).trim();
+        let p = p.split(" and its ").next().unwrap_or(p).trim();
+        let mut facts = 0u64;
+        for (i, f) in COUNT_FACTS.iter().enumerate() {
+            if p.contains(f) {
+                facts |= 1 << i;
+            }
+        }
+        // (`p` is a piece of `phrase`: kept as where it starts and ends.)
+        let from = if p.is_empty() {
+            0
+        } else {
+            p.as_ptr() as usize - phrase.as_ptr() as usize
+        };
+        let known = (from as u32, (from + p.len()) as u32, facts);
+        seen.borrow_mut().insert(phrase.into(), known);
+        known
+    });
+    (&phrase[from as usize..to as usize], facts)
+}
+
 impl<'a> Game<'a> {
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
@@ -469,14 +578,20 @@ impl<'a> Game<'a> {
             .filter(|x| x.ctrl as usize == p)
             .find_map(|x| {
                 self.abilities_of(x).iter().find_map(|a| {
-                    let t = &a.text;
+                    if !matches!(a.trig, Trig::Static) {
+                        return None;
+                    }
                     let artifacts = artifact
-                        && t.contains("artifact tokens would be created under your control");
-                    let creatures = creature
-                        && t.contains(
-                            "creature tokens would be created under your control, that many",
+                        && has!(
+                            a.text,
+                            "artifact tokens would be created under your control"
                         );
-                    if !matches!(a.trig, Trig::Static) || !(artifacts || creatures) {
+                    let creatures = creature
+                        && has!(
+                            a.text,
+                            "creature tokens would be created under your control, that many"
+                        );
+                    if !(artifacts || creatures) {
                         return None;
                     }
                     let rest = a.text.split("that many ").nth(1)?;
@@ -707,16 +822,18 @@ impl<'a> Game<'a> {
     /// Counts what a "for each ..." / "the number of ..." phrase names, for player `me`
     /// (`src`: the permanent the text belongs to). None if the phrase isn't understood.
     pub fn count_of(&self, me: usize, src: Option<u32>, phrase: &str) -> Option<i32> {
-        let p = phrase
-            .split(['.', ',', ';', '"', '('])
-            .next()
-            .unwrap_or("")
-            .trim()
-            .trim_start_matches("the ")
-            .trim_start_matches("number of ")
-            .trim();
-        let p = p.split(" plus ").next().unwrap_or(p).trim();
-        let p = p.split(" and its ").next().unwrap_or(p).trim();
+        // The part of the phrase that says what to count, and which of the wordings looked
+        // for below it holds: worked out once per distinct phrase (`counted`).
+        let (p, facts) = counted(phrase);
+        macro_rules! pc {
+            ($lit:literal) => {{
+                const I: usize = count_fact($lit);
+                let holds = facts >> I & 1 == 1;
+                #[cfg(any(test, feature = "verify-facts"))]
+                assert_eq!(holds, p.contains($lit), "count_of: {:?} in {:?}", $lit, p);
+                holds
+            }};
+        }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
         // Card types named as whole words ("an Island" isn't a land word).
@@ -755,11 +872,11 @@ impl<'a> Game<'a> {
                     .count() as i32,
             );
         }
-        if p.contains("discarded this way") {
+        if pc!("discarded this way") {
             return Some(self.last_discarded);
         }
         // "A +1/+1 counter for each of that spell's colors" (Ramos): colourless is none.
-        if p.contains("that spell's color") {
+        if pc!("that spell's color") {
             return Some(
                 self.ext
                     .cast_probe
@@ -767,14 +884,14 @@ impl<'a> Game<'a> {
                     .map_or(0, |x| (x.colors & 0b11111).count_ones() as i32),
             );
         }
-        if p.contains("destroyed this way") {
+        if pc!("destroyed this way") {
             return Some(self.last_destroyed);
         }
-        if p.contains("returned to your hand this way") {
+        if pc!("returned to your hand this way") {
             return Some(self.ext.last_bounced);
         }
         // "Cards that were put into target player's graveyard from their library this turn".
-        if p.contains("graveyard from their library this turn") {
+        if pc!("graveyard from their library this turn") {
             return Some(
                 (0..self.players.len())
                     .filter(|&o| alive(o))
@@ -783,16 +900,16 @@ impl<'a> Game<'a> {
                     .unwrap_or(0),
             );
         }
-        if p.contains("cards drawn this way") {
+        if pc!("cards drawn this way") {
             return Some(self.last_drawn);
         }
-        if p.contains("you've discarded this turn") || p.contains("you discarded this turn") {
+        if pc!("you've discarded this turn") || pc!("you discarded this turn") {
             return Some(pl.discarded_turn as i32);
         }
         if p.starts_with("player") {
             return Some((0..self.players.len()).filter(|&o| alive(o)).count() as i32);
         }
-        if p.contains("card type") && p.contains("graveyard") {
+        if pc!("card type") && pc!("graveyard") {
             let mut seen = 0u16;
             for o in (0..self.players.len()).filter(|&o| alive(o)) {
                 for &c in &self.players[o].graveyard {
@@ -808,14 +925,14 @@ impl<'a> Game<'a> {
             }
             return Some(seen.count_ones() as i32);
         }
-        if p.contains("in your hand") {
+        if pc!("in your hand") {
             return Some(cards_matching(&pl.hand, pl.cards, type_words(p)));
         }
-        if p.contains("in your graveyard") {
+        if pc!("in your graveyard") {
             return Some(cards_matching(&pl.graveyard, pl.cards, type_words(p)));
         }
-        if p.contains("opponents' graveyards") || p.contains("all graveyards") {
-            let all = p.contains("all graveyards");
+        if pc!("opponents' graveyards") || pc!("all graveyards") {
+            let all = pc!("all graveyards");
             return Some(
                 (0..self.players.len())
                     .filter(|&o| alive(o) && (all || o != me))
@@ -827,7 +944,7 @@ impl<'a> Game<'a> {
             );
         }
         let src_perm = src.and_then(|id| self.idx(id)).map(|i| &self.perms[i]);
-        if p.contains("equipment attached") || p.contains("aura and equipment attached") {
+        if pc!("equipment attached") || pc!("aura and equipment attached") {
             let id = src_perm.and_then(|s| s.attached.filter(|_| s.is(T_EQUIPMENT | T_AURA)));
             let host = id.or(src);
             return Some(
@@ -839,9 +956,7 @@ impl<'a> Game<'a> {
         }
         // ("Each creature you control with a +1/+1 counter on it" - Inspiring Call - counts
         // creatures, below.)
-        if p.contains("+1/+1 counter on ~")
-            || p.contains("counter on it") && !p.contains("with a +1/+1 counter on it")
-        {
+        if pc!("+1/+1 counter on ~") || pc!("counter on it") && !pc!("with a +1/+1 counter on it") {
             return Some(src_perm.map_or(0, |x| x.counters.max(0) as i32));
         }
         // "For each fellowship counter on ~": its other counters.
@@ -849,7 +964,7 @@ impl<'a> Game<'a> {
             return Some(src_perm.map_or(0, |x| x.other_counters.max(0) as i32));
         }
         let mine = |x: &&Perm| x.ctrl as usize == me;
-        if p.contains("basic land type") {
+        if pc!("basic land type") {
             let mut n = 0;
             for t in ["plains", "island", "swamp", "mountain", "forest"] {
                 if self
@@ -863,7 +978,7 @@ impl<'a> Game<'a> {
             }
             return Some(n);
         }
-        if p.contains("different power") {
+        if pc!("different power") {
             let mut seen: Vec<i16> = self
                 .perms
                 .iter()
@@ -875,7 +990,7 @@ impl<'a> Game<'a> {
             seen.dedup();
             return Some(seen.len() as i32);
         }
-        if p.contains("different mana value") {
+        if pc!("different mana value") {
             let mut seen: Vec<u8> = self
                 .perms
                 .iter()
@@ -906,14 +1021,14 @@ impl<'a> Game<'a> {
                 .filter_map(|o| self.count_of(o, None, &format!("{} you control", what)))
                 .max();
         }
-        let side = if p.contains("your opponents control")
-            || p.contains("opponents control")
-            || p.contains("you don't control")
+        let side = if pc!("your opponents control")
+            || pc!("opponents control")
+            || pc!("you don't control")
         {
             Some(false)
-        } else if p.contains("you control") || p.starts_with("attacking ") {
+        } else if pc!("you control") || p.starts_with("attacking ") {
             Some(true)
-        } else if p.contains("on the battlefield") {
+        } else if pc!("on the battlefield") {
             None
         } else {
             return None;
@@ -955,10 +1070,10 @@ impl<'a> Game<'a> {
             .contains(w)
         });
         // "Named ~": copies of this card.
-        let named = p.contains(" named ~");
+        let named = pc!(" named ~");
         let src_card = src_perm.and_then(|x| x.card);
         // "Of that type" / "of the chosen type": the type most of them share.
-        if p.contains("of that type") || p.contains("of the chosen type") {
+        if pc!("of that type") || pc!("of the chosen type") {
             let mine: Vec<&Perm> = self
                 .perms
                 .iter()
@@ -981,10 +1096,10 @@ impl<'a> Game<'a> {
                 .unwrap_or(0);
             return Some(best as i32);
         }
-        let legendary = p.contains("legendary");
-        let basic = p.contains("basic ");
-        let attacking = p.contains("attacking");
-        let with_counter = p.contains("with a +1/+1 counter");
+        let legendary = pc!("legendary");
+        let basic = pc!("basic ");
+        let attacking = pc!("attacking");
+        let with_counter = pc!("with a +1/+1 counter");
         let types = type_words(&words.join(" "));
         // A creature type or a land type ("Forests", "Elves", "Gates", "Merfolk"), or a name.
         let sub: Option<String> = if types == 0 {
@@ -1099,6 +1214,9 @@ impl<'a> Game<'a> {
         let another = t.other || text.contains("another") && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
+        // (Asked once here, not once per permanent below.)
+        let others_named =
+            !t.other && (text.contains("each other ") || text.contains("all other "));
         // "... target player controls": one player's things (an opponent's, to harm).
         let one_player = (r.has(restrict::ONE_PLAYER) && t.mass).then(|| {
             if harmful {
@@ -1123,7 +1241,8 @@ impl<'a> Game<'a> {
             None
         };
         // A spell cast for less because it targets a tapped (attacking) creature targets one.
-        let must = if src_id.is_none() && harmful && !t.mass {
+        // (Checked as the spell is cast, not again when it resolves.)
+        let must = if src_id.is_none() && harmful && !t.mass && !self.ext.legal_check.get() {
             self.ext.must_target
         } else {
             0
@@ -1181,7 +1300,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             // "Put a +1/+1 counter on each other creature you control": not the source.
-            let mass_other = t.other || text.contains("each other ") || text.contains("all other ");
+            let mass_other = t.other || others_named;
             if Some(x.id) == src_id && (another || t.mass && mass_other) {
                 continue;
             }
@@ -1194,8 +1313,9 @@ impl<'a> Game<'a> {
                 if !self.perm_ok(r, x, &d) {
                     continue;
                 }
-            } else if t.restricted && !t.mass {
-                // A narrowing the reader doesn't model: spare the biggest threats.
+            } else if t.restricted && !t.mass && !self.ext.legal_check.get() {
+                // A narrowing the reader doesn't model: spare the biggest threats. (The
+                // bot's caution, not a rule: it doesn't make an announced target illegal.)
                 if x.p > 3 && x.mv > 3 {
                     continue;
                 }
@@ -1221,7 +1341,8 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                if !mine && !self.ward_payable(me, x) {
+                // (A choice, not a rule: a warded permanent is a legal target.)
+                if !mine && !self.ext.legal_check.get() && !self.ward_payable(me, x) {
                     continue;
                 }
             }
@@ -1356,7 +1477,211 @@ impl<'a> Game<'a> {
         self.choose(ctx, t, harmful)
     }
 
+    /// Step S3a: chooses the targets of an announced ability as its spell is cast, one
+    /// entry per slot. The choice, ward and the triggers that targeting sets off happen
+    /// now; the targets' owners answer when the ability resolves (`stored_now`).
+    pub(crate) fn announce_targets_of(
+        &mut self,
+        ctx: &Ctx,
+        ab: &SimAbility,
+        slots: &[(&Target, bool, SlotKind)],
+        card: (CardRef, bool),
+    ) -> Announced {
+        let mut out = Announced {
+            card: card.0,
+            back: card.1,
+            ..Default::default()
+        };
+        // What the resolver remembers between effects belongs to whatever is resolving.
+        let saved = (
+            std::mem::take(&mut self.last_targets),
+            self.last_ctrl,
+            self.targeted,
+        );
+        let outer_ward = std::mem::replace(&mut self.ext.ward_countered, false);
+        let outer = std::mem::replace(&mut self.ext.announcing, true);
+        let outer_kind = self.effect_kind;
+        for &(t, harmful, kind) in slots {
+            self.effect_kind = match kind {
+                SlotKind::Destroy => "destroy",
+                SlotKind::Exile => "exile",
+                SlotKind::Damage => "damage",
+            };
+            // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
+            let ids = match kind {
+                SlotKind::Destroy => {
+                    let o = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.destroying = o;
+                    ids
+                }
+                SlotKind::Exile => {
+                    let give_up = !harmful && !t.mass;
+                    let o = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.own_pick = o;
+                    ids
+                }
+                // Damage chooses its own way (what dies to it, a player's face): the
+                // effect itself runs up to its choice and what targeting sets off, and
+                // deals nothing (`Effect::Damage` under `announcing`).
+                SlotKind::Damage => {
+                    let excess = self.last_excess;
+                    self.ext.announce_out.clear();
+                    if let Some(e) = ab.effects.first() {
+                        self.apply(ctx, e);
+                    }
+                    self.last_excess = excess;
+                    std::mem::take(&mut self.ext.announce_out)
+                }
+            };
+            out.slots.push_back(ids);
+            if std::mem::take(&mut self.ext.ward_countered) {
+                out.warded = true;
+                break;
+            }
+        }
+        self.effect_kind = outer_kind;
+        self.ext.announcing = outer;
+        self.ext.ward_countered = outer_ward;
+        (self.last_targets, self.last_ctrl, self.targeted) = saved;
+        out
+    }
+
+    /// The next announced target of the ability resolving now, if it has announced
+    /// targets: one entry per target it asks for, in order. Once they are used up,
+    /// whatever else it chooses, it chooses as it resolves.
+    fn take_stored_slot(&mut self) -> Option<Vec<u32>> {
+        if self.ext.announcing {
+            return None;
+        }
+        let a = self.ext.stored_targets.as_mut()?;
+        let ids = a.slots.pop_front();
+        debug_assert!(
+            ids.is_some(),
+            "an announced ability asked for more targets than it announced"
+        );
+        if a.slots.is_empty() {
+            self.ext.stored_targets = None;
+        }
+        ids
+    }
+
+    /// `legal_now` for an announced target that may be a player (`player_subject`): a
+    /// player is a legal target while still in the game.
+    fn target_legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+        match subject_player(id) {
+            Some(o) => self.players.get(o).is_some_and(|p| p.alive),
+            None => self.legal_now(ctx, t, id),
+        }
+    }
+
+    /// Is the announced target `id` still a legal target for `t` (CR 608.2b)? It is on the
+    /// battlefield and is what the ability could target, to harm or not: the caster's
+    /// reason for the choice, a ward it could not pay again, a cost reduction's "must
+    /// target" and the bot's caution are not rules (`GameExtra::legal_check`).
+    pub(crate) fn legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+        let Some(i) = self.idx(id) else { return false };
+        self.ext.legal_check.set(true);
+        let legal = self.candidates(ctx, t, true).contains(&i)
+            || self.candidates(ctx, t, false).contains(&i);
+        self.ext.legal_check.set(false);
+        legal
+    }
+
+    /// Step S3a: an announced target as the ability resolves (CR 608.2b). A target that
+    /// left the battlefield or is no longer a legal one is dropped; then its owner may
+    /// answer (redirect, protection), as in `choose_new`.
+    fn stored_now(&mut self, ctx: &Ctx, t: &Target, harmful: bool, ids: Vec<u32>) -> Vec<u32> {
+        let n = t.count.max(1) as usize;
+        let mut out = Vec::new();
+        for id in ids {
+            if !self.legal_now(ctx, t, id) {
+                self.note(|| "    (its target is gone or no longer legal)".into());
+                continue;
+            }
+            let owner = self.perms[self.idx(id).unwrap()].ctrl as usize;
+            if owner != ctx.ctrl {
+                match self.owner_answers(ctx, t, harmful, n, id, owner) {
+                    Answer::Stands => {}
+                    Answer::Redirected(new_id) => {
+                        out.push(new_id);
+                        continue;
+                    }
+                    Answer::Gone => continue,
+                }
+            }
+            out.push(id);
+        }
+        if let Some(i) = out.first().and_then(|&id| self.idx(id)) {
+            self.last_ctrl = Some(self.perms[i].ctrl);
+        }
+        if !out.is_empty() {
+            self.last_targets = out.clone();
+        }
+        out
+    }
+
+    /// What the owner of a targeted permanent does about it: send the spell elsewhere
+    /// (Bolt Bend) or protect the target. (The new target of a redirected spell is
+    /// announced here.)
+    fn owner_answers(
+        &mut self,
+        ctx: &Ctx,
+        t: &Target,
+        harmful: bool,
+        n: usize,
+        id: u32,
+        owner: usize,
+    ) -> Answer {
+        // "Change the target of target spell or ability with a single target" (Bolt
+        // Bend): the owner sends it at something of the caster's (or another
+        // opponent's) instead.
+        if harmful && n == 1 {
+            let mut alts = self.candidates(ctx, t, true);
+            if t.whose == Whose::Any {
+                alts.extend(self.candidates(ctx, t, false));
+            }
+            alts.retain(|&j| self.perms[j].ctrl as usize != owner);
+            if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
+                self.spell_target_chosen(Some(new_id), None);
+                let Some(j) = self.idx(new_id) else {
+                    return Answer::Gone;
+                };
+                let snap = self.perms[j].clone();
+                self.actor = ctx.ctrl as u8;
+                self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
+                self.last_ctrl = Some(snap.ctrl);
+                return Answer::Redirected(new_id);
+            }
+        }
+        if harmful && {
+            let by = self.human.is_some().then(|| self.source_label(ctx));
+            ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
+        } {
+            // The owner answered with protection; check the target is still legal.
+            match self.idx(id) {
+                Some(j) if !self.perms[j].has(HEXPROOF | SHROUD) => {}
+                _ => return Answer::Gone,
+            }
+        }
+        Answer::Stands
+    }
+
     fn choose_new(&mut self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<u32> {
+        // Step S3a: this ability's targets were chosen as its spell was cast.
+        if !t.mass && !self.ext.announcing {
+            if let Some(a) = self.ext.stored_targets.as_mut() {
+                if a.warded {
+                    self.note(|| "    (the target's ward isn't paid: it's countered)".into());
+                    self.ext.ward_countered = true;
+                    return Vec::new();
+                }
+                if let Some(ids) = self.take_stored_slot() {
+                    return self.stored_now(ctx, t, harmful, ids);
+                }
+            }
+        }
         // "For each opponent, ... up to one target creature that player controls".
         if t.restr.has(restrict::PER_OPPONENT) && !t.mass {
             let one = Target {
@@ -1437,34 +1762,16 @@ impl<'a> Game<'a> {
                     self.ext.ward_countered = true;
                     return Vec::new();
                 }
-                // "Change the target of target spell or ability with a single target" (Bolt
-                // Bend): the owner sends it at something of the caster's (or another
-                // opponent's) instead.
-                if harmful && n == 1 {
-                    let mut alts = self.candidates(ctx, t, true);
-                    if t.whose == Whose::Any {
-                        alts.extend(self.candidates(ctx, t, false));
-                    }
-                    alts.retain(|&j| self.perms[j].ctrl as usize != owner);
-                    if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
-                        self.spell_target_chosen(Some(new_id), None);
-                        let Some(j) = self.idx(new_id) else { continue };
-                        let snap = self.perms[j].clone();
-                        self.actor = ctx.ctrl as u8;
-                        self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
-                        self.last_ctrl = Some(snap.ctrl);
-                        out.push(new_id);
-                        continue;
-                    }
-                }
-                if harmful && {
-                    let by = self.human.is_some().then(|| self.source_label(ctx));
-                    ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
-                } {
-                    // The owner answered with protection; check the target is still legal.
-                    match self.idx(id) {
-                        Some(j) if !self.perms[j].has(HEXPROOF | SHROUD) => {}
-                        _ => continue,
+                // The owner's answers (on announcement they wait for the resolution:
+                // `stored_now`).
+                if !self.ext.announcing {
+                    match self.owner_answers(ctx, t, harmful, n, id, owner) {
+                        Answer::Stands => {}
+                        Answer::Redirected(new_id) => {
+                            out.push(new_id);
+                            continue;
+                        }
+                        Answer::Gone => continue,
                     }
                 }
             }
@@ -1496,6 +1803,21 @@ impl<'a> Game<'a> {
                 pend.cast && pend.source.is_none() && pend.card == w.card && pend.back == w.back;
             std::mem::replace(&mut w.live, live)
         });
+        // Step S3a: the cast spell's own ability takes the targets announced for it;
+        // anything resolving inside it has none.
+        let mine = pend.cast
+            && pend.source.is_none()
+            && self
+                .ext
+                .spell_targets
+                .as_ref()
+                .is_some_and(|a| a.card == pend.card && a.back == pend.back);
+        let stored = if mine { self.ext.spell_targets.take() } else { None };
+        let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
+        // A trigger that targeting sets off ("whenever you cast a spell that targets",
+        // ward) can resolve while a spell is still being announced: it resolves for real.
+        let outer_announcing = std::mem::replace(&mut self.ext.announcing, false);
+        let outer_out = std::mem::take(&mut self.ext.announce_out);
         // (A Saga whose chapter ability is resolving isn't sacrificed meanwhile: `sba`.)
         let src = pend.source;
         if let Some(id) = src {
@@ -1507,6 +1829,9 @@ impl<'a> Game<'a> {
                 self.ext.resolving.remove(k);
             }
         }
+        self.ext.stored_targets = outer_stored;
+        self.ext.announcing = outer_announcing;
+        self.ext.announce_out = outer_out;
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {
             w.live = live;
         }
@@ -1687,6 +2012,27 @@ impl<'a> Game<'a> {
             teamwork: pend.teamwork,
             about,
         };
+        // Step S3a, CR 608.2b: a spell with targets, none of which is legal any more,
+        // doesn't resolve: none of its effects happen, targeted or not.
+        if let Some(a) = self.ext.stored_targets.as_ref().filter(|a| !a.warded) {
+            if let Some(slots) = announce_slots(ab) {
+                let mut any = false;
+                let mut legal = false;
+                for (ids, &(t, _, _)) in a.slots.iter().zip(&slots) {
+                    for &id in ids {
+                        any = true;
+                        legal |= self.target_legal_now(&ctx, t, id);
+                    }
+                }
+                if any && !legal {
+                    self.ext.stored_targets = None;
+                    self.note(|| {
+                        "    (none of its targets is legal any more: it doesn't resolve)".into()
+                    });
+                    return;
+                }
+            }
+        }
         // "Any opponent may sacrifice a creature. If a player does, tap ~ and ..."
         // (Desecration Demon): an opponent feeds it a spare creature to tap it down; if
         // nobody has one to spare, nothing happens and it attacks.
@@ -2428,7 +2774,7 @@ impl<'a> Game<'a> {
     pub(crate) fn until_next_turn(&mut self, i: usize, dp: i16, dt: i16, me: usize) {
         let x = &mut self.perms[i];
         let (p, t) = x.till.map_or((0, 0), |t| (t.0, t.1));
-        x.till = Some((p + dp, t + dt, me as u8));
+        x.till = Some((stat_add(p, dp as i32), stat_add(t, dt as i32), me as u8));
     }
 
     pub(crate) fn add_counters(&mut self, i: usize, n: i32) {
@@ -2440,7 +2786,7 @@ impl<'a> Game<'a> {
         // Doublers, Hardened Scales, Doc Samson (`counters_put`).
         let creature = self.perms[i].is_creature();
         let n = self.counters_put(p, creature, CounterKind::Plus, n);
-        self.perms[i].counters += n as i16;
+        self.perms[i].counters = stat_add(self.perms[i].counters, n as i32);
         // Who put them: the player whose effect is resolving, else its controller. ("As
         // long as you've put one or more +1/+1 counters on ~ this turn": Beast.)
         let by = self.ext.effect_ctrl.unwrap_or(p as u8);
@@ -2467,7 +2813,7 @@ impl<'a> Game<'a> {
     /// `add_other_counters` with the replacement effects already applied (`counters_put`).
     pub fn add_other_counters_raw(&mut self, i: usize, n: i16) {
         let before = self.perms[i].other_counters;
-        self.perms[i].other_counters += n;
+        self.perms[i].other_counters = stat_add(self.perms[i].other_counters, n as i32);
         let after = self.perms[i].other_counters;
         let x = self.perms[i].clone();
         if let Some(r) = x.card {
@@ -2548,12 +2894,12 @@ impl<'a> Game<'a> {
     ) -> usize {
         let i = self.new_perm(ctrl, ctrl, None, Tok::Creature);
         let x = &mut self.perms[i];
-        x.base_p = p as i16;
-        x.base_t = t as i16;
+        x.base_p = stat(p);
+        x.base_t = stat(t);
         // Its size as it enters, before the next recalc ("whenever a creature with power 4
         // or greater enters": Garruk, Curse Breaker's own Beast).
-        x.p = p as i16;
-        x.t = t as i16;
+        x.p = stat(p);
+        x.t = stat(t);
         x.kw = kw;
         x.subtypes = subtypes;
         i
@@ -3158,6 +3504,8 @@ impl<'a> Game<'a> {
 
     /// Deals noncombat damage from a source to a permanent.
     fn hurt(&mut self, ctx: &Ctx, id: u32, n: i32) {
+        // (Announcing a spell chooses targets; nothing is dealt until it resolves.)
+        debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         // "Prevent all damage that would be dealt by" the source (Old Fat Spider).
         if self
             .src_idx(ctx)
@@ -3207,7 +3555,7 @@ impl<'a> Game<'a> {
             .filter(|s| s.is_creature())
             .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
             | if deathtouch { DEATHTOUCH } else { 0 };
-        let dealt = self.damage_perm_kw(i, n as i16, kw);
+        let dealt = self.damage_perm_kw(i, stat(n), kw);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -3270,6 +3618,7 @@ impl<'a> Game<'a> {
     }
 
     fn hurt_player(&mut self, ctx: &Ctx, o: usize, n: i32) {
+        debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         if self
             .src_idx(ctx)
             .is_some_and(|s| self.perms[s].has(NO_DAMAGE_BY))
@@ -3964,7 +4313,27 @@ impl<'a> Game<'a> {
                             }
                             return;
                         }
-                        let mut hit = self.h_damage_target(ctx, to, n);
+                        // Step S3a: the target announced as the spell was cast, if it is
+                        // still legal (CR 608.2b); else chosen now.
+                        let stored = self.take_stored_slot();
+                        let from_store = stored.is_some();
+                        let announcing = self.ext.announcing;
+                        let mut hit = match stored {
+                            Some(ids) => match ids.first() {
+                                Some(&id) if !self.target_legal_now(ctx, to, id) => {
+                                    self.note(|| {
+                                        "    (its target is gone or no longer legal)".into()
+                                    });
+                                    ai::Hit::None
+                                }
+                                Some(&id) => match subject_player(id) {
+                                    Some(o) => ai::Hit::Player(o),
+                                    None => ai::Hit::Perm(id),
+                                },
+                                None => ai::Hit::None,
+                            },
+                            None => self.h_damage_target(ctx, to, n),
+                        };
                         // (A player this ability already hit isn't an "other target": the next
                         // opponent, if there is one.)
                         if let ai::Hit::Player(o) = hit {
@@ -3978,7 +4347,7 @@ impl<'a> Game<'a> {
                         }
                         // An instance of Photon Blast Barrage: the creature its plan gives it
                         // (`GameExtra::barrage`), while that one is still a legal target.
-                        if ctx.card.is_some_and(ai::copies_x_times) {
+                        if ctx.card.is_some_and(ai::copies_x_times) && !from_store {
                             let t1 = Target { count: 1, ..*to };
                             let cands = self.candidates(ctx, &t1, true);
                             while !self.ext.barrage.is_empty() {
@@ -3997,7 +4366,7 @@ impl<'a> Game<'a> {
                         // nothing dies to it, the best of the opponents' legal targets still takes
                         // the damage (Magnificent End's tapped creature, Helicarrier Strike's
                         // attacker).
-                        if matches!(hit, ai::Hit::None) && !text.contains("up to ") {
+                        if matches!(hit, ai::Hit::None) && !text.contains("up to ") && !from_store {
                             let t1 = Target { count: 1, ..*to };
                             let all = self.candidates(ctx, &t1, true);
                             let best = all
@@ -4019,12 +4388,23 @@ impl<'a> Game<'a> {
                                 hit = ai::Hit::Perm(self.perms[i].id);
                             }
                         }
-                        if hit != ai::Hit::None {
+                        if hit != ai::Hit::None && !announcing {
                             self.ext.dmg_hits.push(hit);
                         }
                         match hit {
+                            // (Announced: targeting happened as the spell was cast.)
+                            ai::Hit::Player(o) if from_store => {
+                                self.note(|| format!("    {} damage aimed at P{}", n, o));
+                                self.hurt_player(ctx, o, n)
+                            }
+                            ai::Hit::Perm(id) if from_store => self.hurt(ctx, id, n),
                             ai::Hit::Player(o) => {
                                 self.spell_target_chosen(None, Some(o));
+                                if announcing {
+                                    self.note(|| format!("    {} damage aimed at P{}", n, o));
+                                    self.ext.announce_out.push(player_subject(o));
+                                    return;
+                                }
                                 self.note(|| format!("    {} damage aimed at P{}", n, o));
                                 self.hurt_player(ctx, o, n)
                             }
@@ -4048,6 +4428,10 @@ impl<'a> Game<'a> {
                                     if paid {
                                         self.actor = ctx.ctrl as u8;
                                         self.emit_targeted(id);
+                                        if announcing {
+                                            self.ext.announce_out.push(id);
+                                            return;
+                                        }
                                         self.hurt(ctx, id, n);
                                         // The Black Arrow, aimed by the player at the table.
                                         if let (true, Some(sub)) = (asked, &slays) {
@@ -4197,7 +4581,7 @@ impl<'a> Game<'a> {
                 to,
                 until_eot,
             } => {
-                let n = self.x_value(ctx, amount) as i16;
+                let n = stat(self.x_value(ctx, amount));
                 // "Gets -3/-1": the power part can differ.
                 let np = text
                     .split(" -")
@@ -4228,15 +4612,15 @@ impl<'a> Game<'a> {
                         if next_turn {
                             self.until_next_turn(i, -np, -n, me);
                         } else if temporary {
-                            self.perms[i].temp_p -= np;
-                            self.perms[i].temp_t -= n;
+                            self.perms[i].temp_p = stat_add(self.perms[i].temp_p, -(np as i32));
+                            self.perms[i].temp_t = stat_add(self.perms[i].temp_t, -(n as i32));
                         } else {
                             // -1/-1 counters: the creature's controller's counter
                             // replacements apply (Doubling Season doubles them too).
                             let p = self.perms[i].ctrl as usize;
                             let creature = self.perms[i].is_creature();
                             let n = self.counters_put(p, creature, CounterKind::Minus, n as i32);
-                            self.perms[i].counters -= n as i16;
+                            self.perms[i].counters = stat_add(self.perms[i].counters, -(n as i32));
                         }
                     }
                 }
@@ -5427,15 +5811,15 @@ impl<'a> Game<'a> {
                         (power, toughness)
                     };
                     if *until_eot || ctx.until_eot {
-                        self.perms[i].temp_p += power as i16;
-                        self.perms[i].temp_t += toughness as i16;
+                        self.perms[i].temp_p = stat_add(self.perms[i].temp_p, power as i32);
+                        self.perms[i].temp_t = stat_add(self.perms[i].temp_t, toughness as i32);
                     } else if text.contains("until your next turn") {
                         // "Get +1/+1 until your next turn": until its controller's next turn.
-                        self.until_next_turn(i, power as i16, toughness as i16, me);
+                        self.until_next_turn(i, stat(power), stat(toughness), me);
                     } else {
                         // A one-off lasting buff: like counters.
-                        self.perms[i].base_p += power as i16;
-                        self.perms[i].base_t += toughness as i16;
+                        self.perms[i].base_p = stat_add(self.perms[i].base_p, power as i32);
+                        self.perms[i].base_t = stat_add(self.perms[i].base_t, toughness as i32);
                     }
                 }
             }
@@ -6741,11 +7125,11 @@ impl<'a> Game<'a> {
                 // "If excess damage was dealt this way, empower Jace X, where X is that
                 // excess damage": no excess, no Jace.
                 let k = if text.contains("that excess damage") {
-                    self.last_excess.max(0) as i16
+                    stat(self.last_excess.max(0))
                 } else if text.contains("number of creatures exiled this way") {
-                    self.ext.exiled_creatures.max(0) as i16
+                    stat(self.ext.exiled_creatures.max(0) as i32)
                 } else {
-                    self.x_value(ctx, n) as i16
+                    stat(self.x_value(ctx, n))
                 };
                 if k <= 0 && text.contains("excess damage") {
                     return;
@@ -6767,8 +7151,8 @@ impl<'a> Game<'a> {
                     }
                 };
                 // (Doubling Season doubles the loyalty counters an effect puts on him.)
-                let k = self.counters_put(me, false, CounterKind::Other, k as i32) as i16;
-                self.perms[i].loyalty += k;
+                let k = stat(self.counters_put(me, false, CounterKind::Other, k as i32));
+                self.perms[i].loyalty = stat_add(self.perms[i].loyalty, k as i32);
                 if k > 0 {
                     self.loyalty_added(i);
                 }
@@ -7221,7 +7605,7 @@ impl<'a> Game<'a> {
                             (i, text.contains("with x additional +1/+1 counters"))
                         {
                             let x = self.cur_x.unwrap_or(0).max(0);
-                            self.perms[i].counters += x as i16;
+                            self.perms[i].counters = stat_add(self.perms[i].counters, x as i32);
                             if x >= 4 && text.contains("if x is 4 or greater, it gains haste") {
                                 self.perms[i].temp_kw |= HASTE;
                             }
@@ -8021,7 +8405,7 @@ impl<'a> Game<'a> {
                             if text.contains("loyalty counter on it if it's a planeswalker")
                                 && !self.perms[i].is(T_PLANESWALKER) => {}
                         "loyalty" => {
-                            self.perms[i].loyalty += amt as i16;
+                            self.perms[i].loyalty = stat_add(self.perms[i].loyalty, amt as i32);
                             if amt > 0 {
                                 self.loyalty_added(i);
                             }
@@ -8033,14 +8417,14 @@ impl<'a> Game<'a> {
                         }
                         "hone" if amt > 0 => {
                             let before = self.perms[i].other_counters;
-                            self.add_other_counters_raw(i, amt as i16);
+                            self.add_other_counters_raw(i, stat(amt as i32));
                             if let Some(i) = self.idx(id) {
                                 let added = self.perms[i].other_counters - before;
-                                self.perms[i].hone += added.max(0);
+                                self.perms[i].hone = stat_add(self.perms[i].hone, (added.max(0)) as i32);
                             }
                             self.recalc();
                         }
-                        _ if amt > 0 => self.add_other_counters_raw(i, amt as i16),
+                        _ if amt > 0 => self.add_other_counters_raw(i, stat(amt as i32)),
                         _ => {}
                     }
                 }
@@ -8845,7 +9229,7 @@ impl<'a> Game<'a> {
                     .and_then(|r| r.split('/').next())
                 {
                     // "-X/-0, where X is the number of cards in your graveyard".
-                    Some("x") => self.x_value(ctx, &Amount { n: 2, x: true }) as i16,
+                    Some("x") => stat(self.x_value(ctx, &Amount { n: 2, x: true })),
                     Some(d) => d.parse().unwrap_or(2),
                     None => 2,
                 };
@@ -8861,7 +9245,7 @@ impl<'a> Game<'a> {
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
-                        self.perms[i].temp_p -= n;
+                        self.perms[i].temp_p = stat_add(self.perms[i].temp_p, -(n as i32));
                     }
                 }
             }
@@ -8900,7 +9284,7 @@ impl<'a> Game<'a> {
                     }
                     if let Some(i) = self.idx(id) {
                         let x = &mut self.perms[i];
-                        x.hone += old.hone.max(0);
+                        x.hone = stat_add(x.hone, (old.hone.max(0)) as i32);
                         x.shield += old.shield;
                         x.stun += old.stun;
                         if old.tok == Tok::None && !old.no_abilities {
@@ -9023,21 +9407,21 @@ impl<'a> Game<'a> {
                         x.stun -= k as u8;
                         left -= k;
                         let k = (-x.counters).max(0).min(left);
-                        x.counters += k;
+                        x.counters = stat_add(x.counters, k as i32);
                     } else {
                         if x.is(T_PLANESWALKER) {
                             let k = x.loyalty.max(0).min(left);
-                            x.loyalty -= k;
+                            x.loyalty = stat_add(x.loyalty, -(k as i32));
                             left -= k;
                         }
                         let k = x.counters.max(0).min(left);
-                        x.counters -= k;
+                        x.counters = stat_add(x.counters, -(k as i32));
                         left -= k;
                         let k = (x.shield as i16).min(left);
                         x.shield -= k as u8;
                         left -= k;
                         let k = x.other_counters.max(0).min(left);
-                        x.other_counters -= k;
+                        x.other_counters = stat_add(x.other_counters, -(k as i32));
                     }
                     self.recalc();
                 }
@@ -9292,7 +9676,7 @@ impl<'a> Game<'a> {
                 // "Power and toughness are each equal to the number of lands you control":
                 // counted now. ("+1/+1 for each artifact" is the ability's own pump.)
                 if let Some(what) = rest.split("equal to the number of ").nth(1) {
-                    let n = self.count_of(me, ctx.src, what).unwrap_or(0) as i16;
+                    let n = stat(self.count_of(me, ctx.src, what).unwrap_or(0) as i32);
                     pt = (n, n);
                 }
                 let with = rest.split(" with ").nth(1).unwrap_or("");
@@ -9688,7 +10072,7 @@ impl<'a> Game<'a> {
                         }
                         let other = self.perms[i].other_counters.max(0) as i32;
                         if every && other > 0 && !self.perms[i].is(T_SAGA) {
-                            self.add_other_counters(i, other as i16);
+                            self.add_other_counters(i, stat(other));
                         }
                     }
                 }

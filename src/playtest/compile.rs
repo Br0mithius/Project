@@ -1000,8 +1000,10 @@ pub const FACTS: &[&str] = &[
     "any combination of colors",
     "any opponent may sacrifice",
     "artifact tokens would be created",
+    "artifact tokens would be created under your control",
     "artifacts and creatures you control have ward {",
     "as though it had flash if you pay {",
+    "attached to target creature you control",
     "attacks a player alone",
     "attacks each combat if able",
     "can't be blocked by more than one creature",
@@ -1018,6 +1020,7 @@ pub const FACTS: &[&str] = &[
     "copy it",
     "copy it x times",
     "copy of it",
+    "creature tokens would be created under your control, that many",
     "creature you control can block an additional",
     "creatures with flying can't attack you",
     "creatures you control can block an additional",
@@ -1060,6 +1063,7 @@ pub const FACTS: &[&str] = &[
     "it becomes a 2/2",
     "it deals that much damage plus 1 instead",
     "it deals that much damage plus x, where x is ~'s power",
+    "less to activate if it targets a creature with power ",
     "life",
     "loyalty counter",
     "mana of any color",
@@ -1090,18 +1094,21 @@ pub const FACTS: &[&str] = &[
     "spell from your hand",
     "spend this mana only",
     "tap ~",
+    "target",
     "target creature you control that's attacking alone",
     "target opponent",
     "target player",
     "that many",
     "that much",
     "their first noncreature spell each turn",
+    "this ability costs {1} less to activate for each ",
     "those creatures",
     "time this ability has resolved this turn",
     "to an opponent or a permanent an opponent controls",
     "to its owner's hand. if you do,",
     "to the battlefield",
     "unless you have an enduring story",
+    "up to",
     "up to three times",
     "up to two times",
     "when that mana is spent to cast a red instant or sorcery",
@@ -1125,6 +1132,7 @@ pub const FACTS: &[&str] = &[
     "~ can block an additional",
     "~ can block any number of creatures",
     "~ can't attack unless",
+    "~ can't be blocked by ",
     "~ from your graveyard",
     "~ is the chosen type in addition",
 ];
@@ -1398,6 +1406,119 @@ pub struct SimAbility {
     /// "... If it's a Zombie card, draw a card.": effects that need the card in question
     /// (the top card, the returned card, the destroyed permanent) to be of a kind.
     pub gate: Option<Gate>,
+}
+
+/// Step S3a's switch: choose targets on announcement. Off until S3b flips it (with a
+/// `SIM_VERSION` bump); `GameExtra::announce_targets` starts from it.
+pub const ANNOUNCE_TARGETS: bool = false;
+
+/// The one spell ability of an instant or sorcery whose targets are chosen as it is cast
+/// (`announce_slots`), if the card is such a spell.
+pub fn announced_spell(c: &SimCard) -> Option<&SimAbility> {
+    if !c.is(T_INSTANT | T_SORCERY) {
+        return None;
+    }
+    let mut own = c.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
+    match (own.next(), own.next()) {
+        (Some(ab), None) if announce_slots(ab).is_some() => Some(ab),
+        _ => None,
+    }
+}
+
+/// What an announced target is for: the effect sets the bot's choice up differently.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotKind {
+    Destroy,
+    Exile,
+    /// "~ deals N damage to any target / target creature ...": one target, which may be a
+    /// player (kept as `state::player_subject`).
+    Damage,
+}
+
+/// Wordings the damage effect treats specially (several targets, divided damage, damage by
+/// another source, a player named by the text): not announced yet.
+const ANNOUNCE_DAMAGE_NOT_YET: &[&str] = &[
+    "each opponent",
+    "each player",
+    "divided",
+    "other target",
+    "each of",
+    "dealt damage this way",
+    "gains \"{t}",
+    "deals damage equal to",
+    "loyalty",
+    "player has exactly",
+    "may put it on the top",
+    "fight",
+];
+
+/// Rules text the resolver reads to treat a target specially. An ability with any of it
+/// keeps choosing at resolution until the step that teaches that case.
+const ANNOUNCE_NOT_YET: &[&str] = &[
+    "odd or even",
+    "mana value x",
+    "all other permanents with the same name",
+    "controller may search",
+    "up to that many target",
+    "choose target creature you control.",
+    "target opponent",
+    "target player",
+    "equipped creature",
+    "enchanted creature",
+    "that player controls",
+    "defending player",
+    "another",
+    "put all cards exiled this way",
+    "shuffles it into",
+    "shuffle it into",
+    "target equipment",
+    "return",
+];
+
+/// The targets this ability chooses on announcement, in the order its effects ask for
+/// them, or `None` when it still chooses as it resolves. The whole ability moves or none
+/// of it does (design R13): every effect must be of a kind that can take stored targets.
+/// So far: one "destroy target ...", "exile target ..." or "deals N damage to (any) target
+/// ..." effect, a single target, no mode, condition, option or cost on resolution.
+pub fn announce_slots(
+    ab: &SimAbility,
+) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
+    use crate::abilities::Kind;
+    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    if !matches!(ab.trig, Trig::Spell)
+        || !matches!(ab.cond, Cond::Always)
+        || ab.optional
+        || ab.modal
+        || ab.pay.is_some()
+        || ab.gate.is_some()
+        || ab.effects.len() != 1
+        || ANNOUNCE_NOT_YET.iter().any(|w| ab.text.contains(w))
+    {
+        return None;
+    }
+    let (t, kind) = match &ab.effects[0] {
+        Effect::Destroy(t) => (t, SlotKind::Destroy),
+        Effect::Exile {
+            target,
+            until: false,
+        } => (target, SlotKind::Exile),
+        Effect::Damage { to, .. }
+            if to.whose != crate::abilities::Whose::Yours
+                && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| ab.text.contains(w)) =>
+        {
+            (to, SlotKind::Damage)
+        }
+        _ => return None,
+    };
+    if t.mass
+        || t.count > 1
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
+        || t.kind == Kind::AnyTarget && kind != SlotKind::Damage
+        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER)
+    {
+        return None;
+    }
+    Some(vec![(t, t.whose != crate::abilities::Whose::Yours, kind)])
 }
 
 /// Does this ability work from the graveyard (and only there)?

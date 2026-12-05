@@ -432,3 +432,45 @@ fn state_based_actions_are_performed_together() {
     assert_eq!(g.players[1].life, l1 - 4);
     assert_eq!(g.players[0].life, l0 + 4 + 1, "four drains, one 'one or more'");
 }
+
+/// Layer step L0: the counter `recalc` keeps when it is switched on. Off by default; a
+/// board of plain creatures and counters is all fast path; a stolen creature, one whose
+/// base power and toughness an effect sets, and one that lost its abilities are counted,
+/// each under its kind.
+#[test]
+fn the_layer_counter_tells_the_fast_path_from_the_rest() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    assert!(g.ext.layer_count.is_none(), "off in play");
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 1);
+    let c = put(&mut g, 1, 1);
+    let i = g.idx(a).unwrap();
+    g.perms[i].counters = 3;
+    g.ext.layer_count = Some(Default::default());
+    g.recalc();
+    let n = g.perms.len() as u64;
+    let seen = g.ext.layer_count.as_deref().unwrap().clone();
+    assert_eq!((seen.calls, seen.perms), (1, n));
+    assert_eq!((seen.general_calls, seen.general_perms), (0, 0), "counters stay on the fast path");
+    // One permanent of three kinds, one of one kind.
+    let (i, j, k) = (g.idx(a).unwrap(), g.idx(b).unwrap(), g.idx(c).unwrap());
+    g.perms[i].temp_base = Some((0, 1));
+    g.perms[i].temp_blank = true;
+    g.perms[k].ctrl = 0;
+    g.recalc();
+    let seen = g.ext.layer_count.as_deref().unwrap().clone();
+    assert_eq!((seen.calls, seen.perms), (2, 2 * n));
+    assert_eq!((seen.general_calls, seen.general_perms), (1, 2));
+    assert_eq!(seen.perms_by_kind, [1, 0, 0, 1, 1], "control, type, colour, abilities, base");
+    assert_eq!(seen.calls_by_kind, [1, 0, 0, 1, 1]);
+    // Counting changes nothing: the same board without the counter.
+    let with = (g.perms[i].p, g.perms[i].t, g.perms[j].p, g.perms[k].p);
+    g.ext.layer_count = None;
+    g.recalc();
+    assert_eq!(with, (g.perms[i].p, g.perms[i].t, g.perms[j].p, g.perms[k].p));
+    assert_eq!(with, (3, 4, 2, 2));
+}

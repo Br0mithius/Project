@@ -264,7 +264,7 @@ impl<'a> Game<'a> {
             .collect();
         let mut g = Game {
             players,
-            perms: Vec::new(),
+            perms: Tracked::new(Vec::new()),
             next_id: 1,
             round: 0,
             active: 0,
@@ -301,6 +301,7 @@ impl<'a> Game<'a> {
             last_destroyed: 0,
             last_drawn: 0,
             ext: Default::default(),
+            recalc_state: Default::default(),
             rules: [0; 8],
             end_turn: false,
             stats: (log || stats).then(|| Box::new(audit::Stats::new(decks.len()))),
@@ -366,6 +367,7 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
+        g.ext.announce_targets = ANNOUNCE_TARGETS;
         g.ext.multi_block_cards = g.players.iter().any(|pl| {
             pl.cards.iter().any(|c| {
                 c.abilities
@@ -859,14 +861,23 @@ impl<'a> Game<'a> {
         src: Option<u32>,
         a: &SimAbility,
     ) -> bool {
-        // An activated ability's targets are in its effect, after the cost.
-        let body = match a.trig {
+        // An activated ability's targets are in its effect, after the cost. (Asked of the
+        // whole text first, which is answered without a search: what the text doesn't hold,
+        // its effect doesn't either.)
+        let body = || match a.trig {
             Trig::Activated { .. } => a.text.split_once(": ").map_or("", |x| x.1),
             _ => a.text.as_str(),
         };
         // "Return ~ from your graveyard to the battlefield attached to target creature you
         // control with power 1 or less" (Eagle's Rescue).
-        if let Some(rest) = body.split("attached to target creature you control").nth(1) {
+        if let Some(rest) = has!(a.text, "attached to target creature you control")
+            .then(|| {
+                body()
+                    .split("attached to target creature you control")
+                    .nth(1)
+            })
+            .flatten()
+        {
             let most = rest
                 .strip_prefix(" with power ")
                 .and_then(|r| r.split(" or less").next())
@@ -885,8 +896,15 @@ impl<'a> Game<'a> {
                 self.effects_targets_exist(p, c, src, a, text, &a.effects[r])
             });
         }
-        if !body.contains("target") || body.contains("up to") {
+        if !has!(a.text, "target") {
             return true;
+        }
+        let activated = matches!(a.trig, Trig::Activated { .. });
+        if activated || has!(a.text, "up to") {
+            let body = body();
+            if !body.contains("target") || body.contains("up to") {
+                return true;
+            }
         }
         self.effects_targets_exist(p, c, src, a, &a.text, &a.effects)
     }
@@ -1469,11 +1487,15 @@ impl<'a> Game<'a> {
                 goggles,
                 must_target,
                 watch,
+                targets: None,
                 spell_types,
                 outer,
                 outer_split,
             })),
         });
+        if self.ext.announce_targets {
+            self.announce_spell(on_stack);
+        }
         self.run_pending();
         self.sba();
         // A person playing along may stop to see each bot spell (the Play tab).
@@ -1499,6 +1521,63 @@ impl<'a> Game<'a> {
         match self.take_spell(on_stack) {
             Some(sp) => self.resolve_spell(sp),
             None => true,
+        }
+    }
+
+    /// Step S3a: the spell `id`, just put on the stack, chooses its targets now (CR
+    /// 601.2c) when its ability can (`compile::announce_slots`): an instant or sorcery with
+    /// one spell ability, not overloaded. What targeting sets off happens here (ward,
+    /// "whenever you cast a spell that targets", "becomes the target"); the targets are
+    /// checked again when it resolves (`Game::stored_now`, CR 608.2b).
+    fn announce_spell(&mut self, id: u32) {
+        let Some(k) = self.stack.iter().rposition(|x| x.id == id) else {
+            return;
+        };
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let (p, list, idx, back) = (sp.ctrl, sp.list, sp.idx, sp.back);
+        let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        if back || sp.overloaded {
+            return;
+        }
+        let Some(ab) = announced_spell(c) else {
+            return;
+        };
+        let Some(slots) = announce_slots(ab) else {
+            return;
+        };
+        let ctx = resolve::Ctx {
+            ctrl: p,
+            src: None,
+            snap: None,
+            card: Some(c),
+            card_ref: Some((list as u8, idx)),
+            subject: None,
+            text: &ab.text,
+            until_eot: ab.until_eot,
+            overload: false,
+            card_restr: ab.card_restr,
+            x: sp.x,
+            paid: None,
+            teamwork: sp.teamwork,
+            about: None,
+        };
+        let (must_target, watch) = (sp.must_target, sp.watch.clone());
+        let outer_watch = std::mem::replace(
+            &mut self.ext.cast_watch,
+            watch.map(|w| CastWatch { live: true, ..w }),
+        );
+        let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
+        self.ext.must_target = outer_must;
+        let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
+        // (The stack may have grown above the spell; it is still there.)
+        if let Some(k) = self.stack.iter().rposition(|x| x.id == id) {
+            if let StackKind::Spell(sp) = &mut self.stack[k].kind {
+                sp.targets = Some(announced);
+                sp.watch = watch.map(|w| CastWatch { live: false, ..w });
+            }
         }
     }
 
@@ -1599,6 +1678,7 @@ impl<'a> Game<'a> {
             goggles,
             must_target,
             watch,
+            targets,
             spell_types,
             outer,
             outer_split,
@@ -1737,7 +1817,10 @@ impl<'a> Game<'a> {
             }
             self.ext.must_target = must_target;
             let outer_watch = std::mem::replace(&mut self.ext.cast_watch, watch);
+            // (The spell's own ability takes its announced targets: `resolve_pending`.)
+            let outer_targets = std::mem::replace(&mut self.ext.spell_targets, targets);
             self.run_pending();
+            self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
             if c.is(T_INSTANT | T_SORCERY) || back {
@@ -2284,10 +2367,13 @@ impl<'a> Game<'a> {
                 }
                 // "This ability costs {1} less to activate for each Equipment you control"
                 // (The Lonely Mountain).
-                if let Some(n) = ab
-                    .text
-                    .split("this ability costs {1} less to activate for each ")
-                    .nth(1)
+                if let Some(n) = has!(ab.text, "this ability costs {1} less to activate for each ")
+                    .then(|| {
+                        ab.text
+                            .split("this ability costs {1} less to activate for each ")
+                            .nth(1)
+                    })
+                    .flatten()
                     .and_then(|what| self.count_of(p, Some(x.id), what))
                 {
                     cost = cost.minus_generic(n.max(0) as u32);
@@ -2295,10 +2381,16 @@ impl<'a> Game<'a> {
                 // "This ability costs {1} less to activate if it targets a creature with
                 // power 3 or less" (Raft Security Officer): the target is chosen as it
                 // resolves, so only when every creature it could be aimed at is that small.
-                if let Some(rest) = ab
-                    .text
-                    .split("less to activate if it targets a creature with power ")
-                    .nth(1)
+                if let Some(rest) = has!(
+                    ab.text,
+                    "less to activate if it targets a creature with power "
+                )
+                .then(|| {
+                    ab.text
+                        .split("less to activate if it targets a creature with power ")
+                        .nth(1)
+                })
+                .flatten()
                 {
                     let n = rest
                         .split_whitespace()
@@ -2491,9 +2583,9 @@ impl<'a> Game<'a> {
                         _ => extra.remove as i16,
                     };
                     if extra.remove_plus {
-                        y.counters -= n;
+                        y.counters = stat_add(y.counters, -(n as i32));
                     } else {
-                        y.other_counters -= n;
+                        y.other_counters = stat_add(y.other_counters, -(n as i32));
                     }
                 }
                 match extra.add_counter {
@@ -2618,7 +2710,7 @@ impl<'a> Game<'a> {
                     };
                     (h, self.perms[h].id)
                 };
-                self.perms[i].loyalty += *n as i16;
+                self.perms[i].loyalty = stat_add(self.perms[i].loyalty, *n as i32);
                 self.perms[i].loyalty_used = true;
                 self.players[p].loyalty_turn = true;
                 self.ext.last_loyalty_cost = (-*n).max(0) as u8;
@@ -3577,25 +3669,44 @@ impl<'a> Game<'a> {
                 self.perms[i].finality = false;
             }
         }
-        for x in self.perms.iter_mut() {
-            x.damage = 0;
-            // Regeneration shields last until the turn ends.
-            x.regen = 0;
-            x.dealt_damage = false;
-            x.deathtouched = false;
-            x.temp_p = 0;
-            x.temp_t = 0;
-            x.temp_kw = 0;
-            x.temp_base = None;
-            x.temp_creature = false;
-            x.temp_blank = false;
-            x.returns_on_death = 0;
-            x.crewed = false;
-            if x.threaten_from.is_some() && x.ctrl as usize == a {
-                if x.threaten_longer {
-                    x.threaten_longer = false;
-                } else {
-                    x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
+        // (Looked at before it is written: a battlefield with nothing to wear off stays
+        // untouched, and the next recalc can skip its work.)
+        let wears_off = |x: &Perm| {
+            x.damage != 0
+                || x.regen != 0
+                || x.dealt_damage
+                || x.deathtouched
+                || x.temp_p != 0
+                || x.temp_t != 0
+                || x.temp_kw != 0
+                || x.temp_base.is_some()
+                || x.temp_creature
+                || x.temp_blank
+                || x.returns_on_death != 0
+                || x.crewed
+                || (x.threaten_from.is_some() && x.ctrl as usize == a)
+        };
+        if self.perms.iter().any(wears_off) {
+            for x in self.perms.iter_mut() {
+                x.damage = 0;
+                // Regeneration shields last until the turn ends.
+                x.regen = 0;
+                x.dealt_damage = false;
+                x.deathtouched = false;
+                x.temp_p = 0;
+                x.temp_t = 0;
+                x.temp_kw = 0;
+                x.temp_base = None;
+                x.temp_creature = false;
+                x.temp_blank = false;
+                x.returns_on_death = 0;
+                x.crewed = false;
+                if x.threaten_from.is_some() && x.ctrl as usize == a {
+                    if x.threaten_longer {
+                        x.threaten_longer = false;
+                    } else {
+                        x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
+                    }
                 }
             }
         }

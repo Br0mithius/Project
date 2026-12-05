@@ -1050,9 +1050,9 @@ fn keep_rule_matches_a_typical_player() {
     assert!(keeps(&[0, 0, 0, 0, 0, 0, 1], 1), "6 lands after a mulligan");
 }
 
-/// A double striker's doubled power is worked out wide enough: 20,000 doubled
-/// doesn't fit an i16, and the wrapped (negative) number used to read as "no
-/// attack coming", so the Fog stayed in hand.
+/// A double striker's doubled power is worked out wide enough. (Before stats were capped
+/// at `STAT_CAP`, a power past 16,383 doubled into a negative `i16`, which read as "no
+/// attack coming", and the Fog stayed in hand.)
 #[test]
 fn fog_answers_a_huge_double_striker() {
     let d = prep(&[
@@ -1077,7 +1077,7 @@ fn fog_answers_a_huge_double_striker() {
     g.players[1].hand.push(1);
     let colossus = put(&mut g, 0, 2);
     let i = g.idx(colossus).unwrap();
-    assert_eq!(g.perms[i].p, 20000);
+    assert_eq!(g.perms[i].p, state::STAT_CAP, "a printed 20,000 is capped");
     assert!(g.perms[i].has(DOUBLE_STRIKE));
     let at = vec![Attack {
         attacker: colossus,
@@ -1087,6 +1087,50 @@ fn fog_answers_a_huge_double_striker() {
     }];
     ai::before_blocks(&mut g, 1, &at);
     assert!(g.fog, "Fogs the lethal double strike");
+}
+
+/// Stats don't wrap: counters, damage and the power and toughness `recalc` works out stay
+/// at `STAT_CAP` once sums pass it (counter doublers get there in real games; an `i16`
+/// used to wrap negative at 32,768 and kill the creature).
+#[test]
+fn stats_are_capped_instead_of_wrapping() {
+    let cap = state::STAT_CAP;
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("9", "9"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 1);
+    let giant = put(&mut g, 0, 2);
+    let i = g.idx(bear).unwrap();
+    // 20,000 counters, twice: 40,000 doesn't fit an i16.
+    g.add_counters(i, 20_000);
+    g.add_counters(i, 20_000);
+    g.recalc();
+    let i = g.idx(bear).expect("the Bear is alive: nothing wrapped negative");
+    assert_eq!(g.perms[i].counters, cap);
+    assert_eq!((g.perms[i].p, g.perms[i].t), (cap, cap), "base plus counters, capped");
+    // A boost on top stays at the cap; a shrink comes off the capped number.
+    g.perms[i].temp_p = 30_000;
+    g.perms[i].temp_t = -100;
+    g.recalc();
+    assert_eq!((g.perms[i].p, g.perms[i].t), (cap, cap - 98));
+    // The bot's "biggest creature" compares power * 2 + toughness, which at the cap
+    // doesn't fit an i16 either.
+    g.perms[i].temp_t = 0;
+    g.recalc();
+    assert_eq!(ai::best_fighter(&g, 0), Some(i), "the capped Bear, not the 9/9");
+    assert_eq!(ai::best_fighter_except(&g, 0, Some(giant)), Some(i));
+    // Damage adds up to the cap, not past it.
+    g.damage_perm_kw(i, 16_000, 0);
+    g.damage_perm_kw(i, 16_000, 0);
+    g.damage_perm_kw(i, 16_000, 0);
+    assert_eq!(g.perms[i].damage, cap);
+    // A wide number is capped, not cut to its low 16 bits: a 70,000/70,000 token (70,000
+    // as an i16 is 4,464).
+    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]);
+    assert_eq!((g.perms[tok].p, g.perms[tok].base_t), (cap, cap));
 }
 
 #[test]
@@ -13057,4 +13101,126 @@ fn audit_an_equipment_that_is_a_creature_falls_off() {
         None,
         "a creature Equipment falls off"
     );
+}
+
+fn recalc_skips() -> u64 {
+    super::state::RECALC_SKIPS.with(|n| n.get())
+}
+
+/// `recalc` skips its work when nothing it reads has changed since a run that changed nothing,
+/// and does the work again after a write to the battlefield or to a value it reads. (In tests
+/// every skip also does the work and panics if the board would have changed.)
+#[test]
+fn recalc_skips_only_an_unchanged_board() {
+    let d = prep(&[
+        card(
+            "Banner",
+            "{1}{W}",
+            "Enchantment",
+            "Creatures you control get +1/+1.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    g.recalc();
+    g.recalc();
+    assert_eq!((perm(&g, bear).p, perm(&g, bear).t), (3, 3));
+    let n = recalc_skips();
+    g.recalc();
+    g.recalc();
+    assert_eq!(
+        recalc_skips(),
+        n + 2,
+        "an unchanged board is not worked out again"
+    );
+    // A write to a permanent, straight through `perms`: the next recalc sees it.
+    let i = g.idx(bear).unwrap();
+    g.perms[i].base_p = 5;
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 2);
+    assert_eq!(perm(&g, bear).p, 6);
+    // A write that changes nothing still counts as a touch (the cautious side).
+    let same = g.perms[i].base_p;
+    g.perms[i].base_p = same;
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 2);
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 3);
+    // A value outside the battlefield that conditions and counts may read.
+    g.players[0].life -= 1;
+    g.recalc();
+    assert_eq!(
+        recalc_skips(),
+        n + 3,
+        "a changed life total is a changed input"
+    );
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 4);
+    // A card changing zones.
+    g.players[1].graveyard.push(0);
+    g.recalc();
+    assert_eq!(
+        recalc_skips(),
+        n + 4,
+        "a changed graveyard is a changed input"
+    );
+    // A new permanent.
+    let t = token(&mut g, 0, 1);
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 4);
+    assert_eq!(perm(&g, t).p, 2);
+}
+
+/// Whole league games with every skipped `recalc` checked against doing the work.
+#[test]
+fn recalc_skips_change_no_whole_game() {
+    let db = db();
+    let decks = league_decks(&db);
+    let rules = Rules::default();
+    let mut rng = Rng::new(20261205);
+    let n = recalc_skips();
+    for k in 0..24 {
+        let table: Vec<&Prepared> = (0..4).map(|s| &decks[(k + s * 3) % decks.len()]).collect();
+        let w = play_game(&table, &rules, &mut rng);
+        assert!(w < 4 || w == super::NO_WINNER);
+    }
+    let skipped = recalc_skips() - n;
+    assert!(
+        skipped > 24 * 200,
+        "only {} recalcs were skipped in 24 games",
+        skipped
+    );
+}
+
+/// `token_abilities` answers "none" early for the token kinds without an entry in its table:
+/// the kinds it lets through are exactly the ones the table holds.
+#[test]
+fn token_ability_table_matches_its_shortcut() {
+    let db = db();
+    let d = prep_db(&db, &["Forest"]);
+    let mut g = game(&[&d, &d]);
+    let kinds = [
+        (Tok::Treasure, false),
+        (Tok::Food, true),
+        (Tok::Clue, true),
+        (Tok::Map, true),
+        (Tok::Blood, true),
+        (Tok::Jace, true),
+        (Tok::Army, false),
+        (Tok::Germ, false),
+        (Tok::Other, false),
+        (Tok::Heartwood, false),
+        (Tok::Lotus, false),
+        (Tok::Equip(1, 0), false),
+    ];
+    for (tok, has) in kinds {
+        let i = g.make_token(0, 1, 1, 0, vec![]);
+        g.perms[i].tok = tok;
+        g.perms[i].card = None;
+        let n = g.abilities_of(&g.perms[i]).len();
+        assert_eq!(n > 0, has, "{:?} has {} abilities", tok, n);
+    }
 }

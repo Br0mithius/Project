@@ -693,13 +693,13 @@ pub fn best_fighter_except(g: &Game, me: usize, not: Option<u32>) -> Option<usiz
         .filter(|&i| {
             g.perms[i].ctrl as usize == me && g.perms[i].is_creature() && Some(g.perms[i].id) != not
         })
-        .max_by_key(|&i| g.perms[i].p * 2 + g.perms[i].t)
+        .max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
 }
 
 pub fn best_fighter(g: &Game, me: usize) -> Option<usize> {
     (0..g.perms.len())
         .filter(|&i| g.perms[i].ctrl as usize == me && g.perms[i].is_creature())
-        .max_by_key(|&i| g.perms[i].p * 2 + g.perms[i].t)
+        .max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
 }
 
 pub fn sacrifice_choice(g: &Game, o: usize, types: u16) -> Option<usize> {
@@ -4774,6 +4774,9 @@ fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts
 
 /// Everything `p` could do at sorcery speed, with its value and mana.
 fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
+    // (The board stays as it is while the options are listed: its mana sources are worked
+    // out once per player and purpose, not once per card weighed.)
+    let _sources = g.ext.sources_memo.scope();
     let mut out = Vec::new();
     let pl = &g.players[p];
     let push_cast =

@@ -28,7 +28,11 @@ at both commits and prints a Markdown table for the pull request:
   games (every line of every log) and the result checksums of the same games played without
   the log. A speed change must print "Play is identical". Fewer games is not proof: 500 league
   games missed PR 8's rules change and 1,500 missed PR 6's.
-- **Wall-clock games a minute**, the two binaries alternating, as a rough cross-check.
+- **Wall-clock games a minute**, as a second check that is required for any claimed speedup
+  (instruction counts understate library calls: one change counted 7% fewer instructions and
+  ran 8% slower). The order of the two binaries swaps each repeat (A B, B A, ...), because on
+  a shared machine the one that runs first can differ by more than the effect; quote the
+  result as a range.
 
 As a gate, the exit status says whether the change passes: `GATE=1` exits 2 unless play is
 identical and 3 when instructions per game rise by more than 1% on either pool

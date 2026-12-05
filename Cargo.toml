@@ -6,6 +6,7 @@ default-run = "msh-deckbuilder"
 
 [dependencies]
 aho-corasick = "1"
+smallvec = "1"
 eframe = { version = "0.37.0", default-features = false, features = ["clipboard", "default_fonts", "glow", "wayland", "x11"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 regex = "1"
@@ -19,6 +20,12 @@ ureq = "3.4.2"
 # against a search of the text as it is used. For proving a build plays the same games:
 # `cargo run --release --features verify-facts --example baseline -- <data dir> 2000 --peer`.
 verify-facts = []
+# Checks, each time `Game::recalc` skips its work because nothing changed, that doing the
+# work would change nothing (tests always check this).
+verify-recalc = []
+# Tallies `Game::recalc` runs and skips and the code that touched the battlefield before each
+# run (`playtest::state::recalc_trace`); `baseline` prints it.
+recalc-trace = []
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }
@@ -42,3 +49,12 @@ debug = "line-tables-only"
 inherits = "release"
 lto = false
 strip = false
+
+# `ci` plus debug assertions and integer overflow checks: the engine's
+# `debug_assert!`s (stack empty at the end of a turn, ...) and every `+`/`*`
+# are checked while real games are played. CI plays a few thousand games with
+# `cargo run --profile checked --example baseline`.
+[profile.checked]
+inherits = "ci"
+debug-assertions = true
+overflow-checks = true
