@@ -94,7 +94,9 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
 - `data/sim_card_values_default.tsv`: card values at SIM_VERSION 8 (1 Dec). The code is at
   SIM_VERSION 11 since the rules cross-check merged on 5 Dec (10) and its open items
   followed (11, `audit/forge_crossref.md`), so
-  these rows don't count until they are re-measured. They were measured on the 1 Dec code: the league decks, the table, every card the Thanos host can play, and
+  these rows are stale: since 5 Dec the app uses a card's newest older value when it has no
+  current one and says so (before that they did not count at all, which halved the builder
+  benchmark); they are being re-measured (`research/data/campaign_e1ce5a3/`). They were measured on the 1 Dec code: the league decks, the table, every card the Thanos host can play, and
   both lists with their pools.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's

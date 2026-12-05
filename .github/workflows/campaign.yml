@@ -1,0 +1,138 @@
+name: campaign
+# Card-value campaign on GitHub runners (research/data/campaign_*/README.md).
+# Manual dispatch only: it never runs on ordinary pushes or pull requests. Started on a
+# branch, it reads research/tools/campaign/RUN there: one job per deck plays the stage named
+# in it with a binary built at the commit named in it, from the frozen inputs of the campaign
+# folder, and the results are committed back to the branch.
+on:
+  workflow_dispatch:
+
+# Read-only by default; only the collect job, which commits the results, may write.
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      campaign: ${{ steps.run.outputs.campaign }}
+      stage: ${{ steps.run.outputs.stage }}
+      games: ${{ steps.run.outputs.games }}
+      seed: ${{ steps.run.outputs.seed }}
+      decks: ${{ steps.run.outputs.decks }}
+    steps:
+      - name: Never on the default branch
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          echo "The campaign commits results to the branch it runs on: start it on a work branch, not ${{ github.event.repository.default_branch }}."
+          exit 1
+      - uses: actions/checkout@v4
+      - name: Read the RUN file
+        id: run
+        run: |
+          grep -E '^(campaign|code|stage|games|seed)=[A-Za-z0-9_]+$' research/tools/campaign/RUN >> "$GITHUB_OUTPUT"
+          . <(grep -E '^(campaign|code)=[A-Za-z0-9_]+$' research/tools/campaign/RUN)
+          echo "code=$code" >> "$GITHUB_ENV"
+          echo "decks=$(grep -v '^#' research/data/$campaign/inputs/DECKS.txt | cut -f1 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.code }}
+          path: code
+      - name: System libraries for the GUI crate
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      # The runner's own rustup (no third-party action); the version is recorded in BINARY.txt.
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Build measure_commander at the campaign's commit
+        run: |
+          cd code
+          cargo build --release --locked --example measure_commander
+          mkdir ../bin && cp target/release/examples/measure_commander ../bin/
+          cd ../bin
+          { echo "commit $(git -C ../code rev-parse HEAD)"; rustc --version; sha256sum measure_commander; } > BINARY.txt
+          cat BINARY.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin
+          path: bin/
+
+  measure:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        deck: ${{ fromJson(needs.build.outputs.decks) }}
+    env:
+      CAMPAIGN: research/data/${{ needs.build.outputs.campaign }}
+      STAGE: ${{ needs.build.outputs.stage }}
+      GAMES: ${{ needs.build.outputs.games }}
+      SEED: ${{ needs.build.outputs.seed }}
+      DECK: ${{ matrix.deck }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Check the frozen inputs
+        run: cd "$CAMPAIGN/inputs" && sha256sum -c SHA256SUMS
+      - name: Measure
+        run: |
+          chmod +x bin/measure_commander
+          out="$CAMPAIGN/s$STAGE"
+          mkdir -p "$out"
+          args=$(grep -P "^$DECK\t" "$CAMPAIGN/inputs/DECKS.txt" | cut -f2)
+          if [ "$STAGE" != 1 ]; then
+            [ -s "$CAMPAIGN/picks$STAGE/$DECK.txt" ] || { echo "no picks for $DECK"; exit 0; }
+            args="$args --only $CAMPAIGN/picks$STAGE/$DECK.txt"
+          fi
+          bin/measure_commander "$CAMPAIGN/inputs/data" "$CAMPAIGN/inputs/decks/$DECK.txt" "$GAMES" "$out/$DECK.tsv" $args 2>&1 | tee -a "$out/$DECK.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.deck }}
+          path: |
+            ${{ env.CAMPAIGN }}/s${{ env.STAGE }}/${{ matrix.deck }}.tsv
+            ${{ env.CAMPAIGN }}/s${{ env.STAGE }}/${{ matrix.deck }}.log
+          if-no-files-found: ignore
+
+  collect:
+    needs: [build, measure]
+    if: always() && needs.build.result == 'success' && github.ref_name != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CAMPAIGN: research/data/${{ needs.build.outputs.campaign }}
+      STAGE: ${{ needs.build.outputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: ${{ env.CAMPAIGN }}/s${{ env.STAGE }}
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Commit the results to the branch
+        run: |
+          [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ] || { echo "refusing to push to the default branch"; exit 1; }
+          cp bin/BINARY.txt "$CAMPAIGN/BINARY_s$STAGE.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CAMPAIGN"
+          git commit -m "Campaign $CAMPAIGN: stage $STAGE results (run $GITHUB_RUN_ID)" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 15
+          done
+          exit 1

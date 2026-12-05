@@ -221,6 +221,9 @@ impl GuiApp {
             );
             return;
         }
+        if let Some(note) = self.db.sim_values.stale_note() {
+            ui.colored_label(ui.visuals().warn_fg_color, format!("Stale values: {note}."));
+        }
         let st = &mut self.extra;
         ui.horizontal_wrapped(|ui| {
             ui.label("Show:");
