@@ -3825,6 +3825,8 @@ pub fn play(g: &mut Game) -> usize {
                 continue;
             }
             g.take_turns(a, skips_first_draw(n, round, a));
+            // (Everything put on the stack has resolved or been countered by now.)
+            debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
             let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();
             match alive.len() {
                 0 => {
