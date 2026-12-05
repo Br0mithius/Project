@@ -264,20 +264,41 @@ fn a_cast_spell_waits_on_the_stack_under_its_cast_trigger() {
             "Whenever you gain life, draw a card.",
             None,
         ),
+        card(
+            "Greeter",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever a creature you control enters, you lose 1 life.",
+            None,
+        ),
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 2, 'G');
     put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
     g.players[0].hand = vec![1];
     let life = g.players[0].life;
     g.log = Some(Vec::new());
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert!(g.stack.is_empty(), "everything resolved");
-    assert_eq!(g.players[0].life, life + 3, "the cast trigger resolved");
+    assert_eq!(g.players[0].life, life + 3 - 1, "the cast trigger and the Greeter resolved");
     assert!(
         g.perms.iter().any(|x| x.card == Some((0, 1))),
         "then the spell resolved: the creature entered"
     );
     assert!(g.next_stack_id >= 4, "the spell, its cast trigger and the Watcher's trigger");
+    // The order is the point: the cast trigger resolves while the spell
+    // still waits under it, so the life gain comes before the creature
+    // enters (which the Greeter marks in the log).
+    let log = g.log.take().unwrap();
+    let at = |what: &str| {
+        log.iter()
+            .position(|l| l.contains(what))
+            .unwrap_or_else(|| panic!("no log line with {what:?}"))
+    };
+    assert!(
+        at("gains 3") < at("resolves Greeter"),
+        "life gain first, then the creature enters: {log:#?}"
+    );
 }

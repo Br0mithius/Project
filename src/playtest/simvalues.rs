@@ -51,6 +51,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 12: state-based actions found by one check are performed together as one event (CR
 //    704.3); bots count infect damage as poison when blocking, block several attackers
 //    with a creature that may, and price an attack tax at its real rate.
+//    (Rode along without a bump: the defender's window no longer wraps a double
+//    striker's doubled power past 16,383; 20,000 league and peer games played the same.)
 pub const SIM_VERSION: u32 = 12;
 
 pub const FILE: &str = "sim_card_values.tsv";

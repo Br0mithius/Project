@@ -6796,19 +6796,20 @@ pub fn protect_from(g: &mut Game, owner: usize, id: u32, by: &str, text: &str) -
 /// Defender's window after attacks are declared: Fog a lethal swing, kill a dangerous
 /// attacker, flash in a blocker.
 pub fn before_blocks(g: &mut Game, d: usize, attacks: &[Attack]) {
-    let incoming: Vec<(u32, i16)> = attacks
+    // (In i32: a double striker's doubled power doesn't fit an i16 past 16,383.)
+    let incoming: Vec<(u32, i32)> = attacks
         .iter()
         .filter(|at| g.def_player(at.def) == Some(d))
         .filter_map(|at| {
             g.idx(at.attacker).map(|i| {
                 (
                     at.attacker,
-                    g.perms[i].p * if g.perms[i].has(DOUBLE_STRIKE) { 2 } else { 1 },
+                    g.perms[i].p as i32 * if g.perms[i].has(DOUBLE_STRIKE) { 2 } else { 1 },
                 )
             })
         })
         .collect();
-    let total: i32 = incoming.iter().map(|x| x.1.max(0) as i32).sum();
+    let total: i32 = incoming.iter().map(|x| x.1.max(0)).sum();
     if total == 0 {
         return;
     }
