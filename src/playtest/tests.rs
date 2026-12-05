@@ -1127,6 +1127,10 @@ fn stats_are_capped_instead_of_wrapping() {
     g.damage_perm_kw(i, 16_000, 0);
     g.damage_perm_kw(i, 16_000, 0);
     assert_eq!(g.perms[i].damage, cap);
+    // A wide number is capped, not cut to its low 16 bits: a 70,000/70,000 token (70,000
+    // as an i16 is 4,464).
+    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]);
+    assert_eq!((g.perms[tok].p, g.perms[tok].base_t), (cap, cap));
 }
 
 #[test]

@@ -2548,12 +2548,12 @@ impl<'a> Game<'a> {
     ) -> usize {
         let i = self.new_perm(ctrl, ctrl, None, Tok::Creature);
         let x = &mut self.perms[i];
-        x.base_p = p as i16;
-        x.base_t = t as i16;
+        x.base_p = stat(p);
+        x.base_t = stat(t);
         // Its size as it enters, before the next recalc ("whenever a creature with power 4
         // or greater enters": Garruk, Curse Breaker's own Beast).
-        x.p = p as i16;
-        x.t = t as i16;
+        x.p = stat(p);
+        x.t = stat(t);
         x.kw = kw;
         x.subtypes = subtypes;
         i
@@ -3207,7 +3207,7 @@ impl<'a> Game<'a> {
             .filter(|s| s.is_creature())
             .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
             | if deathtouch { DEATHTOUCH } else { 0 };
-        let dealt = self.damage_perm_kw(i, n as i16, kw);
+        let dealt = self.damage_perm_kw(i, stat(n), kw);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -4197,7 +4197,7 @@ impl<'a> Game<'a> {
                 to,
                 until_eot,
             } => {
-                let n = self.x_value(ctx, amount) as i16;
+                let n = stat(self.x_value(ctx, amount));
                 // "Gets -3/-1": the power part can differ.
                 let np = text
                     .split(" -")
@@ -5431,7 +5431,7 @@ impl<'a> Game<'a> {
                         self.perms[i].temp_t = stat_add(self.perms[i].temp_t, toughness as i32);
                     } else if text.contains("until your next turn") {
                         // "Get +1/+1 until your next turn": until its controller's next turn.
-                        self.until_next_turn(i, power as i16, toughness as i16, me);
+                        self.until_next_turn(i, stat(power), stat(toughness), me);
                     } else {
                         // A one-off lasting buff: like counters.
                         self.perms[i].base_p = stat_add(self.perms[i].base_p, power as i32);
@@ -6741,11 +6741,11 @@ impl<'a> Game<'a> {
                 // "If excess damage was dealt this way, empower Jace X, where X is that
                 // excess damage": no excess, no Jace.
                 let k = if text.contains("that excess damage") {
-                    self.last_excess.max(0) as i16
+                    stat(self.last_excess.max(0))
                 } else if text.contains("number of creatures exiled this way") {
-                    self.ext.exiled_creatures.max(0) as i16
+                    stat(self.ext.exiled_creatures.max(0) as i32)
                 } else {
-                    self.x_value(ctx, n) as i16
+                    stat(self.x_value(ctx, n))
                 };
                 if k <= 0 && text.contains("excess damage") {
                     return;
@@ -6767,7 +6767,7 @@ impl<'a> Game<'a> {
                     }
                 };
                 // (Doubling Season doubles the loyalty counters an effect puts on him.)
-                let k = self.counters_put(me, false, CounterKind::Other, k as i32) as i16;
+                let k = stat(self.counters_put(me, false, CounterKind::Other, k as i32));
                 self.perms[i].loyalty = stat_add(self.perms[i].loyalty, k as i32);
                 if k > 0 {
                     self.loyalty_added(i);
@@ -8033,14 +8033,14 @@ impl<'a> Game<'a> {
                         }
                         "hone" if amt > 0 => {
                             let before = self.perms[i].other_counters;
-                            self.add_other_counters_raw(i, amt as i16);
+                            self.add_other_counters_raw(i, stat(amt as i32));
                             if let Some(i) = self.idx(id) {
                                 let added = self.perms[i].other_counters - before;
                                 self.perms[i].hone = stat_add(self.perms[i].hone, (added.max(0)) as i32);
                             }
                             self.recalc();
                         }
-                        _ if amt > 0 => self.add_other_counters_raw(i, amt as i16),
+                        _ if amt > 0 => self.add_other_counters_raw(i, stat(amt as i32)),
                         _ => {}
                     }
                 }
@@ -8845,7 +8845,7 @@ impl<'a> Game<'a> {
                     .and_then(|r| r.split('/').next())
                 {
                     // "-X/-0, where X is the number of cards in your graveyard".
-                    Some("x") => self.x_value(ctx, &Amount { n: 2, x: true }) as i16,
+                    Some("x") => stat(self.x_value(ctx, &Amount { n: 2, x: true })),
                     Some(d) => d.parse().unwrap_or(2),
                     None => 2,
                 };
@@ -9292,7 +9292,7 @@ impl<'a> Game<'a> {
                 // "Power and toughness are each equal to the number of lands you control":
                 // counted now. ("+1/+1 for each artifact" is the ability's own pump.)
                 if let Some(what) = rest.split("equal to the number of ").nth(1) {
-                    let n = self.count_of(me, ctx.src, what).unwrap_or(0) as i16;
+                    let n = stat(self.count_of(me, ctx.src, what).unwrap_or(0) as i32);
                     pt = (n, n);
                 }
                 let with = rest.split(" with ").nth(1).unwrap_or("");
@@ -9688,7 +9688,7 @@ impl<'a> Game<'a> {
                         }
                         let other = self.perms[i].other_counters.max(0) as i32;
                         if every && other > 0 && !self.perms[i].is(T_SAGA) {
-                            self.add_other_counters(i, other as i16);
+                            self.add_other_counters(i, stat(other));
                         }
                     }
                 }

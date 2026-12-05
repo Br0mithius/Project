@@ -1367,7 +1367,7 @@ impl<'a> Game<'a> {
             {
                 let k = self
                     .count_of(src.ctrl as usize, Some(src.id), &cda.phrase)
-                    .unwrap_or(0) as i16;
+                    .map_or(0, |k| stat(k as i32));
                 mods.push((
                     si,
                     if cda.power { k } else { 0 },
@@ -3513,9 +3513,13 @@ impl<'a> Game<'a> {
         }
         if c.is(T_PLANESWALKER) {
             // (Doubling Season: it enters with twice the loyalty counters.)
-            self.perms[i].loyalty =
-                self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, c.loyalty as i32)
-                    as i16;
+            self.perms[i].loyalty = stat(self.counters_put_by(
+                ctrl,
+                ctrl,
+                false,
+                CounterKind::Other,
+                c.loyalty as i32,
+            ));
         }
         // (The type the player at the table named for it, asked once.)
         let mut type_named: Option<String> = None;
