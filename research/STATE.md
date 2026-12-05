@@ -101,6 +101,8 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
   commander. The 34 land-against-a-basic rows of both Thanos lists are re-measured on
   version 12 too (5 Dec, 24,000 games each; `data/campaign_c3e1684/lands/`). When the code's
   version moves on, a card keeps its newest older value and the app says so.
+  The code is at SIM_VERSION 13 since stats stopped wrapping (5 Dec: 21 of 30,000
+  peer-field games play differently), so these rows now count as the newest older values.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
   stand-in rebuilt on 3 Dec from the owner's description (Super-Skrull, an Elf deck with white

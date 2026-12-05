@@ -2491,9 +2491,9 @@ impl<'a> Game<'a> {
                         _ => extra.remove as i16,
                     };
                     if extra.remove_plus {
-                        y.counters -= n;
+                        y.counters = stat_add(y.counters, -(n as i32));
                     } else {
-                        y.other_counters -= n;
+                        y.other_counters = stat_add(y.other_counters, -(n as i32));
                     }
                 }
                 match extra.add_counter {
@@ -2618,7 +2618,7 @@ impl<'a> Game<'a> {
                     };
                     (h, self.perms[h].id)
                 };
-                self.perms[i].loyalty += *n as i16;
+                self.perms[i].loyalty = stat_add(self.perms[i].loyalty, *n as i32);
                 self.perms[i].loyalty_used = true;
                 self.players[p].loyalty_turn = true;
                 self.ext.last_loyalty_cost = (-*n).max(0) as u8;

@@ -53,7 +53,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    with a creature that may, and price an attack tax at its real rate.
 //    (Rode along without a bump: the defender's window no longer wraps a double
 //    striker's doubled power past 16,383; 20,000 league and peer games played the same.)
-pub const SIM_VERSION: u32 = 12;
+// 13: stats no longer wrap. Counters, boosts, damage, loyalty and the power and toughness
+//    `recalc` works out are capped at `state::STAT_CAP` (16,383) instead of wrapping an
+//    `i16` negative at 32,768 (counter doublers get there: about 1 peer-field game in
+//    1,000 played differently); the bots' "biggest creature" sum is worked out wide.
+pub const SIM_VERSION: u32 = 13;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

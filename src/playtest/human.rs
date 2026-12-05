@@ -980,7 +980,7 @@ impl<'a> Game<'a> {
             .filter(|_| self.perms[i].fired & COUNTER_MANA_USED == 0)
             .filter(|(need, ..)| self.perms[i].counters >= *need)
         {
-            self.perms[i].counters -= need;
+            self.perms[i].counters = stat_add(self.perms[i].counters, -(need as i32));
             self.perms[i].fired |= COUNTER_MANA_USED;
             self.recalc();
         } else {
@@ -3490,11 +3490,11 @@ impl<'a> Game<'a> {
             }
             Edit::Counters { id, plus, other } => {
                 if let Some(i) = self.idx(*id) {
-                    self.perms[i].counters += plus;
+                    self.perms[i].counters = stat_add(self.perms[i].counters, *plus as i32);
                     if self.perms[i].is(T_PLANESWALKER) {
-                        self.perms[i].loyalty += other;
+                        self.perms[i].loyalty = stat_add(self.perms[i].loyalty, *other as i32);
                     } else {
-                        self.perms[i].other_counters += other;
+                        self.perms[i].other_counters = stat_add(self.perms[i].other_counters, *other as i32);
                     }
                     self.recalc();
                 }
