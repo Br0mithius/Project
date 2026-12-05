@@ -15,7 +15,100 @@ so the results do not depend on the thread count or the machine. Every run print
 all its results: **the same commit, seed and arguments must print the same checksum**, and a
 different checksum after a change means the change altered play.
 
+## 2026-12-05, commit 2db762d (current main: rules fixes merged, SIM_VERSION 10)
+
+Raw output: `2026-12-05_2db762d/`. Same machine, commands and seeds as the pre-merge section
+below, which is kept for comparison. **This is the baseline to compare against from now on.**
+
+### Tests
+
+`cargo test --release --lib`: 631 passed, 0 failed, 2 ignored (65.0 s). `deck_check` on the
+ten league deck files: all ok.
+
+### Speed (one thread = one core, nothing else running)
+
+| Pool | Games | Seed | Games/min per core | ms/game | Pre-merge games/min | Checksum |
+|---|---|---|---|---|---|---|
+| League decks (S5 Thanos + 8) | 10,000 | 20261205 | 6,028 | 9.95 | 6,506 | 4510469a989c9d12 |
+| League decks | 10,000 | 2 | 6,051 | 9.92 | 6,519 | e998ab3566842dce |
+| League decks | 10,000 | 3 | 6,163 | 9.74 | 6,612 | b111e991a27fcd30 |
+| Peer field (12 decks) | 10,000 | 20261205 | 3,399 | 17.65 | 3,818 | f1579ee0bb23a12d |
+
+Four threads, league decks, seed 20261205: 24,111 games/min, same checksum as one thread.
+`sim_bench <data> 2000` (fixed): 7.93 ms/game (peer King T'Challa against the simulated league).
+
+**The rules-fix merge made games 7% slower on league decks and 11% slower on the peer field**
+(same machine, runs an hour apart, nothing else running). Still 1.7 to 3 times the 2,000 a
+minute target per core with the current rule-based bots.
+
+### Where the time goes (callgrind, 150 league games, `profile_callgrind.txt`)
+
+Instruction counts, so shares are approximate for wall time.
+
+1. **Rules-text substring searches at play time: about 25 to 30%** (`StrSearcher::new` 19.4%
+   inclusive plus the two-way search and `is_contained_in`; `memcmp` 2%). Card text is matched
+   with `.contains("...")` during games instead of once when the deck is compiled. About half
+   of it is inside `Game::recalc` (9.9%).
+2. **`Game::recalc` 40.7% inclusive, 8% self**: the whole board's continuous effects are
+   recomputed from scratch; 30.7% arrives through `Game::sba` (state-based actions), which is
+   called after nearly every step.
+3. **The bot's main phase 56% inclusive** (`ai::main_phase_inner`), of which `ai::options`
+   (listing what can be cast or activated) is 19.7% and `plan_payment` 7.9%.
+4. Combat 18.8% (attack choice `declare_attacks_mid` 7.5%).
+5. `Trig::eq` 3.3% self (trigger kinds compared field by field), `Game::sources` 7.2%
+   inclusive, `abilities_of` 1.8% self.
+6. Memory allocation about 6% (`malloc`, `free`).
+
+First targets for the speed work: move text matching into compiled flags, and make `recalc`
+run only when the board changed.
+
+### Win rates: the owner's Thanos lists (20,000 games per row, 4 threads)
+
+| List | Opponents | Seed 20261205 | Seed 2 | se | Pre-merge (same seeds) |
+|---|---|---|---|---|---|
+| Session 5 | the 8 other league decks | 74.20% | 74.36% | 0.31 | 75.07 / 75.77 |
+| Session 5 | next table (Drake, JD, Will) | 67.03% | 67.44% | 0.33 | 66.98 / 67.88 |
+| Session 5 | peer field (12 decks) | 35.58% | 36.66% | 0.34 | 37.44 / 37.21 |
+| Session 6 singleton | the 8 other league decks | 72.27% | 73.01% | 0.32 | 73.65 / 74.41 |
+| Session 6 singleton | next table (Drake, JD, Will) | 64.87% | 64.80% | 0.34 | 65.66 / 65.75 |
+| Session 6 singleton | peer field (12 decks) | 32.80% | 33.28% | 0.33 | 33.43 / 33.72 |
+
+The rules fixes cost both Thanos lists about 1 point almost everywhere (a little more than
+the noise; the games are not paired across engines, so treat each difference as +- 0.5).
+
+### Win rates: every league deck (round robin, 40,000 games, seed 20261205)
+
+| Deck | Commander | With S5 Thanos | Pre-merge |
+|---|---|---|---|
+| Brom | Thanos, the Mad Titan | 74.33% | 75.34 |
+| JD | Nick Fury, Agent of S.H.I.E.L.D. | 38.51% | 38.03 |
+| Thomas | Thorin Oakenshield | 24.98% | 24.43 |
+| Will | Smaug, Wicked Worm | 22.61% | 22.77 |
+| John | Elrond, Moon-Reader + The Prismatic Piper | 20.36% | 20.54 |
+| Drake | Tatyova, Benthic Druid | 16.61% | 17.55 |
+| Javi | Super-Skrull | 14.14% | 12.73 |
+| Andrew | Gandalf, Goblins' Bane + The Prismatic Piper | 6.82% | 6.81 |
+| Spencer | Ramos, Dragon Engine | 6.63% | 6.91 |
+
+With the Session 6 list in Thanos's place: Thanos 72.22% (`wr_league_roundrobin_s6.txt`).
+
+Peer field round robin: Storm 34.13, King T'Challa 32.14, Kwia 30.40, Bard, King of Dale
+29.50, The Mighty Thor 28.80, Thanos 28.68, Black Widow 22.92, Vraska 21.60, Bard the Bowman
+21.25, Elenda 20.07, Bilbo 19.52, Bifur 11.06.
+
+### Builder benchmark and coverage
+
+**`builder_bench <data> 1000`: the 44-deck panel's mean win rate fell from 25.37% to 12.25%.**
+Most likely cause (not yet proven by a re-run): the measured card values in
+`data/sim_card_values_default.tsv` are stamped SIM_VERSION 8 and `simvalues.rs` only reads
+rows of the current version (10), so auto-build now runs without any measured values. The
+app's auto-builds are that much weaker until the values are re-measured or re-stamped.
+
+`sim_coverage`: unchanged (215 exact, 54 approximated, 2 no effect, of 271 kinds).
+
 ## 2026-12-05, commit 2250976 (pre-merge: before the rules-fix merge and SIM_VERSION 10)
+
+Raw output: `2026-12-05_2250976/`.
 
 Machine: cloud container, 4 cores, Intel Xeon 2.10 GHz, rustc 1.97.0, release profile (LTO).
 SIM_VERSION 8 code, standard bots (`exp::ADOPTED`), 40 life, 25-round limit.
@@ -43,7 +136,8 @@ times more per decision; this is the budget it starts from. Peer-field games are
 (longer games, bigger boards).
 
 `sim_bench` (the older timing tool the roadmap names) stops with an index error on this data
-folder: it finds no commander candidates under `Rules::default()`. Not fixed here.
+folder: the repo's `data/collection.txt` is empty, so it finds no commander to build. Fixed
+afterwards (it then times the first peer-field deck).
 
 ### Win rates: the owner's Thanos lists (20,000 games per row, 4 threads)
 

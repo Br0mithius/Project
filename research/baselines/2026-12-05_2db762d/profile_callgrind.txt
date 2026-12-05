@@ -1,0 +1,96 @@
+$ cargo build --profile profiling --example baseline
+$ valgrind --tool=callgrind target/profiling/examples/baseline <s5 data> 150 <S5 Thanos + the 8 league decks>   (seed 20261205, 1 thread, 15.1 billion instructions)
+
+== self cost
+
+--------------------------------------------------------------------------------
+Ir                      file:function
+--------------------------------------------------------------------------------
+2,267,005,289 (14.99%)  library/core/src/str/pattern.rs:<core::str::pattern::StrSearcher>::new
+1,203,145,740 ( 7.96%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+  603,751,330 ( 3.99%)  library/core/src/str/pattern.rs:<core::str::pattern::TwoWaySearcher>::next::<core::str::pattern::MatchOnly>
+  493,012,385 ( 3.26%)  src/playtest/compile.rs:<msh_deckbuilder::playtest::compile::Trig as core::cmp::PartialEq>::eq
+  411,049,018 ( 2.72%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::sources
+  358,535,033 ( 2.37%)  library/core/src/option.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+  356,534,267 ( 2.36%)  library/core/src/slice/index.rs:<core::str::pattern::StrSearcher>::new
+  339,587,717 ( 2.25%)  library/core/src/slice/iter/macros.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+  327,093,737 ( 2.16%)  library/core/src/str/pattern.rs:<&str as core::str::pattern::Pattern>::is_contained_in
+  323,313,978 ( 2.14%)  ./malloc/./malloc/malloc.c:_int_free [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  308,037,202 ( 2.04%)  ./string/../sysdeps/x86_64/multiarch/memcmp-avx2-movbe.S:__memcmp_avx2_movbe [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  272,694,802 ( 1.80%)  library/core/src/slice/index.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+  265,080,932 ( 1.75%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::abilities_of
+  231,638,669 ( 1.53%)  library/core/src/ptr/non_null.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+  190,431,675 ( 1.26%)  ./malloc/./malloc/malloc.c:_int_malloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  189,284,079 ( 1.25%)  ./malloc/./malloc/malloc.c:malloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  185,944,402 ( 1.23%)  library/core/src/slice/iter/macros.rs:<core::str::pattern::StrSearcher>::new
+  181,591,022 ( 1.20%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::emit_inner
+  133,839,967 ( 0.89%)  library/alloc/src/vec/mod.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+  130,367,820 ( 0.86%)  ./malloc/./malloc/malloc.c:free [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  127,379,490 ( 0.84%)  src/restrict.rs:<msh_deckbuilder::restrict::Restr>::matches
+  124,666,501 ( 0.82%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::cast_plan
+  123,603,997 ( 0.82%)  ./string/../sysdeps/x86_64/multiarch/memmove-vec-unaligned-erms.S:__memcpy_avx_unaligned_erms [/usr/lib/x86_64-linux-gnu/libc.so.6]
+   99,951,840 ( 0.66%)  library/core/src/slice/iter/macros.rs:<msh_deckbuilder::playtest::state::Game>::sba
+   90,298,170 ( 0.60%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::sba
+   81,065,455 ( 0.54%)  library/core/src/slice/iter/macros.rs:<msh_deckbuilder::playtest::state::Game>::sources
+   79,647,831 ( 0.53%)  library/core/src/ptr/non_null.rs:<msh_deckbuilder::playtest::state::Game>::sources
+   77,546,788 ( 0.51%)  library/core/src/slice/index.rs:<core::str::pattern::TwoWaySearcher>::next::<core::str::pattern::MatchOnly>
+   77,500,217 ( 0.51%)  library/core/src/slice/mod.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+   77,243,083 ( 0.51%)  src/playtest/state.rs:<&mut <msh_deckbuilder::playtest::state::Game>::sba::{closure#6} as core::ops::function::FnMut<(&&msh_deckbuilder::playtest::state::Perm,)>>::call_mut
+   76,587,742 ( 0.51%)  library/alloc/src/vec/mod.rs:<msh_deckbuilder::playtest::state::Game>::sources
+   72,991,701 ( 0.48%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::candidates
+   67,265,539 ( 0.44%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::cond_holds
+   66,936,905 ( 0.44%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::ward_payable
+   66,413,644 ( 0.44%)  ./malloc/./malloc/malloc.c:realloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+
+== inclusive cost
+14,575,309,664 (96.38%)  library/std/src/thread/lifecycle.rs:<std::thread::lifecycle::spawn_unchecked<baseline::main::{closure#1}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::ca
+14,575,309,136 (96.38%)  library/std/src/sys/backtrace.rs:std::sys::backtrace::__rust_begin_short_backtrace::<baseline::main::{closure#1}::{closure#0}, ()>
+14,571,149,348 (96.35%)  src/playtest/mod.rs:std::sys::backtrace::__rust_begin_short_backtrace::<baseline::main::{closure#1}::{closure#0}, ()>
+14,292,117,147 (94.51%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::take_turn
+ 8,537,356,022 (56.45%)  src/playtest/ai.rs:<msh_deckbuilder::playtest::state::Game>::take_turn
+ 8,537,279,547 (56.45%)  src/playtest/ai.rs:msh_deckbuilder::playtest::ai::main_phase_inner
+ 5,432,349,907 (35.92%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+ 4,644,551,198 (30.71%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::sba
+ 4,056,758,202 (26.83%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::sba
+ 3,106,245,452 (20.54%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::cast_inner
+ 2,981,878,010 (19.72%)  src/playtest/ai.rs:msh_deckbuilder::playtest::ai::options
+ 2,939,729,372 (19.44%)  library/core/src/str/pattern.rs:<core::str::pattern::StrSearcher>::new
+ 2,909,407,926 (19.24%)  src/playtest/mod.rs:msh_deckbuilder::playtest::ai::main_phase_inner
+ 2,844,976,549 (18.81%)  src/playtest/combat.rs:<msh_deckbuilder::playtest::state::Game>::combat
+ 1,881,735,754 (12.44%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::run_pending
+ 1,735,066,541 (11.47%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::phase_triggers
+ 1,713,979,825 (11.33%)  src/playtest/ai.rs:msh_deckbuilder::playtest::ai::options::{closure#0}
+ 1,676,340,525 (11.08%)  src/playtest/combat.rs:<msh_deckbuilder::playtest::state::Game>::combat
+ 1,499,871,297 ( 9.92%)  library/core/src/str/pattern.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+ 1,192,435,048 ( 7.89%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::plan_payment
+ 1,128,541,081 ( 7.46%)  src/playtest/ai.rs:msh_deckbuilder::playtest::ai::declare_attacks_mid
+ 1,111,937,588 ( 7.35%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::resolve_pending
+ 1,109,577,753 ( 7.34%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::resolve_pending_inner
+ 1,088,221,971 ( 7.20%)  src/playtest/ai.rs:<msh_deckbuilder::playtest::state::Game>::combat
+ 1,078,764,411 ( 7.13%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::after_enter
+ 1,069,668,921 ( 7.07%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::enter_card
+   976,009,759 ( 6.45%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::apply_inner
+   968,265,184 ( 6.40%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::sources
+   928,645,325 ( 6.14%)  library/core/src/str/pattern.rs:<&str as core::str::pattern::Pattern>::is_contained_in
+   807,195,893 ( 5.34%)  library/core/src/str/pattern.rs:<core::str::pattern::StrSearcher as core::str::pattern::Searcher>::next_match
+   758,887,642 ( 5.02%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::cast_plan
+   756,052,167 ( 5.00%)  library/core/src/str/pattern.rs:<core::str::pattern::TwoWaySearcher>::next::<core::str::pattern::MatchOnly>
+   718,088,370 ( 4.75%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::ability_targets_exist
+   717,620,647 ( 4.75%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::recalc
+   701,772,195 ( 4.64%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::play_land
+   701,559,582 ( 4.64%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::play_land
+   662,589,058 ( 4.38%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::cast_cost
+   629,384,097 ( 4.16%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::activate
+   621,726,892 ( 4.11%)  src/playtest/resolve.rs:<msh_deckbuilder::playtest::state::Game>::candidates
+   591,112,900 ( 3.91%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::activate
+   590,637,988 ( 3.91%)  src/playtest/state.rs:msh_deckbuilder::playtest::ai::options::{closure#0}
+   575,986,687 ( 3.81%)  src/playtest/state.rs:<msh_deckbuilder::playtest::state::Game>::plan_payment_from
+   557,085,280 ( 3.68%)  src/playtest/mod.rs:<msh_deckbuilder::playtest::state::Game>::activation_plan
+   547,259,043 ( 3.62%)  ???:0x000000000001f530 [/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2]
+   546,768,249 ( 3.62%)  ???:(below main)
+   546,768,237 ( 3.62%)  ./csu/../csu/libc-start.c:__libc_start_main@@GLIBC_2.34 [/usr/lib/x86_64-linux-gnu/libc.so.6]
+   546,768,054 ( 3.62%)  ./csu/../sysdeps/nptl/libc_start_call_main.h:(below main) [/usr/lib/x86_64-linux-gnu/libc.so.6]
+   546,765,796 ( 3.62%)  ???:main
+   546,644,065 ( 3.61%)  library/std/src/sys/backtrace.rs:std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+   546,644,062 ( 3.61%)  library/core/src/ops/function.rs:std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+   546,644,061 ( 3.61%)  examples/baseline.rs:baseline::main

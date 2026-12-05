@@ -1,0 +1,284 @@
+== Effects (2225 total)
+  AddMana            150  exact         mana abilities are mana sources; one-off mana goes to the pool
+  Amass               15  exact         Army token with counters
+  Attach              19  exact         attaches Equipment / Auras to the best creature
+  Blink               12  exact         exile and return: enters triggers fire again
+  Bounce              22  exact         returns to hand; tokens cease to exist
+  Copy                14  approximated  token copy of a creature; spell copies repeat your last instant/sorcery; "becomes a copy" takes size and keywords
+  CounterSpell        17  exact         cast in response by opponents holding it, with "unless pays"
+  Damage              80  exact         damage to creatures, planeswalkers or players (AI picks)
+  Destroy             70  exact         destroy; indestructible and shield counters stop it
+  Dig                 34  approximated  look at the top N (3 if unnamed), take the best
+  Discard             22  exact         discard (their worst; "you choose" takes their best)
+  Doubler              9  approximated  doubles tokens, counters or damage (no stacking order)
+  Drain               73  exact         life loss or damage to each / target opponent, gain if the text says
+  Draw               172  exact         draw (X counted from the board where the text says how)
+  Edict               11  exact         each opponent / target opponent sacrifices their worst
+  Empower             35  exact         Jace token with [-1] surveil 1 / [-3] draw
+  Exile               29  exact         exile; "until ~ leaves" cards come back
+  ExtraCombat          3  exact         another combat this turn
+  FetchLand           28  exact         searches for a land of a needed colour (tapped if the text says)
+  Fight               12  exact         your best creature fights the target
+  Fog                  1  exact         prevents combat damage this turn
+  FreeSpell           15  approximated  casts the best affordable card from hand, or the top card, for free
+  GainControl          4  exact         steal; "until end of turn" returns it and grants haste
+  GainLife           111  exact         life gain ("players can't gain life" respected)
+  Grant              198  exact         keywords until end of turn or static
+  ItemTokens          61  exact         Treasure, Food, Clue, Map, Blood with their abilities; other kinds have none
+  Lock                22  approximated  can't attack or block (abilities kept); short locks tap and stun
+  Loot                42  exact         draw then discard the worst card; Recruit makes its 1/1
+  Mill                21  exact         mill yourself or opponents
+  OtherCounters       46  approximated  shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+  PlusCounters       202  exact         +1/+1 counters (doublers apply)
+  Prepared            24  exact         the creature becomes prepared; its spell copy can be cast
+  Proliferate          2  exact         your counters, loyalty, and opponents' poison
+  Pump               175  exact         until end of turn, static anthems and Equipment/Aura bonuses
+  Reanimate           32  exact         best creature from your (or any) graveyard
+  Recast               6  exact         the best instant/sorcery in your graveyard may be cast again (then exiled)
+  Regrowth            30  exact         best card back to hand
+  Rule (see below)   162  mixed         special rules: each listed below
+  Scry                51  exact         scry / surveil keep what the next turns need
+  Shrink              19  exact         -N/-N until end of turn or as counters
+  Tokens             134  exact         creature tokens with size, keywords and types
+  Tutor               17  exact         best matching card to hand, top or battlefield
+  Untap               23  exact         untaps a land or creature
+  -> approximated: 243
+  -> exact: 1980
+  -> no effect: 2
+
+== Special rules (Effect::Rule)
+     2  approximated  adds to noncombat damage
+     1  approximated  an opponent creates a creature token
+     1  approximated  assigns combat damage by toughness
+     2  approximated  attacks change until your next turn
+     4  approximated  becomes a creature
+     1  approximated  becomes the chosen creature type
+     3  exact         can't block this turn
+     2  approximated  can't stay in a graveyard
+     1  exact         casting restriction
+     1  exact         commander to hand
+     1  no effect     copies abilities from the graveyard
+     2  exact         damage to you
+     3  exact         discards your hand
+     3  approximated  doubles counters
+     2  exact         each player discards their hand
+     1  approximated  ends the turn
+     1  exact         enters if an opponent makes you discard it
+     1  exact         everyone draws an extra card
+     1  approximated  exchanges control
+     3  approximated  exiles a graveyard
+     7  approximated  exiles a graveyard card
+     1  approximated  exiles cards instead of the graveyard
+     1  exact         exiles itself
+     1  approximated  exiles opponents' libraries
+     2  exact         extra land drop
+     1  exact         extra turn
+     1  approximated  fetches a card from outside the game
+     1  exact         flyers can't attack you or block your creatures
+     1  approximated  gets +N/+N until your next turn
+     1  approximated  gives a permanent away
+     1  approximated  gives an opponent a token
+     1  approximated  gives itself to an opponent
+     1  exact         gives poison counters
+    18  approximated  grants an ability
+     6  approximated  hard to block
+     1  exact         harness (turns on its infinity ability)
+     1  approximated  heals himself
+     1  exact         its controller gains life equal to its power
+     1  exact         its controller gets a 1/1 token
+     2  exact         its controller gets a 3/3 token
+     1  approximated  looks at an opponent's hand
+     1  no effect     loyalty abilities at instant speed
+     1  exact         mana of any type for creatures
+     1  exact         mills opponents
+     1  approximated  mountains make an extra red mana
+     1  approximated  moves its counters
+     1  approximated  names a card
+     2  approximated  prevents combat damage to or by one creature
+     1  approximated  puts a land from hand onto the battlefield
+     1  approximated  recycles a graveyard card
+     1  approximated  redirects a spell
+     1  approximated  removes counters
+     1  exact         reshuffles the graveyard
+     2  approximated  returns an exiled card
+     2  exact         returns itself to hand
+     1  approximated  returns the exiled card
+     1  approximated  returns to the top of the library
+     2  approximated  returns when it dies
+     3  exact         sacrifices itself
+    10  approximated  sets base power/toughness
+     2  exact         shuffles itself into its library
+     1  approximated  shuts off a named card's abilities
+     1  approximated  spells cost less this turn
+     1  approximated  stashes the discarded card
+     1  approximated  steals the enchanted permanent
+     1  exact         stops all life gain
+     1  exact         taps itself
+     1  approximated  the next spell this turn is free
+     5  exact         transforms
+     1  approximated  turns a permanent into a creature
+     4  approximated  weakens a creature's attack
+     1  approximated  weakens attackers
+     1  approximated  you control an opponent's next turn
+     5  approximated  you get an emblem
+     7  exact         you lose 1 life
+     4  exact         you lose 2 life
+     1  exact         you lose 3 life
+     2  exact         you lose life equal to it
+     1  exact         you lose the game
+
+== Triggers
+     50  exact         Saga chapter
+    341  exact         activated ability
+     52  exact         attacks
+     20  exact         beginning of Combat
+      1  exact         beginning of Combat (each player's)
+      1  exact         beginning of Draw (each opponent's)
+      1  exact         beginning of Draw (each player's)
+     16  exact         beginning of End
+      6  exact         beginning of End (each player's)
+      3  exact         beginning of Main
+     16  exact         beginning of Upkeep
+      2  exact         beginning of Upkeep (each player's)
+     16  exact         deals combat damage to a player
+     30  exact         dies
+    283  exact         enters
+      1  exact         event: AbilityActivated
+      1  exact         event: Blocks
+      1  exact         event: Bounced
+     56  exact         event: Cast
+      7  exact         event: CombatDamageAny
+      8  exact         event: Counters
+      4  exact         event: Damaged
+     22  exact         event: Death
+      4  exact         event: Discard
+     20  exact         event: Draw
+      9  exact         event: EachAttacker
+     17  exact         event: GainLife
+     24  exact         event: Landfall
+      1  exact         event: LeavesGraveyard
+      2  exact         event: LoseLife
+      4  exact         event: LoyaltyActivated
+      3  exact         event: NoncombatDamage
+     51  exact         event: OtherEnters
+     18  exact         event: OthersAttack
+      2  exact         event: Sacrifice
+      5  exact         event: Scry
+      5  exact         event: Tapped
+      3  exact         event: Targeted
+      1  exact         event: TeamworkTapped
+      1  exact         event: ToGraveyard
+      1  exact         event: Untapped
+     50  exact         loyalty ability
+     24  exact         power-up
+      7  exact         reflexive ("when you do")
+    337  exact         spell resolves
+    395  exact         static
+
+== Conditions
+   1714  exact         Always
+      2  exact         AnyPermanentColor
+      1  exact         AttackedOrEntered
+     11  exact         AttackedThisTurn
+      1  exact         AttackerSubtype
+      1  exact         AttackersAtLeast
+      1  exact         AttackingPower
+      6  exact         AttacksAlone
+      1  exact         CanBeholdJace
+      5  exact         CastFromGraveyard
+      6  approximated  Chance
+     16  exact         Control
+      4  exact         ControlCount
+      3  exact         ControlLands
+      1  exact         ControlOtherPower
+     10  exact         ControlPower
+      1  exact         ControlToughness
+      1  exact         CounteredThisTurn
+      1  exact         CountersAtLeast
+      6  exact         CreatureDiedThisTurn
+      2  exact         CreaturesDied
+      2  exact         DrawnThisTurn
+      1  exact         Equipped
+      1  exact         GainedLife
+      1  exact         Gift
+     15  exact         Graveyard
+      1  exact         GraveyardTypes
+      1  exact         HadOtherCounters
+      1  exact         Harnessed
+      1  exact         HasShield
+      1  exact         JaceLoyalty
+      9  exact         Kicked
+      1  exact         LastLeftWasYours
+      3  exact         LifeAboveStart
+      2  exact         LifeAtLeast
+      1  exact         LoyaltyActivated
+      1  exact         LoyaltyCostAtLeast
+     16  exact         MyTurn
+      1  exact         NoSpellsThisTurn
+     14  exact         Not
+      1  exact         NotMyTurn
+      3  exact         NotPrepared
+      2  exact         NotToken
+      1  exact         NthResolution
+      1  exact         OpponentCastSpell
+      1  exact         OpponentLifeExactly
+      2  exact         OpponentLostLife
+      1  exact         OpponentLostLifeLastTurn
+      2  exact         OpponentNoncombatDamaged
+      3  exact         OtherCountersAtLeast
+      1  exact         PowerAtLeast
+      1  exact         PowerAtMost
+      3  exact         Scried
+      2  exact         SourceAttacking
+      1  exact         SourceHitThisTurn
+      1  exact         SourceNeverHit
+      1  exact         SourceNotCreature
+      3  exact         SourceSubtype
+     10  exact         Storied
+      1  exact         SubjectBigger
+      1  exact         SubjectHurtBySource
+      1  exact         SubjectWasAttacking
+      4  exact         Teamwork
+      1  exact         TotalPower
+      1  exact         TreasureSpent
+      1  exact         TypeEnteredThisTurn
+      4  exact         WasCast
+      1  exact         XAtLeast
+
+== Keywords
+      3  exact         affinity
+     10  exact         basic landcycling
+      2  exact         changeling
+      1  exact         convoke
+      5  exact         crew
+      1  exact         cycling
+     25  exact         deathtouch
+      6  exact         defender
+      8  exact         double strike
+     24  exact         enchant
+     34  exact         equip
+      1  exact         extort
+     15  exact         first strike
+     52  exact         flash
+     15  exact         flashback
+    145  exact         flying
+      1  exact         gift
+     23  exact         haste
+      5  exact         hexproof
+      2  exact         improvise
+      7  exact         indestructible
+     10  exact         kicker
+     24  exact         lifelink
+     17  exact         menace
+      1  exact         overload
+      1  exact         partner
+      1  exact         protection
+     21  exact         prowess
+     35  exact         reach
+      1  approximated  sneak
+      9  exact         storied
+     12  exact         teamwork
+     47  exact         trample
+      2  exact         typecycling (land / creature type)
+     46  exact         vigilance
+     17  exact         ward
