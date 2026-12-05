@@ -1364,3 +1364,10 @@ the run before the fix, and it still clears the near-free bar.
 Spencer and `RACE_HOLD`: the review of PR 36 suggested leaving Spencer's deck out. Its
 pooled figure is -0.04 ± 0.05, not distinguishable from zero and short of the entry bar,
 so it plays the rule like every deck.
+
+Speed, and the next baseline for the speed gate: `sim_bench /tmp/run 400` under callgrind
+(the data dir is `data/*` plus `research/s5_setup/*`), main (ab04c55) before
+this batch against the batch: 31.59e9 -> 32.97e9 instructions, +4.4% (79.0M -> 82.4M a
+game). The review of PR 36 measured +4.1% with every seat playing `RACE_HOLD`; the rest is
+noise between the two benches plus `CMDR_LETHAL`'s 0.2%. Later speed gates compare against
+82.4M instructions a game on this bench.
