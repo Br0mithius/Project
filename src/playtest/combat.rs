@@ -753,8 +753,7 @@ impl<'a> Game<'a> {
         }
         self.recalc();
         if !self.fog {
-            self.damage_step(a, &attacks, true);
-            self.damage_step(a, &attacks, false);
+            self.damage_steps(a, &defenders, &attacks);
         } else {
             self.note(|| "  combat damage is prevented (fog)".into());
         }
@@ -865,7 +864,33 @@ impl<'a> Game<'a> {
         1 + own + granted
     }
 
-    /// One combat damage step (`first` = the first-strike step).
+    /// The combat damage steps: the first-strike one when a creature in combat has first
+    /// or double strike, then the regular one (CR 510.4). Players get priority in each
+    /// combat damage step (CR 510.3), so between the two there is a window for tricks: the
+    /// attacker first, then each defender.
+    pub(crate) fn damage_steps(&mut self, a: usize, defenders: &[usize], attacks: &[Attack]) {
+        self.damage_step(a, attacks, true);
+        if self.ext.first_struck.is_some() && self.players[a].alive {
+            for p in std::iter::once(a).chain(defenders.iter().copied()) {
+                if !self.players[p].alive {
+                    continue;
+                }
+                if self.is_human(p) {
+                    let at = attacks.to_vec();
+                    self.human_window(p, "After first-strike damage (combat tricks)", move |g| {
+                        ai::second_strike_tricks(g, p, &at)
+                    });
+                } else {
+                    ai::second_strike_tricks(self, p, attacks);
+                }
+            }
+            self.recalc();
+            self.sba();
+            self.run_pending();
+        }
+        self.damage_step(a, attacks, false);
+    }
+
     pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
         // Attackers and blockers that left, stopped being creatures or changed controller
         // are removed from combat (CR 506.4): they deal and are dealt no combat damage. A

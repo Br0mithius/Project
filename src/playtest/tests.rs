@@ -2369,6 +2369,41 @@ fn life_thresholds_sacrifices_and_amass() {
     put(&mut g, 1, 4);
     fire_card(&mut g, 7, 0, None);
     assert_eq!((theirs(&g, T_CREATURE), theirs(&g, T_LAND)), (0, 1));
+    // Each one is destroyed or saved on its own: with a shield counter on both, the target
+    // surviving doesn't spare the other - both lose their counter.
+    let mut g = game(&[&d, &d]);
+    let a = put(&mut g, 1, 4);
+    let b = put(&mut g, 1, 4);
+    for id in [a, b] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].shield = 1;
+    }
+    fire_card(&mut g, 7, 0, None);
+    for id in [a, b] {
+        let i = g.idx(id).expect("saved by its shield counter");
+        assert_eq!(g.perms[i].shield, 0, "its own shield counter was used");
+    }
+    // One shielded, one not: whichever is the target, only the shielded one survives.
+    let mut g = game(&[&d, &d]);
+    let a = put(&mut g, 1, 4);
+    let b = put(&mut g, 1, 4);
+    let i = g.idx(b).unwrap();
+    g.perms[i].shield = 1;
+    fire_card(&mut g, 7, 0, None);
+    assert!(g.idx(a).is_none(), "destroyed");
+    let i = g.idx(b).expect("saved by its shield counter");
+    assert_eq!(g.perms[i].shield, 0);
+    // Tokens share a name with each other (CR 111.4), not with a card: both tokens go, the
+    // creature card stays.
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 1, 'B');
+    let t1 = token(&mut g, 1, 6);
+    let t2 = token(&mut g, 1, 6);
+    g.focus = Some(t1);
+    fire_card(&mut g, 7, 0, None);
+    g.focus = None;
+    assert!(g.idx(t1).is_none() && g.idx(t2).is_none(), "both tokens");
+    assert_eq!(theirs(&g, T_LAND), 1);
 }
 
 #[test]
