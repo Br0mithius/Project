@@ -1093,3 +1093,31 @@ simulators. On the untouched values file the benchmark is 25.30% again ("1200 ca
 stale values"). The values are still stale: the re-measurement on the final rules is
 `research/data/campaign_e1ce5a3/` (stage 1 on version 10 is a screening pass; stage 2 and
 the export wait for the rules batch in progress).
+
+## 5 Dec (later): card values re-measured on SIM_VERSION 12 and shipped
+
+Campaign `research/data/campaign_c3e1684/` (main c3e1684, the final rules batch): the 22
+decks, `measure_commander`, table 30% / peer field 70% kept apart. Stage 1 every legal
+nonland card on 500 paired games (seed 1): 14,110 values. Stage 2 by `stage2_pick.py`
+(rules fixed before the data): 4,972 values on 1,500 more games (seed 2) - (a) disagree
+between decks 4,838, (b) top 25 of a deck 550, (c) |z| >= 3 deviation 31. Ran on GitHub
+runners, one job per deck, from inputs frozen in the repo with checksums; the binary's
+commit, compiler and checksum are in `BINARY_s1.txt` / `BINARY_s2.txt`. A cloud-box build
+gave the same values as the runner on the screening campaign (329 of 329 rows identical).
+
+Shipped as `data/sim_card_values_default.tsv` (`export_values.py --commit c3e1684 --sim 12`,
+stages pooled by inverse variance). Builder benchmark, `builder_bench <s5 data> 1000`, 44
+decks, all on the version-12 code (`data/builder_bench_v12_*_2026-12-05.txt`):
+- old version-8 values through the stale fallback: 25.29%
+- stage 1 only: 35.61%
+- the export (stages 1 and 2): 37.74%
+The gain is mostly coverage: the old file had one deck's worth of rows for most commanders
+(33 cards each) and every card only in the Thanos host; the new one has every legal card
+in each of the 22 decks, so a commander's own measurements lead in the builder. Caveat: the
+panel's opponents are the table and peer field the values were measured against (other
+games, same decks), so the figure says the builder now builds much better against this
+field, not how much of that carries to other opponents.
+
+Not covered: land-against-a-basic values (`measure_lands`) are not part of the campaign;
+the 34 rows of both Thanos lists are carried over from version 8 and marked stale by the
+app. The owner's confirmed swaps, A7, B1 and `OWN_SE_MAX` are not re-checked on these values.
