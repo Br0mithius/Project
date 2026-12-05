@@ -1,0 +1,7 @@
+# measure_commander: Thanos, the Mad Titan - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Thanos_the_Mad_Titan.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-3.667	1.711	600	-2.429	1.244	1400	-2.800	1.011	8	4	2026-12-05
+The Ten Rings	outside	-0.667	1.473	600	-3.571	1.112	1400	-2.700	0.895	8	4	2026-12-05
+Uncover the Moon-Letters	outside	-4.500	1.581	600	-5.786	1.089	1400	-5.400	0.898	8	4	2026-12-05
+Way of the Cryomancer	outside	1.333	1.333	600	0.286	1.065	1400	0.600	0.846	8	4	2026-12-05
+Way of the Deathbringer	outside	0.333	1.415	600	-0.286	1.121	1400	-0.100	0.892	8	4	2026-12-05

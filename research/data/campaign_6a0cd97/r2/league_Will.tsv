@@ -1,0 +1,5 @@
+# measure_commander: Smaug, Wicked Worm - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Will.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-2.667	1.351	600	0.071	0.500	1400	-0.750	0.536	8	4	2026-12-05
+The Ten Rings	outside	1.000	1.270	600	1.429	0.524	1400	1.300	0.529	8	4	2026-12-05
+Way of the Deathbringer	outside	-0.333	1.179	600	-0.643	0.384	1400	-0.550	0.445	8	4	2026-12-05

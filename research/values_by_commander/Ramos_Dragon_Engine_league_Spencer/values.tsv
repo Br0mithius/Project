@@ -24,7 +24,6 @@ The Theorist, Jace Beleren	+1.26	0.30	2000
 The Arkenstone	+1.23	0.31	2000
 Captain Marvel, Earth's Protector	+1.23	0.33	2000
 Kwia Vigorbloom	+1.22	0.34	2000
-The Ten Rings	+1.22	0.31	2000
 Stark Industries Executive	+1.20	0.63	500
 Dáin's Company	+1.20	0.49	500
 Dáin, Lord of the Iron Hills	+1.20	0.63	500
@@ -90,6 +89,7 @@ Prudent Fateseer	+0.86	0.24	2000
 The Sackville-Bagginses	+0.86	0.26	2000
 Return to the Light Realms	+0.85	0.27	2000
 The Kingpin of Crime	+0.85	0.27	2000
+The Ten Rings	+0.85	0.34	2000
 Liliana, Dreadhorde General	+0.84	0.32	2000
 Sylvan Scavenging	+0.82	0.25	2000
 Cosmic Cube	+0.81	0.27	2000
@@ -461,6 +461,7 @@ Elektra, Daughter of the Hand	+0.36	0.25	2000
 Desecration Demon	+0.35	0.23	2000
 Tatyova, Benthic Druid	+0.35	0.22	2000
 Crash Through	+0.35	0.22	2000
+Uncover the Moon-Letters	+0.35	0.31	2000
 Dreaded Bat-Cloud	+0.35	0.23	2000
 Desert Were-Worm	+0.35	0.26	2000
 Quick Study	+0.35	0.22	2000
@@ -518,6 +519,7 @@ HYDRA Infiltration	+0.25	0.21	2000
 Training Regimen	+0.25	0.21	2000
 Bolt Bend	+0.25	0.22	2000
 Okoye, Dora Milaje Leader	+0.25	0.26	2000
+Way of the Deathbringer	+0.25	0.29	2000
 Kindred Judgment	+0.25	0.28	2000
 Eagle of the Great Shelf	+0.25	0.23	2000
 Fake Your Own Death	+0.25	0.19	2000
@@ -553,7 +555,6 @@ Bombur, Gentle Dreamer	+0.20	0.45	500
 Magnigoth Sentry	+0.20	0.45	500
 Three Tree Mascot	+0.20	0.20	500
 Tomik, Orzhov Lawmage	+0.20	0.20	500
-Uncover the Moon-Letters	+0.20	0.22	2000
 Fumigate	+0.20	0.60	500
 Spider-Man, To the Rescue	+0.20	0.35	500
 Aerial Doombot	+0.20	0.53	500
@@ -565,7 +566,6 @@ Authority of the Consuls	+0.20	0.45	500
 Avengers Disassembled	+0.20	0.53	500
 Awaken the Inferno	+0.20	0.53	500
 Axgard Cavalry	+0.20	0.35	500
-Balin, Loremaster	+0.20	0.21	2000
 Banishing Light	+0.20	0.53	500
 Bear Cub	+0.20	0.35	500
 Beast, Erudite Aerialist	+0.20	0.45	500
@@ -659,6 +659,7 @@ Tolarian Terror	+0.20	0.35	500
 Truck Toss	+0.20	0.45	500
 Unsummon	+0.20	0.45	500
 Iron Man Armor	+0.20	0.24	2000
+Way of the Cryomancer	+0.20	0.27	2000
 Fateful Discovery	+0.20	0.20	2000
 Screeching Soulbreaker	+0.20	0.22	2000
 Iron Man, Master of Machines	+0.20	0.28	2000
@@ -683,6 +684,7 @@ Eaten Alive	+0.16	0.26	2000
 Wakandan Drone Flock	+0.16	0.20	2000
 Bite Down	+0.15	0.23	2000
 Commander's Sphere	+0.15	0.28	2000
+Balin, Loremaster	+0.15	0.30	2000
 Countersculpt	+0.15	0.24	2000
 Deathmark	+0.15	0.20	2000
 Koth, the Geomancer	+0.15	0.21	2000
@@ -694,7 +696,6 @@ Offer Immortality	+0.14	0.26	2000
 Kang, Temporal Tyrant	+0.13	0.26	2000
 Old Fat Spider Can't See Me	+0.12	0.23	2000
 Kingpin's Enforcers	+0.12	0.23	2000
-Way of the Cryomancer	+0.12	0.20	2000
 Crusader of Odric	+0.12	0.20	2000
 The Queen of Dale	+0.12	0.22	2000
 Wiccan, Rising Magician	+0.12	0.27	2000
@@ -938,7 +939,6 @@ Death to Our Enemies	-0.18	0.19	2000
 Pia, Aether Ascetic	-0.18	0.23	2000
 Lathril, Blade of the Elves	-0.18	0.23	2000
 Kalastria Highborn	-0.19	0.22	2000
-Way of the Deathbringer	-0.19	0.21	2000
 A.I.M. Synthoids	-0.20	0.45	500
 Abrade	-0.20	0.45	500
 Affectionate Indrik	-0.20	0.45	500

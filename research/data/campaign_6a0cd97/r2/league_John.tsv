@@ -1,0 +1,5 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_John.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	5.167	1.328	600	4.357	0.672	1400	4.600	0.616	8	4	2026-12-05
+Uncover the Moon-Letters	outside	2.667	1.371	600	1.643	0.574	1400	1.950	0.575	8	4	2026-12-05
+Way of the Cryomancer	outside	1.667	1.269	600	0.143	0.495	1400	0.600	0.515	8	4	2026-12-05

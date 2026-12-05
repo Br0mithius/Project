@@ -1,0 +1,5 @@
+# measure_commander: Bard, King of Dale - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bard_King_of_Dale.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	-1.000	1.375	600	0.143	1.183	1400	-0.200	0.925	8	4	2026-12-05
+Uncover the Moon-Letters	outside	-5.667	1.635	600	-3.571	1.183	1400	-4.200	0.963	8	4	2026-12-05
+Way of the Cryomancer	outside	1.000	1.454	600	1.429	1.220	1400	1.300	0.959	8	4	2026-12-05

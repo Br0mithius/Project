@@ -464,6 +464,7 @@ HYDRA Troopers	+0.95	0.80	2000
 Ajani Unrelenting	+0.95	0.94	2000
 Mystical Teachings	+0.92	0.87	2000
 Wakandan Drone Flock	+0.90	0.77	2000
+Way of the Cryomancer	+0.90	0.85	2000
 Ingris Stingerquill	+0.90	0.88	2000
 Deadly Brew	+0.90	0.91	2000
 Agents of S.H.I.E.L.D.	+0.89	0.70	2000
@@ -609,6 +610,7 @@ Herald of Faith	+0.42	0.85	2000
 Llanowar Elves	+0.42	0.88	2000
 Hexhaven Invigorator	+0.40	1.74	500
 Wildwood Scourge	+0.40	1.62	500
+Way of the Deathbringer	+0.40	0.89	2000
 Abyssal Harvester	+0.40	1.50	500
 Agents of HYDRA	+0.40	1.81	500
 Ares, God of War	+0.40	1.70	500
@@ -838,6 +840,7 @@ Prudent Fateseer	-0.26	0.75	2000
 Quick-Draw Katana	-0.28	0.86	2000
 Knight of Wundagore	-0.29	0.82	2000
 Ori, Keeper of Songs	-0.30	0.68	2000
+The Ten Rings	-0.30	0.87	2000
 Offer Immortality	-0.30	0.85	2000
 Crowd of True Believers	-0.31	0.84	2000
 Rick Jones, Destined Sidekick	-0.32	0.86	2000
@@ -891,6 +894,7 @@ Curse-Marred Demon	-0.41	0.95	2000
 Konstrari Charm	-0.44	0.88	2000
 Fateful Discovery	-0.44	0.88	2000
 Winter Soldier, Icy Assassin	-0.45	0.87	2000
+Uncover the Moon-Letters	-0.45	0.91	2000
 Vow to Erebor	-0.45	0.83	2000
 Joraga Invocation	-0.45	0.87	2000
 Vengeful Bloodwitch	-0.46	0.83	2000
@@ -902,10 +906,8 @@ Long Lake Nuisance	-0.50	0.84	2000
 No Admittance	-0.50	0.90	2000
 Pompous Battlemage	-0.50	0.88	2000
 Thranduil, the Elvenking	-0.51	0.85	2000
-Way of the Deathbringer	-0.55	0.81	2000
 Mischievous Pup	-0.55	0.75	2000
 Powerful Broker	-0.56	0.74	2000
-Way of the Cryomancer	-0.60	0.80	2000
 Armor Wars	-0.60	1.93	500
 Attuma, Atlantean Warlord	-0.60	1.85	500
 Bake into a Pie	-0.60	1.80	500
@@ -1163,7 +1165,6 @@ Mold Adder	-2.40	1.57	500
 Orcrist, Goblin-cleaver	-2.40	1.70	500
 Theoretical Necromancer	-2.40	1.74	500
 Tinybones, Pocket Nuisance	-2.40	1.47	500
-Uncover the Moon-Letters	-2.50	0.89	2000
 Misty Knight, Hero for Hire	-2.60	1.51	500
 Bilbo, Luckwearer	-2.60	1.63	500
 Inspiring Call	-2.60	1.82	500
@@ -1172,6 +1173,7 @@ Unsummon	-2.60	1.84	500
 Bullseye, Death Dealer	-2.69	0.82	2000
 Dread Summons	-2.71	0.97	2000
 Titania, Rugged Rumbler	-2.80	1.49	500
+Balin, Loremaster	-2.80	0.92	2000
 Iron Man Armor	-2.90	0.89	2000
 Kiora, the Rising Tide	-3.00	1.77	500
 Knight of Malice	-3.00	1.63	500
@@ -1179,7 +1181,5 @@ Mortify	-3.00	1.75	500
 Tether Technician	-3.00	1.80	500
 Kíli the Resourceful	-3.20	1.72	500
 Voracious Greatshark	-3.20	1.60	500
-The Ten Rings	-3.37	0.94	2000
 Vampire Soulcaller	-3.40	1.68	500
 Liliana the Repentant	-4.60	0.97	2000
-Balin, Loremaster	-5.96	0.97	2000

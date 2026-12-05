@@ -1,0 +1,4 @@
+# measure_commander: Super-Skrull - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Javi.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	0.000	0.973	600	-0.357	0.490	1400	-0.250	0.450	8	4	2026-12-05
+Way of the Deathbringer	outside	-0.833	0.986	600	-0.929	0.468	1400	-0.900	0.441	8	4	2026-12-05

@@ -1,0 +1,5 @@
+# measure_commander: Bilbo, Thief in the Night - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	4.667	1.606	600	2.214	1.006	1400	2.950	0.853	8	4	2026-12-05
+Uncover the Moon-Letters	outside	1.000	1.582	600	-1.071	0.901	1400	-0.450	0.789	8	4	2026-12-05
+Way of the Cryomancer	outside	0.833	1.573	600	0.357	0.940	1400	0.500	0.810	8	4	2026-12-05

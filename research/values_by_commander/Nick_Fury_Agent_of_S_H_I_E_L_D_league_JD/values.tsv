@@ -128,6 +128,7 @@ Dáin, Lord of the Iron Hills	+1.80	1.04	500
 Fíli the Pathfinder	+1.80	1.31	500
 Karn, Argent Defender	+1.80	1.15	500
 The Notary Hobbits	+1.80	1.15	500
+The Ten Rings	+1.80	0.66	2000
 Protege's Awakening	+1.77	0.63	2000
 Self-Reflection	+1.77	0.57	2000
 Way of the Wildspeaker	+1.77	0.59	2000
@@ -237,7 +238,6 @@ Anthem of Champions	+1.22	0.59	2000
 Dependable Quinjet	+1.22	0.61	2000
 Dáin Ironfoot	+1.22	0.52	2000
 Vampire Spawn	+1.21	0.54	2000
-The Ten Rings	+1.21	0.64	2000
 Disenchant	+1.20	1.63	500
 Take Up the Shield	+1.20	1.60	500
 Blasphemous Edict	+1.20	1.38	500
@@ -349,6 +349,7 @@ Death to Our Enemies	+0.90	0.56	2000
 Wonder Man, Hollywood Hero	+0.90	0.69	2000
 Wood Elves	+0.90	0.64	2000
 Clash of Elements	+0.90	0.58	2000
+Way of the Cryomancer	+0.90	0.64	2000
 Crowd of True Believers	+0.90	0.56	2000
 Denzilore Fatehold	+0.89	0.57	2000
 Bilbo Baggins, Burglar	+0.89	0.59	2000
@@ -360,6 +361,7 @@ Burst Lightning	+0.86	0.60	2000
 Widow's Bite	+0.86	0.58	2000
 Dryad Militant	+0.86	0.54	2000
 Photon Blast Barrage	+0.85	0.62	2000
+Way of the Deathbringer	+0.85	0.63	2000
 Sylvan Scavenging	+0.85	0.58	2000
 Commander's Sphere	+0.85	0.63	2000
 Deathmark	+0.84	0.61	2000
@@ -544,7 +546,6 @@ Bite Down	+0.43	0.61	2000
 Bolt Bend	+0.43	0.60	2000
 Ori, Keeper of Songs	+0.42	0.48	2000
 Koth, the Geomancer	+0.42	0.50	2000
-Way of the Deathbringer	+0.41	0.52	2000
 Harbinger of the Tides	+0.40	1.13	500
 Jiang Yanggu, Alone	+0.40	1.10	500
 Nori, Teller of Tales	+0.40	1.10	500
@@ -784,7 +785,6 @@ Wildborn Preserver	+0.00	1.09	500
 Wildwood Scourge	+0.00	1.20	500
 Adaptive Automaton	-0.00	0.54	2000
 Multiply by Zero	-0.01	0.56	2000
-Uncover the Moon-Letters	-0.01	0.57	2000
 Project Deathlok Soldier	-0.01	0.57	2000
 Stromkirk Bloodthief	-0.01	0.45	2000
 Llanowar Elves	-0.01	0.60	2000
@@ -794,6 +794,7 @@ Liliana the Repentant	-0.02	0.62	2000
 Dauntless Veteran	-0.04	0.48	2000
 Kree Sentinel	-0.04	0.55	2000
 Tetsuko Umezawa, Fugitive	-0.05	0.57	2000
+Uncover the Moon-Letters	-0.05	0.58	2000
 Roads Go Ever, Ever On	-0.05	0.64	2000
 Danitha, Spear of Agony	-0.06	0.46	2000
 Carnivorous Cultivator	-0.06	0.56	2000
@@ -886,7 +887,6 @@ Herald of Faith	-0.22	0.57	2000
 Bofur, Reliable Guardian	-0.22	0.59	2000
 Cemetery Recruitment	-0.23	0.58	2000
 Thorin, Mountain-king	-0.24	0.50	2000
-Way of the Cryomancer	-0.25	0.52	2000
 Darklight Phoenix	-0.25	0.54	2000
 Rank Rat	-0.25	0.63	2000
 Immersturm Predator	-0.26	0.54	2000
@@ -1031,7 +1031,6 @@ The Mighty Thor, Jane Foster	-0.69	0.64	2000
 The Serpent Society	-0.70	0.55	2000
 Snowslope Hunter	-0.74	0.47	2000
 The Great Goblin	-0.75	0.49	2000
-Balin, Loremaster	-0.77	0.62	2000
 Release the Dogs	-0.79	0.57	2000
 Blossom-Blessed Angel	-0.80	1.23	500
 Stolen Stark Tech	-0.80	1.77	500
@@ -1078,6 +1077,7 @@ Perfected Theory	-0.80	1.24	500
 Winter Soldier, Icy Assassin	-0.81	0.60	2000
 Super Villain Lockup	-0.86	0.61	2000
 Evil's Thrall	-0.87	0.58	2000
+Balin, Loremaster	-0.95	0.62	2000
 Bullseye, Death Dealer	-0.96	0.57	2000
 Hallway Heckler	-0.97	0.53	2000
 A.I.M. Synthoids	-1.00	1.15	500

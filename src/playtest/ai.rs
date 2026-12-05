@@ -1830,9 +1830,8 @@ pub mod exp {
     /// River's Rebuke and Swords to Plowshares discarded).
     pub const MAY_DRAW_X: u64 = 1 << 42;
     /// ADOPTED (numbers below; the bit now turns it off). "You may discard your hand. Draw X cards, where X is the number of cards discarded
-    /// this way" (Balin, Loremaster) is taken for its damage (an enduring story) or when at
-    /// most half the hand is spells the lands can cast by next turn - and never into a
-    /// library it would empty. Default: whenever the hand has two cards (campaign audit,
+    /// this way" (Balin, Loremaster) is taken when at most half the hand is spells the lands
+    /// can cast by next turn - and never into a library it would empty. Default: whenever the hand has two cards (campaign audit,
     /// 5 Dec: -4.4 +- 1.1 in Vraska's deck, -2.5 in Bifur's on fresh games; logs: a kept
     /// hand of five wheeled away on turn 5).
     pub const WHEEL_HAND: u64 = 1 << 43;
@@ -3843,15 +3842,10 @@ pub fn wants_optional(g: &Game, ctx: &Ctx, ab: &SimAbility) -> bool {
         if n < 2 || (n as i32) << g.draw_doublers(ctx.ctrl) > pl.library.len() as i32 - 6 {
             return false;
         }
-        // With an enduring story Balin's other ability deals that much damage.
-        let burns = ctx.src.and_then(|id| g.idx(id)).is_some_and(|i| {
-            g.abilities_of(&g.perms[i])
-                .iter()
-                .any(|a| a.cond == Cond::Storied && a.text.contains("damage to each opponent"))
-        });
-        if pl.enduring_story && burns {
-            return true;
-        }
+        // (The damage an enduring story adds is no reason on its own: wheeling a good hand
+        // for it measured worse, 5 Dec - Balin's value with "always for the damage" against
+        // "never for it alone": Thanos S5 -2.80 / -3.20 against -1.10 / -2.30, S6 -4.40 /
+        // -2.25 against -1.65 / -1.30, Vraska -3.50 / -2.30 against -2.35 / -1.25.)
         let lands_next = g
             .perms
             .iter()

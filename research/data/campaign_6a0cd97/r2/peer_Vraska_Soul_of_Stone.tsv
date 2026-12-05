@@ -1,0 +1,6 @@
+# measure_commander: Vraska, Soul of Stone - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Vraska_Soul_of_Stone.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-3.000	1.838	600	-3.714	1.060	1400	-3.500	0.925	8	4	2026-12-05
+The Ten Rings	outside	1.000	1.395	600	1.857	1.009	1400	1.600	0.821	8	4	2026-12-05
+Uncover the Moon-Letters	outside	-1.333	1.599	600	-0.286	1.000	1400	-0.600	0.849	8	4	2026-12-05
+Way of the Cryomancer	outside	0.667	1.375	600	2.000	0.989	1400	1.600	0.806	8	4	2026-12-05

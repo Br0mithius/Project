@@ -1,0 +1,4 @@
+# measure_commander: Elenda, Saint of Dusk - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Elenda_Saint_of_Dusk.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	1.500	1.323	600	-2.000	0.850	1400	-0.950	0.715	8	4	2026-12-05
+Way of the Deathbringer	outside	3.000	1.264	600	-0.857	0.821	1400	0.300	0.688	8	4	2026-12-05

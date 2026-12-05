@@ -33,14 +33,19 @@ def main():
     commit, sim = o["commit"], o["sim"]
     out = o.get("out", os.path.join(HERE, "..", "..", "data", "sim_card_values_default.tsv"))
     rows = [r for r in load() if r["kind"] == "card_value"]
-    redone = {(r["deck"], r["subject"]) for r in rows if r["stage"].startswith("r")}
+    redone = {}
+    for r in rows:
+        if r["stage"].startswith("r"):
+            key = (r["deck"], r["subject"])
+            redone[key] = max(redone.get(key, ""), r["stage"])
     acc = defaultdict(list)
     meta = {}
     for r in rows:
         key = (r["deck"], r["subject"])
-        if r["stage"].startswith("r"):
-            pass
-        elif r["commit"] != commit or key in redone:
+        if key in redone:
+            if r["stage"] != redone[key]:
+                continue
+        elif r["commit"] != commit:
             continue
         acc[key].append((float(r["value"]), max(float(r["se"]), 0.1), int(r["games"])))
         meta[key] = (r["commander"], max(meta.get(key, ("", ""))[1], r["date"]))

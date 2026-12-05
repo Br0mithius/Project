@@ -1,0 +1,4 @@
+# measure_commander: Thorin Oakenshield - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Thomas.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	own	3.000	1.544	600	0.000	0.663	1400	0.900	0.655	8	4	2026-12-05
+The Ten Rings	outside	4.000	1.192	600	2.214	0.632	1400	2.750	0.569	8	4	2026-12-05

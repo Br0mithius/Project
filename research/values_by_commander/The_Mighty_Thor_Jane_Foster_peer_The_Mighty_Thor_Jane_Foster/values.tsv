@@ -96,7 +96,6 @@ Atlantis Attacks	+1.55	0.85	2000
 Sol Ring	+1.55	1.20	2000
 Wiccan, Rising Magician	+1.52	0.86	2000
 Ajani, Caller of the Pride	+1.46	0.87	2000
-The Ten Rings	+1.43	0.88	2000
 I Am Iron Man	+1.40	1.64	500
 Kid Loki	+1.40	1.64	500
 Riddles in the Dark	+1.40	1.64	500
@@ -136,6 +135,7 @@ Sphinx of Forgotten Lore	+1.20	1.58	500
 Super Suit	+1.20	1.50	500
 The Mountain-king's Return	+1.20	1.67	500
 Ultron, Artificial Malevolence	+1.20	1.47	500
+The Ten Rings	+1.20	0.86	2000
 Homunculus Horde	+1.19	0.77	2000
 Denzilore Fatehold	+1.17	0.83	2000
 White Widow, Free Agent	+1.14	0.81	2000
@@ -295,7 +295,6 @@ Troop of Ponies	+0.00	1.50	500
 Corsair Captain	-0.00	0.82	2000
 Arahbo, the First Fang	-0.02	0.82	2000
 Captain America, Wings of Freedom	-0.05	0.82	2000
-Uncover the Moon-Letters	-0.07	0.88	2000
 Ms. Marvel, Kamala Khan	-0.10	0.75	2000
 Thought Vessel	-0.11	0.88	2000
 Dictate of Kruphix	-0.12	0.81	2000
@@ -401,6 +400,7 @@ Trickster's Stratagem	-0.80	1.75	500
 Ultron Drone	-0.80	1.55	500
 Uneasy Partings	-0.80	1.70	500
 Yoshimaru, Beloved Companion	-0.80	1.58	500
+Way of the Cryomancer	-0.85	0.86	2000
 Jace, Reality Sculptor	-0.85	0.80	2000
 Your Fate Ends Here	-0.86	0.87	2000
 Panther Pounce	-0.88	0.85	2000
@@ -459,6 +459,7 @@ The Wondrous Wasp	-1.69	0.88	2000
 Mocking Sprite	-1.80	1.31	500
 Pirate's Cutlass	-1.80	1.51	500
 Voracious Greatshark	-1.80	1.69	500
+Uncover the Moon-Letters	-1.90	0.89	2000
 Traxos, Academy Guardian	-2.00	2.02	500
 Eye of Jace	-2.00	1.81	500
 Icewind Elemental	-2.00	1.62	500
@@ -472,5 +473,4 @@ Lake-town Lookout	-2.40	1.65	500
 Repurposed Enforcer	-2.40	1.47	500
 Samut, Tyrant of Naktamun	-2.40	1.41	500
 Raft Security Officer	-2.80	1.47	500
-Way of the Cryomancer	-2.94	0.78	2000
 Ravenous Amulet	-4.00	1.67	500

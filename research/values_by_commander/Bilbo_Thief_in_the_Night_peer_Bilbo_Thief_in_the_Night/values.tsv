@@ -19,6 +19,7 @@ Kang the Conqueror	+3.20	0.83	2000
 Arcane Signet	+3.00	1.56	500
 Flashfreeze	+3.00	1.73	500
 Fleeting Distraction	+3.00	1.61	500
+The Ten Rings	+2.95	0.85	2000
 Emrakul, the Exigent Doom	+2.92	0.83	2000
 Curator of Destinies	+2.81	0.87	2000
 Futurist Forge	+2.81	0.82	2000
@@ -87,7 +88,6 @@ Hapatra, the Desert Frost	+1.20	2.10	500
 Erudite Wizard	+1.20	1.17	500
 I Am Iron Man	+1.20	1.58	500
 Sphinx of False Conclusions	+1.20	1.68	500
-The Ten Rings	+1.20	0.84	2000
 Mindseeker Oculus	+1.19	0.74	2000
 Archive Arbiter	+1.13	0.77	2000
 Archmage of Runes	+1.13	0.76	2000
@@ -144,6 +144,7 @@ Wiccan, Rising Magician	+0.57	1.04	2000
 Soul-Guide Lantern	+0.55	0.78	2000
 Adventuring Gear	+0.55	0.74	2000
 Jace, Reality Sculptor	+0.50	0.80	2000
+Way of the Cryomancer	+0.50	0.81	2000
 Meteor Golem	+0.42	0.81	2000
 A.I.M. Synthoids	+0.40	1.47	500
 Elrond, Moon-Reader	+0.40	1.42	500
@@ -191,6 +192,7 @@ Loki, God of Mischief	-0.40	1.47	500
 Long-Bodied Grey Dog	-0.40	1.50	500
 Super Intelligence	-0.40	1.62	500
 Cruel Calculations	-0.45	0.70	2000
+Uncover the Moon-Letters	-0.45	0.79	2000
 Sound the Trumpets	-0.47	0.73	2000
 Fateful Discovery	-0.53	0.76	2000
 Bilbo, Luckwearer	-0.60	1.56	500
@@ -216,7 +218,6 @@ Storm Fleet Spy	-0.80	1.52	500
 Thrór's Map	-0.80	1.58	500
 Time Stop	-0.80	1.45	500
 Tolarian Terror	-0.80	1.44	500
-Uncover the Moon-Letters	-0.90	0.76	2000
 Ironheart, Clever Champion	-0.91	0.72	2000
 Lyra, Tolarian Archangel	-1.00	1.66	500
 Most Decrepit Old Bird	-1.00	1.58	500
@@ -239,7 +240,6 @@ Sorcerous Spyglass	-1.40	1.68	500
 Sphinx of the Final Word	-1.40	1.61	500
 Lake-town Mariners	-1.40	1.48	500
 Karn, Gilded Guardian	-1.52	0.76	2000
-Way of the Cryomancer	-1.54	0.68	2000
 Viv Vision, Teen Synthezoid	-1.60	1.23	500
 Juggernaut	-1.60	1.50	500
 Micromancer	-1.60	1.42	500

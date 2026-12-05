@@ -1,0 +1,4 @@
+# measure_commander: Bifur, Melodic Rider - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bifur_Melodic_Rider.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-2.167	1.571	600	-1.500	0.759	1400	-1.700	0.710	8	4	2026-12-05
+The Ten Rings	outside	1.667	1.490	600	1.714	0.768	1400	1.700	0.699	8	4	2026-12-05

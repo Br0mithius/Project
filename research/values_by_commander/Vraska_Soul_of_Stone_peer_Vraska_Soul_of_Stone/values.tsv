@@ -182,6 +182,8 @@ Opt	+1.60	1.85	500
 Plunder the Trollshaws	+1.60	1.85	500
 Super Suit	+1.60	1.63	500
 Warrior's Blades	+1.60	1.83	500
+The Ten Rings	+1.60	0.82	2000
+Way of the Cryomancer	+1.60	0.81	2000
 HYDRA Assault Robot	+1.60	1.74	500
 King T'Challa	+1.56	0.78	2000
 Celebrate the Mountain-king	+1.54	1.20	2000
@@ -556,6 +558,7 @@ Pongify	-0.60	1.89	500
 Saheeli, Consul of Oversight	-0.60	1.76	500
 Starlight Snare	-0.60	1.80	500
 The Eagles Are Coming!	-0.60	1.56	500
+Uncover the Moon-Letters	-0.60	0.85	2000
 Desolation of Smaug	-0.60	0.90	2000
 Dictate of Kruphix	-0.64	0.82	2000
 Vanguard Seraph	-0.66	0.77	2000
@@ -636,7 +639,6 @@ Thrór's Map	-1.40	1.66	500
 Winter, Team Player	-1.40	1.51	500
 Dwalin, Weaponmaster	-1.40	1.54	500
 Empyrean Eagle	-1.50	0.87	2000
-The Ten Rings	-1.57	0.84	2000
 Chaos Warp	-1.60	1.75	500
 Dori, Bearer of Friends	-1.60	1.44	500
 Elementalist Adept	-1.60	1.60	500
@@ -671,8 +673,6 @@ Squad Rallier	-2.00	1.58	500
 Three Tree Mascot	-2.00	1.39	500
 Arni, Humble Scribe	-2.05	0.76	2000
 Okoye, Dora Milaje Leader	-2.11	0.83	2000
-Uncover the Moon-Letters	-2.17	0.80	2000
-Way of the Cryomancer	-2.19	0.74	2000
 Elvenking's Harper	-2.20	1.54	500
 Quake, Agent of S.H.I.E.L.D.	-2.20	1.46	500
 Ravenous Giant	-2.20	1.61	500
@@ -694,4 +694,4 @@ The Lord of the Eagles	-2.80	1.67	500
 Pyre Rhymer	-3.00	1.58	500
 Repulsor Blast	-3.20	1.85	500
 Red Guardian, Super-Soldier	-3.40	1.50	500
-Balin, Loremaster	-4.52	0.91	2000
+Balin, Loremaster	-3.50	0.93	2000

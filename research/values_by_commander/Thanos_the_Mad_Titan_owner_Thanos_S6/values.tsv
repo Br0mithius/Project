@@ -356,6 +356,7 @@ Twinblade Blessing	+1.00	1.73	500
 U.S.Agent, John Walker	+1.00	1.61	500
 Wrecking Gecko	+1.00	1.73	500
 Yoshimaru, Scrappy Stray	+1.00	1.61	500
+Way of the Deathbringer	+1.00	0.89	2000
 Wizard's Staff	+1.00	0.81	2000
 Commander's Sphere	+0.99	0.88	2000
 Skyraker Giant	+0.97	0.78	2000
@@ -456,6 +457,7 @@ Twisted Fates	+0.60	1.93	500
 Uneasy Partings	+0.60	1.80	500
 Violent Echoes	+0.60	1.78	500
 Yuriko, Hope from the Shadows	+0.60	1.69	500
+Way of the Cryomancer	+0.60	0.85	2000
 Eaten Alive	+0.58	0.94	2000
 Tatyova, Benthic Druid	+0.58	0.83	2000
 Mabel, Bitter Recluse	+0.54	0.82	2000
@@ -611,7 +613,6 @@ Ingris Stingerquill	-0.00	0.86	2000
 Bold Biochemist	-0.01	0.81	2000
 Old Thrush	-0.01	0.92	2000
 Crossbones, Malicious Mercenary	-0.03	0.83	2000
-Way of the Cryomancer	-0.03	0.80	2000
 Craterclaw Colossus	-0.04	0.87	2000
 Grappling Kraken	-0.06	0.87	2000
 Atlantis Attacks	-0.06	0.84	2000
@@ -678,6 +679,7 @@ Corsair Captain	-0.33	0.80	2000
 Druid of the Cowl	-0.34	0.88	2000
 Day of Judgment	-0.34	0.92	2000
 Captain America, Wings of Freedom	-0.35	0.79	2000
+Uncover the Moon-Letters	-0.35	0.88	2000
 Diamond Mare	-0.35	0.86	2000
 The Coming of Galactus	-0.36	0.86	2000
 Jiang Yanggu, Never Alone	-0.36	0.84	2000
@@ -751,7 +753,6 @@ Release the Dogs	-0.57	0.80	2000
 Danitha, Spear of Agony	-0.57	0.62	2000
 The Sackville-Bagginses	-0.58	0.84	2000
 Dwarven Provisioner	-0.58	0.83	2000
-Way of the Deathbringer	-0.58	0.85	2000
 Namor the Sub-Mariner	-0.60	0.81	2000
 Thorin, Mountain-king	-0.60	0.78	2000
 Thor, God of Thunder	-0.60	2.36	500
@@ -838,6 +839,7 @@ Trygon Predator	-0.80	1.62	500
 Undercover Skrull	-0.80	1.77	500
 Vile Entomber	-0.80	1.77	500
 Wargling	-0.80	1.65	500
+The Ten Rings	-0.80	0.87	2000
 Recursive Recruitment	-0.83	0.83	2000
 Dancing from Dark to Dawn	-0.83	0.88	2000
 The Queen of Dale	-0.84	0.85	2000
@@ -1072,7 +1074,6 @@ The Black Arrow	-2.20	1.71	500
 Demonic Pact	-2.23	0.88	2000
 Empyrean Eagle	-2.23	0.84	2000
 Desolation of Smaug	-2.24	0.93	2000
-The Ten Rings	-2.29	0.89	2000
 Eagle of the Great Shelf	-2.37	0.84	2000
 Exclusion Mage	-2.40	1.54	500
 Fblthp, Knows the Way	-2.40	1.60	500
@@ -1169,7 +1170,6 @@ Gate Colossus	-3.60	1.69	500
 Iron Fist, Living Weapon	-3.60	1.46	500
 Stone by Sunlight	-3.60	1.67	500
 Dread Summons	-3.64	1.01	2000
-Uncover the Moon-Letters	-3.66	0.85	2000
 Gallia, the Merrymaker	-3.80	1.63	500
 Ingenious Leonin	-3.80	1.75	500
 Inspiring Call	-3.80	1.68	500
@@ -1178,8 +1178,8 @@ Thousand-Year Storm	-4.00	1.74	500
 Key to the Side-Door	-4.20	1.75	500
 Kid Loki	-4.20	1.77	500
 Living Library	-4.20	1.75	500
+Balin, Loremaster	-4.40	0.91	2000
 Suspicious Shambler	-4.60	1.90	500
 Dragon Mage	-4.71	0.91	2000
 Liliana the Repentant	-5.15	0.90	2000
 Solitary Cell	-5.40	1.80	500
-Balin, Loremaster	-5.89	0.90	2000

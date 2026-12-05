@@ -1,0 +1,5 @@
+# measure_commander: Tatyova, Benthic Druid - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Drake.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	-0.167	1.168	600	-0.143	0.350	1400	-0.150	0.427	8	4	2026-12-05
+Uncover the Moon-Letters	outside	-1.167	1.167	600	-0.571	0.364	1400	-0.750	0.433	8	4	2026-12-05
+Way of the Cryomancer	outside	2.833	1.138	600	0.286	0.429	1400	1.050	0.454	8	4	2026-12-05

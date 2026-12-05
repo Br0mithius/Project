@@ -1,0 +1,3 @@
+# measure_commander: Storm, Windrider - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Storm_Windrider.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	4.167	1.492	600	-3.929	1.145	1400	-1.500	0.918	8	4	2026-12-05

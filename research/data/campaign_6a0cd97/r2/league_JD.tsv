@@ -1,0 +1,7 @@
+# measure_commander: Nick Fury, Agent of S.H.I.E.L.D. - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_JD.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-1.833	1.343	600	-0.571	0.670	1400	-0.950	0.618	8	4	2026-12-05
+The Ten Rings	outside	4.500	1.598	600	0.643	0.651	1400	1.800	0.661	8	4	2026-12-05
+Uncover the Moon-Letters	outside	2.167	1.342	600	-1.000	0.589	1400	-0.050	0.576	8	4	2026-12-05
+Way of the Cryomancer	outside	1.500	1.481	600	0.643	0.659	1400	0.900	0.640	8	4	2026-12-05
+Way of the Deathbringer	outside	2.333	1.451	600	0.214	0.651	1400	0.850	0.630	8	4	2026-12-05

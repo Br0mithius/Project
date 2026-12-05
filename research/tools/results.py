@@ -246,13 +246,17 @@ def view_commanders(out, rows):
     newest = max(sims, key=lambda s: int(s or 0)) if sims else ""
     # A card re-measured after a bot rule that changes its play was adopted (stage "r", see
     # ROADMAP "Bot rules adopted during the campaign") replaces its earlier rows in that deck.
-    redone = {(r["commander"], r["deck"], r["subject"]) for r in rows
-              if r["kind"] == "card_value" and r["stage"].startswith("r")}
+    # (The latest such stage wins: r3 over r2 when a rule was refined after a re-measure.)
+    redone = {}
+    for r in rows:
+        if r["kind"] == "card_value" and r["stage"].startswith("r"):
+            key = (r["commander"], r["deck"], r["subject"])
+            redone[key] = max(redone.get(key, ""), r["stage"])
     by = defaultdict(list)
     for r in rows:
         if r["kind"] == "card_value" and r["sim"] == newest and r["commander"]:
             key = (r["commander"], r["deck"], r["subject"])
-            if key in redone and not r["stage"].startswith("r"):
+            if key in redone and r["stage"] != redone[key]:
                 continue
             by[key].append((float(r["value"]), float(r["se"]), int(r["games"])))
     per_deck = defaultdict(dict)

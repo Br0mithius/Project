@@ -1,0 +1,7 @@
+# measure_commander: Ramos, Dragon Engine - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Spencer.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	1.000	0.781	600	-0.214	0.277	1400	0.150	0.304	8	4	2026-12-05
+The Ten Rings	outside	2.333	0.909	600	0.214	0.295	1400	0.850	0.342	8	4	2026-12-05
+Uncover the Moon-Letters	outside	1.667	0.880	600	-0.214	0.237	1400	0.350	0.312	8	4	2026-12-05
+Way of the Cryomancer	outside	1.167	0.726	600	-0.214	0.237	1400	0.200	0.274	8	4	2026-12-05
+Way of the Deathbringer	outside	1.500	0.832	600	-0.286	0.226	1400	0.250	0.295	8	4	2026-12-05

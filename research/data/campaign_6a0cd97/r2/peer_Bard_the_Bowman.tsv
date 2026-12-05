@@ -1,0 +1,5 @@
+# measure_commander: Bard the Bowman - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bard_the_Bowman.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	-1.333	1.842	600	0.571	1.213	1400	-0.000	1.013	8	4	2026-12-05
+Uncover the Moon-Letters	outside	-5.333	1.860	600	2.143	1.257	1400	-0.100	1.042	8	4	2026-12-05
+Way of the Cryomancer	outside	-2.500	1.786	600	0.071	1.159	1400	-0.700	0.972	8	4	2026-12-05

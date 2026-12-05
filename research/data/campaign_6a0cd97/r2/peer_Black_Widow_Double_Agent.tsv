@@ -1,0 +1,4 @@
+# measure_commander: Black Widow, Double Agent - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Ten Rings	outside	6.167	1.589	600	0.214	1.053	1400	2.000	0.878	8	4	2026-12-05
+Way of the Deathbringer	outside	1.500	1.518	600	-0.714	1.010	1400	-0.050	0.841	8	4	2026-12-05

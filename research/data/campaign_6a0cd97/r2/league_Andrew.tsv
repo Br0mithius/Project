@@ -1,0 +1,6 @@
+# measure_commander: Gandalf, Goblins' Bane + The Prismatic Piper - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Andrew.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-0.167	0.800	600	0.214	0.327	1400	0.100	0.332	8	4	2026-12-05
+The Ten Rings	outside	1.000	0.850	600	0.357	0.357	1400	0.550	0.357	8	4	2026-12-05
+Uncover the Moon-Letters	outside	0.500	0.646	600	0.214	0.327	1400	0.300	0.300	8	4	2026-12-05
+Way of the Cryomancer	outside	-0.500	0.687	600	-0.143	0.303	1400	-0.250	0.296	8	4	2026-12-05
