@@ -1079,3 +1079,17 @@ rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
   (about a fifth of the games; identical values, checked on 153); the campaign's remaining
   decks run on that binary. `group_measure` (2x2 card-group test) and `card_mechanics`
   (rules-text payoff/enabler tags) are ready for the card-group study.
+
+## 5 Dec: a version bump switched every card value off; older values are now a labelled fallback
+
+The builder benchmark (`builder_bench <s5 data> 1000`, 44 decks) fell from 25.37% to 12.25%
+across the rules merge (baselines, `research/baselines/`). Cause confirmed: the shipped values
+are stamped 8 and `simvalues` counted only rows of the current `SIM_VERSION` (10), so the
+builder had no measured value at all. With the same file restamped to 10 the panel is back
+at 25.30%. Changed (`SimValues::current`): a card with no current-version row uses its
+newest older rows, reported as stale in the app and in tool output; `MSH_STRICT_VALUES=1`
+(or `set_strict`) keeps the old current-only reading for research that must not mix
+simulators. On the untouched values file the benchmark is 25.30% again ("1200 cards use
+stale values"). The values are still stale: the re-measurement on the final rules is
+`research/data/campaign_e1ce5a3/` (stage 1 on version 10 is a screening pass; stage 2 and
+the export wait for the rules batch in progress).

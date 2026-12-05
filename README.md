@@ -238,7 +238,9 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
 * **Card values from playtests** (`data/sim_card_values_default.tsv`, `src/playtest/simvalues.rs`): each card's
   worth in win-rate points, measured by swapping it into decks against the league table and a field of tuned
   league-style decks (`data/peer_field.txt`). The values carry the simulator version (`SIM_VERSION`) they were measured
-  with; older measurements stop counting when the simulator changes. Auto-build trusts a measured value as far as it
+  with. When the simulator changes, a card keeps its newest older measurement until it is measured again; the app
+  and the tools' output say when such stale values are in use (`MSH_STRICT_VALUES=1` counts current ones only, for
+  research that must not mix simulator versions). Auto-build trusts a measured value as far as it
   is precise. The research behind the current numbers, and what is left, is in `research/` (start with
   `research/STATE.md`).
 * **Playtest lab** (`src/lab.rs`, Playtest Lab tab, `lab` in the command line). Auto-build picks cards by their
