@@ -692,6 +692,7 @@ impl RecalcInputs {
             let Player {
                 cards: _,
                 ai_flags: _,
+                ai_profile: _,
                 life,
                 poison,
                 library,
