@@ -26,4 +26,5 @@ deck, started by hand, results committed to the branch): `../campaign_e1ce5a3/RE
   `stage=lands`, `games=12000` runs `measure_lands` for the decks of `inputs/LANDS.txt`
   (deck and row label) with `inputs/collection.txt` as the owner's pool, and commits
   `lands/<deck>.tsv`, `lands/<deck>.txt` and `BINARY_lands.txt`. Run once on this campaign
-  to check it against the cloud-box result.
+  to check it against the cloud-box result. The lands stage ignores `seed` in `RUN`
+  (`measure_lands` plays on its own fixed seeds), and `games` there is per opponent set.
