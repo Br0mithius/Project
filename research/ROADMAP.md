@@ -140,6 +140,11 @@ card values re-measured and the owner's confirmed swaps re-checked on fresh game
 
 ### Card values by commander (after the batch, on `SIM_VERSION` 9)
 
+(5 Dec: the rules cross-check, `audit/forge_crossref.md`, merged and moved the code to
+`SIM_VERSION` 10. 9 stays the label of this campaign's values, measured on the 6a0cd97
+rules: exported with `--sim 9` they are kept but don't count as current in the app. Values
+for the app need re-measuring on the merged code.)
+
 - 21 decks: the owner's Session 5 list, the eight league stand-ins, the twelve peer-field
   decks. Every nonland league card legal in a deck's identity, played in that deck in place
   of its spell nearest 3 mana (`measure_all --host`), same opponents for all.

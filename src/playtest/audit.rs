@@ -860,7 +860,7 @@ impl<'a> Game<'a> {
         };
         let dest = if perm.is_token() {
             "ceases to exist"
-        } else if perm.commander > 0 && !matches!(to, Zone::Hand) {
+        } else if perm.commander > 0 && matches!(to, Zone::Library(_)) {
             "-> command zone"
         } else {
             match to {
@@ -1368,7 +1368,7 @@ impl<'a> Game<'a> {
                 how.push(label);
             }
         }
-        let paid = if opts.free {
+        let paid = if opts.free && cost.total() == 0 {
             "free".to_string()
         } else {
             format!("{} = {}", fmt_mana(cost), cost.total())

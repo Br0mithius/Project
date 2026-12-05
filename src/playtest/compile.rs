@@ -39,6 +39,10 @@ pub const NO_COMBAT_DAMAGE_BY: u32 = 1 << 24;
 /// "Prevent all damage that would be dealt by ..." (Old Fat Spider Can't See Me): combat
 /// damage and any other.
 pub const NO_DAMAGE_BY: u32 = 1 << 25;
+/// Damage to creatures as -1/-1 counters, to players as poison counters (CR 702.90).
+pub const INFECT: u32 = 1 << 26;
+/// Damage to creatures as -1/-1 counters (CR 702.80).
+pub const WITHER: u32 = 1 << 27;
 
 // Rule-changing statics a permanent has (`SimCard::rules`): what its controller's game
 // does differently while it's on the battlefield.
@@ -83,6 +87,12 @@ pub const R_FIRST_CREATURE_FLASH: u32 = 1 << 14;
 pub const R_SPELL_TAX: u32 = 1 << 15;
 /// It taxes attacks on its controller (`SimCard::attack_tax`).
 pub const R_ATTACK_TAX: u32 = 1 << 16;
+/// `SimCard::attack_tax_how`: attacks on its controller's planeswalkers are taxed too.
+pub const TAX_WALKERS: u8 = 1;
+/// The tax is per enchantment its controller controls (Sphere of Safety).
+pub const TAX_PER_ENCHANTMENT: u8 = 1 << 1;
+/// Only while the permanent is untapped (Archangel of Tithes).
+pub const TAX_UNTAPPED: u8 = 1 << 2;
 /// The rule of an Aura that steals what it enchants ("you control enchanted permanent":
 /// Confiscate): the theft happens as it's attached (`Game::attach_aura`).
 pub const STEALS_ATTACHED: &str = "steals the enchanted permanent";
@@ -125,6 +135,33 @@ pub const R_CREATURES_FROM_TOP: u32 = 1 << 29;
 pub const R_ANY_MANA_CREATURES: u32 = 1 << 30;
 /// 'Lands you control have "{T}: Add one mana of any color."' (Chromatic Lantern).
 pub const R_LANDS_ANY_COLOR: u32 = 1 << 31;
+
+/// `SimCard::gy_exile`: cards going to any graveyard are exiled instead.
+pub const GY_EXILE_ALL: u8 = 1;
+/// Only cards going to its controller's opponents' graveyards.
+pub const GY_EXILE_OPP: u8 = 2;
+/// Tokens too ("a card or token"): they don't die either.
+pub const GY_EXILE_TOKENS: u8 = 4;
+
+/// The "would be put into a graveyard from anywhere, exile it instead" replacement of a
+/// text (CR 614.1a), as `GY_EXILE_*` bits.
+pub fn gy_exile_of(text: &str) -> u8 {
+    if text.contains(
+        "if a card or token would be put into a graveyard from anywhere, exile it instead",
+    ) {
+        GY_EXILE_ALL | GY_EXILE_TOKENS
+    } else if text
+        .contains("if a card would be put into a graveyard from anywhere, exile it instead")
+    {
+        GY_EXILE_ALL
+    } else if text.contains(
+        "if a card would be put into an opponent's graveyard from anywhere, exile it instead",
+    ) {
+        GY_EXILE_OPP
+    } else {
+        0
+    }
+}
 
 /// The rule-changing statics in a face's rules text (card name as "~").
 pub fn rules_of(text: &str) -> u32 {
@@ -248,7 +285,7 @@ pub fn rules_of(text: &str) -> u32 {
     r
 }
 
-pub const KEYWORDS: [(&str, u32); 22] = [
+pub const KEYWORDS: [(&str, u32); 24] = [
     ("flying", FLYING),
     ("reach", REACH),
     ("trample", TRAMPLE),
@@ -271,6 +308,8 @@ pub const KEYWORDS: [(&str, u32); 22] = [
     ("intimidate", INTIMIDATE),
     ("skulk", SKULK),
     ("flanking", FLANKING),
+    ("infect", INFECT),
+    ("wither", WITHER),
 ];
 
 // Card type bits.
@@ -1176,6 +1215,8 @@ pub struct SimCard {
     /// "Creatures can't attack you unless their controller pays {2} for each creature"
     /// (Propaganda; Dáin while you have an enduring story).
     pub attack_tax: Option<(u8, Cond)>,
+    /// How `attack_tax` applies: `TAX_WALKERS`, `TAX_PER_ENCHANTMENT`, `TAX_UNTAPPED` bits.
+    pub attack_tax_how: u8,
     /// "This spell costs {X} less to cast, where X is ..." (the Ghaltas).
     pub self_less: Option<SelfLess>,
     /// "This spell costs {N} less to cast if ... / for each ...", affinity.
@@ -1193,6 +1234,10 @@ pub struct SimCard {
     /// "If an instant or sorcery card would be put into a graveyard from anywhere, exile it
     /// instead" (Dryad Militant).
     pub exiles_instants: bool,
+    /// "If a card or token would be put into a graveyard from anywhere, exile it instead"
+    /// (Rest in Peace), "if a card would be put into an opponent's graveyard ..." (Leyline
+    /// of the Void): `GY_EXILE_*` bits.
+    pub gy_exile: u8,
     /// "If an ability of equipped creature triggers, that ability triggers an additional
     /// time" (Wizard's Staff).
     pub equipped_triggers_twice: bool,
@@ -1203,6 +1248,9 @@ pub struct SimCard {
     pub gives_split_second: bool,
     /// "Enchant land" (New Horizons): it goes on a land, not a creature.
     pub enchant_land: bool,
+    /// What an Aura may enchant, by card type ("enchant creature": `T_CREATURE`; "enchant
+    /// creature or planeswalker": both); 0 for any permanent or a restriction not read.
+    pub enchant: u16,
     /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
     pub attached_land_mana: u8,
     /// "Equip abilities you activate that target this creature cost {2} less" (Dwarven
@@ -1326,6 +1374,36 @@ impl SimCard {
     pub fn has_subtype(&self, s: &str) -> bool {
         self.changeling && self.is(T_CREATURE) || self.subtypes.iter().any(|x| x == s)
     }
+}
+
+/// The card types an Aura's "Enchant ..." line allows (0: any permanent, or a restriction
+/// this doesn't read - "enchant creature card in a graveyard", "enchant player").
+fn enchant_types(own_text: &str) -> u16 {
+    let Some(what) = own_text
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("enchant "))
+    else {
+        return 0;
+    };
+    if ["card", "player", "non", "vehicle"]
+        .iter()
+        .any(|w| what.contains(w))
+    {
+        return 0;
+    }
+    let mut bits = 0;
+    for w in what.split([' ', ',']) {
+        bits |= match w {
+            "creature" => T_CREATURE,
+            "artifact" => T_ARTIFACT,
+            "enchantment" => T_ENCHANTMENT,
+            "planeswalker" => T_PLANESWALKER,
+            "land" => T_LAND,
+            "permanent" => return 0,
+            _ => 0,
+        };
+    }
+    bits
 }
 
 fn types_of(type_line: &str) -> u16 {
@@ -4123,21 +4201,45 @@ pub fn compile(card: &Card) -> SimCard {
             .filter(|c| c.1 && a.text.contains("opponents cast"))
             .map(|c| (c.0, c.3))
     });
-    // "Creatures can't attack you unless their controller pays {2} for each creature".
-    let attack_tax = own_text
-        .lines()
-        .find(|l| l.contains("can't attack you unless their controller pays {"))
-        .and_then(|l| {
-            let n = number_after(l, "pays {")?;
-            Some((
-                n,
-                if l.contains("enduring story") {
-                    Cond::Storied
-                } else {
-                    Cond::Always
-                },
-            ))
-        });
+    // "Creatures can't attack you unless their controller pays {2} for each creature"
+    // (Propaganda, Ghostly Prison); "... attack you or planeswalkers you control unless
+    // their controller pays {1} for each of those creatures" (Baird, Archangel of Tithes "as
+    // long as ~ is untapped"); "{X} ..., where X is the number of enchantments you control"
+    // (Sphere of Safety); "{W/P}" (Norn's Annex, played as {1}).
+    let tax_line = own_text.lines().find(|l| {
+        l.contains("unless their controller pays {")
+            && (l.contains("can't attack you unless")
+                || l.contains("can't attack you or planeswalkers you control unless")
+                || l.contains("can't attack you or a planeswalker you control unless"))
+    });
+    let attack_tax_how = tax_line.map_or(0, |l| {
+        let mut how = 0;
+        if l.contains("can't attack you or") {
+            how |= TAX_WALKERS;
+        }
+        if l.contains("pays {x}") && l.contains("x is the number of enchantments you control") {
+            how |= TAX_PER_ENCHANTMENT;
+        }
+        if l.contains("as long as ~ is untapped") {
+            how |= TAX_UNTAPPED;
+        }
+        how
+    });
+    let attack_tax = tax_line.and_then(|l| {
+        let n = if attack_tax_how & TAX_PER_ENCHANTMENT != 0 || l.contains("pays {w/p}") {
+            1
+        } else {
+            number_after(l, "pays {")?
+        };
+        Some((
+            n,
+            if l.contains("enduring story") {
+                Cond::Storied
+            } else {
+                Cond::Always
+            },
+        ))
+    });
     let power_up_less = abilities
         .iter()
         .filter(|a| a.trig == Trig::Static && a.text.contains("power-up abilities"))
@@ -4307,6 +4409,7 @@ pub fn compile(card: &Card) -> SimCard {
         }),
         opp_tax,
         attack_tax,
+        attack_tax_how,
         self_less,
         self_reduce: self_reduce_of(&own_text, kw_words),
         rules,
@@ -4336,6 +4439,7 @@ pub fn compile(card: &Card) -> SimCard {
         exiles_instants: own_text.contains(
             "if an instant or sorcery card would be put into a graveyard from anywhere, exile it instead",
         ),
+        gy_exile: gy_exile_of(&own_text),
         equipped_triggers_twice: own_text.contains(
             "if an ability of equipped creature triggers, that ability triggers an additional time",
         ),
@@ -4345,6 +4449,11 @@ pub fn compile(card: &Card) -> SimCard {
         gives_split_second: own_text
             .contains("instant and sorcery spells you control have split second"),
         enchant_land: types & T_AURA != 0 && own_text.lines().any(|l| l.trim() == "enchant land"),
+        enchant: if types & T_AURA != 0 {
+            enchant_types(&own_text)
+        } else {
+            0
+        },
         attached_land_mana: if types & T_AURA != 0
             && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")
         {

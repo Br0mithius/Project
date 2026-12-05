@@ -38,7 +38,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 7: a deck whose commander has a power-up draws cards first through round 6.
 // 8: re-measured after the two bot audits of 1 Dec (rule fixes, rating fixes, commanders
 //    returned to hand, Beorn's lasting Bear at 0.15, Inside Information follows life).
-pub const SIM_VERSION: u32 = 8;
+// 9: reserved for the by-commander campaign's values, measured on the rules of commit
+//    6a0cd97 (research/ROADMAP.md, `export_values.py --sim 9`); the code never ran as 9.
+// 10: the rules cross-check against the Comprehensive Rules (research/audit/
+//    forge_crossref.md): simultaneous mass destroy and sacrifice, APNAP trigger order,
+//    stacking doublers, cost order, legend rule and attachments as state-based actions,
+//    combat fixes, infect, regeneration, Rest in Peace, and commanders bounced or leaving
+//    the hand uncast.
+pub const SIM_VERSION: u32 = 10;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

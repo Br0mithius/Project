@@ -590,7 +590,7 @@ pub struct Parsed {
     pub back: Option<Box<Parsed>>,
 }
 
-const KEYWORDS: [&str; 40] = [
+const KEYWORDS: [&str; 42] = [
     "flying",
     "reach",
     "trample",
@@ -631,6 +631,8 @@ const KEYWORDS: [&str; 40] = [
     "skulk",
     "toxic",
     "gift",
+    "infect",
+    "wither",
 ];
 
 /// Ability words: flavour labels before "—" that don't change the rules (CR 207.2c).
@@ -760,7 +762,7 @@ fn patterns() -> &'static Patterns {
             item_tokens: re(r"creates? {N} (?:tapped )?(?:colorless )?(?:artifact token named )?(treasure|food|clue|map|blood|powerstone|junk|gold|incubator|heartwood|lotus|equipment)"),
             counters: re(r"put {N} \+1/\+1 counters?(?: and [^.;]*?)? on (?:up to (?:a|an|one|two|three|four|x|\d+) )?([^.;]*)"),
             pump: re(r"([^.;,]*?) gets? \+(\d+|x)/([+-](?:\d+|x))(?: and (?:gains?|has|have) ([^.;]*?))?( until end of turn)?(?:\.|$|,| for | as long| and )"),
-            grant: re(r#"([^.;,]*?) (?:gains?|has|have) ([a-z ,{}0-9]*?(?:flying|indestructible|hexproof|first strike|double strike|trample|menace|lifelink|deathtouch|vigilance|haste|reach|ward|prowess|protection from [a-z]+)[a-z ,{}0-9]*?)( until end of turn)?(?:\.|$| as long| and "| and can't| and gets? [+-])"#),
+            grant: re(r#"([^.;,]*?) (?:gains?|has|have) ([a-z ,{}0-9]*?(?:flying|indestructible|hexproof|first strike|double strike|trample|menace|lifelink|deathtouch|infect|wither|vigilance|haste|reach|ward|prowess|protection from [a-z]+)[a-z ,{}0-9]*?)( until end of turn)?(?:\.|$| as long| and "| and can't| and gets? [+-])"#),
             gain_life: re(r"(?:you |and |target player )gains? (\d+|x|that much) life|you gain life equal to"),
             drain: re(r"(each opponent|target opponent|target player|each player|that player|defending player|its controller) loses? (\d+|x|that much|life equal to)(?: life)?|deals? (\d+|x) damage to (each opponent|target opponent|target player or planeswalker|each player)"),
             add_mana: re(r"add (\{[^}]+\}(?:(?:, | or |)\{[^}]+\})*|[a-z]+ mana|mana)"),
@@ -1790,7 +1792,7 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
     } else if s.contains("double the number of") {
         // A one-off doubling of the counters there now (Mossborn Hydra, Biogenic Upgrade).
         out.push(Effect::Rule("doubles counters".into()));
-    } else if s.contains("twice that many") {
+    } else if s.contains("twice that many") || s.contains("three times that many") {
         out.push(Effect::Doubler(if s.contains("token") {
             "tokens".into()
         } else {
@@ -2065,6 +2067,10 @@ pub const RULES: &[(&str, &str)] = &[
     ("poison counter", "gives poison counters"),
     ("base power and toughness", "sets base power/toughness"),
     ("players can't gain life", "stops all life gain"),
+    ("opponents can't gain life", "stops opponents' life gain"),
+    ("regenerate ~", "regenerates"),
+    ("regenerate target creature", "regenerates"),
+    ("opponent can't gain life", "stops opponents' life gain"),
     (
         "creatures with flying can't attack you or block",
         "flyers can't attack you or block your creatures",
