@@ -474,3 +474,39 @@ fn the_layer_counter_tells_the_fast_path_from_the_rest() {
     assert_eq!(with, (g.perms[i].p, g.perms[i].t, g.perms[j].p, g.perms[k].p));
     assert_eq!(with, (3, 4, 2, 2));
 }
+
+/// Design step L1, CR 613.1d before 613.1f-g: a static ability that changes a creature's
+/// type applies in layer 4, before the statics that read types in layers 6 and 7. One
+/// `recalc` makes the Squire a Knight and gives it the Captain's +1/+1; before, the anthem
+/// was collected first and missed it until a later run.
+#[test]
+fn a_type_change_applies_before_the_anthem_that_reads_it() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Squire",
+            "{W}",
+            "Creature — Human Soldier",
+            "As long as this creature has three or more +1/+1 counters on it, it has flying and is a Knight in addition to its other types.",
+            Some(("1", "1")),
+        ),
+        card(
+            "Captain",
+            "{1}{W}",
+            "Creature — Human Knight",
+            "Other Knights you control get +1/+1.",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let squire = put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    g.recalc();
+    let i = g.idx(squire).unwrap();
+    assert_eq!((g.perms[i].p, g.perms[i].t), (1, 1));
+    g.perms[i].counters = 3;
+    g.recalc();
+    let x = &g.perms[g.idx(squire).unwrap()];
+    assert!(x.subtypes.iter().any(|s| s == "knight"), "{:?}", x.subtypes);
+    assert_eq!((x.p, x.t), (5, 5), "1/1, three counters, and the Captain's +1/+1 at once");
+}

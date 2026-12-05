@@ -2620,6 +2620,78 @@ impl<'a> Game<'a> {
                 _ => {}
             }
         }
+        // Layer 4 (CR 613.1d): type-changing statics apply before the statics that read types
+        // in layers 6 and 7 ("Knights you control get +1/+1" sees Skyknight Squire as a
+        // Knight in the same run). Design step L1.
+        // "As long as ..., this creature ... is all creature types" (Undercover Skrull): every
+        // type a changeling counts as while the condition holds, its printed ones otherwise.
+        let mut flips: Vec<(usize, bool)> = Vec::new();
+        for (i, x) in self.perms.iter().enumerate() {
+            let Some(c) = x.card.map(|r| self.card(r)).filter(|c| c.all_types_static) else {
+                continue;
+            };
+            let _ = c;
+            let on = !x.blank
+                && self.abilities_of(x).iter().any(|a| {
+                    matches!(a.trig, Trig::Static)
+                        && has!(a.text, "is all creature types")
+                        && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
+                });
+            if on != x.all_types {
+                flips.push((i, on));
+            }
+        }
+        // "As long as ~ has three or more +1/+1 counters on it, it ... is a Knight in addition
+        // to its other types" (Skyknight Squire).
+        let mut subs: Vec<(usize, bool, &'a str)> = Vec::new();
+        for (i, x) in self.perms.iter().enumerate() {
+            let Some(c) = x.card.map(|r| self.card(r)) else {
+                continue;
+            };
+            let Some(sub) = c.static_subtype.as_deref() else {
+                continue;
+            };
+            if c.subtypes.iter().any(|s| s == sub) {
+                continue;
+            }
+            let on = !x.blank
+                && !x.no_abilities
+                && self.abilities_of(x).iter().any(|a| {
+                    matches!(a.trig, Trig::Static)
+                        && has!(a.text, " in addition to its other types")
+                        && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
+                });
+            if on != x.subtypes.iter().any(|s| s == sub) {
+                subs.push((i, on, sub));
+            }
+        }
+        for (i, on, sub) in subs {
+            moved = true;
+            if on {
+                self.perms[i].subtypes.push(sub.to_string());
+            } else {
+                self.perms[i].subtypes.retain(|s| s != sub);
+            }
+        }
+        for (i, on) in flips {
+            moved = true;
+            let printed: &[String] = match self.perms[i].card {
+                Some(r) => &self.players[r.0 as usize].cards[r.1 as usize].subtypes,
+                None => &[],
+            };
+            let x = &mut self.perms[i];
+            x.all_types = on;
+            if on {
+                for t in CHANGELING_TYPES {
+                    if !x.subtypes.iter().any(|s| s == t) {
+                        x.subtypes.push(t.to_string());
+                    }
+                }
+            } else {
+                x.subtypes
+                    .retain(|s| !CHANGELING_TYPES.contains(&s.as_str()) || printed.contains(s));
+            }
+        }
         // Collect static effects first (they read the board), then apply.
         let mut mods: Vec<(usize, i16, i16, u32, bool)> = Vec::new();
         for si in 0..self.perms.len() {
@@ -2829,75 +2901,6 @@ impl<'a> Game<'a> {
             if lock {
                 x.eff_kw |= CANT_BLOCK;
                 x.locked = true;
-            }
-        }
-        // "As long as ..., this creature ... is all creature types" (Undercover Skrull): every
-        // type a changeling counts as while the condition holds, its printed ones otherwise.
-        let mut flips: Vec<(usize, bool)> = Vec::new();
-        for (i, x) in self.perms.iter().enumerate() {
-            let Some(c) = x.card.map(|r| self.card(r)).filter(|c| c.all_types_static) else {
-                continue;
-            };
-            let _ = c;
-            let on = !x.blank
-                && self.abilities_of(x).iter().any(|a| {
-                    matches!(a.trig, Trig::Static)
-                        && has!(a.text, "is all creature types")
-                        && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
-                });
-            if on != x.all_types {
-                flips.push((i, on));
-            }
-        }
-        // "As long as ~ has three or more +1/+1 counters on it, it ... is a Knight in addition
-        // to its other types" (Skyknight Squire).
-        let mut subs: Vec<(usize, bool, &'a str)> = Vec::new();
-        for (i, x) in self.perms.iter().enumerate() {
-            let Some(c) = x.card.map(|r| self.card(r)) else {
-                continue;
-            };
-            let Some(sub) = c.static_subtype.as_deref() else {
-                continue;
-            };
-            if c.subtypes.iter().any(|s| s == sub) {
-                continue;
-            }
-            let on = !x.blank
-                && !x.no_abilities
-                && self.abilities_of(x).iter().any(|a| {
-                    matches!(a.trig, Trig::Static)
-                        && has!(a.text, " in addition to its other types")
-                        && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
-                });
-            if on != x.subtypes.iter().any(|s| s == sub) {
-                subs.push((i, on, sub));
-            }
-        }
-        for (i, on, sub) in subs {
-            moved = true;
-            if on {
-                self.perms[i].subtypes.push(sub.to_string());
-            } else {
-                self.perms[i].subtypes.retain(|s| s != sub);
-            }
-        }
-        for (i, on) in flips {
-            moved = true;
-            let printed: &[String] = match self.perms[i].card {
-                Some(r) => &self.players[r.0 as usize].cards[r.1 as usize].subtypes,
-                None => &[],
-            };
-            let x = &mut self.perms[i];
-            x.all_types = on;
-            if on {
-                for t in CHANGELING_TYPES {
-                    if !x.subtypes.iter().any(|s| s == t) {
-                        x.subtypes.push(t.to_string());
-                    }
-                }
-            } else {
-                x.subtypes
-                    .retain(|s| !CHANGELING_TYPES.contains(&s.as_str()) || printed.contains(s));
             }
         }
         // Rule-changing statics, per controller.
