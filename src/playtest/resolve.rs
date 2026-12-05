@@ -2269,24 +2269,50 @@ impl<'a> Game<'a> {
         waiting.sort_by_key(|x| std::cmp::Reverse((x.ctrl as usize + n - a % n) % n));
     }
 
+    /// Puts the waiting triggered abilities on the stack in APNAP order (CR 603.3b): the
+    /// active player's lowest, so the last player's in turn order resolve first.
+    fn put_triggers_on_stack(&mut self) {
+        if self.pending.is_empty() {
+            return;
+        }
+        let mut waiting = std::mem::take(&mut self.pending);
+        self.apnap_order(&mut waiting);
+        for pend in waiting.into_iter().rev() {
+            let id = self.next_stack_id;
+            self.next_stack_id += 1;
+            self.stack.push(StackItem {
+                id,
+                ctrl: pend.ctrl,
+                kind: StackKind::Ability(pend),
+            });
+        }
+    }
+
     /// Runs triggered abilities until none are waiting (bounded, against loops). Waiting
-    /// triggers go on a stack in APNAP order, and the stack resolves last in, first out: a
-    /// trigger made while another resolves goes on top and resolves before older ones (CR
-    /// 405.5).
+    /// triggers go on the stack (`Game::stack`) in APNAP order, and the stack resolves last
+    /// in, first out: a trigger made while another resolves goes on top and resolves before
+    /// older ones (CR 405.5).
+    /// A call made while an object is resolving (a trigger that casts a spell) resolves only
+    /// what was put on the stack above the objects that were already there.
     pub fn run_pending(&mut self) {
         let mut guard = 0;
-        // Triggered abilities on the stack, the top last.
-        let mut stack: Vec<Pending> = Vec::new();
+        let base = self.stack.len();
         loop {
-            if !self.pending.is_empty() {
-                let mut waiting = std::mem::take(&mut self.pending);
-                self.apnap_order(&mut waiting);
-                stack.extend(waiting.into_iter().rev());
+            self.put_triggers_on_stack();
+            if self.stack.len() <= base {
+                break;
             }
-            let Some(pend) = stack.pop() else { break };
+            let Some(StackItem {
+                kind: StackKind::Ability(pend),
+                ..
+            }) = self.stack.pop()
+            else {
+                break;
+            };
             guard += 1;
             if guard > 60 || self.alive_count() <= 1 {
                 self.pending.clear();
+                self.stack.truncate(base);
                 break;
             }
             let ended = self.end_turn;
@@ -2302,7 +2328,7 @@ impl<'a> Game<'a> {
             self.sba();
             // Time Stop exiles the rest of the stack.
             if self.end_turn && !ended {
-                stack.clear();
+                self.stack.truncate(base);
                 self.pending.clear();
             }
         }
