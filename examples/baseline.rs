@@ -13,12 +13,16 @@
 //! first game that differs: replay it with `--only <game>`, which prints that game's log).
 //! Logging costs time: don't read the speed from such a run.
 //!
+//! `--layer-count`: counts, in every `recalc`, the permanents the planned layer fast path
+//! could not take (`LayerCount` in `playtest/state.rs`; design step L0), and prints the
+//! shares of games, calls and permanents. The games played are the same.
+//!
 //! Game `g` plays on the seed `mix(seed, g)`, so a run is the same on any machine and any
 //! thread count for one build of the engine.
 use msh_deckbuilder::analysis::Rng;
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
-use msh_deckbuilder::playtest::state::Game;
+use msh_deckbuilder::playtest::state::{Game, LAYER_KINDS, LayerCount};
 use msh_deckbuilder::playtest::{self, NO_WINNER, Prepared};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
@@ -40,6 +44,8 @@ struct Rec {
     rounds: u32,
     /// `--log-hash`: the game's seed and the hash of its log.
     log: (u64, u64),
+    /// `--layer-count`: the game's count.
+    layers: Option<Box<LayerCount>>,
 }
 
 /// FNV-1a over every line of a game's log.
@@ -65,6 +71,7 @@ fn main() {
     let mut hero_file: Option<String> = None;
     let mut hash_file: Option<String> = None;
     let mut only: Option<usize> = None;
+    let mut layer_count = false;
     let mut files: Vec<String> = Vec::new();
     let mut k = 3;
     while k < args.len() {
@@ -76,6 +83,11 @@ fn main() {
             "--only" => only = Some(args[k + 1].parse().expect("game number")),
             "--peer" => {
                 peer = true;
+                k += 1;
+                continue;
+            }
+            "--layer-count" => {
+                layer_count = true;
                 k += 1;
                 continue;
             }
@@ -150,6 +162,9 @@ fn main() {
                     if only.is_some_and(|o| o != g) {
                         continue;
                     }
+                    if layer_count {
+                        game.ext.layer_count = Some(Default::default());
+                    }
                     let winner = playtest::play(&mut game);
                     let lines = game.log.take().unwrap_or_default();
                     if only == Some(g) {
@@ -164,6 +179,7 @@ fn main() {
                             winner,
                             rounds: game.round,
                             log: (game_seed, if logged { log_hash(&lines) } else { 0 }),
+                            layers: game.ext.layer_count.take(),
                         },
                     ));
                 }
@@ -255,5 +271,43 @@ fn main() {
             played[i],
             name
         );
+    }
+    if layer_count {
+        // Design step L0: how often the layer fast path would not do.
+        let mut all = LayerCount::default();
+        let (mut general_games, mut games_by_kind) = (0u32, [0u32; 5]);
+        for (_, r) in &recs {
+            let Some(c) = &r.layers else { continue };
+            all.add(c);
+            general_games += (c.general_calls > 0) as u32;
+            for k in 0..5 {
+                games_by_kind[k] += (c.calls_by_kind[k] > 0) as u32;
+            }
+        }
+        let pct = |a: u64, b: u64| a as f64 * 100.0 / b.max(1) as f64;
+        let g = recs.len() as u64;
+        println!(
+            "layers: {} recalc calls ({:.0} a game), {:.1} permanents a call",
+            all.calls,
+            all.calls as f64 / g.max(1) as f64,
+            all.perms as f64 / all.calls.max(1) as f64
+        );
+        println!("  off the fast path     games%  calls%  perms%");
+        println!(
+            "  {:<36} {:>6.2}  {:>6.2}  {:>6.3}",
+            "any of the kinds below",
+            pct(general_games as u64, g),
+            pct(all.general_calls, all.calls),
+            pct(all.general_perms, all.perms)
+        );
+        for k in 0..5 {
+            println!(
+                "  {:<36} {:>6.2}  {:>6.2}  {:>6.3}",
+                LAYER_KINDS[k],
+                pct(games_by_kind[k] as u64, g),
+                pct(all.calls_by_kind[k], all.calls),
+                pct(all.perms_by_kind[k], all.perms)
+            );
+        }
     }
 }
