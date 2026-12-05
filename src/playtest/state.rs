@@ -641,6 +641,8 @@ pub struct LayerCount {
 
 /// The kinds `LayerCount` tells apart.
 pub const LAYER_KINDS: [&str; 5] = [
+    // (Controller is not the owner: an upper bound, it includes cards put onto the
+    // battlefield under another player's control.)
     "control changed (layer 2)",
     "type changed (layer 4)",
     "colour changed (layer 5)",
