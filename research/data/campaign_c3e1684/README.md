@@ -16,3 +16,9 @@ deck, started by hand, results committed to the branch): `../campaign_e1ce5a3/RE
   47479602734; picks: (a) 4,838, (b) 550, (c) 31). Exported to
   `data/sim_card_values_default.tsv` with `export_values.py --commit c3e1684 --sim 12`.
   Builder benchmark 25.29% (old values) -> 37.74% (`research/FINDINGS.md`, 5 Dec).
+- `lands/`: both Thanos lists' nonbasic lands against the deck's most common basic
+  (`examples/measure_lands`, 24,000 games each: 12,000 table, 12,000 peer field, blended
+  30/70), measured on 5 Dec on a cloud-box build of c3e1684 (binary sha256 11a0ef55...c57214).
+  Data folder: `inputs/data` plus `lands/collection.txt` (= `league_data/
+  brom_pool_after_round4.txt`; no owned land outside either list). `export_values.py` puts
+  these rows in the shipped file in place of the version-8 ones.

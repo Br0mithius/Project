@@ -13,7 +13,9 @@ finds a commander's own measurements (`SimValues::power_for`), and names the dec
 
 Land rows (`[land vs basic]`, from `measure_lands`) are not part of the campaign: those in
 the file being replaced are carried over unchanged, with their own version stamp, so the app
-keeps using them (as stale values, and says so) until the lands are measured again.
+keeps using them (as stale values, and says so) until the lands are measured again. Rows in
+`research/data/campaign_<commit>/lands/*.tsv` (measure_lands output) replace the carried row
+of the same card and deck. A warning is printed when the export ends up with no land rows.
 """
 import csv
 import math
@@ -48,10 +50,31 @@ def main():
             continue
         acc[key].append((float(r["value"]), max(float(r["se"]), 0.1), int(r["games"])))
         meta[key] = (r["commander"], max(meta.get(key, ("", ""))[1], r["date"]))
-    lands = []
+    # Land rows: those of the file being replaced, with any newer ones from the campaign's
+    # `lands/` folder (measure_lands output, one file per deck) in place of the same card
+    # and deck.
+    lands = {}
     if os.path.exists(out):
         with open(out) as f:
-            lands = [l for l in f if "[land vs basic]\t" in l]
+            for l in f:
+                if "[land vs basic]\t" in l:
+                    lands[tuple(l.split("\t")[:2])] = l
+    carried = len(lands)
+    land_dir = os.path.join(HERE, "..", "data", f"campaign_{commit}", "lands")
+    fresh = 0
+    if os.path.isdir(land_dir):
+        for name in sorted(os.listdir(land_dir)):
+            if name.endswith(".tsv"):
+                with open(os.path.join(land_dir, name)) as f:
+                    for l in f:
+                        if "[land vs basic]\t" in l:
+                            lands[tuple(l.split("\t")[:2])] = l
+                            fresh += 1
+    if not lands:
+        print("WARNING: no land rows ([land vs basic]) carried over or found: the exported "
+              "file has no land values. Was the previous file at --out missing or replaced?",
+              file=sys.stderr)
+    lands = [lands[k] for k in sorted(lands, key=lambda k: (k[1], k[0]))]
     with open(out, "w", newline="") as f:
         f.write(HEADER.format(commit=commit))
         f.write("card\tdeck\tvalue\tse\tgames\tsim\tdate\n")
@@ -62,7 +85,7 @@ def main():
             se = math.sqrt(1 / sum(w))
             cmd, date = meta[(deck, card)]
             f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(g for *_, g in vs)}\t{sim}\t{date}\n")
-    print(f"{len(lands)} land rows carried over")
+    print(f"{len(lands)} land rows ({carried} in the previous file, {fresh} from the campaign's lands folder)")
     print(f"{len(acc)} rows ({len({d for d, _ in acc})} decks, {len({c for _, c in acc})} cards) written to {out}")
 
 

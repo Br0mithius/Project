@@ -84,7 +84,7 @@ each list.
   6a0cd97, stopped in stage 2) and `data/campaign_e1ce5a3/` (5 Dec, `SIM_VERSION` 10,
   stage 1 only, a screening pass before the rules batch finished).
 - Not done on these values yet: the owner's confirmed swaps re-checked, Drake's build (A7),
-  the S6 gate (B1), the `OWN_SE_MAX` question, and the land values (below).
+  the S6 gate (B1) and the `OWN_SE_MAX` question.
 - What stage 1 already shows: table and peer-field values agree (true-score correlation
   0.83), single-deck values at 500 games are mostly noise (the averages over many decks are
   the reliable part), and a deck that rarely wins compresses every card toward 0.
@@ -98,8 +98,8 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
 - `data/sim_card_values_default.tsv`: card values at SIM_VERSION 12 (5 Dec): every legal
   card in each of the 22 campaign decks, one row per card and deck, labelled with the
-  commander. The 34 land-against-a-basic rows of both Thanos lists are still the version-8
-  ones (2 Dec) and the app marks them stale until they are measured again. When the code's
+  commander. The 34 land-against-a-basic rows of both Thanos lists are re-measured on
+  version 12 too (5 Dec, 24,000 games each; `data/campaign_c3e1684/lands/`). When the code's
   version moves on, a card keeps its newest older value and the app says so.
   The code is at SIM_VERSION 13 since stats stopped wrapping (5 Dec: 21 of 30,000
   peer-field games play differently), so these rows now count as the newest older values.
