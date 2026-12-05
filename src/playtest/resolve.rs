@@ -3455,7 +3455,7 @@ impl<'a> Game<'a> {
                 // (Maelstrom Pulse): destroyed with it, at the same time. Each one is
                 // destroyed or saved on its own (indestructible, a shield counter,
                 // regeneration - CR 701.8, 702.12b): a target that survives doesn't spare
-                // the others (CR 608.2: the spell does as much as it can).
+                // the others (CR 609.3: the spell does as much as it can).
                 if text.contains("all other permanents with the same name") {
                     let same: Vec<u32> = self
                         .perms

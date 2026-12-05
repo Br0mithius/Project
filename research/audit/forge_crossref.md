@@ -146,7 +146,7 @@ damage doubling stacks; intervening-if rechecked; extra turns; loyalty once per 
     both, "one or more" triggers once). The commander's move to the command zone
     (CR 903.9a) is still done first, on its own.
   - Bots, blocking: unblocked damage from an infect attacker is counted as poison counters,
-    not life (CR 702.90b); a creature that can block several attackers (CR 509.1b) also
+    not life (CR 702.90b); a creature that can block several attackers (CR 509.1a) also
     stops a second one when it survives them together (`Blocking::extra_blocks`).
   - Bots, attack taxes: a tax card is valued at what it asks now (`ai::attack_tax_rate`):
     Sphere of Safety's {X} is the number of its controller's enchantments, not a flat {1}.

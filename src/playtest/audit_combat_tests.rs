@@ -619,7 +619,7 @@ fn tricks_between_damage_steps_count_what_still_deals_damage() {
 }
 
 /// Bots: a blocker that can block several creatures also stops a second attacker when it
-/// survives both (CR 509.1b).
+/// survives both (CR 509.1a).
 #[test]
 fn the_bot_blocks_several_attackers_with_one_creature() {
     let d = prep(&[

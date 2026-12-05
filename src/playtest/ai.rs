@@ -7865,7 +7865,7 @@ impl Blocking<'_, '_> {
         terms
     }
 
-    /// Blockers that can block more than one creature (CR 509.1b: "can block an additional
+    /// Blockers that can block more than one creature (CR 509.1a: "can block an additional
     /// creature", "any number of creatures"; `Game::max_blocks`): one that already blocks
     /// also stops another attacker's damage when it survives all of them together and the
     /// score improves. It is counted as a wall there: no kill is claimed for its damage,
