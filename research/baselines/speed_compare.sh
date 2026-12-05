@@ -31,14 +31,14 @@
 #
 # Settings (environment): GAMES=100 games per instruction count; HASH_GAMES=10000 games per
 # pool for the identity check (the design's number: 500 league games missed a real rules
-# change, and 1,500 missed another); WALL_GAMES=3000 and REPS=3 for wall-clock; SKIP_WALL=1,
+# change, and 1,500 missed another); WALL_GAMES=3000 and REPS=4 (kept even) for wall-clock; SKIP_WALL=1,
 # SKIP_HASH=1 to leave a part out (SKIP_HASH with REQUIRE_SAME is refused). About 20 minutes on
 # 4 cores when both commits need building, 12 when one does.
 set -euo pipefail
 shopt -s inherit_errexit 2>/dev/null || true
 BASE=${1:?usage: speed_compare.sh <base ref> [<new ref>]}
 NEW=${2:-HEAD}
-GAMES=${GAMES:-100}; HASH_GAMES=${HASH_GAMES:-10000}; WALL_GAMES=${WALL_GAMES:-3000}; REPS=${REPS:-3}
+GAMES=${GAMES:-100}; HASH_GAMES=${HASH_GAMES:-10000}; WALL_GAMES=${WALL_GAMES:-3000}; REPS=${REPS:-4}
 if [ -n "${GATE:-}" ]; then REQUIRE_SAME=1; MAX_RISE=${MAX_RISE:-1}; fi
 REQUIRE_SAME=${REQUIRE_SAME:-}; MAX_RISE=${MAX_RISE:-}
 die() { echo "speed_compare: $*" >&2; exit 1; }
@@ -192,10 +192,14 @@ fi
 [ "$status" != 2 ] || echo "**Gate: identical play was required and not shown.**"
 
 if [ -z "${SKIP_WALL:-}" ]; then
-  echo "timing ($REPS alternating repeats) ..." >&2
+  [ $((REPS % 2)) = 0 ] || { REPS=$((REPS + 1)); echo "REPS made even: $REPS" >&2; }
+  echo "timing ($REPS repeats, order swapped each time) ..." >&2
   gpm() { sed -n 's/.*: \([0-9]*\) games\/min.*/\1/p' | head -1; }
+  # Which binary runs first changes its time on a shared machine by more than a few per
+  # cent, so the order swaps every repeat (A B, B A, A B, ...): keep REPS even.
   for r in $(seq "$REPS"); do
-    for side in A B; do
+    if [ $((r % 2)) = 1 ]; then order="A B"; else order="B A"; fi
+    for side in $order; do
       bin=BIN_$side
       "${!bin}" "$D" "$WALL_GAMES" --seed 2 "${LEAGUE[@]}" 2>/dev/null | gpm >> "$W/w_league_$side"
       "${!bin}" "$D" $((WALL_GAMES / 2)) --seed 2 --peer 2>/dev/null | gpm >> "$W/w_peer_$side"
@@ -203,8 +207,8 @@ if [ -z "${SKIP_WALL:-}" ]; then
   done
   mean() { awk '{ s += $1 } END { printf "%.0f", s / NR }' "$1"; }
   span() { sort -n "$1" | sed -n '1p;$p' | paste -sd- | sed 's/-/ to /'; }
-  echo "Wall-clock, one thread, games a minute ($REPS alternating repeats; this varies with the"
-  echo "machine's load, so read it as a rough check of the table above):"
+  echo "Wall-clock, one thread, games a minute ($REPS repeats, the order of the two binaries"
+  echo "swapped each time; this varies with the machine's load, so read it as a range):"
   echo
   echo "| Pool | Base $A | New $B | New / base |"
   echo "|---|---|---|---|"

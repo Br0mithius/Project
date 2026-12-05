@@ -1893,6 +1893,9 @@ pub struct GameExtra {
     pub sources_memo: SourcesMemo,
 }
 
+/// A list that is nearly always short, kept on the stack.
+type Short<T> = smallvec::SmallVec<[T; 24]>;
+
 /// One answer of `Game::sources`.
 type Sources = Vec<(usize, u8, u8, bool)>;
 
@@ -2045,6 +2048,11 @@ fn match_symbols(
 }
 
 fn token_abilities(tok: Tok) -> &'static [SimAbility] {
+    // (Asked for every permanent, hundreds of thousands of times a game, and most tokens -
+    // Treasures, creature tokens - have no entry in the table below.)
+    if !matches!(tok, Tok::Food | Tok::Clue | Tok::Map | Tok::Blood | Tok::Jace) {
+        return &[];
+    }
     static TABLE: OnceLock<Vec<(Tok, Vec<SimAbility>)>> = OnceLock::new();
     let table = TABLE.get_or_init(|| {
         use crate::abilities::{Amount, Target};
@@ -3630,7 +3638,8 @@ impl<'a> Game<'a> {
         if supply < cost.total() + filter.map_or(0, |(_, fee)| fee) {
             return None;
         }
-        let mut used = vec![false; srcs.len()];
+        // (Short lists on the stack: this runs about two thousand times a game.)
+        let mut used: Short<bool> = smallvec::smallvec![false; srcs.len()];
         // Ramos' ten mana of mixed colours can pay several coloured pips at once.
         // (Likewise a land's "two mana of any one color" under New Horizons.)
         let is_multi = |s: &(usize, u8, u8, bool)| {
@@ -3640,18 +3649,18 @@ impl<'a> Game<'a> {
             })
         };
         // Only allocated when such a source exists (payment planning is hot).
-        let mut multi: Vec<bool> = if srcs.iter().any(is_multi) {
+        let mut multi: Short<bool> = if srcs.iter().any(is_multi) {
             srcs.iter().map(is_multi).collect()
         } else {
-            vec![false; srcs.len()]
+            smallvec::smallvec![false; srcs.len()]
         };
         if let Some((f, _)) = filter {
             multi[f] = true;
         }
-        let mut left: Vec<u32> = srcs.iter().map(|s| s.2 as u32).collect();
+        let mut left: Short<u32> = srcs.iter().map(|s| s.2 as u32).collect();
         let mut pips = cost.pips;
         // Most constrained colour first.
-        let mut order: Vec<usize> = (0..5).filter(|&c| pips[c] > 0).collect();
+        let mut order: Short<usize> = (0..5).filter(|&c| pips[c] > 0).collect();
         order.sort_by_key(|&c| srcs.iter().filter(|s| s.1 & (1 << c) != 0).count());
         let mut extra_generic = 0u32; // mana left over from multi-mana sources
         // Colours the rest of the turn's plan needs (`GameExtra::reserve`): a pip is paid
@@ -3687,7 +3696,7 @@ impl<'a> Game<'a> {
             }
         }
         // {C}: only colourless sources; hybrid: either colour.
-        let wanted: Vec<u8> = std::iter::repeat_n(COLORLESS, cost.colorless as usize)
+        let wanted: Short<u8> = std::iter::repeat_n(COLORLESS, cost.colorless as usize)
             .chain(cost.hybrid.iter().copied().filter(|&h| h != 0))
             .collect();
         if greedy_ok {
@@ -3723,7 +3732,7 @@ impl<'a> Game<'a> {
                 .map(|(i, s)| if multi[i] { s.2 as u32 } else { 1 })
                 .collect();
             let assigned = match_symbols(&units, srcs, &cap, reserve)?;
-            used = vec![false; srcs.len()];
+            used = smallvec::smallvec![false; srcs.len()];
             left = srcs.iter().map(|s| s.2 as u32).collect();
             extra_generic = 0;
             for (i, units_paid) in assigned.iter().enumerate() {
@@ -3760,7 +3769,7 @@ impl<'a> Game<'a> {
         // Best fit: sources that make no more than what's still needed (keeping the colours
         // the rest of the turn's plan needs, `GameExtra::reserve`), then the smallest one
         // that covers the rest - a big source isn't burnt on a small cost.
-        let mut cands: Vec<usize> = (0..srcs.len()).filter(|&i| !used[i]).collect();
+        let mut cands: Short<usize> = (0..srcs.len()).filter(|&i| !used[i]).collect();
         cands.sort_by_key(|&i| {
             let s = &srcs[i];
             (s.3, s.1 & reserve != 0, multi[i], s.2, s.1.count_ones())
