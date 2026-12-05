@@ -1099,8 +1099,8 @@ the export wait for the rules batch in progress).
 From `research/ai/forge-ai-comparison.md`. The attack planner's lethal search looked at
 life only; blocks already knew that 21 combat damage from one commander kills (CR 903.10a,
 checked against the current Comprehensive Rules: "21 or more combat damage by the same commander over the course of the game"). With the flag, a
-commander whose damage gets past the defender's best block of it (unblockable by what they
-have, or trample over their toughest blocker) and reaches 21 with what it already dealt
+commander whose damage gets past a block by everything that could block it (unblockable
+by what they have, or trample over all of their toughness) and reaches 21 with what it already dealt
 attacks that player like any lethal swing, and the middle-rounds hold lets it go.
 
 `policy_ab`, 12,000 paired games a deck, commit 961a4d1 (SIM_VERSION 12), rows in
@@ -1125,7 +1125,15 @@ games of the Session 5 list (players killed by its commander damage 34 -> 37 per
 themselves on the cloud machine, so wall-clock time cannot show a 2% gate there; the
 instruction count is the figure to use.
 
-Verdict: small, positive, more than two standard errors above zero on both seeds, and a
+Correction (review of PR 17, same day): these numbers were measured with a rule that let
+only the defender's toughest blocker soak a trampling commander, so it announced some
+kills that a double block stops (8/8 trample, 14 dealt, two 1/1s: 6 gets through, 20). The
+rule now subtracts every creature that can block; the seven-deck recipe is being re-run on
+it and the numbers above stand only for the earlier version. Also: one seat and every seat
+share a seed and mirror each other, so the table holds two independent measurements, not
+three.
+
+Verdict (earlier version): small, positive, more than two standard errors above zero on both seeds, and a
 seat that stops loses the same. It clears the near-free bar of the report. The flag stays
 off in this change; it joins `exp::ADOPTED` with the next batch of bot rules, with one
 SIM_VERSION bump for the batch (values are being re-measured on 12 now).
