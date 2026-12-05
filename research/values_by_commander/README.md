@@ -9,7 +9,9 @@ from `research/data/results.tsv` (the per-commander campaign, `research/data/cam
   mean), the spread between decks (tau, I2), and the deck where it does best and worst with
   the deviation from the average and its z.
 
-Status: stage 1 only (500 games per card and deck, about +-1.4 each - mostly noise for a
-single deck; the averages over many decks are the reliable part). Regenerated when stage 2
-(1,500 more games for 5,685 picked values) and the re-measured cards land. Values are points
-in that deck, so a deck that rarely wins (Spencer's stand-in) shows every card near 0.
+Status (5 Dec): stages 1 and 2 pooled - every card on 500 games, and 5,685 picked values
+(cards whose value differs between decks, each deck's top 25, big deviations) on 1,500 more
+fresh games (about +-0.7 each). Unpicked single-deck values are still mostly noise (+-1.4); the
+averages over many decks are the reliable part. Iron Man Armor and Extravagant Replication
+are being re-measured on the adopted bot rules and will replace their rows here. Values are
+points in that deck, so a deck that rarely wins (Spencer's stand-in) shows every card near 0.
