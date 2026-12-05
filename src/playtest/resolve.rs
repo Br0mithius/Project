@@ -1203,7 +1203,9 @@ impl<'a> Game<'a> {
                 if x.has(SHROUD) || (!mine && x.has(HEXPROOF)) {
                     continue;
                 }
-                if x.protection & src_colors != 0 && !mine {
+                // Protection from a colour: no source of that colour targets it, its
+                // controller's included (CR 702.16b).
+                if x.protection & src_colors != 0 {
                     continue;
                 }
                 // Protection from everything: no one can target it, its controller either.
@@ -3134,9 +3136,7 @@ impl<'a> Game<'a> {
         // an opponent controls, it deals that much damage plus 1 instead" (Tomik), doublers.
         let n = self.modified_damage(ctx.ctrl, ctx.src, owner, n);
         let src = self.src_perm(ctx);
-        let deathtouch = src
-            .as_ref()
-            .is_some_and(|s| s.has(DEATHTOUCH) && s.is_creature());
+        let deathtouch = src.as_ref().is_some_and(|s| s.has(DEATHTOUCH));
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
             return;
         }
@@ -3177,7 +3177,7 @@ impl<'a> Game<'a> {
             self.perms[s].dealt_damage = true;
         }
         // (Prevented damage isn't dealt: no life for lifelink.)
-        if dealt > 0 && src.is_some_and(|s| s.has(LIFELINK) && s.is_creature()) {
+        if dealt > 0 && src.is_some_and(|s| s.has(LIFELINK)) {
             self.gain_life(ctx.ctrl, dealt as i32);
         }
     }
@@ -3242,9 +3242,7 @@ impl<'a> Game<'a> {
             return;
         }
         let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
-        let infect = self
-            .src_perm(ctx)
-            .is_some_and(|s| s.has(INFECT) && s.is_creature());
+        let infect = self.src_perm(ctx).is_some_and(|s| s.has(INFECT));
         self.damage_player(ctx.ctrl, o, n, 0, infect);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
@@ -3265,10 +3263,7 @@ impl<'a> Game<'a> {
                 self.ext.noncombat_hit = false;
             }
         }
-        if self
-            .src_perm(ctx)
-            .is_some_and(|s| s.has(LIFELINK) && s.is_creature())
-        {
+        if self.src_perm(ctx).is_some_and(|s| s.has(LIFELINK)) {
             self.gain_life(ctx.ctrl, n);
         }
     }
@@ -6737,7 +6732,16 @@ impl<'a> Game<'a> {
                 let army = self
                     .perms
                     .iter()
-                    .position(|x| x.ctrl as usize == me && x.tok == Tok::Army);
+                    .position(|x| x.ctrl as usize == me && x.tok == Tok::Army)
+                    // Any Army you control counts, a nontoken or changeling one too (CR
+                    // 701.47a).
+                    .or_else(|| {
+                        self.perms.iter().position(|x| {
+                            x.ctrl as usize == me
+                                && x.is_creature()
+                                && x.subtypes.iter().any(|s| s == "army")
+                        })
+                    });
                 // "Amass Goblins N": a 0/0 black Army that's also a Goblin - an Army already
                 // there becomes one too (CR 701.47a) - so "other Goblins you control get
                 // +1/+1" (Dropkick Bomber) counts it.

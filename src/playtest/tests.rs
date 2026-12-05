@@ -1110,7 +1110,7 @@ fn fire(g: &mut Game, id: u32, k: usize) {
 }
 
 /// The first ability of permanent `id` that `f` picks.
-fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
+pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
     let i = g.idx(id).expect("on the battlefield");
     g.abilities_of(&g.perms[i])
         .iter()
@@ -1118,7 +1118,7 @@ fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
         .expect("ability")
 }
 
-fn token(g: &mut Game, p: usize, power: i32) -> u32 {
+pub(super) fn token(g: &mut Game, p: usize, power: i32) -> u32 {
     let i = g.make_token(p, power, power, 0, vec![]);
     g.perms[i].sick = false;
     g.perms[i].id
@@ -1830,7 +1830,7 @@ fn removal_waits_for_a_threat_worth_it() {
 
 /// Resolves ability `k` of card `idx` (player 0's list) as if it triggered or was activated
 /// from permanent `src` (None: from nowhere / the graveyard).
-fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
+pub(super) fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
     g.pending.push(Pending {
         ctrl: 0,
         source: src,
@@ -1852,7 +1852,7 @@ fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
 }
 
 /// The index of the first ability of card `idx` whose text contains `what`.
-fn ability(d: &Prepared, idx: u16, what: &str) -> usize {
+pub(super) fn ability(d: &Prepared, idx: u16, what: &str) -> usize {
     d.cards[idx as usize]
         .abilities
         .iter()

@@ -18,6 +18,8 @@ mod audit_combat_tests;
 #[cfg(test)]
 mod audit_costs_tests;
 #[cfg(test)]
+mod audit_keyword_tests;
+#[cfg(test)]
 mod audit_replace_tests;
 #[cfg(test)]
 mod audit_triggers_tests;
