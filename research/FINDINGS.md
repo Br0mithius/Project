@@ -1264,3 +1264,36 @@ adopt with the slowdown accepted, since the gate guards the floor and the floor 
 Main has moved to SIM_VERSION 13 since these games; the review of that bump found 0 of
 10,000 league games and at most 0.1% of peer games changed, so the numbers carry over.
 
+
+
+## 5 Dec: pilot proposal P3 - the win predictor refitted (`WIN_SCORE_V2`): not shown
+
+`weight` (who the bots attack, target and counter) reads who is likeliest to win from a
+five-term fit made before the rules audits. `ai::exp::WIN_SCORE_V2` (bit 51, off) reads it
+from a refit instead: ten terms (life, hand, power, lands, board, evasive power, commander
+damage taken, mana rocks, commander out, creatures), separate coefficients to round 6 and
+after. `examples/win_fit.rs` writes one row a player a round from played games,
+`research/tools/win_fit.py` fits a conditional logit on them. On 30,000 games of the seven
+decks (code of 7f74775, SIM_VERSION 12), held-out games: the leader the old fit names goes
+on to win 34.5% of the time (log loss 1.430); five terms refitted 36.3%; ten terms 37.2%;
+ten terms split at round 6 37.7% (1.278).
+
+A better forecast did not become a clearly better pilot. `policy_ab`, 12,000 paired games a
+deck, seven decks (rows in `research/data/results.tsv`, raw output
+`research/data/pilot_ab/WIN_SCORE_V2_*`; the binary is the flag on 7f74775):
+
+| | mean | S5 | S6 | Drake | Will | JD | Andrew | Spencer |
+|---|---|---|---|---|---|---|---|---|
+| one seat | +0.25 ± 0.08 | +0.61 ± 0.32 | +0.71 ± 0.31 | +0.06 ± 0.12 | -0.04 ± 0.16 | +0.52 ± 0.20 | +0.02 ± 0.11 | -0.12 ± 0.08 |
+| one seat, fresh seed | +0.16 ± 0.08 | +0.57 ± 0.32 | +0.68 ± 0.31 | -0.05 ± 0.12 | -0.28 ± 0.16 | +0.15 ± 0.20 | -0.08 ± 0.11 | +0.12 ± 0.08 |
+| every seat, a seat goes back | -0.04 ± 0.08 | -0.37 ± 0.31 | -0.03 ± 0.30 | -0.22 ± 0.14 | +0.25 ± 0.16 | -0.17 ± 0.20 | +0.15 ± 0.11 | +0.10 ± 0.08 |
+
+Verdict: not shown. The mean is under the +0.3 bar on both seeds, and when the whole table
+plays it a seat loses nothing by going back. What does repeat: both Thanos lists gain about
++0.6 as the one seat on both seeds (each about two standard errors on its own, +0.64 ± 0.16
+over the four runs), while Will's Smaug is flat to negative. So the refit may suit the
+Thanos lists and not the table; a per-deck use of it is a separate question that these runs
+don't answer. The flag stays off and is not a candidate for the adoption batch. Main has
+moved to SIM_VERSION 13 since these games; the numbers are on version-12 code.
+
+Tool fix with it: `results.py import-ab` now reads flag names with a digit in them.
