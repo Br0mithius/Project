@@ -905,3 +905,46 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
         "no trample: the 1/1 chumps the commander"
     );
 }
+
+#[test]
+fn danger_weighted_counts_an_opponent_by_who_it_would_attack() {
+    let d = engine_deck();
+    // P1 attacks us (P0) with a 3/3; P2, with a 12/12, acts before our next turn. `lead`
+    // has two more 12/12s (untapped only for us), so P2 would rather hurt that player.
+    // What P2's power counts for, and whether our 2/2 chumps the 3/3 at `life`.
+    let run = |flags: u64, lead: Option<usize>, life: i32| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 0, 7);
+        let ogre = put(&mut g, 1, 5);
+        put(&mut g, 2, 6);
+        if let Some(p) = lead {
+            for _ in 0..2 {
+                let id = put(&mut g, p, 6);
+                let i = g.idx(id).unwrap();
+                g.perms[i].tapped = p != 0;
+            }
+        }
+        g.players[0].life = life;
+        g.active = 1;
+        let at = vec![Attack {
+            attacker: ogre,
+            def: Def::Player(0),
+            blockers: vec![],
+            blocked: false,
+        }];
+        (danger_before_turn(&g, 0, 1), declare_blocks(&g, 0, &at).len())
+    };
+    assert_eq!(run(0, None, 30).0, 9, "default: four fifths of 12");
+    assert_eq!(run(0, Some(1), 30).0, 9, "default: whoever P2 would rather hit");
+    let even = run(exp::DANGER_WEIGHTED, None, 30).0;
+    let other = run(exp::DANGER_WEIGHTED, Some(1), 30).0;
+    let us = run(exp::DANGER_WEIGHTED, Some(0), 30).0;
+    assert!(other < even && even < us, "{other} {even} {us}");
+    assert!(us <= 12, "never more than all of it");
+    // A life total where the default chumps to stay out of P2's reach and the weighted
+    // danger (P2 wants P1) doesn't.
+    let flips: Vec<i32> = (4..=20)
+        .filter(|&l| run(0, Some(1), l).1 == 1 && run(exp::DANGER_WEIGHTED, Some(1), l).1 == 0)
+        .collect();
+    assert!(!flips.is_empty(), "the flag changes a block");
+}

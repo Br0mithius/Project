@@ -1130,6 +1130,38 @@ seat that stops loses the same. It clears the near-free bar of the report. The f
 off in this change; it joins `exp::ADOPTED` with the next batch of bot rules, with one
 SIM_VERSION bump for the batch (values are being re-measured on 12 now).
 
+## 5 Dec: pilot proposal P5 - danger weighted by who attacks whom (`DANGER_WEIGHTED`): not shown
+
+From `research/ai/forge-ai-comparison.md`. `danger_before_turn` (the damage that may come
+at us before our next turn; it prices life in blocks and combat removal) counts four
+fifths of the power of every opponent who acts before us. With the flag each opponent's
+power counts by how much that opponent wants to hurt us: its own attack weight for us
+(`weight` plus `alarm`, the figure its attack planner uses) as a share of its weights for
+all its opponents, scaled so an even table gives today's four fifths, capped at all of it.
+(The report suggested `crack_back`'s two fixed weights; those depend on whom we attacked
+this turn, which a blocker doesn't have, so the attack weights stand in.)
+
+`policy_ab`, 12,000 paired games a deck, commit 3f896a1 (SIM_VERSION 12):
+
+| Deck | One seat | Every seat, a seat that stops | Fresh seed (77001) |
+|---|---|---|---|
+| Thanos Session 5 | +0.14 ± 0.06 | -0.11 ± 0.06 | +0.02 ± 0.06 |
+| Thanos Session 6 | 0.00 ± 0.05 | +0.02 ± 0.05 | 0.00 ± 0.06 |
+| Drake | -0.04 ± 0.04 | +0.04 ± 0.03 | +0.03 ± 0.03 |
+| Will | +0.05 ± 0.02 | -0.04 ± 0.02 | not run |
+| JD | -0.02 ± 0.04 | +0.05 ± 0.04 | not run |
+| Andrew | -0.03 ± 0.03 | +0.01 ± 0.03 | not run |
+| Spencer | +0.01 ± 0.01 | -0.01 ± 0.01 | not run |
+| Mean | +0.016 ± 0.015 | -0.006 ± 0.014 | |
+
+The fresh-seed pass was cut short by a machine restart after three decks and not resumed:
+the first pass already misses the bar (the pooled gain is one standard error from zero),
+and the one deck that looked positive, Session 5, came back at +0.02 on fresh games.
+
+Verdict: not shown. The effect, if any, is under 0.05 points either way; the flat four
+fifths was not hiding a larger error. The flag stays in the code, off, with its test.
+
+
 ## 5 Dec (later): card values re-measured on SIM_VERSION 12 and shipped
 
 Campaign `research/data/campaign_c3e1684/` (main c3e1684, the final rules batch): the 22
