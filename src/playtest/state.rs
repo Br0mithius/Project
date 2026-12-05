@@ -43,7 +43,934 @@ pub enum CounterKind {
     Other,
 }
 
+/// A part of the game state that notes when it may have been changed: any mutable access
+/// sets `touched` (reading doesn't). The battlefield is one (`Game::perms`): `Game::recalc`
+/// skips its work when the battlefield wasn't touched since its last run and nothing else it
+/// reads differs (`RecalcInputs`), and anything else that wants "has the battlefield changed
+/// since I last looked?" can keep its own check on `Game::perms.touched()`.
 #[derive(Debug, Clone)]
+pub struct Tracked<T> {
+    v: T,
+    touched: bool,
+}
+
+impl<T> Tracked<T> {
+    pub fn new(v: T) -> Tracked<T> {
+        Tracked { v, touched: true }
+    }
+
+    pub fn touched(&self) -> bool {
+        self.touched
+    }
+
+    pub fn clear_touched(&mut self) {
+        self.touched = false;
+    }
+}
+
+/// (A fresh value counts as touched: `std::mem::take` leaves one behind.)
+impl<T: Default> Default for Tracked<T> {
+    fn default() -> Tracked<T> {
+        Tracked::new(T::default())
+    }
+}
+
+impl<T> std::ops::Deref for Tracked<T> {
+    type Target = T;
+    #[inline]
+    fn deref(&self) -> &T {
+        &self.v
+    }
+}
+
+impl<T> std::ops::DerefMut for Tracked<T> {
+    #[inline]
+    #[cfg_attr(feature = "recalc-trace", track_caller)]
+    fn deref_mut(&mut self) -> &mut T {
+        #[cfg(feature = "recalc-trace")]
+        if !self.touched {
+            recalc_trace::touched(std::panic::Location::caller());
+        }
+        self.touched = true;
+        &mut self.v
+    }
+}
+
+impl<'t, T> IntoIterator for &'t Tracked<Vec<T>> {
+    type Item = &'t T;
+    type IntoIter = std::slice::Iter<'t, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.v.iter()
+    }
+}
+
+impl<'t, T> IntoIterator for &'t mut Tracked<Vec<T>> {
+    type Item = &'t mut T;
+    type IntoIter = std::slice::IterMut<'t, T>;
+    #[cfg_attr(feature = "recalc-trace", track_caller)]
+    fn into_iter(self) -> Self::IntoIter {
+        #[cfg(feature = "recalc-trace")]
+        if !self.touched {
+            recalc_trace::touched(std::panic::Location::caller());
+        }
+        self.touched = true;
+        self.v.iter_mut()
+    }
+}
+
+#[cfg(feature = "recalc-trace")]
+/// The first field whose Debug text differs between two values of one struct.
+#[cfg(feature = "recalc-trace")]
+fn diff_dbg<T: std::fmt::Debug>(a: &T, b: &T, what: &str) -> String {
+    let (a, b) = (format!("{:#?}", a), format!("{:#?}", b));
+    for (x, y) in a.lines().zip(b.lines()) {
+        if x != y {
+            let name = x.trim().split(':').next().unwrap_or("");
+            return format!("{}.{}", what, name);
+        }
+    }
+    what.to_string()
+}
+
+/// `--features recalc-trace`: counts how often `Game::recalc` did its work or skipped it, and
+/// which line of code first touched the board (`Tracked`) before each run that a skip could
+/// have saved. `recalc_trace::report()` prints the tally (`baseline` does at the end): the
+/// top lines are where a write that changes nothing is worth guarding.
+#[cfg(feature = "recalc-trace")]
+pub mod recalc_trace {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::panic::Location;
+    use std::sync::Mutex;
+
+    type Key = (&'static str, u32);
+    thread_local! {
+        static FIRST: RefCell<Option<Key>> = const { RefCell::new(None) };
+    }
+    /// (runs, skips, first touch before a run by line).
+    static TALLY: Mutex<(u64, u64, Option<HashMap<Key, u64>>)> = Mutex::new((0, 0, None));
+
+    pub fn touched(at: &'static Location<'static>) {
+        FIRST.with(|f| {
+            let mut f = f.borrow_mut();
+            if f.is_none() {
+                *f = Some((at.file(), at.line()));
+            }
+        });
+    }
+
+    pub fn ran(worked: bool, was_settled: bool) {
+        let first = FIRST.with(|f| f.borrow_mut().take());
+        let mut t = TALLY.lock().unwrap();
+        if worked {
+            t.0 += 1;
+            if let (Some(k), true) = (first, was_settled) {
+                *t.2.get_or_insert_with(HashMap::new).entry(k).or_default() += 1;
+            }
+        } else {
+            t.1 += 1;
+        }
+    }
+
+    static WHY: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
+    pub fn why(w: String) {
+        *WHY.lock()
+            .unwrap()
+            .get_or_insert_with(HashMap::new)
+            .entry(w)
+            .or_default() += 1;
+    }
+
+    pub fn report() {
+        let mut w: Vec<(u64, String)> = WHY
+            .lock()
+            .unwrap()
+            .iter()
+            .flatten()
+            .map(|(k, n)| (*n, k.clone()))
+            .collect();
+        w.sort_by(|a, b| b.cmp(a));
+        for (n, k) in w.iter().take(40) {
+            println!("{:9}  input {}", n, k);
+        }
+        let t = TALLY.lock().unwrap();
+        println!("recalc: {} runs, {} skipped", t.0, t.1);
+        let mut v: Vec<(u64, Key)> = t.2.iter().flatten().map(|(k, n)| (*n, *k)).collect();
+        v.sort_by(|a, b| b.cmp(a));
+        for (n, (file, line)) in v.iter().take(40) {
+            println!("{:9}  {}:{}", n, file, line);
+        }
+    }
+}
+
+/// What `recalc` works out for one permanent, to see whether a run changed anything.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RecalcResult {
+    id: u32,
+    p: i16,
+    t: i16,
+    eff_kw: u32,
+    locked: bool,
+    blank: bool,
+    animated: bool,
+    ward: u8,
+    protection: u8,
+    hexproof_from: u8,
+}
+
+impl RecalcResult {
+    fn of(x: &Perm) -> RecalcResult {
+        RecalcResult {
+            id: x.id,
+            p: x.p,
+            t: x.t,
+            eff_kw: x.eff_kw,
+            locked: x.locked,
+            blank: x.blank,
+            animated: x.animated,
+            ward: x.ward,
+            protection: x.protection,
+            hexproof_from: x.hexproof_from,
+        }
+    }
+}
+
+/// Everything `recalc` can read apart from the battlefield, by value: a condition or a count
+/// may look at any of it ("if a creature died this turn", "for each card in your hand",
+/// "during your turn"). `recalc` runs again when any of it differs from its last run.
+///
+/// Each of `Game`, `GameExtra`, `Player` and `PlayerExtra` is taken apart field by field
+/// below (`fill`), with no `..`: **a new field doesn't compile until it is listed here**,
+/// either copied into these inputs or marked `_` as something `recalc`, `cond_holds`,
+/// `count_of`, `dyn_values` and what they call never read. When in doubt, copy it. Tests
+/// check every skipped run (`Game::verify_recalc_skip`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RecalcInputs {
+    game: RecalcGame,
+    last_targets: Vec<u32>,
+    last_countered: Vec<u32>,
+    ext: RecalcExt,
+    hand_power: Vec<u32>,
+    land_pt: Vec<u32>,
+    while_on: Vec<WhileOn>,
+    players: Vec<RecalcPlayer>,
+}
+
+/// `Game`'s plain values.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct RecalcGame {
+    next_id: u32,
+    round: u32,
+    active: usize,
+    start_life: i32,
+    died_this_turn: u8,
+    last_excess: i32,
+    focus_card: Option<CardRef>,
+    fog: bool,
+    in_combat: bool,
+    resolved_this_action: u32,
+    focus: Option<u32>,
+    last_ctrl: Option<u8>,
+    targeted: bool,
+    actor: u8,
+    reborn: Option<u32>,
+    entering_x: Option<i32>,
+    cur_x: Option<i32>,
+    casting: Option<(CardRef, bool)>,
+    entering_kicked: bool,
+    last_discarded: i32,
+    last_destroyed: i32,
+    last_drawn: i32,
+    end_turn: bool,
+    dmg_flag: bool,
+}
+
+/// The parts of `GameExtra` a condition or a count reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct RecalcExt {
+    countered_mv: Option<u8>,
+    last_cast_perm: Option<u32>,
+    last_loyalty_cost: u8,
+    treasure_spent: bool,
+    last_bounced: i32,
+    /// The colours of the spell being cast (`cast_probe`: "for each of that spell's colors").
+    cast_colors: Option<u8>,
+}
+
+/// A player's plain values (`Player`, `PlayerExtra`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct RecalcPlayerValues {
+    life: i32,
+    poison: u8,
+    casts: [u8; 3],
+    cmd_damage: [[i32; 3]; 8],
+    alive: bool,
+    lands_played: u8,
+    spells_this_turn: u8,
+    drawn_this_turn: u8,
+    attacked_this_turn: bool,
+    gained_life_turn: bool,
+    lost_life_turn: bool,
+    extra_lands: u8,
+    life_gained_turn: i32,
+    discarded_turn: u8,
+    lost_life_last_turn: bool,
+    scried_turn: bool,
+    loyalty_turn: bool,
+    enduring_story: bool,
+    hijacked: bool,
+    pool: u8,
+    extra_combats: u8,
+    extra_mains: u8,
+    grudge: [f32; 8],
+    last_spell: Option<(CardRef, bool)>,
+    inst_sorc_this_turn: u8,
+    mulligans: u8,
+    extra_turns: u8,
+    no_powerups: bool,
+    creature_spells_turn: u8,
+    noncreature_spells_turn: u8,
+    gy_types_used: u16,
+    toughness_damage_turn: bool,
+    equips_turn: u8,
+    free_next: Option<(u8, u16)>,
+    attacked_power: i16,
+    attack_bonus: Option<(i16, i16, u32)>,
+    no_max_hand: bool,
+    drew_from_empty: bool,
+    noncombat_damaged_turn: bool,
+    noncombat_damaged_last_turn: bool,
+    milled_turn: u16,
+    mountain_bonus: u32,
+    identity: u8,
+}
+
+/// One player's part of `RecalcInputs`: the plain values and the zones, card by card.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct RecalcPlayer {
+    values: RecalcPlayerValues,
+    library: Vec<u16>,
+    hand: Vec<u16>,
+    graveyard: Vec<u16>,
+    exile: Vec<u16>,
+    adventure: Vec<u16>,
+    recast: Vec<u16>,
+    command: Vec<(u16, u8)>,
+    copy_next: Vec<(u8, Option<u32>)>,
+    emblems: Vec<(CardRef, u16)>,
+    turn_reduction: Vec<(u8, u16)>,
+    commander_in_hand: Vec<(u16, u8)>,
+    commander_away: Vec<(u16, u8, bool)>,
+    commander_types: Vec<String>,
+    chosen_type: Option<String>,
+    gy_start: Vec<u16>,
+}
+
+/// Two lists differ. (Written out: most of these lists are empty or a few entries long, and
+/// the general comparison is a library call each time, sixty of them a recalc.)
+#[inline(always)]
+fn differ<T: PartialEq>(a: &[T], b: &[T]) -> bool {
+    if a.len() != b.len() {
+        return true;
+    }
+    for i in 0..a.len() {
+        if a[i] != b[i] {
+            return true;
+        }
+    }
+    false
+}
+
+/// `to` becomes a copy of `from`, keeping its storage.
+fn copy_into<T: Clone>(to: &mut Vec<T>, from: &[T]) {
+    to.clear();
+    to.extend_from_slice(from);
+}
+
+impl RecalcInputs {
+    /// Compares this with the game's inputs as they are now, piece by piece, bringing each
+    /// piece that differs up to date (reusing its storage), and says if all were equal. One
+    /// body compares and keeps, so what is compared is exactly what is kept.
+    fn sync(&mut self, g: &Game) -> bool {
+        let mut same = true;
+        macro_rules! piece {
+            ($differs:expr, $set:expr) => {
+                if $differs {
+                    $set;
+                    same = false;
+                }
+            };
+        }
+        let Game {
+            recalc_state: _,
+            players,
+            perms: _,
+            next_id,
+            round,
+            active,
+            rng: _,
+            start_life,
+            died_this_turn,
+            dead: _,
+            last_excess,
+            focus_card,
+            pending: _,
+            stack: _,
+            // (Only ever handed out as the next stack object's id.)
+            next_stack_id: _,
+            fog,
+            in_combat,
+            resolved_this_action,
+            log: _,
+            focus,
+            last_targets,
+            last_ctrl,
+            targeted,
+            actor,
+            tick: _,
+            vcache: _,
+            tcache: _,
+            wcache: _,
+            reborn,
+            entering_x,
+            cur_x,
+            casting,
+            entering_kicked,
+            last_left: _,
+            last_discarded,
+            last_countered,
+            last_destroyed,
+            last_drawn,
+            ext,
+            rules: _,
+            end_turn,
+            stats: _,
+            cause: _,
+            leave_why: _,
+            effect_kind: _,
+            dmg_flag,
+            // (Read by the game log alone.)
+            quiet_enter: _,
+            human: _,
+        } = g;
+        // (Field by field against the game's own values: a copy built here and compared
+        // whole stalls on its freshly written bytes.)
+        piece!(self.game.next_id != *next_id, self.game.next_id = *next_id);
+        piece!(self.game.round != *round, self.game.round = *round);
+        piece!(self.game.active != *active, self.game.active = *active);
+        piece!(
+            self.game.start_life != *start_life,
+            self.game.start_life = *start_life
+        );
+        piece!(
+            self.game.died_this_turn != *died_this_turn,
+            self.game.died_this_turn = *died_this_turn
+        );
+        piece!(
+            self.game.last_excess != *last_excess,
+            self.game.last_excess = *last_excess
+        );
+        piece!(
+            self.game.focus_card != *focus_card,
+            self.game.focus_card = *focus_card
+        );
+        piece!(self.game.fog != *fog, self.game.fog = *fog);
+        piece!(
+            self.game.in_combat != *in_combat,
+            self.game.in_combat = *in_combat
+        );
+        piece!(
+            self.game.resolved_this_action != *resolved_this_action,
+            self.game.resolved_this_action = *resolved_this_action
+        );
+        piece!(self.game.focus != *focus, self.game.focus = *focus);
+        piece!(
+            self.game.last_ctrl != *last_ctrl,
+            self.game.last_ctrl = *last_ctrl
+        );
+        piece!(
+            self.game.targeted != *targeted,
+            self.game.targeted = *targeted
+        );
+        piece!(self.game.actor != *actor, self.game.actor = *actor);
+        piece!(self.game.reborn != *reborn, self.game.reborn = *reborn);
+        piece!(
+            self.game.entering_x != *entering_x,
+            self.game.entering_x = *entering_x
+        );
+        piece!(self.game.cur_x != *cur_x, self.game.cur_x = *cur_x);
+        piece!(self.game.casting != *casting, self.game.casting = *casting);
+        piece!(
+            self.game.entering_kicked != *entering_kicked,
+            self.game.entering_kicked = *entering_kicked
+        );
+        piece!(
+            self.game.last_discarded != *last_discarded,
+            self.game.last_discarded = *last_discarded
+        );
+        piece!(
+            self.game.last_destroyed != *last_destroyed,
+            self.game.last_destroyed = *last_destroyed
+        );
+        piece!(
+            self.game.last_drawn != *last_drawn,
+            self.game.last_drawn = *last_drawn
+        );
+        piece!(
+            self.game.end_turn != *end_turn,
+            self.game.end_turn = *end_turn
+        );
+        piece!(
+            self.game.dmg_flag != *dmg_flag,
+            self.game.dmg_flag = *dmg_flag
+        );
+        piece!(
+            differ(&self.last_targets, last_targets),
+            copy_into(&mut self.last_targets, last_targets)
+        );
+        piece!(
+            differ(&self.last_countered, last_countered),
+            copy_into(&mut self.last_countered, last_countered)
+        );
+        let GameExtra {
+            multi_block_cards: _,
+            destroying: _,
+            attack_plains_pumps: _,
+            counter_how: _,
+            eot_hit_triggers: _,
+            eot_hit_firing: _,
+            you_sacrificed_card: _,
+            return_modes_used: _,
+            sac_on_combat_damage: _,
+            parity_chosen: _,
+            sac_unless_walker: _,
+            prev_targets: _,
+            blocked_only_by_haste: _,
+            exile_at_end: _,
+            last_tokens: _,
+            must_be_blocked: _,
+            split_second: _,
+            attached_this_way: _,
+            effect_ctrl: _,
+            effect_serial: _,
+            discard_seen: _,
+            counters_by: _,
+            counters_plus: _,
+            counters_entering: _,
+            casting_from_hand: _,
+            casting_prepared: _,
+            temp_artifacts: _,
+            mana_spent_cast: _,
+            loyalty_emit: _,
+            discard_by: _,
+            life_gained_again: _,
+            combat_damage_no_player: _,
+            shrinking: _,
+            own_pick: _,
+            one_player_pick: _,
+            hated: _,
+            turn_no: _,
+            gone: _,
+            treasure_spent,
+            last_loyalty_cost,
+            countered_mv,
+            countered_caster: _,
+            nonland_discarded: _,
+            resolutions: _,
+            delayed: _,
+            dmg_hits: _,
+            not_targets: _,
+            fetch_gates: _,
+            resolving_kicked: _,
+            while_on,
+            cast_watch: _,
+            cast_target: _,
+            entering_cast: _,
+            entering_from_hand: _,
+            last_cast_perm,
+            cast_probe,
+            impulse_cast: _,
+            draw_step_first: _,
+            last_bounced,
+            exiled_for_cost: _,
+            paying: _,
+            reserve: _,
+            ward_extra: _,
+            value_x: _,
+            value_card: _,
+            value_teamwork: _,
+            value_plain: _,
+            planning_rest: _,
+            finality_this_turn: _,
+            hand_power,
+            land_pt,
+            alone_emit: _,
+            noncombat_hit: _,
+            milled_creatures: _,
+            exiled_creatures: _,
+            no_deck_loss: _,
+            you_sacrificed: _,
+            short_discards: _,
+            follow: _,
+            barrage: _,
+            connive_nonland: _,
+            attack_def: _,
+            block_of: _,
+            must_target: _,
+            defer_damaged: _,
+            first_struck: _,
+            ward_countered: _,
+            redirected: _,
+            deaths_announced: _,
+            resolving: _,
+            no_regen: _,
+        } = ext;
+        piece!(
+            self.ext.countered_mv != *countered_mv,
+            self.ext.countered_mv = *countered_mv
+        );
+        piece!(
+            self.ext.last_cast_perm != *last_cast_perm,
+            self.ext.last_cast_perm = *last_cast_perm
+        );
+        piece!(
+            self.ext.last_loyalty_cost != *last_loyalty_cost,
+            self.ext.last_loyalty_cost = *last_loyalty_cost
+        );
+        piece!(
+            self.ext.treasure_spent != *treasure_spent,
+            self.ext.treasure_spent = *treasure_spent
+        );
+        piece!(
+            self.ext.last_bounced != *last_bounced,
+            self.ext.last_bounced = *last_bounced
+        );
+        piece!(
+            self.ext.cast_colors != cast_probe.as_ref().map(|x| x.colors),
+            self.ext.cast_colors = cast_probe.as_ref().map(|x| x.colors)
+        );
+        piece!(
+            differ(&self.hand_power, hand_power),
+            copy_into(&mut self.hand_power, hand_power)
+        );
+        piece!(
+            differ(&self.land_pt, land_pt),
+            copy_into(&mut self.land_pt, land_pt)
+        );
+        piece!(
+            differ(&self.while_on, while_on),
+            copy_into(&mut self.while_on, while_on)
+        );
+        piece!(
+            self.players.len() != players.len(),
+            self.players.resize_with(players.len(), Default::default)
+        );
+        for (to, pl) in self.players.iter_mut().zip(players.iter()) {
+            let Player {
+                cards: _,
+                ai_flags: _,
+                life,
+                poison,
+                library,
+                hand,
+                graveyard,
+                exile,
+                adventure,
+                recast,
+                command,
+                casts,
+                cmd_damage,
+                alive,
+                lands_played,
+                spells_this_turn,
+                drawn_this_turn,
+                attacked_this_turn,
+                gained_life_turn,
+                lost_life_turn,
+                extra_lands,
+                life_gained_turn,
+                discarded_turn,
+                lost_life_last_turn,
+                scried_turn,
+                loyalty_turn,
+                enduring_story,
+                hijacked,
+                pool,
+                extra_combats,
+                extra_mains,
+                grudge,
+                last_spell,
+                copy_next,
+                inst_sorc_this_turn,
+                last_ability: _,
+                last_artifact_ability: _,
+                mulligans,
+                px,
+                extra_turns,
+                no_powerups,
+                creature_spells_turn,
+                noncreature_spells_turn,
+                gy_types_used,
+                playable: _,
+                toughness_damage_turn,
+                emblems,
+                equips_turn,
+                turn_reduction,
+                free_next,
+                attacked_power,
+                attack_bonus,
+            } = pl;
+            let PlayerExtra {
+                no_max_hand,
+                commander_in_hand,
+                commander_away,
+                drew_from_empty,
+                noncombat_damaged_turn,
+                noncombat_damaged_last_turn,
+                milled_turn,
+                commander_types,
+                chosen_type,
+                gy_start,
+                mountain_bonus,
+                identity,
+            } = px;
+            piece!(to.values.life != *life, to.values.life = *life);
+            piece!(to.values.poison != *poison, to.values.poison = *poison);
+            piece!(to.values.casts != *casts, to.values.casts = *casts);
+            piece!(
+                to.values.cmd_damage != *cmd_damage,
+                to.values.cmd_damage = *cmd_damage
+            );
+            piece!(to.values.alive != *alive, to.values.alive = *alive);
+            piece!(
+                to.values.lands_played != *lands_played,
+                to.values.lands_played = *lands_played
+            );
+            piece!(
+                to.values.spells_this_turn != *spells_this_turn,
+                to.values.spells_this_turn = *spells_this_turn
+            );
+            piece!(
+                to.values.drawn_this_turn != *drawn_this_turn,
+                to.values.drawn_this_turn = *drawn_this_turn
+            );
+            piece!(
+                to.values.attacked_this_turn != *attacked_this_turn,
+                to.values.attacked_this_turn = *attacked_this_turn
+            );
+            piece!(
+                to.values.gained_life_turn != *gained_life_turn,
+                to.values.gained_life_turn = *gained_life_turn
+            );
+            piece!(
+                to.values.lost_life_turn != *lost_life_turn,
+                to.values.lost_life_turn = *lost_life_turn
+            );
+            piece!(
+                to.values.extra_lands != *extra_lands,
+                to.values.extra_lands = *extra_lands
+            );
+            piece!(
+                to.values.life_gained_turn != *life_gained_turn,
+                to.values.life_gained_turn = *life_gained_turn
+            );
+            piece!(
+                to.values.discarded_turn != *discarded_turn,
+                to.values.discarded_turn = *discarded_turn
+            );
+            piece!(
+                to.values.lost_life_last_turn != *lost_life_last_turn,
+                to.values.lost_life_last_turn = *lost_life_last_turn
+            );
+            piece!(
+                to.values.scried_turn != *scried_turn,
+                to.values.scried_turn = *scried_turn
+            );
+            piece!(
+                to.values.loyalty_turn != *loyalty_turn,
+                to.values.loyalty_turn = *loyalty_turn
+            );
+            piece!(
+                to.values.enduring_story != *enduring_story,
+                to.values.enduring_story = *enduring_story
+            );
+            piece!(
+                to.values.hijacked != *hijacked,
+                to.values.hijacked = *hijacked
+            );
+            piece!(to.values.pool != *pool, to.values.pool = *pool);
+            piece!(
+                to.values.extra_combats != *extra_combats,
+                to.values.extra_combats = *extra_combats
+            );
+            piece!(
+                to.values.extra_mains != *extra_mains,
+                to.values.extra_mains = *extra_mains
+            );
+            piece!(to.values.grudge != *grudge, to.values.grudge = *grudge);
+            piece!(
+                to.values.last_spell != *last_spell,
+                to.values.last_spell = *last_spell
+            );
+            piece!(
+                to.values.inst_sorc_this_turn != *inst_sorc_this_turn,
+                to.values.inst_sorc_this_turn = *inst_sorc_this_turn
+            );
+            piece!(
+                to.values.mulligans != *mulligans,
+                to.values.mulligans = *mulligans
+            );
+            piece!(
+                to.values.extra_turns != *extra_turns,
+                to.values.extra_turns = *extra_turns
+            );
+            piece!(
+                to.values.no_powerups != *no_powerups,
+                to.values.no_powerups = *no_powerups
+            );
+            piece!(
+                to.values.creature_spells_turn != *creature_spells_turn,
+                to.values.creature_spells_turn = *creature_spells_turn
+            );
+            piece!(
+                to.values.noncreature_spells_turn != *noncreature_spells_turn,
+                to.values.noncreature_spells_turn = *noncreature_spells_turn
+            );
+            piece!(
+                to.values.gy_types_used != *gy_types_used,
+                to.values.gy_types_used = *gy_types_used
+            );
+            piece!(
+                to.values.toughness_damage_turn != *toughness_damage_turn,
+                to.values.toughness_damage_turn = *toughness_damage_turn
+            );
+            piece!(
+                to.values.equips_turn != *equips_turn,
+                to.values.equips_turn = *equips_turn
+            );
+            piece!(
+                to.values.free_next != *free_next,
+                to.values.free_next = *free_next
+            );
+            piece!(
+                to.values.attacked_power != *attacked_power,
+                to.values.attacked_power = *attacked_power
+            );
+            piece!(
+                to.values.attack_bonus != *attack_bonus,
+                to.values.attack_bonus = *attack_bonus
+            );
+            piece!(
+                to.values.no_max_hand != *no_max_hand,
+                to.values.no_max_hand = *no_max_hand
+            );
+            piece!(
+                to.values.drew_from_empty != *drew_from_empty,
+                to.values.drew_from_empty = *drew_from_empty
+            );
+            piece!(
+                to.values.noncombat_damaged_turn != *noncombat_damaged_turn,
+                to.values.noncombat_damaged_turn = *noncombat_damaged_turn
+            );
+            piece!(
+                to.values.noncombat_damaged_last_turn != *noncombat_damaged_last_turn,
+                to.values.noncombat_damaged_last_turn = *noncombat_damaged_last_turn
+            );
+            piece!(
+                to.values.milled_turn != *milled_turn,
+                to.values.milled_turn = *milled_turn
+            );
+            piece!(
+                to.values.mountain_bonus != *mountain_bonus,
+                to.values.mountain_bonus = *mountain_bonus
+            );
+            piece!(
+                to.values.identity != *identity,
+                to.values.identity = *identity
+            );
+            piece!(
+                differ(&to.library, library),
+                copy_into(&mut to.library, library)
+            );
+            piece!(differ(&to.hand, hand), copy_into(&mut to.hand, hand));
+            piece!(
+                differ(&to.graveyard, graveyard),
+                copy_into(&mut to.graveyard, graveyard)
+            );
+            piece!(differ(&to.exile, exile), copy_into(&mut to.exile, exile));
+            piece!(
+                differ(&to.adventure, adventure),
+                copy_into(&mut to.adventure, adventure)
+            );
+            piece!(
+                differ(&to.recast, recast),
+                copy_into(&mut to.recast, recast)
+            );
+            piece!(
+                differ(&to.command, command),
+                copy_into(&mut to.command, command)
+            );
+            piece!(
+                differ(&to.copy_next, copy_next),
+                copy_into(&mut to.copy_next, copy_next)
+            );
+            piece!(
+                differ(&to.emblems, emblems),
+                copy_into(&mut to.emblems, emblems)
+            );
+            piece!(
+                differ(&to.turn_reduction, turn_reduction),
+                copy_into(&mut to.turn_reduction, turn_reduction)
+            );
+            piece!(
+                differ(&to.commander_in_hand, commander_in_hand),
+                copy_into(&mut to.commander_in_hand, commander_in_hand)
+            );
+            piece!(
+                differ(&to.commander_away, commander_away),
+                copy_into(&mut to.commander_away, commander_away)
+            );
+            piece!(
+                to.commander_types != *commander_types,
+                to.commander_types.clone_from(commander_types)
+            );
+            piece!(
+                to.chosen_type != *chosen_type,
+                to.chosen_type.clone_from(chosen_type)
+            );
+            piece!(
+                differ(&to.gy_start, gy_start),
+                copy_into(&mut to.gy_start, gy_start)
+            );
+        }
+        same
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: how many times `recalc` skipped its work (and was checked) on this thread.
+    pub static RECALC_SKIPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// What `recalc` remembers of its last run (`Game::recalc`).
+#[derive(Debug, Clone, Default)]
+pub struct RecalcState {
+    /// The last run changed nothing: another run on the same board wouldn't either.
+    settled: bool,
+    /// The inputs as they were after the last run.
+    inputs: RecalcInputs,
+    /// Scratch space: the results before a run.
+    results: Vec<RecalcResult>,
+    /// The inputs before this call, to name what changed.
+    #[cfg(feature = "recalc-trace")]
+    now: RecalcInputs,
+    /// The battlefield after the last run, to tell a touch that changed nothing.
+    #[cfg(feature = "recalc-trace")]
+    seen: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Perm {
     pub id: u32,
     pub owner: u8,
@@ -440,7 +1367,7 @@ pub struct CastFlags {
 
 pub struct Game<'a> {
     pub players: Vec<Player<'a>>,
-    pub perms: Vec<Perm>,
+    pub perms: Tracked<Vec<Perm>>,
     pub next_id: u32,
     pub round: u32,
     pub active: usize,
@@ -507,6 +1434,8 @@ pub struct Game<'a> {
     /// Cards the last draw effect drew ("the number of cards drawn this way").
     pub last_drawn: i32,
     pub ext: GameExtra,
+    /// What `recalc` remembers of its last run.
+    pub recalc_state: RecalcState,
     /// Rule-changing statics (`R_*`) each player has from their permanents (`recalc`).
     pub rules: [u32; 8],
     /// "End the turn" (Time Stop): the rest of the turn is skipped.
@@ -584,14 +1513,14 @@ pub enum Purpose {
 }
 
 /// An effect that lasts "for as long as ~ remains on the battlefield" (`src`).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WhileOn {
     pub src: u32,
     pub target: u32,
     pub what: WhileWhat,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WhileWhat {
     /// Control of the target was taken from this player.
     Control(u8),
@@ -1217,8 +2146,156 @@ impl<'a> Game<'a> {
 
     /// Re-applies static effects: anthems, Equipment and Aura bonuses, conditional
     /// self-buffs, locks; then state-based actions.
+    /// Works out everything that follows from the rest of the board: power, toughness and
+    /// keywords after counters, Auras, Equipment and static abilities, ward and protection,
+    /// types a static ability gives, each player's rule-changing statics and enduring story.
+    ///
+    /// Most calls come when nothing has changed since the last one (state-based actions call
+    /// it on every pass), so it does the work only if the battlefield was touched since its
+    /// last run (`Tracked`), if anything else it reads differs (`RecalcInputs`), or if that
+    /// run still changed a result (a second run can then change more: an anthem that turns
+    /// on a "power 4 or greater" condition). Otherwise the results already stand.
     pub fn recalc(&mut self) {
         self.tick += 1;
+        // (The inputs as they were, to name what changed.)
+        #[cfg(feature = "recalc-trace")]
+        {
+            self.recalc_state.now = self.recalc_state.inputs.clone();
+        }
+        // One pass compares the remembered inputs with the game, in place, and brings them
+        // up to date. (A copy of all the inputs on every call, compared afterwards, cost more
+        // time than the skipped runs saved.)
+        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
+        let same_inputs = inputs.sync(self);
+        self.recalc_state.inputs = inputs;
+        let skip = self.recalc_state.settled && !self.perms.touched() && same_inputs;
+        if skip {
+            #[cfg(any(test, feature = "verify-recalc"))]
+            self.verify_recalc_skip();
+            #[cfg(feature = "recalc-trace")]
+            recalc_trace::ran(false, true);
+            return;
+        }
+        #[cfg(feature = "recalc-trace")]
+        let was_settled = self.recalc_state.settled;
+        // (A touch that left the battlefield as it was, with the same inputs: a skip lost.)
+        #[cfg(feature = "recalc-trace")]
+        let noop_touch = self.perms.touched()
+            && self.recalc_state.now == self.recalc_state.inputs
+            && format!("{:?}", *self.perms) == self.recalc_state.seen;
+        #[cfg(feature = "recalc-trace")]
+        if was_settled && !self.perms.touched() {
+            let (a, b) = (&self.recalc_state.now, &self.recalc_state.inputs);
+            let why = if a.game != b.game {
+                diff_dbg(&a.game, &b.game, "game")
+            } else if a.ext != b.ext {
+                diff_dbg(&a.ext, &b.ext, "ext")
+            } else if a.last_targets != b.last_targets {
+                "last_targets".into()
+            } else if a.last_countered != b.last_countered {
+                "last_countered".into()
+            } else if a.hand_power != b.hand_power {
+                "hand_power".into()
+            } else if a.land_pt != b.land_pt {
+                "land_pt".into()
+            } else if a.while_on != b.while_on {
+                "while_on".into()
+            } else {
+                let mut w = String::from("players?");
+                for (x, y) in a.players.iter().zip(b.players.iter()) {
+                    if x.values != y.values {
+                        w = diff_dbg(&x.values, &y.values, "player");
+                        break;
+                    }
+                    for (n, same) in [
+                        ("library", x.library == y.library),
+                        ("hand", x.hand == y.hand),
+                        ("graveyard", x.graveyard == y.graveyard),
+                        ("exile", x.exile == y.exile),
+                    ] {
+                        if !same {
+                            w = format!("player.{}", n);
+                            break;
+                        }
+                    }
+                    if w != "players?" {
+                        break;
+                    }
+                }
+                w
+            };
+            recalc_trace::why(why);
+        }
+        // What this run changes: the per-permanent results are compared, the rarer ones
+        // (types, colours, enduring story) report themselves.
+        let mut before = std::mem::take(&mut self.recalc_state.results);
+        before.clear();
+        before.extend(self.perms.iter().map(RecalcResult::of));
+        let rules = self.rules;
+        let moved = self.recalc_run();
+        let same = !moved
+            && rules == self.rules
+            && before.len() == self.perms.len()
+            && before
+                .iter()
+                .zip(self.perms.iter())
+                .all(|(b, x)| *b == RecalcResult::of(x));
+        self.recalc_state.results = before;
+        self.recalc_state.settled = same;
+        // (The run may have given a player an enduring story, which is an input too.)
+        if moved {
+            let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
+            inputs.sync(self);
+            self.recalc_state.inputs = inputs;
+        }
+        #[cfg(feature = "recalc-trace")]
+        {
+            recalc_trace::ran(true, was_settled && noop_touch);
+            self.recalc_state.seen = format!("{:?}", *self.perms);
+        }
+        self.perms.clear_touched();
+    }
+
+    /// `recalc` is about to skip its work: check that doing it would change nothing.
+    #[cfg(any(test, feature = "verify-recalc"))]
+    fn verify_recalc_skip(&mut self) {
+        #[cfg(test)]
+        RECALC_SKIPS.with(|n| n.set(n.get() + 1));
+        // Everything the work writes: the battlefield, the rules in force and the players'
+        // enduring stories. (The whole of `ext` as well with `--features verify-recalc`: its
+        // text form is too slow for every test run.)
+        let perms: Vec<Perm> = (*self.perms).clone();
+        let rules = self.rules;
+        let stories: Vec<_> = self.players.iter().map(|p| p.enduring_story).collect();
+        #[cfg(feature = "verify-recalc")]
+        let ext = format!("{:?}", self.ext);
+        let moved = self.recalc_run();
+        assert!(
+            !moved
+                && perms == *self.perms
+                && rules == self.rules
+                && self
+                    .players
+                    .iter()
+                    .map(|p| p.enduring_story)
+                    .eq(stories.iter().copied()),
+            "recalc skipped a run that changes the board:\n{:?}\n{:?}",
+            perms,
+            *self.perms
+        );
+        #[cfg(feature = "verify-recalc")]
+        assert_eq!(
+            ext,
+            format!("{:?}", self.ext),
+            "recalc skipped a run that changes `ext`"
+        );
+        self.perms.clear_touched();
+    }
+
+    /// The work of `recalc`. True if it changed a type, a colour or an enduring story (the
+    /// caller compares the other results itself).
+    fn recalc_run(&mut self) -> bool {
+        let mut moved = false;
         // Lands each player controls, for "power and toughness are each equal to the number
         // of lands you control" (counted only when something has that ability).
         let mut lands = [0i16; 8];
@@ -1331,6 +2408,7 @@ impl<'a> Game<'a> {
             let now = retypes.iter().find(|r| r.0 == id);
             match (now, self.perms[i].retyped) {
                 (Some((_, colors, sub)), false) => {
+                    moved = true;
                     let x = &mut self.perms[i];
                     x.retyped = true;
                     x.colors = *colors;
@@ -1341,6 +2419,7 @@ impl<'a> Game<'a> {
                         let c = self.card(r);
                         (c.colors, c.subtypes.clone())
                     });
+                    moved = true;
                     let x = &mut self.perms[i];
                     x.retyped = false;
                     if let Some((colors, subtypes)) = printed {
@@ -1605,6 +2684,7 @@ impl<'a> Game<'a> {
             }
         }
         for (i, on, sub) in subs {
+            moved = true;
             if on {
                 self.perms[i].subtypes.push(sub.to_string());
             } else {
@@ -1612,6 +2692,7 @@ impl<'a> Game<'a> {
             }
         }
         for (i, on) in flips {
+            moved = true;
             let printed: &[String] = match self.perms[i].card {
                 Some(r) => &self.players[r.0 as usize].cards[r.1 as usize].subtypes,
                 None => &[],
@@ -1658,6 +2739,7 @@ impl<'a> Game<'a> {
                     .count();
                 if n >= 3 {
                     self.players[p].enduring_story = true;
+                    moved = true;
                 }
             }
         }
@@ -1692,6 +2774,7 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        moved
     }
 
     /// Checks a condition for player `p` (and the source permanent, if any).
@@ -5183,13 +6266,20 @@ impl<'a> Game<'a> {
                     // controlled but didn't own goes back to its owner (control effects end -
                     // CR 800.4a). Leaving the battlefield the usual way, cards exiled "until ~
                     // leaves the battlefield" by their permanents come back.
-                    for x in self.perms.iter_mut() {
-                        if x.ctrl as usize == p && x.owner as usize != p {
-                            x.ctrl = x.owner;
-                            x.threaten_from = None;
-                            x.attacking = false;
-                            x.blocking = false;
-                            changed = true;
+                    // (Looked for before it is written: an untouched battlefield lets the
+                    // next recalc skip its work.)
+                    let theirs = |x: &Perm| x.ctrl as usize == p && x.owner as usize != p;
+                    if !self.perms.iter().any(theirs) {
+                        // Nothing of another player's to hand back.
+                    } else {
+                        for x in self.perms.iter_mut() {
+                            if theirs(x) {
+                                x.ctrl = x.owner;
+                                x.threaten_from = None;
+                                x.attacking = false;
+                                x.blocking = false;
+                                changed = true;
+                            }
                         }
                     }
                     let exiled = self.players[p].exile.len();
@@ -5282,8 +6372,10 @@ impl<'a> Game<'a> {
             pl.px.milled_turn = 0;
             pl.px.gy_start = pl.graveyard.clone();
         }
-        for x in self.perms.iter_mut() {
-            x.countered_turn = false;
+        if self.perms.iter().any(|x| x.countered_turn) {
+            for x in self.perms.iter_mut() {
+                x.countered_turn = false;
+            }
         }
     }
 
