@@ -370,8 +370,49 @@ pub struct StackItem {
 
 #[derive(Debug, Clone)]
 pub enum StackKind {
-    /// A triggered ability that has been put on the stack (CR 603.3).
+    /// A triggered ability that has been put on the stack (CR 603.3), or an activated
+    /// ability (CR 602.2a): `activate` queues it like a trigger and runs the stack at once.
     Ability(Pending),
+    /// A spell that has been cast and not yet resolved or been countered (CR 601.2).
+    Spell(Box<SpellOnStack>),
+}
+
+/// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
+/// its resolution.
+#[derive(Debug, Clone)]
+pub struct SpellOnStack {
+    /// Who cast it.
+    pub ctrl: usize,
+    /// The card: whose card list it is in (a stolen card is in its owner's), and its index.
+    pub list: usize,
+    pub idx: u16,
+    /// Its back face or Adventure half was cast.
+    pub back: bool,
+    pub src: super::Src,
+    /// Its offspring cost was paid.
+    pub offspring: bool,
+    pub x: Option<i32>,
+    pub x_paid: Option<i32>,
+    pub kicked: bool,
+    pub overloaded: bool,
+    pub teamwork: bool,
+    pub gift: bool,
+    pub from_graveyard: bool,
+    /// 1 or 2 when it is its controller's commander.
+    pub commander_slot: u8,
+    /// Mana that gives the creature haste was spent on it (Carnelian Orb of Dragonkind).
+    pub hasty: bool,
+    /// Pyromancer's Goggles' mana was spent on it: it is copied.
+    pub goggles: Option<u32>,
+    /// It was cast for less because it targets a certain kind of creature (CR 601.2f).
+    pub must_target: u8,
+    /// For "whenever you cast a spell that targets ...".
+    pub watch: Option<CastWatch>,
+    pub spell_types: u16,
+    /// `Game::casting`, `cur_x` and split second as they were before this spell: put back
+    /// when it has left the stack.
+    pub outer: (Option<(CardRef, bool)>, Option<i32>),
+    pub outer_split: bool,
 }
 
 /// Context for resolving a spell's own abilities.
