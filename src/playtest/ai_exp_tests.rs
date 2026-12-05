@@ -325,7 +325,8 @@ fn lifelink_swing_goes_through_the_middle_rounds_hold() {
     let d = engine_deck();
     // Round 6: one 3/3, a 1/1 in the way that won't block.
     let run = |flags: u64, attacker: u16| {
-        let mut g = game(&[&d, &d, &d], flags);
+        // The old rounds 5-10 hold this flag changes (RACE_HOLD, adopted, replaces it).
+        let mut g = game(&[&d, &d, &d], flags | exp::RACE_HOLD);
         put(&mut g, 0, attacker);
         put(&mut g, 1, 16);
         put(&mut g, 2, 16);
@@ -865,6 +866,8 @@ fn draw_double_count_sees_the_doubled_draw() {
 
 #[test]
 fn cmdr_lethal_finds_the_kill_by_commander_damage() {
+    // Adopted (SIM_VERSION 14): the default plays it, the bit turns it off.
+    const ON: u64 = 0;
     let d = prep(&[
         Card::basic_land("Mountain", 'R'),
         card(
@@ -879,8 +882,9 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
     ]);
     // Round 6 (the middle-rounds hold): our 8/8 commander has dealt P1 `dealt` damage; P1
     // (30 life) has a 1/1 to chump with, P2 is open at 20 life. Who is attacked.
+    // Against the old rounds 5-10 hold (the bit of RACE_HOLD), which a kill gets past.
     let run_vs = |flags: u64, cmdr: u16, dealt: i32, chumps: usize| {
-        let mut g = game(&[&d, &d, &d], flags);
+        let mut g = game(&[&d, &d, &d], flags | exp::RACE_HOLD);
         put_commander(&mut g, 0, cmdr);
         for _ in 0..chumps {
             put(&mut g, 1, 2);
@@ -894,26 +898,22 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
         (out.first().map(|x| x.1), why.join("\n"))
     };
     let run = |flags: u64, cmdr: u16, dealt: i32| run_vs(flags, cmdr, dealt, 1);
-    let (def, why) = run(exp::CMDR_LETHAL, 1, 14);
+    let (def, why) = run(ON, 1, 14);
     assert_eq!(def, Some(Def::Player(1)), "7 tramples over the 1/1: 21\n{why}");
     assert!(why.contains("commander damage reaches 21"), "{why}");
-    assert_ne!(run(0, 1, 14).0, Some(Def::Player(1)), "default: no kill seen");
+    assert_ne!(run(exp::CMDR_LETHAL, 1, 14).0, Some(Def::Player(1)), "the bit: no kill seen");
+    assert_ne!(run(ON, 1, 13).0, Some(Def::Player(1)), "13 + 7 is not 21");
     assert_ne!(
-        run(exp::CMDR_LETHAL, 1, 13).0,
-        Some(Def::Player(1)),
-        "13 + 7 is not 21"
-    );
-    assert_ne!(
-        run(exp::CMDR_LETHAL, 3, 14).0,
+        run(ON, 3, 14).0,
         Some(Def::Player(1)),
         "no trample: the 1/1 chumps the commander"
     );
     // Two 1/1s can both block it: 6 gets through, 20 in all, no kill.
-    let (def, why) = run_vs(exp::CMDR_LETHAL, 1, 14, 2);
+    let (def, why) = run_vs(ON, 1, 14, 2);
     assert!(!why.contains("commander damage reaches 21"), "{why}");
     assert_ne!(def, Some(Def::Player(1)), "a double block soaks 2: 20");
     assert_eq!(
-        run_vs(exp::CMDR_LETHAL, 1, 15, 2).0,
+        run_vs(ON, 1, 15, 2).0,
         Some(Def::Player(1)),
         "15 dealt: 6 past the double block is 21"
     );
@@ -982,13 +982,15 @@ fn race_hold_asks_about_the_race_not_the_round() {
     let run = |flags: u64, round: u32, attacker: u16, threat: Option<u16>| {
         run_at(flags, round, attacker, threat, 30)
     };
-    let f = exp::RACE_HOLD;
+    // Adopted (SIM_VERSION 14): the default plays it; the bit plays the old rounds 5-10 hold.
+    let f = 0;
+    let old = exp::RACE_HOLD;
     // A 3/3 with a 7/7 waiting: tapping it exposes us for a chip.
-    assert_eq!(run(0, 3, 5, Some(14)), 1, "default: no hold in round 3");
+    assert_eq!(run(old, 3, 5, Some(14)), 1, "old hold: no hold in round 3");
     assert_eq!(run(f, 3, 5, Some(14)), 0, "race: held in any round");
     assert_eq!(run(f, 12, 5, Some(14)), 0, "race: and late");
     // The defender at 6 life: the attack takes far more of its life than it risks of ours.
-    assert_eq!(run_at(0, 6, 5, None, 6), 0, "default: held in round 6");
+    assert_eq!(run_at(old, 6, 5, None, 6), 0, "old hold: held in round 6");
     assert_eq!(
         run_at(f, 6, 5, None, 6),
         1,
@@ -996,9 +998,9 @@ fn race_hold_asks_about_the_race_not_the_round() {
     );
     // A 3/3 lifelink gains more than the 7/7 is expected to deal us.
     assert_eq!(
-        run(0, 6, 15, Some(14)),
+        run(old, 6, 15, Some(14)),
         0,
-        "default: lifelink held (no power-up deck)"
+        "old hold: lifelink held (no power-up deck)"
     );
     assert_eq!(
         run(f, 6, 15, Some(14)),
@@ -1034,10 +1036,67 @@ fn win_score_v2_reads_the_refitted_predictor() {
 
 #[test]
 fn deck_profile_flips_a_rule_for_that_deck_only() {
-    assert_eq!(deck_profile("Thanos, the Mad Titan"), exp::WIN_SCORE_V2);
-    assert_eq!(deck_profile("Smaug, Wicked Worm"), 0);
+    fn refs(v: &[String]) -> Vec<&str> {
+        v.iter().map(String::as_str).collect()
+    }
+    let names = |text: &str| -> Vec<String> {
+        let mut in_deck = false;
+        let mut v = Vec::new();
+        for l in text.lines().map(str::trim) {
+            if l == "Deck" {
+                in_deck = true;
+            } else if in_deck {
+                if let Some((_, n)) = l.split_once(' ') {
+                    v.push(n.to_string());
+                }
+            }
+        }
+        v
+    };
+    let s5 = names(include_str!(
+        "../../league_data/decks/Brom - Thanos Session 5 (tested).txt"
+    ));
+    let s6 = names(include_str!(
+        "../../league_data/decks/Brom - Thanos Session 6 singleton (tested).txt"
+    ));
+    let t = "Thanos, the Mad Titan";
+    assert_eq!(
+        deck_profile(t, &refs(&s5)),
+        exp::WIN_SCORE_V2,
+        "Session 5 list"
+    );
+    assert_eq!(
+        deck_profile(t, &refs(&s6)),
+        exp::WIN_SCORE_V2,
+        "Session 6 list"
+    );
+    assert_eq!(
+        deck_profile("Smaug, Wicked Worm", &refs(&s5)),
+        0,
+        "another commander"
+    );
+    // The peer field's Thanos list: same commander, another deck.
+    let peer = include_str!("../../data/peer_field.txt")
+        .split("===")
+        .find(|d| d.contains("1 Thanos, the Mad Titan\n\nDeck"))
+        .expect("peer Thanos");
+    assert_eq!(
+        deck_profile(t, &refs(&names(peer))),
+        0,
+        "the peer field's Thanos"
+    );
+    // A close variant (eight cards swapped) keeps it.
+    let mut variant = s5.clone();
+    for (i, c) in variant.iter_mut().take(8).enumerate() {
+        *c = format!("Swap {i}");
+    }
+    assert_eq!(
+        deck_profile(t, &refs(&variant)),
+        exp::WIN_SCORE_V2,
+        "a close variant"
+    );
     let mut thanos = engine_deck();
-    thanos.ai_profile = deck_profile("Thanos, the Mad Titan");
+    thanos.ai_profile = deck_profile(t, &refs(&s5));
     let other = engine_deck();
     // Seat 0 plays the Thanos list, seat 1 another deck; both seats get the same flags.
     let on = |flags: u64, seat: usize| {
@@ -1045,12 +1104,13 @@ fn deck_profile_flips_a_rule_for_that_deck_only() {
         g.players[1].ai_flags = flags;
         exp_on(&g, seat, exp::WIN_SCORE_V2)
     };
-    assert!(!on(0, 0), "off by default: the deck's settings wait for the switch");
-    assert!(on(exp::DECK_PROFILE, 0), "the switch: the Thanos seat reads the refit");
-    assert!(!on(exp::DECK_PROFILE, 1), "and no other seat does");
+    // Adopted (SIM_VERSION 14): on by default, the bit plays every deck alike.
+    assert!(on(0, 0), "the Thanos seat reads the refit");
+    assert!(!on(0, 1), "and no other seat does");
+    assert!(!on(exp::DECK_PROFILE, 0), "the bit: the deck's settings are off");
     assert!(on(exp::WIN_SCORE_V2, 1), "the rule's own flag still turns it on anywhere");
     assert!(
-        !on(exp::DECK_PROFILE | exp::WIN_SCORE_V2, 0),
+        !on(exp::WIN_SCORE_V2, 0),
         "a flag flips: on a deck that has the rule it turns it off (on against off)"
     );
 }

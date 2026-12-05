@@ -57,7 +57,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    `recalc` works out are capped at `state::STAT_CAP` (16,383) instead of wrapping an
 //    `i16` negative at 32,768 (counter doublers get there: about 1 peer-field game in
 //    1,000 played differently); the bots' "biggest creature" sum is worked out wide.
-pub const SIM_VERSION: u32 = 13;
+// 14: bots adopt three pilot rules (`ai::exp`): an attack sees a kill by 21 commander
+//    damage (CMDR_LETHAL), a small blockable attack is held by the race in any round
+//    instead of rounds 5-10 (RACE_HOLD), and Brom's two Thanos lists read the refitted
+//    win predictor (DECK_PROFILE; WIN_SCORE_V2 for those decks only).
+pub const SIM_VERSION: u32 = 14;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
