@@ -2142,6 +2142,15 @@ pub mod exp {
     /// was cut short: Session 5 +0.02 ± 0.06, Session 6 0.00, Drake +0.03. Not shown: the
     /// pooled gain is one standard error from zero and Session 5 did not repeat. Off.
     pub const DANGER_WEIGHTED: u64 = 1 << 49;
+
+    /// P1. The attack hold asks about the race instead of the round: in any round, a small
+    /// attack (one to `MSH_RACE_MOST`, default 3, tapping attackers) that can't kill and can
+    /// be blocked is not made when the share of our life it exposes (the extra crack-back
+    /// with those creatures tapped, less what our lifelink attackers gain) is more than
+    /// `MSH_RACE_K` (default 0.2) times the share of the defenders' life it takes. Replaces
+    /// the rounds 5-10 window of the middle-rounds hold and its lifelink exception (the
+    /// life gained counts in our side of the race). `NO_HOLD_MID` still turns all holding off.
+    pub const RACE_HOLD: u64 = 1 << 50;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -8799,9 +8808,16 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
             v.get(2).copied().unwrap_or(3) as usize,
         )
     });
-    if g.round < from || g.round > to {
+    // (Experiment) the race decides, not the round.
+    let race = exp_on(g, me, exp::RACE_HOLD);
+    if !race && (g.round < from || g.round > to) {
         return out;
     }
+    let most = if race {
+        tuned!("MSH_RACE_MOST", 3.0) as usize
+    } else {
+        most
+    };
     // The attackers that tap (vigilance stays to block) and aren't forced.
     let taps = |id: u32| {
         g.idx(id)
@@ -8829,8 +8845,9 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
         return out;
     }
     // (Experiment) a lifelink attacker's chip is a swing of twice its power: it goes.
-    if exp_on(g, me, exp::LIFELINK_SWING)
-        || (!exp_on(g, me, exp::NO_POWERUP_STYLE) && powerup_commander(g, me))
+    if !race
+        && (exp_on(g, me, exp::LIFELINK_SWING)
+            || (!exp_on(g, me, exp::NO_POWERUP_STYLE) && powerup_commander(g, me)))
     {
         let min = tuned!("MSH_LIFELINK_POWER", 3.0) as i32;
         let swing = |id: u32| {
@@ -8860,6 +8877,42 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
             .all(|(id, d)| open(*id, *d))
     {
         return out;
+    }
+    if race {
+        // Our side of the race: the extra damage we may take before our next turn with the
+        // tapping attackers out, less our lifelink, as a share of our life.
+        let sw = swings(g, &g.opponents(me));
+        let hand_def = castable_blockers(g, me);
+        let stay: Vec<(u32, Def)> = out.iter().copied().filter(|(id, _)| !taps(*id)).collect();
+        let (mut gain, mut theirs) = (0.0, 0.0);
+        for &(id, d) in out.iter().filter(|(id, _)| taps(*id)) {
+            let (Some(i), Some(o)) = (g.idx(id), g.def_player(d)) else {
+                continue;
+            };
+            let dmg = dmg_of(g, &g.perms[i]) as f32;
+            if g.perms[i].has(LIFELINK) {
+                gain += dmg;
+            }
+            // Their side: what the attack takes of the defender's life (half if blockable).
+            let through = if open(id, d) { 1.0 } else { 0.5 };
+            theirs += dmg * through / g.players[o].life.max(1) as f32;
+        }
+        let exposed = crack_back(g, me, &sw, &out, &hand_def)
+            - crack_back(g, me, &sw, &stay, &hand_def)
+            - gain;
+        let ours = exposed / g.players[me].life.max(1) as f32;
+        if ours <= tuned!("MSH_RACE_K", 0.2) * theirs {
+            return out;
+        }
+        if let Some(wh) = why.as_deref_mut() {
+            wh.push(format!(
+                "holds back: {} attacker(s) would lose the race (exposes {:.0}% of our life, takes {:.0}% of theirs)",
+                n,
+                ours * 100.0,
+                theirs * 100.0
+            ));
+        }
+        return stay;
     }
     if let Some(wh) = why.as_deref_mut() {
         wh.push(format!(
