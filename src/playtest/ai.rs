@@ -1807,7 +1807,7 @@ pub mod exp {
     /// -7.6 +- 2.8 in the Bard the Bowman deck; logs: it copied Koma, Zetalpa and Bard the
     /// Bowman each upkeep and the legend rule took the copy or the original).
     pub const COPY_LEGEND: u64 = 1 << 38;
-    /// An activated or loyalty ability with a cost paid as it resolves ("[-2]: You may
+    /// ADOPTED (numbers below; the bit now turns it off). An activated or loyalty ability with a cost paid as it resolves ("[-2]: You may
     /// sacrifice a creature. If you do, create a 4/4 ..." - the planeswalker ability Way of
     /// the Deathbringer grants) is valued as casting values such a cost: the gain less the
     /// price, and nothing when it wouldn't be paid. Default: valued as if paid for free
@@ -1815,36 +1815,28 @@ pub mod exp {
     /// logs: -2 activated with nothing worth sacrificing, the bot then declined, and the
     /// Jace token's own draw was never used).
     pub const ACT_PAY: u64 = 1 << 39;
-    /// A permanent that refills the hand every turn ("At the beginning of your end step, if
+    /// ADOPTED (numbers below; the bit now turns it off). A permanent that refills the hand every turn ("At the beginning of your end step, if
     /// you have fewer than ten cards in hand, draw cards equal to the difference" - The Ten
     /// Rings) loses worth when the library can't feed it four more turns: a 60-card deck
     /// draws itself out. Default: rated as any engine (campaign audit, 4 Dec: The Ten Rings
     /// -8.5 +- 1.1 in Bard, King of Dale's deck on both stages; logs: decked at 50 life with
     /// ten cards in hand).
     pub const DRAW_ENGINE_DECK: u64 = 1 << 40;
-    /// Card draw is valued at the cards actually drawn: with Bard, King of Dale ("If you
-    /// would draw a card except the first one ... draw two cards instead") each extra draw
-    /// is two, so a deep library makes it worth more and a thin one makes it dangerous
-    /// sooner. Default: the number the text says (campaign audit, 4 Dec: in Bard, King of
-    /// Dale's deck the looting cards measured far below the stand-in on fresh games -
-    /// Leader, Super-Genius -6.5, Arni, Humble Scribe -4.7, Uncover the Moon-Letters -4.3,
-    /// Great Gilded Boat -3.2 - and The Ten Rings -8.5; the 60-card deck draws itself out).
-    pub const DRAW_DOUBLE_COUNT: u64 = 1 << 41;
-    /// "You may draw X cards ... If you do, discard two cards" (Uncover the Moon-Letters, X
+    /// ADOPTED (numbers below; the bit now turns it off). "You may draw X cards ... If you do, discard two cards" (Uncover the Moon-Letters, X
     /// the mana spent on the spell just cast) is taken at the X it really is: three or more
     /// cards, or two when the hand holds two lands to throw away; never one for two.
     /// Default: judged at a typical X of three, so always taken (campaign audit, 5 Dec:
     /// -4.3, -3.8 and -2.5 in three blue decks on fresh games; logs: one card drawn and
     /// River's Rebuke and Swords to Plowshares discarded).
     pub const MAY_DRAW_X: u64 = 1 << 42;
-    /// "You may discard your hand. Draw X cards, where X is the number of cards discarded
+    /// ADOPTED (numbers below; the bit now turns it off). "You may discard your hand. Draw X cards, where X is the number of cards discarded
     /// this way" (Balin, Loremaster) is taken for its damage (an enduring story) or when at
     /// most half the hand is spells the lands can cast by next turn - and never into a
     /// library it would empty. Default: whenever the hand has two cards (campaign audit,
     /// 5 Dec: -4.4 +- 1.1 in Vraska's deck, -2.5 in Bifur's on fresh games; logs: a kept
     /// hand of five wheeled away on turn 5).
     pub const WHEEL_HAND: u64 = 1 << 43;
-    /// `COPY_SPELL_VALUE` for the other wording of the same effect: "When you next cast an
+    /// ADOPTED (numbers below; the bit now turns it off). `COPY_SPELL_VALUE` for the other wording of the same effect: "When you next cast an
     /// instant or sorcery spell this turn, copy that spell" (the planeswalker ability Way of
     /// the Cryomancer grants; a loyalty cost, so all the mana is left for the spell).
     /// Default: valued as a token copy of the best creature (campaign audit, 5 Dec: Way of
@@ -1865,7 +1857,12 @@ pub mod exp {
         | LANDFALL_PLANNED
         | EXILE_KEEP
         | ANIMATE_ATTACHED
-        | COPY_LEGEND;
+        | COPY_LEGEND
+        | ACT_PAY
+        | DRAW_ENGINE_DECK
+        | MAY_DRAW_X
+        | WHEEL_HAND
+        | COPY_NEXT_CAST;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -1880,6 +1877,14 @@ pub mod exp {
     //   Kwia +0.65/+0.55, Bilbo +2.30/+2.55, Will +0.55/+0.65, Bard the Bowman +1.75/+0.65,
     //   Thomas +0.20/+0.40. COPY_LEGEND (8,000 paired games): Bard the Bowman +4.08/+3.85
     //   (-4.14 every seat), Bilbo +1.14, Thor +3.38 (one seed each).
+    //   Stage-2 audit, 5 Dec (a card's value with the rule on every seat vs none, 2,000
+    //   games, six decks, seeds 11 / 12; pooled, se as if unpaired):
+    //   ACT_PAY Way of the Deathbringer +1.11 +- 0.24 (12 of 12 positive);
+    //   DRAW_ENGINE_DECK The Ten Rings +1.43 +- 0.30 (Bard, King of Dale +6.95 / +7.90; John,
+    //   where it is good, -0.65 / -0.25); MAY_DRAW_X Uncover the Moon-Letters +0.52 +- 0.22
+    //   (never negative); COPY_NEXT_CAST Way of the Cryomancer +1.83 +- 0.33 (10 of 10);
+    //   WHEEL_HAND Thomas's deck +0.06 / +0.18 +- 0.07 (-0.14 every seat), Balin's value
+    //   +1.60 / +1.50 in Vraska's deck, +0.90 / +0.35 in Bifur's.
     // Retired (code removed):
     //   EDICT_COUNT (32): an edict counted every creature each player loses (Liliana's -4
     //                     counting both). Will -0.24/-0.14 (+0.16 to drop it): the -4 is worth
@@ -1890,6 +1895,12 @@ pub mod exp {
     //                     replaced it.
     //   SAGA_DRAW_LATE (32768): the draw-first bonus counts a Saga's draw only on chapter I. 0
     //                     in every deck but JD (-0.10/-0.02).
+    //   DRAW_DOUBLE_COUNT (1 << 41): card draw valued at the cards actually drawn under Bard,
+    //                     King of Dale's draw doubling. That deck -1.16/-0.08 (+0.42 to drop
+    //                     it); its looters' values no better (Leader -0.90/-1.40, Arni
+    //                     0.00/-0.90): their low worth there is the deck drawing itself out,
+    //                     not a valuation the bot can use. (`Game::draw_doublers` stays: the
+    //                     engine, DRAW_ENGINE_DECK, MAY_DRAW_X and WHEEL_HAND use it.)
     //   BLINK_ATTACKER (1 << 37): a blink never picks one of our attacking creatures (The
     //                     Mighty Thor, Jane Foster blinked an attacking Archive Arbiter for
     //                     4 life). Thor peer deck -0.17/-0.57 (+0.39 to drop it): the second
@@ -3335,12 +3346,6 @@ fn copy_models(g: &Game, p: usize, text: &str) -> Option<Vec<usize>> {
 fn draw_value(g: &Game, p: usize, n: i32) -> f32 {
     let pl = &g.players[p];
     let lib = pl.library.len() as i32;
-    // `exp::DRAW_DOUBLE_COUNT`: the cards a draw-doubling replacement makes it.
-    let n = if exp_on(g, p, exp::DRAW_DOUBLE_COUNT) {
-        n << g.draw_doublers(p)
-    } else {
-        n
-    };
     if n > lib {
         return -30.0;
     }

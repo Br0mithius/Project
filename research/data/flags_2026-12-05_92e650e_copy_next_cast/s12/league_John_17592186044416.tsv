@@ -1,0 +1,3 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_John.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Cryomancer	outside	0.833	1.041	600	1.071	0.509	1400	1.000	0.474	8	12	2026-12-05
