@@ -892,3 +892,31 @@ fn may_draw_x_refuses_one_card_for_two() {
     assert_eq!(yard(0), 3, "default: one card drawn, two discarded");
     assert_eq!(yard(exp::MAY_DRAW_X), 1, "the flag: not for one card");
 }
+
+#[test]
+fn wheel_hand_keeps_a_castable_hand() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Balin, Loremaster",
+            "{3}{R}{R}",
+            "Legendary Creature — Dwarf Bard",
+            "Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)\nWhenever Balin or another Dwarf you control enters, you may discard your hand. Draw X cards, where X is the number of cards discarded this way. If you have an enduring story, Balin deals X damage to each opponent.",
+            Some(("4", "4")),
+        ),
+        vanilla("Bear", "{1}{R}", "2", "2"),
+        vanilla("Giant", "{7}{R}{R}", "9", "9"),
+    ]);
+    // Balin enters with five lands out: is the hand (card index `held`, three copies) wheeled?
+    let wheeled = |flags: u64, held: u16| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 5);
+        g.players[0].library = vec![0; 30];
+        g.players[0].hand = vec![held; 3];
+        put(&mut g, 0, 1);
+        !g.players[0].graveyard.is_empty()
+    };
+    assert!(wheeled(0, 2), "default: three castable Bears wheeled away");
+    assert!(!wheeled(exp::WHEEL_HAND, 2), "the flag: a castable hand is kept");
+    assert!(wheeled(exp::WHEEL_HAND, 3), "the flag: nine-drops go back for new cards");
+}

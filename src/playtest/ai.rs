@@ -1837,6 +1837,13 @@ pub mod exp {
     /// -4.3, -3.8 and -2.5 in three blue decks on fresh games; logs: one card drawn and
     /// River's Rebuke and Swords to Plowshares discarded).
     pub const MAY_DRAW_X: u64 = 1 << 42;
+    /// "You may discard your hand. Draw X cards, where X is the number of cards discarded
+    /// this way" (Balin, Loremaster) is taken for its damage (an enduring story) or when at
+    /// most half the hand is spells the lands can cast by next turn - and never into a
+    /// library it would empty. Default: whenever the hand has two cards (campaign audit,
+    /// 5 Dec: -4.4 +- 1.1 in Vraska's deck, -2.5 in Bifur's on fresh games; logs: a kept
+    /// hand of five wheeled away on turn 5).
+    pub const WHEEL_HAND: u64 = 1 << 43;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
@@ -3807,6 +3814,39 @@ pub fn wants_optional(g: &Game, ctx: &Ctx, ab: &SimAbility) -> bool {
     let t = ab.text.as_str();
     if t.contains("you may sacrifice") {
         return fodder(g, ctx.ctrl, T_CREATURE | T_ARTIFACT, ctx.src.unwrap_or(0)).is_some();
+    }
+    if t.contains("you may discard your hand. draw x cards") && exp_on(g, ctx.ctrl, exp::WHEEL_HAND)
+    {
+        let pl = &g.players[ctx.ctrl];
+        let n = pl.hand.len();
+        // (Balin doubles nothing, but a draw-doubler would: count what is really drawn.)
+        if n < 2 || (n as i32) << g.draw_doublers(ctx.ctrl) > pl.library.len() as i32 - 6 {
+            return false;
+        }
+        // With an enduring story Balin's other ability deals that much damage.
+        let burns = ctx.src.and_then(|id| g.idx(id)).is_some_and(|i| {
+            g.abilities_of(&g.perms[i])
+                .iter()
+                .any(|a| a.cond == Cond::Storied && a.text.contains("damage to each opponent"))
+        });
+        if pl.enduring_story && burns {
+            return true;
+        }
+        let lands_next = g
+            .perms
+            .iter()
+            .filter(|x| x.ctrl as usize == ctx.ctrl && x.is(T_LAND))
+            .count() as u32
+            + 1;
+        let useful = pl
+            .hand
+            .iter()
+            .filter(|&&c| {
+                let k = &pl.cards[c as usize];
+                !k.is(T_LAND) && k.mv as u32 <= lands_next
+            })
+            .count();
+        return useful * 2 <= n;
     }
     if t.contains("you may discard") {
         return g.players[ctx.ctrl].hand.len() >= 2;
