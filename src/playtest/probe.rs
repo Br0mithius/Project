@@ -75,6 +75,7 @@ fn deck(card: &Card) -> Prepared {
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,
+        ai_profile: 0,
     }
 }
 

@@ -119,7 +119,7 @@ def import_ab(d, o):
     have = {(r["commit"], r["source"]) for r in load()}
     rows = []
     for fn in sorted(os.listdir(d)):
-        m = re.match(r"([A-Z_]+?)_([A-Za-z0-9]+)_(one_s(\d+)|every)\.txt$", fn)
+        m = re.match(r"([A-Z0-9_]+?)_([A-Za-z0-9]+)_(one_s(\d+)|every)\.txt$", fn)
         if not m:
             continue
         name, deck, mode, seed = m.group(1), m.group(2), m.group(3), m.group(4)
