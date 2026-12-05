@@ -3,7 +3,7 @@
 Status: reviewed on 5 Dec 2026 (`/mnt/project-files/design/stack_priority_layers_review.md`
 in the project files). Verdict: steps S1 and S2 may start; S3, S4 and L1 wait for the review's
 required changes R1 to R17, which this revision takes in. Each change is marked with its
-number. One point (R16, section 8.4) is a decision for Brom and is open.
+number. R16 (section 8.4) is settled by the card-values thread's fallback (PR 10).
 
 Scope: the three structural gaps that `research/rules/cr-map.md` ranks first: no stack (CR 405),
 no priority (CR 117), no layer system (CR 613), and the gap that must move with them, targets
@@ -567,7 +567,7 @@ comparability, and each has a rule:
    version are not mixed with newer ones; the existing rule in `simvalues.rs` (rows count
    only at the current version) already enforces that.
 
-### 8.4 The deck builder across the version bumps (R16, open: Brom's decision)
+### 8.4 The deck builder across the version bumps (R16)
 
 The plan has behaviour bumps at S3b, S4, each adopted S5 batch, and L1 to L3: five or more.
 After each one the app counts no card value as measured until values are re-measured on the
@@ -582,8 +582,10 @@ new version. PR 7 showed what that costs: the builder panel's result fell from 2
   are then always available, slightly out of date after a bump, and re-measures can wait
   for the three points in A.
 
-The recommendation is B together with A's three points: most steps change few games (the
-paired differences in rule 3 say how many), so a stale value is far better than none.
+This design uses B together with A's three points: most steps change few games (the paired
+differences in rule 3 say how many), so a stale value is far better than none. B is being
+added by the card-values thread (PR 10: older values per card as a labelled fallback, with a
+strict mode for research runs); this design depends on it and adds nothing of its own.
 
 ### 8.5 Across the migration
 
