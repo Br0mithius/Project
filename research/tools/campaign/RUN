@@ -1,5 +1,5 @@
 campaign=campaign_85cb126
 code=85cb126dbd5d809cc3209bcf37cb04f29a8fde43
-stage=1
-games=500
-seed=1
+stage=lands
+games=12000
+seed=0
