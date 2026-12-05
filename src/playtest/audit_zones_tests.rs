@@ -385,3 +385,50 @@ fn a_blinked_commander_is_exiled_and_returns_as_the_commander() {
         .expect("returned at the end step");
     assert_eq!(back.commander, 1, "still the commander");
 }
+
+/// CR 704.3: state-based actions found by one check are performed at the same time, as one
+/// event. A legend-rule victim and a creature with lethal damage go together: each "whenever
+/// ~ or another creature dies" sees both, and "one or more creatures die" triggers once.
+#[test]
+fn state_based_actions_are_performed_together() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Chief",
+            "{1}{B}",
+            "Legendary Creature — Vampire",
+            "Whenever Chief or another creature dies, target player loses 1 life and you gain 1 life.",
+            Some(("2", "2")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Watcher",
+            "{1}{W}",
+            "Enchantment",
+            "Whenever one or more creatures die, you gain 1 life.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 3);
+    let bear = put(&mut g, 0, 2);
+    let c1 = put(&mut g, 0, 1);
+    g.sba();
+    // A second Chief (put without a check in between) and lethal damage on the Bear.
+    let k = g.new_perm(0, 0, Some((0, 1)), Tok::Other);
+    let c2 = g.perms[k].id;
+    let i = g.idx(bear).unwrap();
+    g.perms[i].damage = 2;
+    let (l0, l1) = (g.players[0].life, g.players[1].life);
+    g.sba();
+    g.run_pending();
+    assert!(g.idx(bear).is_none());
+    assert_eq!(
+        [c1, c2].iter().filter(|&&c| g.idx(c).is_some()).count(),
+        1,
+        "the legend rule"
+    );
+    // The Chief that went saw itself and the Bear; the one that stayed saw both too.
+    assert_eq!(g.players[1].life, l1 - 4);
+    assert_eq!(g.players[0].life, l0 + 4 + 1, "four drains, one 'one or more'");
+}

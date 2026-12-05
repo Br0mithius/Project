@@ -4832,8 +4832,9 @@ impl<'a> Game<'a> {
     /// The legend rule (CR 704.5j): a player controlling two or more legendary permanents
     /// with the same name chooses one; the others go to the graveyard (not destroyed). The
     /// bot keeps its commander, else one that isn't sacrificed at end of turn, else the one
-    /// with the most counters and attachments, else the newest. True if any went.
-    fn legend_rule(&mut self) -> bool {
+    /// with the most counters and attachments, else the newest. Returns the ones that go
+    /// (`sba` puts them into the graveyard with everything else that check finds).
+    fn legend_rule(&mut self) -> Vec<u32> {
         let mut groups: Vec<(u8, &'a str, Vec<usize>)> = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             let Some(name) = self.legend_name(x) else {
@@ -4877,13 +4878,7 @@ impl<'a> Game<'a> {
                     .map(|&i| self.perms[i].id),
             );
         }
-        for &id in &going {
-            if let Some(i) = self.idx(id) {
-                self.leave_why = super::audit::LeaveWhy::LegendRule;
-                self.leave(i, Zone::Graveyard, true);
-            }
-        }
-        !going.is_empty()
+        going
     }
 
     /// Commanders in a graveyard or exile (`PlayerExtra::commander_away`): put there since
@@ -4982,20 +4977,21 @@ impl<'a> Game<'a> {
     }
 
     /// Performs state-based actions until none apply; true if any was performed.
+    /// Each pass checks every condition on the same game state first, then performs all the
+    /// actions found at the same time, as one event (CR 704.3): the players who lose, the
+    /// legend rule, Sagas, lethal damage, 0 toughness, 0 loyalty and Auras leave together,
+    /// so "whenever another creature dies" on one sees the others and "one or more"
+    /// triggers once. What those actions bring about is found by the next pass.
     pub fn sba(&mut self) -> bool {
         self.commanders_left_hand();
         let mut any = false;
         loop {
             self.recalc();
             let mut changed = self.commanders_away();
-            // An Equipment that is also a creature can't equip a creature: it becomes
-            // unattached (CR 301.5c, 704.5n) - Ultron's 2/2 token copy of an Equipment.
-            for x in self.perms.iter_mut() {
-                if x.attached.is_some() && x.is(T_EQUIPMENT) && x.is_creature() {
-                    x.attached = None;
-                    changed = true;
-                }
-            }
+            // ---- The checks, all on this state.
+            // Players at 0 life, with ten poison counters, 21 commander damage, or who drew
+            // from an empty library (CR 704.5a-c, 903.10a).
+            let mut losers: Vec<usize> = Vec::new();
             for p in 0..self.players.len() {
                 let decked = std::mem::take(&mut self.players[p].px.drew_from_empty);
                 let pl = &self.players[p];
@@ -5006,9 +5002,121 @@ impl<'a> Game<'a> {
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)
                 {
-                    self.players[p].alive = false;
-                    changed = true;
+                    losers.push(p);
                 }
+            }
+            let legends = self.legend_rule();
+            // An Equipment that is also a creature can't equip a creature (CR 301.5c -
+            // Ultron's 2/2 token copy of an Equipment); one attached to something that isn't
+            // a creature, or that has protection from it: both become unattached and stay
+            // (CR 704.5n).
+            let loose: Vec<usize> = (0..self.perms.len())
+                .filter(|&k| {
+                    let x = &self.perms[k];
+                    x.is(T_EQUIPMENT)
+                        && x.attached.is_some_and(|a| {
+                            x.is_creature()
+                                || !x.is(T_AURA)
+                                    && self.perms.iter().any(|y| {
+                                        y.id == a
+                                            && (!y.is_creature()
+                                                || y.protection & (PROT_ALL | (x.colors & 0x1f))
+                                                    != 0)
+                                    })
+                        })
+                })
+                .collect();
+            // A Saga with as many lore counters as its last chapter number is sacrificed,
+            // unless one of its chapter abilities is still waiting or resolving (CR 715.4).
+            let sagas: Vec<u32> = self
+                .perms
+                .iter()
+                .filter(|x| {
+                    x.is(T_SAGA)
+                        && x.card.is_some_and(|r| {
+                            let ch = self.card(r).chapters as i16;
+                            ch > 0 && x.other_counters >= ch
+                        })
+                        && !self.ext.resolving.contains(&x.id)
+                        && !self.pending.iter().any(|p| {
+                            p.source == Some(x.id)
+                                && self
+                                    .pending_ability(p)
+                                    .is_some_and(|a| matches!(a.trig, Trig::Chapter(_)))
+                        })
+                })
+                .map(|x| x.id)
+                .collect();
+            let dead: Vec<u32> = self
+                .perms
+                .iter()
+                .filter(|x| {
+                    (x.is_creature()
+                        && (x.t <= 0
+                            || (!x.has(INDESTRUCTIBLE)
+                                && (x.damage >= x.t || x.deathtouched && x.damage > 0))))
+                        || (x.is(T_PLANESWALKER)
+                            && !x.is_creature()
+                            && x.loyalty <= 0
+                            && self.rules[x.ctrl as usize % 8] & R_WALKERS_STAY == 0)
+                        // An Aura on nothing, or on something it can't enchant now
+                        // (CR 704.5m).
+                        || (x.is(T_AURA)
+                            && x.attached.is_none_or(|a| {
+                                !self.perms.iter().any(|y| y.id == a && self.can_enchant(x, y))
+                            }))
+                })
+                .map(|x| x.id)
+                .filter(|id| !legends.contains(id) && !sagas.contains(id))
+                .collect();
+            // ---- The actions, at the same time.
+            for &p in &losers {
+                self.players[p].alive = false;
+                changed = true;
+            }
+            for k in loose {
+                self.perms[k].attached = None;
+                changed = true;
+            }
+            let mut going: Vec<u32> = legends.clone();
+            going.extend(sagas.iter().copied());
+            changed |= !going.is_empty();
+            for id in dead {
+                let Some(i) = self.idx(id) else { continue };
+                let x = &mut self.perms[i];
+                // Destroyed by lethal damage or deathtouch (not 0 toughness): a shield
+                // counter, or regeneration (CR 701.19, 704.5g-h).
+                let destroyed = x.is_creature() && x.t > 0;
+                if destroyed && x.shield > 0 && !x.deathtouched {
+                    x.shield -= 1;
+                    x.damage = 0;
+                } else if !(destroyed && self.regenerates(i)) {
+                    going.push(id);
+                }
+                changed = true;
+            }
+            // What belongs to a player who lost isn't put into a graveyard: it leaves the
+            // game with them (below).
+            going.retain(|&id| {
+                self.idx(id)
+                    .is_some_and(|i| !losers.contains(&(self.perms[i].owner as usize)))
+            });
+            // They all go at once: "whenever another creature dies" on one of them sees the
+            // others (CR 603.10a) - the deaths are announced while all are still here, and
+            // "whenever one or more creatures die" triggers once for them all.
+            self.leave_together(&going, |g, i| {
+                let id = g.perms[i].id;
+                if legends.contains(&id) {
+                    g.leave_why = super::audit::LeaveWhy::LegendRule;
+                    g.leave(i, Zone::Graveyard, true);
+                } else if sagas.contains(&id) {
+                    g.sacrifice(i);
+                } else {
+                    g.leave_why = super::audit::LeaveWhy::Sba;
+                    g.leave(i, Zone::Graveyard, true);
+                }
+            });
+            for p in 0..self.players.len() {
                 if !self.players[p].alive {
                     // A player who leaves takes what they own with them, and what they
                     // controlled but didn't own goes back to its owner (control effects end -
@@ -5035,99 +5143,6 @@ impl<'a> Game<'a> {
                     self.pending.retain(|x| x.ctrl as usize != p);
                 }
             }
-            if self.legend_rule() {
-                changed = true;
-            }
-            // Equipment attached to something that isn't a creature, or that has protection
-            // from it, becomes unattached and stays (CR 704.5n).
-            let loose: Vec<usize> = (0..self.perms.len())
-                .filter(|&k| {
-                    let x = &self.perms[k];
-                    x.is(T_EQUIPMENT)
-                        && !x.is(T_AURA)
-                        && x.attached.is_some_and(|a| {
-                            self.perms.iter().any(|y| {
-                                y.id == a
-                                    && (!y.is_creature()
-                                        || y.protection & (PROT_ALL | (x.colors & 0x1f)) != 0)
-                            })
-                        })
-                })
-                .collect();
-            for k in loose {
-                self.perms[k].attached = None;
-                changed = true;
-            }
-            // A Saga with as many lore counters as its last chapter number is sacrificed,
-            // unless one of its chapter abilities is still waiting or resolving (CR 715.4).
-            let sagas: Vec<u32> = self
-                .perms
-                .iter()
-                .filter(|x| {
-                    x.is(T_SAGA)
-                        && x.card.is_some_and(|r| {
-                            let ch = self.card(r).chapters as i16;
-                            ch > 0 && x.other_counters >= ch
-                        })
-                        && !self.ext.resolving.contains(&x.id)
-                        && !self.pending.iter().any(|p| {
-                            p.source == Some(x.id)
-                                && self
-                                    .pending_ability(p)
-                                    .is_some_and(|a| matches!(a.trig, Trig::Chapter(_)))
-                        })
-                })
-                .map(|x| x.id)
-                .collect();
-            for id in sagas {
-                if let Some(i) = self.idx(id) {
-                    self.sacrifice(i);
-                    changed = true;
-                }
-            }
-            let dead: Vec<u32> = self
-                .perms
-                .iter()
-                .filter(|x| {
-                    (x.is_creature()
-                        && (x.t <= 0
-                            || (!x.has(INDESTRUCTIBLE)
-                                && (x.damage >= x.t || x.deathtouched && x.damage > 0))))
-                        || (x.is(T_PLANESWALKER)
-                            && !x.is_creature()
-                            && x.loyalty <= 0
-                            && self.rules[x.ctrl as usize % 8] & R_WALKERS_STAY == 0)
-                        // An Aura on nothing, or on something it can't enchant now
-                        // (CR 704.5m).
-                        || (x.is(T_AURA)
-                            && x.attached.is_none_or(|a| {
-                                !self.perms.iter().any(|y| y.id == a && self.can_enchant(x, y))
-                            }))
-                })
-                .map(|x| x.id)
-                .collect();
-            let mut going = Vec::new();
-            for id in dead {
-                let Some(i) = self.idx(id) else { continue };
-                let x = &mut self.perms[i];
-                // Destroyed by lethal damage or deathtouch (not 0 toughness): a shield
-                // counter, or regeneration (CR 701.19, 704.5g-h).
-                let destroyed = x.is_creature() && x.t > 0;
-                if destroyed && x.shield > 0 && !x.deathtouched {
-                    x.shield -= 1;
-                    x.damage = 0;
-                } else if !(destroyed && self.regenerates(i)) {
-                    going.push(id);
-                }
-                changed = true;
-            }
-            // They all die at once (CR 704.3): "whenever another creature dies" on one of them
-            // sees the others (CR 603.10a) - the deaths are announced while all are still here,
-            // and "whenever one or more creatures die" triggers once for them all.
-            self.leave_together(&going, |g, i| {
-                g.leave_why = super::audit::LeaveWhy::Sba;
-                g.leave(i, Zone::Graveyard, true);
-            });
             if !changed {
                 break;
             }
