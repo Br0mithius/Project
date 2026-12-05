@@ -249,8 +249,9 @@ pub struct RecalcInputs {
     game: RecalcGame,
     last_targets: Vec<u32>,
     last_countered: Vec<u32>,
-    /// The power and toughness of the permanent that last left (what `x_value` reads of it).
-    last_left_pt: Option<(i16, i16)>,
+    /// The permanent that last left: which one, its controller (`Cond::LastLeftWasYours`)
+    /// and owner, its power and toughness (`x_value`).
+    last_left: Option<(u32, u8, u8, i16, i16)>,
     ext: RecalcExt,
     hand_power: Vec<u32>,
     land_pt: Vec<u32>,
@@ -527,8 +528,8 @@ impl RecalcInputs {
             self.game.dmg_flag != *dmg_flag,
             self.game.dmg_flag = *dmg_flag
         );
-        let left_pt = last_left.as_ref().map(|x| (x.p, x.t));
-        piece!(self.last_left_pt != left_pt, self.last_left_pt = left_pt);
+        let left = last_left.as_ref().map(|x| (x.id, x.ctrl, x.owner, x.p, x.t));
+        piece!(self.last_left != left, self.last_left = left);
         piece!(
             differ(&self.last_targets, last_targets),
             copy_into(&mut self.last_targets, last_targets)
