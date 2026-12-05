@@ -37,3 +37,8 @@ Plan: `research/ROADMAP.md` ("Card values by commander"). Tool: `examples/measur
   code with ANIMATE_ATTACHED and COPY_LEGEND adopted (binary built at 6ec2ff8, then ab4f970 for
   the last decks - same simulation), 2,000 games, seed 3. In the results table as stage r1:
   they replace those two cards' stage 1-2 rows in the generated views and the export.
+- `r2/<deck>.tsv` (5 Dec): Way of the Deathbringer, The Ten Rings, Uncover the Moon-Letters,
+  Balin, Loremaster and Way of the Cryomancer in every deck on the code with ACT_PAY,
+  DRAW_ENGINE_DECK, MAY_DRAW_X, WHEEL_HAND and COPY_NEXT_CAST adopted (63f7f73), 2,000 games,
+  seed 4. `r3/<deck>.tsv`: Balin again after WHEEL_HAND was refined (560b7ad, same seed). For
+  a card with several re-measure stages the latest one is used.

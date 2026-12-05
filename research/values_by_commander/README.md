@@ -14,5 +14,8 @@ Status (5 Dec): stages 1 and 2 pooled - every card on 500 games, and 5,685 picke
 fresh games (about +-0.7 each). Unpicked single-deck values are still mostly noise (+-1.4); the
 averages over many decks are the reliable part. Iron Man Armor and Extravagant Replication
 are re-measured on the adopted bot rules (stage r1, 2,000 games, seed 3; these rows replace
-the campaign's for the two cards: Armor average -2.7 -> -1.6, Replication +0.8). Values are
+the campaign's for the two cards: Armor average -2.7 -> -1.6, Replication +0.8). Likewise
+the five cards of the 5 Dec rules (stages r2, r3): The Ten Rings -0.5 -> +0.7, Way of the
+Cryomancer -0.8 -> +0.4, Way of the Deathbringer -> 0.0, Uncover the Moon-Letters -1.7 -> -0.8,
+Balin, Loremaster -> -0.6. Values are
 points in that deck, so a deck that rarely wins (Spencer's stand-in) shows every card near 0.
