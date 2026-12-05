@@ -361,6 +361,17 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
+        g.ext.multi_block_cards = g.players.iter().any(|pl| {
+            pl.cards.iter().any(|c| {
+                c.abilities
+                    .iter()
+                    .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
+                    .any(|a| {
+                        a.text.contains("can block an additional")
+                            || a.text.contains("can block any number of creatures")
+                    })
+            })
+        });
         g
     }
 

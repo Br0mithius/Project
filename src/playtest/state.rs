@@ -543,6 +543,11 @@ pub struct CastWatch {
 /// Turn-by-turn facts the rules text asks about, kept apart from the core game state.
 #[derive(Debug, Clone, Default)]
 pub struct GameExtra {
+    /// Some card in this game lets a creature block more than one attacker ("can block an
+    /// additional creature", "any number of creatures"): set once when the game is built,
+    /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in
+    /// every other game.
+    pub multi_block_cards: bool,
     /// A "destroy target ..." effect is choosing its targets: indestructible ones are no
     /// use (`ai::choose_victims`).
     pub destroying: bool,

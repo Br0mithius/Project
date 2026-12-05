@@ -640,6 +640,11 @@ fn the_bot_blocks_several_attackers_with_one_creature() {
     let blocks = ai::declare_blocks(&g, 1, &attack_on(&[b1, b2], 1));
     assert!(blocks.contains(&(gd, b1)) && blocks.contains(&(gd, b2)), "{:?}", blocks);
 
+    // A seat with the off-switch blocks one attacker per creature.
+    g.players[1].ai_flags = ai::exp::MULTI_BLOCK;
+    let blocks = ai::declare_blocks(&g, 1, &attack_on(&[b1, b2], 1));
+    assert_eq!(blocks.len(), 1, "{:?}", blocks);
+
     // Not when the two together would kill it: an Ogre and a Bear deal 7 to a 3/6.
     let mut g = game(&[&d, &d]);
     let o = put(&mut g, 0, 2);
@@ -723,4 +728,25 @@ fn attack_tax_is_priced_at_its_real_rate() {
     let s = put(&mut g, 0, 0);
     let i = g.idx(s).unwrap();
     assert!(three > ai::perm_value(&g, i), "{{3}} beats {{1}}");
+}
+
+/// `ai::exp::MULTI_BLOCK` (the bot's extra blocks) is on by default but was never measured:
+/// no card in the pool lets a creature block more than one attacker. When the first one
+/// arrives this test fails: measure the rule with `policy_ab` on a deck that plays the
+/// card, record the numbers at the flag, then list the card here.
+#[test]
+fn no_pool_card_blocks_several_attackers_yet() {
+    let db = db();
+    let measured: [&str; 0] = [];
+    let found: Vec<String> = db
+        .cards
+        .iter()
+        .filter(|c| {
+            let t = c.oracle_text.to_lowercase();
+            t.contains("can block an additional") || t.contains("can block any number of creatures")
+        })
+        .map(|c| c.name.clone())
+        .filter(|n| !measured.contains(&n.as_str()))
+        .collect();
+    assert!(found.is_empty(), "measure ai::exp::MULTI_BLOCK with {:?}", found);
 }

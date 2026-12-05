@@ -260,8 +260,8 @@ fn perm_value_uncached(g: &Game, i: usize) -> f32 {
     if x.card.is_some_and(|r| g.card(r).mana_ability) && !x.is(T_LAND) {
         v += 1.5;
     }
-    // An attack tax (Propaganda), at a flat rate (`attack_tax_value` reads the table's
-    // weights, which read this).
+    // An attack tax (Propaganda), by the mana it asks for each attacker now
+    // (`attack_tax_rate`; `attack_tax_value` reads the table's weights, which read this).
     if let Some(c) = x.card.map(|r| g.card(r)).filter(|c| c.attack_tax.is_some()) {
         if !x.no_abilities && !x.blank {
             v += 1.0 + 0.5 * attack_tax_rate(g, x.ctrl as usize, c, false) as f32;
@@ -1852,6 +1852,15 @@ pub mod exp {
     /// 0.00 for Andrew, both Thanos lists, Javi and John (no trick in that window).
     pub const SECOND_STRIKE_TRICK: u64 = 1 << 42;
 
+    /// Blocking: a creature that can block more than one attacker (CR 509.1a: "can block an
+    /// additional creature", "any number of creatures") and already blocks also stops
+    /// another attacker's damage when it survives them all (`Blocking::extra_blocks`).
+    /// Default since 5 Dec; the bit plays without it (one attacker per blocker). Not
+    /// measured: no pool card has such an ability, so `policy_ab` reads 0 today. Measure it
+    /// when the first one enters the pool (the test
+    /// `no_pool_card_blocks_several_attackers_yet` fails then).
+    pub const MULTI_BLOCK: u64 = 1 << 43;
+
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     pub const ADOPTED: u64 = HERALD_SAFE
@@ -1866,7 +1875,8 @@ pub mod exp {
         | EXILE_KEEP
         | ANIMATE_ATTACHED
         | COPY_LEGEND
-        | SECOND_STRIKE_TRICK;
+        | SECOND_STRIKE_TRICK
+        | MULTI_BLOCK;
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -7870,12 +7880,18 @@ impl Blocking<'_, '_> {
     /// also stops another attacker's damage when it survives all of them together and the
     /// score improves. It is counted as a wall there: no kill is claimed for its damage,
     /// which it deals to the attackers the other passes gave it.
-    fn extra_blocks(&self, plan: &mut BlockPlan) {
+    /// True if it added a block. Skipped in games without such a card
+    /// (`GameExtra::multi_block_cards`) and for a seat with `exp::MULTI_BLOCK`.
+    fn extra_blocks(&self, plan: &mut BlockPlan) -> bool {
         let g = self.g;
         let nb = self.blockers.len();
-        if !self.blockers.iter().any(|&b| g.max_blocks(b) > 1) {
-            return;
+        if !g.ext.multi_block_cards
+            || !exp_on(g, self.d, exp::MULTI_BLOCK)
+            || !self.blockers.iter().any(|&b| g.max_blocks(b) > 1)
+        {
+            return false;
         }
+        let mut added = false;
         let mut terms = self.terms(plan);
         let mut cur = self.score_of(&terms);
         let mut by_dmg: Vec<usize> = (0..self.atts.len()).collect();
@@ -7927,9 +7943,11 @@ impl Blocking<'_, '_> {
                     plan.pairs.push((b, a));
                     terms[k] = t;
                     cur = s;
+                    added = true;
                 }
             }
         }
+        added
     }
 
     /// Tramplers that are already blocked but still push damage through: add one to three
@@ -8132,8 +8150,9 @@ fn plan_blocks(
             score = s;
         }
     }
-    bk.extra_blocks(&mut plan);
-    let score = score.max(bk.score_of(&bk.terms(&plan)));
+    if bk.extra_blocks(&mut plan) {
+        score = score.max(bk.score_of(&bk.terms(&plan)));
+    }
     Some((score, plan))
 }
 
