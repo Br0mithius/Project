@@ -6214,6 +6214,22 @@ impl<'a> Game<'a> {
         kind && host.protection & (PROT_ALL | (aura.colors & 0x1f)) == 0
     }
 
+    /// May the Aura spell `card` of player `p` still enchant `host` as it resolves (CR
+    /// 303.4a, 608.3b): its "enchant" type, no protection from its colours (702.16b), and
+    /// no shroud, nor hexproof or "hexproof from" its colours under an opponent (702.18,
+    /// 702.11).
+    pub fn aura_spell_target_legal(&self, p: usize, card: CardRef, host: &Perm) -> bool {
+        let c = self.card(card);
+        let want = c.enchant;
+        let kind = want == 0
+            || (want & T_CREATURE != 0 && host.is_creature())
+            || host.types & want & !T_CREATURE != 0;
+        kind && host.protection & (PROT_ALL | (c.colors & 0x1f)) == 0
+            && !host.has(SHROUD)
+            && !(host.ctrl as usize != p
+                && (host.has(HEXPROOF) || host.hexproof_from & c.colors != 0))
+    }
+
     /// The name the legend rule compares, for a legendary permanent: its card's (the face
     /// up), also for a token copy; a legendary token's own name (the token its card makes).
     fn legend_name(&self, x: &Perm) -> Option<&'a str> {

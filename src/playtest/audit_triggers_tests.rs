@@ -748,6 +748,8 @@ fn a_counter_and_it_gains_spell_announces_one_target() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let log = g.log.take().unwrap();
     assert_eq!(log.iter().filter(|l| l.contains("targets Ox")).count(), 1, "{log:#?}");
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap();
+    assert!(at("targets Ox") < at("resolves Trick"), "chosen as it is cast: {log:#?}");
     let x = &g.perms[g.idx(ox).unwrap()];
     assert_eq!((x.p, x.t), (4, 4), "{log:#?}");
     assert!(x.has(HEXPROOF), "{log:#?}");
@@ -797,4 +799,88 @@ fn a_spell_whose_target_is_gone_gains_no_life_either() {
             assert_eq!(life, 32, "{log:#?}");
         }
     }
+}
+
+fn aura_game(announce: bool, bear_text: &str, other: &str, other_mine: bool) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Jail",
+            "{1}{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature can't attack or block.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+        card("Other", "{1}{G}", "Enchantment", other, None),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 5, 'W');
+    let bear = put(&mut g, 1, 2);
+    if !other.is_empty() {
+        put(&mut g, if other_mine { 0 } else { 1 }, 3);
+    }
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// Step S3a, part 7: an Aura spell targets what it will enchant (CR 303.4a), so it chooses
+/// as it is cast: the Bear, not the 4/4 the Alarm makes in response (which the old choice,
+/// made as the Aura entered, takes).
+#[test]
+fn an_aura_spell_chooses_what_it_enchants_as_it_is_cast() {
+    let alarm = "Whenever an opponent casts a spell, create a 4/4 green Beast creature token.";
+    for announce in [true, false] {
+        let (mut g, bear) = aura_game(announce, "", alarm, false);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap_or_else(|| panic!("{log:#?}"));
+        if announce {
+            assert_eq!(jail.attached, Some(bear), "{log:#?}");
+            let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+            assert!(at("Jail targets Bear") < at("resolves Other"), "{log:#?}");
+        } else {
+            assert_ne!(jail.attached, Some(bear), "the 4/4 is the bigger threat: {log:#?}");
+        }
+        assert!(g.stack.is_empty());
+    }
+}
+
+/// CR 608.3b: the Aura's target is destroyed in response, so the Aura spell doesn't
+/// resolve: it goes to the graveyard without entering (no "enters" trigger, nothing for
+/// state-based actions to do).
+#[test]
+fn an_aura_spell_whose_target_is_gone_does_not_enter() {
+    let snare = "Whenever you cast a spell, destroy target creature an opponent controls.";
+    let (mut g, bear) = aura_game(true, "", snare, true);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("Jail") && l.contains("enters")), "{log:#?}");
+    assert_eq!(g.players[0].graveyard, vec![1], "{log:#?}");
+    assert!(g.stack.is_empty());
+}
+
+/// Ward is paid as the Aura is cast; unpaid, the Aura spell is countered and never enters.
+#[test]
+fn an_aura_spell_pays_ward_as_it_is_cast() {
+    let (mut g, bear) = aura_game(true, "Ward {2}", "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("Jail targets Bear") < at("pays the ward"), "{log:#?}");
+    let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
+    assert_eq!(jail.attached, Some(bear));
+
+    let (mut g, bear) = aura_game(true, "Ward {4}", "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
+    assert!(g.idx(bear).is_some());
+    assert!(log.iter().any(|l| l.contains("ward isn't paid")), "{log:#?}");
 }
