@@ -157,9 +157,10 @@ Found in the review of PR 33. "Whenever you cast a spell that targets ..." abili
 "becomes the target" abilities in general, are set off as targets are chosen.
 `Game::spell_target_chosen` (`state.rs`) drains them from `pending` and resolves them on the
 spot. That predates the stack: when targets were chosen on resolution there was nowhere else
-for them to go. By the rules they trigger during casting, wait until the spell has become
-cast (CR 601.2i), and are put on the stack the next time a player would receive priority
-(CR 603.3, ordered with the other waiting triggers by CR 603.3b), above the spell.
+for them to go. By the rules they trigger during casting and wait (CR 603.3); "whenever
+you cast" abilities trigger when the spell has become cast (CR 601.2i); all of them are put
+on the stack the next time a player would receive priority (ordered by CR 603.3b), above
+the spell.
 
 With one target the inline order shows the same sequence the rules give (target chosen,
 trigger resolves, spell resolves), which is why PRs 24 to 33 could leave it. It is wrong in
@@ -198,9 +199,15 @@ give the same result, except that the mana is committed a moment earlier. Ward m
 stack trigger in S4, in the PR that adds `may_respond`, and is listed there.
 
 Tests owed with S3t: a trigger set off by an announced target is on the stack above the
-spell (log order); it is ordered after an opponent's cast trigger and before the caster's
-own as APNAP gives; and, with the first multi-target ability, a second target is chosen
-against the board as it was before the first target's trigger resolved.
+spell (log order); with the caster as the active player, an opponent's "becomes the
+target" trigger resolves before the caster's own cast triggers, and the reverse when the
+opponent is the active player (the active player's triggers go on the stack first and so
+resolve last; a player orders their own); and, with the first multi-target ability, a
+second target is chosen against the board as it was before the first target's trigger
+resolved.
+
+Not modelled: the second pass of CR 603.3b for abilities that trigger on another ability
+triggering. Nothing in the pool needs it.
 
 ## 4. Priority
 
