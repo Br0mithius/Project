@@ -1,7 +1,9 @@
 # Design: the stack, priority and a layer system
 
-Status: proposal for review (5 Dec 2026). Nothing here is implemented. Implementation starts
-only after this document is reviewed.
+Status: reviewed on 5 Dec 2026 (`/mnt/project-files/design/stack_priority_layers_review.md`
+in the project files). Verdict: steps S1 and S2 may start; S3, S4 and L1 wait for the review's
+required changes R1 to R17, which this revision takes in. Each change is marked with its
+number. One point (R16, section 8.4) is a decision for Brom and is open.
 
 Scope: the three structural gaps that `research/rules/cr-map.md` ranks first: no stack (CR 405),
 no priority (CR 117), no layer system (CR 613), and the gap that must move with them, targets
@@ -62,7 +64,8 @@ Non-goals for this design
 ```rust
 /// One object on the stack (CR 405.1).
 pub struct StackItem {
-    pub id: u32,                 // unique for the game, also its timestamp
+    pub id: u32,                 // unique for the game (from `next_id`, as permanents)
+    pub timestamp: u32,          // separate from the id (R9, section 5.1)
     pub ctrl: u8,
     pub kind: StackKind,
     pub targets: Vec<TargetRef>, // chosen on announcement (CR 601.2c, 602.2b, 603.3d)
@@ -98,6 +101,28 @@ away.
 `activate_inner` and the trigger path are split the same way. A mana ability does not use the
 stack (CR 605.3b) and stays as it is.
 
+What the stack makes reachable (R11). Each line is a rule the step that introduces it must
+implement and test, because from S4 the human can cause all of them:
+
+- An ability on the stack is independent of its source (CR 113.7a). If the source has left, it
+  resolves with last known information (CR 608.2h). `Pending::snapshot` already carries this
+  for leaves-the-battlefield triggers; activated abilities get the same snapshot at
+  announcement. (S2)
+- A triggered ability that needs a target and has no legal one when it would go on the stack
+  is removed (CR 603.3d). A spell with no legal target cannot be cast (CR 601.2c):
+  `can_cast` checks `targets_exist`, which it does today only for some cards. (S3)
+- Division of damage or counters among targets is chosen on announcement (CR 601.2d). (S3)
+- A copy of a spell keeps the original's targets unless its effect lets the controller choose
+  new ones. A countered commander spell gets the owner's command-zone choice. An Aura spell
+  whose target is illegal on resolution goes to the graveyard and does not enter. (S3)
+- Triggers that happen during the untap step wait until the upkeep's first priority. State
+  triggers (CR 603.8) are checked whenever a player would get priority; none is compiled
+  today, and the first one added uses this hook. (S4)
+- The declare blockers and combat damage steps are skipped when no creature attacks
+  (CR 508.8). (S4)
+- A mandatory loop ends at the per-step bound (section 4.3). The audit output counts how
+  often the bound fires, as it counts the 25-round cap. (S4)
+
 ### 3.3 Targets
 
 `resolve.rs::choose` is today both the choice and the lookup. It becomes two functions:
@@ -108,8 +133,21 @@ resolution, as the rules require (CR 115.1, 608.2d).
 
 This is the riskiest part of the migration: about 10,600 lines of `resolve.rs` call `choose`
 in ways that assume the choice and the effect happen together (a second effect that reads
-"that creature", the focus fields `g.focus` and `focus_card`). Step S3 in section 7 moves one
-effect family at a time behind a test for each.
+"that creature", the focus fields `g.focus` and `focus_card`).
+
+The unit of migration is the whole ability, not the effect family (R13). One ability can hold
+targets of two kinds ("destroy target artifact and deal 3 damage to target creature") and
+later effects refer back to earlier targets, so an ability half announced and half chosen at
+resolution is not a state the engine may be in. Step S3 therefore works like this: each PR
+makes one more effect kind able to take its targets from `StackItem::targets`; an ability's
+targets move to announcement only when every effect kind in it can; a compile-time table in
+`compile.rs` marks each ability as "announced" or "at resolution", and the coverage report
+prints the count so progress is visible.
+
+Object identity is the existing invariant that makes stored targets safe, and it stays: ids
+come from one place (`next_id`), a permanent that changes zones gets a new id, so a stored
+target stops matching. Card targets in a graveyard get the same check through a per-card
+zone-change counter.
 
 ## 4. Priority
 
@@ -119,20 +157,25 @@ effect family at a time behind a test for each.
 /// Runs one step or phase from the moment the active player would first get priority.
 fn priority_round(&mut self, step: Step) {
     let mut passes = 0;
-    let mut p = self.active;
+    let mut p = self.first_to_get_priority();   // the active player, or the next living
+                                                // player in turn order if they are gone
+                                                // (CR 800.4j, R10)
     loop {
-        self.sba_and_triggers();            // CR 117.5, 704.3: until nothing changes
+        if self.dirty {                         // R1: only when something changed
+            self.sba_and_triggers();            // CR 117.5, 704.3: until nothing changes
+            self.dirty = false;
+        }
         if self.game_over() { return; }
-        if self.act(p, step) {              // cast, activate, special action
-            passes = 0;                     // the same player gets priority again (117.3c)
+        if self.act(p, step) {                  // cast, activate, special action
+            passes = 0;                         // the same player gets priority again (117.3c)
             continue;
         }
         passes += 1;
-        if passes == self.alive_count() {   // all passed in succession (117.4)
+        if passes >= self.alive_count() {       // all passed in succession (117.4)
             if self.stack.is_empty() { return; }
             self.resolve_top();
             passes = 0;
-            p = self.active;                // active player gets priority (117.3b)
+            p = self.first_to_get_priority();   // 117.3b, 800.4j
             continue;
         }
         p = self.next_alive(p);
@@ -142,34 +185,92 @@ fn priority_round(&mut self, step: Step) {
 
 `sba_and_triggers` is today's `sba()` followed by putting waiting triggers on the stack in
 APNAP order, each controller ordering their own (CR 603.3b), repeated until neither does
-anything. `take_turn` calls `priority_round` once in every step that gives priority (upkeep,
-draw, both main phases, the five combat steps, the end step; cleanup only when something
-happened, CR 514.3).
+anything.
+
+**The dirty flag (R1).** `sba()` begins with `recalc()`, which is 41% of the engine's
+instructions in the PR 7 profile, 31% arriving through `sba`. A loop that checked on every
+pass of every player in about twelve steps a turn would multiply that. CR 117.5 only asks
+that the check happen before a player gets priority; when nothing has changed since the last
+check, it would find nothing, so it is skipped. `Game::dirty` is set by exactly these, and
+by nothing else:
+
+- any change to `perms` (enter, leave, tap or untap, attach, counters, damage, control,
+  `temp_*` and `Game::effects`), through the functions that already own those writes
+  (`new_perm`, `leave`, `damage_perm`, `counters_put`, `attach_aura`, `tap`/`untap` helpers);
+- any change to a player's life, poison, commander damage, hand, library, graveyard, exile
+  or command zone;
+- `Game::pending` gaining an entry;
+- a step or turn change (durations end, "as long as it's your turn" conditions).
+
+Writes that bypass those functions today (tests and some resolution code poke `perms[i]`
+fields directly) are routed through setters as part of S4, and `recalc` itself asserts in
+debug builds that it found nothing to do when `dirty` was false. The invariant "a skipped
+check equals a full check" is tested in debug builds and by `sim_fuzz`: with the debug
+switch on, the loop runs the check anyway and panics if it changed anything while `dirty`
+was false.
+
+`take_turn` calls `priority_round` once in every step that gives priority (upkeep,
+draw, both main phases, the combat steps that happen (CR 508.8), the end step; cleanup only
+when something happened, CR 514.3).
 
 ### 4.2 The fast path (how the speed floor is kept)
 
 Most priority passes in a game are empty: the player has no instant-speed play at all. Asking
 each bot in each step would multiply the per-game work several times. So:
 
-- `Player::can_respond`: a cached flag, true when the player has an untapped mana source or a
-  free action and at least one card or ability usable at instant speed. It is recomputed only
-  when the hand, the battlefield or the untapped state of that player changes (the same
-  events that already bump `Game::tick`).
-- `priority_round` asks a player only when `can_respond` is true, or the player is the active
-  player in a main phase with an empty stack. Every other pass costs one branch.
-- When no player `can_respond`, a spell or ability that needs no choice on resolution goes
-  through `announce` and `resolve_top` back to back without entering the loop: the same work
-  as today.
+**`Player::may_respond` (R2).** A conservative flag: it is never false when the player has a
+legal action at instant speed; it may be true when they have none. It is false only when all
+of these hold, each read from a counter the engine maintains:
 
-Expected cost: with the fast path, the extra work per game is the split of cast into two
-calls, one `StackItem` per spell or ability (a small allocation that can be pooled), and the
-target legality check. The target for each step of the migration is a loss of under 5%, and
-under 15% for the whole design, measured with `sim_bench` on the same machine before and
-after. That leaves the engine above 5,000 games per minute per core against a floor of 2,000.
-The speed thread's work is independent: it optimises `recalc` and the bots' evaluators, which
-this design calls no more often than today (section 5.4 explains why layers do not add
-`recalc` calls). The two threads share `state.rs`; section 7 orders the steps so that the
-layer work, which rewrites `recalc`, lands when the speed thread is not in that function.
+- no card in hand, graveyard, exile or the command zone that the player could cast now at
+  instant speed (instants, flash, and cards that an effect lets them cast now), counted by
+  type when cards move between zones;
+- no permanent they control with an activated ability that is not a mana ability and is not
+  sorcery-speed only (a per-permanent bit from `compile.rs`, summed per player), whatever
+  its cost: mana, tap, sacrifice or free;
+- no card in hand or graveyard with an ability that works from there (cycling, activated
+  from graveyard).
+
+It does not look at mana, at other players' taxes or prohibitions, or at whose turn it is:
+those can only remove options, and a superset is what is wanted. It is recomputed for a
+player when a card enters or leaves one of their zones, when a permanent enters or leaves
+their control or gains or loses abilities (the layer 6 result changed), and when an effect
+that grants flash or "you may cast" begins or ends. It does not hang off `Game::tick`, which
+only counts `recalc` calls. Debug builds and `sim_fuzz` check it: a player skipped by the
+flag is handed to the full option lister, which must return nothing.
+
+- `priority_round` asks a player only when `may_respond` is true, or the player is the active
+  player in a main phase with an empty stack. Every other pass costs one branch.
+- **Back to back, with triggers (R3).** When no player `may_respond`, a spell or ability goes
+  through `announce` and `resolve_top` without entering the loop, but not blindly: between
+  the two, waiting triggers (cast triggers, cost triggers) go on the stack above it and
+  resolve with state-based actions between them, as `cast_inner` does today, and if anything
+  in that changes a player's `may_respond`, the engine falls into `priority_round` with the
+  stack as it stands.
+
+**Budget and measurement (R4).** Speed is measured with `examples/baseline.rs` (PR 7), not
+`sim_bench`: 10,000 league games on each of the three baseline seeds and 10,000 peer-field
+games, one thread, old and new binaries run alternately, at least three runs each. The
+budget is cumulative against the fixed PR 7 numbers (6,030 games a minute per core on the
+league decks, 3,400 on the peer field, on the PR 7 machine; in the cloud the same two
+binaries are compared side by side and the ratio is what counts):
+
+| After | League and peer field, at least |
+|---|---|
+| S1 + S2 | 98% of the PR 7 numbers |
+| S3 | 95% |
+| S4 | 90% |
+| L1 to L3 | 85% (the whole design) |
+
+A step that would take the running total under its line does not merge. Work by the speed
+thread raises the absolute numbers but not the budget: each step is also compared with the
+main it branched from, and must stay within 2% (S1, S2, S3 PRs) or 5% (S4, L1) of it. That
+leaves the engine above 5,100 games a minute per core against a floor of 2,000.
+
+The speed thread is optimising `recalc` and rules-text searches now. This design adds no
+`recalc` calls (R1) and no text searches on hot paths: every "does this card say ..." this
+design needs is a bit computed in `compile.rs`. Timing between the two threads is in
+section 7.
 
 ### 4.3 What the bots do with priority
 
@@ -187,21 +288,34 @@ signature, and `act(p, step)` dispatches on the step and the top of the stack:
 
 Three rules keep the behaviour and the strength stable:
 
-1. **Same decisions first.** In steps S1 to S4 each responder is only called where its window
-   is today. The stack and the loop are in place, but no bot takes an action it could not
-   take before. Seeded results change only where the rules themselves changed (section 8).
+1. **Same decisions first (R17).** In steps S1 to S4 each bot responder is called only where
+   its window is today, and protection and regeneration stay where they are, inside the
+   removal's resolution, until S5 (the table above is the end state, after S5). At S4 no bot
+   takes an action it could not take before. What does change for bots at S4, and is the
+   reason for its version bump, is only what the rules loop changes underneath them:
+   triggers, spells and abilities share one stack and resolve in last-in-first-out order
+   with state-based actions between; triggers from the untap step wait for upkeep; skipped
+   combat steps; the turn going on when the active player has left (CR 800.4j). The human,
+   not the bots, gets the new windows at S4 (the active player's end step, upkeep, responses
+   to abilities).
 2. **New windows are bot rules.** Every new use of priority (answering an ability, acting in
    upkeep, holding removal until a trigger is on the stack) is added as an `ai::exp` flag,
    off by default, measured with `policy_ab` on the league decks, and adopted only when it is
    not negative, exactly like the existing rules in `ai::exp`. Past measurements say most
    "hold it for a better moment" rules lose (`HOLD_SPARE`, `EOT_DRAW`), so the default
-   expectation is that few are adopted.
+   expectation is that few are adopted. Named candidates: answering a counterspell with a
+   counterspell (today each opponent may play one and nobody can answer it), protection in
+   response instead of inside resolution, removal in response to an Aura, equip or pump.
 3. **No loops.** A bot may take at most one action per priority, and a per-step counter (as
-   `run_pending`'s guard does today) ends a step that exceeds a bound. Bots do not respond to
-   their own spells unless a rule says so.
+   `run_pending`'s guard does today) ends a step that exceeds a bound; the audit output
+   counts how often. Bots do not respond to their own spells unless a rule says so.
+4. **No extra option listing.** `ai::main_phase` returning after one action must not list
+   the options again from scratch each time (`ai::options` is 20% of instructions in the
+   PR 7 profile): the plan it makes is kept until `Game::dirty` was set by something other
+   than its own last action.
 
 The human player gets the real thing: `human_window` is called wherever the human has
-priority and `can_respond` (or "stop at every window" is on), and the stack is shown. This
+priority and `may_respond` (or "stop at every window" is on), and the stack is shown. This
 removes the special prompts that exist only because abilities cannot be answered (the
 regeneration prompt noted in `forge_crossref.md`).
 
@@ -210,39 +324,79 @@ regeneration prompt noted in `forge_crossref.md`).
 ### 5.1 Data
 
 ```rust
-/// One continuous effect that is not just "the printed card" (CR 611).
+/// One part of a continuous effect that is not just "the printed card" (CR 611).
 pub struct Effect613 {
+    pub group: u32,              // the parts of one effect share a group (CR 613.6, R6)
     pub layer: Layer,            // 1 copy, 2 control, 3 text, 4 type, 5 colour, 6 abilities,
                                  // 7a CDA, 7b set P/T, 7c modify P/T, 7d switch
+    pub cda: bool,               // characteristic-defining: first in its layer (CR 613.3, R7)
     pub timestamp: u32,          // CR 613.7
     pub source: Option<u32>,     // the permanent whose static ability makes it, if any
-    pub affects: Affects,        // one permanent (locked in), or a filter re-read each time
+    pub affects: Affects,
     pub change: Change,          // the layer's own small enum
     pub until: Until,            // end of turn, your next turn, while the source stays
 }
+
+pub enum Affects {
+    One(u32),                    // "target creature", "enchanted creature"
+    Locked(SmallVec<[u32; 8]>),  // the set fixed when a spell or ability resolved (CR 611.2c, R8)
+    Filter(Filter),              // a static ability: re-read every time
+}
 ```
+
+- **Effects that span layers (R6).** "Loses all abilities and is a 1/1 black Skeleton" (Eaten
+  by Piranhas and seven like it in the pool) is one effect with parts in layers 4, 5, 6 and
+  7b. Its parts share a `group`. When the first part of a group applies in a `recalc`, the
+  set of objects it applies to is recorded for the group, and the later parts apply to that
+  set even if the ability that makes the effect is removed on the way (CR 613.6). Collection
+  per layer (section 5.2) therefore skips groups that are already started.
+- **Characteristic-defining abilities in every layer (R7).** A CDA applies first in its
+  layer (CR 613.3), not only in 7a: changeling (Taurean Mauler, Three Tree Mascot) defines
+  types in layer 4, a "is all colours" ability would define colour in layer 5, and "power
+  and toughness are each equal to" defines them in 7a. `cda` sorts before everything else
+  within the layer.
+- **Locked sets (R8).** "Creatures you control get +2/+2 until end of turn" from a resolving
+  spell affects the creatures there at resolution and no later arrivals (CR 611.2c): it is
+  stored as `Locked`. The same words on a static ability are `Filter`. Today the first case
+  writes `temp_p`/`temp_t` on each creature, which is the same thing; `Locked` keeps that
+  meaning when the fields go.
+- **Timestamps are not ids (R9).** `Perm` gets its own `timestamp` field, set when it enters
+  and set again when an Aura or Equipment becomes attached to something (CR 613.7e) without
+  the permanent becoming a new object. Stored effects and stack items carry their own.
+  Timestamps come from one counter on `Game`. Objects that enter at the same time get
+  consecutive timestamps in a fixed order: APNAP order of their controllers, then the order
+  the effect lists them, then id. The rules order them by APNAP and give each player the choice among their own (CR 613.7m);
+  the fixed order is one legal choice, and the human is asked only when two of their own
+  simultaneous permanents have continuous effects in the same layer.
 
 Counters stay on the permanent and apply in 7c (CR 613.4c). Static abilities are not stored:
 `recalc` collects them from the permanents each time, as now, and turns each into `Effect613`
-values with the timestamp of its permanent (CR 613.7a) or of the Aura or Equipment becoming
-attached (CR 613.7e). Effects from resolved spells and abilities ("until end of turn") are
-stored in `Game::effects` with the timestamp of their creation; today they are the `temp_*`
-fields and the single `till` slot on `Perm`, which is why only one "until your next turn"
-effect per permanent is supported.
+values with the timestamp of its permanent (CR 613.7a). Effects from resolved spells and
+abilities ("until end of turn") are stored in `Game::effects` with the timestamp of their
+creation; today they are the `temp_*` fields and the single `till` slot on `Perm`, which is
+why only one "until your next turn" effect per permanent is supported.
 
 ### 5.2 Applying
 
 `recalc` becomes: reset every permanent to its copiable values; then for each layer in order,
-collect the effects of that layer, sort by dependency then timestamp (CR 613.8, 613.7), and
-apply. Abilities gained or lost in layer 6 decide which static abilities exist for layer 7, so
+collect the effects of that layer that do not belong to a group already started (R6), put
+characteristic-defining ones first (R7), sort the rest by dependency then timestamp (CR
+613.8, 613.7), and apply. Abilities gained or lost in layer 6 decide which static abilities exist for layer 7, so
 collection happens per layer, not once.
 
 Dependency (CR 613.8) is implemented narrowly: within one layer, effect A depends on B when
 applying B changes whether A exists, what A applies to, or what A does. The check is done by
 applying B on a scratch copy only for pairs in the same layer where one of them changes types
-or removes abilities; those are the only cases that occur with the pool (Humility-style
-"loses all abilities" against an ability-granting effect, type-changing Auras against
-"creatures you control" filters). A dependency loop falls back to timestamps (CR 613.8b).
+or removes abilities. A dependency loop falls back to timestamps (CR 613.8b).
+
+Dependency is a same-layer matter; a type-changing Aura against a "creatures you control get
++1/+1" filter is ordinary layer order (4 before 7c) and needs none. Same-layer pairs the
+pool can produce are few: in layer 4, "becomes a creature" on a land or artifact against an
+effect that changes the types of "each creature" (so whether the second applies depends on
+the first); in layer 6, a "loses all abilities" Aura on a permanent whose own static ability
+grants abilities to others (the grant's existence depends on the removal). Before L3 starts,
+a scan of the pool lists the actual pairs. If it finds none that timestamps get wrong, L3 is
+deferred until the pool grows, and the document will say so.
 
 ### 5.3 What moves
 
@@ -264,17 +418,26 @@ or removes abilities; those are the only cases that occur with the pool (Humilit
 layer design must not make it slower in the common case:
 
 - The number of calls does not change. Layers change what one call does, not when it runs.
-- A game with no effect outside layers 6 and 7c (the large majority: anthems, counters,
-  Equipment, pumps) takes a path with no sorting and no scratch copies: effects in 7c
-  commute, so timestamp order is irrelevant there, and keyword grants in 6 commute unless a
-  "loses all abilities" effect is present. A per-game flag, set when the first effect in
-  layers 1 to 5, a removal of abilities, or a 7b effect appears, switches on the general
-  path.
+- A permanent with no effect outside layers 6 and 7c (anthems, counters, Equipment, pumps)
+  takes a path with no sorting and no scratch copies: effects in 7c commute, so timestamp
+  order is irrelevant there, and keyword grants in 6 commute unless a "loses all abilities"
+  effect is present.
+- **How wide the switch is, is decided by measurement before L1 (R5).** The pool has 16 copy
+  cards, 10 that set base power and toughness, 8 "loses all abilities" Auras, 13 "becomes a
+  creature" cards and 3 control changes, so "almost no game leaves the fast path" is an
+  assumption, not a fact. The first L1 PR is a counter only: on the league and peer decks
+  (the baseline's 10,000 games each), the share of games, of `recalc` calls and of
+  permanents per call that have an effect in layers 1 to 5, a removal of abilities, or a 7b
+  effect. If the share of `recalc` calls is under 5%, a per-game flag is enough. Otherwise
+  the general path is taken per permanent: only permanents touched by such an effect (and
+  those their filters reach) are sorted, the rest stay on the fast path. A token copy has
+  fixed copiable values, set when it is created; it does not count as a layer 1 effect and
+  never trips the general path.
 - `Game::effects` is a flat vector reused across calls; `Effect613` is `Copy`-sized apart
   from the filter.
 
-Target: no measurable change (within 2%) on games that never leave the fast path, under 10%
-on games that do.
+Target: within the cumulative budget of section 4.2, and no measurable change (within 2%) on
+`recalc` calls that stay on the fast path.
 
 ## 6. Tests
 
@@ -299,10 +462,14 @@ on games that do.
 3. **Invariants** checked in debug builds and by `sim_fuzz`: the stack is empty whenever a
    step ends; a card is in exactly one zone; every stored target id names an object that
    existed when it was chosen; `recalc` twice in a row changes nothing.
-4. **Old against new**, for the steps that must not change behaviour (S1, S2, L1): the old
-   path stays behind a debug-only switch for one release, and a test plays a few hundred
-   seeded games on both and compares the full logs. The switch and the old code are deleted
-   in the step after.
+4. **Old against new binaries (R15)**, for the steps that must not change behaviour (S1, S2,
+   and L1 where it claims so). No in-tree switch keeps the old path alive. `baseline.rs`
+   gets a `--log-hash` option (first PR of S1): per game, a hash of the full game log, and a
+   file of `seed, hash` lines. The binary built from the step's base commit and the one from
+   its head play the same 10,000 league games and 10,000 peer-field games; every hash must
+   be equal. A few hundred games is too few (PR 6's combat window changed none of 1,500
+   Thanos games). A differing game is printed with its seed so the two logs can be diffed.
+   The comparison's output goes in the PR.
 5. **The probe snapshot** (`data/probe_snapshot.txt`): every step must either leave it
    unchanged or list each changed card in its PR with the rule that explains it.
 6. **Human play**: `human_fuzz` and the `human_tests.rs` scripts, extended with a response on
@@ -319,23 +486,28 @@ Stack and priority
 |---|---|---|---|
 | S1 | `StackItem`, `Game::stack`; `run_pending`'s private list becomes the real stack; triggers are stack items. | Same. Old against new logs equal. | no |
 | S2 | Split `cast_inner` and `activate_inner` into `announce` and `resolve_top`; spells and abilities pass through the stack but resolve at once. `respond_to_spell` is called between the two. | Same. | no |
-| S3 | Targets on announcement, one effect family per PR (destroy and exile; damage; pump and grant; Auras; counterspells; the rest). `legal_now` on resolution. | Changes only where a target becomes illegal in between, which needs S4 to happen at all, plus cases where a cast trigger changed the board before the spell resolved. | yes, once at the end of S3 |
-| S4 | `priority_round` with the fast path, in every step. Bot responders called only where their windows are today. Human gets full priority. | Rules changes only: e.g. triggers and spells interleave correctly, the active player may act in the end step. | yes |
+| S3a | Targets on announcement, built behind one compile-time switch that is off (R14): one effect kind per PR learns to take stored targets (destroy and exile; damage; pump and grant; Auras; counterspells; the rest), whole abilities move when all their kinds can (R13). `legal_now` on resolution. | Same while the switch is off (old against new hashes equal). With the switch on in tests only, each PR's unit tests run. | no |
+| S3b | Flip the switch, delete the at-resolution path for migrated abilities. | Changes: the bot picks targets before costs are paid, before cast triggers resolve and before a counterspell answers, so on a slightly different board; a target made illegal in between now fizzles. | yes, once |
+| S4 | `priority_round` with the dirty flag and the fast path, in every step. Bots act only in today's windows; protection stays inside resolution (R17). Human gets full priority. | Rules changes only, listed in section 4.3 rule 1. | yes |
 | S5 | New bot uses of priority as `ai::exp` flags, each measured. Protection and regeneration special cases in `resolve.rs` are replaced by responses. | Bot behaviour, adopted rule by rule. | yes, per adopted batch |
 
 Layers
 
 | Step | What | Behaviour | `SIM_VERSION` |
 |---|---|---|---|
-| L1 | `Effect613` and `Game::effects`; `recalc` restructured into the layer order with today's effects mapped to layers; fast path flag. No timestamps yet (code order kept inside a layer). | Same, except interactions that today's order gets wrong across layers; each listed in the PR. | yes if the snapshot changes |
+| L0 | Counter only: how often games, `recalc` calls and permanents leave the layer fast path (R5). | Same. | no |
+| L1 | `Effect613` with groups, CDA flag and locked sets (R6 to R8), `Game::effects`; `recalc` restructured into the layer order with today's effects mapped to layers; fast path as L0 decides. No timestamps yet (code order kept inside a layer). | Same, except interactions that today's order gets wrong across layers; each listed in the PR. | yes if any game hash changes |
 | L2 | Timestamps; several "until" effects per permanent (removes the one-`till` limit). | Changes for two effects in one layer. | yes |
 | L3 | Dependency (CR 613.8), narrow version. | Changes for the listed pairs. | yes |
 
 Order and dependencies between the tracks and with other work:
 
 - S1 and S2 first: they are mechanical, change nothing measurable and unblock everything.
-- L1 next or in parallel, timed with the speed thread so that both are not rewriting
-  `recalc` in the same week; whichever lands first, the other rebases.
+- L0 can run any time. L1 is timed with the speed thread, which is optimising `recalc` and
+  rules-text searches now: L1 starts only after that thread says its `recalc` work has
+  merged (or agrees to go second), so that two threads never rewrite the function at once.
+  S1 and S2 touch `resolve.rs` (`run_pending`) and `mod.rs` (`cast_inner`,
+  `activate_inner`), not `recalc`; the speed thread is told before each of those PRs opens.
 - S3 and S4 are the long part. S3 can proceed family by family without S4.
 - The card-value campaign should run either before S3 ends or after S4 lands, not between:
   S3's end and S4 each move `SIM_VERSION`. L2 and L3 are small enough to share a bump with
@@ -343,8 +515,29 @@ Order and dependencies between the tracks and with other work:
 - Replacement effects (CR 614 to 616) come after S4: "instead" effects on the stack and the
   affected player's choice need the priority loop for the human prompt.
 
-Size estimate, in reviewable PRs: S1 one, S2 two, S3 about six, S4 two or three, S5 open
-ended; L1 two, L2 one, L3 one.
+Size estimate, in reviewable PRs: S1 two (the log hash, then the stack), S2 two, S3a about
+six, S3b one, S4 three or four (setters and the dirty flag, `may_respond`, the loop, the
+human windows), S5 open ended; L0 one, L1 two, L2 one, L3 one or none.
+
+### 7.1 Replacement effects that must not regress (R12)
+
+CR 614 to 616 stay case by case until their own design, but about 60 pool cards say
+"instead", and the stack moves when some of today's cases apply. The cases the engine has,
+and which step touches their timing:
+
+| Case today | Where | Touched by |
+|---|---|---|
+| Enters-the-battlefield replacements: "enters tapped", "enters with counters", "as ~ enters, choose", copy on entering | `new_perm` and the cast path | S2: they now apply when the permanent spell resolves, not inside the cast call. Same order of events while spells resolve at once; a real difference from S4, when something can happen in between. |
+| Token and counter doublers and "plus one" (Parallel Lives, Hardened Scales), with the affected player's order | `counters_put`, token creation | none; they apply as the event happens, on resolution as now. |
+| Damage doublers, "+1", prevention, shield counters on damage | `hurt`, `damage_perm`, `damage_player` | none. |
+| Regeneration and shield counters against destruction | `destroy`, `destroy_all`, `sba` | S5: the shield must already be there when the removal resolves; while bots regenerate inside resolution (through S4) nothing moves. The human's regeneration becomes a response at S4. |
+| Dies or would be put into a graveyard: exile instead (Rest in Peace), commander zone choice | `leave`, `commanders_away` | S3b: a countered commander spell gets the zone choice (new); S2 keeps a spell card's destination through one function so Rest in Peace sees instants and sorceries as now. |
+| Draw replacements ("draw two instead", skip draw) | draw code | none. |
+| "If you would lose the game" (Herald) | `sba` | none. |
+
+Each step that the table names carries a test for its row, and the probe snapshot covers the
+rest. `resolve_top` keeps a single entry point per event kind so the later framework has one
+place to hook.
 
 ## 8. Keeping seeded results comparable
 
@@ -357,17 +550,42 @@ comparability, and each has a rule:
    id, never by `rand`). Any new random choice a later bot rule needs draws from a second,
    separate stream seeded from the game seed, so the main stream (shuffles, coin flips) is
    untouched. This keeps opening hands and draw orders identical across versions, which is
-   what makes paired comparisons (`policy_ab`, card values) low-noise.
-2. **Behaviour-neutral steps prove it.** S1, S2 and L1 claim "same behaviour". The claim is
-   tested: the old and new paths play the same few hundred seeded games and the logs must be
-   identical (section 6, item 4). A difference is a bug in the step or a rules fix that
-   belongs in its own PR.
-3. **Behaviour-changing steps are versioned and measured.** Each one bumps `SIM_VERSION`
-   once per merged PR, lists the changed cards from the probe snapshot, and reports the
-   paired difference on the league decks (old binary against new, same seeds): win rate per
-   deck and the share of games whose winner changed. Card values measured on an older
+   what makes paired comparisons (`policy_ab`, card values) low-noise. (Checked in review:
+   the bots draw nothing from `g.rng` today except the mulligan shuffle.) Recommended and
+   cheap, in S1: each library shuffles from its own stream derived from the game seed, so
+   draw order survives any later change in when effects consume randomness.
+2. **Behaviour-neutral steps prove it (R15).** S1, S2, S3a, L0 and (where it says so) L1
+   claim "same behaviour". The claim is tested with the two binaries on 20,000 seeded games
+   and a hash of each full game log (section 6, item 4). A difference is a bug in the step
+   or a rules fix that belongs in its own PR.
+3. **Behaviour-changing steps are versioned and measured (R14).** Every merged PR that
+   changes behaviour bumps `SIM_VERSION` once; there is no exception for S3, which is why
+   S3a stays behind a switch and only S3b changes behaviour. Each such PR lists the changed
+   cards from the probe snapshot and reports the paired difference on the league decks (old
+   binary against new, same seeds): win rate per deck, the share of games whose log hash
+   changed and the share whose winner changed. Card values measured on an older
    version are not mixed with newer ones; the existing rule in `simvalues.rs` (rows count
    only at the current version) already enforces that.
+
+### 8.4 The deck builder across the version bumps (R16, open: Brom's decision)
+
+The plan has behaviour bumps at S3b, S4, each adopted S5 batch, and L1 to L3: five or more.
+After each one the app counts no card value as measured until values are re-measured on the
+new version. PR 7 showed what that costs: the builder panel's result fell from 25.4% to
+12.3% with the values file two versions back. Two ways to live with it:
+
+- **A. Scheduled re-measures.** Group the bumps into three points (after S3b + S4, after L1
+  to L3, after the adopted S5 rules) and re-measure card values at each. Between a bump and
+  its re-measure the builder runs without measured values.
+- **B. Fall back to the newest older version.** When the current version has no row for a
+  card, the builder uses the newest older row and marks it as stale in the panel. Values
+  are then always available, slightly out of date after a bump, and re-measures can wait
+  for the three points in A.
+
+The recommendation is B together with A's three points: most steps change few games (the
+paired differences in rule 3 say how many), so a stale value is far better than none.
+
+### 8.5 Across the migration
 
 For results across the whole migration, `research/data/results.tsv` already records commit
 and `SIM_VERSION` per row; comparisons are made within a version, and the per-step paired
@@ -379,10 +597,12 @@ differences give the chain from one version to the next.
   effect family per PR, the probe snapshot, and old-against-new logs on real decks.
 - **Bot strength under real priority.** A bot that can be responded to everywhere may play
   into more answers. Rule 1 in section 4.3 keeps S4 neutral; S5 is measured.
-- **Speed.** The fast paths carry the design. If S4 costs more than 5% on `sim_bench`, it
-  does not merge until it does not.
-- **Overlap with the speed thread** in `recalc` and in `Game`'s hot fields. Needs a short
-  agreement on timing before L1 starts.
+- **Speed.** The dirty flag and the two fast paths carry the design. The budget in section
+  4.2 is cumulative and measured with `baseline.rs`; a step that breaks it does not merge.
+- **Overlap with the speed thread** in `recalc` and in `Game`'s hot fields: section 7 has
+  the rule (L1 after its `recalc` work, a note before every S PR).
+- **Direct writes to `perms`** that bypass the functions that set `dirty`. S4's first PR
+  routes them through setters; the debug check in section 4.1 finds the ones missed.
 - **Replacement effects** stay case by case until their own design. Two places in this
   design must not make that harder: `resolve_top` keeps a single entry point for "this
   event is about to happen", and damage and counters keep going through `damage_perm`,
