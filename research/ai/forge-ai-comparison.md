@@ -37,7 +37,7 @@ labelled "measured" comes from `research/FINDINGS.md` or the comments in `ai::ex
    offline, finds where the fast policy loses, and its findings are turned into rules or
    small fitted models in the fast policy. Each change is adopted only through `policy_ab`.
    Search is spent where time is free, and its results are kept where time is scarce.
-5. Nine ranked proposals are in section 6, each with a flag name and a test recipe.
+5. Eight proposals are ranked in section 6, each with a flag name and a test recipe.
 
 ## 2. How Forge's AI decides
 
@@ -164,7 +164,9 @@ Read from `src/playtest/ai.rs` (about 9,200 lines) at e1ce5a3.
   blocking code how the defender would block and scores damage (times `weight`), kills and
   losses; `crack_back` prices the damage we would take with those creatures tapped, each
   opponent weighted by the chance it picks us. A middle-rounds hold (rounds 5 to 10, up to
-  three tapping attackers, no kill, not unblockable) stops small attacks.
+  three tapping attackers, no kill, not unblockable) stops small attacks. One exception
+  (ai.rs:8611): in a power-up commander deck such as Thanos, or with `LIFELINK_SWING`, a
+  lifelink attacker of 3 power or more still goes.
 - **Blocks.** A value pass (best block per attacker, gang blocks of up to three), a
   protection pass, and a survival plan when the result would leave us dead or within the
   next round's danger. `life_cost` makes life cheap while plentiful and dear near the
@@ -210,8 +212,9 @@ Gaps on our side found while reading (not Forge-specific):
 - The attack code checks lethal against life only. Blocks know that 21 commander damage
   kills; attacks do not use it to find a kill.
 - The hold rule keys on the round number, not on the race.
-- `danger_before_turn` counts four fifths of every opponent's power whoever they are
-  likely to attack, while `crack_back` weights each opponent by the chance it picks us.
+- `danger_before_turn` (ai.rs:7350) sums the power of the opponents who act between the
+  active player and our next turn, and takes four fifths of it whoever they are likely to
+  attack, while `crack_back` weights each opponent by the chance it picks us.
 - Known limits already listed in `research/audit/forge_crossref.md`: one attacker per
   blocker even when a creature may block more, no infect or wither in combat evaluation,
   flat attack-tax valuation.
@@ -223,17 +226,22 @@ Gaps on our side found while reading (not Forge-specific):
 
 Target: 2,000 games a minute, strength not traded away (Brom, 4 Dec).
 
+**The figures here are placeholders until the baseline thread's measurements land.** They
+are arithmetic from the target, not measurements of the simulator.
+
 - Per game that is 30 ms of wall time. On N busy cores it is about N x 30 ms of processor
-  time: 120 ms on 4 cores, 240 ms on 8.
+  time: 120 ms on 4 cores, 240 ms on 8. Which machine the target applies to is for the
+  baseline thread to fix.
 - A four-player game has hundreds of bot decisions, so the pilot can spend well under a
-  millisecond on a typical one. (Estimate; the baseline thread owns the measured figure.)
+  millisecond on a typical one. (Estimate, not counted.)
 - Playing a decision's options out to the end of the game costs a whole game per option
   per play-out. Even a one-step look ahead needs a copy of the game state, which the
   engine does not offer cheaply today.
 
 So search cannot run at every decision of every bulk game. It can run offline at sampled
 decisions, and possibly online at a handful of decisions per game if the engine later
-makes copying cheap.
+makes copying cheap. That conclusion does not hang on the placeholder: Forge's half second
+per decision is more than ten times the wall time of a whole game at the target.
 
 ## 6. Proposals, ranked
 
@@ -244,14 +252,39 @@ Ranking is by expected gain per unit of work and risk. Every proposal ships as a
 
 1. One seat: `cargo run --release --example policy_ab -- <data dir> <deck file> 12000 <flag>`
    on at least seven decks (both Thanos lists and five peer decks of different styles).
-2. Every seat: the same with `MSH_AI_EXP=<flag>` set, so the whole table plays the rule.
+   The printed figure is what the seat gains by playing the rule.
+2. Every seat: `MSH_AI_EXP=<flag>` in the environment, and `2147483648` (`exp::STANDARD`)
+   as the flag given to `policy_ab`. `MSH_AI_EXP` alone would turn the rule on for the
+   base seat too (`exp_on`, ai.rs:2112) and the difference would be zero. With `STANDARD`
+   the base seat and the table play the rule and the compared seat plays without it, so
+   the printed figure is what a seat gains by **stopping**: the sign is the other way
+   round from step 1.
 3. Fresh games: repeat the winners with another `SEED`.
-4. Speed: `sim_bench` with the flag on for all seats, before and after.
+4. Speed: `sim_bench <data dir> 5000` with `MSH_AI_EXP=<flag>` and without, five runs of
+   each, alternating, on an otherwise idle machine; compare the medians. `sim_bench` plays
+   the same games every run, so the spread between runs of one side is timer noise: if
+   those five differ by more than 1%, raise the game count until they do not. (Its default
+   of 200 games cannot show 2%. It currently panics on the research data directory, a
+   known issue; use a data directory it accepts until that is fixed.)
 
-Adopt when the mean over decks is at least +0.3 win-rate points and two standard errors
-above zero one seat at a time, not negative with every seat, confirmed on the fresh seed,
-and games per minute fall by less than 2%. At 12,000 paired games one deck's standard
-error is about 0.15 to 0.35 points, so single-deck effects under half a point need pooling.
+Adoption bar:
+
+- Step 1: the mean over decks is at least +0.3 win-rate points and two standard errors
+  above zero.
+- Step 2: stopping does not gain. The mean over decks is zero or negative, or within two
+  standard errors of zero.
+- Step 3 confirms step 1 on the fresh seed.
+- Step 4: games per minute fall by less than 2%.
+- Near-free changes (no measurable slowdown, a few lines, and a rules basis or the removal
+  of an inconsistency: P2 and P5 here) may be adopted on a lower bar: positive and two
+  standard errors above zero pooled over decks, with steps 2 to 4 unchanged.
+
+At 12,000 paired games one deck's standard error is about 0.15 to 0.35 points, so
+single-deck effects under half a point need pooling; pooled over seven decks it is about
+0.1. Several proposals below have expected gains at or under the +0.3 bar (the lower end
+of P3 and P4, all of P5 and P6). They may be real and still fail it. For those, plan on
+24,000 games a deck or more decks before reading the result, and record a result that is
+positive but under the bar as "not shown", with its numbers, not as the idea failing.
 
 ### P1. Race-aware attack hold (`RACE_HOLD`)
 
@@ -263,13 +296,17 @@ Why: the hold is the largest measured bot gain (+1.0 to +2.0 points a deck), yet
 round 1 to 99 measured -2.4 and token decks wanted to attack. A race condition should
 keep the gain, extend it outside rounds 5 to 10 where it applies, and stop holding decks
 that are winning the race. Expected: +0.3 to +1.0 on slow decks, no loss on wide decks.
+The current hold lets a lifelink attacker of 3 power or more swing in power-up commander
+decks (ai.rs:8611, part of the adopted Thanos behaviour). The new rule must either keep
+that exception or replace it by counting the life gained in our own clock, and the Thanos
+lists must not lose against today's default.
 Extra check: compare against `NO_HOLD_MID` as well as against the default.
 
 ### P2. Lethal by commander damage in attacks (`CMDR_LETHAL`)
 
 In the lethal search, a defender also dies if our commander gets enough damage through to
 reach 21 with what it has already dealt. Thanos is the commander that matters most here.
-Small change, clear rules basis (the 21 commander damage rule, CR 903.10a; confirm the
+Small change, judged on the near-free bar, with a clear rules basis (the 21 commander damage rule, CR 903.10a; confirm the
 number against the current rules when implementing). Expected: small on average, larger for
 commander-centred decks. Report how often it fires per 1,000 games as well as win rate.
 
@@ -281,20 +318,10 @@ support: evasive power, commander damage taken, mana rocks, card-drawing permane
 whether the commander is out, and separate coefficients early and late. Judge the fit
 first on held-out games (how often it names the eventual winner, by round), then run the
 recipe. This is also the position score any later search would need, so it pays twice.
-Expected: +0.2 to +0.5.
+Expected: +0.2 to +0.5. The lower end is under the +0.3 bar; it ranks third on the second
+use as much as on the direct gain.
 
-### P4. Removal that opens an attack (`REMOVAL_OPENS`)
-
-Before combat, if killing one blocker turns the attack into a kill or lets the best
-attack through without a loss, count that gain in the removal's value so the plan casts
-it first. Today removal is valued by its target alone.
-Caution: the nearest thing we measured, `POWERUP_PRECOMBAT` (a power-up that destroys a
-blocker goes before combat), was flat on Brom's lists (-0.01 ± 0.13, +0.09 ± 0.12) and
-+0.24 ± 0.15 on the field's Thanos. That rule changed only the order; this one changes
-the value, and only when the attack result really changes, but the prior is modest.
-Expected: 0 to +0.3, in decks with cheap removal.
-
-### P5. Deck-aware keep rule (`MULL_DECK`)
+### P4. Deck-aware keep rule (`MULL_DECK`)
 
 Let the keep rule read the deck: land count, cheap ramp, commander cost and the share of
 plays at mana value 2 or less. Derive the rule from data: for each deck, deal opening
@@ -303,11 +330,25 @@ model of when keeping wins more. The same output tells the deck builder how ofte
 list mulligans. `MULL_OLD` showed the rule matters (worse on every deck tried), so there
 is signal. Expected: +0.2 to +0.5, most in decks with unusual land counts.
 
-### P6. Danger weighted by who attacks whom (`DANGER_WEIGHTED`)
+### P5. Danger weighted by who attacks whom (`DANGER_WEIGHTED`)
 
-Use `crack_back`'s per-opponent weighting inside `danger_before_turn`, so blocks and the
-price of life stop assuming every opponent swings at us. Expected: +0.1 to +0.3; could be
-negative if the flat figure was hiding another error, which is what the test is for.
+Use `crack_back`'s per-opponent weighting inside `danger_before_turn` in place of the
+flat four fifths, so blocks and the price of life stop assuming every opponent who acts
+before our turn swings at us. Expected: +0.1 to +0.3, under the standard bar, so it is
+judged on the near-free bar. It could be negative if the flat figure was hiding another
+error, which is what the test is for.
+
+### P6. Removal that opens an attack (`REMOVAL_OPENS`)
+
+Before combat, if killing one blocker turns the attack into a kill or lets the best
+attack through without a loss, count that gain in the removal's value so the plan casts
+it first. Today removal is valued by its target alone.
+Caution: the nearest thing we measured, `POWERUP_PRECOMBAT` (a power-up that destroys a
+blocker goes before combat), was flat on Brom's lists (-0.01 ± 0.13, +0.09 ± 0.12) and
++0.24 ± 0.15 on the field's Thanos. That rule changed only the order; this one changes
+the value, and only when the attack result really changes, but the prior is modest.
+Expected: 0 to +0.3, in decks with cheap removal. At best it touches the +0.3 bar, which
+is why it ranks below the keep rule and the danger weighting.
 
 ### P7. Plan with values that see each other (`PLAN_PAIRS`)
 
@@ -323,7 +364,7 @@ Blocks by creatures that may block several attackers, and infect or wither in co
 evaluation. Few pool cards use these now, so expect little until the card scope grows;
 do them when the rules threads reach those abilities.
 
-### P9. Not proposed
+### Not proposed
 
 Forge's random rolls (trading, countering cheap spells, holding land drops to bluff) aim
 at human opponents and add noise to paired tests. Its mana-value counter rule and its
@@ -375,10 +416,10 @@ lessons in the fast policy gets most of the strength at none of the bulk-run cos
 - Earlier self-reviews found no blanket alternative that beats the bot. Gains now sit in
   finer groups, so the teacher needs position features and many more decisions per group.
 
-**Order of work.** P2 and P6 are small and independent; P4 is cheap to try but has the
-weakest prior. P1 and P3 are the two with the
+**Order of work.** P2 and P5 are small and independent. P1 and P3 are the two with the
 largest expected effect. The teacher's feature output (step 2 of the loop) is tooling
-only and can start at once; P5 reuses it. P7 and online search wait for the speed work.
+only and can start at once; P4 reuses it. P6 is cheap to try but has the weakest prior.
+P7 and online search wait for the speed work.
 
 ## 8. Sources
 
