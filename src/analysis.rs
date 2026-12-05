@@ -613,6 +613,18 @@ pub fn measured_power(
 ) -> Option<crate::playtest::simvalues::Power> {
     if variant_on(512) {
         db.sim_values.power(card)
+    } else if variant_on(2048) {
+        // (Benchmark only) the comparison value table, e.g. the previous shipped values.
+        db.sim_values
+            .alt()
+            .and_then(|a| a.power_for(card, commander))
+    } else if variant_on(4096) {
+        // (Benchmark only) a commander's own measurements lead at any precision.
+        db.sim_values
+            .power_for_within(card, commander, f32::INFINITY)
+    } else if variant_on(8192) {
+        // (Benchmark only) ... up to a standard error of 1.0.
+        db.sim_values.power_for_within(card, commander, 1.0)
     } else {
         db.sim_values.power_for(card, commander)
     }

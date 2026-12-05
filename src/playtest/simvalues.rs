@@ -38,7 +38,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 7: a deck whose commander has a power-up draws cards first through round 6.
 // 8: re-measured after the two bot audits of 1 Dec (rule fixes, rating fixes, commanders
 //    returned to hand, Beorn's lasting Bear at 0.15, Inside Information follows life).
-pub const SIM_VERSION: u32 = 8;
+// 9: the per-commander campaign of 4-5 Dec (research/data/campaign_6a0cd97): every legal card
+//    in 22 decks on the bots of 4 Dec (ten rules adopted from the other decks' audit), the
+//    seven cards of the rules adopted from the campaign re-measured on them, and the engine
+//    session's rules fixes merged after a paired sample showed they don't move the values
+//    (research/data/engine_shift_2026-12-05).
+pub const SIM_VERSION: u32 = 9;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -93,7 +98,13 @@ pub struct SimValues {
     /// Land measurements (deck label tagged `LAND_TAG`): win-rate points over a basic, a
     /// different scale from the spells', so kept apart (`land_power`).
     lands: BTreeMap<String, Vec<Measurement>>,
+    /// A second value table for builder experiments (`ALT_FILE`, if the data folder has one;
+    /// its rows count whatever their simulator version): `analysis` variant 2048 reads it.
+    alt: Option<Box<SimValues>>,
 }
+
+/// A value table to compare with the shipped one on the builder benchmark (research only).
+pub const ALT_FILE: &str = "sim_card_values_alt.tsv";
 
 /// Marks a measurement's deck label as a land measured against a basic
 /// (`measure_lands`), not a spell against a vanilla 3-drop.
@@ -108,7 +119,24 @@ impl SimValues {
             ..Default::default()
         };
         v.recompute();
+        let mut alt = read_rows(&dir.join(ALT_FILE));
+        if !alt.is_empty() {
+            for m in alt.iter_mut() {
+                m.sim = SIM_VERSION;
+            }
+            let mut a = SimValues {
+                shipped: alt,
+                ..Default::default()
+            };
+            a.recompute();
+            v.alt = Some(Box::new(a));
+        }
         v
+    }
+
+    /// The comparison table (`ALT_FILE`), when the data folder has one.
+    pub fn alt(&self) -> Option<&SimValues> {
+        self.alt.as_deref()
     }
 
     /// Only the user's own file (for tools that write measurements).
@@ -254,6 +282,17 @@ impl SimValues {
     /// let Tatyova's +0.4 drag Beorn's Hospitality (+1.96 and +1.55 in the Thanos lists)
     /// down and Black Widow's +2.3 lift Rage into the Valley (1 Dec).
     pub fn power_for(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        self.power_for_within(card, commander, OWN_SE_MAX)
+    }
+
+    /// `power_for` with another limit on how imprecise a commander's own measurement may be
+    /// and still lead (`OWN_SE_MAX` in the app; builder experiments try others).
+    pub fn power_for_within(
+        &self,
+        card: &str,
+        commander: Option<&str>,
+        own_se_max: f32,
+    ) -> Option<Power> {
         let ms = self.by_card.get(card)?;
         let all: Vec<&Measurement> = ms.iter().collect();
         let (mu, se_mu, tau2) = random_effects(&all);
@@ -263,7 +302,7 @@ impl SimValues {
         let own: Vec<&Measurement> = match commander {
             Some(c) => ms
                 .iter()
-                .filter(|m| m.deck.contains(c) && m.se <= OWN_SE_MAX)
+                .filter(|m| m.deck.contains(c) && m.se <= own_se_max)
                 .collect(),
             None => Vec::new(),
         };
