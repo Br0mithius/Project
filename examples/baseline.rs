@@ -1,0 +1,213 @@
+//! The engine baseline: speed (games a minute) and win rates of fixed deck files, repeatable
+//! from a seed. Every game seats four different decks from the pool in shuffled seats; with
+//! `--hero`, that deck plays every game and three of the pool join it.
+//!
+//! `cargo run --release --example baseline -- <data dir> <games> [--seed N] [--threads T]
+//! [--hero <deck file>] [--peer] [<deck file>...]`
+//! `--peer` adds the twelve peer-field decks (`data/peer_field.txt`, compiled in) to the pool.
+//! `--threads T` (default 1): the results do not depend on it, only the time does.
+//!
+//! Game `g` plays on the seed `mix(seed, g)`, so a run is the same on any machine and any
+//! thread count for one build of the engine.
+use msh_deckbuilder::analysis::Rng;
+use msh_deckbuilder::db::CardDb;
+use msh_deckbuilder::deck::Deck;
+use msh_deckbuilder::playtest::state::Game;
+use msh_deckbuilder::playtest::{self, NO_WINNER, Prepared};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
+
+/// SplitMix64 of the run seed and the game number.
+fn mix(seed: u64, g: u64) -> u64 {
+    let mut z = seed
+        .wrapping_add(g.wrapping_mul(0x9E37_79B9_7F4A_7C15))
+        .wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// One game's record: the pool decks seated (hero = `usize::MAX`), the winner's seat, rounds.
+struct Rec {
+    seats: [usize; 4],
+    winner: usize,
+    rounds: u32,
+}
+
+const HERO: usize = usize::MAX;
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let dir = std::path::PathBuf::from(&args[1]);
+    let games: usize = args[2].parse().expect("games");
+    let rules = msh_deckbuilder::league::app_rules(&dir, None);
+    let (mut seed, mut threads, mut peer) = (20261205u64, 1usize, false);
+    let mut hero_file: Option<String> = None;
+    let mut files: Vec<String> = Vec::new();
+    let mut k = 3;
+    while k < args.len() {
+        match args[k].as_str() {
+            "--seed" => seed = args[k + 1].parse().expect("seed"),
+            "--threads" => threads = args[k + 1].parse().expect("threads"),
+            "--hero" => hero_file = Some(args[k + 1].clone()),
+            "--peer" => {
+                peer = true;
+                k += 1;
+                continue;
+            }
+            _ => {
+                files.push(args[k].clone());
+                k += 1;
+                continue;
+            }
+        }
+        k += 2;
+    }
+    let mut db = CardDb::load(&dir.join("cards.json")).unwrap();
+    db.attach_ratings(&dir);
+    let load = |f: &String| -> (String, Prepared) {
+        let d = Deck::load(std::path::Path::new(f), &db).unwrap();
+        let stem = std::path::Path::new(f)
+            .file_stem()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        let p = Prepared::new(&d, &db);
+        (format!("{} [{}]", stem, p.commanders_names().join(" + ")), p)
+    };
+    let mut pool: Vec<(String, Prepared)> = files.iter().map(load).collect();
+    if peer {
+        for d in msh_deckbuilder::table::peer_decks(&db) {
+            pool.push((d.name.clone(), Prepared::new(&d, &db)));
+        }
+    }
+    let hero = hero_file.as_ref().map(load);
+    let others = if hero.is_some() { 3 } else { 4 };
+    assert!(pool.len() >= others, "the pool needs {} decks", others);
+
+    let next = AtomicUsize::new(0);
+    let results = std::sync::Mutex::new(Vec::with_capacity(games));
+    let t = Instant::now();
+    std::thread::scope(|scope| {
+        for _ in 0..threads.clamp(1, games.max(1)) {
+            scope.spawn(|| {
+                let mut mine: Vec<(usize, Rec)> = Vec::new();
+                loop {
+                    let g = next.fetch_add(1, Ordering::Relaxed);
+                    if g >= games {
+                        break;
+                    }
+                    let mut rng = Rng::new(mix(seed, g as u64));
+                    let mut picks: Vec<usize> = (0..pool.len()).collect();
+                    rng.shuffle(&mut picks);
+                    let mut seats = [0usize; 4];
+                    seats[..others].copy_from_slice(&picks[..others]);
+                    if hero.is_some() {
+                        // The hero's seat rotates so turn order evens out.
+                        seats[3] = HERO;
+                        seats.swap(3, g % 4);
+                    }
+                    let table: Vec<&Prepared> = seats
+                        .iter()
+                        .map(|&i| {
+                            if i == HERO {
+                                &hero.as_ref().unwrap().1
+                            } else {
+                                &pool[i].1
+                            }
+                        })
+                        .collect();
+                    let mut game = Game::new(&table, &rules, Rng::new(rng.next()));
+                    let winner = playtest::play(&mut game);
+                    mine.push((
+                        g,
+                        Rec {
+                            seats,
+                            winner,
+                            rounds: game.round,
+                        },
+                    ));
+                }
+                results.lock().unwrap().extend(mine);
+            });
+        }
+    });
+    let secs = t.elapsed().as_secs_f64();
+    let mut recs = results.into_inner().unwrap();
+    recs.sort_by_key(|r| r.0);
+
+    // Per deck: games seated, wins. The hero is the last row.
+    let n = pool.len() + 1;
+    let (mut played, mut won) = (vec![0u32; n], vec![0u32; n]);
+    let (mut draws, mut limit, mut rounds) = (0u32, 0u32, 0u64);
+    let mut seat_wins = [0u32; 4];
+    // A checksum of every result in game order: equal sums = the same games.
+    let mut sum = 0xCBF2_9CE4_8422_2325u64;
+    for (_, r) in &recs {
+        for &d in &r.seats {
+            played[if d == HERO { n - 1 } else { d }] += 1;
+        }
+        if r.winner == NO_WINNER {
+            draws += 1;
+        } else {
+            let d = r.seats[r.winner];
+            won[if d == HERO { n - 1 } else { d }] += 1;
+            seat_wins[r.winner] += 1;
+        }
+        if r.rounds >= playtest::MAX_ROUNDS {
+            limit += 1;
+        }
+        rounds += r.rounds as u64;
+        for v in [r.winner as u64, r.rounds as u64] {
+            sum = (sum ^ v).wrapping_mul(0x0000_0100_0000_01B3);
+        }
+    }
+    let per_min = games as f64 * 60.0 / secs;
+    println!(
+        "{} games, seed {}, {} thread(s), {} life, pool of {} decks{}",
+        games,
+        seed,
+        threads,
+        rules.starting_life,
+        pool.len(),
+        if hero.is_some() { " + hero" } else { "" }
+    );
+    println!(
+        "time {:.1} s: {:.0} games/min, {:.0} per thread, {:.2} ms/game per thread",
+        secs,
+        per_min,
+        per_min / threads as f64,
+        secs * 1000.0 * threads as f64 / games as f64
+    );
+    println!(
+        "mean rounds {:.2}, round-limit games {} ({:.2}%), draws {}, wins by seat {:?}, checksum {:016x}",
+        rounds as f64 / games.max(1) as f64,
+        limit,
+        limit as f64 * 100.0 / games.max(1) as f64,
+        draws,
+        seat_wins,
+        sum
+    );
+    println!("  win%     se  games  deck");
+    let mut rows: Vec<usize> = (0..n).filter(|&i| played[i] > 0).collect();
+    rows.sort_by(|&a, &b| {
+        let f = |i: usize| won[i] as f64 / played[i] as f64;
+        f(b).partial_cmp(&f(a)).unwrap()
+    });
+    for i in rows {
+        let p = won[i] as f64 / played[i] as f64;
+        let se = (p * (1.0 - p) / played[i] as f64).sqrt();
+        let name = if i == n - 1 {
+            format!("HERO {}", hero.as_ref().unwrap().0)
+        } else {
+            pool[i].0.clone()
+        };
+        println!(
+            "{:>6.2}  {:>5.2}  {:>5}  {}",
+            p * 100.0,
+            se * 100.0,
+            played[i],
+            name
+        );
+    }
+}
