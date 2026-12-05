@@ -11,7 +11,9 @@ Same plan (`research/ROADMAP.md`, "Card values by commander"), same tool
   `inputs/DECKS.txt` (order and per-deck options; Javi's deck is measured in its played
   colours, `--colours WBG`). `inputs/SHA256SUMS` is checked before every run.
 - **Where it runs**: GitHub runners, one job per deck (`.github/workflows/campaign.yml`).
-  A stage starts when `research/tools/campaign/RUN` changes on the branch; the binary is
+  A stage is started by hand (workflow dispatch on the branch; stage 1 was started by a push
+  of `research/tools/campaign/RUN` before the workflow became dispatch-only) and reads
+  `research/tools/campaign/RUN`; the binary is
   built once at the commit named there (`BINARY_s<stage>.txt` records commit, compiler and
   checksum) and results are committed back to the branch by the workflow. A stage that
   stopped can be started again: cards already in a deck's file with the same seed are skipped.

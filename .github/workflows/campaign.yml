@@ -1,12 +1,11 @@
 name: campaign
 # Card-value campaign on GitHub runners (research/tools/campaign/README.md).
-# Starts when research/tools/campaign/RUN changes on a claude/ branch: one job per deck
-# plays the stage named there with a binary built at the commit named there, from the
-# frozen inputs of the campaign folder, and the results are committed back to the branch.
+# Manual dispatch only: it never runs on ordinary pushes or pull requests. Started on a
+# branch, it reads research/tools/campaign/RUN there: one job per deck plays the stage named
+# in it with a binary built at the commit named in it, from the frozen inputs of the campaign
+# folder, and the results are committed back to the branch.
 on:
-  push:
-    branches: ['claude/**']
-    paths: ['research/tools/campaign/RUN']
+  workflow_dispatch:
 
 permissions:
   contents: write
