@@ -65,7 +65,8 @@ Non-goals for this design
 ```rust
 /// One object on the stack (CR 405.1).
 pub struct StackItem {
-    pub id: u32,                 // unique for the game (from `next_id`, as permanents)
+    pub id: u32,                 // unique among stack objects (its own counter, so the
+                                 // permanents' ids that logs print do not shift)
     pub timestamp: u32,          // separate from the id (R9, section 5.1)
     pub ctrl: u8,
     pub kind: StackKind,

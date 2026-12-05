@@ -7,6 +7,12 @@
 //! `--peer` adds the twelve peer-field decks (`data/peer_field.txt`, compiled in) to the pool.
 //! `--threads T` (default 1): the results do not depend on it, only the time does.
 //!
+//! `--log-hash <file>`: every game is played with its log on, and the file gets one line per
+//! game, `<game> <seed> <hash of the whole log>`. Two builds of the engine that play the same
+//! games write the same file, so `diff` proves a change kept the behaviour (and names the
+//! first game that differs: replay it with `--only <game>`, which prints that game's log).
+//! Logging costs time: don't read the speed from such a run.
+//!
 //! Game `g` plays on the seed `mix(seed, g)`, so a run is the same on any machine and any
 //! thread count for one build of the engine.
 use msh_deckbuilder::analysis::Rng;
@@ -32,6 +38,20 @@ struct Rec {
     seats: [usize; 4],
     winner: usize,
     rounds: u32,
+    /// `--log-hash`: the game's seed and the hash of its log.
+    log: (u64, u64),
+}
+
+/// FNV-1a over every line of a game's log.
+fn log_hash(lines: &[String]) -> u64 {
+    let mut h = 0xCBF2_9CE4_8422_2325u64;
+    for l in lines {
+        for &b in l.as_bytes() {
+            h = (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01B3);
+        }
+        h = (h ^ 0x0A).wrapping_mul(0x0000_0100_0000_01B3);
+    }
+    h
 }
 
 const HERO: usize = usize::MAX;
@@ -43,6 +63,8 @@ fn main() {
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
     let (mut seed, mut threads, mut peer) = (20261205u64, 1usize, false);
     let mut hero_file: Option<String> = None;
+    let mut hash_file: Option<String> = None;
+    let mut only: Option<usize> = None;
     let mut files: Vec<String> = Vec::new();
     let mut k = 3;
     while k < args.len() {
@@ -50,6 +72,8 @@ fn main() {
             "--seed" => seed = args[k + 1].parse().expect("seed"),
             "--threads" => threads = args[k + 1].parse().expect("threads"),
             "--hero" => hero_file = Some(args[k + 1].clone()),
+            "--log-hash" => hash_file = Some(args[k + 1].clone()),
+            "--only" => only = Some(args[k + 1].parse().expect("game number")),
             "--peer" => {
                 peer = true;
                 k += 1;
@@ -117,14 +141,29 @@ fn main() {
                             }
                         })
                         .collect();
-                    let mut game = Game::new(&table, &rules, Rng::new(rng.next()));
+                    let game_seed = rng.next();
+                    let mut game = Game::new(&table, &rules, Rng::new(game_seed));
+                    let logged = hash_file.is_some() || only == Some(g);
+                    if logged {
+                        game.log = Some(Vec::new());
+                    }
+                    if only.is_some_and(|o| o != g) {
+                        continue;
+                    }
                     let winner = playtest::play(&mut game);
+                    let lines = game.log.take().unwrap_or_default();
+                    if only == Some(g) {
+                        for l in &lines {
+                            println!("{}", l);
+                        }
+                    }
                     mine.push((
                         g,
                         Rec {
                             seats,
                             winner,
                             rounds: game.round,
+                            log: (game_seed, if logged { log_hash(&lines) } else { 0 }),
                         },
                     ));
                 }
@@ -135,6 +174,13 @@ fn main() {
     let secs = t.elapsed().as_secs_f64();
     let mut recs = results.into_inner().unwrap();
     recs.sort_by_key(|r| r.0);
+    if let Some(f) = &hash_file {
+        let mut out = String::new();
+        for (g, r) in &recs {
+            out.push_str(&format!("{} {:016x} {:016x}\n", g, r.log.0, r.log.1));
+        }
+        std::fs::write(f, out).expect("writing the log hashes");
+    }
 
     // Per deck: games seated, wins. The hero is the last row.
     let n = pool.len() + 1;

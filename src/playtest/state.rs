@@ -355,6 +355,24 @@ pub struct Pending {
     pub cast: bool,
 }
 
+/// One object on the stack (CR 405.1), the top of the stack last in `Game::stack`.
+/// (Design: research/design/stack_priority_layers.md. Step S1: triggered abilities are
+/// stack objects; spells and activated abilities still resolve inside their call.)
+#[derive(Debug, Clone)]
+pub struct StackItem {
+    /// Unique among stack objects of this game (its own counter: permanents' ids, which
+    /// logs print, are not shifted by it).
+    pub id: u32,
+    pub ctrl: u8,
+    pub kind: StackKind,
+}
+
+#[derive(Debug, Clone)]
+pub enum StackKind {
+    /// A triggered ability that has been put on the stack (CR 603.3).
+    Ability(Pending),
+}
+
 /// Context for resolving a spell's own abilities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CastFlags {
@@ -380,6 +398,10 @@ pub struct Game<'a> {
     /// "if it's a Zombie card, ...".
     pub focus_card: Option<CardRef>,
     pub pending: Vec<Pending>,
+    /// The stack (CR 405), the top last. Triggered abilities wait here between being put on
+    /// it (`run_pending`) and resolving.
+    pub stack: Vec<StackItem>,
+    pub next_stack_id: u32,
     pub fog: bool,
     pub in_combat: bool,
     /// Guards against endless trigger loops.

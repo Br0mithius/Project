@@ -274,6 +274,8 @@ impl<'a> Game<'a> {
             last_excess: 0,
             focus_card: None,
             pending: Vec::new(),
+            stack: Vec::new(),
+            next_stack_id: 1,
             fog: false,
             in_combat: false,
             resolved_this_action: 0,
