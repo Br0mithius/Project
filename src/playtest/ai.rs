@@ -1220,7 +1220,7 @@ pub fn scry(g: &mut Game, p: usize, k: usize, surveil: bool) {
     }
     for c in away {
         if surveil {
-            g.players[p].graveyard.push(c);
+            g.put_in_graveyard(p, c);
         } else {
             g.players[p].library.insert(0, c);
         }
@@ -2686,6 +2686,9 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             -me.map_or(1.0, |i| perm_value(g, i) * 0.6)
         }
         "ends the turn" => 0.0,
+        // Regeneration: paid for when the creature would be destroyed
+        // (`Game::regenerates`), not ahead of time.
+        "regenerates" => 0.0,
         "spells cost less this turn" | "the next spell this turn is free" => 1.0,
         "attacks change until your next turn" => 1.5,
         // A land or artifact that becomes a creature: worth it to attack with this turn.
