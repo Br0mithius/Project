@@ -8424,11 +8424,13 @@ ABILITIES:
 New Horizons | {2}{G} | Enchantment — Aura
 TEXT: Enchant land / When New Horizons enters, put a +1/+1 counter on target creature you control. / Enchanted land has "{T}: Add two mana of any one color."
 On entering (attached to your Bear):
-      itself: 
+      -> You: graveyard +1
       -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1
 ABILITIES:
   Enters: "when ~ enters, put a +1/+1 counter on target creature you control."
+      -> You: graveyard +1
       -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1
+      -> Your New Horizons left the battlefield
   Static: "enchanted land has "{t}: add two mana of any one color.""
       (static: shown under "On entering")
 

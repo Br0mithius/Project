@@ -1246,7 +1246,7 @@ pub fn scry(g: &mut Game, p: usize, k: usize, surveil: bool) {
     }
     for c in away {
         if surveil {
-            g.players[p].graveyard.push(c);
+            g.put_in_graveyard(p, c);
         } else {
             g.players[p].library.insert(0, c);
         }
@@ -1427,7 +1427,20 @@ pub fn free_spell_choice(g: &Game, me: usize, limit: u8) -> Option<usize> {
     (0..pl.hand.len())
         .filter(|&h| {
             let c = &pl.cards[pl.hand[h] as usize];
-            !c.is(T_LAND) && c.mv <= limit && !is_reactive_only(c)
+            // Cast free, X is 0 (CR 107.3b): an X spell is a poor pick; and taxes or
+            // additional costs may still be unpayable.
+            !c.is(T_LAND)
+                && c.mv <= limit
+                && !c.cost.x
+                && !is_reactive_only(c)
+                && g.can_cast(
+                    me,
+                    Src::Hand(h),
+                    CastOpts {
+                        free: true,
+                        ..Default::default()
+                    },
+                )
         })
         .max_by(|&a, &b| {
             pl.cards[pl.hand[a] as usize]
@@ -3596,6 +3609,9 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             -me.map_or(1.0, |i| perm_value(g, i) * 0.6)
         }
         "ends the turn" => 0.0,
+        // Regeneration: paid for when the creature would be destroyed
+        // (`Game::regenerates`), not ahead of time.
+        "regenerates" => 0.0,
         "spells cost less this turn" | "the next spell this turn is free" => 1.0,
         "attacks change until your next turn" => 1.5,
         // A land or artifact that becomes a creature: worth it to attack with this turn.
@@ -8751,12 +8767,16 @@ fn declare_attacks_inner(
         .map(|x| x.0)
         .filter(|id| !spares.contains(id))
         .collect();
+    // A goaded creature attacks a player other than all its goaders if it can (CR 701.15b).
+    let all_opps = g.opponents(me);
     let goad_ok = |a: usize, o: usize| {
+        let m = g.perms[a].goad;
+        let goader = |p: usize| m & (1 << (p % 8)) != 0;
         g.may_attack_player(a, o)
-            && match g.perms[a].goad {
-                Some(gd) if opps.len() > 1 => gd as usize != o,
-                _ => true,
-            }
+            && (!goader(o)
+                || all_opps
+                    .iter()
+                    .all(|&p| goader(p) || !g.may_attack_player(a, p)))
     };
     // Group plan: send a group at one opponent, predict their blocks with the blocking AI,
     // drop attackers that would just die, and keep the best opponent's plan.

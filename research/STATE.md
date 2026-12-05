@@ -89,8 +89,9 @@ each list.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 8 (1 Dec), measured with
-  the current code: the league decks, the table, every card the Thanos host can play, and
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 8 (1 Dec). The code is at
+  SIM_VERSION 10 since the rules cross-check merged on 5 Dec (`audit/forge_crossref.md`), so
+  these rows don't count until they are re-measured. They were measured on the 1 Dec code: the league decks, the table, every card the Thanos host can play, and
   both lists with their pools.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
