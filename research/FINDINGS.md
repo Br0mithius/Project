@@ -1093,3 +1093,39 @@ simulators. On the untouched values file the benchmark is 25.30% again ("1200 ca
 stale values"). The values are still stale: the re-measurement on the final rules is
 `research/data/campaign_e1ce5a3/` (stage 1 on version 10 is a screening pass; stage 2 and
 the export wait for the rules batch in progress).
+
+## 5 Dec: pilot proposal P2 - attacks see a kill by commander damage (`CMDR_LETHAL`)
+
+From `research/ai/forge-ai-comparison.md`. The attack planner's lethal search looked at
+life only; blocks already knew that 21 combat damage from one commander kills (CR 903.10a,
+checked against the current Comprehensive Rules: "21 or more combat damage by the same commander over the course of the game"). With the flag, a
+commander whose damage gets past the defender's best block of it (unblockable by what they
+have, or trample over their toughest blocker) and reaches 21 with what it already dealt
+attacks that player like any lethal swing, and the middle-rounds hold lets it go.
+
+`policy_ab`, 12,000 paired games a deck, commit 961a4d1 (SIM_VERSION 12), rows in
+`research/data/results.tsv`, raw output in `research/data/pilot_ab/`:
+
+| Deck | One seat | Fresh seed (77001) | Every seat, a seat that stops |
+|---|---|---|---|
+| Thanos Session 5 | +0.03 ± 0.02 | +0.05 ± 0.03 | -0.03 ± 0.02 |
+| Thanos Session 6 | +0.01 ± 0.03 | +0.03 ± 0.03 | -0.01 ± 0.03 |
+| Drake | -0.01 ± 0.01 | +0.01 ± 0.01 | +0.01 ± 0.01 |
+| Will | +0.08 ± 0.03 | +0.07 ± 0.03 | -0.08 ± 0.02 |
+| JD | 0.00 | 0.00 | 0.00 |
+| Andrew | 0.00 | 0.00 | 0.00 |
+| Spencer | +0.02 ± 0.01 | +0.03 ± 0.01 | -0.02 ± 0.01 |
+| Mean | +0.019 ± 0.007 | +0.027 ± 0.008 | -0.019 ± 0.006 |
+
+The same three passes on the main of before the 5 Dec rules merges (522aaf9) gave +0.017 ±
+0.006, +0.021 ± 0.008 and -0.016 ± 0.006. How often: the rule finds a kill in 15 of 1,000
+games of the Session 5 list (players killed by its commander damage 34 -> 37 per 1,000),
+14 of Will's (16 -> 22), 3 of Drake's. Speed: +0.2% instructions a game under callgrind
+(`sim_bench`, 400 games). Five wall-clock runs of each side differed by 5% among
+themselves on the cloud machine, so wall-clock time cannot show a 2% gate there; the
+instruction count is the figure to use.
+
+Verdict: small, positive, more than two standard errors above zero on both seeds, and a
+seat that stops loses the same. It clears the near-free bar of the report. The flag stays
+off in this change; it joins `exp::ADOPTED` with the next batch of bot rules, with one
+SIM_VERSION bump for the batch (values are being re-measured on 12 now).

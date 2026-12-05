@@ -2111,6 +2111,17 @@ pub mod exp {
     /// what it has already dealt that player reaches 21, attacks that player like any
     /// lethal swing, and the middle-rounds hold lets it go. Default: attacks look for a
     /// kill against life only (blocks already count lethal commander damage).
+    /// Measured (5 Dec, `policy_ab`, 12,000 paired games a deck, seven decks; rows in
+    /// research/data/results.tsv, raw output in research/data/pilot_ab/): one seat, mean
+    /// +0.02 ± 0.01 (Session 5 +0.03, Session 6 +0.01, Will +0.08 ± 0.03, Spencer +0.02,
+    /// Drake -0.01, JD and Andrew 0); fresh seed +0.03 ± 0.01 (+0.05, +0.03, Will +0.07);
+    /// every seat playing it, a seat that stops -0.02 ± 0.01 (Will -0.08), never ahead by
+    /// more than +0.01. It fires in 15 of 1,000 games of the Session 5 Thanos list (kills
+    /// by commander damage 34 -> 37 per 1,000), 14 of Will's Smaug (16 -> 22), 3 of Drake's.
+    /// Speed: +0.2% instructions a game (callgrind, `sim_bench` 400 games; the wall-clock
+    /// runs differed by 5% among themselves and can't show a 2% gate). Clears the near-free
+    /// bar of the report; it joins `ADOPTED` with the next batch (one SIM_VERSION bump for
+    /// the batch), so it is still off here.
     pub const CMDR_LETHAL: u64 = 1 << 48;
 }
 
