@@ -33,3 +33,7 @@ Plan: `research/ROADMAP.md` ("Card values by commander"). Tool: `examples/measur
   job. Relaunched; `measure_commander` skipped the 319 values already written and measured the
   other 156 (the same seed family; the resumed cards restart at chunk 0, so they share the
   first chunk's games). No row is duplicated (`results.py check`).
+- `r1/<deck>.tsv` (5 Dec): Iron Man Armor and Extravagant Replication in every deck on the
+  code with ANIMATE_ATTACHED and COPY_LEGEND adopted (binary built at 6ec2ff8, then ab4f970 for
+  the last decks - same simulation), 2,000 games, seed 3. In the results table as stage r1:
+  they replace those two cards' stage 1-2 rows in the generated views and the export.

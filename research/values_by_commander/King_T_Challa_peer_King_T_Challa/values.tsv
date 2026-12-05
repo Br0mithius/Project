@@ -285,6 +285,7 @@ Commander's Sphere	+0.01	0.98	2000
 Stroke of Midnight	+0.00	1.94	500
 An Unexpected Party	+0.00	2.04	500
 Negate	+0.00	1.79	500
+Extravagant Replication	+0.00	0.97	2000
 Dwarven Provisioner	-0.02	0.96	2000
 Medic's Kitesail	-0.03	1.00	2000
 Dazzling Angel	-0.04	0.74	2000
@@ -320,7 +321,6 @@ Afterthought Sentry	-0.40	1.84	500
 Chromatic Lantern	-0.40	1.92	500
 Disenchant	-0.40	2.02	500
 Dive Down	-0.40	1.92	500
-Extravagant Replication	-0.40	1.94	500
 Flickering Hound	-0.40	1.89	500
 Fíli the Pathfinder	-0.40	2.06	500
 Geist of Saint Thalia	-0.40	1.88	500
@@ -462,7 +462,6 @@ Pongify	-3.20	2.70	500
 Bigfin Bouncer	-3.20	2.04	500
 Way of the Cryomancer	-3.27	0.94	2000
 Yargle, Goliath of Otaria	-3.40	1.93	500
-Iron Man Armor	-3.48	1.01	2000
 Banner of Kinship	-3.60	1.96	500
 Devout Decree	-3.60	1.97	500
 Yoshimaru, Beloved Companion	-3.80	1.73	500
@@ -474,3 +473,4 @@ Uncover the Moon-Letters	-4.10	1.01	2000
 Giant-Sized Flying Ant	-4.40	1.95	500
 Way of the Healer	-4.40	1.91	500
 Angelic Destiny	-5.20	1.95	500
+Iron Man Armor	-5.50	1.03	2000

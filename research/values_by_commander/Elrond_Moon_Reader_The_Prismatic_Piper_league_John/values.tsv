@@ -14,6 +14,7 @@ Sire of Seven Deaths	+2.23	0.71	2000
 Genesis Wave	+2.20	1.18	500
 Ghalta the Unstoppable	+2.20	1.15	500
 Pelakka Wurm	+2.20	1.22	500
+Extravagant Replication	+2.20	0.54	2000
 Quilled Greatwurm	+2.16	0.65	2000
 Tatyova, Benthic Druid	+2.15	0.55	2000
 Scavenging Ooze	+2.11	0.58	2000
@@ -206,7 +207,6 @@ Boughside Wanderers	+0.40	1.30	500
 Burnished Hart	+0.40	0.57	500
 Cantankerous Keepers	+0.40	0.98	500
 Erudite Wizard	+0.40	0.56	500
-Extravagant Replication	+0.40	0.94	500
 Felling Blow	+0.40	0.98	500
 Inspiring Call	+0.40	0.85	500
 Kiora, the Rising Tide	+0.40	0.94	500
@@ -340,6 +340,7 @@ Quarrel	-0.21	0.53	2000
 Cephalid Inkmage	-0.21	0.46	2000
 Great Gilded Boat	-0.23	0.46	2000
 Knight of Wundagore	-0.25	0.48	2000
+Iron Man Armor	-0.25	0.47	2000
 Solemn Simulacrum	-0.25	0.51	2000
 Wizard's Staff	-0.26	0.46	2000
 Cultivate	-0.27	0.51	2000
@@ -413,7 +414,6 @@ Sorcerous Spyglass	-0.60	0.83	500
 White Tiger, Ava Ayala	-0.60	1.00	500
 Yargle, Goliath of Otaria	-0.60	0.92	500
 She-Hulk, Jade Defender	-0.63	0.73	2000
-Iron Man Armor	-0.67	0.50	2000
 Galion, Elvenking's Butler	-0.67	0.53	2000
 Edgar, Moonlit Sovereign	-0.68	0.59	2000
 Adaptive Automaton	-0.70	0.48	2000

@@ -1,0 +1,4 @@
+# measure_commander: Thanos, the Mad Titan - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/owner_Thanos_S5.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	outside	1.667	1.353	600	1.857	1.115	1400	1.800	0.880	8	3	2026-12-05
+Iron Man Armor	outside	-2.500	1.441	600	-3.071	1.106	1400	-2.900	0.887	8	3	2026-12-05

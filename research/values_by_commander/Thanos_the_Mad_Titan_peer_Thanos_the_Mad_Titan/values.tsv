@@ -444,6 +444,7 @@ Karn, Gilded Guardian	+1.36	0.88	2000
 Mystic Archaeologist	+1.35	0.89	2000
 Sun-Blessed Healer	+1.35	0.85	2000
 Bushwhack	+1.35	0.93	2000
+Extravagant Replication	+1.35	0.88	2000
 Ajani Unrelenting	+1.35	0.99	2000
 Goblin Plate Mail	+1.35	0.81	2000
 Drogskol Reaver	+1.33	0.90	2000
@@ -911,7 +912,6 @@ Angel of Finality	-0.20	1.67	500
 Ares, God of War	-0.20	1.67	500
 Bilbo, Luckwearer	-0.20	1.71	500
 Bloodline Recollector	-0.20	1.76	500
-Extravagant Replication	-0.20	1.87	500
 Gatekeeper of Malakir	-0.20	1.95	500
 Ghalta the Unstoppable	-0.20	1.87	500
 Hydraulic Helper	-0.20	1.59	500
@@ -1037,6 +1037,7 @@ Vile Entomber	-0.60	1.71	500
 Black Panther, Vanguard	-0.61	0.85	2000
 Way of the Deathbringer	-0.62	0.82	2000
 Death Baron	-0.64	0.80	2000
+Iron Man Armor	-0.65	0.90	2000
 Kellan, Planar Trailblazer	-0.65	0.86	2000
 Dwynen, Gilt-Leaf Daen	-0.66	0.86	2000
 Thranduil, the Elvenking	-0.70	0.89	2000
@@ -1087,7 +1088,6 @@ Trickster's Stratagem	-1.00	1.91	500
 Undying Malice	-1.00	1.78	500
 Winter, Team Player	-1.00	1.76	500
 Yargle, Glutton of Urborg	-1.00	1.82	500
-Iron Man Armor	-1.06	0.89	2000
 Quick-Draw Katana	-1.09	0.87	2000
 Dragon Mage	-1.15	0.90	2000
 Cruel Calculations	-1.20	0.82	2000

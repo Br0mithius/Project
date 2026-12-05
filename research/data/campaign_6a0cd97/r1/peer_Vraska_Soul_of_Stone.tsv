@@ -1,0 +1,4 @@
+# measure_commander: Vraska, Soul of Stone - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Vraska_Soul_of_Stone.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	outside	1.667	1.394	600	2.071	0.965	1400	1.950	0.794	8	3	2026-12-05
+Iron Man Armor	outside	-1.000	1.491	600	-1.071	0.961	1400	-1.050	0.808	8	3	2026-12-05

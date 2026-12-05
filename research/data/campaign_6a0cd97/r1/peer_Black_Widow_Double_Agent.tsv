@@ -1,0 +1,3 @@
+# measure_commander: Black Widow, Double Agent - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Iron Man Armor	outside	-3.500	1.549	600	-1.357	0.912	1400	-2.000	0.789	8	3	2026-12-05

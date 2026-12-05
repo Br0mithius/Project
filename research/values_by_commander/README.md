@@ -13,5 +13,6 @@ Status (5 Dec): stages 1 and 2 pooled - every card on 500 games, and 5,685 picke
 (cards whose value differs between decks, each deck's top 25, big deviations) on 1,500 more
 fresh games (about +-0.7 each). Unpicked single-deck values are still mostly noise (+-1.4); the
 averages over many decks are the reliable part. Iron Man Armor and Extravagant Replication
-are being re-measured on the adopted bot rules and will replace their rows here. Values are
+are re-measured on the adopted bot rules (stage r1, 2,000 games, seed 3; these rows replace
+the campaign's for the two cards: Armor average -2.7 -> -1.6, Replication +0.8). Values are
 points in that deck, so a deck that rarely wins (Spencer's stand-in) shows every card near 0.

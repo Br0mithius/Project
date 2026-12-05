@@ -1,0 +1,4 @@
+# measure_commander: Bard, King of Dale - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bard_King_of_Dale.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	outside	-3.333	1.504	600	0.786	1.114	1400	-0.450	0.901	8	3	2026-12-05
+Iron Man Armor	outside	-3.500	1.567	600	-0.643	1.132	1400	-1.500	0.921	8	3	2026-12-05

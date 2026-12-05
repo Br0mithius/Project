@@ -1,0 +1,4 @@
+# measure_commander: Bilbo, Thief in the Night - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	own	0.667	1.968	600	1.714	1.292	1400	1.400	1.080	8	3	2026-12-05
+Iron Man Armor	outside	-4.667	1.535	600	-2.286	0.957	1400	-3.000	0.813	8	3	2026-12-05

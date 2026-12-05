@@ -1,0 +1,4 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_John.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	outside	3.667	1.239	600	1.571	0.561	1400	2.200	0.541	8	3	2026-12-05
+Iron Man Armor	outside	-1.333	1.154	600	0.214	0.446	1400	-0.250	0.466	8	3	2026-12-05

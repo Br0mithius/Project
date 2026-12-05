@@ -141,7 +141,6 @@ Ambush Wolf	+0.60	0.87	500
 Cackling Prowler	+0.60	0.87	500
 Chandra, Chill of Compliance	+0.60	0.92	500
 Enchanted River's Grasp	+0.60	0.78	500
-Extravagant Replication	+0.60	0.66	500
 Fireshrieker	+0.60	0.72	500
 Frozen in Ice	+0.60	0.78	500
 Futurist Forge	+0.60	0.78	500
@@ -341,6 +340,7 @@ Namor the Sub-Mariner	-0.00	0.42	2000
 Arni, Humble Scribe	-0.03	0.39	2000
 Vibranium Energy Daggers	-0.03	0.43	2000
 Old Thrush	-0.04	0.43	2000
+Extravagant Replication	-0.05	0.48	2000
 Theorist's Proxy	-0.06	0.43	2000
 Jace, Reality Sculptor	-0.08	0.36	2000
 Cancel	-0.08	0.40	2000
@@ -429,6 +429,7 @@ Tethermage's Advantage	-0.60	0.78	500
 Undercover Skrull	-0.60	0.87	500
 Voracious Greatshark	-0.60	0.78	500
 Uncover the Moon-Letters	-0.70	0.41	2000
+Iron Man Armor	-0.75	0.47	2000
 Fierce Empath	-0.79	0.41	2000
 Boughside Wanderers	-0.80	0.85	500
 Radagast of Rhosgobel	-0.80	1.17	500
@@ -442,7 +443,6 @@ Lightshell Duo	-0.80	0.80	500
 Nessian Hornbeetle	-0.80	0.80	500
 Sting, Bilbo's Sword	-0.80	0.94	500
 Wargling	-0.80	0.80	500
-Iron Man Armor	-0.95	0.41	2000
 A.I.M. Scientists	-1.00	0.83	500
 Bilbo, Luckwearer	-1.00	0.87	500
 Dwarven Mattock	-1.00	0.87	500

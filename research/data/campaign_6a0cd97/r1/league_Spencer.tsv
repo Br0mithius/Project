@@ -1,0 +1,4 @@
+# measure_commander: Ramos, Dragon Engine - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/league_Spencer.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	outside	-0.333	0.708	600	0.214	0.160	1400	0.050	0.240	8	3	2026-12-05
+Iron Man Armor	outside	-0.167	0.688	600	0.357	0.189	1400	0.200	0.245	8	3	2026-12-05

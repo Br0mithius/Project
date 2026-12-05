@@ -1,0 +1,4 @@
+# measure_commander: Bard the Bowman - deck /tmp/claude-0/-home-user-Project/02bd4f60-a869-57f4-8b69-0790676c5e91/scratchpad/vbc/decks/peer_Bard_the_Bowman.txt - SIM_VERSION 8
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Extravagant Replication	own	-2.333	2.505	600	-1.929	1.664	1400	-2.050	1.386	8	3	2026-12-05
+Iron Man Armor	outside	-6.833	1.844	600	-3.571	1.213	1400	-4.550	1.013	8	3	2026-12-05
