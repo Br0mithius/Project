@@ -25,6 +25,7 @@ jobs:
       games: ${{ steps.run.outputs.games }}
       seed: ${{ steps.run.outputs.seed }}
       decks: ${{ steps.run.outputs.decks }}
+      out: ${{ steps.run.outputs.out }}
     steps:
       - name: Never on the default branch
         if: github.ref_name == github.event.repository.default_branch
@@ -38,7 +39,11 @@ jobs:
           grep -E '^(campaign|code|stage|games|seed)=[A-Za-z0-9_]+$' research/tools/campaign/RUN >> "$GITHUB_OUTPUT"
           . <(grep -E '^(campaign|code)=[A-Za-z0-9_]+$' research/tools/campaign/RUN)
           echo "code=$code" >> "$GITHUB_ENV"
-          echo "decks=$(grep -v '^#' research/data/$campaign/inputs/DECKS.txt | cut -f1 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+          # Stage "lands" (measure_lands): the decks of inputs/LANDS.txt, results in lands/.
+          # Any other stage N (measure_commander): the decks of inputs/DECKS.txt, results in sN/.
+          . <(grep -E '^stage=[A-Za-z0-9_]+$' research/tools/campaign/RUN)
+          if [ "$stage" = lands ]; then list=LANDS.txt; echo "out=lands" >> "$GITHUB_OUTPUT"; else list=DECKS.txt; echo "out=s$stage" >> "$GITHUB_OUTPUT"; fi
+          echo "decks=$(grep -v '^#' research/data/$campaign/inputs/$list | cut -f1 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.code }}
@@ -48,13 +53,13 @@ jobs:
       # The runner's own rustup (no third-party action); the version is recorded in BINARY.txt.
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - name: Build measure_commander at the campaign's commit
+      - name: Build measure_commander and measure_lands at the campaign's commit
         run: |
           cd code
-          cargo build --release --locked --example measure_commander
-          mkdir ../bin && cp target/release/examples/measure_commander ../bin/
+          cargo build --release --locked --example measure_commander --example measure_lands
+          mkdir ../bin && cp target/release/examples/measure_commander target/release/examples/measure_lands ../bin/
           cd ../bin
-          { echo "commit $(git -C ../code rev-parse HEAD)"; rustc --version; sha256sum measure_commander; } > BINARY.txt
+          { echo "commit $(git -C ../code rev-parse HEAD)"; rustc --version; sha256sum measure_commander measure_lands; } > BINARY.txt
           cat BINARY.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -74,6 +79,7 @@ jobs:
       STAGE: ${{ needs.build.outputs.stage }}
       GAMES: ${{ needs.build.outputs.games }}
       SEED: ${{ needs.build.outputs.seed }}
+      OUT: ${{ needs.build.outputs.out }}
       DECK: ${{ matrix.deck }}
     steps:
       - uses: actions/checkout@v4
@@ -85,9 +91,20 @@ jobs:
         run: cd "$CAMPAIGN/inputs" && sha256sum -c SHA256SUMS
       - name: Measure
         run: |
-          chmod +x bin/measure_commander
-          out="$CAMPAIGN/s$STAGE"
+          chmod +x bin/measure_commander bin/measure_lands
+          out="$CAMPAIGN/$OUT"
           mkdir -p "$out"
+          if [ "$STAGE" = lands ]; then
+            # Each nonbasic land of the list (and each owned one outside it) against the
+            # list's most common basic. The data folder is the frozen one plus the owner's
+            # pool as collection.txt; GAMES is per opponent set (table and peer field).
+            label=$(grep -P "^$DECK\t" "$CAMPAIGN/inputs/LANDS.txt" | cut -f2)
+            data="$RUNNER_TEMP/data" && mkdir -p "$data" && cp "$CAMPAIGN"/inputs/data/* "$data/"
+            cp "$CAMPAIGN/inputs/collection.txt" "$data/collection.txt"
+            bin/measure_lands "$data" "$CAMPAIGN/inputs/decks/$DECK.txt" "$GAMES" "$RUNNER_TEMP/lands" "$label" 2>&1 | tee "$out/$DECK.txt"
+            cp "$RUNNER_TEMP/lands/sim_card_values.tsv" "$out/$DECK.tsv"
+            exit 0
+          fi
           args=$(grep -P "^$DECK\t" "$CAMPAIGN/inputs/DECKS.txt" | cut -f2)
           if [ "$STAGE" != 1 ]; then
             [ -s "$CAMPAIGN/picks$STAGE/$DECK.txt" ] || { echo "no picks for $DECK"; exit 0; }
@@ -99,8 +116,9 @@ jobs:
         with:
           name: out-${{ matrix.deck }}
           path: |
-            ${{ env.CAMPAIGN }}/s${{ env.STAGE }}/${{ matrix.deck }}.tsv
-            ${{ env.CAMPAIGN }}/s${{ env.STAGE }}/${{ matrix.deck }}.log
+            ${{ env.CAMPAIGN }}/${{ env.OUT }}/${{ matrix.deck }}.tsv
+            ${{ env.CAMPAIGN }}/${{ env.OUT }}/${{ matrix.deck }}.log
+            ${{ env.CAMPAIGN }}/${{ env.OUT }}/${{ matrix.deck }}.txt
           if-no-files-found: ignore
 
   collect:
@@ -112,12 +130,13 @@ jobs:
     env:
       CAMPAIGN: research/data/${{ needs.build.outputs.campaign }}
       STAGE: ${{ needs.build.outputs.stage }}
+      OUT: ${{ needs.build.outputs.out }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: out-*
-          path: ${{ env.CAMPAIGN }}/s${{ env.STAGE }}
+          path: ${{ env.CAMPAIGN }}/${{ env.OUT }}
           merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
@@ -126,7 +145,7 @@ jobs:
       - name: Commit the results to the branch
         run: |
           [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ] || { echo "refusing to push to the default branch"; exit 1; }
-          cp bin/BINARY.txt "$CAMPAIGN/BINARY_s$STAGE.txt"
+          cp bin/BINARY.txt "$CAMPAIGN/BINARY_$OUT.txt"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$CAMPAIGN"
