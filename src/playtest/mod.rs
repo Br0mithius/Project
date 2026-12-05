@@ -3388,7 +3388,7 @@ impl<'a> Game<'a> {
         self.empty_pools();
     }
 
-    /// Mana empties from every player's pool at the end of each step and phase (CR 500.4):
+    /// Mana empties from every player's pool at the end of each step and phase (CR 500.5):
     /// also what a bot floated answering on another player's turn.
     pub(crate) fn empty_pools(&mut self) {
         self.empty_pool();
