@@ -1616,9 +1616,15 @@ impl<'a> Game<'a> {
         };
         if let Some(t) = pick {
             let tid = self.perms[t].id;
-            if self.log.is_some() {
-                let line = format!("  {} targets {}", self.card(card).name, self.perm_name(&self.perms[t]));
-                self.note(|| line);
+            // (Logged like every other choice of target: `audit_targets`.)
+            if self.log.is_some() || self.stats.is_some() {
+                let cands: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| self.aura_spell_target_legal(p, card, &self.perms[i]))
+                    .collect();
+                let outer = std::mem::replace(&mut self.effect_kind, "aura");
+                let harmful = self.card(card).harmful_aura;
+                self.audit_targets(p, &[tid], harmful, &cands);
+                self.effect_kind = outer;
             }
             out.warded = self.perms[t].ctrl as usize != p && !self.pay_ward(p, t);
             let outer_watch = std::mem::replace(
@@ -1627,6 +1633,13 @@ impl<'a> Game<'a> {
             );
             let outer = std::mem::replace(&mut self.ext.announcing, true);
             self.spell_target_chosen(Some(tid), None);
+            // "Whenever ~ becomes the target of a spell" (Ruric Thar): an Aura spell targets
+            // too (CR 303.4a), as `choose_new` does for every other announced target.
+            if let Some(i) = self.idx(tid) {
+                let snap = self.perms[i].clone();
+                self.actor = p as u8;
+                self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
+            }
             self.ext.announcing = outer;
             let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
             out.slots.push_back(vec![tid]);

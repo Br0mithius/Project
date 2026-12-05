@@ -841,7 +841,7 @@ fn an_aura_spell_chooses_what_it_enchants_as_it_is_cast() {
         if announce {
             assert_eq!(jail.attached, Some(bear), "{log:#?}");
             let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
-            assert!(at("Jail targets Bear") < at("resolves Other"), "{log:#?}");
+            assert!(at("aura targets Bear") < at("resolves Other"), "{log:#?}");
         } else {
             assert_ne!(jail.attached, Some(bear), "the 4/4 is the bigger threat: {log:#?}");
         }
@@ -873,7 +873,7 @@ fn an_aura_spell_pays_ward_as_it_is_cast() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let log = g.log.take().unwrap();
     let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
-    assert!(at("Jail targets Bear") < at("pays the ward"), "{log:#?}");
+    assert!(at("aura targets Bear") < at("pays the ward"), "{log:#?}");
     let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
     assert_eq!(jail.attached, Some(bear));
 
@@ -883,4 +883,122 @@ fn an_aura_spell_pays_ward_as_it_is_cast() {
     assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
     assert!(g.idx(bear).is_some());
     assert!(log.iter().any(|l| l.contains("ward isn't paid")), "{log:#?}");
+}
+
+fn inferno_game(snare: bool, pinger: bool, tithe: bool) -> (Game<'static>, u32, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Inferno",
+            "{R}",
+            "Instant",
+            "Inferno deals 6 damage to target creature an opponent controls. Put a +1/+1 counter on up to one target creature you control.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Ox", "{2}{G}", "Creature — Ox", "", Some(("3", "3"))),
+        card(
+            "Snare",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever you cast a spell, destroy target creature an opponent controls.",
+            None,
+        ),
+        card(
+            "Pinger",
+            "{1}{R}",
+            "Enchantment",
+            "Whenever you cast a spell that targets a creature, Pinger deals 1 damage to any target.",
+            None,
+        ),
+        card(
+            "Purge",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever you cast a spell, destroy target creature you control.",
+            None,
+        ),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = true;
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    let ox = put(&mut g, 0, 3);
+    if tithe {
+        put(&mut g, 0, 6);
+    }
+    let bear = put(&mut g, 1, 2);
+    if snare {
+        put(&mut g, 0, 4);
+    }
+    if pinger {
+        put(&mut g, 0, 5);
+    }
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, ox, bear)
+}
+
+/// Step S3a, part 8: a spell with two targets chooses both as it is cast, in the order its
+/// text gives, before anything that targeting sets off resolves (design 3.4): the second
+/// choice sees the board as it was.
+#[test]
+fn a_two_target_spell_chooses_both_before_its_triggers_resolve() {
+    let (mut g, ox, bear) = inferno_game(false, true, false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("targets Ox"), "in the text's order: {log:#?}");
+    assert!(at("targets Ox") < at("resolves Pinger"), "both before the trigger: {log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (4, 4), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none() && !g.ext.announcing);
+}
+
+/// CR 608.2b: one target illegal, the other legal: the spell resolves and does what it
+/// can. The Bear is gone before the spell resolves; the Ox still gets its counter. Every
+/// stored target is used up and cleared, also the one that was no longer there.
+#[test]
+fn a_spell_with_one_illegal_target_of_two_still_resolves_for_the_other() {
+    let (mut g, ox, bear) = inferno_game(true, false, false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("resolves Snare"), "{log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (4, 4), "the legal target still gets its counter: {log:#?}");
+    assert_eq!(g.players[1].life, 30, "no damage goes anywhere else: {log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none(), "stored targets cleared");
+}
+
+/// And when both of its targets are illegal, it doesn't resolve at all (the Bear is
+/// and the Ox are both destroyed in response).
+#[test]
+fn a_spell_whose_two_targets_are_both_illegal_does_not_resolve() {
+    let (mut g, ox, bear) = inferno_game(true, false, true);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none() && g.idx(ox).is_none(), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// An Aura spell targets (CR 303.4a), so announcing it sets off "becomes the target of a
+/// spell" abilities like any other announced target (review of PR 42). The trigger waits on
+/// the stack above the Aura and resolves first.
+#[test]
+fn an_aura_spell_sets_off_becomes_the_target() {
+    let bear = "Whenever this creature becomes the target of a spell an opponent controls, put a +1/+1 counter on it.";
+    let (mut g, bear) = aura_game(true, bear, "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let x = &g.perms[g.idx(bear).unwrap()];
+    assert_eq!((x.p, x.t), (3, 3), "the Bear's trigger resolved: {log:#?}");
+    let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
+    assert_eq!(jail.attached, Some(bear));
+    assert!(log.iter().any(|l| l.contains("aura") && l.contains("targets Bear")), "{log:#?}");
+    assert!(g.stack.is_empty());
 }
