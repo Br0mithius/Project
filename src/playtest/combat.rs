@@ -75,7 +75,7 @@ impl<'a> Game<'a> {
     fn evades(&self, a: usize, b: usize) -> bool {
         let bl = &self.perms[b];
         self.statics_of(a).any(|(ab, ok)| {
-            let Some(what) = ok
+            let Some(what) = (ok && has!(ab.text, "~ can't be blocked by "))
                 .then(|| ab.text.split("~ can't be blocked by ").nth(1))
                 .flatten()
             else {
