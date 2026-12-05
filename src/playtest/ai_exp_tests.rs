@@ -878,10 +878,12 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
     ]);
     // Round 6 (the middle-rounds hold): our 8/8 commander has dealt P1 `dealt` damage; P1
     // (30 life) has a 1/1 to chump with, P2 is open at 20 life. Who is attacked.
-    let run = |flags: u64, cmdr: u16, dealt: i32| {
+    let run_vs = |flags: u64, cmdr: u16, dealt: i32, chumps: usize| {
         let mut g = game(&[&d, &d, &d], flags);
         put_commander(&mut g, 0, cmdr);
-        put(&mut g, 1, 2);
+        for _ in 0..chumps {
+            put(&mut g, 1, 2);
+        }
         g.players[1].cmd_damage[0][1] = dealt;
         g.players[2].life = 20;
         g.round = 6;
@@ -890,6 +892,7 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
         let out = declare_attacks_why(&g, 0, Some(&mut why));
         (out.first().map(|x| x.1), why.join("\n"))
     };
+    let run = |flags: u64, cmdr: u16, dealt: i32| run_vs(flags, cmdr, dealt, 1);
     let (def, why) = run(exp::CMDR_LETHAL, 1, 14);
     assert_eq!(def, Some(Def::Player(1)), "7 tramples over the 1/1: 21\n{why}");
     assert!(why.contains("commander damage reaches 21"), "{why}");
@@ -903,6 +906,15 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
         run(exp::CMDR_LETHAL, 3, 14).0,
         Some(Def::Player(1)),
         "no trample: the 1/1 chumps the commander"
+    );
+    // Two 1/1s can both block it: 6 gets through, 20 in all, no kill.
+    let (def, why) = run_vs(exp::CMDR_LETHAL, 1, 14, 2);
+    assert!(!why.contains("commander damage reaches 21"), "{why}");
+    assert_ne!(def, Some(Def::Player(1)), "a double block soaks 2: 20");
+    assert_eq!(
+        run_vs(exp::CMDR_LETHAL, 1, 15, 2).0,
+        Some(Def::Player(1)),
+        "15 dealt: 6 past the double block is 21"
     );
 }
 

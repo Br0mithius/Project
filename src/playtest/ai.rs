@@ -8244,12 +8244,13 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
     through
 }
 
-/// Combat damage commander `a` gets through to `o` if `o` blocks it as well as it can:
-/// all of it when nothing of `o`'s can block it (or menace and one blocker), the trample
-/// over `o`'s toughest blocker (two for menace) otherwise.
+/// Combat damage commander `a` gets through to `o` however `o` blocks it: all of it when
+/// nothing of `o`'s can block it (or menace and one blocker); otherwise nothing without
+/// trample, and with trample what is left after every creature that could block it has
+/// soaked its toughness (the defender may put them all in front of it).
 fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
     let at = &g.perms[a];
-    let mut tough: Vec<i16> = (0..g.perms.len())
+    let tough: Vec<i16> = (0..g.perms.len())
         .filter(|&b| {
             let x = &g.perms[b];
             x.ctrl as usize == o && x.is_creature() && !x.tapped && g.can_block(b, a)
@@ -8263,13 +8264,12 @@ fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
     if !at.has(TRAMPLE) {
         return 0;
     }
-    tough.sort_by(|x, y| y.cmp(x));
-    let soak: i32 = tough[..need].iter().map(|&t| t.max(0) as i32).sum();
+    let soak: i32 = tough.iter().map(|&t| t.max(0) as i32).sum();
     (dmg_of(g, at) - soak).max(0)
 }
 
 /// (`exp::CMDR_LETHAL`) Does commander `a`, attacking `o`, bring its commander damage to
-/// that player to 21 (CR 903.10a) whatever `o` blocks it with?
+/// that player to 21 (CR 903.10a) even if `o` blocks it with everything that can?
 fn cmdr_kills(g: &Game, o: usize, a: usize) -> bool {
     let x = &g.perms[a];
     x.commander > 0

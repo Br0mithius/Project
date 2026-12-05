@@ -63,7 +63,7 @@ fn main() {
             .iter()
             .map(|(n, o)| {
                 let m = o.diff(i, 0);
-                format!("{} {:+.2} ± {:.2}", n, m.gain * 100.0, m.stderr * 100.0)
+                format!("{} {:+.3} ± {:.3}", n, m.gain * 100.0, m.stderr * 100.0)
             })
             .collect();
         // Weighted as the optimiser weighs the table against the peer field.
@@ -84,7 +84,7 @@ fn main() {
             v += (wt * m.stderr).powi(2);
         }
         println!(
-            "flags {}: {:+.2} ± {:.2} win-rate pts  ({})",
+            "flags {}: {:+.3} ± {:.3} win-rate pts  ({})",
             f,
             g * 100.0,
             v.sqrt() * 100.0,
