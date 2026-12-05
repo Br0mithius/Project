@@ -571,3 +571,52 @@ fn a_trigger_set_off_by_an_announced_target_resolves_for_real() {
     assert!(g.idx(bear).is_none(), "and the Bolt its 3 to the Bear it announced: {log:#?}");
     assert!(!g.ext.announcing && g.ext.announce_out.is_empty());
 }
+
+/// S3t (design 3.4): a trigger set off by a target chosen as the spell is announced waits and
+/// goes on the stack above the spell with the other cast triggers (CR 603.3, 603.3b): the
+/// active player's go on first and so resolve last. Resolved on the spot, as before, the
+/// Pinger always came first.
+#[test]
+fn a_targeting_trigger_waits_on_the_stack_in_apnap_order() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Pinger",
+            "{1}{R}",
+            "Enchantment",
+            "Whenever you cast a spell that targets a creature, Pinger deals 1 damage to any target.",
+            None,
+        ),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 3/3 green Beast creature token.",
+            None,
+        ),
+    ]);
+    for active in [0usize, 1] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = true;
+        g.active = active;
+        lands(&mut g, 0, 3, 'R');
+        put(&mut g, 0, 3);
+        let bear = put(&mut g, 1, 2);
+        put(&mut g, 1, 4);
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {log:#?}"));
+        assert!(at("damage targets Bear") < at("resolves Pinger"), "chosen before it resolves: {log:#?}");
+        if active == 0 {
+            assert!(at("resolves Alarm") < at("resolves Pinger"), "caster active: {log:#?}");
+        } else {
+            assert!(at("resolves Pinger") < at("resolves Alarm"), "opponent active: {log:#?}");
+        }
+        assert!(g.idx(bear).is_none(), "{log:#?}");
+        assert!(g.stack.is_empty() && g.pending.is_empty() && !g.ext.announcing);
+    }
+}

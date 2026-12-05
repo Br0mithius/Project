@@ -5901,7 +5901,9 @@ impl<'a> Game<'a> {
     /// really targets. The engine chooses a spell's targets as its abilities resolve, so the
     /// trigger is set off at that moment and resolves at once - before the spell's effect,
     /// as when the targets are chosen on casting and the trigger goes on the stack above the
-    /// spell. A target chosen any other way sets nothing off.
+    /// spell. A target chosen any other way sets nothing off. When the target is chosen as
+    /// the spell is announced (`ANNOUNCE_TARGETS`), the trigger does wait and go on the stack
+    /// above the spell (design 3.4, step S3t).
     pub(crate) fn spell_target_chosen(&mut self, perm: Option<u32>, player: Option<usize>) {
         let Some(w) = self.ext.cast_watch.as_ref().filter(|w| w.live) else {
             return;
@@ -5943,6 +5945,14 @@ impl<'a> Game<'a> {
                 if perm.is_some() {
                     pend.subject = perm;
                 }
+            }
+            // While a spell is announced (targets chosen on casting) the triggers wait:
+            // the `run_pending` after the announcement puts them on the stack above the
+            // spell, ordered with the other cast triggers (CR 601.2i, 603.3b).
+            if self.ext.announcing {
+                self.pending.extend(new);
+                self.ext.cast_watch = Some(watch);
+                return;
             }
             // The spell's own resolution goes on afterwards: what it remembers is kept.
             let saved = (
