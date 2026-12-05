@@ -20,9 +20,22 @@ fn main() {
     let mut totals: BTreeMap<&str, u32> = BTreeMap::new();
     let mut unread_events: Vec<String> = Vec::new();
     let mut chance_texts: Vec<String> = Vec::new();
+    // Stack step S3a: abilities that choose their targets on announcement so far.
+    let (mut targeting, mut announced) = (0u32, 0u32);
+    let mut announced_names: Vec<String> = Vec::new();
     for card in &db.cards {
         let c = compile::compile(card);
         let back = c.back.iter().flat_map(|b| b.abilities.iter());
+        targeting += c
+            .abilities
+            .iter()
+            .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
+            .filter(|a| !matches!(a.trig, Trig::Static) && a.text.contains("target"))
+            .count() as u32;
+        if compile::announced_spell(&c).is_some() {
+            announced += 1;
+            announced_names.push(card.name.clone());
+        }
         for a in c.abilities.iter().chain(back) {
             let (t, how) = trig_name(&a.trig);
             triggers.entry(t).or_insert((how, 0)).1 += 1;
@@ -104,6 +117,11 @@ fn main() {
             .and_then(|i| std::env::args().nth(i + 1));
         write_tsv(&db, &out, groups.as_deref());
     }
+    println!(
+        "\n== Targets on announcement (stack step S3a): {} of {} abilities with a target",
+        announced, targeting
+    );
+    println!("  {}", announced_names.join(", "));
     if !unread_events.is_empty() {
         println!(
             "\n== Events the simulator doesn't fire ({})",
