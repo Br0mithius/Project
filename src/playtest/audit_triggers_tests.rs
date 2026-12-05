@@ -302,3 +302,112 @@ fn a_cast_spell_waits_on_the_stack_under_its_cast_trigger() {
         "life gain first, then the creature enters: {log:#?}"
     );
 }
+
+/// Stack step S3a: a board for the announced-target tests. Player 0 holds Murder ("destroy
+/// target creature") with `lands` Swamps; player 1 has a Bear with `bear_text` and, with
+/// `alarm`, an enchantment that makes a 4/4 whenever an opponent casts a spell.
+fn murder_game(
+    announce: Option<bool>,
+    bear_text: &str,
+    alarm: bool,
+    swamps: usize,
+) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Murder", "{1}{B}{B}", "Instant", "Destroy target creature.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 4/4 green Beast creature token.",
+            None,
+        ),
+    ])));
+    let mut g = game(&[d, d]);
+    if let Some(on) = announce {
+        g.ext.announce_targets = on;
+    }
+    g.active = 0;
+    lands(&mut g, 0, swamps, 'B');
+    let bear = put(&mut g, 1, 2);
+    if alarm {
+        put(&mut g, 1, 3);
+    }
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// The switch is off in play until step S3b; the tests turn it on.
+#[test]
+fn targets_on_announcement_are_off_by_default() {
+    assert!(!ANNOUNCE_TARGETS);
+    let (g, _) = murder_game(None, "", false, 3);
+    assert!(!g.ext.announce_targets);
+}
+
+/// CR 601.2c: the target is chosen as the spell is cast. A better target that appears
+/// while the spell is on the stack (the Alarm's 4/4, made by its cast trigger) is not the
+/// one destroyed. With the switch off the engine still chooses on resolution and takes
+/// the 4/4: today's behaviour, kept until S3b.
+#[test]
+fn a_spell_keeps_the_target_chosen_as_it_was_cast() {
+    let (mut g, bear) = murder_game(Some(true), "", true, 3);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_none(), "the Bear, chosen on announcement, is destroyed");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 4), "the 4/4 made in response lives");
+    let log = g.log.take().unwrap();
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("destroy targets Bear") < at("resolves Alarm"), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.spell_targets.is_none() && g.ext.stored_targets.is_none());
+
+    let (mut g, bear) = murder_game(Some(false), "", true, 3);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_some(), "switch off: chosen on resolution, the 4/4 dies");
+    assert!(!g.perms.iter().any(|x| x.ctrl == 1 && x.p == 4));
+}
+
+/// CR 608.2b: a target that is illegal when the spell resolves is not affected; with its
+/// only target illegal the spell does nothing and goes to the graveyard. Here the Bear
+/// gains hexproof from its own "becomes the target" trigger, which resolves above the spell.
+#[test]
+fn a_spell_whose_announced_target_became_illegal_does_nothing() {
+    let text = "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.";
+    let (mut g, bear) = murder_game(Some(true), text, false, 3);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_some(), "hexproof in response: the Bear is no legal target");
+    assert_eq!(g.players[0].graveyard, vec![1], "the spell still left the stack");
+    assert!(g.log.take().unwrap().iter().any(|l| l.contains("no longer legal")));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// Ward triggers when the permanent becomes the target (CR 702.21a), so it is paid as the
+/// spell is cast, and the warded permanent is still a legal target on resolution although
+/// the caster could not pay again.
+#[test]
+fn ward_is_paid_when_the_target_is_announced() {
+    let (mut g, bear) = murder_game(Some(true), "Ward {2}", false, 5);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(bear).is_none(), "ward paid, the Bear is destroyed");
+    let log = g.log.take().unwrap();
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("pays the ward") < at("resolves Murder"), "{log:#?}");
+    assert!(g.perms.iter().filter(|x| x.ctrl == 0).all(|x| x.tapped), "3 for Murder, 2 for ward");
+}
+
+/// Which abilities choose on announcement so far: one "destroy target" or "exile target"
+/// effect on an instant or sorcery. Everything else still chooses as it resolves.
+#[test]
+fn only_plain_destroy_and_exile_spells_are_announced_so_far() {
+    let d = prep(&[
+        card("Murder", "{1}{B}{B}", "Instant", "Destroy target creature.", None),
+        card("Journey", "{1}{W}", "Instant", "Exile target creature.", None),
+        card("Wrath", "{2}{W}{W}", "Sorcery", "Destroy all creatures.", None),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Pulse", "{1}{B}{G}", "Sorcery", "Destroy target nonland permanent and all other permanents with the same name as that permanent.", None),
+        card("Slayer", "{2}{B}", "Creature — Human", "When Slayer enters, destroy target creature.", Some(("2", "2"))),
+    ]);
+    let announced: Vec<bool> = d.cards.iter().map(|c| announced_spell(c).is_some()).collect();
+    assert_eq!(announced, [true, true, false, false, false, false]);
+}

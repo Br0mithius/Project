@@ -392,6 +392,18 @@ pub enum StackKind {
     Spell(Box<SpellOnStack>),
 }
 
+/// Targets chosen on announcement (step S3a of research/design/stack_priority_layers.md):
+/// one entry per target the ability asks for, in the order its effects ask.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Announced {
+    /// The spell's card and face (its own ability takes these targets, nothing else does).
+    pub card: CardRef,
+    pub back: bool,
+    pub slots: std::collections::VecDeque<Vec<u32>>,
+    /// A target's ward was not paid: the spell is countered when it would resolve.
+    pub warded: bool,
+}
+
 /// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
 /// its resolution.
 #[derive(Debug, Clone)]
@@ -423,6 +435,9 @@ pub struct SpellOnStack {
     pub must_target: u8,
     /// For "whenever you cast a spell that targets ...".
     pub watch: Option<CastWatch>,
+    /// Its targets, chosen as it was cast (CR 601.2c): only with `GameExtra::announce_targets`
+    /// on, and only for a spell whose ability is announced (`compile::announce_slots`).
+    pub targets: Option<Announced>,
     pub spell_types: u16,
     /// `Game::casting`, `cur_x` and split second as they were before this spell: put back
     /// when it has left the stack.
@@ -671,6 +686,21 @@ pub struct GameExtra {
     /// path can't take. Off in play (`None`: one branch per `recalc`); the baseline tool's
     /// `--layer-count` turns it on. Counting changes nothing in the game.
     pub layer_count: Option<Box<LayerCount>>,
+    /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
+    /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
+    /// in play (off until S3b); tests turn it on.
+    pub announce_targets: bool,
+    /// Targets are being chosen on announcement: the choice and what targeting sets off
+    /// (ward, "becomes the target") happen now, the owner's answers when it resolves.
+    pub announcing: bool,
+    /// The resolving spell's announced targets, until its own ability takes them.
+    pub spell_targets: Option<Announced>,
+    /// The announced targets of the ability resolving now (`choose_new` reads them).
+    pub stored_targets: Option<Announced>,
+    /// `candidates` is asked what is a legal target now (for an announced target as its
+    /// ability resolves), not what the caster would choose: ward it could not pay again
+    /// and a cost reduction's "must target" don't count.
+    pub legal_check: std::cell::Cell<bool>,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in

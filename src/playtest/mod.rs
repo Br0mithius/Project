@@ -366,6 +366,7 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
+        g.ext.announce_targets = ANNOUNCE_TARGETS;
         g.ext.multi_block_cards = g.players.iter().any(|pl| {
             pl.cards.iter().any(|c| {
                 c.abilities
@@ -1469,11 +1470,15 @@ impl<'a> Game<'a> {
                 goggles,
                 must_target,
                 watch,
+                targets: None,
                 spell_types,
                 outer,
                 outer_split,
             })),
         });
+        if self.ext.announce_targets {
+            self.announce_spell(on_stack);
+        }
         self.run_pending();
         self.sba();
         // A person playing along may stop to see each bot spell (the Play tab).
@@ -1499,6 +1504,63 @@ impl<'a> Game<'a> {
         match self.take_spell(on_stack) {
             Some(sp) => self.resolve_spell(sp),
             None => true,
+        }
+    }
+
+    /// Step S3a: the spell `id`, just put on the stack, chooses its targets now (CR
+    /// 601.2c) when its ability can (`compile::announce_slots`): an instant or sorcery with
+    /// one spell ability, not overloaded. What targeting sets off happens here (ward,
+    /// "whenever you cast a spell that targets", "becomes the target"); the targets are
+    /// checked again when it resolves (`Game::stored_now`, CR 608.2b).
+    fn announce_spell(&mut self, id: u32) {
+        let Some(k) = self.stack.iter().rposition(|x| x.id == id) else {
+            return;
+        };
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let (p, list, idx, back) = (sp.ctrl, sp.list, sp.idx, sp.back);
+        let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        if back || sp.overloaded {
+            return;
+        }
+        let Some(ab) = announced_spell(c) else {
+            return;
+        };
+        let Some(slots) = announce_slots(ab) else {
+            return;
+        };
+        let ctx = resolve::Ctx {
+            ctrl: p,
+            src: None,
+            snap: None,
+            card: Some(c),
+            card_ref: Some((list as u8, idx)),
+            subject: None,
+            text: &ab.text,
+            until_eot: ab.until_eot,
+            overload: false,
+            card_restr: ab.card_restr,
+            x: sp.x,
+            paid: None,
+            teamwork: sp.teamwork,
+            about: None,
+        };
+        let (must_target, watch) = (sp.must_target, sp.watch.clone());
+        let outer_watch = std::mem::replace(
+            &mut self.ext.cast_watch,
+            watch.map(|w| CastWatch { live: true, ..w }),
+        );
+        let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let announced = self.announce_targets_of(&ctx, &slots, ((list as u8, idx), back));
+        self.ext.must_target = outer_must;
+        let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
+        // (The stack may have grown above the spell; it is still there.)
+        if let Some(k) = self.stack.iter().rposition(|x| x.id == id) {
+            if let StackKind::Spell(sp) = &mut self.stack[k].kind {
+                sp.targets = Some(announced);
+                sp.watch = watch.map(|w| CastWatch { live: false, ..w });
+            }
         }
     }
 
@@ -1599,6 +1661,7 @@ impl<'a> Game<'a> {
             goggles,
             must_target,
             watch,
+            targets,
             spell_types,
             outer,
             outer_split,
@@ -1737,7 +1800,10 @@ impl<'a> Game<'a> {
             }
             self.ext.must_target = must_target;
             let outer_watch = std::mem::replace(&mut self.ext.cast_watch, watch);
+            // (The spell's own ability takes its announced targets: `resolve_pending`.)
+            let outer_targets = std::mem::replace(&mut self.ext.spell_targets, targets);
             self.run_pending();
+            self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
             if c.is(T_INSTANT | T_SORCERY) || back {
