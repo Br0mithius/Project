@@ -2142,6 +2142,30 @@ pub mod exp {
     /// was cut short: Session 5 +0.02 ± 0.06, Session 6 0.00, Drake +0.03. Not shown: the
     /// pooled gain is one standard error from zero and Session 5 did not repeat. Off.
     pub const DANGER_WEIGHTED: u64 = 1 << 49;
+
+    /// P1. The attack hold asks about the race instead of the round: in any round, a small
+    /// attack (one to `MSH_RACE_MOST`, default 3, tapping attackers) that can't kill and can
+    /// be blocked is not made when the share of our life it exposes (the extra crack-back
+    /// with those creatures tapped, less what our lifelink attackers gain) is more than
+    /// `MSH_RACE_K` (default 0.2) times the share of the defenders' life it takes. Replaces
+    /// the rounds 5-10 window of the middle-rounds hold and its lifelink exception (the
+    /// life gained counts in our side of the race). `NO_HOLD_MID` still turns all holding off.
+    /// Measured (5 Dec, `policy_ab`, 12,000 paired games a deck, commit 6953240; rows in
+    /// research/data/results.tsv, raw output in research/data/pilot_ab/), against today's
+    /// default hold: one seat, mean of seven decks +0.39 ± 0.06 (Session 5 +1.24 ± 0.23,
+    /// Session 6 +1.02 ± 0.22, JD +0.24, Drake +0.18 ± 0.10, Andrew +0.13, Will +0.01,
+    /// Spencer -0.08 ± 0.07); fresh seed +0.35 ± 0.06 (+1.35, +0.75, JD -0.05, Drake +0.17,
+    /// Andrew +0.15, Will +0.08, Spencer 0.00); every seat playing it, a seat that goes back
+    /// to today's hold -0.25 ± 0.06 (Session 5 -0.84, Session 6 -1.00, Drake -0.30, JD
+    /// +0.02, Andrew +0.04, Spencer +0.13 ± 0.07, Will +0.21 ± 0.13). Against no hold at all
+    /// (`NO_HOLD_MID` on the same games): Session 5 no hold -0.69, race hold +1.24; Drake
+    /// -0.46 and +0.18; Will -0.19 and +0.01. Tuning on Session 5 (3,000 games): `MSH_RACE_K` 1 -0.3, 0.5 +0.7,
+    /// 0.2 +1.5, 0.1 +1.6, 0 +1.6; without the limit of three attackers +1.3. So the
+    /// defender's side of the race adds little: what counts is that tapping exposes us at all.
+    /// Speed: with every seat playing it games last 1.8% more rounds (17.02 -> 17.32) and
+    /// cost 4.5% more instructions (callgrind, `sim_bench` 400 games): over the report's
+    /// 2% gate. Clears the win-rate bar; whether the slowdown is accepted is open.
+    pub const RACE_HOLD: u64 = 1 << 50;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -8799,9 +8823,16 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
             v.get(2).copied().unwrap_or(3) as usize,
         )
     });
-    if g.round < from || g.round > to {
+    // (Experiment) the race decides, not the round.
+    let race = exp_on(g, me, exp::RACE_HOLD);
+    if !race && (g.round < from || g.round > to) {
         return out;
     }
+    let most = if race {
+        tuned!("MSH_RACE_MOST", 3.0) as usize
+    } else {
+        most
+    };
     // The attackers that tap (vigilance stays to block) and aren't forced.
     let taps = |id: u32| {
         g.idx(id)
@@ -8829,8 +8860,9 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
         return out;
     }
     // (Experiment) a lifelink attacker's chip is a swing of twice its power: it goes.
-    if exp_on(g, me, exp::LIFELINK_SWING)
-        || (!exp_on(g, me, exp::NO_POWERUP_STYLE) && powerup_commander(g, me))
+    if !race
+        && (exp_on(g, me, exp::LIFELINK_SWING)
+            || (!exp_on(g, me, exp::NO_POWERUP_STYLE) && powerup_commander(g, me)))
     {
         let min = tuned!("MSH_LIFELINK_POWER", 3.0) as i32;
         let swing = |id: u32| {
@@ -8860,6 +8892,42 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
             .all(|(id, d)| open(*id, *d))
     {
         return out;
+    }
+    if race {
+        // Our side of the race: the extra damage we may take before our next turn with the
+        // tapping attackers out, less our lifelink, as a share of our life.
+        let sw = swings(g, &g.opponents(me));
+        let hand_def = castable_blockers(g, me);
+        let stay: Vec<(u32, Def)> = out.iter().copied().filter(|(id, _)| !taps(*id)).collect();
+        let (mut gain, mut theirs) = (0.0, 0.0);
+        for &(id, d) in out.iter().filter(|(id, _)| taps(*id)) {
+            let (Some(i), Some(o)) = (g.idx(id), g.def_player(d)) else {
+                continue;
+            };
+            let dmg = dmg_of(g, &g.perms[i]) as f32;
+            if g.perms[i].has(LIFELINK) {
+                gain += dmg;
+            }
+            // Their side: what the attack takes of the defender's life (half if blockable).
+            let through = if open(id, d) { 1.0 } else { 0.5 };
+            theirs += dmg * through / g.players[o].life.max(1) as f32;
+        }
+        let exposed = crack_back(g, me, &sw, &out, &hand_def)
+            - crack_back(g, me, &sw, &stay, &hand_def)
+            - gain;
+        let ours = exposed / g.players[me].life.max(1) as f32;
+        if ours <= tuned!("MSH_RACE_K", 0.2) * theirs {
+            return out;
+        }
+        if let Some(wh) = why.as_deref_mut() {
+            wh.push(format!(
+                "holds back: {} attacker(s) would lose the race (exposes {:.0}% of our life, takes {:.0}% of theirs)",
+                n,
+                ours * 100.0,
+                theirs * 100.0
+            ));
+        }
+        return stay;
     }
     if let Some(wh) = why.as_deref_mut() {
         wh.push(format!(

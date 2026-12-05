@@ -960,3 +960,53 @@ fn danger_weighted_counts_an_opponent_by_who_it_would_attack() {
         .collect();
     assert!(!flips.is_empty(), "the flag changes a block");
 }
+
+#[test]
+fn race_hold_asks_about_the_race_not_the_round() {
+    let d = engine_deck();
+    // One attacker of ours, a 1/1 of P1's that could block it, and P2's creature (if any)
+    // that could hit us back while ours is tapped.
+    let run_at = |flags: u64, round: u32, attacker: u16, threat: Option<u16>, p1_life: i32| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 0, attacker);
+        put(&mut g, 1, 16);
+        g.players[1].life = p1_life;
+        if let Some(t) = threat {
+            put(&mut g, 2, t);
+        }
+        g.round = round;
+        g.active = 0;
+        declare_attacks(&g, 0).len()
+    };
+    let run = |flags: u64, round: u32, attacker: u16, threat: Option<u16>| {
+        run_at(flags, round, attacker, threat, 30)
+    };
+    let f = exp::RACE_HOLD;
+    // A 3/3 with a 7/7 waiting: tapping it exposes us for a chip.
+    assert_eq!(run(0, 3, 5, Some(14)), 1, "default: no hold in round 3");
+    assert_eq!(run(f, 3, 5, Some(14)), 0, "race: held in any round");
+    assert_eq!(run(f, 12, 5, Some(14)), 0, "race: and late");
+    // The defender at 6 life: the attack takes far more of its life than it risks of ours.
+    assert_eq!(run_at(0, 6, 5, None, 6), 0, "default: held in round 6");
+    assert_eq!(
+        run_at(f, 6, 5, None, 6),
+        1,
+        "race: we win it, the attack goes"
+    );
+    // A 3/3 lifelink gains more than the 7/7 is expected to deal us.
+    assert_eq!(
+        run(0, 6, 15, Some(14)),
+        0,
+        "default: lifelink held (no power-up deck)"
+    );
+    assert_eq!(
+        run(f, 6, 15, Some(14)),
+        1,
+        "race: the life gained covers it"
+    );
+    assert_eq!(
+        run(f | exp::NO_HOLD_MID, 3, 5, Some(14)),
+        1,
+        "no hold at all"
+    );
+}
