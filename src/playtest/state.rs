@@ -2047,10 +2047,16 @@ fn match_symbols(
     Some(paid)
 }
 
+/// The tokens that have an entry in `token_abilities`' table. The table's builder asserts that
+/// each of its keys is listed here, so a new entry cannot be silently unreachable.
+fn token_has_abilities(tok: Tok) -> bool {
+    matches!(tok, Tok::Food | Tok::Clue | Tok::Map | Tok::Blood | Tok::Jace)
+}
+
 fn token_abilities(tok: Tok) -> &'static [SimAbility] {
     // (Asked for every permanent, hundreds of thousands of times a game, and most tokens -
     // Treasures, creature tokens - have no entry in the table below.)
-    if !matches!(tok, Tok::Food | Tok::Clue | Tok::Map | Tok::Blood | Tok::Jace) {
+    if !token_has_abilities(tok) {
         return &[];
     }
     static TABLE: OnceLock<Vec<(Tok, Vec<SimAbility>)>> = OnceLock::new();
@@ -2117,7 +2123,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             pay: None,
             gate: None,
         };
-        vec![
+        let table = vec![
             (
                 Tok::Food,
                 vec![act(
@@ -2175,7 +2181,14 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
                     ),
                 ],
             ),
-        ]
+        ];
+        for (t, _) in &table {
+            assert!(
+                token_has_abilities(*t),
+                "token_has_abilities must list {t:?}: it has an entry in the token table"
+            );
+        }
+        table
     });
     table
         .iter()
