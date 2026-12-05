@@ -378,7 +378,7 @@ fn a_spell_whose_announced_target_became_illegal_does_nothing() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert!(g.idx(bear).is_some(), "hexproof in response: the Bear is no legal target");
     assert_eq!(g.players[0].graveyard, vec![1], "the spell still left the stack");
-    assert!(g.log.take().unwrap().iter().any(|l| l.contains("no longer legal")));
+    assert!(g.log.take().unwrap().iter().any(|l| l.contains("it doesn't resolve")));
     assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
 }
 
@@ -410,4 +410,48 @@ fn only_plain_destroy_and_exile_spells_are_announced_so_far() {
     ]);
     let announced: Vec<bool> = d.cards.iter().map(|c| announced_spell(c).is_some()).collect();
     assert_eq!(announced, [true, true, false, false, false, false]);
+}
+
+/// What makes an announced target illegal on resolution is the rules only (CR 608.2b),
+/// not the bot's caution: `candidates` spares big creatures when a target has a narrowing
+/// the reader doesn't model, and a creature pumped in response must not read as "no
+/// longer a legal target".
+#[test]
+fn legality_on_resolution_ignores_the_bots_caution() {
+    use crate::abilities::{Kind, Target, Whose};
+    let (mut g, bear) = murder_game(Some(true), "", false, 3);
+    let i = g.idx(bear).unwrap();
+    g.perms[i].temp_p = 3;
+    g.perms[i].temp_t = 3;
+    g.perms[i].mv = 4;
+    g.recalc();
+    let t = Target {
+        kind: Kind::Creature,
+        whose: Whose::Any,
+        mass: false,
+        other: false,
+        restricted: true,
+        count: 1,
+        restr: Default::default(),
+    };
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src: None,
+        snap: None,
+        card: None,
+        card_ref: None,
+        subject: None,
+        text: "destroy target creature.",
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    assert!(!g.candidates(&ctx, &t, true).contains(&i), "the bot would not choose the 5/5");
+    assert!(g.legal_now(&ctx, &t, bear), "but it is a legal target");
+    assert!(!g.ext.legal_check.get());
+    assert!(!g.legal_now(&ctx, &t, u32::MAX - 7), "a permanent that is gone is not");
 }

@@ -1313,8 +1313,9 @@ impl<'a> Game<'a> {
                 if !self.perm_ok(r, x, &d) {
                     continue;
                 }
-            } else if t.restricted && !t.mass {
-                // A narrowing the reader doesn't model: spare the biggest threats.
+            } else if t.restricted && !t.mass && !self.ext.legal_check.get() {
+                // A narrowing the reader doesn't model: spare the biggest threats. (The
+                // bot's caution, not a rule: it doesn't make an announced target illegal.)
                 if x.p > 3 && x.mv > 3 {
                     continue;
                 }
@@ -1533,6 +1534,19 @@ impl<'a> Game<'a> {
         out
     }
 
+    /// Is the announced target `id` still a legal target for `t` (CR 608.2b)? It is on the
+    /// battlefield and is what the ability could target, to harm or not: the caster's
+    /// reason for the choice, a ward it could not pay again, a cost reduction's "must
+    /// target" and the bot's caution are not rules (`GameExtra::legal_check`).
+    pub(crate) fn legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+        let Some(i) = self.idx(id) else { return false };
+        self.ext.legal_check.set(true);
+        let legal = self.candidates(ctx, t, true).contains(&i)
+            || self.candidates(ctx, t, false).contains(&i);
+        self.ext.legal_check.set(false);
+        legal
+    }
+
     /// Step S3a: an announced target as the ability resolves (CR 608.2b). A target that
     /// left the battlefield or is no longer a legal one is dropped; then its owner may
     /// answer (redirect, protection), as in `choose_new`.
@@ -1540,15 +1554,7 @@ impl<'a> Game<'a> {
         let n = t.count.max(1) as usize;
         let mut out = Vec::new();
         for id in ids {
-            // Legal now: what the ability could target, to harm or not (the caster's
-            // reason for the choice is not a rule).
-            self.ext.legal_check.set(true);
-            let legal = self.idx(id).is_some_and(|i| {
-                self.candidates(ctx, t, true).contains(&i)
-                    || self.candidates(ctx, t, false).contains(&i)
-            });
-            self.ext.legal_check.set(false);
-            if !legal {
+            if !self.legal_now(ctx, t, id) {
                 self.note(|| "    (its target is gone or no longer legal)".into());
                 continue;
             }
@@ -1629,8 +1635,16 @@ impl<'a> Game<'a> {
                     self.ext.ward_countered = true;
                     return Vec::new();
                 }
-                let ids = a.slots.pop_front().unwrap_or_default();
-                return self.stored_now(ctx, t, harmful, ids);
+                // One entry per target the ability asks for, in order. Once they are used
+                // up, whatever else it chooses, it chooses as it resolves.
+                if let Some(ids) = a.slots.pop_front() {
+                    if a.slots.is_empty() {
+                        self.ext.stored_targets = None;
+                    }
+                    return self.stored_now(ctx, t, harmful, ids);
+                }
+                debug_assert!(false, "an announced ability asked for more targets than it announced");
+                self.ext.stored_targets = None;
             }
         }
         // "For each opponent, ... up to one target creature that player controls".
@@ -1957,6 +1971,27 @@ impl<'a> Game<'a> {
             teamwork: pend.teamwork,
             about,
         };
+        // Step S3a, CR 608.2b: a spell with targets, none of which is legal any more,
+        // doesn't resolve: none of its effects happen, targeted or not.
+        if let Some(a) = self.ext.stored_targets.as_ref().filter(|a| !a.warded) {
+            if let Some(slots) = announce_slots(ab) {
+                let mut any = false;
+                let mut legal = false;
+                for (ids, &(t, _, _)) in a.slots.iter().zip(&slots) {
+                    for &id in ids {
+                        any = true;
+                        legal |= self.legal_now(&ctx, t, id);
+                    }
+                }
+                if any && !legal {
+                    self.ext.stored_targets = None;
+                    self.note(|| {
+                        "    (none of its targets is legal any more: it doesn't resolve)".into()
+                    });
+                    return;
+                }
+            }
+        }
         // "Any opponent may sacrifice a creature. If a player does, tap ~ and ..."
         // (Desecration Demon): an opponent feeds it a spare creature to tap it down; if
         // nobody has one to spare, nothing happens and it attacks.
