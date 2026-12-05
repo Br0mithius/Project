@@ -77,7 +77,9 @@ each list.
 - Stage 2 running: 5,685 picked values (rules fixed beforehand in `tools/stage2_pick.py`),
   1,500 more games each on fresh seeds; then Iron Man Armor and Extravagant Replication are
   re-measured on the adopted rules (stage r1), the folders regenerated, and the values
-  exported to the app as SIM_VERSION 9.
+  exported to the app as SIM_VERSION 9. (5 Dec: the code is now at SIM_VERSION 10 after the
+  rules cross-check merge, so values stamped 9 are kept as research data but don't count as
+  current in the app; current values need re-measuring on the merged code.)
 - What stage 1 already shows: table and peer-field values agree (true-score correlation
   0.83), single-deck values at 500 games are mostly noise (the averages over many decks are
   the reliable part), and a deck that rarely wins compresses every card toward 0.

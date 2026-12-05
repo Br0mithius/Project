@@ -124,6 +124,12 @@ damage doubling stacks; intervening-if rechecked; extra turns; loyalty once per 
     draw (the enter snapshot used to be taken before recalc, power 0).
   - New Horizons: the probe puts every Aura on a Bear; an "Enchant land" Aura on a creature now
     goes to the graveyard (CR 704.5m).
+- Found by the merge review (5 Dec), not regressions, still open:
+  - Maelstrom Pulse ("and all other permanents with the same name"): when the target itself
+    survives (indestructible, a shield counter), its same-name permanents are spared too;
+    each should be destroyed or saved on its own.
+  - State-based actions are performed one kind after another inside `sba()` (players losing,
+    legend rule, attachments, Sagas, lethal damage...), not all at the same time (CR 704.3).
 - Known limits left: bots block one attacker per creature even when allowed more; AI combat
   evaluation ignores infect/wither and multi-blocks; attack-tax valuation in ai.rs is flat {1};
   Norn's Annex {W/P} approximated as {1}; no priority window between the two cleanup steps or
