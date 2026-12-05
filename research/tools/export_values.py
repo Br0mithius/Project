@@ -10,6 +10,10 @@ is written in the app's format (`playtest::simvalues`): card, deck label, value,
 simulator version, date. The deck label starts with the commander(s), which is how the app
 finds a commander's own measurements (`SimValues::power_for`), and names the deck after it.
 `--sim` is the version the rows are stamped with: the SIM_VERSION the app ships them under.
+
+Land rows (`[land vs basic]`, from `measure_lands`) are not part of the campaign: those in
+the file being replaced are carried over unchanged, with their own version stamp, so the app
+keeps using them (as stale values, and says so) until the lands are measured again.
 """
 import csv
 import math
@@ -44,15 +48,21 @@ def main():
             continue
         acc[key].append((float(r["value"]), max(float(r["se"]), 0.1), int(r["games"])))
         meta[key] = (r["commander"], max(meta.get(key, ("", ""))[1], r["date"]))
+    lands = []
+    if os.path.exists(out):
+        with open(out) as f:
+            lands = [l for l in f if "[land vs basic]\t" in l]
     with open(out, "w", newline="") as f:
         f.write(HEADER.format(commit=commit))
         f.write("card\tdeck\tvalue\tse\tgames\tsim\tdate\n")
+        f.writelines(lands)
         for (deck, card), vs in sorted(acc.items(), key=lambda x: (x[0][1], x[0][0])):
             w = [1 / s ** 2 for _, s, _ in vs]
             v = sum(wi * x for wi, (x, _, _) in zip(w, vs)) / sum(w)
             se = math.sqrt(1 / sum(w))
             cmd, date = meta[(deck, card)]
             f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(g for *_, g in vs)}\t{sim}\t{date}\n")
+    print(f"{len(lands)} land rows carried over")
     print(f"{len(acc)} rows ({len({d for d, _ in acc})} decks, {len({c for _, c in acc})} cards) written to {out}")
 
 
