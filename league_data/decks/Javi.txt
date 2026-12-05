@@ -1,54 +1,63 @@
 Commander
-1 Thranduil, Sindarin Liege
+1 Super-Skrull
 
 Deck
-1 Aggressive Mammoth
-1 Arcane Signet
-1 Avengers Tower
+1 Angelic Edict
+1 Austere Command
 1 Baxter Building
-1 Beast Within
-1 Beorn, Reluctant Host
+1 Beast-Kin Ranger
+1 Beorn the Fierce
+1 Birnin Zana Plaza
+1 Blossoming Sands
 1 Boughside Wanderers
-1 Castle Doom
-1 Chromatic Lantern
-1 Circuitous Route
+1 Celebrate the Mountain-king
 1 Command Tower
-1 Curator of Destinies
-1 Darksteel Colossus
+1 Demolition Field
+1 Doctor Doom
+1 Druid of the Cowl
 1 Dwynen's Elite
-1 Elvenking's Halls
+1 Dwynen, Gilt-Leaf Daen
+1 Elven Passage
 1 Elvish Regrower
+1 Evolving Wilds
 1 Exotic Orchard
-1 Fellwar Stone
-9 Forest
-1 Futurist Forge
-1 Fynn, the Fangbearer
-1 Galion, Elvenking's Butler
-1 Gandalf, Wandering Wizard
-1 Garruk, Curse Breaker
-1 Ghalta, Primal Hunger
-1 Hedron Archive
+1 Felidar Retreat
+1 Fierce Empath
+1 Fisk Tower
+1 Formidable Commons
+1 Garruk, Veiled Butcher
+1 Gigantosaurus
+1 Golgari Guildgate
+1 Hapatra, the Desert Fang
+1 Hobbit Hole
 1 Imperious Perfect
-2 Island
-1 Koma, World-Eater
-1 Mister Hyde, Monster Within
+1 Infestation Sage
+1 Jungle Hollow
+1 Llanowar Elves
+1 Marwyn, the Preserver
+1 Meticulous Commons
+1 Mirkwood
+1 Mirkwood Pathmaker
+1 Murdock's Crusade
+1 Orzhov Guildgate
+1 Overgrown Farmland
+1 Overwrite the Multiverse
 1 Path of Ancestry
-1 Propaganda
-1 Pym Technologies
-1 Ruric Thar, Biomagus
+1 Prayer of Binding
+1 Reclamation Sage
+1 Room of Refuge
+1 Scoured Barrens
 1 Secluded Courtyard
-1 Simic Guildgate
-1 Skyship Buccaneer
-1 Sol Ring
-1 Super-Adaptoid
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Storm, Windrider
+1 Stroke of Midnight
 1 Surveillance Room
-1 Tajuru Pathwarden
-1 Temple of Mystery
-1 The Echoverse Fulcrum
-1 The Lord of the Eagles
-1 The Thing, Ben Grimm
-1 The Vision
-1 Thornwood Falls
-1 Thranduil's Company
-1 Transformative Commons
+1 Swords to Plowshares
+1 Thornweald Archer
+1 Uncharted Haven
+1 Vigorbloom Annex
 1 Villainous Hideout
+1 Visions of Villainy
+1 Wardens of the Cycle
+1 Wood Elves

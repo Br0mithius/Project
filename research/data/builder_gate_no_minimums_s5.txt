@@ -1,0 +1,9 @@
+quota minimums: [0, 0, 0, 0]
+variant 0: 55 of 59 cards in common, gap to the tested deck -1.67 ± 0.58 pts -> FAIL
+    tested deck has, build lacks: 1 Attercop, 1 Beorn's Hospitality, 1 Swamp, 1 Web Up
+    build has instead:            1 HULK SMASH!, 1 Plains, 2 Rage into the Valley
+      Attercop                       score  7.66  measured +1.15 ± 0.35  | playtests: +1.2 win-rate pts over a vanilla 3-drop (2 decks, weight 89%); 155% of fair value for 2 mana (2/1 body, +1/+1 to itself this turn, deathtouch); deck needs creatures (13/14)
+      Beorn's Hospitality            score  7.72  measured +1.15 ± 0.27  | playtests: +1.2 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 93%); repeatable value; feeds 1 other noncreature spells payoff(s) in the deck; 6 mana sources in the deck feed it
+      Web Up                         score  7.46  measured +0.98 ± 0.28  | playtests: +1.0 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 93%); exile until it leaves; feeds 1 other noncreature spells payoff(s) in the deck
+      HULK SMASH!                    score  8.10  measured +1.30 ± 0.30  | playtests: +1.3 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 91%); damage-based removal; teamwork spell (taps your creatures); feeds 1 instants and sorceries payoff(s) in the deck
+      Rage into the Valley           score  8.79  measured +1.58 ± 0.25  | playtests: +1.6 win-rate pts over a vanilla 3-drop (4 decks, consistent, weight 94%); card advantage; makes tokens; card flow matters in long multiplayer games

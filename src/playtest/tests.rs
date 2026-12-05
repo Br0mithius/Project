@@ -3860,6 +3860,301 @@ fn enrage_triggers_once_per_combat_damage_step() {
 }
 
 #[test]
+fn lifelink_on_two_blockers_is_one_life_gain() {
+    // Thanos (lifelink) double-blocked gains his life once: Drogskol Reaver draws one card.
+    let db = db();
+    let d = deck(
+        &db,
+        &["Thanos, the Mad Titan", "Ultron Drone", "Drogskol Reaver"],
+    );
+    let mut g = game(&[&d, &d]);
+    let thanos = put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    let a = put(&mut g, 1, 1);
+    let b = put(&mut g, 1, 1);
+    let at = vec![Attack {
+        attacker: thanos,
+        def: Def::Player(1),
+        blockers: vec![a, b],
+        blocked: true,
+    }];
+    let hand = g.players[0].hand.len();
+    let life = g.players[0].life;
+    g.damage_step(0, &at, false);
+    g.run_pending();
+    assert_eq!(g.players[0].life, life + 4, "all four damage gained");
+    assert_eq!(g.players[0].hand.len(), hand + 1, "one life gain, one card");
+}
+
+#[test]
+fn two_piles_give_the_lesser_half_of_the_cards_looked_at() {
+    // Riddles in the Dark: the top four cards in two piles, an opponent picks the pile we
+    // get. Dragon, Bear, Bear, Forest: the split is Dragon against the rest or close to it,
+    // and we never get both the Dragon and a Bear with nothing from cards five to eight.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Riddles in the Dark").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'U');
+    // (The top of the library is the end of the list.)
+    g.players[0].library = vec![3, 3, 3, 3, 0, 2, 2, 3];
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    let pl = &g.players[0];
+    assert_eq!(
+        pl.library,
+        vec![3, 3, 3, 3],
+        "only the top four are touched"
+    );
+    let mut seen: Vec<u16> = pl.hand.iter().chain(pl.graveyard.iter()).copied().collect();
+    seen.sort_unstable();
+    assert_eq!(seen, vec![0, 1, 2, 2, 3], "the four cards and the spell");
+    let worth = |c: &u16| ai::card_worth(&g, 0, &pl.cards[*c as usize]).max(0.1);
+    let hand: f32 = pl.hand.iter().map(worth).sum();
+    let gy: f32 = pl.graveyard.iter().filter(|c| **c != 1).map(worth).sum();
+    assert!(!pl.hand.is_empty(), "a pile, not nothing");
+    assert!(hand <= gy, "the opponent hands over the lesser pile");
+}
+
+#[test]
+fn too_evil_to_stay_dead_taps_for_teamwork_to_reach_the_big_creature() {
+    // Only a 7-mana Dragon in the graveyard: without teamwork there is no creature card of
+    // mana value 4 or less to return, with it (an untapped 4/4) the Dragon comes back.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Too Evil to Stay Dead").unwrap().clone(),
+        card(
+            "Knight",
+            "{3}{W}",
+            "Creature — Knight",
+            "",
+            Some(("4", "4")),
+        ),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'B');
+    g.players[0].graveyard = vec![3];
+    g.players[0].hand = vec![1];
+    ai::main_phase(&mut g, 0, false);
+    assert_eq!(g.players[0].hand, vec![1], "not cast: no helper, no target");
+    g.players[0].hand = vec![1];
+    g.players[0].graveyard = vec![3];
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    let knight = put(&mut g, 0, 2);
+    ai::main_phase(&mut g, 0, false);
+    g.run_pending();
+    assert!(
+        g.perms.iter().any(|x| x.card == Some((0, 3))),
+        "the Dragon is back"
+    );
+    assert!(
+        perm(&g, knight).tapped,
+        "the Knight was tapped for teamwork"
+    );
+}
+
+#[test]
+fn a_token_copy_of_our_legend_meets_the_legend_rule() {
+    // Self-Reflection: a copy of Zetalpa and Zetalpa are two legends of one name - one
+    // goes. The bot copies the plain Knight instead when it has one.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Self-Reflection").unwrap().clone(),
+        db.get("Zetalpa, Primal Dawn").unwrap().clone(),
+        card(
+            "Knight",
+            "{3}{W}",
+            "Creature — Knight",
+            "",
+            Some(("4", "4")),
+        ),
+    ]);
+    let zetalpas = |g: &Game| {
+        g.perms
+            .iter()
+            .filter(|x| x.ctrl == 0 && x.card == Some((0, 2)))
+            .count()
+    };
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'U');
+    put(&mut g, 0, 2);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert_eq!(zetalpas(&g), 1, "the legend rule leaves one Zetalpa");
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'U');
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert_eq!(zetalpas(&g), 1);
+    let knights = g.perms.iter().filter(|x| x.card == Some((0, 3))).count();
+    assert_eq!(knights, 2, "the Knight is the one worth copying");
+    // And the spell is worth casting for the Knight (it was rated a flat 0.5).
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'U');
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![1];
+    ai::main_phase(&mut g, 0, false);
+    ai::main_phase(&mut g, 0, true);
+    g.run_pending();
+    let knights = g.perms.iter().filter(|x| x.card == Some((0, 3))).count();
+    assert_eq!(knights, 2, "cast for a second Knight");
+}
+
+#[test]
+fn a_blink_prefers_a_new_arrival_to_exiling_the_same_card_again() {
+    // The Mind Stone's blink: Web Up holding the opponents' best permanent only gives it
+    // back and takes it again; Cloudblazer draws two more cards.
+    let db = db();
+    let d = prep(&[
+        db.get("Web Up").unwrap().clone(),
+        db.get("Cloudblazer").unwrap().clone(),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 1, 2);
+    put(&mut g, 1, 3);
+    let web = put(&mut g, 0, 0);
+    g.run_pending();
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((1, 2))),
+        "Web Up took the Dragon"
+    );
+    let blazer = put(&mut g, 0, 1);
+    let pick = ai::blink_choice_now(&g, 0, None, !T_LAND).map(|i| g.perms[i].id);
+    assert_eq!(pick, Some(blazer), "not Web Up ({}) again", web);
+    // With nothing caught (the Dragon's owner got it back some other way), Web Up is the
+    // better blink again.
+    let i = g.idx(web).unwrap();
+    g.perms[i].holding.clear();
+    put(&mut g, 1, 2);
+    let pick = ai::blink_choice_now(&g, 0, None, !T_LAND).map(|i| g.perms[i].id);
+    assert_eq!(pick, Some(web));
+}
+
+#[test]
+fn a_protection_spell_answers_a_board_wipe() {
+    // Fumigate against a player holding Undying Malice with a Swamp untapped: their Dragon
+    // comes back. Thanos's odd-or-even is answered the same way, before the parity is known.
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Fumigate").unwrap().clone(),
+        db.get("Undying Malice").unwrap().clone(),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        Card::basic_land("Swamp", 'B'),
+        db.get("Thanos, the Mad Titan").unwrap().clone(),
+    ]);
+    let dragons = |g: &Game| g.perms.iter().filter(|x| x.card == Some((1, 3))).count();
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 5, 'W');
+    lands(&mut g, 1, 1, 'B');
+    put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].hand.is_empty(), "Undying Malice was cast");
+    assert_eq!(dragons(&g), 1, "the Dragon died and came back");
+    // Without the mana for it, the Dragon just dies.
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 5, 'W');
+    put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert_eq!((dragons(&g), g.players[1].hand.len()), (0, 1));
+    // Thanos's power-up (the Dragon's mana value is 7: odd goes).
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 1, 1, 'B');
+    put(&mut g, 1, 3);
+    let thanos = put(&mut g, 0, 5);
+    g.players[1].hand = vec![2];
+    let k = ability(&d, 5, "odd or even");
+    fire_card(&mut g, 5, k, Some(thanos));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].hand.is_empty(), "answered before the parity");
+    assert_eq!(dragons(&g), 1);
+}
+
+#[test]
+fn nick_fury_uses_his_power_up() {
+    // A commander's power-up that only builds isn't "saved for a real effect": with the
+    // five colours to pay for it, Nick Fury powers up.
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Nick Fury, Agent of S.H.I.E.L.D.",
+            "Plains",
+            "Island",
+            "Swamp",
+            "Mountain",
+            "Forest",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 30];
+    for k in 1..=5 {
+        put(&mut g, 0, k);
+    }
+    let fury = put(&mut g, 0, 0);
+    let i = g.idx(fury).unwrap();
+    g.perms[i].commander = 1;
+    ai::main_phase(&mut g, 0, false);
+    ai::main_phase(&mut g, 0, true);
+    g.run_pending();
+    assert_eq!(perm(&g, fury).counters, 2, "powered up");
+}
+
+#[test]
 fn the_master_of_lake_town_mills_whoever_lost_life() {
     let db = db();
     let d = deck(&db, &["The Master of Lake-town", "Island"]);
@@ -12462,4 +12757,230 @@ fn samut_yuriko_carnelian_orb_thorin_and_winter_soldier() {
         .id;
     assert_eq!(perm(&g, collar).attached, Some(soldier));
     assert_eq!(perm(&g, soldier).p, 4, "+2/+0 for the Equipment");
+}
+
+// Other decks' audit (3 Dec 2026): `research/audit/other_decks_audit.md`.
+
+#[test]
+fn audit_garruk_draws_for_its_own_beast() {
+    // R9: "Whenever a creature you control with power 4 or greater enters, draw a card."
+    let db = db();
+    let d = prep_db(&db, &["Forest", "Garruk, Curse Breaker"]);
+    let mut g = game(&[&d, &d]);
+    let gk = put(&mut g, 0, 1);
+    let before = g.players[0].hand.len();
+    let i = g.make_token(0, 4, 4, 0, vec![]);
+    g.after_enter(i);
+    g.run_pending();
+    assert_eq!(
+        g.players[0].hand.len(),
+        before + 1,
+        "a 4/4 token draws a card"
+    );
+    let k = ability_of(&g, gk, |a| a.text.contains("create a 4/4 green beast"));
+    fire(&mut g, gk, k);
+    assert_eq!(
+        g.players[0].hand.len(),
+        before + 2,
+        "so does Garruk's own Beast"
+    );
+}
+
+#[test]
+fn audit_dictate_of_kruphix_draws_for_the_active_player_only() {
+    // R1: "At the beginning of each player's draw step, that player draws an additional card."
+    let db = db();
+    let d = prep_db(&db, &["Island", "Dictate of Kruphix"]);
+    let mut g = game(&[&d, &d, &d]);
+    let dk = put(&mut g, 0, 1);
+    g.active = 1;
+    let hands: Vec<usize> = g.players.iter().map(|p| p.hand.len()).collect();
+    let k = ability_of(&g, dk, |a| a.text.contains("draw step"));
+    fire(&mut g, dk, k);
+    let now: Vec<usize> = g.players.iter().map(|p| p.hand.len()).collect();
+    assert_eq!(now, vec![hands[0], hands[1] + 1, hands[2]]);
+}
+
+#[test]
+fn audit_bloodthirsty_conqueror_gains_the_life_lost() {
+    // R2: "Whenever an opponent loses life, you gain that much life."
+    let db = db();
+    let d = prep_db(&db, &["Swamp", "Bloodthirsty Conqueror"]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    let before = g.players[0].life;
+    g.lose_life(1, 5);
+    g.run_pending();
+    assert_eq!(g.players[0].life, before + 5);
+}
+
+#[test]
+fn audit_fynn_poisons_the_player_dealt_damage() {
+    // R8: "... deals combat damage to a player, that player gets two poison counters."
+    let db = db();
+    let d = prep_db(&db, &["Forest", "Fynn, the Fangbearer"]);
+    let mut g = game(&[&d, &d, &d]);
+    let fynn = put(&mut g, 0, 1);
+    let i = g.idx(fynn).unwrap();
+    g.perms[i].hit_turn = 1 << 2;
+    let k = ability_of(&g, fynn, |a| a.text.contains("poison"));
+    g.pending.push(Pending {
+        ctrl: 0,
+        source: Some(fynn),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: Some(fynn),
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    assert_eq!(g.players[2].poison, 2, "the player it hit");
+    assert_eq!(g.players[1].poison, 0);
+}
+
+#[test]
+fn audit_thorin_gives_ward_with_an_enduring_story() {
+    // R5: "As long as you have an enduring story, artifacts and creatures you control have
+    // ward {1}."
+    let db = db();
+    let d = prep_db(
+        &db,
+        &[
+            "Mountain",
+            "Thorin Oakenshield",
+            "Sol Ring",
+            "Arcane Signet",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    let tok = token(&mut g, 0, 2);
+    let foe = token(&mut g, 1, 2);
+    g.recalc();
+    assert_eq!(perm(&g, tok).ward, 0, "no story yet");
+    let ring = put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.recalc();
+    assert!(g.players[0].enduring_story);
+    assert_eq!(perm(&g, tok).ward, 1);
+    assert_eq!(perm(&g, ring).ward, 1, "artifacts too");
+    assert_eq!(perm(&g, foe).ward, 0, "not the opponent's");
+}
+
+#[test]
+fn audit_lathliss_one_token_per_dragon_entering_together() {
+    // R12: "Whenever another nontoken Dragon you control enters, create a 5/5 red Dragon
+    // creature token with flying." Rise of the Dark Realms returns Lathliss with two other
+    // Dragons (and Bolg, whose amass makes a token later): two Dragon tokens.
+    let db = db();
+    let d = prep_db(
+        &db,
+        &[
+            "Swamp",
+            "Rise of the Dark Realms",
+            "Lathliss, Dragon Queen",
+            "Drakuseth, Maw of Flames",
+            "Twinflame Tyrant",
+            "Bolg of the North",
+            "Dwarven Provisioner",
+        ],
+    );
+    // (Also with the creatures in an opponent's graveyard: they enter under our control,
+    // owned by someone else - the logged game.)
+    for (with_bolg, theirs) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut g = game(&[&d, &d]);
+        lands(&mut g, 0, 9, 'B');
+        token(&mut g, 1, 1);
+        let gy = if theirs { 1 } else { 0 };
+        g.players[gy].graveyard.extend([2, 3, 4]);
+        if with_bolg {
+            g.players[gy].graveyard.extend([5, 6]);
+        }
+        g.players[0].hand.push(1);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.sba();
+        let dragons = g
+            .perms
+            .iter()
+            .filter(|x| {
+                x.ctrl == 0
+                    && x.card.is_none()
+                    && x.subtypes.iter().any(|s| s.eq_ignore_ascii_case("dragon"))
+            })
+            .count();
+        assert_eq!(
+            dragons, 2,
+            "two Dragon tokens (with Bolg: {}, from an opponent's graveyard: {})",
+            with_bolg, theirs
+        );
+    }
+}
+
+#[test]
+fn audit_rivers_rebuke_returns_auras_with_their_creature() {
+    // R4: "Return all nonland permanents target player controls to their owner's hand": an
+    // Aura on one of them goes to hand too, not to the graveyard.
+    let db = db();
+    let d = prep_db(
+        &db,
+        &[
+            "Island",
+            "River's Rebuke",
+            "Super Intelligence",
+            "Dwarven Provisioner",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'U');
+    let bear = put(&mut g, 1, 3);
+    let ai = g.enter_card(1, 2, 1, false).unwrap();
+    g.perms[ai].attached = Some(bear);
+    g.run_pending();
+    g.sba();
+    g.players[0].hand.push(1);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].hand.contains(&2), "the Aura is back in hand");
+    assert!(g.players[1].hand.contains(&3), "with its creature");
+    assert!(!g.players[1].graveyard.contains(&2));
+}
+
+#[test]
+fn audit_an_equipment_that_is_a_creature_falls_off() {
+    // R6: an Equipment that is also a creature can't equip a creature (CR 301.5c): Ultron's
+    // 2/2 token copy of Stolen Stark Tech becomes unattached.
+    let db = db();
+    let d = prep_db(
+        &db,
+        &["Mountain", "Stolen Stark Tech", "Dwarven Provisioner"],
+    );
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 2);
+    let ei = g.enter_card(0, 1, 0, false).unwrap();
+    let gear = g.perms[ei].id;
+    g.run_pending();
+    g.sba();
+    let ei = g.idx(gear).unwrap();
+    g.perms[ei].attached = Some(bear);
+    g.sba();
+    assert_eq!(perm(&g, gear).attached, Some(bear), "an Equipment stays on");
+    let ei = g.idx(gear).unwrap();
+    g.perms[ei].types |= T_CREATURE;
+    g.perms[ei].base_p = 2;
+    g.perms[ei].base_t = 2;
+    g.sba();
+    assert_eq!(
+        perm(&g, gear).attached,
+        None,
+        "a creature Equipment falls off"
+    );
 }

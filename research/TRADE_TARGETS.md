@@ -1,4 +1,112 @@
-# Trade targets for the Thanos lists (scan of 30 Nov)
+# Trade targets for the Thanos lists
+
+## Current: 1 Dec, on the corrected simulator
+
+Supersedes everything below (kept for the record). Measured after the two bot audits of
+1 Dec (rule errors and misplays fixed, the owner's table now answers wipes and JD uses his
+commander), with a blank Plains in the same slot as a baseline. 12,000 paired games each,
+about +/- 0.3; one set of games, so the top picks still need a confirmation run. Data:
+`research/data/trade_targets_corrected_2026-12-01.txt`. The trade market has been locked
+since 26 Nov; re-scan the pool when a round opens.
+
+| Card | Cost | Session 5 (for Thought Vessel) | Session 6 (for HULK SMASH!) |
+|---|---|---|---|
+| Propaganda | shop, 30 VP | +5.43 (table +3.74) | +6.23 (table +4.72) |
+| Smaug, Wicked Worm | 8 VP | +1.28 (table +1.26) | +0.88 (table +1.95) |
+| Plunder the Trollshaws | 2 VP | +0.76 (table +0.25) | +1.58 (table +1.80) |
+| Mazemind Tome | 8 VP | +0.63 (table +0.87) | +1.68 (table +1.84) |
+| Fellwar Stone | skill tree, 5 VP | +0.73 (table +1.44) | +0.94 (table +1.79) |
+| Finale of Revelation | 16 VP | +0.56 | +1.34 (table +1.21) |
+| Confiscate | 4 VP | +0.64 (table -0.35) | +0.95 |
+| River's Rebuke | 8 VP | +0.68 (table -0.62) | +0.89 |
+| Self-Reflection | 4 VP | +0.28 | +0.89 |
+| Too Evil to Stay Dead | 4 VP | 0.00 | +0.87 |
+| Call Damage Control | 2 VP | +0.12 (table -0.94) | +0.71 |
+| Sanguine Indulgence | 2 VP | +0.35 (table -0.44) | +0.60 |
+| Think Twice | 2 VP | +0.38 | +0.54 (table +1.07) |
+| Riddles in the Dark | 8 VP | -0.17 | +0.52 (table +1.23) |
+| Head of the Hunt | 8 VP | +0.17 | +0.51 |
+| Drogskol Reaver | 8 VP | -0.82 | +0.51 (table +1.66) |
+| Inside Information | 16 VP | -0.02 | +0.26 |
+| Decoy Ploy | 2 VP | -0.30 | +0.25 |
+| Plains (blank) | - | -0.11 | +0.01 |
+
+### Full re-test on the owner's PC (1 Dec, job 15)
+
+Every trade-pool rare and mythic, the screened commons and uncommons, the shop and the skill
+tree: 166 cards in both lists, 6,000 paired games (about +/- 0.4), corrected simulator,
+`research/data/trade_all_corrected_s5_2026-12-01.txt` / `..._s6_...`. Baseline: a Plains
+scored -0.32 in Session 5 and +0.54 in Session 6 (HULK SMASH! is worth about a blank land),
+so read Session 6 numbers about half a point lower. Top of the table (S5 / S6, table in
+brackets): Propaganda +5.91 / +6.41; Smaug +1.63 (+1.75) / +2.09 (+2.27); River's Rebuke
++1.36 / +1.86; Confiscate +1.24 / +1.96; Mazemind Tome +0.76 (+1.55) / +2.13; Austere
+Command (shop) +1.36 / +1.35; Plunder the Trollshaws +1.29 / +1.33; Exotic Orchard (skill
+tree, for a Plains) +0.92 / +1.43 (table +2.00); Monologue Tax +0.86 / +1.43; Self-Reflection
++0.76 / +1.42; Finale of Revelation +0.02 / +2.05; Fellwar Stone +1.00 (+1.98) / +1.06. It
+agrees with the corrected table above.
+
+Job 15's new names, confirmed on fresh games (16,000 paired games each, about +/- 0.25,
+`research/data/trade_confirm_new_2026-12-01.txt`). Blank Plains in the same slot: -0.39
+(S5) and -0.10 (S6).
+
+| Card | Cost | Session 5 (for Thought Vessel) | Session 6 (for HULK SMASH!) |
+|---|---|---|---|
+| Exotic Orchard (for a Plains) | skill tree, 5 VP | +1.15 (table +1.74) | +1.36 (table +2.36) |
+| Path of Ancestry (for a Plains) | skill tree | +1.28 (table +1.25) | +1.25 (table +1.73) |
+| Austere Command | shop, 30 VP | +1.11 (table +1.04) | +1.18 (table +2.03) |
+| Confiscate | 4 VP | - | +1.29 (table +0.92) |
+| River's Rebuke | 8 VP | - | +1.03 (table +0.66) |
+| Monologue Tax | trade pool | +0.42 (table +0.04) | +0.90 (table +1.32) |
+| Helpful Hunter | trade pool | -0.03 (not confirmed) | +0.66 (table +1.02) |
+
+Reading: the two lands are confirmed twice and are the cheapest gains on offer (they
+replace a Plains, so no spell is cut). Austere Command is the best shop item actually
+available (Propaganda is not), worth about a Smaug for 30 VP, so it is a shop pick only
+once the cheap ones are taken. Monologue Tax holds in Session 6 and is marginal in Session
+5; Helpful Hunter is not worth a slot in Session 5.
+
+Confirmed on a second set of games (20,000, Session 5, for Thought Vessel): Fellwar Stone
++1.14 ± 0.18 (table +1.73), Confiscate +0.66 (table -0.55), River's Rebuke +0.56 (table
+-0.38). So for Session 5: Smaug and Fellwar Stone are the two picks that help against the
+owner's table; Confiscate and River's Rebuke help only against the wider field.
+
+Reading: good in both lists - Smaug, Plunder the Trollshaws, Mazemind Tome, Fellwar Stone;
+Session 6 also Finale of Revelation. Against the owner's table the best are Smaug, the
+Tome, Fellwar Stone and Plunder. Decoy Ploy, Inside Information and (for Session 5)
+Drogskol Reaver are no better than a blank. The 30 Nov figures were higher because the
+card cut then (Panther Pounce) was the list's weakest, the table did not defend itself,
+and several cards were scored or played wrongly (Drogskol Reaver's lifelink draws, Decoy
+Ploy against a weak slot).
+
+### Bought together (job 18, 1 Dec, v8 simulator, 10,000 paired games, about +/- 0.4)
+
+The gains add up. Each line includes the ones above it (`research/data/packages_s*_2026-12-01.txt`).
+
+| Package | Session 5 | Session 6 |
+|---|---|---|
+| Exotic Orchard + Path of Ancestry for two Plains (skill tree) | +2.55 (table +3.21) | +2.22 (table +3.42) |
+| + Smaug for Thought Vessel (S5) / Mazemind Tome for HULK SMASH! (S6), 8 VP | +3.50 (table +4.22) | +4.12 (table +5.21) |
+| + Plunder the Trollshaws for Web Up (S5) / for Thought Vessel (S6), 2 VP | +4.05 (table +4.97) | +4.34 (table +4.90) |
+
+Buying order: the two lands first (the biggest gain for the VP), then Smaug (S5) or the
+Tome (S6), then Plunder. About +4 points of win rate in all, about +5 against the table.
+
+### Not obtainable now: best unowned cards (Session 6, job 16)
+
+Every unowned league card in place of HULK SMASH! (6,000 games, about +/- 0.4, one set of
+games; `research/data/unowned_scan_s6_corrected_2026-12-01.txt`). None of these is in the
+trade pool, a shop or a skill tree today (checked 1 Dec), so they matter only if they show
+up in packs or a later pool. Worth watching for: The Sentry, Golden Guardian +5.23 (table
++4.37), Return to the Light Realms +5.08, The Theorist, Jace Beleren +4.75 (table +4.00),
+Super-Adaptoid +4.29, Overwrite the Multiverse +4.22, Rise of the Dark Realms +3.85,
+Garruk, Veiled Butcher +3.08, Cosmic Cube +2.97, Sire of Seven Deaths +2.91, Kwia
+Vigorbloom +2.67 (table +3.58), The Arkenstone +2.62 (table +3.45).
+
+---
+
+# Earlier measurements (30 Nov, superseded)
+
+## Scan of 30 Nov
 
 The trade market's four rounds were locked and finalised on 26 Nov, so nothing here can be
 picked until a new round opens; the pool may have changed by then (re-scan first). Every
@@ -80,3 +188,24 @@ about 5: real, not an artefact. Austere Command (shop) +1.46. Skill tree: Fellwa
 About zero: Blasphemous Act, Worn Powerstone, Bojuka Bog, Chromatic Lantern, Command
 Beacon. Negative: Counterspell -0.64, Pongify -0.71, Phyrexian Arena -0.97, Beast Within
 -1.00, Chaos Warp -1.28, Feed the Swarm -2.10, Crux of Fate -0.35, Rogue's Passage -0.42.
+
+## Every rare and mythic in the trade pool (30 Nov)
+
+All 14 mythics and 95 rares, in both lists: `research/data/trade_rares_mythics_2026-11-30.txt`
+(Lord of Atlantis and Glamdring are not in the card list and were not tested). Session 5
+numbers are against Thought Vessel (a card the deck uses), Session 6 against HULK SMASH!,
+so Session 5 runs about a point lower.
+- Good in both: Smaug, Wicked Worm (S5 +1.02, S6 +1.79), River's Rebuke (+0.94, +1.95),
+  Mazemind Tome (+0.74, +1.97).
+- Good in Session 6 only: Finale of Revelation (+0.12, +1.62), Drogskol Reaver (-0.52,
+  +1.43; +1.0 and +2.3 against the owner's table), Riddles in the Dark (+0.06, +1.24).
+- Lands for a Plains: Temple of Malady (+0.88, +0.63), Temple of Malice (+0.62, +0.72),
+  Temple of Deceit, Temple of Silence, Temple of Mystery about +0.5.
+- Mythics: Finale of Revelation earns 16 VP in Session 6 only. Inside Information measured
+  about zero (-0.12, -0.63, +0.41) while the bot cast it with X of 1 or 2; with X sized by
+  the life the deck can pay (bot fix of 30 Nov, 20,000 games): Session 5 +0.16 ± 0.22
+  (table -1.15, field +0.73), Session 6 +1.46 ± 0.21 (table +0.54, field +1.85). Same
+  runs: Finale of Revelation +0.03 / +1.78, Smaug +0.86 / +1.89. So in Session 6 it is in
+  the same class as Finale; in Session 5 neither mythic is worth the slot.
+- Most rares and mythics make the deck worse (Uncover the Moon-Letters -4.4, Scientist
+  Supreme of A.I.M. -3.9, Tom, Bert, and William -3.8).

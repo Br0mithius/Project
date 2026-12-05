@@ -1521,6 +1521,25 @@ impl App {
             ),
             None => println!("Commander: {}", s.warn("none")),
         }
+        // The second commander (a Partner, or The Prismatic Piper and its colour).
+        if let Some(p) = self.deck.partner.as_ref().and_then(|n| self.db.get(n)) {
+            let piper = self
+                .deck
+                .piper_color
+                .filter(|_| p.name == crate::deck::PIPER)
+                .and_then(|c| ColorSet::parse(&c.to_string()))
+                .map(|c| format!(" (adds {})", color_name(c.indices().next().unwrap_or(0))))
+                .unwrap_or_default();
+            println!(
+                "Partner:   {}{}  - deck identity [{}]",
+                s.name(p),
+                piper,
+                self.deck
+                    .identity(&self.db)
+                    .map(|i| i.to_string())
+                    .unwrap_or_default()
+            );
+        }
         let cards = analysis::resolved(&self.deck, &self.db);
         let mut groups: Vec<(&str, Vec<(&Card, u32)>)> = Vec::new();
         for t in [
@@ -1587,7 +1606,16 @@ impl App {
             "{}  {}",
             s.bold("Mana curve (non-land)            target"),
             s.dim(&format!(
-                "(a {} deck: {}; {}-{} creatures, ~{:.0} removal, ~{:.0} draw)",
+                "({} {} deck: {}; {}-{} creatures, ~{:.0} removal, ~{:.0} draw)",
+                if plan
+                    .archetype
+                    .label()
+                    .starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u'])
+                {
+                    "an"
+                } else {
+                    "a"
+                },
                 plan.archetype.label(),
                 plan.signals.join(", "),
                 plan.creatures.0,
@@ -1657,13 +1685,25 @@ impl App {
             "Lands: {} (recommended ~{} for this curve) - {}",
             st.lands, rec, land_note
         );
-        let removal = *st.roles.get(&Role::Removal).unwrap_or(&0);
-        if removal < 5 {
+        // Answers as `jobs` counts them (removal, locks, sweepers), so the two agree.
+        // (Persona review, 3 Dec: "Only 0 removal spells" while `jobs` listed removal.)
+        use crate::cohesion::Job;
+        let answers: u32 = analysis::resolved(&self.deck, &self.db)
+            .iter()
+            .filter(|(c, _)| !c.is_land())
+            .filter(|(c, _)| {
+                crate::cohesion::jobs(c)
+                    .iter()
+                    .any(|j| matches!(j, Job::Removal | Job::Lock | Job::Sweeper))
+            })
+            .map(|(_, n)| *n)
+            .sum();
+        if answers < 5 {
             println!(
                 "{}",
                 s.warn(&format!(
-                    "Only {} removal spells - most limited decks want 5+.",
-                    removal
+                    "Only {} answers (removal, locks, sweepers - see `jobs`); most decks want 5+.",
+                    answers
                 ))
             );
         }
@@ -1797,6 +1837,25 @@ impl App {
                 }
             );
         }
+        // The deck's Prismatic Piper partner (league rule: it joins a mono-colour
+        // commander) carries over to a rebuild of the same commander; without its colour
+        // chosen the build would drop it, so ask first. (Persona review, 3 Dec: `partner`
+        // then `auto` built mono-colour with the Piper as a main-deck card.)
+        let same_cmd = self.deck.commander.as_deref() == Some(cmd.name.as_str());
+        let piper = if same_cmd && self.deck.partner.as_deref() == Some(crate::deck::PIPER) {
+            match self.deck.piper_color {
+                Some(c) => Some(c),
+                None => {
+                    println!(
+                        "Choose The Prismatic Piper's colour first (`piper <colour>`, e.g. `piper u`), \
+                         or remove it (`partner none`)."
+                    );
+                    return;
+                }
+            }
+        } else {
+            None
+        };
         self.snapshot();
         let (mut deck, shortfall, arch) = crate::archetypes::autobuild(
             &cmd,
@@ -1804,7 +1863,7 @@ impl App {
             &self.coll,
             &self.rules,
             colors.map(|_| plays),
-            None,
+            piper,
         );
         deck.name = self.deck.name.clone();
         self.deck = deck;
@@ -2751,15 +2810,24 @@ impl App {
             self.deck.main_target(&self.rules)
         );
         let basics_needed = rec.saturating_sub(nonbasic);
-        let split = analysis::basic_split(&self.deck, &self.db, basics_needed);
+        // The same split auto-build makes (castability, `mana::best_basics`), so the advice
+        // agrees with the build (persona review, 3 Dec: the pip-share split differed).
+        let split = {
+            let mut d = self.deck.clone();
+            for name in BASIC_FOR_COLOR {
+                d.remove(name, 999);
+            }
+            crate::mana::best_basics(&d, &self.db, basics_needed)
+        };
         let parts: Vec<String> = (0..5)
             .filter(|&i| split[i] > 0)
             .map(|i| format!("{} {}", split[i], BASIC_FOR_COLOR[i]))
             .collect();
         println!(
-            "You have {} nonbasic lands, so run {} basics: {}",
+            "You have {} nonbasic lands, so run {} basic{}: {}",
             nonbasic,
             basics_needed,
+            if basics_needed == 1 { "" } else { "s" },
             parts.join(", ")
         );
         let owned_lands: Vec<&Card> = self
@@ -2776,10 +2844,28 @@ impl App {
                     .identity(&self.db)
                     .map(|id| c.identity().is_subset_of(id))
                     .unwrap_or(true);
+                // Colours any spell can use, within the deck's identity; mana restricted to
+                // some spells (Avengers Tower: Heroes) is noted, not counted.
+                let id = self
+                    .deck
+                    .identity(&self.db)
+                    .unwrap_or(crate::card::ColorSet(0b11111));
+                let cmdr = self.deck.commander.as_deref().and_then(|n| self.db.get(n));
+                let usable = crate::card::ColorSet(c.colour_sources_for(cmdr).0 & id.0);
+                let restricted = c.produces().0 & !c.colour_sources_for(cmdr).0 != 0;
+                let fetch = c
+                    .text_lower()
+                    .contains("search your library for a basic land card");
                 println!(
-                    "  {} makes {} {}",
+                    "  {} makes {}{}{} {}",
                     self.style.name_padded(c, 22),
-                    c.produces(),
+                    usable,
+                    if fetch { " (fetches a basic)" } else { "" },
+                    if restricted {
+                        " (any colour only for some spells)"
+                    } else {
+                        ""
+                    },
                     if fits {
                         String::new()
                     } else {

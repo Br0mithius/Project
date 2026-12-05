@@ -553,7 +553,11 @@ pub fn singleton_conflicts(deck: &Deck, db: &CardDb) -> Vec<(String, u32)> {
 pub fn mana_mixer_line(card: Option<&Card>, name: &str, n: u32) -> String {
     match card {
         Some(c) if !c.set.is_empty() && c.set != "LEAGUE" => match &c.collector_number {
-            Some(num) => format!("{} {} ({}) {}", n, c.full_name(), c.set, num),
+            // (An empty number would leave a trailing space Mana Mixer may not read.)
+            Some(num) if !num.trim().is_empty() => {
+                format!("{} {} ({}) {}", n, c.full_name(), c.set, num)
+            }
+            Some(_) => format!("{} {} ({})", n, c.full_name(), c.set),
             None => format!("{} {} ({})", n, c.full_name(), c.set),
         },
         Some(c) => format!("{} {}", n, c.full_name()),

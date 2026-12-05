@@ -59,7 +59,7 @@ pub struct Prepared {
     /// Experimental AI behaviours this deck's seat plays with (`ai::exp`): bit flags, 0 =
     /// the standard AI. A deck and its copy with a flag set, compared on the same games,
     /// measure the behaviour with one seat changed.
-    pub ai_flags: u32,
+    pub ai_flags: u64,
 }
 
 impl Prepared {
@@ -239,7 +239,6 @@ impl<'a> Game<'a> {
                 extra_combats: 0,
                 extra_mains: 0,
                 grudge: [0.0; 8],
-                hurt: [0.0; 8],
                 last_spell: None,
                 copy_next: Vec::new(),
                 inst_sorc_this_turn: 0,
@@ -1492,51 +1491,13 @@ impl<'a> Game<'a> {
             return true;
         }
         self.ext.countered_caster = None;
-        // A spell aimed at the caster's own creature (an Aura, a trick or protection):
-        // opponents may remove the creature in response, and the spell fizzles.
-        // (The player at the table says what their Aura enchants, once.)
+        // The player at the table says what their Aura enchants, once (it attaches as it
+        // enters, below).
         let human_aura: Option<Option<u32>> =
             (!back && c.is(T_AURA) && self.is_human(p)).then(|| {
                 self.h_aura_target(p, (list as u8, idx))
                     .map(|t| self.perms[t].id)
             });
-        let aimed = if let Some(t) = human_aura {
-            t
-        } else if !back && c.is(T_AURA) {
-            ai::aura_target(self, p, (list as u8, idx)).map(|t| self.perms[t].id)
-        } else if spell_types & (T_INSTANT | T_SORCERY) != 0 {
-            self.focus
-        } else {
-            None
-        };
-        if let Some(tid) = aimed.filter(|&t| {
-            self.idx(t)
-                .is_some_and(|i| self.perms[i].ctrl as usize == p && self.perms[i].is_creature())
-        }) {
-            if ai::respond_kill_target(self, p, tid, c.value) {
-                let to = if commander_slot > 0 {
-                    "command zone"
-                } else {
-                    "graveyard"
-                };
-                self.note(|| format!("  {} fizzles: its target is gone (-> {})", c.name, to));
-                match src {
-                    Src::Prepared(_) => {}
-                    _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
-                    Src::Graveyard(_) if spell_types & (T_INSTANT | T_SORCERY) != 0 => {
-                        self.players[p].exile.push(idx)
-                    }
-                    _ => {
-                        self.spell_to_graveyard(list, idx);
-                        self.shuffle_away_from_graveyard(list, idx);
-                    }
-                }
-                self.run_pending();
-                (self.casting, self.cur_x) = outer;
-                self.ext.split_second = outer_split;
-                return true;
-            }
-        }
         let permanent = !back && c.is_permanent();
         if permanent {
             self.entering_x = x_paid;
@@ -1819,6 +1780,11 @@ impl<'a> Game<'a> {
     }
 
     /// The fodder an activated "sacrifice a ..." cost would use.
+    /// `sac_fodder` for the AI's valuation: what a "sacrifice another ..." cost would take.
+    pub(crate) fn sac_fodder_pub(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
+        self.sac_fodder(p, src_id, text)
+    }
+
     fn sac_fodder(&self, p: usize, src_id: u32, text: &str) -> Option<usize> {
         // "Sacrifice an Equipment attached to ~" (Ronin): only that Equipment will do.
         if text.contains("sacrifice an equipment attached to") {
@@ -2319,9 +2285,17 @@ impl<'a> Game<'a> {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
+        let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
         let ok = self.activate_inner(p, id, k);
         self.cause = outer;
+        if let (true, Some(name), Some(s)) = (ok, name, self.stats.as_mut()) {
+            s.cards.push(audit::CardEvent::Activate {
+                seat: p as u8,
+                name,
+                ability: k as u8,
+            });
+        }
         ok
     }
 
@@ -2896,15 +2870,6 @@ impl<'a> Game<'a> {
             self.lose_life(p, life);
         }
         self.players[p].equips_turn = self.players[p].equips_turn.saturating_add(1);
-        // Opponents may remove the creature in response: the equip does nothing.
-        if self
-            .idx(target_id)
-            .is_some_and(|i| self.perms[i].ctrl as usize == p)
-            && ai::respond_kill_target(self, p, target_id, 1.0 + cost.total() as f32 * 0.5)
-        {
-            self.note(|| format!("  P{}'s equip fizzles: the creature is gone", p));
-            return true;
-        }
         if let Some(e) = self.idx(equip_id) {
             self.perms[e].attached = Some(target_id);
         }
@@ -3189,9 +3154,6 @@ impl<'a> Game<'a> {
             pl.toughness_damage_turn = false;
             for g in pl.grudge.iter_mut() {
                 *g *= 0.8;
-            }
-            for h in pl.hurt.iter_mut() {
-                *h *= 0.8;
             }
         }
         // "Until your next turn" attack modifiers end.

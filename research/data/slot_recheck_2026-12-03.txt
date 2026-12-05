@@ -1,0 +1,12 @@
+in place of Red Hulk (20000 games each; points of win rate, + = better than Red Hulk):
+Panther Pounce                     -0.28 ± 0.23  (table -0.25 ± 0.24, peer field -0.30 ± 0.31)
+Vampire Nighthawk                  -0.07 ± 0.22  (table -0.26 ± 0.23, peer field +0.01 ± 0.30)
+Thought Vessel>Panther Pounce      -0.31 ± 0.22  (table -0.47 ± 0.24, peer field -0.25 ± 0.30)
+in place of Kree Sentinel (20000 games each; points of win rate, + = better than Kree Sentinel):
+Iron Man, Master of Machines       +0.43 ± 0.21  (table +0.62 ± 0.23, peer field +0.35 ± 0.28)
+She-Hulk, Jade Defender            +0.03 ± 0.22  (table +0.16 ± 0.24, peer field -0.04 ± 0.29)
+Doc Samson, Super Psychiatrist     -0.14 ± 0.21  (table +0.22 ± 0.23, peer field -0.30 ± 0.28)
+# confirmation, SEED=404001
+in place of Kree Sentinel (40000 games each; points of win rate, + = better than Kree Sentinel):
+Iron Man, Master of Machines       +0.37 ± 0.15  (table +0.35 ± 0.17, peer field +0.38 ± 0.20)
+

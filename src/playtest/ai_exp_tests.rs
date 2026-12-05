@@ -36,7 +36,7 @@ fn prep(cards: &[Card]) -> Prepared {
 
 /// An empty game at 30 life in round 3 (no hands, nothing on the battlefield); seat 0
 /// plays with `flags`.
-fn game<'a>(decks: &[&'a Prepared], flags: u32) -> Game<'a> {
+fn game<'a>(decks: &[&'a Prepared], flags: u64) -> Game<'a> {
     let rules = Rules {
         starting_life: 30,
         ..Rules::default()
@@ -73,18 +73,6 @@ fn on_board(g: &Game, p: usize, name: &str) -> bool {
         .any(|x| x.ctrl as usize == p && g.perm_name(x) == name)
 }
 
-fn attack_on(attackers: &[u32], d: usize) -> Vec<Attack> {
-    attackers
-        .iter()
-        .map(|&a| Attack {
-            attacker: a,
-            def: Def::Player(d),
-            blockers: vec![],
-            blocked: false,
-        })
-        .collect()
-}
-
 #[test]
 fn mulligan_flags_move_the_two_land_keep() {
     let d = prep(&[
@@ -93,7 +81,7 @@ fn mulligan_flags_move_the_two_land_keep() {
         vanilla("Bear", "{1}{G}", "2", "2"),
         card("Rock", "{2}", "Artifact", "{T}: Add {C}.", None),
     ]);
-    let keeps = |flags: u32, hand: &[u16]| {
+    let keeps = |flags: u64, hand: &[u16]| {
         let mut g = Game::new(&[&d, &d], &Rules::default(), Rng::new(1));
         g.players[0].ai_flags = flags;
         g.players[0].hand = hand.to_vec();
@@ -126,7 +114,7 @@ fn wipe_flags_move_the_advantage_a_wipe_needs() {
         vanilla("Ogre", "{2}{R}", "3", "3"),
     ]);
     // True if the wipe was cast with `mine` 3/3s of ours against `theirs`.
-    let run = |flags: u32, mine: usize, theirs: usize| {
+    let run = |flags: u64, mine: usize, theirs: usize| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 4);
         g.players[0].hand = vec![1];
@@ -170,7 +158,7 @@ fn thanos_deck() -> Prepared {
 
 /// Thanos in the command zone with exactly his mana (no power-up, no second play) and a
 /// spell in hand to wait for: true if he was cast.
-fn thanos_cast(d: &Prepared, flags: u32, round: u32, recasts: u8) -> bool {
+fn thanos_cast(d: &Prepared, flags: u64, round: u32, recasts: u8) -> bool {
     let mut g = game(&[d, d], flags);
     for k in 1..=3 {
         put(&mut g, 0, k);
@@ -189,47 +177,13 @@ fn thanos_cast(d: &Prepared, flags: u32, round: u32, recasts: u8) -> bool {
 }
 
 #[test]
-fn threat_retaliate_turns_on_whoever_removed_our_permanents() {
-    let d = prep(&[
-        Card::basic_land("Swamp", 'B'),
-        card(
-            "Slay",
-            "{1}{B}{B}",
-            "Sorcery",
-            "Destroy target creature.",
-            None,
-        ),
-        vanilla("Giant", "{3}{R}", "4", "4"),
-    ]);
-    // P1 is a land ahead; P2 kills our Giant with a sorcery.
-    let run = |flags: u32| {
-        let mut g = game(&[&d, &d, &d], flags);
-        put(&mut g, 0, 2);
-        lands(&mut g, 1, 4);
-        lands(&mut g, 2, 3);
-        g.players[2].hand = vec![1];
-        g.active = 2;
-        main_phase(&mut g, 2, false);
-        main_phase(&mut g, 2, true);
-        assert!(!on_board(&g, 0, "Giant"), "the Giant is destroyed");
-        (g.players[0].hurt[2] > 0.0, choose_opponent(&g, 0, 0))
-    };
-    assert_eq!(run(0), (false, Some(1)), "default: the leader");
-    assert_eq!(
-        run(exp::THREAT_RETALIATE),
-        (true, Some(2)),
-        "the flag: the player who killed the Giant"
-    );
-}
-
-#[test]
 fn draw_first_puts_card_draw_ahead() {
     let d = prep(&[
         Card::basic_land("Island", 'U'),
         card("Divination", "{2}{U}", "Sorcery", "Draw two cards.", None),
         vanilla("Brute", "{2}{U}", "6", "6"),
     ]);
-    let run = |flags: u32, round: u32| {
+    let run = |flags: u64, round: u32| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         g.round = round;
@@ -316,7 +270,7 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
     let d = engine_deck();
     // P1 at 4 life must block Thanos (4/4 deathtouch) with its one creature: both die.
     // (attackers, what losing Thanos counts)
-    let run = |flags: u32, powered: bool, blocker: u16| {
+    let run = |flags: u64, powered: bool, blocker: u16| {
         let mut g = game(&[&d, &d], flags);
         let thanos = put_commander(&mut g, 0, 0);
         for _ in 0..6 {
@@ -338,12 +292,21 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
         "precious: he stays home"
     );
     assert_eq!(
-        run(exp::ENGINE_PRECIOUS, true, 6),
+        run(exp::ENGINE_PRECIOUS | exp::NO_POWERUP_STYLE, true, 6),
         (1, 1.0),
         "precious: not once the power-up is used"
     );
     // Used power-up, a 4/1 to trade with.
-    assert_eq!(run(0, true, 17), (0, 1.0), "default: not for a 4/1");
+    assert_eq!(
+        run(exp::NO_POWERUP_STYLE, true, 17),
+        (0, 1.0),
+        "the old rule: not for a 4/1"
+    );
+    assert_eq!(
+        run(0, true, 17).1,
+        0.4,
+        "default: the spent commander counts 0.4"
+    );
     assert_eq!(
         tuned_at("MSH_ENGINE_REARM", 0.1, || run(exp::ENGINE_REARM, true, 17)),
         (1, 0.1),
@@ -357,63 +320,10 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
 }
 
 #[test]
-fn engine_safe_attack_keeps_the_commander_from_a_trick() {
-    let d = engine_deck();
-    // P1: a 2/2 that wouldn't block a 4/4 deathtouch, two lands open and a card in hand.
-    let run = |flags: u32, hand: bool| {
-        let mut g = game(&[&d, &d], flags);
-        put_commander(&mut g, 0, 0);
-        put(&mut g, 1, 7);
-        for _ in 0..2 {
-            put(&mut g, 1, 1);
-        }
-        if hand {
-            g.players[1].hand = vec![7];
-        }
-        g.active = 0;
-        declare_attacks(&g, 0).len()
-    };
-    assert_eq!(run(0, true), 1, "default: Thanos attacks");
-    assert_eq!(
-        run(exp::ENGINE_SAFE_ATTACK, true),
-        0,
-        "the flag: 2 power and a trick's 2 could kill a 4/4"
-    );
-    assert_eq!(
-        run(exp::ENGINE_SAFE_ATTACK, false),
-        1,
-        "no card in hand: no trick, he attacks"
-    );
-}
-
-#[test]
-fn life_floor_cap_stops_the_margin_growing_with_life() {
-    let d = engine_deck();
-    // Two Bears, P1 open, P2 with eighteen 7/7s that could swing back; we are at 60.
-    let run = |flags: u32| {
-        let mut g = game(&[&d, &d, &d], flags);
-        put(&mut g, 0, 7);
-        put(&mut g, 0, 7);
-        for _ in 0..18 {
-            put(&mut g, 2, 14);
-        }
-        g.players[0].life = 60;
-        g.active = 0;
-        declare_attacks(&g, 0).len()
-    };
-    assert_eq!(
-        run(0),
-        1,
-        "default: a quarter of 60 is kept, one stays home"
-    );
-    assert_eq!(run(exp::LIFE_FLOOR_CAP), 2, "the flag: a quarter of 40");
-}
-
-#[test]
 fn lifelink_swing_goes_through_the_middle_rounds_hold() {
     let d = engine_deck();
     // Round 6: one 3/3, a 1/1 in the way that won't block.
-    let run = |flags: u32, attacker: u16| {
+    let run = |flags: u64, attacker: u16| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, attacker);
         put(&mut g, 1, 16);
@@ -431,7 +341,7 @@ fn lifelink_swing_goes_through_the_middle_rounds_hold() {
 fn save_powerup_waits_for_something_to_destroy() {
     let d = engine_deck();
     // Thanos out with six lands for the power-up; true if he used it.
-    let run = |flags: u32, victim: bool| {
+    let run = |flags: u64, victim: bool| {
         let mut g = game(&[&d, &d], flags);
         let thanos = put_commander(&mut g, 0, 0);
         for _ in 0..5 {
@@ -446,63 +356,13 @@ fn save_powerup_waits_for_something_to_destroy() {
         main_phase(&mut g, 0, true);
         g.idx(thanos).is_some_and(|i| g.perms[i].powered)
     };
-    assert!(run(0, false), "default: six mana for the two counters");
-    assert!(!run(exp::SAVE_POWERUP, false), "the flag: saved");
-    assert!(run(exp::SAVE_POWERUP, true), "the flag: an 8/8 to destroy");
-}
-
-#[test]
-fn parity_commander_discounts_the_commander_that_comes_back() {
-    let d = engine_deck();
-    // P1: an 8/8 commander of odd mana value and a 7/7 of even mana value.
-    let run = |flags: u32| {
-        let mut g = game(&[&d, &d], flags);
-        put_commander(&mut g, 1, 4);
-        put(&mut g, 1, 14);
-        best_parity(&g, 0, None).0
-    };
-    assert!(run(0), "default: odd, the commander");
-    assert!(!run(exp::PARITY_COMMANDER), "the flag: even, the 7/7");
+    let old = exp::NO_POWERUP_STYLE;
     assert!(
-        tuned_at("MSH_PARITY_CMDR", 1.5, || run(exp::PARITY_COMMANDER)),
-        "MSH_PARITY_CMDR=1.5: a premium, odd"
+        run(old, false),
+        "the old rule: six mana for the two counters"
     );
-}
-
-#[test]
-fn wipe_before_engine_clears_the_way_for_the_commander() {
-    let d = engine_deck();
-    // Two 3/3s of ours against three; true if the wipe was cast.
-    let run = |flags: u32, in_command: bool| {
-        let mut g = game(&[&d, &d], flags);
-        for _ in 0..4 {
-            put(&mut g, 0, 2);
-        }
-        if in_command {
-            g.players[0].command = vec![(0, 1)];
-        }
-        g.round = 9;
-        g.players[0].hand = vec![10];
-        for _ in 0..2 {
-            put(&mut g, 0, 5);
-        }
-        for _ in 0..3 {
-            put(&mut g, 1, 5);
-        }
-        g.active = 0;
-        main_phase(&mut g, 0, true);
-        g.players[0].hand.is_empty()
-    };
-    assert!(!run(0, true), "default (4x): two for three, no");
-    let flag = exp::WIPE_BEFORE_ENGINE;
-    assert!(
-        tuned_at("MSH_WIPE_CMDR_AWAY", 1.0, || run(flag, true)),
-        "the flag: Thanos is in the command zone, the wipe goes"
-    );
-    assert!(
-        !tuned_at("MSH_WIPE_CMDR_AWAY", 1.0, || run(flag, false)),
-        "no power-up commander waiting: as ever"
-    );
+    assert!(!run(0, false), "default: saved");
+    assert!(run(0, true), "default: an 8/8 to destroy");
 }
 
 #[test]
@@ -524,7 +384,7 @@ fn engine_early_casts_the_engine_commander_first() {
     ]);
     assert!(engine_card(&d.cards[2]) && !engine_card(&d.cards[4]));
     // Five lands: the commander or the 12/12. True if the commander was cast.
-    let run = |flags: u32, commander: u16, round: u32| {
+    let run = |flags: u64, commander: u16, round: u32| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         for _ in 0..2 {
@@ -545,105 +405,10 @@ fn engine_early_casts_the_engine_commander_first() {
 }
 
 #[test]
-fn blocker_removal_aims_at_what_kills_the_commander() {
-    let d = engine_deck();
-    // P1: a 2/2 deathtouch and a 3/3. (removal picks the deathtouch creature, it is worth
-    // a removal card)
-    let run = |flags: u32, thanos: bool| {
-        let mut g = game(&[&d, &d], flags);
-        if thanos {
-            put_commander(&mut g, 0, 0);
-        }
-        let asp = put(&mut g, 1, 13);
-        let ogre = put(&mut g, 1, 5);
-        let (a, o) = (g.idx(asp).unwrap(), g.idx(ogre).unwrap());
-        (
-            choose_victims(&g, 0, &[a, o], 1) == vec![a],
-            removal_discount(&g, 0, a) > 1.0,
-        )
-    };
-    let flag = exp::BLOCKER_REMOVAL;
-    assert_eq!(run(0, true), (false, false), "default: the 3/3");
-    assert_eq!(
-        tuned_at("MSH_BLOCKER_PREMIUM", 3.0, || run(flag, true)),
-        (true, true),
-        "the flag: the deathtouch blocker"
-    );
-    assert_eq!(
-        tuned_at("MSH_BLOCKER_PREMIUM", 3.0, || run(flag, false)),
-        (false, false),
-        "no commander out: as ever"
-    );
-}
-
-#[test]
-fn eot_draw_waits_for_the_end_of_the_turn_before_ours() {
-    let d = prep(&[
-        Card::basic_land("Island", 'U'),
-        card("Insight", "{2}{U}", "Instant", "Draw two cards.", None),
-    ]);
-    // (in hand after our main phases, in hand after the end step before our turn)
-    let run = |flags: u32| {
-        let mut g = game(&[&d, &d], flags);
-        lands(&mut g, 0, 4);
-        g.round = 8;
-        g.players[0].lands_played = 1;
-        g.players[0].hand = vec![1];
-        g.active = 0;
-        main_phase(&mut g, 0, false);
-        main_phase(&mut g, 0, true);
-        let kept = g.players[0].hand.contains(&1);
-        g.active = 1;
-        end_of_turn(&mut g, 0, true);
-        (kept, g.players[0].hand.contains(&1))
-    };
-    assert_eq!(run(0), (false, false), "default: cast in the main phase");
-    assert_eq!(
-        run(exp::EOT_DRAW),
-        (true, false),
-        "the flag: at the end of the turn before ours"
-    );
-}
-
-#[test]
-fn deathtouch_sentry_stays_home_to_guard() {
-    let d = engine_deck();
-    // Our one creature, P1 open, P2 with a 7/7.
-    let run = |flags: u32, ours: u16, second: bool| {
-        let mut g = game(&[&d, &d, &d], flags);
-        put(&mut g, 0, ours);
-        if second {
-            let id = put(&mut g, 0, 7);
-            let i = g.idx(id).unwrap();
-            g.perms[i].sick = true;
-        }
-        put(&mut g, 2, 14);
-        g.active = 0;
-        declare_attacks(&g, 0).len()
-    };
-    assert_eq!(run(0, 13, false), 1, "default: the 2/2 deathtouch attacks");
-    assert_eq!(
-        run(exp::DEATHTOUCH_SENTRY, 13, false),
-        0,
-        "the flag: it stays to block the 7/7"
-    );
-    assert_eq!(
-        run(exp::DEATHTOUCH_SENTRY, 7, false),
-        1,
-        "no deathtouch: attacks"
-    );
-    assert_eq!(
-        run(exp::DEATHTOUCH_SENTRY, 13, true),
-        1,
-        "another blocker stays home: attacks"
-    );
-}
-
-#[test]
 fn powerup_rock_first_puts_the_rock_before_the_draw() {
     let d = engine_deck();
     // Thanos in the command zone, three lands, a rock and a draw spell in hand.
-    let run = |flags: u32, in_command: bool| {
+    let run = |flags: u64, in_command: bool| {
         let mut g = game(&[&d, &d], flags);
         for k in 1..=3 {
             put(&mut g, 0, k);
@@ -666,32 +431,531 @@ fn powerup_rock_first_puts_the_rock_before_the_draw() {
     );
 }
 
+// ---- Phase 2 (2026-12-01): deck-specific candidates.
+
 #[test]
-fn rich_no_chump_keeps_the_blocker_at_high_life() {
-    let d = engine_deck();
-    // P1's 12/12 attacks us at `life`; P2's four 12/12s act before our next turn. We have
-    // a 2/2 and a 3/3 lifelink. Blocks made.
-    let run = |flags: u32, life: i32| {
-        let mut g = game(&[&d, &d, &d], flags);
-        put(&mut g, 0, 7);
-        put(&mut g, 0, 15);
-        let big = put(&mut g, 1, 6);
-        for _ in 0..4 {
-            put(&mut g, 2, 6);
-        }
-        g.players[0].life = life;
-        g.active = 1;
-        declare_blocks(&g, 0, &attack_on(&[big], 0)).len()
+fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Finale", "{X}{U}{U}", "Sorcery", "Draw X cards.", None),
+        vanilla("Brute", "{1}{U}", "5", "5"),
+        card("Waste", "", "Land", "{T}: Add {C}.", None),
+        card(
+            "Room",
+            "",
+            "Land",
+            "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.",
+            None,
+        ),
+    ]);
+    // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
+        lands(&mut g, 0, 5);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        on_board(&g, 0, "Brute")
     };
-    assert_eq!(run(0, 50), 1, "default: a chump block at 50 life");
+    assert!(run(0), "default: X = 1 and the 5/5, the bonus on both Xs");
+    assert!(!run(exp::FINALE_X), "the flag: X = 3, the bonus only there");
+    // One Island, three Wastes and Surveillance Room's filter: X = 3 can't get the second
+    // {U} (the filter spends a Waste), X = 2 can.
+    let xs = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 0);
+        for _ in 0..3 {
+            put(&mut g, 0, 3);
+        }
+        put(&mut g, 0, 4);
+        g.players[0].hand = vec![1];
+        g.active = 0;
+        let mut v: Vec<u16> = options(&g, 0, true)
+            .iter()
+            .filter_map(|o| match o.2 {
+                Act::Cast(_, co) => co.x,
+                _ => None,
+            })
+            .collect();
+        v.sort();
+        v
+    };
     assert_eq!(
-        run(exp::RICH_NO_CHUMP, 50),
-        0,
-        "the flag: the damage is taken"
+        xs(0),
+        vec![1],
+        "default: X = 3 unpayable, only X = 1 offered"
+    );
+    assert_eq!(xs(exp::FINALE_X), vec![1, 2], "the flag: X = 2 offered too");
+}
+
+#[test]
+fn dig_depth_rates_a_dig_by_what_the_library_holds() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Seek",
+            "{1}{G}",
+            "Sorcery",
+            "Look at the top four cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+            None,
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // Two Forests and the dig in hand; true if it was cast.
+    let run = |flags: u64, creatures: bool| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        if creatures {
+            g.players[0].library = vec![2; 30];
+        }
+        g.players[0].hand = vec![1];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        !g.players[0].hand.contains(&1)
+    };
+    assert!(
+        run(0, false),
+        "default: a flat 1.0, cast into a library of lands"
+    );
+    assert!(!run(exp::DIG_DEPTH, false), "the flag: no creature to find");
+    assert!(
+        run(exp::DIG_DEPTH, true),
+        "the flag: a creature is sure to be there"
+    );
+}
+
+#[test]
+fn sac_power_values_the_draw_by_the_fodder() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Altar",
+            "{3}",
+            "Artifact",
+            "{1}, Sacrifice another creature: Draw cards equal to the sacrificed creature's power, then discard a card.",
+            None,
+        ),
+        vanilla("Wall", "{B}", "0", "3"),
+        vanilla("Rat", "{B}", "1", "1"),
+    ]);
+    // The altar, mana and one creature to feed it; true if it was fed.
+    let run = |flags: u64, fodder: u16| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 1);
+        put(&mut g, 0, fodder);
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        !on_board(&g, 0, if fodder == 2 { "Wall" } else { "Rat" })
+    };
+    assert!(run(0, 2), "default: a typical amount, the 0/3 is fed");
+    assert!(!run(exp::SAC_POWER, 2), "the flag: power 0 draws nothing");
+    assert!(run(exp::SAC_POWER, 3), "the flag: the 1/1 draws a card");
+}
+
+#[test]
+fn kick_choice_offers_the_unkicked_cast() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Kicky",
+            "{1}{G}",
+            "Creature — Beast",
+            "Kicker {3}\nIf Kicky was kicked, it enters with two +1/+1 counters on it.",
+            Some(("3", "3")),
+        ),
+        vanilla("Ogre", "{2}{G}", "3", "3"),
+    ]);
+    assert!(d.cards[1].kicker.is_some());
+    // Five Forests, the kicker creature and a 3-mana 3/3; true if both were cast.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 5);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        on_board(&g, 0, "Kicky") && on_board(&g, 0, "Ogre")
+    };
+    assert!(!run(0), "default: kicked, only one of them");
+    assert!(run(exp::KICK_CHOICE), "the flag: unkicked, and the 3/3");
+}
+
+#[test]
+fn powerup_precombat_clears_the_blocker_before_combat() {
+    let d = engine_deck();
+    // Thanos in hand, six lands for him and his power-up, our 2/2 ready to attack, their
+    // 8/8 (odd) in the way. True if the 8/8 is gone after the main phase before combat.
+    let run = |flags: u64, attacker: bool| {
+        let mut g = game(&[&d, &d], flags);
+        for _ in 0..5 {
+            put(&mut g, 0, 8);
+        }
+        put(&mut g, 0, 9);
+        if attacker {
+            put(&mut g, 0, 7);
+        }
+        put(&mut g, 1, 4);
+        g.players[0].hand = vec![0];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        !on_board(&g, 1, "Titan")
+    };
+    assert!(!run(0, true), "default: Thanos waits for after combat");
+    assert!(run(exp::POWERUP_PRECOMBAT, true), "the flag: before combat");
+    assert!(
+        !run(exp::POWERUP_PRECOMBAT, false),
+        "the flag: no attacker, no hurry"
+    );
+}
+
+#[test]
+fn herald_safe_keeps_the_lifeline_home() {
+    // exp::HERALD_SAFE (adopted: the bit turns it off): at 0 life or less, the creature whose
+    // "you can't lose the game" keeps its controller in neither attacks nor blocks.
+    let herald = card(
+        "Herald of Eternal Dawn",
+        "{4}{W}{W}{W}",
+        "Creature — Angel",
+        "Flying\nYou can't lose the game and your opponents can't win the game.",
+        Some(("6", "6")),
+    );
+    let d = prep(&[vanilla("Plains", "", "0", "0"), herald]);
+    for (flags, attacks) in [(0, false), (ai::exp::HERALD_SAFE, true)] {
+        let mut g = game(&[&d, &d], flags);
+        let h = put(&mut g, 0, 1);
+        g.players[0].life = -5;
+        g.players[1].life = 10;
+        let att = ai::declare_attacks(&g, 0);
+        assert_eq!(
+            att.iter().any(|(id, _)| *id == h),
+            attacks,
+            "flags {}: Herald attacks = {}",
+            flags,
+            attacks
+        );
+    }
+}
+
+#[test]
+fn protect_fit_uses_protection_only_where_it_helps() {
+    // exp::PROTECT_FIT (adopted: the bit turns it off): indestructible answers "destroy", not
+    // "exile".
+    let resilience = card(
+        "Divine Resilience",
+        "{W}",
+        "Instant",
+        "Target creature you control gains indestructible until end of turn.",
+        None,
+    );
+    let plains = card("Plains", "", "Basic Land — Plains", "{T}: Add {W}.", None);
+    let d = prep(&[plains, resilience, vanilla("Big Beast", "{4}", "5", "5")]);
+    for (flags, text, cast) in [
+        (ai::exp::PROTECT_FIT, "exile target creature.", true),
+        (0, "exile target creature.", false),
+        (0, "destroy target creature.", true),
+    ] {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        let beast = put(&mut g, 0, 2);
+        g.players[0].hand.push(1);
+        let done = ai::protect_from(&mut g, 0, beast, "", text);
+        assert_eq!(done, cast, "flags {} against {:?}", flags, text);
+    }
+}
+
+#[test]
+fn animate_attached_keeps_the_armor_on() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        vanilla("Bear", "{1}{W}", "2", "2"),
+        card(
+            "Iron Man Armor",
+            "{3}",
+            "Artifact — Equipment",
+            "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+1 and has flying.\n{2}: If this Equipment isn't a creature, it becomes a 0/0 Construct Hero artifact creature with flying and \"This creature gets +1/+1 for each artifact you control\" until end of turn.\nEquip {2}",
+            None,
+        ),
+    ]);
+    // Our Bear wearing the Armor, four lands untapped, our main phase. True if the Armor
+    // is still on the Bear afterwards.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 4);
+        put(&mut g, 0, 1);
+        let armor = put(&mut g, 0, 2);
+        let i = g.idx(armor).unwrap();
+        assert!(
+            g.perms[i].attached.is_some(),
+            "the Armor attaches on entering"
+        );
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let i = g.idx(armor).unwrap();
+        g.perms[i].attached.is_some() && !g.perms[i].is_creature()
+    };
+    assert!(run(0), "default (adopted): it stays on");
+    assert!(
+        !run(exp::ANIMATE_ATTACHED),
+        "the bit (off): the Armor animates and falls off"
+    );
+    // The Armor already animated this turn, unattached, next to our Bear: equipping it now
+    // pays {2} for nothing (an Equipment that is a creature can't be attached).
+    let equips = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 4);
+        lands(&mut g, 0, 2);
+        let armor = put(&mut g, 0, 2);
+        assert!(g.activate(0, armor, 2), "the animate ability");
+        g.run_pending();
+        put(&mut g, 0, 1);
+        let i = g.idx(armor).unwrap();
+        assert!(g.perms[i].is_creature() && g.perms[i].attached.is_none());
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        g.players[0].equips_turn
+    };
+    assert_eq!(equips(0), 0, "default (adopted): no equip while a creature");
+    assert!(
+        equips(exp::ANIMATE_ATTACHED) > 0,
+        "the bit (off): equips the animated Armor"
+    );
+}
+
+#[test]
+fn copy_legend_copies_what_adds_a_permanent() {
+    let d = prep(&[
+        card(
+            "Extravagant Replication",
+            "{4}{U}{U}",
+            "Enchantment",
+            "At the beginning of your upkeep, create a token that's a copy of another target nonland permanent you control.",
+            None,
+        ),
+        card(
+            "Big Legend",
+            "{6}",
+            "Legendary Creature — Dinosaur",
+            "",
+            Some(("8", "8")),
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // Our upkeep with the Replication, an 8/8 legend and a 2/2: how many Bears after it?
+    let bears = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        put(&mut g, 0, 2);
+        g.active = 0;
+        g.phase_triggers(0, Phase::Upkeep);
+        g.run_pending();
+        g.sba();
+        g.perms
+            .iter()
+            .filter(|x| x.ctrl == 0 && g.perm_name(x).starts_with("Bear"))
+            .count()
+    };
+    assert_eq!(bears(0), 2, "default (adopted): copies the Bear");
+    assert_eq!(
+        bears(exp::COPY_LEGEND),
+        1,
+        "the bit (off): copies the legend (lost to the legend rule)"
+    );
+}
+
+#[test]
+fn act_pay_values_a_resolving_cost() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Way of the Deathbringer",
+            "{2}{B}",
+            "Legendary Enchantment",
+            "When Way of the Deathbringer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[-1]: Surveil 1\" and \"[-3]: Draw a card.\")\nPlaneswalkers you control have \"[-2]: You may sacrifice a creature. If you do, create a 4/4 green Beast creature token with trample.\"",
+            None,
+        ),
+        vanilla("Big", "{6}{B}", "7", "7"),
+    ]);
+    // Way of the Deathbringer and its Jace (5), our 7/7 the only creature: what does the
+    // Jace's loyalty end at after our main phase? (-2 for nothing leaves 3.)
+    let loyalty = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![0; 30];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+        (
+            jace.loyalty,
+            g.perms
+                .iter()
+                .filter(|x| x.ctrl == 0 && x.is_creature())
+                .count(),
+        )
+    };
+    let (l0, c0) = loyalty(0);
+    let (l1, c1) = loyalty(exp::ACT_PAY);
+    assert_eq!((l0, c0), (3, 1), "default: -2 paid, nothing sacrificed");
+    assert_ne!(l1, 3, "the flag: the -2 isn't spent for nothing");
+    assert_eq!(c1, 1, "the flag: the 7/7 stays");
+}
+
+#[test]
+fn draw_engine_deck_counts_the_library() {
+    let d = prep(&[card(
+        "The Ten Rings",
+        "{8}",
+        "Legendary Artifact",
+        "Your maximum hand size is ten.\nAt the beginning of your end step, if you have fewer than ten cards in hand, draw cards equal to the difference.",
+        None,
+    )]);
+    // The Ten Rings' worth with 12 cards left in the library and with 40.
+    let worth = |flags: u64, lib: usize| {
+        let mut g = game(&[&d, &d], flags);
+        g.players[0].library = vec![0; lib];
+        g.players[0].hand = vec![0, 0, 0];
+        spell_value(&g, 0, 0, false, false)
+    };
+    assert_eq!(
+        worth(0, 12),
+        worth(0, 40),
+        "default: the library isn't counted"
+    );
+    assert!(
+        worth(exp::DRAW_ENGINE_DECK, 12) < worth(0, 12) - 5.0,
+        "the flag: a thin library"
     );
     assert_eq!(
-        run(exp::RICH_NO_CHUMP, 40),
-        1,
-        "under 30 after the hit: chump"
+        worth(exp::DRAW_ENGINE_DECK, 40),
+        worth(0, 40),
+        "the flag: a deep one"
+    );
+}
+
+#[test]
+fn draw_double_count_sees_the_doubled_draw() {
+    let d = prep(&[card(
+        "Bard, King of Dale",
+        "{4}{W}{U}",
+        "Legendary Creature — Human Noble Archer",
+        "Reach, vigilance\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.\nIf one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+        Some(("3", "5")),
+    )]);
+    // Bard on our side, six cards left: drawing four is drawing eight.
+    let worth = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 0);
+        g.players[0].library = vec![0; 6];
+        draw_value(&g, 0, 4)
+    };
+    assert!(worth(0) > -30.0, "default: four from six");
+    assert_eq!(
+        worth(exp::DRAW_DOUBLE_COUNT),
+        -30.0,
+        "the flag: eight from six"
+    );
+}
+
+#[test]
+fn may_draw_x_refuses_one_card_for_two() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Uncover the Moon-Letters",
+            "{3}{U}",
+            "Enchantment",
+            "Whenever you cast a noncreature spell, you may draw X cards, where X is the amount of mana spent to cast that spell. If you do, discard two cards.",
+            None,
+        ),
+        card("Peek", "{U}", "Instant", "Scry 1.", None),
+        vanilla("Big", "{4}{U}", "5", "5"),
+    ]);
+    // Uncover the Moon-Letters out, a one-mana spell cast with two good cards in hand: how
+    // many cards are in the graveyard afterwards (the spell, plus two if the draw is taken)?
+    let yard = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![3; 30];
+        g.players[0].hand = vec![2, 3, 3];
+        g.active = 0;
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.players[0].graveyard.len()
+    };
+    assert_eq!(yard(0), 3, "default: one card drawn, two discarded");
+    assert_eq!(yard(exp::MAY_DRAW_X), 1, "the flag: not for one card");
+}
+
+#[test]
+fn wheel_hand_keeps_a_castable_hand() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Balin, Loremaster",
+            "{3}{R}{R}",
+            "Legendary Creature — Dwarf Bard",
+            "Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)\nWhenever Balin or another Dwarf you control enters, you may discard your hand. Draw X cards, where X is the number of cards discarded this way. If you have an enduring story, Balin deals X damage to each opponent.",
+            Some(("4", "4")),
+        ),
+        vanilla("Bear", "{1}{R}", "2", "2"),
+        vanilla("Giant", "{7}{R}{R}", "9", "9"),
+    ]);
+    // Balin enters with five lands out: is the hand (card index `held`, three copies) wheeled?
+    let wheeled = |flags: u64, held: u16| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 5);
+        g.players[0].library = vec![0; 30];
+        g.players[0].hand = vec![held; 3];
+        put(&mut g, 0, 1);
+        !g.players[0].graveyard.is_empty()
+    };
+    assert!(wheeled(0, 2), "default: three castable Bears wheeled away");
+    assert!(
+        !wheeled(exp::WHEEL_HAND, 2),
+        "the flag: a castable hand is kept"
+    );
+    assert!(
+        wheeled(exp::WHEEL_HAND, 3),
+        "the flag: nine-drops go back for new cards"
+    );
+}
+
+#[test]
+fn copy_next_cast_needs_a_spell_to_copy() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Way of the Cryomancer",
+            "{2}{U}",
+            "Legendary Enchantment",
+            "When Way of the Cryomancer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[-1]: Surveil 1\" and \"[-3]: Draw a card.\")\nPlaneswalkers you control have \"[-3]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\"",
+            None,
+        ),
+        vanilla("Big", "{5}{U}", "6", "6"),
+    ]);
+    // Way of the Cryomancer and its Jace (5), our 6/6 out, no instant or sorcery in hand:
+    // after our main phase, was the -3 "copy the next spell" spent (loyalty 2, nothing drawn)?
+    let wasted = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![0; 30];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+        jace.loyalty == 2 && g.players[0].library.len() == 30
+    };
+    assert!(wasted(0), "default: -3 for a copy of nothing");
+    assert!(
+        !wasted(exp::COPY_NEXT_CAST),
+        "the flag: not without a spell to copy"
     );
 }

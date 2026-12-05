@@ -1,0 +1,4 @@
+Plains>Bojuka Bog                  -0.18 ± 0.35  (table -0.57 ± 0.37, peer field -0.02 ± 0.47)
+Plains>Rogue's Passage             +0.16 ± 0.27  (table -0.58 ± 0.32, peer field +0.48 ± 0.36)
+Plains>Bojuka Bog                  +0.55 ± 0.34  (table +0.35 ± 0.40, peer field +0.63 ± 0.45)
+Plains>Rogue's Passage             +0.15 ± 0.26  (table -0.13 ± 0.33, peer field +0.27 ± 0.35)

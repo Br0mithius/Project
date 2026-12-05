@@ -1,0 +1,113 @@
+# Every rare and mythic in the trade pool (30 Nov) in the two Thanos lists.
+# Session 5: in place of Thought Vessel, 6,000 paired games (+/- 0.41), engine with the commander-bounce fix.
+# Session 6: in place of HULK SMASH!, 8,000 paired games (+/- 0.36), on the owner's PC before that fix.
+# Lands in place of a Plains. Points of win rate; table = Drake, Will, JD stand-ins (30%), field 70%.
+# Not in the card list (untested): Lord of Atlantis, Glamdring, Foe-hammer.
+card                                     S5   table   field        S6   table   field
+River's Rebuke                   R    +0.94   -0.38   +1.50     +1.95   +1.70   +2.06
+Smaug, Wicked Worm               R    +1.02   +1.37   +0.87     +1.79   +2.39   +1.54
+Mazemind Tome                    R    +0.74   +1.27   +0.52     +1.97   +2.30   +1.82
+Finale of Revelation             M    +0.12   +0.02   +0.17     +1.62   +1.45   +1.70
+Temple of Malady                 R    +0.88   +0.17   +1.18     +0.63   +1.31   +0.34
+Temple of Malice                 R    +0.62   +0.52   +0.67     +0.72   +1.23   +0.50
+Riddles in the Dark              R    +0.06   +0.90   -0.30     +1.24   +1.99   +0.93
+Temple of Deceit                 R    +0.59   -0.17   +0.92     +0.66   +1.24   +0.41
+Gilded Lotus                     R    +0.20   +0.00   +0.28     +0.94   +0.70   +1.05
+Temple of Silence                R    +0.62   +0.45   +0.70     +0.32   +1.16   -0.04
+Drogskol Reaver                  R    -0.52   +1.00   -1.17     +1.43   +2.34   +1.04
+Roads Go Ever, Ever On           R    -0.06   +0.77   -0.42     +0.88   +0.60   +1.00
+Temple of Mystery                R    +0.55   -0.25   +0.90     +0.27   +0.79   +0.05
+Cultivator's Caravan             R    +0.26   +0.63   +0.10     +0.54   +0.99   +0.35
+Taskmaster, Mercenary Mimic      R    -0.06   -0.13   -0.03     +0.79   +0.54   +0.90
+Temple of Plenty                 R    +0.39   +0.10   +0.52     +0.24   +1.05   -0.11
+Temple of Enlightenment          R    +0.38   -0.08   +0.58     +0.19   +0.69   -0.03
+Head of the Hunt                 R    -0.20   +0.38   -0.45     +0.69   +1.40   +0.39
+Desecration Demon                R    -0.18   -0.98   +0.17     +0.62   +0.34   +0.74
+Chromatic Lantern                R    +0.06   +1.42   -0.52     +0.27   +1.30   -0.18
+Along the Crooked Way            R    -0.23   -0.10   -0.28     +0.50   +0.34   +0.57
+Temple of Triumph                R    +0.11   +0.07   +0.13     +0.13   +0.81   -0.16
+Temple of Epiphany               R    +0.17   -0.08   +0.28     -0.09   +0.55   -0.36
+Temple of Abandon                R    -0.01   -0.23   +0.08     -0.02   +0.85   -0.40
+The Lonely Mountain              R    +0.14   +0.10   +0.15     -0.17   +0.18   -0.31
+Dragonmaster Outcast             M    -0.62   -0.07   -0.85     +0.56   +0.71   +0.50
+Inside Information               M    -0.63   -1.12   -0.42     +0.41   -0.14   +0.65
+Blasphemous Act                  R    -0.34   +0.60   -0.75     +0.06   -0.11   +0.14
+Construct a Cosmic Cube          R    -0.60   -0.48   -0.65     +0.31   +0.43   +0.26
+Maze's End                       M    -0.53   -0.57   -0.52     +0.24   +0.38   +0.18
+Nullpriest of Oblivion           R    -0.57   -0.15   -0.75     +0.25   +0.11   +0.31
+Lyra Dawnbringer                 M    -1.01   -0.30   -1.32     +0.68   +1.29   +0.41
+Fíli the Pathfinder              R    -0.75   +0.08   -1.10     +0.42   +1.55   -0.06
+Consuming Aberration             R    -0.82   -1.02   -0.73     +0.32   +0.47   +0.25
+Midnight Reaper                  R    -0.73   -0.10   -1.00     +0.16   +0.10   +0.19
+Ms. Marvel, Kamala Khan          R    -0.89   -0.23   -1.17     +0.21   +0.26   +0.19
+Thranduil's Company              R    -0.65   -0.07   -0.90     -0.13   +0.22   -0.29
+Vizier of the Menagerie          M    -1.00   -0.70   -1.13     +0.22   +0.34   +0.16
+The Lord of the Eagles           R    -0.80   -0.75   -0.82     -0.02   +0.04   -0.05
+Harmless Offering                R    -0.79   -1.18   -0.62     -0.09   +0.04   -0.14
+Hawkeye, Master Marksman         R    -0.98   -1.00   -0.97     +0.03   +0.18   -0.04
+Myojin of Night's Reach          R    -1.27   -1.50   -1.17     +0.25   -0.41   +0.54
+The Sackville-Bagginses          R    -0.94   -0.23   -1.25     -0.15   +0.09   -0.25
+Getaway Barrel                   R    -1.01   -1.43   -0.83     -0.11   -0.26   -0.05
+Vision Quest                     R    -1.00   -1.42   -0.82     -0.16   -0.12   -0.18
+Predator Ooze                    R    -1.00   -1.18   -0.92     -0.19   -0.56   -0.03
+Gandalf, Goblins' Bane           M    -0.73   -0.62   -0.78     -0.47   -0.54   -0.44
+Linden, the Steadfast Queen      R    -0.84   -0.75   -0.88     -0.48   -0.15   -0.62
+Down in the Valley               R    -1.17   -0.55   -1.43     -0.17   +0.29   -0.36
+Bilbo's Gambit                   R    -1.17   -1.25   -1.13     -0.20   -0.84   +0.08
+Angelic Destiny                  M    -1.24   -0.25   -1.67     -0.14   +0.28   -0.31
+Bard's Company                   R    -1.25   +0.10   -1.83     -0.20   +1.26   -0.82
+Skyknight Squire                 R    -1.15   -0.87   -1.27     -0.36   -0.16   -0.45
+Ayli, Eternal Pilgrim            R    -1.53   -0.45   -2.00     -0.02   -0.30   +0.10
+My Precious                      R    -1.55   -2.65   -1.08     -0.04   -0.98   +0.36
+Redcap Gutter-Dweller            R    -1.44   -1.12   -1.58     -0.19   -0.04   -0.26
+Mentor of the Meek               R    -1.27   -0.62   -1.55     -0.46   -0.06   -0.64
+Taurean Mauler                   R    -1.55   -1.52   -1.57     -0.42   -1.00   -0.18
+Desert Were-Worm                 R    -1.34   -1.20   -1.40     -0.64   -0.41   -0.74
+Thousand-Year Storm              R    -1.52   -1.60   -1.48     -0.47   -0.33   -0.54
+Azog, Moria's Ruin               R    -1.70   -0.88   -2.05     -0.45   -0.50   -0.43
+Bejeweled Warg                   R    -1.46   -1.00   -1.65     -0.70   -0.55   -0.76
+Harbinger of the Tides           R    -1.52   -1.15   -1.68     -0.67   -0.24   -0.86
+Surrak, the Hunt Caller          R    -1.50   -1.35   -1.57     -0.75   -1.23   -0.55
+Elrond, Moon-Reader              M    -1.85   -1.65   -1.93     -0.43   -0.75   -0.29
+Kalastria Highborn               R    -1.63   -1.17   -1.83     -0.67   -0.81   -0.61
+Wilt-Leaf Liege                  R    -1.85   -1.92   -1.82     -0.46   -0.56   -0.41
+Stromkirk Noble                  R    -1.63   -0.73   -2.02     -0.75   -0.19   -0.99
+Regal Caracal                    R    -1.66   -0.90   -1.98     -0.73   -0.46   -0.85
+Captain America, Wings of Freedo R    -1.81   -1.42   -1.98     -0.64   -0.68   -0.62
+Steel Hellkite                   R    -1.57   -0.85   -1.88     -0.89   +0.06   -1.30
+Adaptive Automaton               R    -1.78   -1.58   -1.87     -0.80   -0.35   -0.99
+Fateful Discovery                M    -2.15   -1.73   -2.33     -0.47   -0.30   -0.54
+The Notary Hobbits               R    -1.60   -1.87   -1.48     -1.03   -0.96   -1.06
+Demonic Pact                     M    -2.03   -2.30   -1.92     -0.62   -1.17   -0.38
+Chaos Warp                       R    -2.03   -1.37   -2.32     -0.62   -0.64   -0.61
+Tempest Djinn                    R    -1.86   -1.80   -1.88     -0.84   -0.96   -0.79
+Belladonna Took                  R    -1.84   -1.32   -2.07     -0.91   -0.65   -1.02
+Chief Warg's Company             R    -1.79   -1.22   -2.03     -0.97   -0.31   -1.25
+Pyromancer's Goggles             M    -1.80   -1.57   -1.90     -1.01   -1.04   -1.00
+Most Decrepit Old Bird           R    -1.92   -1.00   -2.32     -0.90   -0.28   -1.17
+Rhovanion Rampager               R    -1.81   -0.78   -2.25     -1.07   -0.84   -1.17
+Maelstrom Pulse                  R    -1.74   -1.30   -1.93     -1.19   -0.84   -1.34
+Supper for Spiders               R    -1.96   -1.72   -2.07     -1.07   -1.14   -1.04
+An Unexpected Party              R    -2.25   -1.83   -2.43     -0.81   -0.68   -0.88
+Dáin's Company                   R    -2.03   -1.33   -2.33     -1.09   -0.72   -1.25
+Wolverine, Fierce Fighter        R    -2.21   -1.70   -2.43     -0.94   -0.29   -1.23
+Gigantosaurus                    R    -1.89   -2.23   -1.75     -1.37   -1.75   -1.20
+Crawling Barrens                 R    -1.57   -2.42   -1.20     -1.81   -2.40   -1.56
+Heroes' Bane                     R    -2.16   -2.37   -2.07     -1.24   -1.69   -1.05
+The Great Goblin                 R    -2.27   -1.50   -2.60     -1.25   -1.23   -1.26
+Last Light of Durin's Day        R    -2.23   -1.98   -2.33     -1.31   -1.51   -1.23
+Great Gilded Boat                R    -2.50   -0.78   -3.23     -1.12   -0.81   -1.25
+Winter Soldier, Icy Assassin     R    -2.05   -2.58   -1.82     -1.60   -1.52   -1.62
+Lathliss, Dragon Queen           R    -2.46   -2.37   -2.50     -1.21   -1.14   -1.24
+Wishclaw Talisman                R    -2.26   -1.95   -2.40     -1.47   -1.30   -1.55
+Wildborn Preserver               R    -2.16   -2.15   -2.17     -1.71   -1.55   -1.78
+Thranduil, the Elvenking         R    -2.22   -1.92   -2.35     -1.79   -1.75   -1.81
+Thunderbolts Conspiracy          R    -2.77   -2.82   -2.75     -1.25   -1.82   -1.00
+Earth's Mightiest Heroes         M    -3.17   -0.77   -4.20     -1.10   +0.49   -1.78
+Ball Lightning                   R    -2.48   -2.62   -2.42     -1.88   -2.58   -1.59
+Baron Helmut Zemo                R    -2.74   -1.95   -3.08     -1.97   -1.72   -2.07
+Cantankerous Keepers             R    -2.77   -1.80   -3.18     -2.18   -1.60   -2.43
+Gigantic Big Bear                R    -3.43   -3.17   -3.55     -2.22   -2.56   -2.07
+Tom, Bert, and William           R    -3.75   -1.93   -4.53     -2.40   -1.21   -2.91
+Scientist Supreme of A.I.M.      R    -3.88   -3.77   -3.93     -2.61   -3.10   -2.40
+Uncover the Moon-Letters         R    -4.43   -2.92   -5.08     -2.71   -1.75   -3.12

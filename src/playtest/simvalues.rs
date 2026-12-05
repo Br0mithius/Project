@@ -36,7 +36,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    4x and keep two-land hands only with a rock and an early play; the field re-tuned on
 //    the audited engine.
 // 7: a deck whose commander has a power-up draws cards first through round 6.
-pub const SIM_VERSION: u32 = 7;
+// 8: re-measured after the two bot audits of 1 Dec (rule fixes, rating fixes, commanders
+//    returned to hand, Beorn's lasting Bear at 0.15, Inside Information follows life).
+pub const SIM_VERSION: u32 = 8;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -86,7 +88,16 @@ pub struct SimValues {
     /// The shipped measurements (`DEFAULT_FILE`; never saved over).
     pub shipped: Vec<Measurement>,
     power: BTreeMap<String, Power>,
+    /// Each card's current measurements, by deck (for `power_for`).
+    by_card: BTreeMap<String, Vec<Measurement>>,
+    /// Land measurements (deck label tagged `LAND_TAG`): win-rate points over a basic, a
+    /// different scale from the spells', so kept apart (`land_power`).
+    lands: BTreeMap<String, Vec<Measurement>>,
 }
+
+/// Marks a measurement's deck label as a land measured against a basic
+/// (`measure_lands`), not a spell against a vanilla 3-drop.
+pub const LAND_TAG: &str = " [land vs basic]";
 
 impl SimValues {
     /// The stored measurements (none if the file is missing or unreadable).
@@ -94,7 +105,7 @@ impl SimValues {
         let mut v = SimValues {
             rows: read_rows(&dir.join(FILE)),
             shipped: read_rows(&dir.join(DEFAULT_FILE)),
-            power: BTreeMap::new(),
+            ..Default::default()
         };
         v.recompute();
         v
@@ -174,7 +185,7 @@ impl SimValues {
     /// The decks measured with the current simulator, and how many cards each.
     pub fn decks(&self) -> BTreeMap<String, usize> {
         let mut out = BTreeMap::new();
-        for m in self.current() {
+        for m in self.current().filter(|m| !m.deck.contains(LAND_TAG)) {
             *out.entry(m.deck.clone()).or_insert(0) += 1;
         }
         out
@@ -199,17 +210,111 @@ impl SimValues {
 
     fn recompute(&mut self) {
         let mut by: BTreeMap<String, Vec<Measurement>> = BTreeMap::new();
+        let mut lands: BTreeMap<String, Vec<Measurement>> = BTreeMap::new();
         for m in self.current() {
-            by.entry(m.card.clone()).or_default().push(m.clone());
+            let map = if m.deck.contains(LAND_TAG) {
+                &mut lands
+            } else {
+                &mut by
+            };
+            map.entry(m.card.clone()).or_default().push(m.clone());
         }
+        self.lands = lands;
         self.power = by
-            .into_iter()
+            .iter()
             .map(|(card, ms)| {
                 let refs: Vec<&Measurement> = ms.iter().collect();
-                (card, combine(&refs))
+                (card.clone(), combine(&refs))
             })
             .collect();
+        self.by_card = by;
     }
+
+    /// A land's measured worth over a basic (`measure_lands`) for a deck led by `commander`:
+    /// that commander's measurements when there are any, else every deck's.
+    pub fn land_power(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let ms = self.lands.get(card)?;
+        let own: Vec<&Measurement> = ms
+            .iter()
+            .filter(|m| commander.is_some_and(|c| m.deck.contains(c)))
+            .collect();
+        let use_: Vec<&Measurement> = if own.is_empty() {
+            ms.iter().collect()
+        } else {
+            own
+        };
+        Some(combine(&use_))
+    }
+
+    /// A card's power for a deck led by `commander`: the measurements in decks with that
+    /// commander lead, and the other decks' pull them only as far as the card's value
+    /// really varies from deck to deck (a random-effects estimate of that variation). With
+    /// no measurement for this commander, the random-effects mean over all decks, whose
+    /// error includes that variation. Pooling every deck as if it measured the same thing
+    /// let Tatyova's +0.4 drag Beorn's Hospitality (+1.96 and +1.55 in the Thanos lists)
+    /// down and Black Widow's +2.3 lift Rage into the Valley (1 Dec).
+    pub fn power_for(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let ms = self.by_card.get(card)?;
+        let all: Vec<&Measurement> = ms.iter().collect();
+        let (mu, se_mu, tau2) = random_effects(&all);
+        // Only precise own measurements lead: the league decks' own rows (1,500 games, about
+        // +/-1 each) cost 0.9 points on the benchmark when they did; the owner's lists'
+        // (+/-0.4) gained (1 Dec).
+        let own: Vec<&Measurement> = match commander {
+            Some(c) => ms
+                .iter()
+                .filter(|m| m.deck.contains(c) && m.se <= OWN_SE_MAX)
+                .collect(),
+            None => Vec::new(),
+        };
+        let base = self.power.get(card).copied()?;
+        // No measurement with this commander: the pooled value as before. (The random-effects
+        // mean, whose wider error made the builder trust measurements less for every
+        // commander without rows of its own, lost 2.3 points on the benchmark, 1 Dec.)
+        if own.is_empty() {
+            return Some(base);
+        }
+        let o = combine(&own);
+        // The other decks as a prior centred on the mean, as wide as the true variation.
+        let prior_var = tau2 + se_mu * se_mu;
+        let (wo, wp) = (1.0 / o.se.max(0.05).powi(2), 1.0 / prior_var.max(1e-4));
+        Some(Power {
+            value: (o.value * wo + mu * wp) / (wo + wp),
+            se: (1.0 / (wo + wp)).sqrt(),
+            ..base
+        })
+    }
+}
+
+/// The largest standard error a measurement with the deck's own commander may have and
+/// still lead that card's value (`SimValues::power_for`).
+pub const OWN_SE_MAX: f32 = 0.6;
+
+/// Random-effects mean over decks (DerSimonian-Laird): (mean, its standard error,
+/// between-deck variance tau^2).
+fn random_effects(ms: &[&Measurement]) -> (f32, f32, f32) {
+    let w: Vec<f32> = ms.iter().map(|m| 1.0 / m.se.max(0.05).powi(2)).collect();
+    let sw: f32 = w.iter().sum();
+    let mean = ms.iter().zip(&w).map(|(m, w)| m.value * w).sum::<f32>() / sw;
+    let q: f32 = ms
+        .iter()
+        .zip(&w)
+        .map(|(m, w)| w * (m.value - mean).powi(2))
+        .sum();
+    let k = ms.len() as f32;
+    let c = sw - w.iter().map(|x| x * x).sum::<f32>() / sw;
+    let tau2 = if k > 1.0 && c > 0.0 {
+        ((q - (k - 1.0)) / c).max(0.0)
+    } else {
+        0.0
+    };
+    let wr: Vec<f32> = ms
+        .iter()
+        .map(|m| 1.0 / (m.se.max(0.05).powi(2) + tau2))
+        .collect();
+    let swr: f32 = wr.iter().sum();
+    let mr = ms.iter().zip(&wr).map(|(m, w)| m.value * w).sum::<f32>() / swr;
+    (mr, (1.0 / swr).sqrt(), tau2)
 }
 
 /// Inverse-variance mean over decks, with the between-deck spread.
@@ -263,6 +368,27 @@ pub fn measure(
     done: &AtomicUsize,
     cancel: &AtomicBool,
 ) -> Vec<Measurement> {
+    measure_opts(
+        deck_name, deck, extra, opponents, rules, games, seed, done, cancel, true,
+    )
+}
+
+/// `measure`, with the deck's own spells measured only when `own` (without them only the
+/// outside cards are played, on the same games: every variant plays each numbered game on
+/// its own, so their values are exactly those `measure` gives).
+#[allow(clippy::too_many_arguments)]
+pub fn measure_opts(
+    deck_name: &str,
+    deck: &Prepared,
+    extra: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+    own: bool,
+) -> Vec<Measurement> {
     // The deck's spells, once each (by card index), and the slot an outside card goes in.
     let mut spells: Vec<u16> = Vec::new();
     for i in 0..deck.library_len() {
@@ -283,7 +409,8 @@ pub fn measure(
     let mut variants: Vec<Prepared> = (1..=7u32)
         .map(|mv| deck.with_swaps(&[(slot, compile(&vanilla(mv)))]))
         .collect();
-    for &i in &spells {
+    let own_spells: &[u16] = if own { &spells } else { &[] };
+    for &i in own_spells {
         let mv = deck.cards[i as usize].mv as u32;
         variants.push(deck.with_swaps(&[(i, compile(&vanilla(mv)))]));
     }
@@ -299,7 +426,7 @@ pub fn measure(
     let van = |mv: u32| mv.clamp(1, 7) as usize;
     let date = crate::ratings::today();
     let mut out = Vec::new();
-    for (k, &i) in spells.iter().enumerate() {
+    for (k, &i) in own_spells.iter().enumerate() {
         let c = &deck.cards[i as usize];
         let mv = c.mv as u32;
         // (deck - deck with the stand-in) + (the stand-in over a vanilla 3-drop)
@@ -316,7 +443,7 @@ pub fn measure(
         });
     }
     for (k, c) in extra.iter().enumerate() {
-        let m = o.diff(8 + spells.len() + k, van(3));
+        let m = o.diff(8 + own_spells.len() + k, van(3));
         out.push(Measurement {
             card: c.name.clone(),
             deck: deck_name.to_string(),
@@ -326,6 +453,82 @@ pub fn measure(
             sim: SIM_VERSION,
             date: date.clone(),
         });
+    }
+    out
+}
+
+/// Measures nonbasic lands against a basic: each nonbasic land in `deck` is played against
+/// the deck with its most common basic in that slot, and each of `outside` (lands not in the
+/// deck) in place of one copy of that basic. The value is win-rate points over that basic
+/// (not over a vanilla 3-drop: lands are only compared with lands). Empty when the deck has
+/// no basic land.
+#[allow(clippy::too_many_arguments)]
+pub fn measure_lands(
+    deck_name: &str,
+    deck: &Prepared,
+    outside: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+) -> Vec<Measurement> {
+    let mut lands: Vec<u16> = Vec::new();
+    for i in 0..deck.library_len() {
+        let idx = deck.library_card(i);
+        if deck.cards[idx as usize].is(T_LAND) && !lands.contains(&idx) {
+            lands.push(idx);
+        }
+    }
+    let is_basic = |i: u16| {
+        let n = deck.cards[i as usize].name.as_str();
+        matches!(
+            n,
+            "Plains" | "Island" | "Swamp" | "Mountain" | "Forest" | "Wastes"
+        ) || n.starts_with("Snow-Covered ")
+    };
+    let Some(&basic) = lands
+        .iter()
+        .filter(|&&i| is_basic(i))
+        .max_by_key(|&&i| deck.copies(i))
+    else {
+        return Vec::new();
+    };
+    let basic_card = deck.cards[basic as usize].clone();
+    let inside: Vec<u16> = lands.iter().copied().filter(|&i| !is_basic(i)).collect();
+    let mut variants: Vec<Prepared> = inside
+        .iter()
+        .map(|&i| deck.with_swaps(&[(i, basic_card.clone())]))
+        .collect();
+    for c in outside {
+        variants.push(deck.with_swaps(&[(basic, compile(c))]));
+    }
+    let mut all: Vec<&Prepared> = vec![deck];
+    all.extend(variants.iter());
+    let o = play_all(&all, opponents, rules, games, seed, done, cancel);
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Vec::new();
+    }
+    let date = crate::ratings::today();
+    let row = |card: &str, gain: f32, se: f32| Measurement {
+        card: card.to_string(),
+        deck: format!("{}{}", deck_name, LAND_TAG),
+        value: gain * 100.0,
+        se: se * 100.0,
+        games,
+        sim: SIM_VERSION,
+        date: date.clone(),
+    };
+    let mut out = Vec::new();
+    for (k, &i) in inside.iter().enumerate() {
+        // The deck as it is over the deck with the basic in this land's slot.
+        let d = o.diff(0, 1 + k);
+        out.push(row(&deck.cards[i as usize].name, d.gain, d.stderr));
+    }
+    for (k, c) in outside.iter().enumerate() {
+        let d = o.diff(1 + inside.len() + k, 0);
+        out.push(row(&c.name, d.gain, d.stderr));
     }
     out
 }
@@ -449,6 +652,9 @@ pub struct PoolJob {
     pub table: Vec<Prepared>,
     pub league: bool,
     pub games: u32,
+    /// Mixed into every game seed: 0 (the default) replays the standard games, another
+    /// value plays a fresh set to pool with them.
+    pub seed: u64,
 }
 
 impl PoolJob {
@@ -491,6 +697,7 @@ impl PoolJob {
                 .unwrap_or_default(),
             league,
             games,
+            seed: 0,
         }
     }
 
@@ -518,7 +725,7 @@ impl PoolJob {
             &self.opponents,
             rules,
             self.games,
-            0x5EED_CA2D,
+            0x5EED_CA2D ^ self.seed,
             done,
             cancel,
         );
@@ -531,7 +738,7 @@ impl PoolJob {
                 &self.table,
                 rules,
                 self.games,
-                0x7AB1_E5ED,
+                0x7AB1_E5ED ^ self.seed,
                 done,
                 cancel,
             );
@@ -550,7 +757,7 @@ impl PoolJob {
                 &self.opponents,
                 rules,
                 g,
-                0x1EA6,
+                0x1EA6 ^ self.seed,
                 done,
                 cancel,
             ));
@@ -598,5 +805,83 @@ mod shipped_tests {
         let own = std::fs::read_to_string(dir.join(FILE)).unwrap();
         assert!(own.contains("Sol Ring") && !own.contains("Opt"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn land_measurements_stay_apart_from_spell_values() {
+        let m = |card: &str, deck: &str, value: f32| Measurement {
+            card: card.into(),
+            deck: deck.into(),
+            value,
+            se: 0.25,
+            games: 24000,
+            sim: SIM_VERSION,
+            date: "2026-12-02".into(),
+        };
+        let mut v = SimValues::default();
+        v.add(vec![
+            m(
+                "Command Tower",
+                &format!("Thanos, the Mad Titan (S5){}", LAND_TAG),
+                1.0,
+            ),
+            m(
+                "Command Tower",
+                &format!("Smaug, Wicked Worm{}", LAND_TAG),
+                -1.0,
+            ),
+            m("Opt", "Thanos, the Mad Titan (S5)", 0.5),
+        ]);
+        assert!(v.power("Command Tower").is_none());
+        assert!(v.decks().keys().all(|d| !d.contains(LAND_TAG)));
+        let own = v
+            .land_power("Command Tower", Some("Thanos, the Mad Titan"))
+            .unwrap();
+        assert!((own.value - 1.0).abs() < 1e-3);
+        let any = v.land_power("Command Tower", Some("Nobody")).unwrap();
+        assert!(any.value.abs() < 1e-3);
+        assert!(v.power("Opt").is_some());
+    }
+
+    #[test]
+    fn deck_aware_power_leads_with_the_commanders_own_measurements() {
+        let m = |deck: &str, value: f32, se: f32| Measurement {
+            card: "Beorn's Hospitality".into(),
+            deck: deck.into(),
+            value,
+            se,
+            games: 4000,
+            sim: SIM_VERSION,
+            date: "2026-12-01".into(),
+        };
+        let mut v = SimValues::default();
+        v.add(vec![
+            m("Tatyova, Benthic Druid (Drake)", -2.0, 0.3),
+            m("league: Black Widow, Double Agent", -1.5, 0.3),
+            m("Thanos, the Mad Titan (Session 5 list and pool)", 2.0, 0.3),
+            m("Thanos, the Mad Titan (Session 6 list and pool)", 1.8, 0.3),
+        ]);
+        let pooled = v.power("Beorn's Hospitality").unwrap();
+        let thanos = v
+            .power_for("Beorn's Hospitality", Some("Thanos, the Mad Titan"))
+            .unwrap();
+        let other = v.power_for("Beorn's Hospitality", Some("Smaug")).unwrap();
+        // The decks disagree a lot, so Thanos's own rows lead; a commander with no rows of
+        // its own gets the pooled value.
+        assert!(thanos.value > 1.5, "{:?}", thanos);
+        assert!(pooled.value < 0.5, "{:?}", pooled);
+        assert_eq!(other, pooled);
+        // Decks that agree: the deck-aware value stays with the pooled one.
+        let mut same = SimValues::default();
+        same.add(vec![
+            m("Tatyova, Benthic Druid (Drake)", 1.0, 0.3),
+            m("Thanos, the Mad Titan (Session 5 list and pool)", 1.1, 0.3),
+        ]);
+        let a = same.power("Beorn's Hospitality").unwrap().value;
+        let b = same
+            .power_for("Beorn's Hospitality", Some("Thanos, the Mad Titan"))
+            .unwrap()
+            .value;
+        assert!((a - b).abs() < 0.1, "{} vs {}", a, b);
     }
 }

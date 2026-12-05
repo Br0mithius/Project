@@ -1504,7 +1504,18 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
     for c in p.gain_life.captures_iter(s) {
         let amt = c
             .get(1)
-            .map(|m| counted(amount(m.as_str(), s), s))
+            .map(|m| {
+                // "Whenever an opponent loses life, you gain that much life" (Bloodthirsty
+                // Conqueror): the event's amount, not a fixed 1.
+                if m.as_str() == "that much" {
+                    Amount {
+                        n: TYPICAL_X,
+                        x: true,
+                    }
+                } else {
+                    counted(amount(m.as_str(), s), s)
+                }
+            })
             .unwrap_or(Amount {
                 n: TYPICAL_X,
                 x: true,
@@ -3711,6 +3722,13 @@ impl Effect {
                 (false, Whose::Theirs) => "an opponent's",
                 (false, Whose::Any) => "a",
             };
+            // "an artifact", "an other creature" (not "a artifact").
+            let next = if t.other { "other" } else { k };
+            let article = if article == "a" && next.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                "an"
+            } else {
+                article
+            };
             format!(
                 "{} {}{}{}",
                 article,
@@ -3759,8 +3777,8 @@ impl Effect {
             ),
             Effect::CounterSpell => "counter a spell".into(),
             Effect::Draw { amount, you } => format!(
-                "{} draws {}",
-                if *you { "you" } else { "a player" },
+                "{} {}",
+                if *you { "you draw" } else { "a player draws" },
                 amount.n
             ),
             Effect::Loot => "loot (draw, then discard)".into(),

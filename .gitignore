@@ -19,3 +19,4 @@ data/table.json
 data/games.json
 data/unavailable.txt
 data/avoid.txt
+__pycache__/

@@ -1458,7 +1458,7 @@ impl<'a> Game<'a> {
                 }
                 if harmful && {
                     let by = self.human.is_some().then(|| self.source_label(ctx));
-                    ai::protect(self, owner, id, by.as_deref().unwrap_or(""))
+                    ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
                 } {
                     // The owner answered with protection; check the target is still legal.
                     match self.idx(id) {
@@ -2522,6 +2522,10 @@ impl<'a> Game<'a> {
         let x = &mut self.perms[i];
         x.base_p = p as i16;
         x.base_t = t as i16;
+        // Its size as it enters, before the next recalc ("whenever a creature with power 4
+        // or greater enters": Garruk, Curse Breaker's own Beast).
+        x.p = p as i16;
+        x.t = t as i16;
         x.kw = kw;
         x.subtypes = subtypes;
         i
@@ -3384,6 +3388,15 @@ impl<'a> Game<'a> {
             Effect::Destroy(_) if text.contains("odd or even") => {
                 // Thanos: pick the parity that hurts the table most and spares the most of
                 // our own; "each other creature" never includes the source.
+                // (The others answer before the parity is known.)
+                let all: Vec<u32> = self
+                    .perms
+                    .iter()
+                    .filter(|x| x.is_creature() && Some(x.id) != ctx.src)
+                    .map(|x| x.id)
+                    .collect();
+                let by = self.source_label(ctx);
+                ai::protect_from_wipe(self, me, &all, &by);
                 let (odd, net) = self.h_parity(me, ctx.src);
                 if self.log.is_some() {
                     let (o, e) = ai::parity_values_peek(self, me, ctx.src);
@@ -3430,6 +3443,11 @@ impl<'a> Game<'a> {
                 let outer = std::mem::replace(&mut self.ext.destroying, harmful && !t.mass);
                 let mut ids = self.choose(ctx, t, harmful);
                 self.ext.destroying = outer;
+                // "Destroy all creatures" (Fumigate): the others save their best one.
+                if t.mass && harmful {
+                    let by = self.source_label(ctx);
+                    ai::protect_from_wipe(self, me, &ids, &by);
+                }
                 if let Some(i) = ids.last().and_then(|&id| self.idx(id)) {
                     self.focus_card = self.perms[i].card.filter(|_| !t.mass);
                 }
@@ -4294,8 +4312,22 @@ impl<'a> Game<'a> {
                         || text.contains("return another target permanent you control"))
                     && text.contains("you control to its owner's hand");
                 let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
-                let ids = self.choose(ctx, t, harmful);
+                let mut ids = self.choose(ctx, t, harmful);
                 self.ext.own_pick = outer;
+                // "Return all nonland permanents target player controls" (River's Rebuke): all
+                // leave at once, so an Aura on a bounced creature goes too, not to the
+                // graveyard - bounce what is attached to another chosen permanent first.
+                if t.mass {
+                    let chosen = ids.clone();
+                    let on_chosen = |g: &Self, id: u32| {
+                        g.idx(id)
+                            .and_then(|i| g.perms[i].attached)
+                            .is_some_and(|h| chosen.contains(&h))
+                    };
+                    let (first, rest): (Vec<u32>, Vec<u32>) =
+                        ids.iter().partition(|&&id| on_chosen(self, id));
+                    ids = first.into_iter().chain(rest).collect();
+                }
                 for id in ids {
                     if let Some(i) = self.idx(id) {
                         if top_for_damage {
@@ -7757,12 +7789,50 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                // Two piles, an opponent picks which one you keep: about half the cards.
-                let keep = if text.contains("pile") {
-                    (n / 2).max(1)
-                } else {
-                    1
-                };
+                // "Separate them into a face-down pile and a face-up pile. An opponent chooses
+                // one of the piles. Put that pile into your hand and the other into your
+                // graveyard" (Riddles in the Dark, Curator of Destinies): the split that
+                // makes the lesser pile as good as it can be, and the opponent hands over
+                // the lesser one. (Played as "the best card of the top four, twice", it
+                // gave the two best nonland cards of the top eight.)
+                if text.contains(" pile") {
+                    let len = self.players[me].library.len();
+                    let top: Vec<u16> = self.players[me].library.drain(len - n.min(len)..).collect();
+                    let worth: Vec<f32> = top
+                        .iter()
+                        .map(|&c| ai::card_worth(self, me, &self.players[me].cards[c as usize]).max(0.1))
+                        .collect();
+                    let total: f32 = worth.iter().sum();
+                    let pile = |mask: u32| -> f32 {
+                        (0..top.len())
+                            .filter(|k| mask >> k & 1 == 1)
+                            .map(|k| worth[k])
+                            .sum()
+                    };
+                    let split = (0..1u32 << top.len())
+                        .max_by(|&a, &b| {
+                            let la = pile(a).min(total - pile(a));
+                            let lb = pile(b).min(total - pile(b));
+                            la.total_cmp(&lb)
+                        })
+                        .unwrap_or(0);
+                    let kept = if pile(split) <= total - pile(split) {
+                        split
+                    } else {
+                        !split
+                    };
+                    let to_gy = text.contains("into your graveyard");
+                    for (k, c) in top.into_iter().enumerate() {
+                        if kept >> k & 1 == 1 {
+                            self.players[me].hand.push(c);
+                        } else if to_gy {
+                            self.players[me].graveyard.push(c);
+                        } else {
+                            self.players[me].library.insert(0, c);
+                        }
+                    }
+                    return;
+                }
                 let lib_before = self.players[me].library.len();
                 // "You may reveal a Dwarf or Equipment card from among them and put it into
                 // your hand": only such a card.
@@ -7772,19 +7842,16 @@ impl<'a> Game<'a> {
                     .and_then(|r| r.split(" from among").next())
                     .map(restrict::Restr::read)
                     .unwrap_or_default();
-                // (The player at the table picks the card; two piles stay the bot's split.)
-                let asked = self.is_human(me) && !text.contains("pile");
-                for _ in 0..keep {
-                    if asked {
-                        let may = text.contains("you may reveal");
-                        self.h_dig(me, n, text.contains("land"), &reveal, may);
-                    } else {
-                        ai::dig(self, me, n, text.contains("land"), &reveal);
-                    }
+                // (The player at the table picks the card.)
+                if self.is_human(me) {
+                    let may = text.contains("you may reveal");
+                    self.h_dig(me, n, text.contains("land"), &reveal, may);
+                } else {
+                    ai::dig(self, me, n, text.contains("land"), &reveal);
                 }
                 // "Put the rest / the other into your graveyard": the cards looked at go there.
                 if text.contains("into your graveyard") {
-                    let looked = n.min(lib_before).saturating_sub(keep);
+                    let looked = n.min(lib_before).saturating_sub(1);
                     for _ in 0..looked {
                         if !self.players[me].library.is_empty() {
                             let c = self.players[me].library.remove(0);
@@ -8334,18 +8401,6 @@ impl<'a> Game<'a> {
     }
 
     /// Puts a copy of a spell's effects on the stack (CR 707.10).
-    /// The most valuable permanent card in `p`'s graveyard.
-    fn best_permanent_in_graveyard(&self, p: usize) -> Option<usize> {
-        let pl = &self.players[p];
-        (0..pl.graveyard.len())
-            .filter(|&k| pl.cards[pl.graveyard[k] as usize].is_permanent())
-            .max_by(|&a, &b| {
-                let va = pl.cards[pl.graveyard[a] as usize].value;
-                let vb = pl.cards[pl.graveyard[b] as usize].value;
-                va.partial_cmp(&vb).unwrap_or(std::cmp::Ordering::Equal)
-            })
-    }
-
     pub fn copy_spell(&mut self, me: usize, spell: (CardRef, bool)) {
         let c = self.card(spell.0);
         let abilities = if spell.1 {
@@ -8483,9 +8538,15 @@ impl<'a> Game<'a> {
                             && Some(x.id) != ctx.src
                     })
                     .max_by(|&a, &b| {
-                        ai::perm_value(self, a)
-                            .partial_cmp(&ai::perm_value(self, b))
-                            .unwrap()
+                        // `exp::COPY_LEGEND`: a copy of our own legend only replaces it.
+                        let worth = |i: usize| {
+                            if ai::exp_on(self, me, ai::exp::COPY_LEGEND) {
+                                ai::copy_gain(self, me, i)
+                            } else {
+                                ai::perm_value(self, i)
+                            }
+                        };
+                        worth(a).partial_cmp(&worth(b)).unwrap()
                     })
             } else {
                 ai::best_to_copy(self, me, !yours)
@@ -8698,7 +8759,21 @@ impl<'a> Game<'a> {
                     Some("three") => 3,
                     _ => 1,
                 };
-                if let Some(o) = self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
+                // "Whenever a creature you control with deathtouch deals combat damage to a
+                // player, that player gets two poison counters" (Fynn): the player it hit.
+                let hit = ctx
+                    .subject
+                    .and_then(|id| self.idx(id))
+                    .map(|i| self.perms[i].hit_turn)
+                    .unwrap_or(0);
+                let hit_players: Vec<usize> = (0..self.players.len())
+                    .filter(|&o| o != me && hit & (1 << o) != 0 && self.players[o].alive)
+                    .collect();
+                if text.contains("that player gets") && !hit_players.is_empty() {
+                    for o in hit_players {
+                        self.players[o].poison = self.players[o].poison.saturating_add(n);
+                    }
+                } else if let Some(o) = self.h_choose_opponent(me, 0, ctx.text.contains("target")) {
                     self.players[o].poison = self.players[o].poison.saturating_add(n);
                 }
             }
@@ -9325,10 +9400,11 @@ impl<'a> Game<'a> {
             }
             "adds to noncombat damage" => {}
             "everyone draws an extra card" => {
-                for p in 0..self.players.len() {
-                    if self.players[p].alive {
-                        self.draw(p, 1);
-                    }
+                // Dictate of Kruphix: "At the beginning of each player's draw step, that
+                // player draws an additional card": the player whose draw step it is.
+                let a = self.active;
+                if self.players[a].alive {
+                    self.draw(a, 1);
                 }
             }
             "exiles itself" => {

@@ -215,7 +215,7 @@ impl Perm {
 pub struct Player<'a> {
     pub cards: &'a [SimCard],
     /// The seat's experimental AI behaviours (`Prepared::ai_flags`).
-    pub ai_flags: u32,
+    pub ai_flags: u64,
     pub life: i32,
     pub poison: u8,
     pub library: Vec<u16>,
@@ -258,9 +258,6 @@ pub struct Player<'a> {
     pub extra_mains: u8,
     /// How much each opponent has attacked this player recently (for retaliation).
     pub grudge: [f32; 8],
-    /// The worth of this player's permanents each opponent's spells and abilities removed
-    /// recently (kept only for seats that play `ai::exp::THREAT_RETALIATE`).
-    pub hurt: [f32; 8],
     /// The last instant or sorcery cast (for copy effects): (card, back face).
     pub last_spell: Option<(CardRef, bool)>,
     /// "When you next cast an instant or sorcery spell this turn, copy that spell": one
@@ -704,6 +701,13 @@ pub struct GameExtra {
     pub ward_extra: std::cell::Cell<u32>,
     /// The X the AI is valuing an X spell at (`ai::spell_value`); None: the card's estimate.
     pub value_x: std::cell::Cell<Option<i32>>,
+    /// The permanent card whose "when ~ enters" abilities the AI is valuing from the hand
+    /// (`ai::spell_value`): it will be on the battlefield to be counted when they resolve.
+    pub value_card: std::cell::Cell<Option<CardRef>>,
+    /// The AI is valuing a spell it would cast using teamwork (`ai::options`).
+    pub value_teamwork: std::cell::Cell<bool>,
+    /// The AI is valuing a spell cast without its kicker or overload (`exp::KICK_CHOICE`).
+    pub value_plain: std::cell::Cell<bool>,
     /// `ai::post_combat_loss` is planning the rest of the turn: the spells it values don't
     /// price their own mana against that plan again (it would recurse without end).
     pub planning_rest: std::cell::Cell<bool>,
@@ -1165,6 +1169,9 @@ impl<'a> Game<'a> {
                 x.ward = c.ward;
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
+            } else {
+                // Tokens have no printed ward; granted ward is re-applied below.
+                x.ward = 0;
             }
         }
         // Auras that make their permanent something else ("loses all abilities and is a 1/1
@@ -1583,6 +1590,45 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // "As long as you have an enduring story, artifacts and creatures you control have
+        // ward {1}" (Thorin Oakenshield): after the story is known.
+        let mut group_wards: Vec<(usize, u8)> = Vec::new();
+        for x in &self.perms {
+            let Some(r) = x.card else { continue };
+            if x.no_abilities || x.blank {
+                continue;
+            }
+            for a in &self.card(r).abilities {
+                if a.trig != Trig::Static
+                    || !a
+                        .text
+                        .contains("artifacts and creatures you control have ward {")
+                {
+                    continue;
+                }
+                if a.text.starts_with("as long as you have an enduring story")
+                    && !self.players[x.ctrl as usize].enduring_story
+                {
+                    continue;
+                }
+                if let Some(n) = a
+                    .text
+                    .split("ward {")
+                    .nth(1)
+                    .and_then(|r| r.split('}').next())
+                    .and_then(|d| d.parse::<u8>().ok())
+                {
+                    group_wards.push((x.ctrl as usize, n));
+                }
+            }
+        }
+        for (p, n) in group_wards {
+            for y in self.perms.iter_mut() {
+                if y.ctrl as usize == p && (y.is(T_ARTIFACT) || y.is_creature()) {
+                    y.ward = y.ward.max(n);
+                }
+            }
+        }
     }
 
     /// Checks a condition for player `p` (and the source permanent, if any).
@@ -1628,33 +1674,42 @@ impl<'a> Game<'a> {
             Cond::ControlPower(n) => mine().any(|x| x.is_creature() && x.p >= *n as i16),
             Cond::ControlToughness(n) => mine().any(|x| x.is_creature() && x.t >= *n as i16),
             Cond::ControlLands(n) => mine().filter(|x| x.is(T_LAND)).count() >= *n as usize,
-            Cond::Control(what, another) => mine().enumerate().any(|(_, x)| {
-                let other_ok = !*another || src.is_none_or(|s| self.perms[s].id != x.id);
-                let is = |w: &str| {
-                    let w = w.trim();
-                    let one = crate::restrict::subtype_word(w)
-                        .map(|id| crate::restrict::subtype_name(id).to_string());
-                    x.subtypes
-                        .iter()
-                        .any(|s| s == w || one.as_deref() == Some(s.as_str()))
-                        || match w {
-                            "creature" => x.is_creature(),
-                            "artifact" => x.is(T_ARTIFACT),
-                            "enchantment" => x.is(T_ENCHANTMENT),
-                            "planeswalker" => x.is(T_PLANESWALKER),
-                            "legendary" => x.is(T_LEGENDARY),
-                            "basic" => x.is(T_BASIC),
-                            "equipment" => x.is(T_EQUIPMENT),
-                            _ => false,
-                        }
-                };
-                // "artifact creature or a plan": any alternative with all its words.
-                other_ok
-                    && what
-                        .split(" or an ")
-                        .flat_map(|a| a.split(" or a "))
-                        .any(|alt| alt.split_whitespace().all(is))
-            }),
+            Cond::Control(what, another) => {
+                // "artifact creature or a plan": the alternatives and their words, each word
+                // with the subtype it names (singular), read once rather than per permanent.
+                let alts: Vec<Vec<(&str, Option<&'static str>)>> = what
+                    .split(" or an ")
+                    .flat_map(|a| a.split(" or a "))
+                    .map(|alt| {
+                        alt.split_whitespace()
+                            .map(|w| {
+                                let w = w.trim();
+                                let one = crate::restrict::subtype_word(w)
+                                    .map(crate::restrict::subtype_name);
+                                (w, one)
+                            })
+                            .collect()
+                    })
+                    .collect();
+                mine().any(|x| {
+                    let other_ok = !*another || src.is_none_or(|s| self.perms[s].id != x.id);
+                    let is = |&(w, one): &(&str, Option<&'static str>)| {
+                        x.subtypes.iter().any(|s| s == w || one == Some(s.as_str()))
+                            || match w {
+                                "creature" => x.is_creature(),
+                                "artifact" => x.is(T_ARTIFACT),
+                                "enchantment" => x.is(T_ENCHANTMENT),
+                                "planeswalker" => x.is(T_PLANESWALKER),
+                                "legendary" => x.is(T_LEGENDARY),
+                                "basic" => x.is(T_BASIC),
+                                "equipment" => x.is(T_EQUIPMENT),
+                                _ => false,
+                            }
+                    };
+                    // Any alternative with all its words.
+                    other_ok && alts.iter().any(|alt| alt.iter().all(is))
+                })
+            }
             Cond::NoPlaneswalker => !mine().any(|x| x.is(T_PLANESWALKER)),
             Cond::HasPlaneswalker => mine().any(|x| x.is(T_PLANESWALKER)),
             Cond::LifeAtLeast(n) => pl.life >= *n,
@@ -2176,6 +2231,13 @@ impl<'a> Game<'a> {
         srcs: &[(usize, u8, u8, bool)],
         filter: Option<(usize, u32)>,
     ) -> Option<(Vec<usize>, u8, u32)> {
+        // Not enough mana in all: no assignment can pay (each source pays at most its own
+        // mana, the pool only generic). Checked first because the AI asks about many
+        // spells it can't afford, each with every filter tried in turn.
+        let supply = srcs.iter().map(|s| s.2 as u32).sum::<u32>() + self.players[p].pool as u32;
+        if supply < cost.total() + filter.map_or(0, |(_, fee)| fee) {
+            return None;
+        }
         let mut used = vec![false; srcs.len()];
         // Ramos' ten mana of mixed colours can pay several coloured pips at once.
         // (Likewise a land's "two mana of any one color" under New Horizons.)
@@ -2455,12 +2517,11 @@ impl<'a> Game<'a> {
 
     // ------------------------------------------------------------ zones
 
-    pub fn draw(&mut self, p: usize, n: u32) {
-        // "If you would draw a card except the first one you draw in each of your draw
-        // steps, draw two cards instead" (Bard, King of Dale): a replacement applies once
-        // to each draw, so two of them make four.
-        let twice = self
-            .perms
+    /// "If you would draw a card except the first one you draw in each of your draw steps,
+    /// draw two cards instead" (Bard, King of Dale): how many times such replacements apply
+    /// to each of `p`'s draws (once each, so two of them make four).
+    pub fn draw_doublers(&self, p: usize) -> u32 {
+        self.perms
             .iter()
             .filter(|x| {
                 x.ctrl as usize == p
@@ -2472,7 +2533,11 @@ impl<'a> Game<'a> {
                     })
             })
             .count()
-            .min(4) as u32;
+            .min(4) as u32
+    }
+
+    pub fn draw(&mut self, p: usize, n: u32) {
+        let twice = self.draw_doublers(p);
         let mut total = 0;
         for _ in 0..n {
             total += if std::mem::take(&mut self.ext.draw_step_first) {
@@ -2686,7 +2751,7 @@ impl<'a> Game<'a> {
         if self.auditing() {
             self.audit_leave(&perm, to, why);
         }
-        if self.log.is_some() {
+        if self.auditing() {
             let d = self.perm_desc(&perm);
             let gone = &mut self.ext.gone;
             if gone.len() >= 256 {
@@ -3576,7 +3641,7 @@ impl<'a> Game<'a> {
 
     /// Enters-the-battlefield bookkeeping: triggers, Sagas, living weapon, Auras, legend rule.
     pub fn after_enter(&mut self, i: usize) {
-        if self.log.is_some() {
+        if self.auditing() {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;
@@ -4770,7 +4835,9 @@ impl<'a> Game<'a> {
                     + x.other_counters.max(0) as usize
                     + x.loyalty.max(0) as usize
                     + x.shield as usize;
-                (x.commander > 0, counters + attached, x.id)
+                // (Keep the one that isn't going at end of turn anyway: the original over an
+                // Electroduplicate copy.)
+                (x.commander > 0, !x.sac_at_end, counters + attached, x.id)
             };
             let bot = cands.iter().copied().max_by_key(|&i| score(i));
             let keep = self
@@ -4900,6 +4967,14 @@ impl<'a> Game<'a> {
         loop {
             self.recalc();
             let mut changed = self.commanders_away();
+            // An Equipment that is also a creature can't equip a creature: it becomes
+            // unattached (CR 301.5c, 704.5n) - Ultron's 2/2 token copy of an Equipment.
+            for x in self.perms.iter_mut() {
+                if x.attached.is_some() && x.is(T_EQUIPMENT) && x.is_creature() {
+                    x.attached = None;
+                    changed = true;
+                }
+            }
             for p in 0..self.players.len() {
                 let decked = std::mem::take(&mut self.players[p].px.drew_from_empty);
                 let pl = &self.players[p];

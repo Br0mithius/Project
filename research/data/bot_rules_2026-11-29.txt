@@ -410,3 +410,97 @@ flags 1048576: -0.44 ± 0.25 win-rate pts  (table -0.61 ± 0.23, peer field -0.3
 flags 2097152: -1.29 ± 0.30 win-rate pts  (table -1.50 ± 0.36, peer field -1.20 ± 0.40)
 flags 16777216: +0.26 ± 0.24 win-rate pts  (table +0.25 ± 0.26, peer field +0.26 ± 0.32)
 flags 33554432: -0.20 ± 0.09 win-rate pts  (table -0.28 ± 0.09, peer field -0.18 ± 0.12)
+
+# the four promising fourth-batch rules on three Thanos lists (10,000 paired games)
+== 1 Thanos, the Mad Titan: re-arm 256, lifelink swing 8192, save power-up 16384, rock first 16777216, the first three 24832
+flags 256: +0.50 ± 0.21 win-rate pts  (table +1.65 ± 0.25, peer field +0.00 ± 0.28)
+flags 8192: +0.60 ± 0.30 win-rate pts  (table +0.05 ± 0.40, peer field +0.84 ± 0.39)
+flags 16384: +0.40 ± 0.15 win-rate pts  (table +0.04 ± 0.08, peer field +0.56 ± 0.21)
+flags 16777216: +0.15 ± 0.21 win-rate pts  (table +0.25 ± 0.23, peer field +0.10 ± 0.28)
+flags 24832: +1.15 ± 0.34 win-rate pts  (table +1.42 ± 0.42, peer field +1.04 ± 0.46)
+== 1 Thanos, the Mad Titan: re-arm 256, lifelink swing 8192, save power-up 16384, rock first 16777216, the first three 24832
+flags 256: +0.19 ± 0.21 win-rate pts  (table +1.19 ± 0.27, peer field -0.24 ± 0.28)
+flags 8192: +0.57 ± 0.30 win-rate pts  (table +0.56 ± 0.40, peer field +0.57 ± 0.40)
+flags 16384: +0.48 ± 0.14 win-rate pts  (table +0.21 ± 0.10, peer field +0.59 ± 0.20)
+flags 16777216: +0.24 ± 0.22 win-rate pts  (table +0.44 ± 0.27, peer field +0.16 ± 0.30)
+flags 24832: +1.27 ± 0.34 win-rate pts  (table +2.03 ± 0.42, peer field +0.94 ± 0.45)
+== 1 Thanos, the Mad Titan: re-arm 256, lifelink swing 8192, save power-up 16384, rock first 16777216, the first three 24832
+flags 256: +1.78 ± 0.20 win-rate pts  (table +2.82 ± 0.28, peer field +1.33 ± 0.27)
+flags 8192: +1.14 ± 0.27 win-rate pts  (table +1.94 ± 0.39, peer field +0.80 ± 0.34)
+flags 16384: +0.13 ± 0.15 win-rate pts  (table -0.10 ± 0.12, peer field +0.23 ± 0.21)
+flags 16777216: +0.34 ± 0.24 win-rate pts  (table +0.31 ± 0.31, peer field +0.35 ± 0.31)
+flags 24832: +2.30 ± 0.32 win-rate pts  (table +3.96 ± 0.43, peer field +1.59 ± 0.42)
+
+# every seat plays the three; lifelink swing on other decks
+== every seat plays re-arm + lifelink swing + save power-up (24832); a Thanos seat goes standard (Session 5, Session 6)
+flags 2147483648: -1.43 ± 0.34 win-rate pts  (table -1.77 ± 0.41, peer field -1.28 ± 0.46)
+flags 2147483648: -1.51 ± 0.34 win-rate pts  (table -2.60 ± 0.41, peer field -1.05 ± 0.44)
+== 1 Kwia Vigorbloom: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: -0.04 ± 0.04 win-rate pts  (table +0.01 ± 0.02, peer field -0.06 ± 0.05)
+== 1 Elenda, Saint of Dusk: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: +0.33 ± 0.28 win-rate pts  (table +1.51 ± 0.47, peer field -0.18 ± 0.35)
+== 1 King T'Challa: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: -0.28 ± 0.14 win-rate pts  (table -0.54 ± 0.19, peer field -0.18 ± 0.19)
+== 1 Storm, Windrider: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: -0.12 ± 0.12 win-rate pts  (table -0.15 ± 0.16, peer field -0.11 ± 0.15)
+== 1 Tatyova, Benthic Druid: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== 1 Smaug, Wicked Worm: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== 1 Nick Fury, Agent of S.H.I.E.L.D.: lifelink swing 8192 (the only one of the three that can touch a deck without a power-up)
+flags 8192: -0.33 ± 0.14 win-rate pts  (table -0.41 ± 0.27, peer field -0.30 ± 0.16)
+
+# 2026-12-01: the valuation audit's ratings judged one seat at a time (the seat rates cards the old way; negative = new better)
+test result: ok. 574 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 73.30s
+== 1 Thanos, the Mad Titan: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 74.47%
+peer field (10000 games): base win rate 38.02%
+flags 536870912: +0.80 ± 0.24 win-rate pts  (table +1.02 ± 0.22, peer field +0.71 ± 0.33)
+== 1 Thanos, the Mad Titan: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 72.51%
+peer field (10000 games): base win rate 34.41%
+flags 536870912: -0.32 ± 0.29 win-rate pts  (table +0.28 ± 0.30, peer field -0.57 ± 0.40)
+== 1 Tatyova, Benthic Druid: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 17.27%
+peer field (10000 games): base win rate 1.48%
+flags 536870912: +0.15 ± 0.13 win-rate pts  (table +0.30 ± 0.32, peer field +0.08 ± 0.13)
+== 1 Smaug, Wicked Worm: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 33.39%
+peer field (10000 games): base win rate 4.63%
+flags 536870912: -0.37 ± 0.14 win-rate pts  (table -0.66 ± 0.25, peer field -0.24 ± 0.17)
+== 1 Nick Fury, Agent of S.H.I.E.L.D.: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 44.51%
+peer field (10000 games): base win rate 7.91%
+flags 536870912: -0.09 ± 0.08 win-rate pts  (table -0.09 ± 0.13, peer field -0.09 ± 0.09)
+== 1 King T'Challa: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 77.67%
+peer field (10000 games): base win rate 32.52%
+flags 536870912: -0.10 ± 0.14 win-rate pts  (table +0.06 ± 0.14, peer field -0.17 ± 0.18)
+== 1 Storm, Windrider: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 60.78%
+peer field (10000 games): base win rate 36.84%
+flags 536870912: +0.00 ± 0.25 win-rate pts  (table +0.33 ± 0.27, peer field -0.14 ± 0.33)
+== 1 Vraska, Soul of Stone: this seat rates cards the old way (536870912); negative = the audit's ratings are better
+table (10000 games): base win rate 64.69%
+peer field (10000 games): base win rate 22.53%
+flags 536870912: -1.53 ± 0.18 win-rate pts  (table -1.59 ± 0.23, peer field -1.51 ± 0.24)
+== Session 5, old-ratings seat, with MSH_EXILE_EACH_OPP=0 for everyone (if the +0.80 disappears, that rating is the cause)
+flags 536870912: +0.82 ± 0.20 win-rate pts  (table +0.62 ± 0.17, peer field +0.91 ± 0.28)
+== Session 5, old-ratings seat, with MSH_LASTING_BODY=0 for everyone (if the +0.80 disappears, that rating is the cause)
+flags 536870912: +0.11 ± 0.16 win-rate pts  (table +0.32 ± 0.16, peer field +0.02 ± 0.21)
+== Session 5, old-ratings seat, with MSH_COUNTED_AMOUNTS=0 for everyone (if the +0.80 disappears, that rating is the cause)
+flags 536870912: +1.03 ± 0.24 win-rate pts  (table +0.94 ± 0.22, peer field +1.07 ± 0.33)
+== Session 5, old-ratings seat, with MSH_EXILE_EACH_OPP=0 MSH_LASTING_BODY=0 for everyone (if the +0.80 disappears, that rating is the cause)
+flags 536870912: +0.00 ± 0.00 win-rate pts  (table +0.00 ± 0.00, peer field +0.00 ± 0.00)
+== lasting-body rating 0.15 (was 0.8): Thanos Session 5 (teste: old-ratings seat vs new
+flags 536870912: -0.13 ± 0.20 win-rate pts  (table +0.32 ± 0.19, peer field -0.33 ± 0.28)
+== lasting-body rating 0.15 (was 0.8): Thanos Session 6 single: old-ratings seat vs new
+flags 536870912: -0.49 ± 0.26 win-rate pts  (table -0.08 ± 0.27, peer field -0.67 ± 0.36)
+== lasting-body rating 0.3 (was 0.8): Thanos Session 5 (teste: old-ratings seat vs new
+flags 536870912: +0.28 ± 0.22 win-rate pts  (table +0.76 ± 0.21, peer field +0.08 ± 0.30)
+== lasting-body rating 0.3 (was 0.8): Thanos Session 6 single: old-ratings seat vs new
+flags 536870912: -0.46 ± 0.28 win-rate pts  (table +0.05 ± 0.29, peer field -0.68 ± 0.37)
+== lasting-body rating 0.5 (was 0.8): Thanos Session 5 (teste: old-ratings seat vs new
+flags 536870912: +0.18 ± 0.23 win-rate pts  (table +0.63 ± 0.21, peer field -0.02 ± 0.31)
+== lasting-body rating 0.5 (was 0.8): Thanos Session 6 single: old-ratings seat vs new
+flags 536870912: -0.44 ± 0.28 win-rate pts  (table +0.11 ± 0.29, peer field -0.68 ± 0.38)

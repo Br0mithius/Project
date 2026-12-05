@@ -614,3 +614,468 @@ River's Rebuke re-tested on the fixed engine (20,000 fresh games): Session 5 +1.
 in Thought Vessel's slot (table -0.87, field +1.97), Session 6 +1.73 ± 0.22 in HULK
 SMASH!'s (table +0.87, field +2.10). It holds: the bug was not what made it good. Same
 runs: Sanguine Indulgence +0.78 / +1.48, Plunder the Trollshaws +0.72 / +1.74.
+
+## 2026-11-30: fourth bot batch - three more defaults for power-up commanders
+
+Fourteen deck-aware candidates, Session 5 list, 8,000 paired games: re-arm (a spent
+power-up commander counts 0.4 of its worth in combat while the re-cast is affordable)
++0.47 ± 0.24, lifelink attackers swing through the middle-rounds hold +0.62 ± 0.33, the
+power-up saved for a real effect +0.41 ± 0.16, rocks first +0.26; keeping the commander
+home from double blocks and tricks -2.00 ± 0.26, deathtouch sentry -1.29 ± 0.30,
+end-of-turn draw -0.44, no chump while rich -0.20, the rest zero. The three positives on
+Session 5 / Session 6 / the field's Thanos (10,000 games): re-arm +0.50 / +0.19 / +1.78,
+swing +0.60 / +0.57 / +1.14, save +0.40 / +0.48 / +0.13, all three +1.15 ± 0.34 / +1.27 ±
+0.34 / +2.30 ± 0.32. Every seat playing them, a Thanos seat going back: -1.43 ± 0.34,
+-1.51 ± 0.34. Lifelink swing on decks without a power-up: T'Challa -0.28 ± 0.14, JD -0.33
+± 0.14, Elenda +0.33, others zero - so it is limited to power-up commanders.
+ADOPTED as defaults for decks whose commander has a power-up (`exp::NO_POWERUP_STYLE`
+switches them off). Lesson from the logs: Thanos dying in combat is not a leak - each
+re-cast re-arms the power-up, and making him cautious costs two points.
+Card values (version 7) predate these three rules.
+
+## 2026-11-30: rares and mythics; Inside Information and how the bot sizes X
+
+All 107 testable rares and mythics of the trade pool in both lists
+(`research/data/trade_rares_mythics_2026-11-30.txt`): good in both - Smaug, River's
+Rebuke, Mazemind Tome; Session 6 only - Finale of Revelation, Drogskol Reaver, Riddles in
+the Dark; Temples of Malady and Malice as land upgrades; most of the rest negative.
+Inside Information ("exile the top X cards of an opponent's library, play them this turn,
+pay life instead of mana") was rated the same at every X, so the bot cast it at X = 1 or 2
+with mana left over at 60+ life. Now each card exiled counts, up to what the life total
+pays for (`MSH_IMPULSE_CARD`, 2.2 a card): X = 6 or 7 in logged games. The card's value
+(20,000 games): Session 5 -0.4 -> +0.16 ± 0.22, Session 6 +0.41 -> +1.46 ± 0.21.
+
+## 2026-12-01: two audits of the bots' play
+
+1. Valuation scan (`src/playtest/ai_valuation_scan.rs`; re-run with `cargo test --release
+   --lib valuation_scan -- --ignored --nocapture`; output `research/audit/
+   bot_valuation_scan.txt`): every card valued at several X, on boards differing in what it
+   counts, with and without kicker. Eleven ratings now respond: counted amounts use the
+   real count (Smaug, Lunar Insight, about twenty more), "damage equal to its power" bites
+   were rated 0 (HULK SMASH!, Bite Down, Punishing Punch), Primal Might and X creatures
+   scale with X, Beorn's Hospitality's lasting Bear 1.2 -> 13.0, Celebrate the Mountain-king
+   counts one permanent per opponent 9.7 -> 25.0, kicker bonuses only when affordable
+   (Nullpriest 13.3 -> 3.9), token copies by what they copy, Myojin's discard by cards held.
+   Each has an `MSH_...` switch. Real but not fixed: Thor's dig, Riddles-style digs at
+   depth, "sacrificed creature's power", the planner always kicking when it can.
+2. Log audit (`research/audit/bot_play_audit.md`, 40 logged games per list): rule errors -
+   lifelink gained once per thing damaged, not once per source (Drogskol Reaver
+   over-drew); the two-pile digs took the two best of eight cards (Riddles in the Dark);
+   token copies of our own legend ignored the legend rule. Misplays - Too Evil to Stay
+   Dead never used teamwork; The Mind Stone's blink re-exiled the same card; protection
+   spells never answered a wipe or Thanos's power-up (Will, JD); Nick Fury's power-up was
+   never an option (the "save the power-up" default of 30 Nov held any power-up under 8
+   points: now only one that removes something). The table plays better against our deck
+   after these: every "table" number measured before is stale, and the trade packages
+   must be re-run. Trade targets re-read: Decoy Ploy no better than a Plains in the slot;
+   Drogskol Reaver was inflated by the lifelink bug; Too Evil to Stay Dead under-stated.
+Both merged (suite 574).
+The valuation audit's ratings judged by win rate (one seat rating the old way, 10,000
+paired games; negative = the new ratings are better): Vraska -1.53 ± 0.18, Will -0.37 ±
+0.14, Session 6 -0.32, T'Challa -0.10, JD -0.09, Storm 0.00, Drake +0.15, Session 5 +0.80
+± 0.24. The Session 5 loss was one rating: Beorn's Hospitality's lasting Bear at 0.8 of
+its size (with it off the gap is +0.11; Celebrate the Mountain-king's is neutral). Swept:
+0.5 +0.18, 0.3 +0.28, 0.15 -0.13 (Session 6 -0.49). Set to 0.15. Lesson: a rating that
+describes the card better can still play it worse; ratings are judged like rules.
+Trade targets re-measured on the corrected simulator with a blank Plains as baseline
+(`research/data/trade_targets_corrected_2026-12-01.txt`; `research/TRADE_TARGETS.md`
+rewritten): Session 5 - Smaug +1.28, Plunder +0.76, Fellwar Stone +0.73, River's Rebuke
++0.68, Confiscate +0.64, Mazemind Tome +0.63, Sanguine Indulgence +0.35, Call Damage
+Control +0.12, Decoy Ploy -0.30, Drogskol Reaver -0.82, Plains -0.11. Session 6 - Mazemind
+Tome +1.68, Plunder +1.58, Finale +1.34, Confiscate +0.95, Fellwar +0.94, Smaug +0.88,
+Plains +0.01. Propaganda +5.43 / +6.23. The 30 Nov "four commons worth 3 to 4 points" does
+not hold: much of it was the weak slot being cut and a table that did not defend itself.
+List swaps re-checked on the corrected simulator (20,000 fresh games): undoing each costs
+- Session 5 Goblins -> Thor -0.66 ± 0.22, second Goblins -> Panther Pounce -0.52 ± 0.21,
+both -1.19 ± 0.27; Session 6 Goblins -> Thor -0.51 ± 0.21, Rage into the Valley -> Iron
+Man -0.40 ± 0.22. All four swaps hold. Top trade picks confirmed: Smaug in Session 5 +1.32
+± 0.23 (second run, after +1.28); Session 6 Mazemind Tome +2.04 ± 0.22 (after +1.68),
+Plunder the Trollshaws +1.84 ± 0.22 (after +1.58).
+Own-pool swaps on the corrected simulator: Session 5 Web Up -> Rage into the Valley +0.50
+± 0.23, then +0.05 ± 0.23 on fresh games (table +0.98 and +1.16, field +0.29 and -0.43):
+not enough overall; it helps only against the owner's table. Session 6, Panther Pounce
+(weakest in the pool scan, +0.23) against She-Hulk -0.52, Iron Man -0.47, Pet Avengers
+-0.45, Ravening Warg -0.96, Agents of HYDRA -0.96; Kree Sentinel -> Iron Man -0.29. Pounce
+stays: the single-card pool values were misleading here. Both lists are at the best the
+owner's own pool allows; the upside is in trade-pool cards.
+
+## 1 Dec (afternoon): v8 values, phase 2 bot rules, unowned Session 6 scan
+
+Card values v8 shipped (SIM_VERSION 8): league decks, the table, the 1,154 cards the
+Thanos host can play, both lists with their pools, all on the audited code.
+
+Fresh-seed confirmation of job 15's new names (16,000 paired games;
+`data/trade_confirm_new_2026-12-01.txt`): Session 5 / Session 6 - Exotic Orchard for a
+Plains +1.15 / +1.36, Path of Ancestry for a Plains +1.28 / +1.25, Austere Command +1.11 /
++1.18, Monologue Tax +0.42 / +0.90, Helpful Hunter -0.03 / +0.66; Session 6 Confiscate
++1.29, River's Rebuke +1.03. Plains baseline -0.39 / -0.10.
+
+Phase 2 bot candidates, one seat, 12,000 paired games each on the owner's PC (job 17;
+`data/phase2_bot_rules_2026-12-01.txt`). S5 / S6 / field Thanos: POWERUP_PRECOMBAT -0.01 /
++0.09 / +0.24; DIG_DEPTH -0.16 / -0.50 / +0.37; POWERUP_ROCK_FIRST +0.27 / +0.09 / -0.10.
+FINALE_X +0.03, SAC_POWER -0.16, KICK_CHOICE -0.31 on their deck copies; ENGINE_EARLY on
+Drake +0.20 ± 0.10. None helps both owner lists, so none is adopted; the bot defaults stay
+as they are and the v8 values stay current (no v9 needed).
+
+Unowned cards in the Session 6 list, in place of HULK SMASH! (job 16, 6,000 games, about
++/- 0.4; `data/unowned_scan_s6_corrected_2026-12-01.txt`). Top: Propaganda +5.95, The
+Sentry, Golden Guardian +5.23, Return to the Light Realms +5.08, The Theorist, Jace
+Beleren +4.75, Super-Adaptoid +4.29, Overwrite the Multiverse +4.22, Rise of the Dark
+Realms +3.85, Garruk, Veiled Butcher +3.08, Cosmic Cube +2.97, Sire of Seven Deaths +2.91.
+None of the top 25 is in the trade pool, a shop or a skill tree (league_browse, 1 Dec):
+they come only from packs or a future pool. One set of games; confirm before relying on any.
+
+Packages bought together (job 18, 10,000 paired games, v8): Session 5 - two skill-tree
+lands for Plains +2.55, + Smaug for Thought Vessel +3.50, + Plunder for Web Up +4.05.
+Session 6 - lands +2.22, + Mazemind Tome for HULK SMASH! +4.12, + Plunder for Thought
+Vessel +4.34. Gains roughly add up (Plunder adds least in Session 6).
+
+Builder gate on v8 values (8,000 games, `data/builder_gate_v8_s*.txt`): auto-build -1.53 ±
+0.47 (S5, refine changed nothing) and -4.75 / -2.29 after refine (S6) behind the tested
+lists. The ramp minimum of 8 keeps Undercover Skrull (+0.1) and Doc Samson over Rage into
+the Valley, Beorn's Hospitality and Rapid Rescue. Lower ramp minimums being tested.
+
+## 1 Dec (afternoon): auto-build matches the tested Thanos lists; simulator speed
+
+Auto-build fell behind the tested lists on v8 values (gate: S5 -1.53, S6 -4.75, -2.29 after
+refine). Cause: control plans drew only from cards with a job, so Rage into the Valley
+(+1.6 measured), She-Hulk, Rapid Rescue and Beorn's Hospitality never entered; and the
+ramp minimum of 8 kept mana creatures (Undercover Skrull +0.1). Lower ramp minimums alone
+changed little (S6 -4.63 at 6, -4.45 at 4). Measured cards counting as a job (value - se
+>= 0.5): S6 -1.13, S5 -1.47. Both together: S5 -0.17 ± 0.55, S6 -0.19 ± 0.51 (pass).
+Benchmark (44 decks, 2,000 games, owner's PC jobs 20/21): measured-job rule alone +0.08 /
++0.36, both +0.29 / +0.53 on two seeds (Storm builds gain most; worst deck -0.4).
+Adopted as the default (cohesion::without_filler, BUILD_MINIMUMS ramp 4).
+
+Simulator profile (callgrind, 80 games): a "you control a [type]" condition re-split its
+text and scanned the subtype list per permanent at every state-based check, about 17% of
+game time. Read once per check: identical results on a fixed seed, 13% faster.
+
+## 1 Dec (evening): Dependable Quinjet, the owner's list, the app's build
+
+The owner now allows Dependable Quinjet (it was on the never-use list). Session 5 list,
+8,000 paired games: Vampire Nighthawk -> Quinjet +0.59 ± 0.36 (seed 9301) and +0.88 ± 0.35
+(seed 9402); in the app's auto-build +0.62 (Quinjet over Nighthawk). Web Up -> Quinjet
++0.85 then -0.04: not confirmed. Thought Vessel -> Quinjet -0.09. Adopted: Nighthawk out.
+Logs (60 games each): Quinjet is cast late (avg round 9), survives the deck's own wipes
+(uncrewed it is not a creature, CR 301.7; 0 own-effect deaths), and hits for 3 in the air
+(20 unblocked hits); Undercover Skrull in its slot is cast round 7 on average, about 22 of
+29 die (6 to the deck's own Fumigate / Thanos / Arbiter), Quinjet over Skrull +1.53.
+Bot: 3 of 23 crews were followed by no attack (crew is decided before attacks; game 25
+tapped Doctor Doom and a Doombot for nothing). Not fixed.
+Owner's own Session 5 list vs the tested one: -6.32 ± 0.59 (Alien Invasion for Beorn's
+Hospitality -1.67, Undercover Skrull for Rapid Rescue -1.37, Mortify for Attercop -1.00,
+extra Plains for Swamp -0.77, Thor Odinson for She-Hulk -0.58, HULK SMASH! for Web Up -0.42).
+
+## 1 Dec (night): the optimiser, minimums, and how card values are combined
+
+- The app's 5-minute refine never changed the auto-build. Causes: its plan guard used the
+  old 9 answers / 7 card advantage / 8 ramp; every package measured worth having (all four
+  in Thanos's deck) locked all its members to like-for-like swaps; and its filler step
+  treated measured cards (Rage into the Valley, Rapid Rescue, She-Hulk) as filler. Fixed:
+  the guard uses auto-build's minimums, a protected package may give up one card, filler =
+  no job and not measured well, the best single swap is confirmed beside the combination.
+  On the app's Session 5 auto-build it now screens real candidates (HULK SMASH! -> Attercop
+  +2.5 ± 0.7) but none confirms on fresh games (`data/lab_refine_autobuild_s5.txt`).
+- Minimums: with measured values driving auto-build, Thanos's decks are identical with and
+  without them (gate S5 -1.67, S6 -0.22 either way). Benchmark of no minimums: PC job 23.
+- Sequential halving in the lab's additions stage (MSH_HALVING): PC job 22.
+- Card values were pooled over every deck as if all measured the same thing. 29 of 131
+  cards measured in 3+ decks vary strongly by deck (I^2 > 50%); e.g. Stasis Snare pooled
+  +1.14 ± 0.28, random-effects +0.26 ± 0.93. Deck-aware values (`SimValues::power_for`:
+  the commander's own rows lead, shrunk toward a random-effects mean of the others) as
+  builder variant 512: gate S5 -1.67 -> -0.10 ± 0.58 (Beorn's Hospitality back in),
+  S6 -0.22 unchanged (`data/builder_gate_deck_aware_s*.txt`). Benchmark: PC job 24.
+- Deck-aware values, adopted. v1 (random-effects mean for every commander) -2.26 ± 0.22
+  on the benchmark (43 of 44 decks changed: wider errors made the builder trust
+  measurements less everywhere); v2 (own rows of any precision) -0.93 (the league decks'
+  1,500-game own rows, about ±1 each, misled their builds); v3 (only own rows with
+  se <= 0.6, i.e. the owner's lists) +0.01 / -0.02 on two seeds, Session 5 gate -0.10.
+- No minimums at all (variant 256): benchmark -0.06 / +0.09 on two seeds, 4 of 44 decks
+  changed, but one Thanos pool lost 5.4 (about 4 standard errors). The remaining
+  minimums (5 locks, 4 ramp) stay: they bind in few decks and never in the owner's.
+- Sequential halving (MSH_HALVING), first comparison on the owner's auto-build through the
+  app's refine (`opt_run ... refine`, about 41 minutes each): identical outcome. Both kept
+  the auto-build plus one Beorn's Hospitality, +0.1 ± 0.2 on fresh games; no screened swap
+  confirmed either way. A tie where neither finds anything says nothing, so the next test
+  plants known answers: the tested Session 5 list with Quinjet back to Vampire Nighthawk and
+  one Stony-Voiced Goblins back to Thor Odinson (both confirmed swaps worth +0.6 or more).
+- Halving, known-answer test (2 Dec). On the planted deck the app's refine held a
+  value-nominated swap (Thor Odinson -> Rage into the Valley, +0.6 ± 0.3 fresh) without
+  reaching the search, so halving never ran; it listed Web Up -> Quinjet and Red Hulk ->
+  Stony-Voiced Goblins as within-noise notes, not Nighthawk -> Quinjet. The full search
+  (`quick`) with and without halving: the same deck both times (start from the Blue-red
+  spells package; both planted swaps recovered; +0.8 ± 0.6 fresh), 762 s vs 1084 s.
+  Three runs, never a different result, up to 42% slower: halving stays off (opt-in).
+  Weak point seen: refine picks the cut by measured value only, so Quinjet was offered
+  against Web Up (which failed on fresh games) rather than Nighthawk.
+- Refine tries several cuts per nominated card (2 Dec), adopted (`MSH_REFINE_CUTS`, default
+  3; 1 restores the old pick). Each card the measured values nominate is played in place of
+  its 3 weakest eligible deck cards, and the best-measured swap per card is kept. Known-answer
+  tests (`data/refine_known_answer_*`, planted decks `data/s*_planted_known_answer.txt`):
+  Session 5 with Quinjet and one Goblins undone, 1 cut: Thor Odinson -> Rage into the Valley
+  +0.6 ± 0.3; 3 cuts: Thor Odinson -> Dependable Quinjet +0.9 ± 0.3 (same fresh games;
+  Thor -> Goblins also screened +1.3). Session 6 with Rage and Goblins undone: both recover
+  both swaps, +1.1 ± 0.3. Builder gates with the refine (`data/builder_gate_refine_k*`):
+  identical with 1 or 3 cuts (S5 -0.49 ± 0.50, S6 -0.34 ± 0.48, both pass); no nominated
+  swap held on either auto-build, so the swap search decided. Cost: the nominated stage
+  takes 1.6-1.9x as long (S5 280 -> 501 s, S6 260 -> 406 s). Still not tried: cuts without
+  a precise measured value (Vampire Nighthawk never became a candidate cut).
+
+## 2 Dec: values for every card (lands measured)
+
+- Vampire Nighthawk was never unmeasured: +1.15 ± 0.36 in each Thanos list. The refine
+  didn't try it as a cut because it is not among the 3 weakest measured cards (Thor Odinson
+  0.61, Web Up 0.80, Red Hulk 1.01), and Quinjet (1.25) measures only 0.1 above it. Games
+  agree: Thor -> Quinjet +1.7, Nighthawk -> Quinjet +0.6/+0.9.
+- Cards with no value: of 1,185 non-land cards Thanos can play, only Thanos and The
+  Prismatic Piper; every spell in the owner's pool has a precise Thanos value. No land had
+  one (92 in the card list, 17 in the pool); the builder added every on-colour land and
+  trimmed by a rule of thumb.
+- New: `simvalues::measure_lands` (example `measure_lands`): each nonbasic land against the
+  deck's most common basic, paired games, table 30% + peer 70%, 12,000 games each side.
+  Rows carry `[land vs basic]` in the deck label and are kept apart from spell values
+  (`SimValues::land_power`; a different scale). Shipped in `data/sim_card_values_default.tsv`.
+- Results (`data/land_values_s*.txt`): every pool land is at or above a basic within noise.
+  Best Command Tower +1.0 / +1.4, Baxter Building +0.6 / +1.3, Bloodfell Caves +0.6 / +1.1;
+  lowest Wind-Scarred Crag -0.26 ± 0.25 (S5), Villainous Hideout +0.09 (S6). So playing all
+  17 is right.
+- Builder: a land measured clearly worse than a basic (value + 2 se < 0) stays out, and the
+  land trim adds measured worth to its rule of thumb. Both Thanos auto-builds unchanged
+  (gates S5 -0.49, S6 -0.34, pass).
+
+## 2 Dec: final slot scan of the Session 5 tested list: no swap holds
+
+`examples/slot_scan` on `Brom - Thanos Session 5 (tested).txt` with the refreshed pool
+(`research/data/slot_scan_s5_final.txt`). Screen: 41 owned spare cards x the 8 weakest
+measured spells (Web Up, Red Hulk, She-Hulk, Attercop, Avengers: Under Siege, Rapid Rescue,
+Stony-Voiced Goblins, Stasis Snare), plus basic colour swaps and one land more or fewer:
+357 swaps, 1,500 games each. The best screen result (She-Hulk -> Panther Pounce, +1.90 ± 0.87)
+and the rest of the top 16 were replayed on two fresh sets of 6,000 games. None gained on
+both sets; the best pooled was +0.14 ± 0.31 (She-Hulk -> Swamp). Screen tops of +1 to +2
+fell to zero, which is the winner's curse the two-set rule exists for. A 27th land (any
+basic for She-Hulk) is level with She-Hulk. The tested list stays the final Session 5 deck.
+
+## 2 Dec: how every card is played and answered (per-card report)
+
+New: `examples/card_play` and per-card events in the simulator's statistics
+(`audit::CardEvent`: casts, targets, activations, life, leaving play and why, attacks and
+blocks, counters, cards held and never drawn). Statistics never change a game: checked on 400
+games with `--check`, and the win rate is identical with and without the report's fixes.
+5,000 games of the Session 5 list (1,500 against the table, 3,500 against the peer field):
+`research/data/card_play_s5.txt`.
+
+What it shows (per game the card is seen, unless noted):
+- Thanos is cast 4.5 times a game (4.0 from the command zone) and powers up 3.8 times; he
+  is on the battlefield 1.2 rounds at a time; 15 combat damage and 24 life a game. He goes to
+  the command zone when exiled, destroyed or killed (checked in 60 logs). Opponents answer him
+  mostly with Celebrate the Mountain-king, The Theorist (bounce), Captain America's Shield
+  and Hapatra (tap).
+- The Mind Stone blinks Thanos (2,411), Doctor Doom (1,244), Celebrate (931), Web Up (808),
+  Stasis Snare (595) and Arbiter of Woe (592). Blinking Thanos over Massacre Wurm or Arbiter
+  looked wrong in logs; measured, it is right (two rules retired in `ai::exp`, -0.59 and
+  -0.37 points if it doesn't).
+- Held to the end of the game most: Arbiter of Woe 30% (needs a creature to sacrifice),
+  Zetalpa 24%, Fumigate 23%, Red Hulk 19%, Storm 17%. Nothing is cast at instant speed beyond
+  1-2% (Captain Marvel, Stasis Snare and Visions are cast in our main phase; holding them
+  measured worse earlier: EOT_DRAW, HOLD_SPARE).
+- Targeting: removal and exile pick the best-scored legal target 94-100% of the time (Thor
+  and Red Hulk 100%, Web Up and Stasis Snare 94%). She-Hulk's "34% passed over" was the
+  report counting Captain America's Shield, which is indestructible; corrected to 5%.
+- Biggest damage per game: Thanos 15.0, Massacre Wurm 9.6 (6.5 of it from its drain),
+  Zetalpa 7.1, Captain Marvel 5.4, Arbiter 4.8.
+- What the opponents use against our cards: Celebrate the Mountain-king (7,800 targets), The
+  Theorist (4,500), Captain America's Shield (4,000), Hapatra (2,600), Archive Arbiter (2,300,
+  mostly our rocks and enchantments); our creatures are blocked most by Beast tokens and The
+  Sentry.
+No rule or engine error was found in this pass. Thanos's blocks were not re-tested: blocking
+and trading him is known to pay (he comes back with his power-up re-armed).
+
+## 2 Dec: final slot scan of the Session 6 singleton list: two swaps hold
+
+`slot_scan --session 6` on the tested singleton list (37 owned spares x 8 weakest slots plus
+land counts, 1,500 games each; singleton adds exclude cards already in the deck). Of 15
+candidates confirmed on two fresh sets of 6,000 games, two hold:
+
+- Doc Samson, Super Psychiatrist -> Dependable Quinjet: +1.22 ± 0.41, +0.61 ± 0.41 (pooled +0.92 ± 0.29).
+- Plains -> Island: +0.42 ± 0.27, +0.61 ± 0.27 (pooled +0.51 ± 0.19).
+
+Together on 12,000 fresh games: +1.14 ± 0.33 (table +1.16, peer field +1.13). Leave-one-out:
+Quinjet adds +0.88, Island adds +0.54, so both stay. Applied to
+`league_data/decks/Brom - Thanos Session 6 singleton (tested).txt`; full output in
+`research/data/slot_scan_s6_final.txt`.
+
+## 2 Dec: scouting the table (scout tool)
+
+`examples/scout.rs`, 4,000 games of the Session 5 list against the table (old stand-in lists
+for Drake, Will and JD; won 71.4%). JD (Nick Fury) is the threat: wins 19.1% and knocks us
+out most. His Zetalpa (our win rate 62% when cast vs 75%) and The Sentry (66% vs 75%) are
+answered only by our exile cards (Web Up, Celebrate the Mountain-king, Murdock's Crusade);
+The Theorist bounces Thanos about 1,000 times. Will's Smaug deals 3.4 damage a game; his
+Impact Tremors and Liliana, Dreadhorde General are the other costly cards. Drake is a low
+threat. The cast/not-cast gaps are correlations, not measurements. Output in
+`research/data/scout_s5.txt`.
+
+## 3 Dec: every card's play reviewed, both lists: no new rule, one play tip
+
+Two passes over how each card is played:
+
+1. **Per-card report** (`examples/card_play`, both lists): the earlier pass.
+2. **Per-decision self-review** (`bot_regret`, `GAP=0 SCREEN=30`, all four seats). Session 5 ran 400 games and Session 6 ran 191. Every sampled decision had each option played out 30 times. Tables are in `data/self_review_2026-12-03.txt`.
+
+The self-review first seemed to flag three things:
+
+- **Removal aimed at an opposing commander:** a random other target looked +2.7 ± 1.0 points better.
+- **The mulligan's bottom card:** it reuses the mid-game discard rule, which sees no lands in play, so it bottomed Arcane Signet.
+- **Damage targets** (Thor, HULK SMASH!) and **She-Hulk's power-up target**.
+
+Most of that was a statistics artifact. Every alternative in a decision is compared with the same single 30-playout batch of the bot's choice, so the alternatives' gains are not independent. Counting each decision once, nothing holds up:
+
+- HULK SMASH! +5.9 ± 3.9 (12 decisions)
+- She-Hulk +3.5 ± 3.8 (9)
+- Thor +1.5 ± 2.0 (35)
+- mulligan bottom +6.2 ± 2.5 (only 5)
+
+Everything else is within ±1. The paired tests settled it either way:
+
+Paired tests, our seat changed, table 30% + peer field 70% (`data/bot_rules_2026-12-03.txt`):
+
+| flag | Session 5 | Session 6 | verdict |
+|---|---|---|---|
+| SAC_SPENT_CMDR: Arbiter of Woe may sacrifice a spent Thanos | +0.16 ± 0.09, +0.20 ± 0.06 (fresh games) | +0.13 ± 0.06 | right for us; with every seat on it, a seat going back loses nothing (+0.01 ± 0.06) |
+| SAGA_NOW: later Saga chapters rated on today's board | -0.36 ± 0.24 | | retired |
+| CMDR_TARGET: removal counts a commander 0.5x | -0.37 ± 0.22 | -0.09 ± 0.21 | retired |
+| MULL_BOTTOM: opening-hand bottom rule | -0.14 ± 0.07 | +0.12 ± 0.07 | retired (splits by deck) |
+
+The self-review's apparent gains came from that shared-baseline error, not from bot mistakes. The bot plays each of the deck's cards within the noise of its best option. Use `percard2.py`-style clustering (one value per decision) for any later self-review.
+
+SAC_SPENT_CMDR stays an opt-in flag rather than a default:
+
+- Its gain is small, about +0.15.
+- With every seat on it, nothing changes.
+- Making it a default would bump SIM_VERSION and mean re-measuring every card value, for a shift far inside their error.
+
+For real games, the tip stands: once Thanos's power-up is spent and you can pay to recast him, he is the right creature to sacrifice to Arbiter of Woe.
+
+**Card ratings:** the app's values for both lists (2026-12-01, sim 8, 12,000 games, se 0.4-0.55) agree with the paired slot tests. No bot change was adopted, so they stay current.
+
+## 3 Dec: card values re-measured on fresh games; one more Session 6 swap
+
+`measure_pool` now takes `SEED`. Fresh runs on both final lists (12,000 games per card)
+agree with the 1 Dec values (differences spread 0.71 and 0.98 standard errors; Session 5
+about 0.3 lower across the board, the final list's context). Pooled into the app's table:
+24,000 games per card, se about 0.37.
+
+The values put the weakest list cards within about one se of the best owned cards outside. Slot tests on fresh games (`data/slot_recheck_2026-12-03.txt`):
+
+- **Session 5:** Red Hulk holds against Panther Pounce (-0.28 ± 0.23) and Vampire Nighthawk (-0.07 ± 0.22).
+- **Session 6:** Kree Sentinel → Iron Man, Master of Machines +0.43 ± 0.21, then +0.37 ± 0.15 on 40,000 more games. Applied to the tested list. She-Hulk (+0.03) and Doc Samson (-0.14) don't beat Kree Sentinel.
+
+## 3 Dec: fresh-seed slot scans of both lists: no further swap
+
+Every owned spare card x the 8 weakest slots, plus lands, 3,000 games each, then the best 16
+on two fresh sets of 12,000 games (SEED=31; `research/data/slot_scan_s*_seed31_2026-12-03.txt`).
+- Session 6 (339 candidates): none held on both sets. Closest Web Up -> Forest +0.38 ± 0.21,
+  Panther Pounce -> Swamp +0.28 ± 0.20 (each one set only).
+- Session 5 (357 candidates): none held. Every swap cutting She-Hulk, Jade Defender came out
+  positive (Iron Man +0.37 ± 0.20, Rage into the Valley +0.23 ± 0.21), so both were played on
+  40,000 fresh games (SEED=505001): Iron Man -0.01 ± 0.16, Rage +0.00 ± 0.16. Not adopted.
+  Both are better against the table stand-ins (+0.31, +0.52) and worse against the peer
+  field (-0.14, -0.22): worth a re-check once the pod's current lists are in.
+Both lists are final for the owner's pool on the current simulator.
+
+## 3 Dec (evening): other decks' audit - rules, app, tools; bot rules in progress
+
+Ledger with every claim and verdict: `audit/other_decks_audit.md`. Data: each league
+stand-in as the audited seat (per-card report 4,000 games, 20 full logs), read by four
+readers, every claim re-checked against the log and the card's text; the CLI run as eight
+other players. Bot-rule results: `research/data/results.tsv` (`results.py view flags`).
+- Rules fixed, each with a test (f0bd8d8): Dictate of Kruphix drew for every player on
+  each draw step; "you gain that much life" gained 1 (Bloodthirsty Conqueror); Fynn's
+  poison went to a chosen opponent; Thorin's ward for artifacts and creatures was never
+  applied; River's Rebuke binned Auras on bounced creatures; a creature copy of an
+  Equipment kept equipping; new tokens had power 0 until the next recalc, so no "power 4
+  or greater enters" trigger saw a token (Garruk's Beast). Probe snapshot: exactly
+  Conqueror, Dictate, Garruk.
+- Rejected after checking: Lathliss's four tokens (replayed at the log's commit: Bard, King
+  of Dale doubled them), Pym Particles (harmless), Arbiter of Woe (cost counted).
+- Data: Karn, Gilded Guardian's cost, mana value and identity (Scryfall) and the Forge import
+  tool's twobrid handling; Thranduil, Sindarin Liege's collector number.
+- App: the CLI auto-build kept no Prismatic Piper partner; spell-restricted mana (Avengers
+  Tower, Castle Doom...) counted as colour sources and fetch lands as colourless; `lands`
+  and auto-build split basics differently; a landcycler took a build past the land cap;
+  stats, mana and jobs disagreed. All fixed; builder changes judged on the benchmark and
+  both gates (variant 1024 = old logic), queued.
+- Tools: `card_play` counted no casts for counterspells (paid outside `cast`); fixed.
+- Bot rules, round 1 (f0bd8d8, 8,000 paired games each, one seat on two seeds and every
+  seat): HERALD_SAFE holds (Thomas +0.67 / +0.65; -0.60 for a seat dropping it),
+  COPY_VALUE holds (JD +0.71 / +0.58, Andrew +0.16 / +0.29), SAC_OTHER_COST holds (JD
+  +1.21 / +1.19, others +0.0 to +0.3, never positive to drop), EDICT_COUNT rejected (Will
+  -0.24 / -0.14: Liliana's -4 is worth firing even at the cost of Smaug). Rounds 2-3 and a
+  combined on/off check of everything adopted follow, then SIM_VERSION 9.
+- Builder: Drake's auto-build benches Garruk's Uprising (+0.97 +- 0.15 over its filler) and
+  Bite Down (+0.47); cause: values borrowed from another deck (A.I.M. Synthoids' Thanos-host
+  value) - the per-commander campaign addresses it.
+
+## 4 Dec (night): bot-rule batch closed - ten adopted, three retired; combined check; Javi and John
+
+All runs: `research/data/results.tsv` (`results.py view flags`), raw outputs in
+`research/data/flags_*`, 8,000 paired games each, one seat on two seeds and every seat.
+- Adopted (6a0cd97, `exp::ADOPTED`; each bit now turns its rule off): HERALD_SAFE,
+  COPY_VALUE, SAC_OTHER_COST, PROTECT_FIT (JD +0.67 / +0.26, Spencer +0.14 / +0.04),
+  DIES_VALUE (Will +0.30 / +0.37: Getaway Barrel finally cast; 0 elsewhere), COPY_SPELL_VALUE
+  (Andrew +0.11 / +0.03: a rating fix that costs nothing), DOUBLE_DAMAGE_VALUE (Andrew +0.21 /
+  +0.19), LANDFALL_VALUE (Drake +0.25 / +0.40, Thranduil deck +0.07 / +0.09), LANDFALL_PLANNED
+  (Drake +0.76 / +0.82, Thanos S5 +0.32 / +0.06, S6 +0.01 / +0.12, Thranduil deck +0.03 /
+  +0.22), EXILE_KEEP (Thomas +0.34 / +0.52, John's Goblin deck +0.07 / +0.02).
+- Retired: EDICT_COUNT, LANDFALL_FIRST (forcing the landfall card out cost the Thranduil deck
+  -1.1 and Thanos S5 -0.8 while helping Drake +1.7 - the order-only version replaced it),
+  SAGA_DRAW_LATE (no effect). EXILE_KEEP's round-2 runs were void (its text check never matched
+  the compiled text, "cast ~ for as long as it remains exiled"); fixed and re-run.
+- Combined check, all ten switched off (one seat / every seat with one standard seat): Drake
+  -1.27 / +1.92, JD -1.81 and -1.68 / +1.90, Thomas -1.12 and -1.20 / +1.24, Will -0.29 / +0.23,
+  Javi (new) -0.29 and -0.11 / +0.28, John (new) -0.20 and -0.13; the owner's Thanos lists
+  +0.01, +0.04 / -0.08 (S5) and -0.21, +0.17 / +0.01 (S6): the batch helps every deck its
+  cards are in and leaves the Thanos lists where they were.
+- Javi's and John's stand-ins rebuilt from the owner's description (Javi: Super-Skrull, Elves
+  with white removal, BGW; John: Simic, Elrond + The Prismatic Piper on green), with
+  `examples/build_standin` (realistic pool in the colours played, known trade picks). Low
+  confidence; neither is at the owner's table. Earlier rows on their old decks are labelled
+  JaviThranduil / JohnGoblin.
+- Builder land rule: counting spell-restricted mana (Villainous Hideout...) for no deck cost a
+  Thanos pool 9.6 on the benchmark (-0.33 +- 0.21 on average); it now counts when the
+  commander meets the restriction. Both Thanos gates identical under old and new rules;
+  benchmark seeds running. The S6 gate under the Session 6 (singleton) setup is -1.52 +- 0.69
+  (FAIL, 2 Dec -0.34) under both rules: the builder misses the S6 swaps confirmed since -
+  the values issue the campaign addresses (ledger B1). A first S6 gate had been run with
+  Session 5 rules by mistake (invalid, kept as such).
+- SIM_VERSION stays 8 until the campaign's values replace the shipped table (the campaign
+  binary is the final code, commit 6a0cd97; its rows become version 9 then).
+
+## 4 Dec (day): campaign audit - three misplays found from card values, two fixed
+
+Stage 1 of the per-commander campaign (19 of 22 decks so far) gives every card a value in
+every deck; cards far below a vanilla creature of their cost, and big one-deck outliers,
+were traced in game logs (`card_play`, `sim_log`). Raw files in `research/data/flags_*`,
+rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
+- Iron Man Armor (below the stand-in in 13 of 16 decks, down to -6): the bot animated it
+  while attached (it falls off: CR 301.5c) and paid Equip on the animated Armor. ADOPTED
+  `ANIMATE_ATTACHED`: the card's value with the rule vs without, six decks on two seeds,
+  12 of 12 positive (+0.2 to +3.9). The Armor is in no deck, so nothing else moves.
+- Extravagant Replication (-7.6 in Bard the Bowman's deck): copied our own legends (Koma,
+  Zetalpa, Bard the Bowman) each upkeep into the legend rule. ADOPTED `COPY_LEGEND`
+  (pick by what the copy adds): Bard the Bowman +4.08 / +3.85 (every seat -4.14), Bilbo
+  +1.14, Thor +3.38. These three are peer-field opponents: the campaign binary keeps the old
+  rule to the end, and the card is re-measured after.
+- The Mighty Thor, Jane Foster blinked our own attacking Archive Arbiter (out of combat, 4
+  damage lost) for its arrival. REJECTED `BLINK_ATTACKER`: -0.17 / -0.57 on the Thor deck
+  (+0.39 to drop it) - the second arrival is worth the damage more often than not.
+- Checked, no fault: The Ten Rings (hand size ten applied - CORRECTED later the same day:
+  stage 2 confirmed -8.5 in Bard, King of Dale's deck and the games show it decking a
+  60-card deck; candidate `DRAW_ENGINE_DECK`, ledger M17), Ravenous Amulet (never
+  sacrifices good creatures; weak without fodder), Celebrate the Mountain-king's "0
+  candidates" line (per opponent, correct).
+- Tools: `measure_commander` now plays the deck's own spells in the first chunk only
+  (about a fifth of the games; identical values, checked on 153); the campaign's remaining
+  decks run on that binary. `group_measure` (2x2 card-group test) and `card_mechanics`
+  (rules-text payoff/enabler tags) are ready for the card-group study.

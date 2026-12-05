@@ -381,6 +381,67 @@ impl Card {
         set
     }
 
+    /// Colours this card can make for any spell, for deck building and the mana advice (the
+    /// simulator taps lands by `produces` and enforces spending rules itself): a fetch land
+    /// ("search your library for a basic land card") or a "choose a color" land counts as
+    /// every colour; mana that may only be spent on some spells ("Spend this mana only to
+    /// cast a Hero spell" - Avengers Tower, Castle Doom, Villainous Hideout, Secluded
+    /// Courtyard) counts for none. (Persona review, 3 Dec: the builder counted those as full
+    /// colour sources and left fetch lands out as colourless.)
+    pub fn colour_sources(&self) -> ColorSet {
+        self.colour_sources_for(None)
+    }
+
+    /// `colour_sources` for a deck led by `commander`: mana restricted to some spells counts
+    /// when the commander itself meets the restriction - Villainous Hideout ("a Villain spell
+    /// or an ability of a Villain source") for Thanos, a Villain whose casting and power-up it
+    /// pays; Avengers Tower for a Hero; Castle Doom for an artifact commander; Secluded
+    /// Courtyard (a chosen creature type) for any creature commander. (Builder benchmark, 4
+    /// Dec: counting such mana for no deck cost a Thanos pool 9.6 points; counting it for
+    /// every deck put six of these lands in Andrew's mono-red build.)
+    pub fn colour_sources_for(&self, commander: Option<&Card>) -> ColorSet {
+        let text = self.front_text().to_lowercase();
+        let allowed = |line: &str| -> bool {
+            let Some(c) = commander else { return false };
+            let ty = c.type_line.to_lowercase();
+            (line.contains("hero spell") && ty.contains("hero"))
+                || (line.contains("villain spell") && ty.contains("villain"))
+                || (line.contains("artifact spell") && ty.contains("artifact"))
+                || (line.contains("of the chosen type") && ty.contains("creature"))
+        };
+        if self.is_land()
+            && (text.contains("search your library for a basic land card")
+                || text.contains("mana of the chosen color"))
+        {
+            return ColorSet(0b11111);
+        }
+        let mut set = ColorSet(0);
+        for line in text.split('\n') {
+            if line.contains("spend this mana only") && !allowed(line) {
+                continue;
+            }
+            if line.contains("mana of any color")
+                || line.contains("one mana of any")
+                || line.contains("any combination of colors")
+                || line.contains("mana of any one color")
+            {
+                return ColorSet(0b11111);
+            }
+            for (i, part) in line.split("add ").enumerate() {
+                if i == 0 {
+                    continue;
+                }
+                let chunk: String = part.chars().take(40).collect();
+                for sym in symbols_in(&chunk) {
+                    if sym.len() == 1 {
+                        set = set.union(ColorSet::from_char(sym.chars().next().unwrap()));
+                    }
+                }
+            }
+        }
+        set
+    }
+
     /// Makes colourless mana ({T}: Add {C}).
     pub fn makes_colorless(&self) -> bool {
         self.oracle_text.to_lowercase().contains("add {c}")

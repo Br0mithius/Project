@@ -286,20 +286,18 @@ pub fn stats(deck: &Deck, db: &CardDb) -> Stats {
         subtypes: BTreeMap::new(),
     };
     let mut mv_total = 0u32;
+    let cmdr = deck.commander.as_deref().and_then(|n| db.get(n));
     for (card, n) in resolved(deck, db) {
         *s.types.entry(card.main_type()).or_insert(0) += n;
         if card.is_land() {
             s.lands += n;
-            let prod = card.produces();
+            // Land sources only (as `mana` counts them), and only mana any spell can use
+            // (`Card::colour_sources`).
+            let prod = card.colour_sources_for(cmdr);
             for i in prod.indices() {
                 s.sources[i] += n;
             }
             continue;
-        }
-        if card.oracle_text.to_lowercase().contains("{t}: add") {
-            for i in card.produces().indices() {
-                s.sources[i] += n;
-            }
         }
         s.nonlands += n;
         if card.is_creature() {
@@ -604,12 +602,28 @@ pub fn score_card(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f32,
     (score, why)
 }
 
+/// A card's measured power for this deck: deck-aware (precise measurements with the deck's
+/// commander lead, `SimValues::power_for`). Adopted 1 Dec (was variant 512): Session 5 gate
+/// -1.67 -> -0.10 ± 0.58, benchmark +0.01 / -0.02 on two seeds (4 of 44 decks changed).
+/// Variant 512 now switches back to the old pooled values, for comparison.
+pub fn measured_power(
+    db: &CardDb,
+    card: &str,
+    commander: Option<&str>,
+) -> Option<crate::playtest::simvalues::Power> {
+    if variant_on(512) {
+        db.sim_values.power(card)
+    } else {
+        db.sim_values.power_for(card, commander)
+    }
+}
+
 fn score_card_blend(card: &Card, deck: &Deck, db: &CardDb, rules: &Rules) -> (f32, Vec<String>) {
     let (h, mut why) = score_card_heuristic(card, deck, db, rules);
     if card.is_land() {
         return (h, why);
     }
-    let Some(p) = db.sim_values.power(&card.name) else {
+    let Some(p) = measured_power(db, &card.name, deck.commander.as_deref()) else {
         return (h, why);
     };
     // How far apart cards really are, in win-rate points: the spread of measured powers
@@ -1191,6 +1205,16 @@ fn feed(m: &Mechanic, card: &Card) -> f32 {
     } else {
         read
     }
+}
+
+/// Every mechanic a card takes part in, as (mechanic, payoff 0..1, feeds 0..1) - the same
+/// readings `deck_synergy` uses (`deck_payoff`, `feed`), for research tools (card groups).
+pub fn card_mechanics(card: &Card) -> Vec<(&'static str, f32, f32)> {
+    MECHANICS
+        .iter()
+        .map(|m| (m.need, deck_payoff(m, card), feed(m, card)))
+        .filter(|&(_, p, f)| p > 0.0 || f > 0.0)
+        .collect()
 }
 
 /// The commander's triggered-ability events.
@@ -2238,7 +2262,7 @@ pub fn suggestions_for_plan<'a>(
         .is_some_and(cohesive_plan);
     suggestions(deck, db, coll, rules)
         .into_iter()
-        .filter(|s| !cohesive || !crate::cohesion::is_filler(s.card))
+        .filter(|s| !cohesive || !crate::cohesion::is_filler_for(s.card, db))
         .collect()
 }
 
@@ -2370,8 +2394,24 @@ pub fn autobuild(
     let wanted = plays.union(ColorSet(ability_colors.0 & identity.0));
     for land in db.cards.iter().filter(|c| c.is_land() && !c.is_basic()) {
         let ok_identity = !rules.enforce_color_identity || land.identity().is_subset_of(identity);
-        let useful = land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless();
-        if ok_identity && useful {
+        // Measured lands (`simvalues::measure_lands`): kept unless clearly worse than a
+        // basic, whatever their colours; unmeasured ones by the colours any spell can use
+        // (`Card::colour_sources`: not mana restricted to some spells).
+        let measured = db
+            .sim_values
+            .land_power(&land.name, Some(commander.name.as_str()));
+        // Any colour a land can make, restricted or not. (Builder benchmark, 4 Dec, 44 decks on
+        // two seeds: choosing lands by the colours any spell can use - fetch and choose-a-colour
+        // lands as every colour, spell-restricted mana as none or only for a matching
+        // commander - built worse decks, -0.47 +- 0.21 and -0.63 +- 0.20, one Thanos pool about
+        // -9.5: tapped fetch lands in place of duals that tap for two colours. The commander-
+        // aware count stays for the basics split and the mana advice, `mana::sources`.)
+        let useful = land.produces().0 & wanted.0 != 0
+            || needs_colorless && land.makes_colorless()
+            || measured.is_some_and(|p| p.value >= 0.0);
+        // A land measured clearly worse than a basic (two standard errors) stays out.
+        let worse = measured.is_some_and(|p| p.value + 2.0 * p.se < 0.0);
+        if ok_identity && useful && !worse {
             let n = available(land, &deck, coll, rules);
             if n > 0 && n < 99 {
                 deck.add(&land.name, n);
@@ -2391,7 +2431,21 @@ pub fn autobuild(
         let spell_slots = main.saturating_sub(lands);
         while deck.main_count() - land_count(&deck, db) < spell_slots {
             let best = suggestions_within(&deck, db, coll, rules, Some(plays));
-            let Some(pick) = best.first() else { break };
+            // Landcyclers count as lands (`mana`): none past the land cap, counting the
+            // lands the deck will end with (basics are added after the spells). (Persona
+            // review, 3 Dec: 26 lands plus a landcycler made 27 land-equivalents.)
+            let cyclers: u32 = resolved(&deck, db)
+                .iter()
+                .filter(|(c, _)| !c.is_land() && crate::mana::is_land_equivalent(c))
+                .map(|(_, n)| *n)
+                .sum();
+            let full = lands + cyclers >= land_cap(rules);
+            let Some(pick) = best
+                .iter()
+                .find(|s| !(full && crate::mana::is_land_equivalent(s.card)))
+            else {
+                break;
+            };
             let name = pick.card.name.clone();
             deck.add(&name, 1);
         }
@@ -2421,10 +2475,15 @@ pub fn trim_lands(deck: &mut Deck, db: &CardDb, wanted: ColorSet, max: u32) {
             let colors = (c.produces().0 & wanted.0).count_ones() as f32;
             let tapped = c.text_lower().contains("enters tapped")
                 && !c.text_lower().contains("enters tapped unless");
+            // A land measured against a basic (`simvalues::measure_lands`) adds its worth.
+            let measured = db
+                .sim_values
+                .land_power(&c.name, deck.commander.as_deref())
+                .map_or(0.0, |p| p.value);
             (
                 c.name.clone(),
                 n,
-                colors * 2.0 + if tapped { 0.0 } else { 1.0 },
+                colors * 2.0 + if tapped { 0.0 } else { 1.0 } + measured,
             )
         })
         .collect();
@@ -2682,7 +2741,11 @@ pub fn simulate(deck: &Deck, db: &CardDb, trials: u32) -> SimResult {
             let pips = cmd.pips();
             let colors_ok = (0..5).all(|i| {
                 pips[i] == 0
-                    || lands.iter().filter(|l| l.produces().contains(i)).count() as u32 >= pips[i]
+                    || lands
+                        .iter()
+                        .filter(|l| l.colour_sources_for(Some(cmd)).contains(i))
+                        .count() as u32
+                        >= pips[i]
             });
             if lands.len() >= mv && colors_ok {
                 cmd_hits += 1;

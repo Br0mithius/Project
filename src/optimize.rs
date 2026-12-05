@@ -397,7 +397,10 @@ fn replace_filler(
     let filler: Vec<String> = d
         .cards
         .keys()
-        .filter(|n| db.get(n).is_some_and(crate::cohesion::is_filler))
+        .filter(|n| {
+            db.get(n)
+                .is_some_and(|c| crate::cohesion::is_filler_for(c, db))
+        })
         .cloned()
         .collect();
     let mut swaps = Vec::new();
@@ -764,6 +767,21 @@ const NOMINATE_MAX: usize = 6;
 const NOMINATE_GAP: f32 = 0.35;
 const NOMINATE_SE: f32 = 0.5;
 
+/// How many cuts each nominated card is played against (`MSH_REFINE_CUTS`, default 3; 1 is
+/// the old one-cut nomination). Known-answer tests, 2 Dec (tested lists with two confirmed
+/// swaps undone): Session 5 +0.9 ± 0.3 with 3 cuts vs +0.6 with 1; Session 6 +1.1 both;
+/// builder gates unchanged on both pools. About 1.6-1.9x the time of the nominated stage.
+fn refine_cuts() -> usize {
+    static K: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *K.get_or_init(|| {
+        std::env::var("MSH_REFINE_CUTS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(3)
+            .max(1)
+    })
+}
+
 /// Auto-build's second stage when the pool is measured: the precise card values nominate
 /// swaps (the best measured cards left out for the least valuable ones in), each is played
 /// on `games` paired games, and the ones that hold are confirmed together on fresh games.
@@ -782,8 +800,7 @@ pub fn value_refine(
 ) -> Option<OptReport> {
     let t0 = std::time::Instant::now();
     let precise = |n: &str| {
-        db.sim_values
-            .power(n)
+        crate::analysis::measured_power(db, n, deck.commander.as_deref())
             .filter(|p| p.se <= NOMINATE_SE)
             .map(|p| p.value)
     };
@@ -836,6 +853,30 @@ pub fn value_refine(
             swaps.push((cut.clone(), add.clone()));
         }
     }
+    // Several cuts per nominated card (`MSH_REFINE_CUTS`, default 3): the measured value
+    // alone picked Web Up as Dependable Quinjet's cut, which didn't hold on fresh games where
+    // Vampire Nighthawk's did. Each nominated card is played in place of its `k` weakest
+    // eligible deck cards, and the games decide.
+    let k = refine_cuts();
+    if k > 1 {
+        let adds: Vec<String> = swaps.iter().map(|s| s.1.clone()).collect();
+        swaps.clear();
+        for add in &adds {
+            let av = outs.iter().find(|o| o.1 == *add).map_or(0.0, |o| o.0);
+            for (_, cut) in ins
+                .iter()
+                .filter(|(cv, cut)| {
+                    av - cv >= NOMINATE_GAP
+                        && (!cohesive
+                            || std::env::var_os("MSH_REFINE_PLAN").is_none()
+                            || crate::cohesion::swap_keeps_plan(deck, db, cut, add, 1))
+                })
+                .take(k)
+            {
+                swaps.push((cut.clone(), add.clone()));
+            }
+        }
+    }
     let report =
         |best: Deck, steps: Vec<Step>, final_gain: Option<Gain>, notes: Vec<String>| OptReport {
             start: deck.clone(),
@@ -886,6 +927,28 @@ pub fn value_refine(
         })
         .map(|(s, _)| s.clone())
         .collect();
+    // With several cuts per card, keep the best-measured swap for each card, and each cut
+    // only as often as the deck holds it.
+    let held: Vec<(String, String)> = if k > 1 {
+        let mut ranked: Vec<(&(String, String), f32)> = held
+            .iter()
+            .map(|s| {
+                let i = swaps.iter().position(|x| x == s).unwrap();
+                (s, g1[i].score.gain)
+            })
+            .collect();
+        ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        let mut out: Vec<(String, String)> = Vec::new();
+        for (s, _) in ranked {
+            let used = out.iter().filter(|x| x.0 == s.0).count() as u32;
+            if out.iter().all(|x| x.1 != s.1) && used < deck.count_of(&s.0) {
+                out.push(s.clone());
+            }
+        }
+        out
+    } else {
+        held
+    };
     let mut notes: Vec<String> = swaps
         .iter()
         .zip(&g1)

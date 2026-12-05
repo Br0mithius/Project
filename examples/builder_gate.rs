@@ -24,6 +24,15 @@ fn main() {
     let games: u32 = a[2].parse().expect("games");
     let mut variants: Vec<u32> = vec![0];
     variants.extend(a[3..].iter().filter_map(|v| v.parse::<u32>().ok()));
+    // `MSH_QUOTAS=locks,answers,draw,ramp`: auto-build's minimum counts for this run
+    // (the experiment `quota_lab` runs on the panel), e.g. a lower ramp minimum.
+    if let Ok(q) = std::env::var("MSH_QUOTAS") {
+        let v: Vec<u32> = q.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        if let [l, a, d, r] = v[..] {
+            msh_deckbuilder::cohesion::set_quota_counts(Some([l, a, d, r]), false);
+            eprintln!("quota minimums: {:?}", [l, a, d, r]);
+        }
+    }
     let mut db = CardDb::load(&dir.join("cards.json")).expect("cards.json");
     db.attach_ratings(&dir);
     let rules = msh_deckbuilder::league::app_rules(&dir, None);

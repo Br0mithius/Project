@@ -1,0 +1,4 @@
+in place of Thought Vessel (10000 games each; points of win rate, + = better than Thought Vessel):
+Plains>Exotic Orchard|Plains>Path of Ancestry +2.55 ± 0.36  (table +3.21 ± 0.40, peer field +2.26 ± 0.49)
+Plains>Exotic Orchard|Plains>Path of Ancestry|Thought Vessel>Smaug, Wicked Worm +3.50 ± 0.42  (table +4.22 ± 0.48, peer field +3.19 ± 0.56)
+Plains>Exotic Orchard|Plains>Path of Ancestry|Thought Vessel>Smaug, Wicked Worm|Web Up>Plunder the Trollshaws +4.05 ± 0.45  (table +4.97 ± 0.51, peer field +3.65 ± 0.60)

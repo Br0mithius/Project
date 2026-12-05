@@ -1,0 +1,64 @@
+session 6 (singleton), cuts tried: Iron Man, Master of Machines, Panther Pounce, Web Up, Red Hulk, Vampire Nighthawk, Attercop, Avengers: Under Siege, HULK SMASH!
+339 candidates (37 owned cards x 8 cuts, plus lands), 3000 games each
+
+SCREEN (best 40):
+  Avengers: Under Siege -> She-Hulk, Jade Defender             +0.97 ± 0.56
+  Panther Pounce -> Swamp                                      +0.88 ± 0.58
+  Avengers: Under Siege -> Pet Avengers                        +0.79 ± 0.54
+  Avengers: Under Siege -> Stark Industries Executive          +0.58 ± 0.56
+  Web Up -> Swamp                                              +0.56 ± 0.63
+  Iron Man, Master of Machines -> Swamp                        +0.53 ± 0.59
+  Web Up -> Forest                                             +0.53 ± 0.63
+  Web Up -> Mountain                                           +0.50 ± 0.62
+  Red Hulk -> Kree Sentinel                                    +0.50 ± 0.54
+  Mountain -> Swamp                                            +0.45 ± 0.41
+  Red Hulk -> She-Hulk, Jade Defender                          +0.42 ± 0.56
+  Avengers: Under Siege -> Kree Sentinel                       +0.39 ± 0.53
+  Vampire Nighthawk -> Kree Sentinel                           +0.35 ± 0.51
+  Avengers: Under Siege -> Agents of HYDRA                     +0.35 ± 0.56
+  Vampire Nighthawk -> She-Hulk, Jade Defender                 +0.35 ± 0.57
+  Vampire Nighthawk -> Serpent Specialist                      +0.35 ± 0.54
+  Iron Man, Master of Machines -> Forest                       +0.31 ± 0.59
+  Island -> Swamp                                              +0.31 ± 0.42
+  Red Hulk -> Undercover Skrull                                +0.30 ± 0.57
+  Vampire Nighthawk -> Doc Samson, Super Psychiatrist          +0.28 ± 0.56
+  Vampire Nighthawk -> Aerial Doombot                          +0.28 ± 0.55
+  Plains -> Kree Sentinel                                      +0.25 ± 0.58
+  Avengers: Under Siege -> Óin the Brave                       +0.25 ± 0.56
+  Iron Man, Master of Machines -> Island                       +0.25 ± 0.59
+  Island -> Forest                                             +0.24 ± 0.36
+  Vampire Nighthawk -> Kree Commandos                          +0.23 ± 0.52
+  HULK SMASH! -> Agents of HYDRA                               +0.21 ± 0.55
+  Vampire Nighthawk -> Agents of HYDRA                         +0.17 ± 0.53
+  Web Up -> Serpent Specialist                                 +0.16 ± 0.58
+  Avengers: Under Siege -> Ravening Warg                       +0.16 ± 0.54
+  Plains -> Swamp                                              +0.15 ± 0.43
+  Plains -> Mountain                                           +0.14 ± 0.40
+  Swamp -> Forest                                              +0.13 ± 0.43
+  Red Hulk -> Hydraulic Helper                                 +0.13 ± 0.56
+  Panther Pounce -> Forest                                     +0.12 ± 0.58
+  Avengers: Under Siege -> Hydraulic Helper                    +0.12 ± 0.56
+  Panther Pounce -> Kree Sentinel                              +0.10 ± 0.56
+  Red Hulk -> Super Villain Lockup                             +0.06 ± 0.57
+  Iron Man, Master of Machines -> She-Hulk, Jade Defender      +0.05 ± 0.54
+  Web Up -> Island                                             +0.04 ± 0.62
+
+CONFIRM (two fresh sets of 12000 games):
+  Avengers: Under Siege -> She-Hulk, Jade Defender             -0.33 ± 0.29  -0.31 ± 0.29  pooled -0.31 ± 0.20 (table -0.79 ± 0.23)  
+  Panther Pounce -> Swamp                                      +0.59 ± 0.28  -0.03 ± 0.28  pooled +0.28 ± 0.20 (table +0.70 ± 0.23)  
+  Avengers: Under Siege -> Pet Avengers                        -0.66 ± 0.27  -0.91 ± 0.27  pooled -0.79 ± 0.19 (table -0.85 ± 0.22)  
+  Avengers: Under Siege -> Stark Industries Executive          -0.59 ± 0.28  -1.29 ± 0.28  pooled -0.94 ± 0.20 (table -1.20 ± 0.23)  
+  Web Up -> Forest                                             +0.64 ± 0.30  +0.13 ± 0.30  pooled +0.38 ± 0.21 (table +0.19 ± 0.25)  
+  Web Up -> Mountain                                           +0.37 ± 0.30  +0.12 ± 0.30  pooled +0.24 ± 0.21 (table +0.26 ± 0.25)  
+  Red Hulk -> Kree Sentinel                                    +0.03 ± 0.27  -0.37 ± 0.27  pooled -0.17 ± 0.19 (table +0.05 ± 0.21)  
+  Avengers: Under Siege -> Agents of HYDRA                     -0.67 ± 0.27  -0.48 ± 0.28  pooled -0.57 ± 0.20 (table -0.82 ± 0.22)  
+  Vampire Nighthawk -> Serpent Specialist                      +0.10 ± 0.27  -0.55 ± 0.26  pooled -0.22 ± 0.19 (table -0.11 ± 0.22)  
+  Red Hulk -> Undercover Skrull                                -0.46 ± 0.29  -1.02 ± 0.28  pooled -0.74 ± 0.20 (table -0.20 ± 0.23)  
+  Vampire Nighthawk -> Doc Samson, Super Psychiatrist          +0.32 ± 0.28  -0.24 ± 0.28  pooled +0.04 ± 0.20 (table -0.01 ± 0.22)  
+  Vampire Nighthawk -> Aerial Doombot                          -0.19 ± 0.27  -0.98 ± 0.27  pooled -0.59 ± 0.19 (table -0.66 ± 0.22)  
+  Avengers: Under Siege -> Óin the Brave                       -1.53 ± 0.29  -0.98 ± 0.28  pooled -1.26 ± 0.20 (table -1.24 ± 0.23)  
+  Iron Man, Master of Machines -> Island                       +0.08 ± 0.29  -0.09 ± 0.29  pooled -0.01 ± 0.21 (table +0.04 ± 0.24)  
+  Vampire Nighthawk -> Kree Commandos                          +0.15 ± 0.25  -0.18 ± 0.25  pooled -0.02 ± 0.18 (table -0.16 ± 0.20)  
+  Avengers: Under Siege -> Ravening Warg                       -0.42 ± 0.28  -0.54 ± 0.28  pooled -0.48 ± 0.20 (table -0.95 ± 0.22)  
+
+No swap held on both fresh sets: keep the deck.

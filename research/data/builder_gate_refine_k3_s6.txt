@@ -1,0 +1,15 @@
+refine stage took 1052 s
+variant 0: 56 of 59 cards in common, gap to the tested deck -0.34 ± 0.48 pts -> PASS
+    tested deck has, build lacks: 1 Kree Sentinel, 1 Mountain, 1 Panther Pounce
+    build has instead:            1 Iron Man, Master of Machines, 1 She-Hulk, Jade Defender, 1 Swamp
+      Kree Sentinel                  score  7.38  measured +0.75 ± 0.25  | playtests: +0.8 win-rate pts over a vanilla 3-drop (5 decks, consistent, weight 96%); 94% of fair value for 5 mana (5/5 body, reach); feeds 1 legendaries/artifacts/Sagas payoff(s) in the deck; feeds 1 big creatures payoff(s) in the deck
+      Panther Pounce                 score  7.20  measured +0.89 ± 0.30  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 92%); card advantage; makes tokens; combat trick
+      Iron Man, Master of Machines   score  7.40  measured +0.76 ± 0.26  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 96%); card flow matters in long multiplayer games; 165% of fair value for 4 mana (+3/+0 to itself, 1/4 body, you draws 1); fills the 4-drop slot
+      She-Hulk, Jade Defender        score  8.20  measured +1.14 ± 0.31  | playtests: +1.1 win-rate pts over a vanilla 3-drop (2 decks, weight 95%); 162% of fair value for 4 mana (4/4 body, destroy a artifact/enchantment, 1 +1/+1 counter(s) on itself, trample); fills the 4-drop slot; feeds 1 evasive/haste creatures payoff(s) in the deck
+variant 9999: 56 of 59 cards in common, gap to the tested deck -0.34 ± 0.48 pts -> PASS
+    tested deck has, build lacks: 1 Kree Sentinel, 1 Mountain, 1 Panther Pounce
+    build has instead:            1 Iron Man, Master of Machines, 1 She-Hulk, Jade Defender, 1 Swamp
+      Kree Sentinel                  score  7.38  measured +0.75 ± 0.25  | playtests: +0.8 win-rate pts over a vanilla 3-drop (5 decks, consistent, weight 96%); 94% of fair value for 5 mana (5/5 body, reach); feeds 1 legendaries/artifacts/Sagas payoff(s) in the deck; feeds 1 big creatures payoff(s) in the deck
+      Panther Pounce                 score  7.20  measured +0.89 ± 0.30  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 92%); card advantage; makes tokens; combat trick
+      Iron Man, Master of Machines   score  7.40  measured +0.76 ± 0.26  | playtests: +0.8 win-rate pts over a vanilla 3-drop (3 decks, consistent, weight 96%); card flow matters in long multiplayer games; 165% of fair value for 4 mana (+3/+0 to itself, 1/4 body, you draws 1); fills the 4-drop slot
+      She-Hulk, Jade Defender        score  8.20  measured +1.14 ± 0.31  | playtests: +1.1 win-rate pts over a vanilla 3-drop (2 decks, weight 95%); 162% of fair value for 4 mana (4/4 body, destroy a artifact/enchantment, 1 +1/+1 counter(s) on itself, trample); fills the 4-drop slot; feeds 1 evasive/haste creatures payoff(s) in the deck

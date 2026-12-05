@@ -97,6 +97,15 @@ impl Effort {
     }
 }
 
+/// Sequential halving in the additions stage (`MSH_HALVING=1`). Measured 2 Dec on three
+/// optimiser runs (the owner's auto-build, and the tested Session 5 list with two confirmed
+/// swaps undone, refine and quick): the same final deck every time, and up to 42% slower.
+/// Kept off by default.
+fn halving() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("MSH_HALVING").is_ok_and(|v| v != "0"))
+}
+
 /// Seeds for each stage: every stage plays different games, so a change picked because it
 /// screened well is judged on games that didn't pick it.
 const SEED_WORTH: u64 = 0x1AB_0001;
@@ -702,19 +711,17 @@ pub fn explore_with(
             }
         }
     }
-    // A package that measured clearly worth having keeps its cards: one of them is swapped
-    // only for a card of the same kind.
-    let pkg_ok = |s: &Swap| {
-        let cat = |n: &str| db.get(n).map(crate::cohesion::category);
-        match cat(&s.cut) {
-            Some(c) => {
-                !packages.iter().any(|p| p.protected && p.label == c.label())
-                    || cat(&s.add) == Some(c)
-            }
-            None => true,
-        }
+    // A package that measured clearly worth having keeps its cards: at most one of them is
+    // swapped for a card of another kind (in the combination below; each single swap is
+    // tried). Locking every member (1 Dec) left Thanos's deck - four packages, all worth
+    // having as wholes - no cross-kind swap at all: HULK SMASH! measured dead weight and
+    // was never offered as a cut.
+    let cat = |n: &str| db.get(n).map(crate::cohesion::category);
+    let protected_cross = |s: &Swap| -> Option<&'static str> {
+        let c = cat(&s.cut)?;
+        (packages.iter().any(|p| p.protected && p.label == c.label()) && cat(&s.add) != Some(c))
+            .then(|| c.label())
     };
-    let plan_ok = |s: &Swap| plan_ok(s) && pkg_ok(s);
 
     // ------------------------------------------------------------ 2. additions
     progress.set_stage("Trying additions from your pool");
@@ -734,7 +741,11 @@ pub fn explore_with(
     let cuts: Vec<String> = cut_rank
         .iter()
         .filter(|c| !guard || adds.iter().any(|a| plan_ok(&Swap::new(&c.0, a))))
-        .take(effort.cut_slots)
+        .take(if halving() {
+            effort.cut_slots * 2
+        } else {
+            effort.cut_slots
+        })
         .map(|c| c.0.clone())
         .collect();
     for name in &adds {
@@ -793,11 +804,42 @@ pub fn explore_with(
         b_decks.push(vec![s, land.clone()]);
     }
     replan(b_decks.len() + 1, stage_c, colours);
-    let out_b = run(&b_decks, effort.additions, SEED_ADDITIONS)?;
-    add_base(&out_b);
+    // Each candidate's measurement (gain over the deck), pooled over the rounds it played.
+    let mut mb: Vec<Measure> = vec![Measure::default(); b_decks.len()];
+    if halving() {
+        // Sequential halving: every candidate plays a sixth of the fixed budget, the better
+        // half plays twice as many fresh games, and so on, down to the last four. Twice the
+        // cuts for the same games as one fixed screen, and the leaders get more games than
+        // the fixed screen gave anyone.
+        let mut alive: Vec<usize> = (0..b_decks.len()).collect();
+        let mut games = (effort.additions / 6).max(300);
+        let mut round = 0u64;
+        while !alive.is_empty() {
+            let decks: Vec<Vec<Swap>> = alive.iter().map(|&i| b_decks[i].clone()).collect();
+            let out = run(&decks, games, SEED_ADDITIONS ^ (0x9E37 * (round + 1)))?;
+            add_base(&out);
+            for (k, &i) in alive.iter().enumerate() {
+                let m = out.diff(k + 1, 0);
+                mb[i] = if mb[i].games == 0 { m } else { mb[i].pool(&m) };
+            }
+            if alive.len() <= 4 || round >= 3 {
+                break;
+            }
+            alive.sort_by(|&x, &y| mb[y].gain.partial_cmp(&mb[x].gain).unwrap());
+            alive.truncate(alive.len().div_ceil(2).max(4));
+            games *= 2;
+            round += 1;
+        }
+    } else {
+        let out_b = run(&b_decks, effort.additions, SEED_ADDITIONS)?;
+        add_base(&out_b);
+        for (i, m) in mb.iter_mut().enumerate() {
+            *m = out_b.diff(i + 1, 0);
+        }
+    }
     let mut additions: Vec<Addition> = Vec::new();
     for (i, d) in b_decks.iter().enumerate().take(n_single) {
-        let m = out_b.diff(i + 1, 0);
+        let m = mb[i];
         record(&d[0], m);
         let s = &d[0];
         match additions.iter_mut().find(|a| a.add == s.add) {
@@ -817,8 +859,8 @@ pub fn explore_with(
     // A compound that beat the card alone: the card goes in with its basic from now on.
     let mut companions: Vec<(Swap, Swap)> = Vec::new();
     for (j, (i, land)) in compound_of.iter().enumerate() {
-        let single = out_b.diff(i + 1, 0);
-        let both = out_b.diff(n_single + j + 1, 0);
+        let single = mb[*i];
+        let both = mb[n_single + j];
         let s = &b_decks[*i][0];
         if both.gain > single.gain && both.z() >= 0.5 && swap_ok(s) {
             if let Some(entry) = screened.iter_mut().find(|(x, _)| x == s) {
@@ -866,7 +908,9 @@ pub fn explore_with(
                 99
             });
         let crosses = combo.iter().any(|(x, _)| x.cut == s.add || x.add == s.cut);
-        if cut_n < have && add_n < can_add && !crosses {
+        let package_left = protected_cross(&s)
+            .is_none_or(|label| !combo.iter().any(|(x, _)| protected_cross(x) == Some(label)));
+        if cut_n < have && add_n < can_add && !crosses && package_left {
             // Its basic comes with it (when the deck still has that basic to give).
             let companion = companions
                 .iter()
@@ -928,6 +972,23 @@ pub fn explore_with(
                 }
             }
         }
+        // The best screened swap alone (with its basic, if it came with one) is judged on
+        // the same games: four swaps measured +0.4 together while HULK SMASH! -> Attercop
+        // screened +2.5 alone (1 Dec), and a combination that fails must not hide a single
+        // swap that holds.
+        let solo: Vec<Swap> = if all.len() > 1 {
+            let mut v = vec![all[0].clone()];
+            if let Some(p) = partner(0) {
+                v.push(all[p].clone());
+            }
+            if v.len() < all.len() { v } else { Vec::new() }
+        } else {
+            Vec::new()
+        };
+        let solo_at = (!solo.is_empty()).then(|| {
+            c_decks.push(solo.clone());
+            c_decks.len()
+        });
         replan(0, c_decks.len() + 1 + 2, colours_games);
         let out_c = run(&c_decks, effort.confirm, SEED_CONFIRM)?;
         add_base(&out_c);
@@ -977,6 +1038,25 @@ pub fn explore_with(
                 screened: screened_sum,
                 deck: apply_swaps(&base, &kept, db),
             })
+        };
+        let solo_combo = solo_at.map(|k| {
+            let g = out_c.diff(k, 0);
+            Combination {
+                swaps: solo.iter().cloned().map(|x| (x, g)).collect(),
+                gain: g,
+                screened: combo[0].1.gain,
+                deck: apply_swaps(&base, &solo, db),
+            }
+        });
+        // The single swap wins when it clears the bar and the combination doesn't beat it.
+        let final_combo = match (final_combo, solo_combo) {
+            (Some(c), Some(o))
+                if o.gain.z() > 2.0 && !(c.gain.z() > 2.0 && c.gain.gain >= o.gain.gain) =>
+            {
+                Some(o)
+            }
+            (None, Some(o)) if o.gain.z() > 2.0 => Some(o),
+            (c, _) => c,
         };
         match final_combo {
             Some(c) if c.gain.z() > 2.0 => best = Some(c),

@@ -663,8 +663,17 @@ pub fn build_with(
     let wanted = plays.union(ColorSet(ability_colors.0 & identity.0));
     for land in db.cards.iter().filter(|c| c.is_land() && !c.is_basic()) {
         let ok = !rules.enforce_color_identity || land.identity().is_subset_of(identity);
-        let useful = land.produces().0 & wanted.0 != 0 || needs_colorless && land.makes_colorless();
-        if ok && useful {
+        // As auto-build: measured lands unless clearly worse, others by usable colours.
+        let measured = db
+            .sim_values
+            .land_power(&land.name, Some(cmd.name.as_str()));
+        // As auto-build (see the benchmark note there).
+        let useful = land.produces().0 & wanted.0 != 0
+            || needs_colorless && land.makes_colorless()
+            || measured.is_some_and(|p| p.value >= 0.0);
+        // A land measured clearly worse than a basic (two standard errors) stays out.
+        let worse = measured.is_some_and(|p| p.value + 2.0 * p.se < 0.0);
+        if ok && useful && !worse {
             let k = analysis::available(land, &start, coll, rules);
             if k > 0 && k < 99 {
                 start.add(&land.name, k);
@@ -865,7 +874,9 @@ pub fn build_with(
                 // measured cards, down to a floor as both measurements get precise (one
                 // standard error of their difference, in score points). With +/-0.3 values the
                 // fixed 2.0 kept Hour of Defeat (+0.5) over Rapid Rescue (+1.6).
-                let se = |c: &crate::card::Card| db.sim_values.power(&c.name).map(|p| p.se);
+                let se = |c: &crate::card::Card| {
+                    analysis::measured_power(db, &c.name, Some(cmd.name.as_str())).map(|p| p.se)
+                };
                 let margin = match (se(add.card), se(cut.card)) {
                     (Some(a), Some(b)) => (analysis::SIM_SCALE * (a * a + b * b).sqrt())
                         .clamp(UPGRADE_MARGIN_MIN, UPGRADE_MARGIN),
@@ -1630,7 +1641,7 @@ mod tests {
         assert!(analysis::land_count(&deck, &db) <= analysis::land_cap(&rules));
         let filler: Vec<String> = analysis::resolved(&deck, &db)
             .iter()
-            .filter(|(c, _)| crate::cohesion::is_filler(c))
+            .filter(|(c, _)| crate::cohesion::is_filler_for(c, &db))
             .map(|(c, _)| c.name.clone())
             .collect();
         assert!(filler.is_empty(), "filler: {:?}", filler);

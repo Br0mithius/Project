@@ -1,0 +1,63 @@
+# Per-decision self-review (bot_regret, GAP=0 SCREEN=30 POINTS=8), the Thanos seat, 3 Dec 2026
+# Clustered by decision: each sampled decision counts once, as (mean of its alternatives - the bot's choice), 30 playouts each.
+# (An earlier version of this file counted every alternative separately; they share the bot's one playout batch, so its ± were far too small.)
+# Session 5 list: 400 games
+  +3.5 ±  3.8  decisions=   9  Choice | She-Hulk, Jade Defender: "{#}{g}{g}: destroy up to one target artifact
+  +2.3 ±  2.0  decisions=  16  Choice | Rapid Rescue: "mill two cards. you may put a permanent card from among
+  +1.5 ±  2.0  decisions=  35  Choice | Thor, God of Thunder: # damage - choose the target
+  +0.4 ±  0.9  decisions=  55  Choice | Web Up: "when ~ enters, exile target nonland permanent an opponent con
+  +0.2 ±  0.2  decisions=  49  Choice | Beorn's Hospitality: "whenever a land you control enters, put a +#/+# 
+  +0.2 ±  2.7  decisions=  29  Choice | Stasis Snare: "when ~ enters, exile target creature an opponent contro
+  +0.2 ±  1.0  decisions=  19  Choice | Exile which card from your graveyard to play it?
+  -0.0 ±  0.5  decisions=   7  Choice | Villainous Hideout: "{#}, {t}: target villain you control connives. ac
+  -0.1 ±  0.1  decisions= 171  Response | End of P#'s turn
+  -0.2 ±  0.6  decisions=  88  Choice | Discard a card
+  -0.2 ±  0.4  decisions=  98  Choice | Scry #: choose the cards to keep on top (the rest go to the bottom)
+  -0.3 ±  1.2  decisions=  11  Choice | Avengers Tower: "{#}, {t}: look at the top three cards of your library
+  -0.3 ±  0.2  decisions= 147  Response | After blockers (combat tricks)
+  -0.3 ±  1.7  decisions=  11  Choice | Arbiter of Woe: sacrifice which permanent?
+  -0.5 ±  0.4  decisions=  25  Choice | Thor, God of Thunder: "when ~ enters, exile target equipment, instant,
+  -0.5 ±  0.7  decisions=  49  Choice | Surveil #: choose the cards to keep on top (the rest go to your gravey
+  -0.9 ±  0.4  decisions=  29  Response | Before blockers
+  -1.2 ±  0.5  decisions= 404  Attack | Declare attackers
+  -1.4 ±  1.2  decisions=  72  Choice | Celebrate the Mountain-king: "when ~ enters, for each opponent, exile 
+  -1.5 ±  1.0  decisions=  39  Choice | Exile and return which permanent? (or none)
+  -1.5 ±  0.9  decisions=  38  Choice | Murdock's Crusade: "choose one. if ~ was cast using teamwork, choose b
+  -1.6 ±  1.3  decisions=  32  Choice | Sacrifice a permanent
+  -1.6 ±  1.4  decisions=  22  Choice | Murdock's Crusade: choose the mode(s)
+  -2.2 ±  2.5  decisions=   9  Choice | Zetalpa, Primal Dawn: combat damage to The Sentry, Golden Guardian #/#
+  -2.6 ±  2.5  decisions=  21  Choice | Put which of the milled cards into your hand? (or none)
+  -3.1 ±  0.8  decisions= 115  Choice | Choose odd or even: destroy each other creature with mana value of tha
+  -3.1 ±  1.7  decisions=  79  Block | Declare blockers
+  -5.4 ±  2.8  decisions=  14  Choice | Sacrifice a permanent to pay the cost (or none)
+
+# Session 6 singleton list: 191 games
+  +5.9 ±  3.9  decisions=  12  Choice | HULK SMASH!: # damage - choose the target
+  +1.5 ±  1.4  decisions=   6  Choice | Arbiter of Woe: sacrifice which permanent?
+  +1.5 ±  1.0  decisions=  12  Choice | Panther Pounce: "target player investigates. target creature gets +#/+
+  +1.5 ±  1.7  decisions=   8  Response | Before blockers
+  +1.2 ±  1.6  decisions=   6  Choice | Search for a basic land
+  +1.0 ±  0.7  decisions=  26  Choice | Celebrate the Mountain-king: "when ~ enters, for each opponent, exile 
+  +0.8 ±  1.5  decisions=   6  Choice | Avengers Tower: "{#}, {t}: look at the top three cards of your library
+  +0.7 ±  0.8  decisions=  32  Choice | Scry #: choose the cards to keep on top (the rest go to the bottom)
+  +0.5 ±  0.5  decisions=  23  Choice | Beorn's Hospitality: "whenever a land you control enters, put a +#/+# 
+  +0.5 ±  1.3  decisions=   7  Choice | Sacrifice a permanent to pay the cost (or none)
+  +0.3 ±  1.3  decisions=  12  Choice | Which of your creatures deals the damage?
+  +0.3 ±  0.3  decisions=   8  Choice | Murdock's Crusade: "choose one. if ~ was cast using teamwork, choose b
+  -0.2 ±  0.6  decisions=  15  Choice | Sacrifice a permanent
+  -0.2 ±  0.5  decisions= 196  Attack | Declare attackers
+  -0.3 ±  0.3  decisions= 107  Response | End of P#'s turn
+  -0.4 ±  1.6  decisions=  16  Choice | HULK SMASH!: choose the mode(s)
+  -0.6 ±  0.3  decisions=  93  Response | After blockers (combat tricks)
+  -1.1 ±  1.4  decisions=  11  Choice | Rapid Rescue: "mill two cards. you may put a permanent card from among
+  -1.3 ±  1.5  decisions=  10  Choice | Surveil #: choose the cards to keep on top (the rest go to your gravey
+  -1.5 ±  3.3  decisions=   9  Choice | Murdock's Crusade: choose the mode(s)
+  -1.7 ±  1.5  decisions=  20  Choice | Thor, God of Thunder: # damage - choose the target
+  -2.0 ±  2.4  decisions=   9  Choice | Exile which card from your graveyard to play it?
+  -2.2 ±  1.4  decisions=  39  Block | Declare blockers
+  -2.4 ±  1.4  decisions=  31  Choice | Discard a card
+  -2.7 ±  1.3  decisions=   8  Choice | Thor, God of Thunder: "when ~ enters, exile target equipment, instant,
+  -3.1 ±  2.6  decisions=  24  Choice | Exile and return which permanent? (or none)
+  -3.2 ±  3.9  decisions=  13  Choice | Web Up: "when ~ enters, exile target nonland permanent an opponent con
+  -3.3 ±  1.3  decisions=  63  Choice | Choose odd or even: destroy each other creature with mana value of tha
+  -4.7 ±  2.2  decisions=  11  Choice | Stasis Snare: "when ~ enters, exile target creature an opponent contro

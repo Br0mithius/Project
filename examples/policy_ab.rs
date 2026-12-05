@@ -4,7 +4,7 @@
 //! and the data folder's next table, weighted as the optimiser does.
 //!
 //! `cargo run --release --example policy_ab -- <data dir> <deck file> <games> <flags>...`
-//! (`MSH_AI_EXP=<flags>` turns a behaviour on for every seat, the opponents included.)
+//! `SEED=<n>` plays another set of games. (`MSH_AI_EXP=<flags>` turns a behaviour on for every seat, the opponents included.)
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::optimize::DEFAULT_TABLE_WEIGHT;
@@ -19,8 +19,13 @@ fn main() {
     db.sim_values = msh_deckbuilder::playtest::simvalues::SimValues::load(&dir);
     let deck = Deck::load(std::path::Path::new(&a[1]), &db).expect("deck");
     let games: u32 = a[2].parse().expect("games");
-    let flags: Vec<u32> = a[3..].iter().map(|f| f.parse().expect("flags")).collect();
+    let flags: Vec<u64> = a[3..].iter().map(|f| f.parse().expect("flags")).collect();
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
+    // `SEED=<n>`: another set of games (to confirm a result on fresh ones).
+    let seed: u64 = std::env::var("SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(4_242_001);
     let table = msh_deckbuilder::table::Table::load(&dir);
     let gauntlets = [
         ("table", msh_deckbuilder::table::gauntlet(&table, &db)),
@@ -43,7 +48,7 @@ fn main() {
         if g.is_empty() {
             continue;
         }
-        let o = play_all(&refs, g, &rules, games, 4_242_001, &done, &cancel);
+        let o = play_all(&refs, g, &rules, games, seed, &done, &cancel);
         println!(
             "{} ({} games): base win rate {:.2}%",
             name,

@@ -1,0 +1,3 @@
+table (8000 games): base win rate 14.97%
+peer field (8000 games): base win rate 1.66%
+flags 2048: +1.70 ± 0.21 win-rate pts  (table +4.43 ± 0.52, peer field +0.54 ± 0.21)

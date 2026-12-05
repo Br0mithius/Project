@@ -44,7 +44,7 @@ Deck
 1 Thought Vessel
 1 Training Compound
 1 Tranquil Cove
-1 Vampire Nighthawk
+1 Dependable Quinjet
 1 Villainous Hideout
 3 Visions of Villainy
 2 Web Up
