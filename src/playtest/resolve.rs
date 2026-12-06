@@ -1782,7 +1782,12 @@ impl<'a> Game<'a> {
     /// left the battlefield or is no longer a legal one is dropped; then its owner may
     /// answer (redirect, protection), as in `choose_new`.
     fn stored_now(&mut self, ctx: &Ctx, t: &Target, harmful: bool, ids: Vec<u32>) -> Vec<u32> {
-        let n = t.count.max(1) as usize;
+        // (One target per opponent is more than a "single target": nothing redirects it.)
+        let n = if t.restr.has(restrict::PER_OPPONENT) {
+            2
+        } else {
+            t.count.max(1) as usize
+        };
         let mut out = Vec::new();
         for id in ids {
             if !self.legal_now(ctx, t, id) {
@@ -1896,6 +1901,15 @@ impl<'a> Game<'a> {
                 }
                 for i in picks {
                     let id = self.perms[i].id;
+                    if !self.ward_target(ctx.ctrl, i) {
+                        self.note(|| "    (the target's ward isn't paid: it's countered)".into());
+                        self.ext.ward_countered = true;
+                        self.ext.not_resolving = true;
+                        return Vec::new();
+                    }
+                    if self.idx(id).is_none() {
+                        continue;
+                    }
                     self.actor = ctx.ctrl as u8;
                     self.emit_targeted(id);
                     out.push(id);

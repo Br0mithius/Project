@@ -1591,7 +1591,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
     }
-    if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| ab.text.contains(*w)) {
+    // ("For each opponent, exile up to one target ... that player controls": one target per
+    // opponent, `PER_OPPONENT`.)
+    let per_opponent = ab.text.contains("for each opponent, ");
+    if let Some(w) = ANNOUNCE_NOT_YET
+        .iter()
+        .find(|w| ab.text.contains(*w) && !(per_opponent && **w == "that player controls"))
+    {
         return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
@@ -1716,18 +1722,18 @@ pub fn announces_on_stack(t: &Trig) -> bool {
     )
 }
 
-/// One target the announcement can hold: a single permanent (or "any target"), not the
-/// source, a player, a spell or the target of an earlier effect.
+/// One target the announcement can hold: a single permanent (or "any target", or one per
+/// opponent), not the source, a player, a spell or the target of an earlier effect.
 fn plain(t: &crate::abilities::Target) -> bool {
     use crate::abilities::Kind;
-    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    use crate::restrict::{ONE_PLAYER, PREV};
     // ("Target Elf you control" is a creature of that type: `Kind::Other` with a subtype.)
     let creature_type = t.kind == Kind::Other && t.restr.subtypes[0] != 0;
     !(t.mass
         || t.count > 1
         || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell)
         || t.kind == Kind::Other && !creature_type
-        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER))
+        || t.restr.has(PREV | ONE_PLAYER))
 }
 
 /// Does this ability work from the graveyard (and only there)?

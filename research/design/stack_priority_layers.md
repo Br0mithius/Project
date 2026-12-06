@@ -317,7 +317,18 @@ Not done yet, and known:
   an ability now keeps the ability's source when it has something else to give. Win rates
   on 20,000 league games (seed 16): Thanos S5 hero 75.21 to 75.00 (se 0.31), others within
   0.4 points; 3,994 of 10,000 league logs change, 14 of 250 replayed ones in play (Emrakul's
-  ward, mostly), the rest in log order.
+  ward, mostly), the rest in log order. (Review: the source is kept only for "until ~
+  leaves the battlefield", and the source-gone check reads that wording.) Owed, older: an
+  Aura coming back from exile with nothing to enchant should stay in exile (CR 303.4g);
+  it enters, triggers, and is put into the graveyard (Secret Invasion).
+- (Held for the next bump.) Shape part 5: one target per opponent ("for each opponent,
+  exile up to one target nonland permanent that player controls": Celebrate the
+  Mountain-king, in 6 of the 11 league decks) is chosen as the trigger goes on the stack,
+  and each target's ward is paid (before, at resolution, none was: CR 702.21a). Nothing
+  redirects it (it is not a single target). Win rates on 20,000 league games (seed 16):
+  Thanos S5 hero 75.00 to 74.63, S6 hero 73.52 to 73.14 (se 0.31): what Celebrate's
+  wards now cost (Sire of Seven Deaths' 7 life, mana wards). Bots don't weigh a ward's cost
+  when they pick a target, only whether they can pay it: a pilot question.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

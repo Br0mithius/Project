@@ -1623,3 +1623,22 @@ fn a_sacrifice_ward_is_paid_without_the_source_of_an_exile_until_it_leaves() {
     assert!(g.idx(snare).is_some() && gone == 1, "{log:#?}");
     assert!(g.idx(giant).is_none(), "the Giant is exiled: {log:#?}");
 }
+
+/// "For each opponent, exile up to one target nonland permanent that player controls until
+/// this enchantment leaves the battlefield": one target for each opponent, chosen as the
+/// trigger goes on the stack (CR 603.3d).
+#[test]
+fn one_target_per_opponent_is_announced() {
+    let d0 = prep(&[card("Mountain-king", "{2}{W}", "Enchantment", "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.", None)]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let d2 = prep(&[card("Ogre", "{3}{R}", "Creature — Ogre", "", Some(("4", "4")))]);
+    let mut g = game(&[&d0, &d1, &d2]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let ogre = put(&mut g, 2, 0);
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant") < at("resolves Mountain-king"), "{log:#?}");
+    assert!(g.idx(giant).is_none() && g.idx(ogre).is_none(), "both exiled: {log:#?}");
+}
