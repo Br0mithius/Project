@@ -1172,3 +1172,73 @@ fn a_triggered_ability_with_no_legal_target_is_removed_from_the_stack() {
         assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
     }
 }
+
+/// Review of step S3a part 11 (CR 603.3d, 115.1): what removes a triggered ability is that
+/// no legal target exists, not what the bot would like to hit. "Destroy target creature"
+/// with only the controller's own Bear must destroy the Bear; "destroy target creature an
+/// opponent controls" with only an indestructible one still targets it; "up to one target
+/// creature" with no creature at all may choose none and stays on the stack.
+#[test]
+fn a_triggered_ability_must_target_when_a_legal_target_exists() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Bomb",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, destroy target creature.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Golem",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, destroy target creature an opponent controls.",
+            None,
+        ),
+        card(
+            "Wall",
+            "{1}",
+            "Creature — Wall",
+            "Indestructible",
+            Some(("0", "4")),
+        ),
+        card(
+            "Hammer",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, it deals 4 damage to up to one target creature.",
+            None,
+        ),
+    ]);
+    let setup = |hand: u16| {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = true;
+        g.active = 0;
+        lands(&mut g, 0, 2, 'B');
+        g.players[0].hand = vec![hand];
+        g.log = Some(Vec::new());
+        g
+    };
+    // Only our own creature: the Bomb destroys it.
+    let mut g = setup(1);
+    let bear = put(&mut g, 0, 2);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    // Only an indestructible creature of the opponent's: targeted, survives.
+    let mut g = setup(3);
+    let wall = put(&mut g, 1, 4);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(wall).is_some());
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    // No creature at all, "up to one": stays on the stack, does nothing.
+    let mut g = setup(5);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+}

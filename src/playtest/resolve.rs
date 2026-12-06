@@ -1777,12 +1777,23 @@ impl<'a> Game<'a> {
         if asks {
             self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0, true).map(|o| o as u8);
         }
-        let cands = self.candidates(ctx, t, harmful);
+        let mut cands = self.candidates(ctx, t, harmful);
         self.ext.one_player_pick = None;
         if t.mass {
             return cands.iter().map(|&i| self.perms[i].id).collect();
         }
         let mut n = t.count.max(1) as usize;
+        // Step S3a: "target creature" (either side) that isn't "up to" must be chosen when
+        // one is legal (CR 115.1), so as targets are announced the other side's creatures
+        // count too when the preferred side has too few (`Game::h_targets` then picks).
+        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
+        if self.ext.announcing && t.whose == Whose::Any && !up_to && cands.len() < n {
+            for i in self.candidates(ctx, t, !harmful) {
+                if !cands.contains(&i) {
+                    cands.push(i);
+                }
+            }
+        }
         // "Choose up to that many target creatures" (Heroic Feast): the amount of the event.
         if ctx.text.contains("up to that many target") {
             if let Some(x) = ctx.x {
@@ -2683,13 +2694,18 @@ impl<'a> Game<'a> {
             };
             // A triggered ability that can't choose any target is removed from the stack
             // (CR 603.3d): nothing of it happens. (An activated ability with none couldn't
-            // have been activated, CR 602.2b; the bot's activation checks come first.)
+            // have been activated, CR 602.2b; the bot's activation checks come first.) What
+            // counts is whether a legal target exists, not what was chosen: "up to one
+            // target" may choose none and stays (`ability_targets_exist`).
             let triggered = || {
                 self.pending_ability(&pend).is_some_and(|ab| {
                     !matches!(
                         ab.trig,
                         Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_)
-                    )
+                    ) && {
+                        let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+                        !self.ability_targets_exist(pend.ctrl as usize, card, pend.source, ab)
+                    }
                 })
             };
             if announced

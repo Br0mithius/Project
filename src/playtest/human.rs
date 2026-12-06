@@ -2208,15 +2208,36 @@ impl<'a> Game<'a> {
         n: usize,
         harmful: bool,
     ) -> Vec<usize> {
-        let ai_pick = if harmful {
+        let mut ai_pick = if harmful {
             ai::choose_victims(self, ctx.ctrl, cands, n)
         } else {
             ai::choose_friends(self, ctx.ctrl, cands, n)
         };
+        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
+        // Step S3a: a target that isn't "up to" must be chosen when one is legal (CR 115.1,
+        // 603.3d), even one the bot would rather not hit: an opponent's permanent first (the
+        // most valuable when harmful), then its own (the least valuable). Only as targets
+        // are announced; the old resolution-time choice is left as it was until S3b.
+        if self.ext.announcing && !up_to && ai_pick.len() < n.min(cands.len()) {
+            let mut rest: Vec<(bool, f32, usize)> = cands
+                .iter()
+                .filter(|i| !ai_pick.contains(i))
+                .map(|&i| {
+                    let mine = self.perms[i].ctrl as usize == ctx.ctrl;
+                    let v = ai::perm_value(self, i);
+                    // Harmful: theirs before ours; helpful: ours before theirs. The
+                    // preferred side by most value, the other by least.
+                    let first = mine != harmful;
+                    (first, if first { -v } else { v }, i)
+                })
+                .collect();
+            rest.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)));
+            let want = n.min(cands.len()) - ai_pick.len();
+            ai_pick.extend(rest.into_iter().take(want).map(|x| x.2));
+        }
         if !self.is_human(ctx.ctrl) || cands.is_empty() {
             return ai_pick;
         }
-        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
         let max = n.min(cands.len());
         // "Tap one or two target creatures" (Gaze in Wonder): at least one.
         let min = if up_to {
