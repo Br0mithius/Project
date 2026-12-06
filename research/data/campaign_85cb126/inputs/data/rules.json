@@ -1,0 +1,65 @@
+{
+  "players": 4,
+  "deck_size": 60,
+  "commander_counts_toward_size": true,
+  "max_copies": 0,
+  "unlimited_basics": true,
+  "enforce_color_identity": true,
+  "enforce_collection": true,
+  "starting_life": 30,
+  "singleton": false,
+  "session": 5,
+  "piper_free": true,
+  "roster": {
+    "me": {
+      "name": "You",
+      "kickoff_marvel": 9,
+      "kickoff_hobbit": 0,
+      "weekly": "MSH"
+    },
+    "others": [
+      {
+        "name": "Marvel player",
+        "kickoff_marvel": 9,
+        "kickoff_hobbit": 0,
+        "weekly": "MSH"
+      },
+      {
+        "name": "Mixed player",
+        "kickoff_marvel": 3,
+        "kickoff_hobbit": 6,
+        "weekly": "HOB"
+      },
+      {
+        "name": "Hobbit player 1",
+        "kickoff_marvel": 0,
+        "kickoff_hobbit": 9,
+        "weekly": "HOB"
+      },
+      {
+        "name": "Hobbit player 2",
+        "kickoff_marvel": 0,
+        "kickoff_hobbit": 9,
+        "weekly": "HOB"
+      },
+      {
+        "name": "Hobbit player 3",
+        "kickoff_marvel": 0,
+        "kickoff_hobbit": 9,
+        "weekly": "HOB"
+      },
+      {
+        "name": "Hobbit player 4",
+        "kickoff_marvel": 0,
+        "kickoff_hobbit": 9,
+        "weekly": "HOB"
+      },
+      {
+        "name": "Hobbit player 5",
+        "kickoff_marvel": 0,
+        "kickoff_hobbit": 9,
+        "weekly": "HOB"
+      }
+    ]
+  }
+}

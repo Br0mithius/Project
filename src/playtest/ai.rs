@@ -2309,7 +2309,7 @@ pub mod exp {
     /// with announced targets it must take one of them anyway (CR 601.2c; design 3.5).
     pub const DESTROY_NEEDS_VICTIM: u64 = 1 << 55;
 
-    /// With targets announced (CR 603.3d), a harmful single target that destroys, exiles or
+    /// With targets announced (CR 603.3d), a harmful target that destroys, exiles or
     /// bounces avoids what an ability of the same player already on the stack has announced
     /// as its target (a "spoken for" set, design 3.5 item 1): two such triggers put on the
     /// stack together don't both aim at one creature, which leaves the second with nothing
