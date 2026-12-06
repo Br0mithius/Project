@@ -1145,7 +1145,7 @@ impl<'a> Game<'a> {
     }
 
     /// Can this permanent be hit by an effect of `kind`?
-    fn kind_ok(x: &Perm, kind: Kind) -> bool {
+    pub(crate) fn kind_ok(x: &Perm, kind: Kind) -> bool {
         match kind {
             Kind::Creature => x.is_creature(),
             Kind::CreatureOrPlaneswalker | Kind::AnyTarget => {
@@ -6660,8 +6660,8 @@ impl<'a> Game<'a> {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
                         }
-                        if host.is_some() {
-                            self.perms[i].attached = host;
+                        if let Some(h) = host {
+                            self.attach_to(i, h);
                         }
                         // "With an additional +1/+1 counter", "with a finality counter".
                         self.reborn_details(ctx, i);
