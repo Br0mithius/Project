@@ -9,6 +9,16 @@
 //! fields on the permanent (`temp_*`, `till`) until step L2 stores them here with
 //! timestamps.
 
+use super::compile::{
+    CANT_BLOCK, NO_COMBAT_DAMAGE_BY, NO_COMBAT_DAMAGE_TO, NO_DAMAGE, NO_DAMAGE_BY, UNBLOCKABLE,
+};
+
+/// `KW_*`-style bits that stand for effects rather than abilities ("can't block", "can't be
+/// blocked", damage prevention): losing all abilities doesn't take them away (CR 613.1f
+/// covers abilities only).
+pub const NOT_ABILITIES: u32 =
+    CANT_BLOCK | UNBLOCKABLE | NO_DAMAGE | NO_COMBAT_DAMAGE_TO | NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY;
+
 /// A layer or sublayer (CR 613.1, 613.4). Declared in the order they apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Layer {
@@ -38,6 +48,10 @@ pub struct Effect613 {
     pub layer: Layer,
     pub on: u32,
     pub change: Change,
+    /// The timestamp of the object whose static ability makes it (CR 613.7a), 0 for an
+    /// emblem's. A keyword grant older than the permanent's loss of all abilities doesn't
+    /// survive it (layer 6 in timestamp order).
+    pub ts: u32,
 }
 
 /// The parts of one collected static effect, each in its layer: keywords and the lock in
@@ -52,6 +66,7 @@ pub fn push_parts(
     kw: u32,
     lock: bool,
     cda: bool,
+    ts: u32,
 ) {
     let on = on as u32;
     if kw != 0 {
@@ -59,6 +74,7 @@ pub fn push_parts(
             layer: Layer::Abilities,
             on,
             change: Change::Grant(kw),
+            ts,
         });
     }
     if lock {
@@ -66,6 +82,7 @@ pub fn push_parts(
             layer: Layer::Abilities,
             on,
             change: Change::Lock,
+            ts,
         });
     }
     if dp != 0 || dt != 0 {
@@ -73,6 +90,7 @@ pub fn push_parts(
             layer: if cda { Layer::PtDefine } else { Layer::PtModify },
             on,
             change: Change::Pt(dp, dt),
+            ts,
         });
     }
 }
@@ -86,10 +104,10 @@ mod tests {
     #[test]
     fn parts_go_to_their_layers_in_order() {
         let mut v = Vec::new();
-        push_parts(&mut v, 1, 2, 2, 0, false, false); // +2/+2 (7c)
-        push_parts(&mut v, 2, 3, 3, 0, false, true); // CDA 3/3 (7a)
-        push_parts(&mut v, 1, 1, 0, 4, true, false); // +1/+0, a keyword, can't block
-        push_parts(&mut v, 3, 0, 0, 0, false, false); // nothing: left out
+        push_parts(&mut v, 1, 2, 2, 0, false, false, 0); // +2/+2 (7c)
+        push_parts(&mut v, 2, 3, 3, 0, false, true, 0); // CDA 3/3 (7a)
+        push_parts(&mut v, 1, 1, 0, 4, true, false, 0); // +1/+0, a keyword, can't block
+        push_parts(&mut v, 3, 0, 0, 0, false, false, 0); // nothing: left out
         assert_eq!(v.len(), 5);
         v.sort_by_key(|e| e.layer);
         let got: Vec<(Layer, u32, Change)> = v.iter().map(|e| (e.layer, e.on, e.change)).collect();

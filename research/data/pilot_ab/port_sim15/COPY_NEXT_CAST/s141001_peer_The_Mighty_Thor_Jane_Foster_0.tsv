@@ -1,0 +1,3 @@
+# measure_commander: The Mighty Thor, Jane Foster - deck /tmp/decks/peer_The_Mighty_Thor_Jane_Foster.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Cryomancer	outside	-2.667	1.330	600	-1.214	1.023	1400	-1.650	0.819	15	141001	2026-12-06

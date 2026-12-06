@@ -695,6 +695,93 @@ fn set_power_and_toughness_effects_apply_in_timestamp_order() {
     assert_eq!(pt(&g), (2, 2), "1/1 and a counter");
 }
 
+/// Design step L2, CR 611.2a: "until your next turn" effects of different players on one
+/// creature each end on their own player's turn (one slot used to hold them all, ending
+/// on the last one's turn).
+#[test]
+fn until_your_next_turn_effects_end_on_their_own_players_turns() {
+    let d = prep(&[card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d, &d, &d]);
+    let bear = put(&mut g, 0, 0);
+    let i = g.idx(bear).unwrap();
+    g.until_next_turn(i, -1, -1, 1);
+    g.until_next_turn(i, 3, 0, 2);
+    g.until_next_turn(i, 0, 2, 1);
+    g.recalc();
+    let pt = |g: &Game| {
+        let x = &g.perms[g.idx(bear).unwrap()];
+        (x.p, x.t)
+    };
+    assert_eq!(pt(&g), (4, 3), "2/2, -1/+1 from P1 and +3/+0 from P2");
+    let i = g.idx(bear).unwrap();
+    g.perms[i].end_till(1);
+    g.recalc();
+    assert_eq!(pt(&g), (5, 2), "P1's end on P1's turn, P2's stays");
+    let i = g.idx(bear).unwrap();
+    g.perms[i].end_till(2);
+    g.recalc();
+    assert_eq!(pt(&g), (2, 2));
+}
+
+/// Design step L2, CR 613.7: in layer 6, "loses all abilities" takes away keyword grants
+/// older than it and leaves newer ones. A Bear that loses its abilities to an Aura after
+/// Aggressive Mammoth arrived has no trample; one that lost them before the Mammoth
+/// arrived gets the Mammoth's trample.
+#[test]
+fn losing_all_abilities_removes_older_grants_and_keeps_newer_ones() {
+    let db = db();
+    let d = prep(&[
+        db.get("Aggressive Mammoth").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Enchanted River's Grasp").unwrap().clone(),
+    ]);
+    // Mammoth first, then the Aura on the Bear.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let a = g.enter_card(1, 2, 1, false).unwrap();
+    g.attach_to(a, bear);
+    g.recalc();
+    assert!(perm(&g, bear).blank);
+    assert!(!perm(&g, bear).has(TRAMPLE), "the older grant is taken away");
+    // The Aura first, then the Mammoth.
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 1);
+    let a = g.enter_card(1, 2, 1, false).unwrap();
+    g.attach_to(a, bear);
+    put(&mut g, 0, 0);
+    g.recalc();
+    assert!(perm(&g, bear).blank);
+    assert!(perm(&g, bear).has(TRAMPLE), "the newer grant stays");
+}
+
+/// Design step L2, CR 613.7: the same for keywords granted until end of turn. Haste given
+/// before "loses all abilities until end of turn" is gone; haste given after it stays.
+#[test]
+fn losing_all_abilities_removes_older_until_end_of_turn_grants() {
+    let d = prep(&[card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 0);
+    let haste = |g: &mut Game| {
+        let ts = g.stamp();
+        let i = g.idx(bear).unwrap();
+        g.perms[i].grant_eot(HASTE, ts);
+    };
+    let blank = |g: &mut Game| {
+        let ts = g.stamp();
+        let i = g.idx(bear).unwrap();
+        g.perms[i].temp_blank = true;
+        g.perms[i].temp_blank_ts = ts;
+    };
+    haste(&mut g);
+    blank(&mut g);
+    g.recalc();
+    assert!(perm(&g, bear).blank && !perm(&g, bear).has(HASTE), "older haste is gone");
+    haste(&mut g);
+    g.recalc();
+    assert!(perm(&g, bear).has(HASTE), "newer haste stays");
+}
+
 /// Design 5.2 (L3 scan), CR 613.8a: the pool's one same-layer dependency. A "loses all
 /// abilities" Aura on Aggressive Mammoth ("other creatures you control have trample")
 /// removes the grant whatever the timestamps say, because the grant's existence depends on

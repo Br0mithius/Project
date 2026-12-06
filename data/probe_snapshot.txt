@@ -1024,12 +1024,12 @@ Balin, Loremaster | {3}{R}{R} | Legendary Creature — Dwarf Bard | 4/4
 TEXT: Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.) / Whenever Balin or another Dwarf you control enters, you may discard your hand. Draw X cards, where X is the number of cards discarded this way. If you have an enduring story, Balin deals X damage to each opponent.
 On entering:
       itself: 4/4 
-      -> You: library -3, graveyard +3
+      -> (nothing changes)
 ABILITIES:
   Enters [may]: "whenever ~ or another dwarf you control enters, you may discard your hand. draw x cards, where x is the number of cards discarded this way."
-      -> You: library -3, graveyard +3
+      -> (nothing changes)
   Event(OtherEnters, Filter { yours: Some(true), types: 0, not_types: 0, subtype: Some("dwarf"), other: true, nontoken: false, token: false, restr: Restr(subtype dwarf) }) [may]: "whenever ~ or another dwarf you control enters, you may discard your hand. draw x cards, where x is the number of cards discarded this way."
-      -> You: library -3, graveyard +3
+      -> (nothing changes)
   Enters [only if Storied]: "whenever ~ or another dwarf you control enters, if you have an enduring story, ~ deals x damage to each opponent"
       -> (nothing changes)
       if the condition holds -> (nothing changes)

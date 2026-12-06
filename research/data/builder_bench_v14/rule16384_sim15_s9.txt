@@ -1,0 +1,4 @@
+card values: 1201 cards use stale values (measured on simulator version 14 or older; the code is at 15): re-measure to refresh them
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 39.35%
+card values: 1201 cards use stale values (measured on simulator version 14 or older; the code is at 15): re-measure to refresh them
+variant 16384: -0.12 ± 0.32 win-rate pts mean over the panel (2 of 44 decks changed; best +0.0 Tatyova, Benthic Druid #1, worst -3.1 Thanos, the Mad Titan #2)

@@ -1,0 +1,3 @@
+table (12000 games): base win rate 69.28%
+peer field (12000 games): base win rate 37.59%
+flags 1008807965798432768: +0.000 ± 0.000 win-rate pts  (table +0.000 ± 0.000, peer field +0.000 ± 0.000)

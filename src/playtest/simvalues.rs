@@ -60,7 +60,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 14: bots adopt two pilot rules (`ai::exp`): an attack sees a kill by 21 commander
 //    damage (CMDR_LETHAL), and a small blockable attack is held by the race in any round
 //    instead of rounds 5-10 (RACE_HOLD).
-pub const SIM_VERSION: u32 = 14;
+// 15: layer step L2 (research/design/stack_priority_layers.md): "until your next turn"
+//    effects of different players each end on their own player's turn, and in layer 6
+//    "loses all abilities" takes away keyword grants older than it (static and until end of
+//    turn) and keeps newer ones, by timestamp (CR 613.7). (Set base power and toughness by
+//    timestamp rode along in PR 56 without a bump: no league or peer game reached it.)
+pub const SIM_VERSION: u32 = 15;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -356,19 +361,36 @@ impl SimValues {
     /// let Tatyova's +0.4 drag Beorn's Hospitality (+1.96 and +1.55 in the Thanos lists)
     /// down and Black Widow's +2.3 lift Rage into the Valley (1 Dec).
     pub fn power_for(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        self.power_for_within(card, commander, -OWN_SE_MAX)
+    }
+
+    /// `power_for` with another limit on how imprecise a commander's own measurements may be
+    /// and still lead. `own_se_max` at or above zero: each own row must be within it on its
+    /// own. Below zero: the limit (its absolute value) is on the commander's rows pooled, so
+    /// three decks at +/-0.9 (+/-0.5 together) lead and one deck at +/-0.9 doesn't.
+    pub fn power_for_within(
+        &self,
+        card: &str,
+        commander: Option<&str>,
+        own_se_max: f32,
+    ) -> Option<Power> {
         let ms = self.by_card.get(card)?;
         let all: Vec<&Measurement> = ms.iter().collect();
         let (mu, se_mu, tau2) = random_effects(&all);
         // Only precise own measurements lead: the league decks' own rows (1,500 games, about
         // +/-1 each) cost 0.9 points on the benchmark when they did; the owner's lists'
         // (+/-0.4) gained (1 Dec).
-        let own: Vec<&Measurement> = match commander {
+        let pooled_limit = own_se_max < 0.0;
+        let mut own: Vec<&Measurement> = match commander {
             Some(c) => ms
                 .iter()
-                .filter(|m| m.deck.contains(c) && m.se <= OWN_SE_MAX)
+                .filter(|m| m.deck.contains(c) && (pooled_limit || m.se <= own_se_max))
                 .collect(),
             None => Vec::new(),
         };
+        if pooled_limit && !own.is_empty() && combine(&own).se > -own_se_max {
+            own.clear();
+        }
         let base = self.power.get(card).copied()?;
         // No measurement with this commander: the pooled value as before. (The random-effects
         // mean, whose wider error made the builder trust measurements less for every
@@ -388,8 +410,11 @@ impl SimValues {
     }
 }
 
-/// The largest standard error a measurement with the deck's own commander may have and
-/// still lead that card's value (`SimValues::power_for`).
+/// The largest standard error the deck's own commander's measurements, pooled, may have and
+/// still lead that card's value (`SimValues::power_for`; since 6 Dec pooled, so the three
+/// Thanos decks at about +/-0.9 each, +/-0.5 together, lead where one deck at +/-0.9 does
+/// not). Builder benchmark on the version-14 values, four seeds: only Thanos builds change,
+/// +7.6 / +3.1 / +5.2 / +0.8 and -2.7 (`research/data/builder_bench_v14/rule16384_*`).
 pub const OWN_SE_MAX: f32 = 0.6;
 
 /// Random-effects mean over decks (DerSimonian-Laird): (mean, its standard error,
@@ -1035,5 +1060,42 @@ mod shipped_tests {
             .unwrap()
             .value;
         assert!((a - b).abs() < 0.1, "{} vs {}", a, b);
+    }
+
+    #[test]
+    fn a_pooled_limit_lets_several_imprecise_own_rows_lead_together() {
+        let m = |deck: &str, value: f32, se: f32| Measurement {
+            card: "Beorn's Hospitality".into(),
+            deck: deck.into(),
+            value,
+            se,
+            games: 2000,
+            sim: SIM_VERSION,
+            date: "2026-12-06".into(),
+        };
+        let mut v = SimValues::default();
+        v.add(vec![
+            m("Tatyova, Benthic Druid (league_Drake)", -2.0, 0.3),
+            m("Black Widow, Double Agent (peer_Black_Widow)", -1.5, 0.3),
+            m("Thanos, the Mad Titan (owner_Thanos_S5)", 2.0, 0.9),
+            m("Thanos, the Mad Titan (owner_Thanos_S6)", 1.8, 0.9),
+            m("Thanos, the Mad Titan (peer_Thanos)", 2.2, 0.9),
+            m("Smaug, Wicked Worm (league_Will)", 3.0, 0.9),
+        ]);
+        let thanos = Some("Thanos, the Mad Titan");
+        let smaug = Some("Smaug, Wicked Worm");
+        // Per-row limit 0.6: no Thanos row is precise enough, so the pooled value.
+        let pooled = v.power("Beorn's Hospitality").unwrap();
+        assert_eq!(v.power_for_within("Beorn's Hospitality", thanos, 0.6).unwrap(), pooled);
+        // The app's rule (pooled, since 6 Dec) lets them lead.
+        assert_eq!(
+            v.power_for("Beorn's Hospitality", thanos),
+            v.power_for_within("Beorn's Hospitality", thanos, -0.6)
+        );
+        // Pooled limit 0.6: three rows at 0.9 make about 0.52 together and lead.
+        let led = v.power_for_within("Beorn's Hospitality", thanos, -0.6).unwrap();
+        assert!(led.value > pooled.value + 0.5, "{:?} vs {:?}", led, pooled);
+        // One row at 0.9 stays out either way.
+        assert_eq!(v.power_for_within("Beorn's Hospitality", smaug, -0.6).unwrap(), pooled);
     }
 }

@@ -613,6 +613,10 @@ pub fn measured_power(
 ) -> Option<crate::playtest::simvalues::Power> {
     if variant_on(512) {
         db.sim_values.power(card)
+    } else if variant_on(16384) {
+        // (Benchmark only) the rule before 6 Dec: each of the commander's own rows must be
+        // within +/-0.6 on its own to lead (`SimValues::power_for_within` at or above zero).
+        db.sim_values.power_for_within(card, commander, crate::playtest::simvalues::OWN_SE_MAX)
     } else {
         db.sim_values.power_for(card, commander)
     }

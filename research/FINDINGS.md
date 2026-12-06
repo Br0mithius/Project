@@ -1447,3 +1447,137 @@ at least 2,000 games.
 Both Thanos lists' lands on version 14 (lands stage of the workflow, run 47562202418,
 24,000 games each): `data/campaign_85cb126/lands/`.
 
+## 6 Dec: S3b "spoken for" set for stacked triggers (`SPOKEN_FOR`): not shown, kept off
+
+The third S3b guard (design 3.5 item 1), bit 56. Since triggered abilities announce their
+targets as they go on the stack (S3a part 9, CR 603.3d), two harmful single-target triggers
+of one player that are put on the stack together could both aim at one creature, leaving
+the second with nothing to do. With the flag, a destroy, exile or bounce target avoids what
+an ability of the same player already on the stack has announced. When every candidate is
+spoken for, it picks among them as usual (`resolve.rs`, `choose_new`).
+
+`policy_ab`, 12,000 paired games a deck, SIM_VERSION 14 with the adopted rules on, the
+announce switch on in a scratch build, commit 663a182 (on part 9's branch): exactly 0.000
+on all seven decks (both Thanos lists, Drake, Will, JD, Andrew, Spencer), one seat and a
+seat that stops. A probe before building it found the same: in league and peer games, one
+player's stacked triggers share targets only when they put +1/+1 counters, where both
+apply anyway. No pool card pairs two harmful triggers this way today. The fresh-seed pass
+was stopped once both passes read exactly 0. The flag stays off, ready for cards that
+stack two such triggers (the test uses two copies of a landfall "destroy target creature"
+trigger).
+
+## 6 Dec: old-branch bot rules re-measured on SIM 15 and adopted: `ACT_PAY`, `DRAW_ENGINE_DECK`, `MAY_DRAW_X`, `WHEEL_HAND`, `COPY_NEXT_CAST`; `DRAW_DOUBLE_COUNT` retired
+
+The old default branch (`claude/optimistic-einstein-bj2n3p`) adopted these five on its
+own engine (inventory: `/mnt/project-files/audit/old-branch-delta.md`). `MAY_DRAW_X`,
+`WHEEL_HAND` and `COPY_NEXT_CAST` are ported here (bits 57-59; WHEEL_HAND without the
+later "never wheel for the story's damage alone" reason). `ACT_PAY` (39) and
+`DRAW_ENGINE_DECK` (40) were already on main, off. Each was re-measured on main's SIM 15
+engine (63f3ed5, L2 included) with the adopted rules on, the way the old branch measured
+it: the card's value as an outside card (`measure_commander`, 2,000 games per run, table
+30% / peer field 70%), once with no flag and once with the rule on every seat
+(`MSH_AI_EXP`), same seed, on the decks the old branch used. The difference is the rule's
+worth to the card; its se treats the two runs as unpaired, which overstates it.
+
+Seed 141001:
+
+| Rule (card) | Mean over decks | Per deck |
+|---|---|---|
+| `MAY_DRAW_X` (Uncover the Moon-Letters) | +1.22 ± 0.44 | Andrew +0.20, Drake +0.20, Bard, King of Dale +2.75, Bilbo +1.20, King T'Challa +1.25, Vraska +1.70 |
+| `WHEEL_HAND` (Balin, Loremaster) | +1.02 ± 0.62 | Thomas +0.80, Bifur +0.60, Vraska +1.65 |
+| `COPY_NEXT_CAST` (Way of the Cryomancer) | +2.42 ± 0.46 | John +1.65, Bard the Bowman +2.95, Bilbo +2.50, King T'Challa +1.15, Thor +1.85, Vraska +4.40 |
+| `ACT_PAY` (Way of the Deathbringer) | +1.83 ± 0.39 | Thanos S5 +2.80, JD +1.35, Javi +1.25, Will -0.05, Black Widow +3.60, Elenda +2.00 |
+| `DRAW_ENGINE_DECK` (The Ten Rings) | +2.42 ± 0.48 | Thanos S5 +1.85, John -0.25, Will -0.05, Bard, King of Dale +7.20, Bard the Bowman +3.70, Storm +2.10 |
+
+The old branch's two seeds on its engine: +0.52 ± 0.22, Balin +0.35 to +1.60, +1.70 ±
+0.29, +1.11 ± 0.24 and +1.43 ± 0.30. Nothing is clearly negative here.
+
+All five together on the league decks (`policy_ab`, 12,000 paired games, seed 4242001):
+Thomas's deck, the one league deck that holds one of the cards (Balin), +0.27 ± 0.11 one
+seat and -0.27 ± 0.10 a seat that stops. Both Thanos lists, Drake, Will, JD, Andrew and
+Spencer: exactly 0 in both passes, since they hold none of the cards.
+
+Speed: `sim_bench /tmp/run 400` under callgrind, main 63f3ed5 32.568e9 instructions, with
+the five adopted 32.567e9: no change.
+
+`DRAW_DOUBLE_COUNT` (bit 41) is removed. It was off, and the old branch measured it
+negative (-1.16 / -0.08). The bit stays unused.
+
+SIM_VERSION stays at 15: these land with the L2 batch's bump (agreed with the stack
+thread), and the value re-measure on 15 comes after both. Rows are in `results.tsv`, raw
+files in `research/data/pilot_ab/port_sim15/` and `PORT_BATCH_*`.
+
+## 6 Dec: card values re-measured on SIM_VERSION 15; small gain, The Ten Rings fixed
+
+Campaign `research/data/campaign_b732666/` (main b732666: the pilot adoption batch of PR 65),
+same decks, frozen inputs and seeds as the version-14 campaign: stages 1 + 2 + 3 (every card
+at least 2,000 games, the 6,699 picks 3,500) and both Thanos lists' lands. Builder benchmark
+against the version-14 values on version-15 code, seeds 0 / 41 / 43 / 47
+(`data/builder_bench_v15/`): +0.41 / +0.09 / +0.10 / +0.48, ahead on all four. Same seeds, so
+unchanged cards keep their values (per value z sd 0.23); the cards the new rules play
+differently move, most of all The Ten Rings in Bard, King of Dale, -9.5 to -1.7, as the
+audit's flag measurement predicted. PR 61's pooled own-value rule still holds on these
+values: the old per-row rule scores +0.02 / -0.15 / -0.09 / -0.10 against it.
+
+## 6 Dec: per-deck sweep of the bot rules on the Thanos lists (SIM 15): no deck entry
+
+Each bot rule was flipped for one seat of each Thanos list against the SIM 15 defaults,
+with the seven adopted rules on. `policy_ab`, 4,000 paired games a run, seed 151001,
+binary built from main b732666. The data folder is main's `data/` plus
+`research/s5_setup/`, copied into one folder at b732666. Table base: Session 5 68.00%,
+Session 6 65.95%. (A first run used a folder still holding the card values from before
+PR 58. It was redone because its table half didn't reproduce.)
+
+A positive number means the flipped bit helps that deck. For an adopted rule, the flip
+turns it off. `DECK_PROFILE` switches on the profile's Thanos entry, which is
+`WIN_SCORE_V2` for both lists, so its numbers are the same.
+
+46 rules were swept, 92 runs. 25 rules read exactly 0 on both lists because the decks hold
+none of the cards they handle:
+
+SAVE_POWERUP, EXILE_KEEP, ANIMATE_ATTACHED, MAY_DRAW_X, PROTECT_FIT, WHEEL_HAND,
+LIFELINK_SWING, ENGINE_REARM, SAC_OTHER_COST, COPY_LEGEND, DIES_VALUE, SECOND_STRIKE_TRICK,
+LANDFALL_VALUE, KICK_CHOICE, ENGINE_EARLY, FINALE_X, SAC_POWER, DRAW_ENGINE_DECK,
+DOUBLE_DAMAGE_VALUE, COPY_VALUE, MULTI_BLOCK, COPY_SPELL_VALUE, COPY_NEXT_CAST,
+HERALD_SAFE, ACT_PAY.
+
+The other 21:
+
+| Rule flipped | Session 5 | Session 6 |
+|---|---|---|
+| DRAW_FIRST | +0.15 ± 0.10 | -0.08 ± 0.12 |
+| POWERUP_PRECOMBAT | +0.26 ± 0.21 | +0.06 ± 0.20 |
+| POWERUP_ROCK_FIRST | +0.50 ± 0.42 | +0.28 ± 0.37 |
+| WIPE_LATER | -0.12 ± 0.37 | +0.43 ± 0.36 |
+| LANDFALL_PLANNED | -0.60 ± 0.24 | +0.20 ± 0.21 |
+| SAC_SPENT_CMDR | +0.12 ± 0.15 | +0.12 ± 0.16 |
+| MULL_OLD | +0.02 ± 0.30 | -0.68 ± 0.30 |
+| WIN_SCORE_V2 | -0.17 ± 0.57 | +0.02 ± 0.53 |
+| DECK_PROFILE | -0.17 ± 0.57 | +0.02 ± 0.53 |
+| CMDR_LETHAL (off) | -0.16 ± 0.06 | -0.02 ± 0.05 |
+| ENGINE_PRECIOUS | -0.10 ± 0.13 | -0.20 ± 0.12 |
+| DIG_DEPTH | -0.29 ± 0.36 | -0.30 ± 0.36 |
+| DANGER_WEIGHTED | -0.09 ± 0.11 | -0.14 ± 0.10 |
+| WIPE_SOONER | -0.36 ± 0.35 | -0.95 ± 0.35 |
+| RACE_HOLD (off) | -0.76 ± 0.38 | -0.67 ± 0.40 |
+| OLD_RATINGS | -0.64 ± 0.34 | -1.14 ± 0.45 |
+| NO_POWERUP_DRAW | -1.70 ± 0.60 | -1.09 ± 0.56 |
+| NO_POWERUP_WAIT | -0.96 ± 0.49 | -1.12 ± 0.47 |
+| NO_POWERUP_STYLE | -0.90 ± 0.43 | -1.16 ± 0.40 |
+| WIDE_SWING | -0.52 ± 0.24 | -0.72 ± 0.23 |
+| NO_HOLD_MID | -2.17 ± 0.48 | -1.42 ± 0.46 |
+
+Three rules were not swept: `HELP_TARGET_FITS`, `DESTROY_NEEDS_VICTIM` and `SPOKEN_FOR`.
+They act only with announced targets (`compile::ANNOUNCE_TARGETS`, off on main), so a flip
+plays the same games.
+
+No rule reaches 2 se on either list. The two largest Session 6 leads were re-run on three
+fresh seeds at 12,000 games on the same data:
+- `WIPE_LATER`: -0.46 ± 0.21, +0.11 ± 0.22, -0.39 ± 0.21.
+- `POWERUP_ROCK_FIRST`: +0.41 ± 0.23, -0.04 ± 0.23, -0.12 ± 0.22.
+
+Neither meets the entry bar (+0.3 and 2 se over 3+ seeds, none negative). Both lists play
+the table defaults, and `deck_profile` keeps its single Thanos entry, which is off. With
+nothing deck-specific to key on, settings derived from deck contents for builder decks
+would have nothing to set yet. They wait for a rule that helps one kind of deck and hurts
+another.

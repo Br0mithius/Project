@@ -53,7 +53,7 @@ def load():
 def append(rows):
     new = not os.path.exists(TABLE)
     with open(TABLE, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", extrasaction="raise")
+        w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", extrasaction="raise", lineterminator="\n")
         if new:
             w.writeheader()
         for r in rows:

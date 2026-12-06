@@ -1,0 +1,3 @@
+# measure_commander: Bilbo, Thief in the Night - deck /tmp/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Cryomancer	outside	3.000	1.524	600	0.000	0.926	1400	0.900	0.793	15	141001	2026-12-06
