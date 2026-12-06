@@ -1569,3 +1569,57 @@ fn damage_equal_to_power_is_announced_with_its_amount() {
     assert!(at("targets Ogre") < at("resolves Immolator"), "{log:#?}");
     assert!(g.idx(ogre).is_none() && g.idx(giant).is_some(), "{log:#?}");
 }
+
+/// "Exile target creature an opponent controls until this creature leaves the battlefield":
+/// the target is chosen as the trigger goes on the stack (CR 603.3d), and the card comes
+/// back when the source leaves (CR 610.3).
+#[test]
+fn an_exile_until_it_leaves_is_announced() {
+    let d0 = prep(&[card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1")))]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant") < at("resolves Snare"), "{log:#?}");
+    assert!(g.idx(giant).is_none(), "the Giant is exiled");
+}
+
+/// If the source of "exile ... until this creature leaves the battlefield" leaves before
+/// the ability resolves, nothing is exiled (CR 610.3b): the Giant, targeted, kills the
+/// Snare first and stays.
+#[test]
+fn an_exile_until_it_leaves_does_nothing_once_its_source_is_gone() {
+    let d0 = prep(&[card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1")))]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Whenever this creature becomes the target of a spell or ability an opponent controls, this creature deals 2 damage to each creature.", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let snare = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(g.idx(snare).is_none(), "the Snare died first: {log:#?}");
+    assert!(g.idx(giant).is_some(), "and the Giant stays: {log:#?}");
+}
+
+/// Paying "Ward—Sacrifice a permanent" for "exile ... until this creature leaves the
+/// battlefield", the bot keeps the Snare (with it gone nothing would be exiled, CR 610.3b)
+/// and gives up an Ogre, though the Snare is worth less.
+#[test]
+fn a_sacrifice_ward_is_paid_without_the_source_of_an_exile_until_it_leaves() {
+    let d0 = prep(&[
+        card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1"))),
+        card("Ogre", "{4}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Ward—Sacrifice a permanent.", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let ogres: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 1)).collect();
+    let snare = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let gone = ogres.iter().filter(|&&p| g.idx(p).is_none()).count();
+    assert!(g.idx(snare).is_some() && gone == 1, "{log:#?}");
+    assert!(g.idx(giant).is_none(), "the Giant is exiled: {log:#?}");
+}

@@ -310,6 +310,14 @@ Not done yet, and known:
   which need two slots like fights). Win rates on 20,000 league games (seed 16) unchanged;
   4,363 of 10,000 league logs change, all sampled ones (40) only in where the target line
   is written.
+- (Held for the next bump.) Shape part 4: "exile target ... until ~ leaves the
+  battlefield" (Stasis Snare, Web Up) chooses its target as it goes on the stack. If ~ has
+  left before the ability resolves, nothing is exiled (CR 610.3a, 610.3b); before, the card
+  was exiled for good. A bot paying a sacrifice ward (Emrakul, the Exigent Doom) for such
+  an ability now keeps the ability's source when it has something else to give. Win rates
+  on 20,000 league games (seed 16): Thanos S5 hero 75.21 to 75.00 (se 0.31), others within
+  0.4 points; 3,994 of 10,000 league logs change, 14 of 250 replayed ones in play (Emrakul's
+  ward, mostly), the rest in log order.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

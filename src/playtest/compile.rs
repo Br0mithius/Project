@@ -1647,10 +1647,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
             Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
-            Effect::Exile {
-                target,
-                until: false,
-            } if only => (target, target.whose != Whose::Yours, SlotKind::Exile),
+            // (Also "until ~ leaves the battlefield": the source holds the card.)
+            Effect::Exile { target, .. } if only => {
+                (target, target.whose != Whose::Yours, SlotKind::Exile)
+            }
             Effect::Damage { to, .. }
                 if to.whose != Whose::Yours
                     && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>

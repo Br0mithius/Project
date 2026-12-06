@@ -1382,7 +1382,7 @@ impl<'a> Game<'a> {
     /// spell or ability is countered).
     pub fn pay_ward(&mut self, me: usize, i: usize) -> bool {
         let x = self.perms[i].clone();
-        self.pay_ward_of(me, &x)
+        self.pay_ward_of(me, &x, None)
     }
 
     /// Ward of permanent `i`, targeted by `me`. While targets are announced (S3b) ward is a
@@ -1429,7 +1429,13 @@ impl<'a> Game<'a> {
         // The ward's cost is the one it triggered with, whatever has happened to the
         // permanent since (CR 113.7a: the trigger is independent of its source).
         let Some(x) = pend.snapshot.clone() else { return };
-        if self.pay_ward_of(payer, &x) {
+        // (A bot paying with sacrifices keeps the ability's own source when it can: "exile
+        // ... until ~ leaves the battlefield" does nothing once ~ is gone, CR 610.3b.)
+        let spare = match &self.stack[k].kind {
+            StackKind::Ability(a) => a.source,
+            StackKind::Spell(_) => None,
+        };
+        if self.pay_ward_of(payer, &x, spare) {
             return;
         }
         // Countered (CR 702.21a, 701.6). It is marked, and leaves when it is next on top:
@@ -1460,7 +1466,7 @@ impl<'a> Game<'a> {
 
     /// Pays the ward of permanent `x` (as it is or last was) for `me`. False if it can't be
     /// paid (the spell or ability is countered).
-    pub fn pay_ward_of(&mut self, me: usize, x: &Perm) -> bool {
+    pub fn pay_ward_of(&mut self, me: usize, x: &Perm, spare: Option<u32>) -> bool {
         let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
         let mana = Mana::generic(x.ward as u32);
         if x.ward == 0 && w == WardCost::default() {
@@ -1487,7 +1493,13 @@ impl<'a> Game<'a> {
             self.discard(me);
         }
         for _ in 0..w.sacrifice {
-            if let Some(j) = self.h_sacrifice(me, 0xFFFF, &Default::default()) {
+            let keep = spare.filter(|_| !self.is_human(me));
+            let other = keep.and_then(|s| {
+                (0..self.perms.len())
+                    .filter(|&j| self.perms[j].ctrl as usize == me && self.perms[j].id != s)
+                    .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)))
+            });
+            if let Some(j) = other.or_else(|| self.h_sacrifice(me, 0xFFFF, &Default::default())) {
                 self.sacrifice(j);
             }
         }
@@ -1630,7 +1642,8 @@ impl<'a> Game<'a> {
                     ids
                 }
                 SlotKind::Exile => {
-                    let give_up = !harmful && !t.mass;
+                    let until = matches!(effect, Effect::Exile { until: true, .. });
+                    let give_up = !harmful && !t.mass && !until;
                     let o = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
                     let ids = self.choose_new(ctx, t, harmful);
                     self.ext.own_pick = o;
@@ -4354,6 +4367,14 @@ impl<'a> Game<'a> {
                 let outer = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
                 let ids = self.choose(ctx, target, harmful);
                 self.ext.own_pick = outer;
+                // "Exile target creature ... until ~ leaves the battlefield": if ~ left before
+                // this resolves, nothing is exiled (CR 610.3a, 610.3b).
+                if *until && !target.mass && ctx.src.is_some() && self.src_idx(ctx).is_none() {
+                    if !ids.is_empty() {
+                        self.note(|| "    (its source has left the battlefield: nothing is exiled)".into());
+                    }
+                    return;
+                }
                 // "That player may search their library for that many basic land cards, put
                 // those cards onto the battlefield tapped" (Settle the Wreckage): one per
                 // creature exiled, tokens too.
