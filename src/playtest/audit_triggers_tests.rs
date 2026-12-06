@@ -1506,3 +1506,25 @@ fn an_optional_trigger_chooses_its_target_as_it_goes_on_the_stack() {
     assert!(g.idx(relic).is_some(), "the Relic, targeted, gained hexproof first");
     assert!(g.idx(pebble).is_some(), "and nothing else was destroyed");
 }
+
+/// "Put two +1/+1 counters on target Elf you control": a target of a creature type is
+/// chosen as the ability is activated (CR 602.2b), among the Elves only.
+#[test]
+fn a_target_of_a_creature_type_is_chosen_on_activation() {
+    let d = prep(&[
+        card("Halls", "{0}", "Land", "{T}, Sacrifice this land: Put two +1/+1 counters on target Elf you control.", None),
+        card("Bear", "{2}", "Creature — Bear", "", Some(("3", "3"))),
+        card("Archer", "{1}{G}", "Creature — Elf Archer", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.log = Some(Vec::new());
+    let halls = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let elf = put(&mut g, 0, 2);
+    assert!(g.activate(0, halls, 0));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Archer") < at("resolves Halls"), "{log:#?}");
+    assert_eq!(perm(&g, elf).p, 3);
+    assert_eq!(perm(&g, bear).p, 3);
+}

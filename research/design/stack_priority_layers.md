@@ -298,6 +298,9 @@ Not done yet, and known:
   "when you do", new targets for copies, or a cast permission (`OPTIONAL_NOT_YET`). The
   census of what still chooses on resolution in the league decks is `sim_coverage --gaps
   <deck files>`. Win rates on 20,000 league games (seed 16) move at most 0.02 points.
+- (Held for the next bump.) Shape part 2: a target of a creature type ("put two +1/+1
+  counters on target Elf you control": the Lord of the Rings lands, Villainous Hideout's
+  kin) is a plain target (`Kind::Other` with a subtype). Win rates unchanged.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

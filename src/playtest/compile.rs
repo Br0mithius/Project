@@ -1497,11 +1497,12 @@ const ANNOUNCE_DAMAGE_NOT_YET: &[&str] = &[
     "fight",
 ];
 
-/// Rules text the resolver reads to treat a target specially. An ability with any of it
-/// keeps choosing at resolution until the step that teaches that case.
 /// Optional abilities whose "may" is more than doing it or not (a reflexive "when you do",
 /// copies with new targets, a cast permission): not announced yet.
 const OPTIONAL_NOT_YET: &[&str] = &["when you do", "new targets", "you may cast", "you may play"];
+
+/// Rules text the resolver reads to treat a target specially. An ability with any of it
+/// keeps choosing at resolution until the step that teaches that case.
 
 const ANNOUNCE_NOT_YET: &[&str] = &[
     "odd or even",
@@ -1717,9 +1718,12 @@ pub fn announces_on_stack(t: &Trig) -> bool {
 fn plain(t: &crate::abilities::Target) -> bool {
     use crate::abilities::Kind;
     use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    // ("Target Elf you control" is a creature of that type: `Kind::Other` with a subtype.)
+    let creature_type = t.kind == Kind::Other && t.restr.subtypes[0] != 0;
     !(t.mass
         || t.count > 1
-        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell)
+        || t.kind == Kind::Other && !creature_type
         || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER))
 }
 
