@@ -505,6 +505,19 @@ grants abilities to others (the grant's existence depends on the removal). Befor
 a scan of the pool lists the actual pairs. If it finds none that timestamps get wrong, L3 is
 deferred until the pool grows, and the document will say so.
 
+**Scan (6 Dec, 1,277 cards in the pool).** Layer 4: no card changes the types of "each
+creature" or "creatures you control", so the 12 "becomes a creature" cards (Crawling
+Barrens, Cultivator's Caravan, Iron Man Armor and others) have nothing in their layer to
+depend on. Layer 6: 8 cards take all abilities away (Eaten by Piranhas, Enchanted River's
+Grasp, Flourishing Grapple, Frozen in Ice, Hellcat, Infinite Coursework, The Wondrous Wasp,
+Witness Protection) and 11 creatures grant abilities to others (Aggressive Mammoth, Ghalta,
+Surrak, Thorin Oakenshield and others). Such a grant depends on the removal (CR 613.8a), so
+the removal applies first whatever the timestamps. `recalc` already works out lost
+abilities before it collects static grants, which gives the dependency's result (test
+`losing_all_abilities_also_ends_what_the_creature_grants_others`). **L3 is deferred**
+until the pool holds a pair that this order gets wrong. What remains in layer 6 is
+timestamp order (L2): a removal against grants older and newer than it.
+
 ### 5.3 What moves
 
 | Today in `recalc` | Layer |
@@ -620,7 +633,7 @@ Layers
 | L0 | Counter only: how often games, `recalc` calls and permanents leave the layer fast path (R5). | Same. | no |
 | L1 | `Effect613` with groups, CDA flag and locked sets (R6 to R8), `Game::effects`; `recalc` restructured into the layer order with today's effects mapped to layers; fast path as L0 decides. No timestamps yet (code order kept inside a layer). | Same, except interactions that today's order gets wrong across layers; each listed in the PR. | yes if any game hash changes |
 | L2 | Timestamps; several "until" effects per permanent (removes the one-`till` limit). | Changes for two effects in one layer. | yes |
-| L3 | Dependency (CR 613.8), narrow version. | Changes for the listed pairs. | yes |
+| L3 | Dependency (CR 613.8), narrow version. Deferred: the 6 Dec scan found no pair in the pool that the current order gets wrong (section 5.2). | Changes for the listed pairs. | yes |
 
 Order and dependencies between the tracks and with other work:
 
