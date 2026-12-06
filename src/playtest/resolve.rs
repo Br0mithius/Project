@@ -45,6 +45,9 @@ pub struct Ctx<'a> {
     pub about: Option<usize>,
 }
 
+/// "Exile ... until ~ leaves the battlefield": the source holds the card (CR 610.3).
+const UNTIL_SOURCE_LEAVES: &str = "until ~ leaves the battlefield";
+
 /// Labels of `Effect::Rule` the simulator acts on; the rest change nothing in its games.
 pub const RULES_MODELLED: &[&str] = &[
     "prevents combat damage to or by one creature",
@@ -1429,10 +1432,16 @@ impl<'a> Game<'a> {
         // The ward's cost is the one it triggered with, whatever has happened to the
         // permanent since (CR 113.7a: the trigger is independent of its source).
         let Some(x) = pend.snapshot.clone() else { return };
-        // (A bot paying with sacrifices keeps the ability's own source when it can: "exile
-        // ... until ~ leaves the battlefield" does nothing once ~ is gone, CR 610.3b.)
+        // (A bot paying with sacrifices keeps the ability's own source when it can, where
+        // the ability needs it: "exile ... until ~ leaves the battlefield" does nothing once
+        // ~ is gone, CR 610.3b.)
         let spare = match &self.stack[k].kind {
-            StackKind::Ability(a) => a.source,
+            StackKind::Ability(a) => a.source.filter(|_| {
+                self.pending_ability(a).is_some_and(|ab| {
+                    ab.text.contains(UNTIL_SOURCE_LEAVES)
+                        && ab.effects.iter().any(|e| matches!(e, Effect::Exile { until: true, .. }))
+                })
+            }),
             StackKind::Spell(_) => None,
         };
         if self.pay_ward_of(payer, &x, spare) {
@@ -4369,7 +4378,12 @@ impl<'a> Game<'a> {
                 self.ext.own_pick = outer;
                 // "Exile target creature ... until ~ leaves the battlefield": if ~ left before
                 // this resolves, nothing is exiled (CR 610.3a, 610.3b).
-                if *until && !target.mass && ctx.src.is_some() && self.src_idx(ctx).is_none() {
+                if *until
+                    && !target.mass
+                    && text.contains(UNTIL_SOURCE_LEAVES)
+                    && ctx.src.is_some()
+                    && self.src_idx(ctx).is_none()
+                {
                     if !ids.is_empty() {
                         self.note(|| "    (its source has left the battlefield: nothing is exiled)".into());
                     }
