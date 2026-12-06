@@ -19,3 +19,9 @@ and games (none = 0). Values file in the data folder:
 Stage 1 only (seed 0): 35.93.
 
 Shipped against old, by seed: +1.89, +2.04, +2.44, +1.64 (mean +2.00).
+
+`rule16384_*`: the pooled own-value rule (PR 61). `rule16384_v12values_s0` and
+`rule16384_v14values_s*` measured the pooled rule as the variant (on version-14 code);
+`rule16384_sim15_s*` ran after the rule became the default, on version-15 code with the
+version-14 values, so there the variant is the old per-row rule and the signs flip (seed 0
+-0.19, Thanos #2 -7.6; seed 9 -0.12, Thanos #2 -3.1).
