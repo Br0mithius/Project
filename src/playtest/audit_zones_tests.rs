@@ -608,6 +608,14 @@ fn timestamps_follow_entering_and_attaching() {
             "Enchant creature\nEnchanted creature gets +1/+1.",
             None,
         ),
+        card(
+            "Shrink",
+            "{U}",
+            "Instant",
+            "Target creature has base power and toughness 1/1 until end of turn.",
+            None,
+        ),
+        Card::basic_land("Island", 'U'),
     ]);
     let mut g = game(&[&d, &d]);
     let b = put(&mut g, 0, 0);
@@ -620,6 +628,15 @@ fn timestamps_follow_entering_and_attaching() {
     assert!(entered > ts(&g, c));
     g.attach_to(ai, b);
     assert!(ts(&g, a) > entered, "attaching refreshes it");
+    // "Has base power and toughness 1/1 until end of turn" records when it was made: after
+    // everything above.
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let x = &g.perms[g.idx(c).unwrap()];
+    assert_eq!(x.temp_base, Some((1, 1)));
+    assert!(x.temp_base_ts > ts(&g, a), "{} {}", x.temp_base_ts, ts(&g, a));
     assert_eq!(g.perms[g.idx(a).unwrap()].attached, Some(b));
 }
 
