@@ -2001,6 +2001,9 @@ impl<'a> Game<'a> {
                 ..*t
             };
             let mut out = Vec::new();
+            // `exp::WARD_WORTH`: the mana of the wards already chosen counts against the next.
+            let committed = ai::exp_on(self, ctx.ctrl, ai::exp::WARD_WORTH)
+                .then(|| self.ext.ward_extra.get());
             for o in self.opponents(ctx.ctrl) {
                 let cands: Vec<usize> = self
                     .candidates(ctx, &one, harmful)
@@ -2015,11 +2018,19 @@ impl<'a> Game<'a> {
                 }
                 for i in picks {
                     let id = self.perms[i].id;
+                    let ward = self.perms[i].ward as u32;
                     if !self.ward_target(ctx.ctrl, i) {
                         self.note(|| "    (the target's ward isn't paid: it's countered)".into());
                         self.ext.ward_countered = true;
                         self.ext.not_resolving = true;
+                        if let Some(c) = committed {
+                            self.ext.ward_extra.set(c);
+                        }
                         return Vec::new();
+                    }
+                    // (Announced: its ward is paid later, as its trigger resolves.)
+                    if committed.is_some() && self.ext.announcing {
+                        self.ext.ward_extra.set(self.ext.ward_extra.get() + ward);
                     }
                     if self.idx(id).is_none() {
                         continue;
@@ -2028,6 +2039,9 @@ impl<'a> Game<'a> {
                     self.emit_targeted(id);
                     out.push(id);
                 }
+            }
+            if let Some(c) = committed {
+                self.ext.ward_extra.set(c);
             }
             self.last_ctrl = out
                 .first()

@@ -627,6 +627,74 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
         .collect()
 }
 
+/// What `me` gives up paying the ward of permanent `i`, on the scale of `perm_value`
+/// (`pay_price`'s rates; life as `life_cost` weighs it). None: it can't be paid, the mana
+/// of wards already chosen (`GameExtra::ward_extra`) included.
+pub(crate) fn ward_price(g: &Game, me: usize, i: usize) -> Option<f32> {
+    let x = &g.perms[i];
+    let w = x.card.map(|r| g.card(r).ward_cost).unwrap_or_default();
+    if !g.ward_payable(me, x) {
+        return None;
+    }
+    let pl = &g.players[me];
+    let mana = x.ward as f32 * 0.3;
+    let card = || {
+        discard_choice(g, me)
+            .map(|h| card_worth(g, me, &pl.cards[pl.hand[h] as usize]) * 0.5)
+            .unwrap_or(1.0)
+    };
+    if w.discard_or_mana {
+        return Some(if g.can_pay(me, &Mana::generic(x.ward as u32 + g.ext.ward_extra.get())) {
+            mana
+        } else {
+            card()
+        });
+    }
+    let mut price = mana;
+    if w.discard {
+        price += card();
+    }
+    if w.life > 0 {
+        let danger = danger_before_turn(g, me, me).max(6);
+        price += life_cost(pl.life, pl.life - w.life as i32, danger);
+    }
+    if w.poison > 0 {
+        price += w.poison as f32 * (1.0 + pl.poison as f32 * 0.2);
+    }
+    if w.sacrifice > 0 {
+        let mut v: Vec<f32> = g
+            .perms
+            .iter()
+            .enumerate()
+            .filter(|(_, y)| y.ctrl as usize == me && y.commander == 0)
+            .map(|(j, _)| perm_value(g, j))
+            .collect();
+        v.sort_by(|a, b| a.total_cmp(b));
+        price += v.iter().take(w.sacrifice as usize).sum::<f32>() * 0.8;
+    }
+    Some(price)
+}
+
+/// `exp::WARD_WORTH`: of the candidates for an "up to" harmful target, the ones worth
+/// their ward (no ward, or hitting it is worth more than the ward costs).
+pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
+    cands
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let x = &g.perms[i];
+            let owner = x.ctrl as usize;
+            let warded = x.ward > 0
+                || x.card.is_some_and(|r| g.card(r).ward_cost != Default::default());
+            if owner == me || !warded {
+                return true;
+            }
+            let worth = perm_value(g, i) * weight(g, me, owner) * removal_discount(g, me, i);
+            ward_price(g, me, i).is_some_and(|price| worth > price)
+        })
+        .collect()
+}
+
 pub fn choose_friends(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usize> {
     // One of our own permanents to give up: the least valuable, not the best.
     if g.ext.own_pick != 0 {
@@ -2367,6 +2435,12 @@ pub mod exp {
     /// 608.2b). Only on a creature worth removing anyway. Default: removal only in the
     /// fixed windows (blocks, end of turn).
     pub const STACK_REMOVAL_RESPONSE: u64 = 1 << 61;
+
+    /// An "up to" harmful target with ward (Celebrate the Mountain-king's one per opponent,
+    /// CR 702.21a): skipped when the ward costs more than hitting it is worth, and the mana
+    /// of wards already chosen counts against the next one, so the last ward trigger isn't
+    /// left unpaid (which counters the whole ability). Default: any ward it can pay alone.
+    pub const WARD_WORTH: u64 = 1 << 62;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so

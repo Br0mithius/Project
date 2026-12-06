@@ -1393,3 +1393,57 @@ fn stack_removal_response_kills_the_creature_a_pump_aims_at() {
         "the flag: Murder in response, the pump has no target"
     );
 }
+
+fn mountain_king() -> Card {
+    card(
+        "Mountain-king",
+        "{2}{W}",
+        "Enchantment",
+        "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.",
+        None,
+    )
+}
+
+/// `exp::WARD_WORTH`, mana: P0 has 4 lands and each opponent a 5/5 with ward {3}. Each ward
+/// alone is payable, so by default both are targeted, the second ward goes unpaid and the
+/// whole trigger is countered (CR 702.21a): nothing is exiled. With the flag the first
+/// ward's 3 mana counts against the second, so only one is targeted, and it is exiled.
+#[test]
+fn ward_worth_counts_the_mana_of_wards_already_chosen() {
+    let d0 = prep(&[Card::basic_land("Plains", 'W'), mountain_king()]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Ward {3}", Some(("5", "5")))]);
+    let run = |flags: u64| {
+        let mut g = game(&[&d0, &d1, &d1], flags);
+        lands(&mut g, 0, 4);
+        let a = put(&mut g, 1, 0);
+        let b = put(&mut g, 2, 0);
+        g.log = Some(Vec::new());
+        put(&mut g, 0, 1);
+        let gone = [a, b].iter().filter(|&&id| g.idx(id).is_none()).count();
+        (gone, g.log.take().unwrap())
+    };
+    let (gone, log) = run(0);
+    assert_eq!(gone, 0, "{log:#?}");
+    let (gone, log) = run(exp::WARD_WORTH);
+    assert_eq!(gone, 1, "{log:#?}");
+}
+
+/// `exp::WARD_WORTH`, life: at 13 life, a 1/1 whose ward is "pay 7 life" isn't worth
+/// exiling. By default P0 pays the 7 life; with the flag it takes no target.
+#[test]
+fn ward_worth_skips_a_target_not_worth_its_ward() {
+    let d0 = prep(&[Card::basic_land("Plains", 'W'), mountain_king()]);
+    let d1 = prep(&[card("Imp", "{B}", "Creature — Imp", "Ward—Pay 7 life.", Some(("1", "1")))]);
+    let run = |flags: u64| {
+        let mut g = game(&[&d0, &d1], flags);
+        let imp = put(&mut g, 1, 0);
+        g.players[0].life = 13;
+        g.log = Some(Vec::new());
+        put(&mut g, 0, 1);
+        (g.idx(imp).is_none(), g.players[0].life, g.log.take().unwrap())
+    };
+    let (gone, life, log) = run(0);
+    assert!(gone && life == 6, "{log:#?}");
+    let (gone, life, log) = run(exp::WARD_WORTH);
+    assert!(!gone && life == 13, "{log:#?}");
+}
