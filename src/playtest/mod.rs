@@ -3640,8 +3640,8 @@ impl<'a> Game<'a> {
             self.checkpoint(format!("End of P{}'s turn", a));
         }
         // Other players use instant-speed tricks at the end of the turn - mostly the next
-        // player, whose mana is about to untap.
-        self.priority_window();
+        // player, whose mana is about to untap. (They all get that window below.)
+        self.priority_window_except(!(1u32 << a));
         let n = self.players.len();
         for k in 1..n {
             let o = (a + k) % n;
@@ -3691,7 +3691,7 @@ impl<'a> Game<'a> {
             }
         } else {
             self.phase_triggers(a, Phase::Main);
-            self.priority_window();
+            self.priority_window_except(1 << a);
             if self.is_human(a) {
                 self.human_main(a, false);
             } else {
@@ -3756,7 +3756,7 @@ impl<'a> Game<'a> {
     /// A main phase after a combat (the second main phase, or an additional one).
     fn post_combat_main(&mut self, a: usize) {
         self.enter_step(Step::Main2);
-        self.priority_window();
+        self.priority_window_except(1 << a);
         if self.is_human(a) {
             self.human_main(a, true);
         } else {

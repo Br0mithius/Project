@@ -594,7 +594,7 @@ impl<'a> Game<'a> {
         }
     }
 
-    fn link(&self) -> &HumanLink {
+    pub(crate) fn link(&self) -> &HumanLink {
         self.human.as_ref().expect("a human seat")
     }
 
