@@ -282,7 +282,7 @@ impl SimValues {
     /// let Tatyova's +0.4 drag Beorn's Hospitality (+1.96 and +1.55 in the Thanos lists)
     /// down and Black Widow's +2.3 lift Rage into the Valley (1 Dec).
     pub fn power_for(&self, card: &str, commander: Option<&str>) -> Option<Power> {
-        self.power_for_within(card, commander, OWN_SE_MAX)
+        self.power_for_within(card, commander, -OWN_SE_MAX)
     }
 
     /// `power_for` with another limit on how imprecise a commander's own measurement may be
@@ -299,8 +299,12 @@ impl SimValues {
         // Only precise own measurements lead: the league decks' own rows (1,500 games, about
         // +/-1 each) cost 0.9 points on the benchmark when they did; the owner's lists'
         // (+/-0.4) gained (1 Dec).
-        // (`own_se_max` below zero, a benchmark variant: the limit is on the commander's rows
-        // pooled, not on each row - three decks at +/-0.9 make +/-0.5.)
+        // `own_se_max` below zero (the app's rule since 6 Dec): the limit is on the commander's
+        // rows pooled, not on each row - Thanos's three decks at +/-0.9 make +/-0.5 and lead,
+        // one deck at +/-0.9 doesn't. Builder benchmark, 44 decks, two seeds: +0.60 +- 0.22 /
+        // +0.42 +- 0.23 over the per-row limit (only the Thanos builds change, +14.1 / +10.2,
+        // none worse); a pooled limit of 0.8 +0.59 / +0.51 with other decks down to -7.0;
+        // every row leading +0.41 / -0.13 (Elenda's builds -11 / -14).
         let pooled_limit = own_se_max < 0.0;
         let mut own: Vec<&Measurement> = match commander {
             Some(c) => ms
@@ -331,8 +335,8 @@ impl SimValues {
     }
 }
 
-/// The largest standard error a measurement with the deck's own commander may have and
-/// still lead that card's value (`SimValues::power_for`).
+/// The largest standard error the pooled measurements with the deck's own commander may have
+/// and still lead that card's value (`SimValues::power_for`).
 pub const OWN_SE_MAX: f32 = 0.6;
 
 /// Random-effects mean over decks (DerSimonian-Laird): (mean, its standard error,

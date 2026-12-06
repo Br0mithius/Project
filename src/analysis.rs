@@ -626,8 +626,8 @@ pub fn measured_power(
         // (Benchmark only) ... up to a standard error of 1.0.
         db.sim_values.power_for_within(card, commander, 1.0)
     } else if variant_on(16384) {
-        // (Benchmark only) ... when the commander's rows pooled reach +/-0.6.
-        db.sim_values.power_for_within(card, commander, -0.6)
+        // (Benchmark only) the rule before 6 Dec: each own row within +/-0.6 on its own.
+        db.sim_values.power_for_within(card, commander, 0.6)
     } else if variant_on(32768) {
         // (Benchmark only) ... pooled +/-0.8.
         db.sim_values.power_for_within(card, commander, -0.8)

@@ -1134,4 +1134,8 @@ rows in `results.tsv`, ledger items M16-M19 in `audit/other_decks_audit.md`.
   any precision, +0.15 / -0.51 up to se 1.0 - no gain on average, with Thanos builds +15 on
   both seeds (three measured decks) and Elenda's -11 / -14 (one deck): the rule should look at
   a commander's rows pooled. That variant is on the benchmark now.
+- Own-rows rule settled (6 Dec, `data/builder_bench_own_pooled_seed*.txt`): a commander's own
+  measurements lead when, pooled, they are within +-0.6 - +0.60 +- 0.22 / +0.42 +- 0.23 over
+  the per-row limit, only the Thanos builds changing (+14.1 / +10.2) and none worse. Now the
+  app's rule (`SimValues::power_for`).
 

@@ -1,0 +1,3 @@
+panel: 44 decks, 2000 games each against the table (30%) and the peer field (70%): mean win rate 36.08%
+variant 16384: +0.60 ± 0.22 win-rate pts mean over the panel (2 of 44 decks changed; best +14.1 Thanos, the Mad Titan #2, worst +0.0 Tatyova, Benthic Druid #1)
+variant 32768: +0.59 ± 0.22 win-rate pts mean over the panel (16 of 44 decks changed; best +14.2 Thanos, the Mad Titan #2, worst -4.5 Elenda, Saint of Dusk #2)
