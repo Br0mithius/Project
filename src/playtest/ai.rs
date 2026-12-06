@@ -1953,7 +1953,7 @@ pub mod exp {
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     /// The rules that act in the priority windows (`ai::respond`): the engine asks a seat
     /// only when one of them is on for it. None yet (S5: the pilot thread adds them).
-    pub const WINDOW_RULES: u64 = 0;
+    pub const WINDOW_RULES: u64 = STACK_PROTECT;
 
     pub const ADOPTED: u64 = HERALD_SAFE
         | COPY_VALUE
@@ -2350,6 +2350,16 @@ pub mod exp {
     /// the Cryomancer grants; a loyalty cost, so all the mana is left for the spell).
     /// Default: valued as a token copy of the best creature (old branch 92e650e).
     pub const COPY_NEXT_CAST: u64 = 1 << 59;
+
+    // S5 window rules (design 4.3): uses of the new priority windows, in `respond`; each is
+    // in `WINDOW_RULES` so the engine asks a seat that plays one.
+
+    /// Protection (and regeneration or a sacrifice for value, whatever `protect_from` would
+    /// do) is used in response, while the removal that aims at our permanent is on the stack
+    /// (CR 117.3), instead of inside the removal's resolution. The caster and the other
+    /// players then get priority after it. Default: inside the resolution, where nobody can
+    /// answer it.
+    pub const STACK_PROTECT: u64 = 1 << 60;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -9819,8 +9829,79 @@ pub(crate) fn respond(g: &mut Game, p: usize, w: super::priority::Window) -> boo
     if let Some(f) = TEST_RESPONDER.with(|r| r.get()) {
         return f(g, p, w);
     }
-    let _ = (g, p, w);
+    if w == super::priority::Window::Step {
+        // An empty stack: whatever was weighed for objects now gone is spent.
+        g.ext.protect_offered.retain(|e| e.0 as usize != p);
+    } else if exp_on(g, p, exp::STACK_PROTECT) && stack_protect(g, p) {
+        return true;
+    }
     false
+}
+
+/// `exp::STACK_PROTECT`: the object on top of the stack is an opponent's and has announced
+/// a harmful target that is our permanent; weigh protection for it now (`protect_from`).
+/// Each target weighed is recorded so its resolution doesn't ask again.
+fn stack_protect(g: &mut Game, p: usize) -> bool {
+    let Some(top) = g.stack.last() else {
+        return false;
+    };
+    if top.ctrl as usize == p {
+        return false;
+    }
+    let (ab, ann) = match &top.kind {
+        StackKind::Spell(s) => {
+            let card = &g.players[s.list].cards[s.idx as usize];
+            match (super::compile::announced_spell(card), s.targets.as_ref()) {
+                (Some(ab), Some(a)) => (ab, a),
+                _ => return false,
+            }
+        }
+        StackKind::Ability(pend) => {
+            let Some(ab) = g.pending_ability(pend) else {
+                return false;
+            };
+            match g.ext.ability_targets.iter().find(|e| e.0 == top.id) {
+                Some((_, a)) => (ab, a),
+                None => return false,
+            }
+        }
+    };
+    let Some(slots) = super::compile::announce_slots(ab) else {
+        return false;
+    };
+    let mine: Vec<u32> = slots
+        .iter()
+        .zip(ann.slots.iter())
+        .filter(|(sl, _)| sl.harmful)
+        .flat_map(|(_, ids)| ids.iter().copied())
+        .filter(|&id| g.idx(id).is_some_and(|i| g.perms[i].ctrl as usize == p))
+        .collect();
+    let text = ab.text.clone();
+    for id in mine {
+        if g.ext.protect_offered.contains(&(p as u8, id)) {
+            continue;
+        }
+        g.ext.protect_offered.push((p as u8, id));
+        if protect_from(g, p, id, "", &text) {
+            return true;
+        }
+    }
+    false
+}
+
+/// `exp::STACK_PROTECT`: `p` already weighed protecting `id` against the removal now
+/// resolving, while it was on the stack (the entry is used up).
+pub(crate) fn protect_was_offered(g: &mut Game, p: usize, id: u32) -> bool {
+    if !exp_on(g, p, exp::STACK_PROTECT) {
+        return false;
+    }
+    match g.ext.protect_offered.iter().position(|&e| e == (p as u8, id)) {
+        Some(k) => {
+            g.ext.protect_offered.swap_remove(k);
+            true
+        }
+        None => false,
+    }
 }
 
 #[cfg(test)]
