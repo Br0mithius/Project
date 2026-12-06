@@ -1509,43 +1509,63 @@ files in `research/data/pilot_ab/port_sim15/` and `PORT_BATCH_*`.
 
 ## 6 Dec: per-deck sweep of the bot rules on the Thanos lists (SIM 15): no deck entry
 
-Every bot rule flipped for one seat of each Thanos list against the SIM 15 defaults (the
-seven adopted rules on): `policy_ab`, 4,000 paired games a run, seed 151001, binary from
-main b732666. A positive number means the flipped bit helps that deck. For an adopted
-rule, the flip turns it off.
+Each bot rule was flipped for one seat of each Thanos list against the SIM 15 defaults,
+with the seven adopted rules on. `policy_ab`, 4,000 paired games a run, seed 151001,
+binary built from main b732666. The data folder is main's `data/` plus
+`research/s5_setup/`, copied into one folder at b732666. Table base: Session 5 68.00%,
+Session 6 65.95%. (A first run used a folder still holding the card values from before
+PR 58. It was redone because its table half didn't reproduce.)
+
+A positive number means the flipped bit helps that deck. For an adopted rule, the flip
+turns it off. `DECK_PROFILE` switches on the profile's Thanos entry, which is
+`WIN_SCORE_V2` for both lists, so its numbers are the same.
+
+46 rules were swept, 92 runs. 25 rules read exactly 0 on both lists because the decks hold
+none of the cards they handle:
+
+SAVE_POWERUP, EXILE_KEEP, ANIMATE_ATTACHED, MAY_DRAW_X, PROTECT_FIT, WHEEL_HAND,
+LIFELINK_SWING, ENGINE_REARM, SAC_OTHER_COST, COPY_LEGEND, DIES_VALUE, SECOND_STRIKE_TRICK,
+LANDFALL_VALUE, KICK_CHOICE, ENGINE_EARLY, FINALE_X, SAC_POWER, DRAW_ENGINE_DECK,
+DOUBLE_DAMAGE_VALUE, COPY_VALUE, MULTI_BLOCK, COPY_SPELL_VALUE, COPY_NEXT_CAST,
+HERALD_SAFE, ACT_PAY.
+
+The other 21:
 
 | Rule flipped | Session 5 | Session 6 |
 |---|---|---|
-| WIPE_LATER | -0.03 ± 0.37 | +0.75 ± 0.36 |
-| POWERUP_ROCK_FIRST | +0.30 ± 0.42 | +0.73 ± 0.38 |
-| DRAW_FIRST | +0.20 ± 0.10 | -0.14 ± 0.12 |
-| SAC_SPENT_CMDR | +0.20 ± 0.15 | +0.12 ± 0.16 |
-| LANDFALL_PLANNED | -0.45 ± 0.24 | +0.20 ± 0.21 |
-| POWERUP_PRECOMBAT | +0.18 ± 0.21 | +0.20 ± 0.21 |
-| WIN_SCORE_V2 | +0.10 ± 0.57 | +0.30 ± 0.53 |
-| MULL_OLD | +0.08 ± 0.31 | -0.58 ± 0.30 |
-| CMDR_LETHAL (off) | -0.18 ± 0.06 | -0.03 ± 0.05 |
-| WIPE_SOONER | -0.30 ± 0.35 | -0.86 ± 0.35 |
-| DANGER_WEIGHTED | -0.10 ± 0.11 | -0.11 ± 0.10 |
-| RACE_HOLD (off) | -0.82 ± 0.38 | -0.37 ± 0.40 |
-| DIG_DEPTH | -0.39 ± 0.36 | -0.38 ± 0.36 |
-| ENGINE_PRECIOUS | -0.17 ± 0.13 | -0.18 ± 0.12 |
-| NO_POWERUP_DRAW | -1.81 ± 0.60 | -0.82 ± 0.56 |
-| NO_POWERUP_WAIT | -0.74 ± 0.49 | -0.79 ± 0.47 |
-| WIDE_SWING | -0.53 ± 0.24 | -0.52 ± 0.23 |
-| NO_POWERUP_STYLE | -1.01 ± 0.43 | -1.00 ± 0.39 |
-| NO_HOLD_MID | -2.40 ± 0.48 | -1.25 ± 0.46 |
+| DRAW_FIRST | +0.15 ± 0.10 | -0.08 ± 0.12 |
+| POWERUP_PRECOMBAT | +0.26 ± 0.21 | +0.06 ± 0.20 |
+| POWERUP_ROCK_FIRST | +0.50 ± 0.42 | +0.28 ± 0.37 |
+| WIPE_LATER | -0.12 ± 0.37 | +0.43 ± 0.36 |
+| LANDFALL_PLANNED | -0.60 ± 0.24 | +0.20 ± 0.21 |
+| SAC_SPENT_CMDR | +0.12 ± 0.15 | +0.12 ± 0.16 |
+| MULL_OLD | +0.02 ± 0.30 | -0.68 ± 0.30 |
+| WIN_SCORE_V2 | -0.17 ± 0.57 | +0.02 ± 0.53 |
+| DECK_PROFILE | -0.17 ± 0.57 | +0.02 ± 0.53 |
+| CMDR_LETHAL (off) | -0.16 ± 0.06 | -0.02 ± 0.05 |
+| ENGINE_PRECIOUS | -0.10 ± 0.13 | -0.20 ± 0.12 |
+| DIG_DEPTH | -0.29 ± 0.36 | -0.30 ± 0.36 |
+| DANGER_WEIGHTED | -0.09 ± 0.11 | -0.14 ± 0.10 |
+| WIPE_SOONER | -0.36 ± 0.35 | -0.95 ± 0.35 |
+| RACE_HOLD (off) | -0.76 ± 0.38 | -0.67 ± 0.40 |
+| OLD_RATINGS | -0.64 ± 0.34 | -1.14 ± 0.45 |
+| NO_POWERUP_DRAW | -1.70 ± 0.60 | -1.09 ± 0.56 |
+| NO_POWERUP_WAIT | -0.96 ± 0.49 | -1.12 ± 0.47 |
+| NO_POWERUP_STYLE | -0.90 ± 0.43 | -1.16 ± 0.40 |
+| WIDE_SWING | -0.52 ± 0.24 | -0.72 ± 0.23 |
+| NO_HOLD_MID | -2.17 ± 0.48 | -1.42 ± 0.46 |
 
-The other 22 rules read exactly 0 on both lists: the decks hold none of the cards those
-rules handle.
+Three rules were not swept: `HELP_TARGET_FITS`, `DESTROY_NEEDS_VICTIM` and `SPOKEN_FOR`.
+They act only with announced targets (`compile::ANNOUNCE_TARGETS`, off on main), so a flip
+plays the same games.
 
-The two Session 6 leads, each about 2 se out of 82 tests, were re-run on three fresh seeds
-at 12,000 games:
-- `WIPE_LATER`: -0.57 ± 0.21, +0.19 ± 0.22, -0.25 ± 0.21.
-- `POWERUP_ROCK_FIRST`: +0.53 ± 0.23, -0.03 ± 0.23, -0.10 ± 0.22.
+No rule reaches 2 se on either list. The two largest Session 6 leads were re-run on three
+fresh seeds at 12,000 games on the same data:
+- `WIPE_LATER`: -0.46 ± 0.21, +0.11 ± 0.22, -0.39 ± 0.21.
+- `POWERUP_ROCK_FIRST`: +0.41 ± 0.23, -0.04 ± 0.23, -0.12 ± 0.22.
 
-Neither meets the entry bar (+0.3 and 2 se over 3+ seeds, none negative), so the screen
-picked up noise. Both lists play the table defaults, and `deck_profile` keeps its single
-Thanos entry, which is off. With nothing deck-specific to key on, settings derived from
-deck contents for builder decks would have nothing to set yet. They wait for a rule that
-helps one kind of deck and hurts another.
+Neither meets the entry bar (+0.3 and 2 se over 3+ seeds, none negative). Both lists play
+the table defaults, and `deck_profile` keeps its single Thanos entry, which is off. With
+nothing deck-specific to key on, settings derived from deck contents for builder decks
+would have nothing to set yet. They wait for a rule that helps one kind of deck and hurts
+another.
