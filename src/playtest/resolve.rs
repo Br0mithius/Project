@@ -1804,6 +1804,26 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // `ai::exp::SPOKEN_FOR`: not what an ability of ours on the stack already aims to
+        // remove (when something else is left).
+        let open: Vec<usize>;
+        let cands = if self.ext.announcing
+            && harmful
+            && matches!(self.effect_kind, "destroy" | "exile" | "bounce")
+            && !self.ext.ability_targets.is_empty()
+            && ai::exp_on(self, ctx.ctrl, ai::exp::SPOKEN_FOR)
+        {
+            let spoken = |id: u32| {
+                self.ext.ability_targets.iter().any(|(sid, a)| {
+                    self.stack.iter().any(|x| x.id == *sid && x.ctrl as usize == ctx.ctrl)
+                        && a.slots.iter().any(|s| s.contains(&id))
+                })
+            };
+            open = cands.iter().copied().filter(|&i| !spoken(self.perms[i].id)).collect();
+            if open.is_empty() { cands } else { open }
+        } else {
+            cands
+        };
         let picks = self.h_targets(ctx, &cands, n, harmful);
         if let Some(&i) = picks.first() {
             self.last_ctrl = Some(self.perms[i].ctrl);

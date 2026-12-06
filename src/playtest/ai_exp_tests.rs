@@ -1215,3 +1215,33 @@ fn destroy_needs_victim_holds_at_instant_speed_too() {
     assert!(!instant(f), "the flag: kept at instant speed");
     assert_eq!(eot(f), 1, "the flag: kept at end of turn");
 }
+
+#[test]
+fn spoken_for_keeps_two_stacked_kills_off_one_creature() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Tower",
+            "{3}{B}",
+            "Enchantment",
+            "Whenever a land you control enters, destroy target creature an opponent controls.",
+            None,
+        ),
+        vanilla("Brute", "{5}{R}", "8", "8"),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // Two Towers of P0's: one land, two triggers on the stack at once. P1 has a Brute and
+    // a Bear. How many of P1's creatures are left.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        g.ext.announce_targets = true;
+        put(&mut g, 0, 1);
+        put(&mut g, 0, 1);
+        put(&mut g, 1, 2);
+        put(&mut g, 1, 3);
+        put(&mut g, 0, 0);
+        g.perms.iter().filter(|x| x.ctrl == 1 && x.is_creature()).count()
+    };
+    assert_eq!(run(0), 1, "default: both aim at the Brute, the Bear lives");
+    assert_eq!(run(exp::SPOKEN_FOR), 0, "spoken for: the second takes the Bear");
+}
