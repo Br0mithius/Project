@@ -381,6 +381,8 @@ fn regeneration_replaces_destruction() {
     }];
     g.damage_step(0, &at, false);
     g.sba();
+    // (Out of the combat damage step again: P0 casts the next destroy as a sorcery.)
+    g.ext.step = super::priority::Step::Setup;
     let x = perm(&g, boa);
     assert!(x.tapped && x.damage == 0 && !x.blocking);
     assert!(g.idx(ogre).is_some(), "the Boa dealt its 2");

@@ -1039,6 +1039,7 @@ impl<'a> Game<'a> {
         let Some((idx, _)) = self.spell_card(p, src, opts) else {
             return false;
         };
+        self.check_may_respond(p);
         let list = self.spell_list(p, src);
         let outer = std::mem::replace(
             &mut self.cause,
@@ -2642,6 +2643,9 @@ impl<'a> Game<'a> {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
+        if cfg!(debug_assertions) && !self.abilities_of(&self.perms[i]).get(k).is_some_and(ai::mana_only) {
+            self.check_may_respond(p);
+        }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
         let ok = self.activate_inner(p, id, k);
@@ -2944,6 +2948,7 @@ impl<'a> Game<'a> {
         let Some(&idx) = self.players[p].graveyard.get(gk) else {
             return false;
         };
+        self.check_may_respond(p);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Card((p as u8, idx), p as u8));
         let ok = self.activate_from_graveyard_inner(p, gk, k);
         self.cause = outer;
@@ -3052,6 +3057,7 @@ impl<'a> Game<'a> {
         let Some(cost) = self.hand_activation_cost(p, h, k) else {
             return false;
         };
+        self.check_may_respond(p);
         if !self.pay(p, &cost) {
             return false;
         }
@@ -3240,6 +3246,7 @@ impl<'a> Game<'a> {
         let Some(v) = self.idx(vehicle_id) else {
             return false;
         };
+        self.check_may_respond(p);
         let Some(r) = self.perms[v].card else {
             return false;
         };
@@ -3302,6 +3309,7 @@ impl<'a> Game<'a> {
         let Some((cost, find)) = c.cycling.clone() else {
             return false;
         };
+        self.check_may_respond(p);
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
         if self.combat_lock() || !self.pay(p, &mana) {
             return false;

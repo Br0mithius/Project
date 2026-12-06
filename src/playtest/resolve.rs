@@ -1905,7 +1905,9 @@ impl<'a> Game<'a> {
         if let Some(id) = src {
             self.ext.resolving.push(id);
         }
+        self.ext.resolving_depth += 1;
         self.resolve_pending_inner(pend);
+        self.ext.resolving_depth -= 1;
         if let Some(id) = src {
             if let Some(k) = self.ext.resolving.iter().rposition(|&x| x == id) {
                 self.ext.resolving.remove(k);
