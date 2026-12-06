@@ -622,3 +622,58 @@ fn timestamps_follow_entering_and_attaching() {
     assert!(ts(&g, a) > entered, "attaching refreshes it");
     assert_eq!(g.perms[g.idx(a).unwrap()].attached, Some(b));
 }
+
+/// Design step L2, CR 613.4b and 613.7: effects that set base power and toughness apply
+/// in timestamp order, so the latest wins, and counters still add on top (7c). A Bear
+/// under a "base power and toughness 0/4" Aura that later gets "base 4/5 until end of
+/// turn" is 4/5; the same effect made before the Aura is attached loses to it; of two such
+/// Auras, the one attached last wins.
+#[test]
+fn set_power_and_toughness_effects_apply_in_timestamp_order() {
+    let d = prep(&[
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Wall Aura",
+            "{U}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature has base power and toughness 0/4.",
+            None,
+        ),
+        card(
+            "Small Aura",
+            "{U}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature has base power and toughness 1/1.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 0);
+    let pt = |g: &Game| {
+        let x = &g.perms[g.idx(bear).unwrap()];
+        (x.p, x.t)
+    };
+    let i = g.idx(bear).unwrap();
+    g.perms[i].counters = 1;
+    let wall = g.enter_card(1, 1, 1, false).unwrap();
+    g.attach_to(wall, bear);
+    g.recalc();
+    assert_eq!(pt(&g), (1, 5), "0/4 and a counter");
+    // A newer "base 4/5 until end of turn" wins over the Aura.
+    let ts = g.stamp();
+    let i = g.idx(bear).unwrap();
+    g.perms[i].temp_base = Some((4, 5));
+    g.perms[i].temp_base_ts = ts;
+    g.recalc();
+    assert_eq!(pt(&g), (5, 6), "4/5 and a counter");
+    // Attached again, the Aura is newer and wins.
+    let w = g.perms.iter().position(|x| x.card.is_some_and(|r| r.1 == 1)).unwrap();
+    g.attach_to(w, bear);
+    g.recalc();
+    assert_eq!(pt(&g), (1, 5));
+    // A second Aura attached later wins over the first.
+    let small = g.enter_card(1, 2, 1, false).unwrap();
+    g.attach_to(small, bear);
+    g.recalc();
+    assert_eq!(pt(&g), (2, 2), "1/1 and a counter");
+}

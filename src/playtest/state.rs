@@ -2593,7 +2593,7 @@ impl<'a> Game<'a> {
         for x in &self.perms {
             if let (Some(r), Some(a)) = (x.card, x.attached) {
                 if let Some(s) = self.card(r).attached_sets.filter(|_| !x.no_abilities) {
-                    sets.push((a, s));
+                    sets.push((a, s, x.timestamp));
                     if s.retype.is_some() {
                         let found = self.card(r).abilities.iter().find_map(|ab| {
                             retype_of(&ab.text).filter(|_| ab.text.starts_with("enchanted"))
@@ -2629,15 +2629,24 @@ impl<'a> Game<'a> {
         }
         // Permanents whose base P/T an Aura sets (no characteristic-defining P/T then).
         let mut based: Vec<u32> = Vec::new();
-        for (a, s) in sets {
+        // Effects that set base power and toughness (layer 7b) apply in timestamp order, so
+        // the latest wins (CR 613.4b, 613.7): two such Auras by when each was attached, and
+        // an Aura against "has base power and toughness N/M until end of turn" by when that
+        // effect was created. Design step L2.
+        sets.sort_by_key(|e| e.2);
+        for (a, s, ts) in sets {
             let Some(i) = self.idx(a) else { continue };
             based.push(a);
             let x = &mut self.perms[i];
+            let (bp, bt) = match x.temp_base {
+                Some(b) if x.temp_base_ts > ts => b,
+                _ => (s.power, s.toughness),
+            };
             // The new base, then counters and every modifier: until end of turn and
             // "until your next turn" (`till`) alike (CR 613.4b-c).
             let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
-            x.p = stat(s.power as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
-            x.t = stat(s.toughness as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
+            x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
+            x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             if s.creature && !x.is(T_CREATURE) {
                 x.animated = true;
             }
