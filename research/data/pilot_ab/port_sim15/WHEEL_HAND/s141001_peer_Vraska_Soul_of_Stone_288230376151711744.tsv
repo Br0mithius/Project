@@ -1,0 +1,3 @@
+# measure_commander: Vraska, Soul of Stone - deck /tmp/decks/peer_Vraska_Soul_of_Stone.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Balin, Loremaster	outside	-3.167	1.586	600	-1.857	0.984	1400	-2.250	0.837	15	141001	2026-12-06

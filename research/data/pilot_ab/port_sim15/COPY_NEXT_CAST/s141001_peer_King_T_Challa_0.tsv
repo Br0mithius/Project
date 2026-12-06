@@ -1,0 +1,3 @@
+# measure_commander: King T'Challa - deck /tmp/decks/peer_King_T_Challa.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Cryomancer	outside	-2.167	1.442	600	-3.000	1.184	1400	-2.750	0.935	15	141001	2026-12-06

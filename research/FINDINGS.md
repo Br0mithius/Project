@@ -1465,3 +1465,44 @@ apply anyway. No pool card pairs two harmful triggers this way today. The fresh-
 was stopped once both passes read exactly 0. The flag stays off, ready for cards that
 stack two such triggers (the test uses two copies of a landfall "destroy target creature"
 trigger).
+
+## 6 Dec: old-branch bot rules re-measured on SIM 15 and adopted: `ACT_PAY`, `DRAW_ENGINE_DECK`, `MAY_DRAW_X`, `WHEEL_HAND`, `COPY_NEXT_CAST`; `DRAW_DOUBLE_COUNT` retired
+
+The old default branch (`claude/optimistic-einstein-bj2n3p`) adopted these five on its
+own engine (inventory: `/mnt/project-files/audit/old-branch-delta.md`). `MAY_DRAW_X`,
+`WHEEL_HAND` and `COPY_NEXT_CAST` are ported here (bits 57-59; WHEEL_HAND without the
+later "never wheel for the story's damage alone" reason). `ACT_PAY` (39) and
+`DRAW_ENGINE_DECK` (40) were already on main, off. Each was re-measured on main's SIM 15
+engine (63f3ed5, L2 included) with the adopted rules on, the way the old branch measured
+it: the card's value as an outside card (`measure_commander`, 2,000 games per run, table
+30% / peer field 70%), once with no flag and once with the rule on every seat
+(`MSH_AI_EXP`), same seed, on the decks the old branch used. The difference is the rule's
+worth to the card; its se treats the two runs as unpaired, which overstates it.
+
+Seed 141001:
+
+| Rule (card) | Mean over decks | Per deck |
+|---|---|---|
+| `MAY_DRAW_X` (Uncover the Moon-Letters) | +1.22 ± 0.44 | Andrew +0.20, Drake +0.20, Bard, King of Dale +2.75, Bilbo +1.20, King T'Challa +1.25, Vraska +1.70 |
+| `WHEEL_HAND` (Balin, Loremaster) | +1.02 ± 0.62 | Thomas +0.80, Bifur +0.60, Vraska +1.65 |
+| `COPY_NEXT_CAST` (Way of the Cryomancer) | +2.42 ± 0.46 | John +1.65, Bard the Bowman +2.95, Bilbo +2.50, King T'Challa +1.15, Thor +1.85, Vraska +4.40 |
+| `ACT_PAY` (Way of the Deathbringer) | +1.83 ± 0.39 | Thanos S5 +2.80, JD +1.35, Javi +1.25, Will -0.05, Black Widow +3.60, Elenda +2.00 |
+| `DRAW_ENGINE_DECK` (The Ten Rings) | +2.42 ± 0.48 | Thanos S5 +1.85, John -0.25, Will -0.05, Bard, King of Dale +7.20, Bard the Bowman +3.70, Storm +2.10 |
+
+The old branch's two seeds on its engine: +0.52 ± 0.22, Balin +0.35 to +1.60, +1.70 ±
+0.29, +1.11 ± 0.24 and +1.43 ± 0.30. Nothing is clearly negative here.
+
+All five together on the league decks (`policy_ab`, 12,000 paired games, seed 4242001):
+Thomas's deck, the one league deck that holds one of the cards (Balin), +0.27 ± 0.11 one
+seat and -0.27 ± 0.10 a seat that stops. Both Thanos lists, Drake, Will, JD, Andrew and
+Spencer: exactly 0 in both passes, since they hold none of the cards.
+
+Speed: `sim_bench /tmp/run 400` under callgrind, main 63f3ed5 32.568e9 instructions, with
+the five adopted 32.567e9: no change.
+
+`DRAW_DOUBLE_COUNT` (bit 41) is removed. It was off, and the old branch measured it
+negative (-1.16 / -0.08). The bit stays unused.
+
+SIM_VERSION stays at 15: these land with the L2 batch's bump (agreed with the stack
+thread), and the value re-measure on 15 comes after both. Rows are in `results.tsv`, raw
+files in `research/data/pilot_ab/port_sim15/` and `PORT_BATCH_*`.

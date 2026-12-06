@@ -1,0 +1,3 @@
+# measure_commander: Black Widow, Double Agent - deck /tmp/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Deathbringer	outside	-4.833	1.469	600	-2.571	0.962	1400	-3.250	0.805	15	141001	2026-12-06

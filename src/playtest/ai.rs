@@ -1966,7 +1966,14 @@ pub mod exp {
         | SECOND_STRIKE_TRICK
         | MULTI_BLOCK
         | CMDR_LETHAL
-        | RACE_HOLD;
+        | RACE_HOLD
+        | ACT_PAY
+        | DRAW_ENGINE_DECK
+        | MAY_DRAW_X
+        | WHEEL_HAND
+        | COPY_NEXT_CAST;
+    // ACT_PAY .. COPY_NEXT_CAST adopted at SIM_VERSION 15 (6 Dec): card-level re-measure on
+    // the old branch's decks, +1.0 to +2.4 a card; Thomas's deck +0.27 +- 0.11 (FINDINGS).
 
     // Other decks' audit, 4 Dec - adopted (in `ADOPTED`; numbers in research/data/results.tsv,
     // 8,000 paired games, one seat on two seeds / every seat with one seat reverting):
@@ -2315,7 +2322,8 @@ pub mod exp {
     pub const SPOKEN_FOR: u64 = 1 << 56;
 
     // Ported from the old default branch (claude/optimistic-einstein-bj2n3p, 6 Dec), where
-    // they were measured on its engine; re-measured here on SIM_VERSION 14 before adoption.
+    // they were measured on its engine; re-measured on SIM_VERSION 15 and adopted with
+    // ACT_PAY and DRAW_ENGINE_DECK (research/FINDINGS.md, 6 Dec): the bits play the old way.
 
     /// "You may draw X cards ... If you do, discard two cards" (Uncover the Moon-Letters, X
     /// the mana spent on the spell just cast) is taken at the X it really is: three or more
