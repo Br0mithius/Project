@@ -302,6 +302,14 @@ Not done yet, and known:
 - (Held for the next bump.) Shape part 2: a target of a creature type ("put two +1/+1
   counters on target Elf you control": the Lord of the Rings lands, Villainous Hideout's
   kin) is a plain target (`Kind::Other` with a subtype). Win rates unchanged.
+- (Held for the next bump.) Shape part 3: damage "equal to" an amount (Thor, God of
+  Thunder: the cast spell's mana value; Heartfire Immolator: its power; Smaug) chooses its
+  target as it goes on the stack, with the amount as it is then for the bot's choice and
+  as it is on resolution for the damage (CR 601.2c, 608.2h). Not yet when the source is a
+  creature the controller picks ("target creature you control deals damage": bite spells,
+  which need two slots like fights). Win rates on 20,000 league games (seed 16) unchanged;
+  4,363 of 10,000 league logs change, all sampled ones (40) only in where the target line
+  is written.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

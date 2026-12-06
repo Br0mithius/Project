@@ -1542,3 +1542,30 @@ fn an_optional_trigger_forced_onto_our_own_permanent_is_declined() {
     put(&mut g, 0, 0);
     assert!(g.idx(rock).is_some(), "the bot didn't destroy its own Rock");
 }
+
+/// "It deals damage equal to its power to target creature or planeswalker", from a creature
+/// sacrificed to pay for it: the target is chosen on activation, with the amount the
+/// ability will deal (the sacrificed creature's last power, 3), so it kills the 3/3 and
+/// not the bigger 5/5 it can't kill.
+#[test]
+fn damage_equal_to_power_is_announced_with_its_amount() {
+    let d0 = prep(&[
+        card("Immolator", "{1}{R}", "Creature — Human Wizard", "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.", Some(("3", "3"))),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let d1 = prep(&[
+        card("Ogre", "{3}", "Creature — Ogre", "", Some(("3", "3"))),
+        card("Giant", "{5}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    lands(&mut g, 0, 1, 'R');
+    let imm = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 1, 0);
+    let giant = put(&mut g, 1, 1);
+    assert!(g.activate(0, imm, 0));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Ogre") < at("resolves Immolator"), "{log:#?}");
+    assert!(g.idx(ogre).is_none() && g.idx(giant).is_some(), "{log:#?}");
+}

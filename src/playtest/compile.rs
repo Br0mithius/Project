@@ -1490,11 +1490,14 @@ const ANNOUNCE_DAMAGE_NOT_YET: &[&str] = &[
     "each of",
     "dealt damage this way",
     "gains \"{t}",
-    "deals damage equal to",
     "loyalty",
     "player has exactly",
     "may put it on the top",
     "fight",
+    // (A creature of ours that deals the damage, chosen too: "target creature you control
+    // deals damage equal to its power to ...", Bite Down; "then that creature deals".)
+    "creature you control deals",
+    "that creature deals",
 ];
 
 /// Optional abilities whose "may" is more than doing it or not (a reflexive "when you do",
