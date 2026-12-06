@@ -285,8 +285,21 @@ Not done yet, and known:
 - A human who casts a spell for its sneak cost doesn't choose the attacker it returns: the
   bot's rule picks it (`ai::sneak_returns`, the one with the least power).
 - A ward trigger whose permanent has left uses the ward the permanent last had.
-- The dirty flag, the fast path and bots acting in the new windows (S5) are still ahead;
-  the human already gets priority in every step (S4c part 2).
+- The fast path and bots acting in the new windows (S5) are still ahead; the human
+  already gets priority in every step (S4c part 2).
+
+**S5 part 1, the dirty flag (no SIM change).** `Tracked` keeps a second mark for state-based
+actions, and `Game::players` is `Tracked` like the battlefield. `Game::sba` skips its checks
+when neither was touched since a check that found nothing, no trigger is waiting or
+resolving, and `recalc` skips its work; debug builds run the check anyway and assert that it
+finds nothing (the `checked` profile: the tests and 6,000 games). With that, the check runs
+at every priority window (CR 117.5), not only when a trigger waits. Both changed no game of
+10,000 league (seed 7001) and 10,000 peer (seed 7002). Instructions per game (callgrind,
+150 games, seed 2) against main f9dd22b: the skip alone -1.5% league and -1.6% peer; with
+the check at every window +1.4% and +1.0%. Most of that is `RecalcInputs::sync`, which the
+skipped check still pays to know that `recalc` would skip. The flag is coarser than 4.1
+asks: any mutable access counts as a touch, so it skips less often than it could; routing
+writes through setters is not done.
 
 ## 4. Priority
 

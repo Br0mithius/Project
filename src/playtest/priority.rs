@@ -97,19 +97,18 @@ impl<'a> Game<'a> {
     #[inline]
     pub(crate) fn priority_window_except(&mut self, covered: u32) {
         debug_assert!(self.ext.step.gives_priority());
-        // CR 117.5: state-based actions and waiting triggers before a player gets priority.
-        // (Every action already ends with `sba`; what can still be waiting here is a
-        // triggered ability, as from crewing in the beginning of combat.)
-        // Repeated until neither does anything (CR 117.5, 704.3). (`run_pending` already
-        // performs state-based actions after each resolution and puts what they set off
-        // on the stack, so a second pass finds work only when its loop guard stopped it.
-        // Bounded, against loops.)
+        // CR 117.5: state-based actions, then waiting triggers, before a player gets
+        // priority, repeated until neither does anything (CR 704.3). The check runs at every
+        // window: it is skipped cheaply when nothing it reads changed since the last one
+        // (`Game::sba`, design 4.1). (`run_pending` already performs state-based actions
+        // after each resolution and puts what they set off on the stack, so a second pass
+        // finds work only when its loop guard stopped it. Bounded, against loops.)
         for _ in 0..8 {
+            self.sba();
             if self.pending.is_empty() {
                 break;
             }
             self.run_pending();
-            self.sba();
         }
         if self.human.is_some() {
             self.human_priority(covered);
@@ -352,5 +351,27 @@ mod tests {
         g.priority_window();
         assert!(g.pending.is_empty());
         assert_eq!(g.players[0].life, life + 1);
+    }
+    #[test]
+    fn state_based_actions_are_performed_before_a_player_gets_priority() {
+        let d = prep(&[card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2")))]);
+        let mut g = game(&[&d, &d]);
+        let bear = put(&mut g, 0, 0);
+        g.sba();
+        // Lethal damage marked with no check after it, and nothing waiting.
+        let i = g.idx(bear).unwrap();
+        g.perms[i].damage = 2;
+        assert!(g.pending.is_empty());
+        g.enter_step(Main1);
+        g.priority_window();
+        assert!(g.idx(bear).is_none(), "the Bear died before anyone got priority (CR 117.5)");
+        // A window with nothing changed skips the check (design 4.1) and finds nothing.
+        let skips = super::super::state::SBA_SKIPS.with(|n| n.get());
+        g.priority_window();
+        assert_eq!(super::super::state::SBA_SKIPS.with(|n| n.get()), skips + 1);
+        // A change to a player alone is enough to check again.
+        g.players[1].life = 0;
+        g.priority_window();
+        assert!(!g.players[1].alive, "P1 lost at 0 life");
     }
 }
