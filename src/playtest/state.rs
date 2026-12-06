@@ -2,7 +2,7 @@
 //! state-based actions (CR 704) that keep it legal.
 
 use super::compile::*;
-use super::layers::{push_parts, Change};
+use super::layers::{push_parts, Change, NOT_ABILITIES};
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
 use crate::{has, trig_has};
@@ -1138,6 +1138,14 @@ pub struct Perm {
     pub temp_creature: bool,
     /// Lost all its abilities until end of turn (Flourishing Grapple).
     pub temp_blank: bool,
+    /// The timestamp of the effect that set `temp_blank`.
+    pub temp_blank_ts: u32,
+    /// The keyword abilities in `temp_kw` with the timestamps of the effects that granted
+    /// them (`Perm::grant_eot`), for layer 6 in timestamp order.
+    pub temp_grants: Vec<(u32, u32)>,
+    /// The latest timestamp among the effects that take all its abilities away, 0 if none:
+    /// worked out by `recalc` (keyword grants older than it don't apply).
+    pub loss_ts: u32,
     /// "Has base power and toughness 4/5 until end of turn".
     pub temp_base: Option<(i16, i16)>,
     /// "When this creature dies, return it to the battlefield tapped" until end of turn:
@@ -1146,8 +1154,9 @@ pub struct Perm {
     pub returns_on_death: u8,
     /// The card named as it entered (Sorcerous Spyglass).
     pub named: Option<CardRef>,
-    /// "+N/+M until your next turn": (power, toughness, whose next turn ends it).
-    pub till: Option<(i16, i16, u8)>,
+    /// "+N/+M until your next turn": (power, toughness, whose next turn ends it), one
+    /// entry per player whose effects it is under (each ends on that player's turn).
+    pub till: Vec<(i16, i16, u8)>,
     /// Its timestamp (CR 613.7d-e): set when it enters, and again when it becomes attached
     /// to an object. From `GameExtra::next_timestamp`, not its id (design R9).
     pub timestamp: u32,
@@ -1174,6 +1183,29 @@ pub fn stat_add(a: i16, b: i32) -> i16 {
 }
 
 impl Perm {
+    /// The power and toughness its "until your next turn" effects add, all players' together.
+    pub fn till_pt(&self) -> (i16, i16) {
+        self.till.iter().fold((0, 0), |(p, t), e| {
+            (stat_add(p, e.0 as i32), stat_add(t, e.1 as i32))
+        })
+    }
+
+    /// Keywords `kw` until end of turn, from an effect with timestamp `ts`.
+    pub fn grant_eot(&mut self, kw: u32, ts: u32) {
+        self.temp_kw |= kw;
+        let k = kw & !NOT_ABILITIES;
+        if k != 0 {
+            self.temp_grants.push((k, ts));
+        }
+    }
+
+    /// Player `a`'s turn begins: its "until your next turn" effects end (CR 611.2a).
+    pub fn end_till(&mut self, a: usize) {
+        if !self.till.is_empty() {
+            self.till.retain(|t| t.2 != a as u8);
+        }
+    }
+
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
     }
@@ -1572,6 +1604,8 @@ pub struct WhileOn {
     pub src: u32,
     pub target: u32,
     pub what: WhileWhat,
+    /// When the effect began (CR 613.7b).
+    pub ts: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -2559,12 +2593,13 @@ impl<'a> Game<'a> {
                 bp = lands[x.ctrl as usize % 8];
                 bt = bp;
             }
-            let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
+            let (tp, tt) = x.till_pt();
             x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
             x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             x.eff_kw = x.kw | x.temp_kw;
             x.locked = x.lock_effect;
             x.blank = false;
+            x.loss_ts = 0;
             x.animated = false;
             if let Some(r) = x.card {
                 let c = &self.players[r.0 as usize].cards[r.1 as usize];
@@ -2605,22 +2640,28 @@ impl<'a> Game<'a> {
                 }
                 // "Enchanted creature loses all abilities" (Enchanted River's Grasp).
                 if self.card(r).attached_blank && !x.no_abilities {
-                    blanked.push(a);
+                    blanked.push((a, x.timestamp));
                 }
             }
         }
         // "Loses all abilities until end of turn" (Flourishing Grapple).
-        blanked.extend(self.perms.iter().filter(|x| x.temp_blank).map(|x| x.id));
+        blanked.extend(
+            self.perms
+                .iter()
+                .filter(|x| x.temp_blank)
+                .map(|x| (x.id, x.temp_blank_ts)),
+        );
         // "It loses all abilities for as long as ~ remains on the battlefield".
         for w in &self.ext.while_on {
             if matches!(w.what, WhileWhat::NoAbilities) {
-                blanked.push(w.target);
+                blanked.push((w.target, w.ts));
             }
         }
-        for a in blanked {
+        for (a, ts) in blanked {
             if let Some(i) = self.idx(a) {
                 let x = &mut self.perms[i];
                 x.blank = true;
+                x.loss_ts = x.loss_ts.max(ts);
                 x.eff_kw = x.temp_kw;
                 x.ward = 0;
                 x.protection = 0;
@@ -2644,7 +2685,7 @@ impl<'a> Game<'a> {
             };
             // The new base, then counters and every modifier: until end of turn and
             // "until your next turn" (`till`) alike (CR 613.4b-c).
-            let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
+            let (tp, tt) = x.till_pt();
             x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
             x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             if s.creature && !x.is(T_CREATURE) {
@@ -2652,11 +2693,28 @@ impl<'a> Game<'a> {
             }
             if s.blank {
                 x.blank = true;
+                x.loss_ts = x.loss_ts.max(ts);
                 x.eff_kw = x.temp_kw;
                 x.ward = 0;
                 x.protection = 0;
                 x.hexproof_from = 0;
             }
+        }
+        // Keywords granted until end of turn before the loss of all abilities are taken
+        // away by it; those granted after stay (layer 6 in timestamp order, CR 613.7).
+        for x in self.perms.iter_mut() {
+            if x.loss_ts == 0 || x.temp_grants.is_empty() {
+                continue;
+            }
+            let (mut older, mut newer) = (0, 0);
+            for &(kw, ts) in &x.temp_grants {
+                if ts < x.loss_ts {
+                    older |= kw;
+                } else {
+                    newer |= kw;
+                }
+            }
+            x.eff_kw &= !(older & !newer);
         }
         // The printed colours and creature types are back once such an Aura is gone.
         for i in 0..self.perms.len() {
@@ -2799,6 +2857,7 @@ impl<'a> Game<'a> {
                     0,
                     false,
                     true,
+                    src.timestamp,
                 );
             }
             if src.card.is_none_or(|r| !self.card(r).has_static)
@@ -2867,13 +2926,13 @@ impl<'a> Game<'a> {
                     let Some(to) = target else { continue };
                     if attached_text {
                         if let Some(t) = src.attached.and_then(|id| self.idx(id)) {
-                            push_parts(&mut fx, t, dp, dt, kw, lock, false);
+                            push_parts(&mut fx, t, dp, dt, kw, lock, false, src.timestamp);
                         }
                         continue;
                     }
                     if !to.mass {
                         if to.kind == crate::abilities::Kind::It || a.text.starts_with('~') {
-                            push_parts(&mut fx, si, dp, dt, kw, lock, false);
+                            push_parts(&mut fx, si, dp, dt, kw, lock, false, src.timestamp);
                         }
                         continue;
                     }
@@ -2911,7 +2970,7 @@ impl<'a> Game<'a> {
                                 continue;
                             }
                         }
-                        push_parts(&mut fx, ti, dp, dt, kw, lock, false);
+                        push_parts(&mut fx, ti, dp, dt, kw, lock, false, src.timestamp);
                     }
                 }
             }
@@ -2920,12 +2979,12 @@ impl<'a> Game<'a> {
         // Equipment tokens' bonuses ("Equipped creature gets +1/+0").
         for x in &self.perms {
             if let (Tok::Equip(p, t), Some(a)) = (x.tok, x.attached.and_then(|id| self.idx(id))) {
-                push_parts(&mut fx, a, p as i16, t as i16, 0, false, false);
+                push_parts(&mut fx, a, p as i16, t as i16, 0, false, false, x.timestamp);
             }
             // (The counters carry the rule: Dwalin's hone counters on any Equipment count.)
             if x.hone > 0 && x.is(T_EQUIPMENT) {
                 if let Some(t) = x.attached.and_then(|id| self.idx(id)) {
-                    push_parts(&mut fx, t, x.hone, 0, 0, false, false);
+                    push_parts(&mut fx, t, x.hone, 0, 0, false, false, x.timestamp);
                 }
             }
         }
@@ -2971,7 +3030,7 @@ impl<'a> Game<'a> {
                     };
                     for (i, x) in self.perms.iter().enumerate() {
                         if x.ctrl as usize == p && x.is_creature() {
-                            push_parts(&mut fx, i, dp, dt, kw, false, false);
+                            push_parts(&mut fx, i, dp, dt, kw, false, false, 0);
                         }
                     }
                 }
@@ -2984,7 +3043,10 @@ impl<'a> Game<'a> {
         for e in &fx {
             let x = &mut self.perms[e.on as usize];
             match e.change {
-                Change::Grant(kw) => x.eff_kw |= kw,
+                // A grant older than the permanent's loss of all abilities is taken away by
+                // it (layer 6 in timestamp order, CR 613.7); a newer one stays. Step L2.
+                Change::Grant(kw) if e.ts >= x.loss_ts => x.eff_kw |= kw,
+                Change::Grant(kw) => x.eff_kw |= kw & NOT_ABILITIES,
                 Change::Lock => {
                     x.eff_kw |= CANT_BLOCK;
                     x.locked = true;
@@ -4932,10 +4994,13 @@ impl<'a> Game<'a> {
             temp_base: None,
             returns_on_death: 0,
             named: None,
-            till: None,
+            till: Vec::new(),
             regen: 0,
             timestamp,
             temp_base_ts: 0,
+            temp_blank_ts: 0,
+            loss_ts: 0,
+            temp_grants: Vec::new(),
         };
         match tok {
             Tok::Jace => {
@@ -6241,10 +6306,13 @@ impl<'a> Game<'a> {
             temp_base: None,
             returns_on_death: 0,
             named: None,
-            till: None,
+            till: Vec::new(),
             regen: 0,
             timestamp: u32::MAX,
             temp_base_ts: 0,
+            temp_blank_ts: 0,
+            loss_ts: 0,
+            temp_grants: Vec::new(),
         }
     }
 

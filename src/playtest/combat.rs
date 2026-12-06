@@ -443,6 +443,7 @@ impl<'a> Game<'a> {
                 .def_player(at.def)
                 .map_or(0, |d| self.players[d].attacked_power);
             if let Some(i) = self.idx(at.attacker) {
+                let ts = if bonus.is_some() { self.stamp() } else { 0 };
                 let x = &mut self.perms[i];
                 x.attacking = true;
                 x.attacked_turn = true;
@@ -452,7 +453,7 @@ impl<'a> Game<'a> {
                 if let Some((p, t, kw)) = bonus {
                     x.temp_p = stat_add(x.temp_p, p as i32);
                     x.temp_t = stat_add(x.temp_t, t as i32);
-                    x.temp_kw |= kw;
+                    x.grant_eot(kw, ts);
                 }
             }
         }
