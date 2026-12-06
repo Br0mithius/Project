@@ -2308,6 +2308,15 @@ pub mod exp {
     /// Earth's Protector; The Sentry; indestructible tokens) the spell then does nothing, and
     /// with announced targets it must take one of them anyway (CR 601.2c; design 3.5).
     pub const DESTROY_NEEDS_VICTIM: u64 = 1 << 55;
+
+    /// With targets announced (CR 603.3d), a harmful single target that destroys, exiles or
+    /// bounces avoids what an ability of the same player already on the stack has announced
+    /// as its target (a "spoken for" set, design 3.5 item 1): two such triggers put on the
+    /// stack together don't both aim at one creature, which leaves the second with nothing
+    /// to do. When every candidate is spoken for, it picks among them as usual. Default:
+    /// each chooses on its own (before announcing, the second chose after the first had
+    /// resolved).
+    pub const SPOKEN_FOR: u64 = 1 << 56;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
