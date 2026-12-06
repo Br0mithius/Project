@@ -1,0 +1,3 @@
+card values: 1201 cards use stale values (measured on simulator version 15 or older; the code is at 16): re-measure to refresh them
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 40.71%
+card values: 1201 cards use stale values (measured on simulator version 15 or older; the code is at 16): re-measure to refresh them

@@ -13,3 +13,7 @@ games the earlier campaigns did not play.
   1,500 more, seed 13 (run side by side with stage 1, from the same card list as
   `campaign_b732666/s1`); `lands/` both Thanos lists' nonbasic lands, 12,000 games per
   opponent set.
+- Runs: stage 1 47681186626, stage 3 47681191457 (side branch), lands 47681196693 (side
+  branch), stage 2 47693845864. Rows: `research/data/results.tsv`, commit 524a618, sim 16
+  (14,110 + 5,424 + 14,110). Export: `export_values.py --commit 524a618 --sim 16`, 14,110 card
+  rows and 34 land rows. Benchmark: `../builder_bench_v16/`.
