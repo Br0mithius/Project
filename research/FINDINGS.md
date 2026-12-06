@@ -1581,3 +1581,26 @@ the table defaults, and `deck_profile` keeps its single Thanos entry, which is o
 nothing deck-specific to key on, settings derived from deck contents for builder decks
 would have nothing to set yet. They wait for a rule that helps one kind of deck and hurts
 another.
+
+## 6 Dec: S3b guards adopted at SIM 16 - `HELP_TARGET_FITS`, `DESTROY_NEEDS_VICTIM`, `SPOKEN_FOR`
+
+With targets announced in play (S3b, `ANNOUNCE_TARGETS` on, SIM_VERSION 16) the three
+guards are adopted (`exp::ADOPTED`; their bits now play the old way). Measured by the pilot
+thread on the S3b engine (a07b15a): all three bits together, policy_ab, 12,000 paired
+games, seed 4242001, one seat changed, data folder data/ plus research/s5_setup/.
+
+| Deck | Result |
+|---|---|
+| JD | +0.052 ± 0.034 |
+| Will | +0.015 ± 0.020 |
+| Drake | -0.023 ± 0.017 |
+| Thanos S5, Thanos S6, Andrew, Spencer, Thomas | exactly 0 |
+| Mean | +0.006 ± 0.005 |
+
+The same as on main 11f7c50 with targets switched on, run for run; the seat-that-stops pass
+there mirrors it (-0.006 ± 0.005). Nothing is clearly negative. They are adopted for
+safety: with targets announced the bot no longer casts protection that can't reach the
+threatened permanent, a destroy spell with no victim it would pick (Luminous Rebuke in the
+peer decks), or two kills stacked on one creature. With all of S3b and S4 (guards
+included), 20,000 games each against main 11f7c50: league field, Thanos Session 5 and
+Thanos Session 6 as hero move by at most 0.11 points (design 3.6).

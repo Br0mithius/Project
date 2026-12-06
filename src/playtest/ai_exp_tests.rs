@@ -1125,10 +1125,11 @@ fn help_target_fits_keeps_a_creature_shield_off_an_artifact() {
         (cast, g.players[0].hand.is_empty())
     };
     let f = exp::HELP_TARGET_FITS;
-    assert_eq!(run(0, true, false), (true, true), "default: cast for the Bow, aimed elsewhere");
-    assert_eq!(run(f, true, false), (false, false), "the flag: kept, it can't target the Bow");
-    assert_eq!(run(f, true, true), (false, false), "nor for the Bow with a Bear of ours");
-    assert_eq!(run(f, false, true), (true, true), "the Bear itself: cast");
+    // (Adopted at SIM 16: on by default, the bit plays the old way.)
+    assert_eq!(run(f, true, false), (true, true), "the bit: cast for the Bow, aimed elsewhere");
+    assert_eq!(run(0, true, false), (false, false), "default: kept, it can't target the Bow");
+    assert_eq!(run(0, true, true), (false, false), "nor for the Bow with a Bear of ours");
+    assert_eq!(run(0, false, true), (true, true), "the Bear itself: cast");
 }
 
 #[test]
@@ -1153,9 +1154,10 @@ fn destroy_needs_victim_keeps_murder_with_only_indestructible_targets() {
         do_act(&mut g, 0, Act::Cast(Src::Hand(0), CastOpts::default()))
     };
     let f = exp::DESTROY_NEEDS_VICTIM;
-    assert!(run(0, false), "default: cast at the Wall, it does nothing");
-    assert!(!run(f, false), "the flag: kept");
-    assert!(run(f, true), "a Bear to destroy: cast");
+    // (Adopted at SIM 16: on by default, the bit plays the old way.)
+    assert!(run(f, false), "the bit: cast at the Wall, it does nothing");
+    assert!(!run(0, false), "default: kept");
+    assert!(run(0, true), "a Bear to destroy: cast");
 }
 
 #[test]
@@ -1186,9 +1188,9 @@ fn destroy_needs_victim_holds_at_instant_speed_too() {
         cast_instant(&mut g, 0, 0, None, "test")
     };
     let f = exp::DESTROY_NEEDS_VICTIM;
-    assert!(instant(0), "default: cast at the Wall");
-    assert!(!instant(f), "the flag: kept at instant speed");
-    assert_eq!(eot(f), 1, "the flag: kept at end of turn");
+    assert!(instant(f), "the bit: cast at the Wall");
+    assert!(!instant(0), "default: kept at instant speed");
+    assert_eq!(eot(0), 1, "default: kept at end of turn");
 }
 
 #[test]
@@ -1217,8 +1219,9 @@ fn spoken_for_keeps_two_stacked_kills_off_one_creature() {
         put(&mut g, 0, 0);
         g.perms.iter().filter(|x| x.ctrl == 1 && x.is_creature()).count()
     };
-    assert_eq!(run(0), 1, "default: both aim at the Brute, the Bear lives");
-    assert_eq!(run(exp::SPOKEN_FOR), 0, "spoken for: the second takes the Bear");
+    // (Adopted at SIM 16: on by default, the bit plays the old way.)
+    assert_eq!(run(exp::SPOKEN_FOR), 1, "the bit: both aim at the Brute, the Bear lives");
+    assert_eq!(run(0), 0, "default, spoken for: the second takes the Bear");
 }
 
 #[test]

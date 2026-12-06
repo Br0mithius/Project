@@ -599,7 +599,7 @@ impl<'a> Game<'a> {
             (fb, c.types, &c.subtypes)
         } else if opts.overload && c.overload.is_some() {
             (c.overload.unwrap(), c.types, &c.subtypes)
-        } else if opts.sneak && c.sneak.is_some() && self.players[p].attacked_this_turn {
+        } else if opts.sneak && c.sneak.is_some() && self.sneak_window(p) {
             (c.sneak.unwrap(), c.types, &c.subtypes)
         } else {
             (c.cost, c.types, &c.subtypes)
@@ -1273,6 +1273,23 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // Sneak: an unblocked attacker returns to its owner's hand as part of the cost
+        // (CR 702.190a); the permanent will attack what it attacked (702.190b).
+        let sneak = if opts.sneak && c.sneak.is_some() {
+            let back_to_hand = ai::sneak_returns(self, p);
+            back_to_hand.and_then(|(id, def)| {
+                let i = self.idx(id)?;
+                if self.log.is_some() {
+                    let d = self.id_desc(id);
+                    self.note(|| format!("  P{} returns {} to hand for sneak", p, d));
+                }
+                self.ext.unblocked.retain(|x| x.0 != id);
+                self.leave(i, Zone::Hand, false);
+                Some(def)
+            })
+        } else {
+            None
+        };
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
                 self.lose_life(p, c.mv as i32);
@@ -1505,6 +1522,7 @@ impl<'a> Game<'a> {
                 from_graveyard,
                 commander_slot,
                 hasty,
+                sneak,
                 goggles,
                 must_target,
                 watch,
@@ -1594,7 +1612,9 @@ impl<'a> Game<'a> {
             watch.map(|w| CastWatch { live: true, ..w }),
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let oi = self.ext.announcing_id.replace(id);
         let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
+        self.ext.announcing_id = oi;
         self.ext.must_target = outer_must;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
         // (The stack may have grown above the spell; it is still there.)
@@ -1637,7 +1657,11 @@ impl<'a> Game<'a> {
                 self.audit_targets(p, &[tid], harmful, &cands);
                 self.effect_kind = outer;
             }
-            out.warded = self.perms[t].ctrl as usize != p && !self.pay_ward(p, t);
+            // (Ward triggers: on the stack above the Aura spell, `Game::ward_target`.)
+            let oa = std::mem::replace(&mut self.ext.announcing, true);
+            let oi = self.ext.announcing_id.replace(id);
+            out.warded = self.perms[t].ctrl as usize != p && !self.ward_target(p, t);
+            (self.ext.announcing, self.ext.announcing_id) = (oa, oi);
             let outer_watch = std::mem::replace(
                 &mut self.ext.cast_watch,
                 watch.map(|w| CastWatch { live: true, ..w }),
@@ -1811,6 +1835,7 @@ impl<'a> Game<'a> {
             from_graveyard,
             commander_slot,
             hasty,
+            sneak,
             goggles,
             must_target,
             watch,
@@ -1861,6 +1886,13 @@ impl<'a> Game<'a> {
                 let ts = self.stamp();
                 self.perms[i].grant_eot(HASTE, ts);
                 self.recalc();
+            }
+            // Sneak: it enters tapped and attacking what the returned creature attacked
+            // (CR 702.190b, 506.3a: it was never declared as an attacker).
+            if let (Some(def), true) = (sneak, self.in_combat && self.perms[i].is_creature()) {
+                self.perms[i].tapped = true;
+                self.perms[i].attacking = true;
+                self.ext.sneaked.push((id, def));
             }
             // ("Enters with X +1/+1 counters", "a divinity counter": see `enter_card`.)
             for pend in self.pending.iter_mut().filter(|x| x.source == Some(id)) {

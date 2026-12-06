@@ -629,6 +629,8 @@ impl RecalcInputs {
             barrage: _,
             connive_nonland: _,
             attack_def: _,
+            unblocked: _,
+            sneaked: _,
             block_of: _,
             must_target: _,
             defer_damaged: _,
@@ -643,6 +645,7 @@ impl RecalcInputs {
             layer_count: _,
             announce_targets: _,
             announcing: _,
+            announcing_id: _,
             spell_targets: _,
             stored_targets: _,
             announce_out: _,
@@ -1323,6 +1326,10 @@ pub const RETURNS_TREASURE: u8 = 4;
 
 /// `Pending::ability` values from here on are emblem abilities (`SimCard::emblems`).
 pub const EMBLEM_BASE: u16 = 0x4000;
+/// `Pending::ability` of a ward trigger (CR 702.21a): its source is the warded permanent
+/// (`snapshot` as it was), its `subject` the stack id of the spell or ability that targeted
+/// it, whose controller pays or it is countered (`Game::resolve_ward`).
+pub const WARD_TRIGGER: u16 = 0x7FFF;
 
 /// A card in exile its holder may play: (whose list, index), until the end of the turn of
 /// player `until.1` in round `until.0`.
@@ -1429,6 +1436,9 @@ pub struct SpellOnStack {
     pub commander_slot: u8,
     /// Mana that gives the creature haste was spent on it (Carnelian Orb of Dragonkind).
     pub hasty: bool,
+    /// Cast for its sneak cost (CR 702.190): what the returned attacker was attacking; the
+    /// permanent enters tapped and attacking it (702.190b).
+    pub sneak: Option<super::combat::Def>,
     /// Pyromancer's Goggles' mana was spent on it: it is copied.
     pub goggles: Option<u32>,
     /// It was cast for less because it targets a certain kind of creature (CR 601.2f).
@@ -1712,6 +1722,9 @@ pub struct GameExtra {
     /// Targets are being chosen on announcement: the choice and what targeting sets off
     /// (ward, "becomes the target") happen now, the owner's answers when it resolves.
     pub announcing: bool,
+    /// The stack id of the spell or ability whose targets are being announced: what a ward
+    /// trigger set off now counters (`Game::ward_target`).
+    pub announcing_id: Option<u32>,
     /// The resolving spell's announced targets, until its own ability takes them.
     pub spell_targets: Option<Announced>,
     /// The announced targets of the ability resolving now (`choose_new` reads them).
@@ -1942,6 +1955,12 @@ pub struct GameExtra {
     /// This combat's attackers and the player each attacks (or whose planeswalker): "target
     /// creature defending player controls".
     pub attack_def: Vec<(u32, u8)>,
+    /// The active player's unblocked attackers and what each attacks, set as the declare
+    /// blockers step gives priority: what a sneak cost can return (CR 702.190a).
+    pub unblocked: Vec<(u32, super::combat::Def)>,
+    /// Permanents that entered attacking during this combat (sneak), for `combat` to add
+    /// to its attacks.
+    pub sneaked: Vec<(u32, super::combat::Def)>,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
