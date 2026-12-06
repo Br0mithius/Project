@@ -1415,11 +1415,11 @@ switch on, since that is where they matter.
 | Mean | +0.002 ± 0.006 | -0.003 ± 0.006 | +0.013 ± 0.006 | 0.000 | 0.000 |
 
 The helpful-spell guard changes a few games in the decks that hold protection instants,
-and nothing that clears the bar. The destroy guard plays the same games everywhere. A
-build that counts its firings found none in 800 games of Spencer (Hero's Downfall)
-against removal-heavy peers (King T'Challa, Black Widow, Bard, peer Thanos), seats all
-playing it: the bot's spell value already declines a destroy spell with nothing to
-destroy. Its fresh-seed pass was cut short by a machine restart and not resumed. Both
-stay off. They are there for when announced targets go live: they keep the bot from
-casting into a target it has to take but doesn't want. Raw files are in
-`research/data/pilot_ab/`.
+and nothing that clears the bar. The destroy guard plays the same games in every run here,
+because none of the seven league decks casts a destroy spell with nothing to destroy, and
+the peer decks that do play the flag in both arms of the test (`MSH_AI_EXP` sets every seat,
+the base seat included). The guard is not dead code: the review of PR 57 found Luminous
+Rebuke valued at 9.2 and cast into an empty board in peer games, which the guard stops.
+Its fresh-seed pass was cut short by a machine restart and not resumed. Both stay off.
+They are there for when announced targets go live, so the bot doesn't cast into a target it
+has to take but doesn't want. Raw files are in `research/data/pilot_ab/`.
