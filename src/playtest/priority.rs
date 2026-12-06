@@ -36,6 +36,26 @@ pub enum Step {
 }
 
 impl Step {
+    /// The step's name as the human sees it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Step::Setup => "Setup",
+            Step::Untap => "Untap step",
+            Step::Upkeep => "Upkeep",
+            Step::Draw => "Draw step",
+            Step::Main1 => "Precombat main phase",
+            Step::BeginCombat => "Beginning of combat",
+            Step::DeclareAttackers => "Declare attackers step",
+            Step::DeclareBlockers => "Declare blockers step",
+            Step::FirstStrikeDamage => "First-strike damage step",
+            Step::CombatDamage => "Combat damage step",
+            Step::EndCombat => "End of combat step",
+            Step::Main2 => "Postcombat main phase",
+            Step::End => "End step",
+            Step::Cleanup => "Cleanup step",
+        }
+    }
+
     /// Do players get priority in this step as a rule (CR 502.4 untap, 514.3 cleanup: only
     /// when something happens)?
     pub fn gives_priority(self) -> bool {
@@ -57,12 +77,41 @@ impl<'a> Game<'a> {
         self.ext.step = step;
     }
 
-    /// Players get priority in the current step (CR 117.3a). S4a: nothing happens here yet;
-    /// the bots and the human act in their own windows as before. S4c runs the priority
-    /// loop from here.
+    /// Players get priority in the current step (CR 117.3a). The bots act in their own
+    /// windows as before (design 4.3 rule 1); the human gets priority here
+    /// (`human_priority`).
     #[inline]
     pub(crate) fn priority_window(&mut self) {
+        self.priority_window_except(0);
+    }
+
+    /// `priority_window` where the seats in `covered` (bit per seat) get today's own window
+    /// for this step right after (the defenders before blocks, combat tricks, the end of
+    /// turn): the human is not asked twice.
+    #[inline]
+    pub(crate) fn priority_window_except(&mut self, covered: u32) {
         debug_assert!(self.ext.step.gives_priority());
+        if self.human.is_some() {
+            self.human_priority(covered);
+        }
+    }
+
+    /// The human player gets priority in this step (design 4.3: the real thing), when they
+    /// could act (`may_respond`) or stop at every window, unless `covered` says today's
+    /// window for this step asks them anyway.
+    fn human_priority(&mut self, covered: u32) {
+        let Some(seat) = self.human.as_ref().map(|h| h.seat) else {
+            return;
+        };
+        if covered & (1 << seat) != 0
+            || !self.players[seat].alive
+            || self.alive_count() <= 1
+            || !(self.link().opts.stop_every_window || self.may_respond(seat))
+        {
+            return;
+        }
+        let what = format!("{} (P{}'s turn)", self.ext.step.name(), self.active);
+        self.human_window(seat, &what, |_| {});
     }
 }
 

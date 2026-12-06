@@ -3473,3 +3473,40 @@ fn uldaros_copies_the_graveyard_cards_the_player_picks() {
     );
     assert_eq!(g.players[0].graveyard, vec![3]);
 }
+
+/// Design step S4c: the human gets priority in every step where they could act - an
+/// opponent's upkeep, beginning of combat and so on - and not when they have nothing at
+/// instant speed (`may_respond`).
+#[test]
+fn the_human_gets_priority_in_each_step_they_could_act() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bolt", "{G}", "Instant", "Bolt deals 2 damage to any target.", None),
+        card("Growth", "{G}", "Sorcery", "Put a +1/+1 counter on target creature.", None),
+    ]);
+    let phases = |hand: u16| {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        g.players[0].hand = vec![hand];
+        let asks = human(&mut g, |_, _| Answer::Pass);
+        g.take_turn(1, false);
+        let seen: Vec<String> = asks
+            .borrow()
+            .iter()
+            .filter_map(|a| match a {
+                Ask::Act { phase, .. } => Some(phase.clone()),
+                _ => None,
+            })
+            .collect();
+        seen
+    };
+    let with_bolt = phases(1);
+    for step in ["Upkeep (P1's turn)", "Draw step (P1's turn)", "Precombat main phase (P1's turn)"] {
+        assert!(with_bolt.iter().any(|p| p == step), "{step} in {with_bolt:?}");
+    }
+    let with_sorcery = phases(2);
+    assert!(
+        !with_sorcery.iter().any(|p| p.contains("P1's turn)")),
+        "nothing to do at instant speed: {with_sorcery:?}"
+    );
+}

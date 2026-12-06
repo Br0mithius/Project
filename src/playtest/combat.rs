@@ -342,6 +342,9 @@ impl<'a> Game<'a> {
             declared = keep;
         }
         if declared.is_empty() {
+            // (No attackers: the declare attackers step still gives priority; the blockers
+            // and damage steps are skipped, CR 508.8.)
+            self.priority_window();
             return;
         }
         self.in_combat = true;
@@ -371,6 +374,7 @@ impl<'a> Game<'a> {
         if attacks.is_empty() {
             self.in_combat = false;
             self.end_combat();
+            self.priority_window();
             return;
         }
         self.players[a].attacked_this_turn = true;
@@ -544,7 +548,8 @@ impl<'a> Game<'a> {
             .collect();
         defenders.sort();
         defenders.dedup();
-        self.priority_window();
+        let seats = |ps: &[usize]| ps.iter().fold(0u32, |m, &d| m | 1 << d);
+        self.priority_window_except(seats(&defenders));
         for &d in &defenders {
             if self.players[d].alive {
                 if self.is_human(d) {
@@ -745,7 +750,7 @@ impl<'a> Game<'a> {
         self.recalc();
         self.sba();
         // Combat tricks: the attacker first, then each defender.
-        self.priority_window();
+        self.priority_window_except(1 << a | seats(&defenders));
         for (k, p) in std::iter::once(a)
             .chain(defenders.iter().copied())
             .enumerate()
@@ -880,7 +885,7 @@ impl<'a> Game<'a> {
     pub(crate) fn damage_steps(&mut self, a: usize, defenders: &[usize], attacks: &[Attack]) {
         self.damage_step(a, attacks, true);
         if self.ext.first_struck.is_some() && self.players[a].alive {
-            self.priority_window();
+            self.priority_window_except(defenders.iter().fold(1u32 << a, |m, &d| m | 1 << d));
             for p in std::iter::once(a).chain(defenders.iter().copied()) {
                 if !self.players[p].alive {
                     continue;
@@ -899,6 +904,8 @@ impl<'a> Game<'a> {
             self.run_pending();
         }
         self.damage_step(a, attacks, false);
+        // (Players get priority after combat damage, CR 510.3.)
+        self.priority_window();
     }
 
     pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
