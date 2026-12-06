@@ -694,3 +694,29 @@ fn set_power_and_toughness_effects_apply_in_timestamp_order() {
     g.recalc();
     assert_eq!(pt(&g), (2, 2), "1/1 and a counter");
 }
+
+/// Design 5.2 (L3 scan), CR 613.8a: the pool's one same-layer dependency. A "loses all
+/// abilities" Aura on Aggressive Mammoth ("other creatures you control have trample")
+/// removes the grant whatever the timestamps say, because the grant's existence depends on
+/// the removal. `recalc` works out lost abilities before it collects static grants, so it
+/// gets this right without a dependency check.
+#[test]
+fn losing_all_abilities_also_ends_what_the_creature_grants_others() {
+    let db = db();
+    let d = prep(&[
+        db.get("Aggressive Mammoth").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Enchanted River's Grasp").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let mammoth = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    g.recalc();
+    assert!(perm(&g, bear).has(TRAMPLE));
+    let a = g.enter_card(1, 2, 1, false).unwrap();
+    g.attach_to(a, mammoth);
+    g.recalc();
+    assert!(perm(&g, mammoth).blank);
+    assert!(!perm(&g, mammoth).has(TRAMPLE));
+    assert!(!perm(&g, bear).has(TRAMPLE), "the grant is gone with the Mammoth's abilities");
+}
