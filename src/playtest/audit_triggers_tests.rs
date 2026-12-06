@@ -1487,3 +1487,22 @@ fn a_spell_countered_by_ward_keeps_its_cast_triggers() {
     assert_eq!(g.players[0].life, 9, "lost 2, gained 1: {log:#?}");
     assert!(g.stack.is_empty() && g.pending.is_empty());
 }
+
+/// "When ~ enters, you may destroy target artifact or enchantment": the target is chosen as
+/// the trigger goes on the stack (CR 603.3d), the "may" as it resolves. The Relic gains
+/// hexproof from its own "becomes the target" trigger, so nothing is destroyed, and the
+/// other artifact is not chosen instead (CR 608.2b).
+#[test]
+fn an_optional_trigger_chooses_its_target_as_it_goes_on_the_stack() {
+    let d0 = prep(&[card("Sage", "{2}{G}", "Creature — Elf", "When this creature enters, you may destroy target artifact or enchantment.", Some(("2", "1")))]);
+    let d1 = prep(&[
+        card("Relic", "{4}", "Artifact", "Whenever this artifact becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.\n{T}: Draw a card.", None),
+        card("Pebble", "{1}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    let relic = put(&mut g, 1, 0);
+    let pebble = put(&mut g, 1, 1);
+    put(&mut g, 0, 0);
+    assert!(g.idx(relic).is_some(), "the Relic, targeted, gained hexproof first");
+    assert!(g.idx(pebble).is_some(), "and nothing else was destroyed");
+}

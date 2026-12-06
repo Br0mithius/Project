@@ -1499,6 +1499,10 @@ const ANNOUNCE_DAMAGE_NOT_YET: &[&str] = &[
 
 /// Rules text the resolver reads to treat a target specially. An ability with any of it
 /// keeps choosing at resolution until the step that teaches that case.
+/// Optional abilities whose "may" is more than doing it or not (a reflexive "when you do",
+/// copies with new targets, a cast permission): not announced yet.
+const OPTIONAL_NOT_YET: &[&str] = &["when you do", "new targets", "you may cast", "you may play"];
+
 const ANNOUNCE_NOT_YET: &[&str] = &[
     "odd or even",
     "mana value x",
@@ -1566,7 +1570,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if !matches!(ab.cond, Cond::Always) {
         return Err(G::Condition);
     }
-    if ab.optional {
+    // ("You may destroy target ...": the target is chosen as the ability goes on the stack,
+    // CR 603.3d; whether to do it, as it resolves.)
+    if ab.optional && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
