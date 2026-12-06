@@ -1423,3 +1423,22 @@ Rebuke valued at 9.2 and cast into an empty board in peer games, which the guard
 Its fresh-seed pass was cut short by a machine restart and not resumed. Both stay off.
 They are there for when announced targets go live, so the bot doesn't cast into a target it
 has to take but doesn't want. Raw files are in `research/data/pilot_ab/`.
+
+## 6 Dec: S3b "spoken for" set for stacked triggers (`SPOKEN_FOR`): not shown, kept off
+
+The third S3b guard (design 3.5 item 1), bit 56. Since triggered abilities announce their
+targets as they go on the stack (S3a part 9, CR 603.3d), two harmful single-target triggers
+of one player that are put on the stack together could both aim at one creature, leaving
+the second with nothing to do. With the flag, a destroy, exile or bounce target avoids what
+an ability of the same player already on the stack has announced. When every candidate is
+spoken for, it picks among them as usual (`resolve.rs`, `choose_new`).
+
+`policy_ab`, 12,000 paired games a deck, SIM_VERSION 14 with the adopted rules on, the
+announce switch on in a scratch build, commit 663a182 (on part 9's branch): exactly 0.000
+on all seven decks (both Thanos lists, Drake, Will, JD, Andrew, Spencer), one seat and a
+seat that stops. A probe before building it found the same: in league and peer games, one
+player's stacked triggers share targets only when they put +1/+1 counters, where both
+apply anyway. No pool card pairs two harmful triggers this way today. The fresh-seed pass
+was stopped once both passes read exactly 0. The flag stays off, ready for cards that
+stack two such triggers (the test uses two copies of a landfall "destroy target creature"
+trigger).
