@@ -1855,7 +1855,8 @@ impl<'a> Game<'a> {
                 self.perms[i].commander = commander_slot;
             }
             if hasty {
-                self.perms[i].temp_kw |= HASTE;
+                let ts = self.stamp();
+                self.perms[i].grant_eot(HASTE, ts);
                 self.recalc();
             }
             // ("Enters with X +1/+1 counters", "a divinity counter": see `enter_card`.)
@@ -3513,9 +3514,7 @@ impl<'a> Game<'a> {
         // Goad lasts until the goading player's next turn; once-a-turn triggers reset.
         for x in self.perms.iter_mut() {
             x.goad &= !(1u8 << (a % 8));
-            if x.till.is_some_and(|t| t.2 == a as u8) {
-                x.till = None;
-            }
+            x.end_till(a);
             x.fired = 0;
             // "Choose one that hasn't been chosen this turn" (The Vision): all of them again.
             x.modes_this_turn = 0;
@@ -3842,6 +3841,7 @@ impl<'a> Game<'a> {
                 x.temp_p = 0;
                 x.temp_t = 0;
                 x.temp_kw = 0;
+                x.temp_grants.clear();
                 x.temp_base = None;
                 x.temp_creature = false;
                 x.temp_blank = false;
