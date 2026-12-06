@@ -638,6 +638,8 @@ impl RecalcInputs {
             spell_targets: _,
             stored_targets: _,
             announce_out: _,
+            ability_targets: _,
+            ability_stored: _,
             legal_check: _,
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
@@ -1655,6 +1657,11 @@ pub struct GameExtra {
     /// While `announcing`: what an effect that chooses its own way (damage) settled on,
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,
+    /// Triggered abilities on the stack that chose their targets as they were put there
+    /// (CR 603.3d), by stack object id (`Game::announce_trigger`).
+    pub ability_targets: Vec<(u32, Announced)>,
+    /// The announced targets of the triggered ability `run_pending` is about to resolve.
+    pub ability_stored: Option<Announced>,
     /// `candidates` is asked what is a legal target now (for an announced target as its
     /// ability resolves), not what the caster would choose: ward it could not pay again
     /// and a cost reduction's "must target" don't count.

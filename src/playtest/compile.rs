@@ -1526,7 +1526,7 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
     use crate::abilities::{Kind, Whose};
     use crate::restrict::PREV;
-    if !matches!(ab.trig, Trig::Spell)
+    if !(matches!(ab.trig, Trig::Spell) || announced_trigger(&ab.trig))
         || !matches!(ab.cond, Cond::Always)
         || ab.optional
         || ab.modal
@@ -1622,6 +1622,21 @@ pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
         return None;
     }
     Some(out)
+}
+
+/// Triggered abilities whose targets are chosen as they are put on the stack (CR 603.3d,
+/// step S3a part 9): those that trigger on an event or a step. Activated abilities, loyalty
+/// abilities and Saga chapters still choose as they resolve.
+pub fn announced_trigger(t: &Trig) -> bool {
+    matches!(
+        t,
+        Trig::Enters
+            | Trig::Dies
+            | Trig::Attacks
+            | Trig::CombatDamage
+            | Trig::Phase { .. }
+            | Trig::Event(..)
+    )
 }
 
 /// One target the announcement can hold: a single permanent (or "any target"), not the

@@ -1002,3 +1002,63 @@ fn an_aura_spell_sets_off_becomes_the_target() {
     assert!(log.iter().any(|l| l.contains("aura") && l.contains("targets Bear")), "{log:#?}");
     assert!(g.stack.is_empty());
 }
+
+fn assassin_game(announce: bool, assassin: &str, answer: &str) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Assassin", "{1}{B}", "Creature — Human Assassin", assassin, Some(("1", "1"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Answer", "{1}{G}", "Enchantment", answer, None),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 3, 'B');
+    let bear = put(&mut g, 1, 2);
+    put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// Step S3a, part 9: a triggered ability chooses its targets as it is put on the stack (CR
+/// 603.3d). The Assassin's trigger and the opponent's go on the stack together, the active
+/// player's first (CR 603.3b), so the opponent's resolves first and makes a 4/4; the
+/// Assassin's trigger had already chosen the Bear. (Chosen on resolution, the old way, it
+/// takes the 4/4.)
+#[test]
+fn a_triggered_ability_chooses_its_target_as_it_goes_on_the_stack() {
+    let kill = "When this creature enters, destroy target creature an opponent controls.";
+    let alarm = "Whenever a creature an opponent controls enters, create a 4/4 green Beast creature token.";
+    for announce in [true, false] {
+        let (mut g, bear) = assassin_game(announce, kill, alarm);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let beast = g.perms.iter().any(|x| x.ctrl == 1 && x.p == 4);
+        let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+        if announce {
+            assert!(g.idx(bear).is_none() && beast, "{log:#?}");
+            assert!(at("targets Bear") < at("resolves Answer"), "{log:#?}");
+        } else {
+            assert!(g.idx(bear).is_some() && !beast, "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+        assert!(g.ext.ability_stored.is_none() && g.ext.stored_targets.is_none());
+    }
+}
+
+/// CR 608.2b for a triggered ability: its one target gained hexproof before it resolved,
+/// so it doesn't resolve; the life it would gain isn't gained either.
+#[test]
+fn a_triggered_ability_whose_target_became_illegal_does_not_resolve() {
+    let burn = "When this creature enters, it deals 3 damage to target creature an opponent controls. You gain 3 life.";
+    let veil = "Whenever a creature an opponent controls enters, target creature you control gains hexproof until end of turn.";
+    let (mut g, bear) = assassin_game(true, burn, veil);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+    assert!(g.perms[g.idx(bear).unwrap()].has(HEXPROOF), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    assert_eq!(g.players[0].life, 30, "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+}
