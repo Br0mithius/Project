@@ -1182,3 +1182,36 @@ fn destroy_needs_victim_keeps_murder_with_only_indestructible_targets() {
     assert!(!run(f, false), "the flag: kept");
     assert!(run(f, true), "a Bear to destroy: cast");
 }
+
+#[test]
+fn destroy_needs_victim_holds_at_instant_speed_too() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Murder", "{1}{B}{B}", "Instant", "Destroy target creature.", None),
+        card("Wall", "{2}", "Creature — Wall", "Indestructible", Some(("0", "4"))),
+    ]);
+    // P0's end-of-turn play and its removal on an attacker, with only the Wall to aim at.
+    let eot = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        for _ in 0..3 {
+            put(&mut g, 0, 0);
+        }
+        put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        end_of_turn(&mut g, 0, false);
+        g.players[0].hand.len()
+    };
+    let instant = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        for _ in 0..3 {
+            put(&mut g, 0, 0);
+        }
+        put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        cast_instant(&mut g, 0, 0, None, "test")
+    };
+    let f = exp::DESTROY_NEEDS_VICTIM;
+    assert!(instant(0), "default: cast at the Wall");
+    assert!(!instant(f), "the flag: kept at instant speed");
+    assert_eq!(eot(f), 1, "the flag: kept at end of turn");
+}

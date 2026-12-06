@@ -5745,7 +5745,11 @@ fn destroy_finds_no_victim(g: &Game, p: usize, c: &SimCard) -> bool {
     let Some(slots) = announce_slots(ab) else {
         return false;
     };
-    let Some(&(t, true, SlotKind::Destroy)) = slots.first() else {
+    let Some(t) = slots
+        .first()
+        .filter(|sl| sl.harmful && sl.kind == SlotKind::Destroy)
+        .map(|sl| sl.target)
+    else {
         return false;
     };
     if t.mass {
@@ -5773,14 +5777,26 @@ fn destroy_finds_no_victim(g: &Game, p: usize, c: &SimCard) -> bool {
     })
 }
 
+/// `exp::DESTROY_NEEDS_VICTIM` for a cast of hand slot `h`, on every path the bot casts
+/// from hand (main phase, instant speed, end of turn): true keeps the card.
+fn keeps_destroy(g: &mut Game, p: usize, h: usize) -> bool {
+    if !destroy_kept(g, p, &g.players[p].cards[g.players[p].hand[h] as usize]) {
+        return false;
+    }
+    let name = g.players[p].cards[g.players[p].hand[h] as usize].name.clone();
+    g.note(|| format!("   P{} keeps {}: nothing it would destroy", p, name));
+    true
+}
+
+/// `keeps_destroy` without the log line, for a loop that holds the game borrowed.
+fn destroy_kept(g: &Game, p: usize, c: &SimCard) -> bool {
+    exp_on(g, p, exp::DESTROY_NEEDS_VICTIM) && destroy_finds_no_victim(g, p, c)
+}
+
 fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
     if let Act::Cast(Src::Hand(h), _) = act {
-        if exp_on(g, p, exp::DESTROY_NEEDS_VICTIM) {
-            let c = &g.players[p].cards[g.players[p].hand[h] as usize];
-            if destroy_finds_no_victim(g, p, c) {
-                g.note(|| format!("   P{} keeps {}: nothing it would destroy", p, c.name));
-                return false;
-            }
+        if keeps_destroy(g, p, h) {
+            return false;
         }
     }
     match act {
@@ -6615,6 +6631,9 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
             .unwrap_or_default();
         g.note(|| format!("AI P{} instant-speed {}{} ({})", p, name, at, why));
     }
+    if keeps_destroy(g, p, h) {
+        return false;
+    }
     g.focus = focus;
     let ok = g.cast(p, Src::Hand(h), CastOpts::default());
     g.focus = None;
@@ -7049,7 +7068,7 @@ fn protection_fits(c: &SimCard, text: &str, x: &Perm) -> bool {
 fn protection_can_target(c: &SimCard, x: &Perm) -> bool {
     let slot = announced_spell(c)
         .and_then(announce_slots)
-        .and_then(|s| s.first().map(|&(t, ..)| (t.kind, t.whose, t.mass)));
+        .and_then(|s| s.first().map(|sl| (sl.target.kind, sl.target.whose, sl.target.mass)));
     let grant = || {
         effects_of(c, false).find_map(|e| match e {
             Effect::Grant { to, .. } => Some((to.kind, to.whose, to.mass)),
@@ -7452,7 +7471,7 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
                 continue;
             }
             let v = spell_value(g, p, pl.hand[h], false, false);
-            if v > 1.0 && best.is_none_or(|b| v > b.0) {
+            if v > 1.0 && best.is_none_or(|b| v > b.0) && !destroy_kept(g, p, c) {
                 best = Some((v, h));
             }
         }
