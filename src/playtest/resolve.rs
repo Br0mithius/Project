@@ -6660,8 +6660,8 @@ impl<'a> Game<'a> {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
                         }
-                        if host.is_some() {
-                            self.perms[i].attached = host;
+                        if let Some(h) = host {
+                            self.attach_to(i, h);
                         }
                         // "With an additional +1/+1 counter", "with a finality counter".
                         self.reborn_details(ctx, i);
