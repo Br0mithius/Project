@@ -21,7 +21,7 @@ fn main() {
     let mut unread_events: Vec<String> = Vec::new();
     let mut chance_texts: Vec<String> = Vec::new();
     // Stack step S3a: abilities that choose their targets on announcement so far.
-    let (mut targeting, mut announced) = (0u32, 0u32);
+    let (mut targeting, mut announced, mut announced_on_stack) = (0u32, 0u32, 0u32);
     let mut announced_names: Vec<String> = Vec::new();
     for card in &db.cards {
         let c = compile::compile(card);
@@ -31,6 +31,12 @@ fn main() {
             .iter()
             .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
             .filter(|a| !matches!(a.trig, Trig::Static) && a.text.contains("target"))
+            .count() as u32;
+        announced_on_stack += c
+            .abilities
+            .iter()
+            .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
+            .filter(|a| compile::announces_on_stack(&a.trig) && compile::announce_slots(a).is_some())
             .count() as u32;
         if compile::announced_spell(&c).is_some() {
             announced += 1;
@@ -122,6 +128,10 @@ fn main() {
         announced, targeting
     );
     println!("  {}", announced_names.join(", "));
+    println!(
+        "  and {} triggered and activated abilities, which choose as they go on the stack",
+        announced_on_stack
+    );
     if !unread_events.is_empty() {
         println!(
             "\n== Events the simulator doesn't fire ({})",

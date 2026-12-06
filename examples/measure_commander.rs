@@ -86,8 +86,9 @@ fn main() {
     let own: BTreeSet<String> = deck
         .cards
         .iter()
-        .filter(|(n, _)| db.get(n).is_some_and(|c| !c.is_land()))
-        .map(|(n, _)| n.clone())
+        .filter_map(|(n, _)| db.get(n))
+        .filter(|c| !c.is_land())
+        .map(|c| c.name.clone())
         .filter(|n| wanted(n))
         .collect();
     eprintln!(
@@ -131,8 +132,9 @@ fn main() {
     let t0 = std::time::Instant::now();
     for (k, chunk) in chunks.iter().enumerate() {
         let s = seed.wrapping_mul(1_000_003) ^ (k as u64 * 7907);
-        // The deck's own spells are kept from the first chunk only, so only it plays them
-        // (`measure_opts`: the other values are the same either way).
+        // Only the own spells asked for are played, and in the first chunk only
+        // (`measure_opts`: every other value is the same either way).
+        let own_here = |n: &str| k == 0 && own.contains(n);
         let peer_ms = simvalues::measure_opts(
             &name,
             &prepared,
@@ -143,7 +145,7 @@ fn main() {
             0xC0_33AD ^ s,
             &progress,
             &cancel,
-            k == 0,
+            &own_here,
         );
         let table_ms = simvalues::measure_opts(
             &name,
@@ -155,7 +157,7 @@ fn main() {
             0x7AB1E ^ s,
             &progress,
             &cancel,
-            k == 0,
+            &own_here,
         );
         for p in &peer_ms {
             let is_chunk = chunk.iter().any(|c| c.name == p.card);

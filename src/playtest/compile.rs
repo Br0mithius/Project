@@ -1425,6 +1425,16 @@ pub fn announced_spell(c: &SimCard) -> Option<&SimAbility> {
     }
 }
 
+/// One target an announced ability chooses: which effect asks for it, the target, whether
+/// it is harmful to its owner, and how the effect sets the bot's choice up.
+#[derive(Debug, Clone, Copy)]
+pub struct Slot<'a> {
+    pub effect: usize,
+    pub target: &'a crate::abilities::Target,
+    pub harmful: bool,
+    pub kind: SlotKind,
+}
+
 /// What an announced target is for: the effect sets the bot's choice up differently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SlotKind {
@@ -1433,7 +1443,38 @@ pub enum SlotKind {
     /// "~ deals N damage to any target / target creature ...": one target, which may be a
     /// player (kept as `state::player_subject`).
     Damage,
+    /// Chosen by a plain `pick`: "target creature gets +N/+N", "gains <keywords>", "put a
+    /// +1/+1 counter on target creature".
+    Pick,
+    /// "Target creature gets -N/-N": the bot aims it at the best creature it kills
+    /// (`Game::shrink_terms`).
+    Shrink,
+    /// The target of the slot before it, for a second effect on the same target: nothing
+    /// is chosen (or paid, or set off) a second time.
+    Same,
 }
+
+/// Wordings the pump and grant effects treat specially (the target of another effect, a
+/// choice the text describes, a second creature): not announced yet.
+const ANNOUNCE_PUMP_NOT_YET: &[&str] = &[
+    "do the same for",
+    "your choice of",
+    "for as long as",
+    "fight",
+    "each other",
+    "up to",
+];
+
+/// Wordings the +1/+1 counter effect treats specially (connive, Black Widow's choice,
+/// tokens just made, counters spread out): not announced yet.
+const ANNOUNCE_COUNTERS_NOT_YET: &[&str] = &[
+    "connive",
+    "if you don't",
+    "each of them",
+    "distribute",
+    "if it's a creature",
+    "for each",
+];
 
 /// Wordings the damage effect treats specially (several targets, divided damage, damage by
 /// another source, a player named by the text): not announced yet.
@@ -1479,46 +1520,138 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// them, or `None` when it still chooses as it resolves. The whole ability moves or none
 /// of it does (design R13): every effect must be of a kind that can take stored targets.
 /// So far: one "destroy target ...", "exile target ..." or "deals N damage to (any) target
-/// ..." effect, a single target, no mode, condition, option or cost on resolution.
-pub fn announce_slots(
-    ab: &SimAbility,
-) -> Option<Vec<(&crate::abilities::Target, bool, SlotKind)>> {
-    use crate::abilities::Kind;
-    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
-    if !matches!(ab.trig, Trig::Spell)
+/// ..." effect; or a pump, grant, -N/-N or +1/+1 counter on one target creature, which may
+/// be followed by more of the same on that creature and "you gain N life"; a single target,
+/// no mode, condition, option or cost on resolution.
+pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
+    use crate::abilities::{Kind, Whose};
+    use crate::restrict::PREV;
+    if !(matches!(ab.trig, Trig::Spell) || announces_on_stack(&ab.trig))
         || !matches!(ab.cond, Cond::Always)
         || ab.optional
         || ab.modal
         || ab.pay.is_some()
         || ab.gate.is_some()
-        || ab.effects.len() != 1
+        || ab.effects.is_empty()
         || ANNOUNCE_NOT_YET.iter().any(|w| ab.text.contains(w))
     {
         return None;
     }
-    let (t, kind) = match &ab.effects[0] {
-        Effect::Destroy(t) => (t, SlotKind::Destroy),
-        Effect::Exile {
-            target,
-            until: false,
-        } => (target, SlotKind::Exile),
-        Effect::Damage { to, .. }
-            if to.whose != crate::abilities::Whose::Yours
-                && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| ab.text.contains(w)) =>
-        {
-            (to, SlotKind::Damage)
-        }
-        _ => return None,
+    let text = ab.text.as_str();
+    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| text.contains(w));
+    // "Put a trample counter on target creature" is a counter, not a grant (`Effect::Grant`).
+    let grant_ok = |keywords: &[String]| {
+        pump_ok
+            && !keywords
+                .iter()
+                .any(|k| text.contains(&format!("{k} counter on")))
     };
-    if t.mass
-        || t.count > 1
-        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
-        || t.kind == Kind::AnyTarget && kind != SlotKind::Damage
-        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER)
-    {
+    let only = ab.effects.len() == 1;
+    let mut out: Vec<Slot> = Vec::new();
+    // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
+    let mut prev: Option<&crate::abilities::Target> = None;
+    for (k, e) in ab.effects.iter().enumerate() {
+        let slot = |target, harmful, kind| Slot {
+            effect: k,
+            target,
+            harmful,
+            kind,
+        };
+        // What may follow on a target already chosen: a second effect on the same target,
+        // which takes the first's choice; "it gains hexproof" (the target just chosen, read
+        // back by `prev_ids`); "you gain 2 life" (no target).
+        if let Some(p) = prev {
+            match e {
+                Effect::Pump { to, .. } if pump_ok && to == p => {
+                    out.push(slot(to, false, SlotKind::Same));
+                    continue;
+                }
+                Effect::Grant { keywords, to, .. } if grant_ok(keywords) && to == p => {
+                    out.push(slot(to, false, SlotKind::Same));
+                    continue;
+                }
+                Effect::Pump { to, .. } | Effect::Grant { to, .. }
+                    if pump_ok && to.kind == Kind::It && to.restr.has(PREV) =>
+                {
+                    continue
+                }
+                Effect::GainLife(n) if !n.x && !text.contains("each player gains") => continue,
+                _ => {}
+            }
+        }
+        // A new target. Destroy and exile take no company yet: what they say after
+        // ("its controller ...") reads the destroyed permanent.
+        let (t, harmful, kind) = match e {
+            Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
+            Effect::Exile {
+                target,
+                until: false,
+            } if only => (target, target.whose != Whose::Yours, SlotKind::Exile),
+            Effect::Damage { to, .. }
+                if to.whose != Whose::Yours
+                    && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>
+            {
+                (to, true, SlotKind::Damage)
+            }
+            Effect::Pump { power, to, .. } if pump_ok => {
+                (to, *power < 0 && to.whose != Whose::Yours, SlotKind::Pick)
+            }
+            Effect::Grant { keywords, to, .. } if grant_ok(keywords) => {
+                (to, false, SlotKind::Pick)
+            }
+            Effect::Shrink { amount, to, .. } if !amount.x && pump_ok => {
+                (to, to.whose != Whose::Yours, SlotKind::Shrink)
+            }
+            Effect::PlusCounters { amount, to }
+                if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
+            {
+                (to, false, SlotKind::Pick)
+            }
+            _ => return None,
+        };
+        if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
+            return None;
+        }
+        out.push(slot(t, harmful, kind));
+        prev = Some(t);
+    }
+    // Each new target is one "target" in the text, so nothing else in it is a target that
+    // would still be chosen on resolution.
+    let chosen = out.iter().filter(|s| s.kind != SlotKind::Same).count();
+    if !only && text.matches("target").count() != chosen {
         return None;
     }
-    Some(vec![(t, t.whose != crate::abilities::Whose::Yours, kind)])
+    Some(out)
+}
+
+/// Abilities whose targets are chosen as they are put on the stack: triggered abilities
+/// (CR 603.3d; Saga chapters are triggered too, 715.2), step S3a part 9, and activated
+/// abilities, loyalty abilities and power-up as they are activated (602.2b), part 10.
+pub fn announces_on_stack(t: &Trig) -> bool {
+    matches!(
+        t,
+        Trig::Enters
+            | Trig::Dies
+            | Trig::Attacks
+            | Trig::CombatDamage
+            | Trig::Phase { .. }
+            | Trig::Event(..)
+            | Trig::Chapter(_)
+            | Trig::Activated { .. }
+            | Trig::Loyalty(_)
+            | Trig::PowerUp(_)
+    )
+}
+
+/// One target the announcement can hold: a single permanent (or "any target"), not the
+/// source, a player, a spell or the target of an earlier effect.
+fn plain(t: &crate::abilities::Target) -> bool {
+    use crate::abilities::Kind;
+    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    !(t.mass
+        || t.count > 1
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
+        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER))
 }
 
 /// Does this ability work from the graveyard (and only there)?

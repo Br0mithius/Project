@@ -1076,6 +1076,13 @@ impl<'a> Game<'a> {
         };
         let list = self.spell_list(p, src);
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        // Step S3a: an Aura spell with nothing it could enchant can't be cast (CR 303.4a,
+        // 601.2c; the proposal would be undone, 601.2e): nothing is paid. (With the switch
+        // off it still enters and is put into the graveyard by state-based actions.)
+        if self.ext.announce_targets && !back && !self.has_targets(p, (list as u8, idx)) {
+            self.note(|| format!("P{} can't cast {}: it has no legal target", p, c.name));
+            return false;
+        }
         // "This spell costs {3} less to cast if it targets a tapped creature": cast for less,
         // it must target one (CR 601.2f).
         let must_target = if back || opts.free {
@@ -1551,6 +1558,10 @@ impl<'a> Game<'a> {
         if back || sp.overloaded {
             return;
         }
+        if c.is(T_AURA) {
+            self.announce_aura(id);
+            return;
+        }
         let Some(ab) = announced_spell(c) else {
             return;
         };
@@ -1591,6 +1602,100 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Step S3a: an Aura spell targets what it will enchant (CR 303.4a), so it chooses as it
+    /// is cast: the bot's pick (`ai::aura_target`) or the person's. Ward is paid and what
+    /// targeting sets off waits on the stack above it (design 3.4). On resolution the
+    /// target is checked again (`Game::aura_spell_target_legal`); an illegal target means
+    /// the spell doesn't resolve (CR 608.3b).
+    fn announce_aura(&mut self, id: u32) {
+        let Some(k) = self.stack.iter().rposition(|x| x.id == id) else {
+            return;
+        };
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let (p, card, watch) = (sp.ctrl, (sp.list as u8, sp.idx), sp.watch.clone());
+        let pick = self.h_aura_target(p, card);
+        let mut out = Announced {
+            card,
+            back: false,
+            ..Default::default()
+        };
+        if let Some(t) = pick {
+            let tid = self.perms[t].id;
+            // (Logged like every other choice of target: `audit_targets`.)
+            if self.log.is_some() || self.stats.is_some() {
+                let cands: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| self.aura_spell_target_legal(p, card, &self.perms[i]))
+                    .collect();
+                let outer = std::mem::replace(&mut self.effect_kind, "aura");
+                let harmful = self.card(card).harmful_aura;
+                self.audit_targets(p, &[tid], harmful, &cands);
+                self.effect_kind = outer;
+            }
+            out.warded = self.perms[t].ctrl as usize != p && !self.pay_ward(p, t);
+            let outer_watch = std::mem::replace(
+                &mut self.ext.cast_watch,
+                watch.map(|w| CastWatch { live: true, ..w }),
+            );
+            let outer = std::mem::replace(&mut self.ext.announcing, true);
+            self.spell_target_chosen(Some(tid), None);
+            // "Whenever ~ becomes the target of a spell" (Ruric Thar): an Aura spell targets
+            // too (CR 303.4a), as `choose_new` does for every other announced target.
+            if let Some(i) = self.idx(tid) {
+                let snap = self.perms[i].clone();
+                self.actor = p as u8;
+                self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
+            }
+            self.ext.announcing = outer;
+            let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
+            out.slots.push_back(vec![tid]);
+            if let Some(k) = self.stack.iter().rposition(|x| x.id == id) {
+                if let StackKind::Spell(sp) = &mut self.stack[k].kind {
+                    sp.watch = watch.map(|w| CastWatch { live: false, ..w });
+                }
+            }
+        } else {
+            out.slots.push_back(Vec::new());
+        }
+        if let Some(k) = self.stack.iter().rposition(|x| x.id == id) {
+            if let StackKind::Spell(sp) = &mut self.stack[k].kind {
+                sp.targets = Some(out);
+            }
+        }
+    }
+
+    /// Can the Aura spell `card` that player `p` is about to cast enchant anything (CR
+    /// 303.4a, 601.2c)? `cast_plan`'s `targets_exist` asks the same of instants and
+    /// sorceries; any other spell has nothing to check here.
+    fn has_targets(&self, p: usize, card: CardRef) -> bool {
+        !self.card(card).is(T_AURA)
+            || self
+                .perms
+                .iter()
+                .any(|h| self.aura_spell_target_legal(p, card, h))
+    }
+
+    /// An Aura spell whose target was chosen as it was cast: why it doesn't resolve, if it
+    /// doesn't (ward unpaid, or the target gone or illegal now: CR 608.3b).
+    fn aura_fails(&self, sp: &SpellOnStack) -> Option<&'static str> {
+        let a = sp.targets.as_ref()?;
+        let card = (sp.list as u8, sp.idx);
+        if sp.back || !self.card(card).is(T_AURA) {
+            return None;
+        }
+        if a.warded {
+            return Some("the target's ward isn't paid: it's countered");
+        }
+        let legal = a
+            .slots
+            .front()
+            .and_then(|ids| ids.first())
+            .and_then(|&tid| self.idx(tid))
+            .is_some_and(|i| self.aura_spell_target_legal(sp.ctrl, card, &self.perms[i]));
+        (!legal).then_some("its target is gone or illegal: it doesn't resolve")
+    }
+
     /// Takes the spell `id` off the stack: it resolves or is countered (CR 608.2n, 701.6a).
     /// It is the top object: whatever was put above it has resolved.
     fn take_spell(&mut self, id: u32) -> Option<SpellOnStack> {
@@ -1605,6 +1710,12 @@ impl<'a> Game<'a> {
     /// A countered spell leaves the stack for its owner's graveyard, or where the
     /// counterspell or the spell itself says (CR 701.6a).
     fn spell_countered(&mut self, sp: SpellOnStack) {
+        self.spell_off_stack(sp, None);
+    }
+
+    /// The spell leaves the stack without resolving: countered (`why` None), or for the
+    /// reason given (an Aura spell's illegal target, CR 608.3b).
+    fn spell_off_stack(&mut self, sp: SpellOnStack, why: Option<&'static str>) {
         let SpellOnStack {
             ctrl: p,
             list,
@@ -1625,14 +1736,21 @@ impl<'a> Game<'a> {
             };
             // Bilbo's Gambit: back to its owner's hand. Thranduil's Decree: a permanent
             // spell is exiled, and the Decree's player may cast it for free.
-            let how = self.ext.counter_how.take();
+            let how = if why.is_none() {
+                self.ext.counter_how.take()
+            } else {
+                None
+            };
             let permanent = spell_types & (T_INSTANT | T_SORCERY) == 0;
             let to = match how {
                 Some((1, _)) => "hand",
                 Some((2, _)) if permanent && commander_slot == 0 => "exile",
                 _ => to,
             };
-            self.note(|| format!("  {} is countered (-> {})", c.name, to));
+            match why {
+                None => self.note(|| format!("  {} is countered (-> {})", c.name, to)),
+                Some(why) => self.note(|| format!("  {} ({}) -> {}", c.name, why, to)),
+            }
             match src {
                 Src::Prepared(_) => {}
                 _ if to == "hand" => self.players[list].hand.push(idx),
@@ -1669,6 +1787,10 @@ impl<'a> Game<'a> {
     /// The spell resolves (CR 608): a permanent spell enters the battlefield, an instant
     /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
     fn resolve_spell(&mut self, sp: SpellOnStack) -> bool {
+        if let Some(why) = self.aura_fails(&sp) {
+            self.spell_off_stack(sp, Some(why));
+            return true;
+        }
         let SpellOnStack {
             ctrl: p,
             list,
@@ -1697,8 +1819,16 @@ impl<'a> Game<'a> {
         self.ext.countered_caster = None;
         // The player at the table says what their Aura enchants, once (it attaches as it
         // enters, below).
-        let human_aura: Option<Option<u32>> =
-            (!back && c.is(T_AURA) && self.is_human(p)).then(|| {
+        // (Announced: chosen as it was cast, `announce_aura`.)
+        let announced_aura = targets
+            .as_ref()
+            .filter(|_| !back && c.is(T_AURA))
+            .and_then(|a| a.slots.front().and_then(|ids| ids.first().copied()));
+        let human_aura: Option<Option<u32>> = (!back
+            && c.is(T_AURA)
+            && announced_aura.is_none()
+            && self.is_human(p))
+        .then(|| {
                 self.h_aura_target(p, (list as u8, idx))
                     .map(|t| self.perms[t].id)
             });
@@ -1735,7 +1865,12 @@ impl<'a> Game<'a> {
                 pend.x = x;
             }
             // Auras attach as they enter.
-            if c.is(T_AURA) {
+            if let Some(tid) = announced_aura {
+                // Ward was paid and the target checked (`aura_fails`) already.
+                if let (Some(j), Some(_)) = (self.idx(id), self.idx(tid)) {
+                    self.attach_aura(j, tid);
+                }
+            } else if c.is(T_AURA) {
                 let target = match human_aura {
                     Some(t) => t.and_then(|tid| self.idx(tid)),
                     None => ai::aura_target(self, p, (list as u8, idx)),

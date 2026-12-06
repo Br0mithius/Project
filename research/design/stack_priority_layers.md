@@ -209,6 +209,35 @@ resolved.
 Not modelled: the second pass of CR 603.3b for abilities that trigger on another ability
 triggering. Nothing in the pool needs it.
 
+### 3.5 Before S3b flips the switch
+
+Where S3a stands (parts 1 to 11): instants and sorceries with one or two plain targets
+(destroy, exile, damage, pump, grant, -N/-N, +1/+1 counters, with "it gains" and a life gain
+after), Aura spells, and triggered, activated, loyalty and chapter abilities of the same
+shapes choose their targets as they are cast or put on the stack. `sim_coverage` prints the
+count. Switch-on runs move league and peer win rates by well under a tenth of a point.
+
+What the switch-on games show that S3b must settle first, each as an `ai::exp` flag with
+policy_ab numbers where it is a bot rule:
+
+1. Two triggers put on the stack together now choose independently, so both can aim at
+   one creature and the second does nothing. Today the second chooses after the first has
+   resolved. The bot needs to see what is already targeted on the stack (a "spoken for"
+   set read by `choose_new`).
+2. A helpful spell is cast when the only legal target is an opponent's (review of PR 41:
+   Take Up the Shield with no creature of its own). That is legal (CR 601.2c holds), so it
+   is a bot rule: don't cast a helpful targeted spell with no friendly target.
+3. Fights stay on resolution: the bot picks a fight it wins on the board after the pump,
+   so announcing them needs a projected board.
+4. Counterspells already choose the spell they answer as they are cast
+   (`ai::respond_to_spell`); what is missing is the check on resolution that the spell is
+   still on the stack, which S4 brings with responses.
+5. The owner's answer to an Aura's target (protection, redirect) happens for other spells
+   on resolution through `stored_now` and not for Auras; it goes with S4's responses.
+
+S3b then: flip `ANNOUNCE_TARGETS`, delete the at-resolution path for the abilities that
+announce, bump `SIM_VERSION` once, and re-measure what the version table asks for.
+
 ## 4. Priority
 
 ### 4.1 The loop
