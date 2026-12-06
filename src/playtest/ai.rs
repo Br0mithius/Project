@@ -2293,6 +2293,21 @@ pub mod exp {
     /// the adoption, six runs: dropping it costs 0.07 ± 0.14); the two rules overlap. An
     /// entry is measured with the adopted rules on (see `deck_profile`).
     pub const DECK_PROFILE: u64 = 1 << 53;
+
+    /// A protection spell answers removal only when it can target what is threatened (its
+    /// target is that kind of permanent, and not only an opponent's): Take Up the Shield
+    /// ("target creature") is not cast to save an artifact. Default: any protection spell
+    /// in hand answers, whatever it can target; when nothing of ours fits, its target is
+    /// then an opponent's creature (with announced targets, CR 601.2c) or nothing (design
+    /// 3.5, item 2).
+    pub const HELP_TARGET_FITS: u64 = 1 << 54;
+
+    /// A "destroy target ..." spell from hand is not cast when no candidate is one the bot
+    /// would pick (`choose_victims`: an opponent's, and not indestructible). Default: cast
+    /// when its value says so; with every opposing candidate indestructible (Captain Marvel,
+    /// Earth's Protector; The Sentry; indestructible tokens) the spell then does nothing, and
+    /// with announced targets it must take one of them anyway (CR 601.2c; design 3.5).
+    pub const DESTROY_NEEDS_VICTIM: u64 = 1 << 55;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -5721,7 +5736,69 @@ fn pip_mask(m: &Mana) -> u8 {
         .fold(0u8, |a, i| a | 1 << i)
 }
 
+/// `exp::DESTROY_NEEDS_VICTIM`: the spell `c` from hand destroys one target, and nothing it
+/// could target is a permanent `choose_victims` would pick.
+fn destroy_finds_no_victim(g: &Game, p: usize, c: &SimCard) -> bool {
+    let Some(ab) = announced_spell(c) else {
+        return false;
+    };
+    let Some(slots) = announce_slots(ab) else {
+        return false;
+    };
+    let Some(t) = slots
+        .first()
+        .filter(|sl| sl.harmful && sl.kind == SlotKind::Destroy)
+        .map(|sl| sl.target)
+    else {
+        return false;
+    };
+    if t.mass {
+        return false;
+    }
+    let ctx = Ctx {
+        ctrl: p,
+        src: None,
+        snap: None,
+        card: Some(c),
+        card_ref: None,
+        subject: None,
+        text: &ab.text,
+        until_eot: ab.until_eot,
+        overload: false,
+        card_restr: ab.card_restr,
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    !g.candidates(&ctx, t, true).iter().any(|&i| {
+        let x = &g.perms[i];
+        x.ctrl as usize != p && !x.has(INDESTRUCTIBLE)
+    })
+}
+
+/// `exp::DESTROY_NEEDS_VICTIM` for a cast of hand slot `h`, on every path the bot casts
+/// from hand (main phase, instant speed, end of turn): true keeps the card.
+fn keeps_destroy(g: &mut Game, p: usize, h: usize) -> bool {
+    if !destroy_kept(g, p, &g.players[p].cards[g.players[p].hand[h] as usize]) {
+        return false;
+    }
+    let name = g.players[p].cards[g.players[p].hand[h] as usize].name.clone();
+    g.note(|| format!("   P{} keeps {}: nothing it would destroy", p, name));
+    true
+}
+
+/// `keeps_destroy` without the log line, for a loop that holds the game borrowed.
+fn destroy_kept(g: &Game, p: usize, c: &SimCard) -> bool {
+    exp_on(g, p, exp::DESTROY_NEEDS_VICTIM) && destroy_finds_no_victim(g, p, c)
+}
+
 fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
+    if let Act::Cast(Src::Hand(h), _) = act {
+        if keeps_destroy(g, p, h) {
+            return false;
+        }
+    }
     match act {
         Act::Cast(src, opts) => g.cast(p, src, opts),
         Act::Activate(id, k) => g.activate(p, id, k),
@@ -6554,6 +6631,9 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
             .unwrap_or_default();
         g.note(|| format!("AI P{} instant-speed {}{} ({})", p, name, at, why));
     }
+    if keeps_destroy(g, p, h) {
+        return false;
+    }
     g.focus = focus;
     let ok = g.cast(p, Src::Hand(h), CastOpts::default());
     g.focus = None;
@@ -6983,6 +7063,25 @@ fn protection_fits(c: &SimCard, text: &str, x: &Perm) -> bool {
     })
 }
 
+/// The protection spell `c` can target `x` for its controller: the kind its target names
+/// takes `x`, and the target is not "an opponent controls" (`exp::HELP_TARGET_FITS`).
+fn protection_can_target(c: &SimCard, x: &Perm) -> bool {
+    let slot = announced_spell(c)
+        .and_then(announce_slots)
+        .and_then(|s| s.first().map(|sl| (sl.target.kind, sl.target.whose, sl.target.mass)));
+    let grant = || {
+        effects_of(c, false).find_map(|e| match e {
+            Effect::Grant { to, .. } => Some((to.kind, to.whose, to.mass)),
+            _ => None,
+        })
+    };
+    match slot.or_else(grant) {
+        Some((kind, whose, false)) => whose != Whose::Theirs && Game::kind_ok(x, kind),
+        // ("Target creature gains 'when it dies, return it'": a creature.)
+        _ => x.is_creature(),
+    }
+}
+
 pub fn protect(g: &mut Game, owner: usize, id: u32, by: &str) -> bool {
     protect_from(g, owner, id, by, "")
 }
@@ -6995,6 +7094,7 @@ pub fn protect_from(g: &mut Game, owner: usize, id: u32, by: &str, text: &str) -
     let Some(i) = g.idx(id) else { return false };
     let fit = exp_on(g, owner, exp::PROTECT_FIT) && !text.is_empty();
     let x = g.perms[i].clone();
+    let aims = exp_on(g, owner, exp::HELP_TARGET_FITS);
     if g.is_human(owner) {
         let Some(h) = hand_find(g, owner, is_protection) else {
             return false;
@@ -7012,7 +7112,9 @@ pub fn protect_from(g: &mut Game, owner: usize, id: u32, by: &str, text: &str) -
         return false;
     }
     let Some(h) = hand_find(g, owner, |c| {
-        is_protection(c) && (!fit || protection_fits(c, text, &x))
+        is_protection(c)
+            && (!fit || protection_fits(c, text, &x))
+            && (!aims || protection_can_target(c, &x))
     }) else {
         return false;
     };
@@ -7369,7 +7471,7 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
                 continue;
             }
             let v = spell_value(g, p, pl.hand[h], false, false);
-            if v > 1.0 && best.is_none_or(|b| v > b.0) {
+            if v > 1.0 && best.is_none_or(|b| v > b.0) && !destroy_kept(g, p, c) {
                 best = Some((v, h));
             }
         }

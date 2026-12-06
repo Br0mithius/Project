@@ -1113,3 +1113,105 @@ fn deck_profile_flips_a_rule_for_that_deck_only() {
         "a flag flips: on a deck that has the rule it turns it off (on against off)"
     );
 }
+
+#[test]
+fn help_target_fits_keeps_a_creature_shield_off_an_artifact() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Shield",
+            "{1}{W}",
+            "Instant",
+            "Put a +1/+1 counter on target creature. It gains lifelink and indestructible until end of turn.",
+            None,
+        ),
+        card(
+            "Bow",
+            "{4}",
+            "Legendary Artifact",
+            "Creatures you control get +2/+2 and have flying.",
+            None,
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // P1's Murder-like spell targets something of P0's; P0 holds the Shield and two Plains.
+    // P1 has a creature, P0 has none unless `bear`.
+    let run = |flags: u64, target_bow: bool, bear: bool| {
+        let mut g = game(&[&d, &d, &d], flags);
+        g.ext.announce_targets = true;
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 0);
+        let bow = put(&mut g, 0, 2);
+        let mine = bear.then(|| put(&mut g, 0, 3));
+        put(&mut g, 1, 3);
+        g.players[0].hand = vec![1];
+        let id = if target_bow { bow } else { mine.unwrap() };
+        let cast = protect_from(&mut g, 0, id, "", "destroy target permanent.");
+        (cast, g.players[0].hand.is_empty())
+    };
+    let f = exp::HELP_TARGET_FITS;
+    assert_eq!(run(0, true, false), (true, true), "default: cast for the Bow, aimed elsewhere");
+    assert_eq!(run(f, true, false), (false, false), "the flag: kept, it can't target the Bow");
+    assert_eq!(run(f, true, true), (false, false), "nor for the Bow with a Bear of ours");
+    assert_eq!(run(f, false, true), (true, true), "the Bear itself: cast");
+}
+
+#[test]
+fn destroy_needs_victim_keeps_murder_with_only_indestructible_targets() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Murder", "{1}{B}{B}", "Instant", "Destroy target creature.", None),
+        card("Wall", "{2}", "Creature — Wall", "Indestructible", Some(("0", "4"))),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    // P1 has an indestructible Wall, and a Bear when `bear`; P0 holds Murder with mana.
+    let run = |flags: u64, bear: bool| {
+        let mut g = game(&[&d, &d, &d], flags);
+        for _ in 0..3 {
+            put(&mut g, 0, 0);
+        }
+        put(&mut g, 1, 2);
+        if bear {
+            put(&mut g, 1, 3);
+        }
+        g.players[0].hand = vec![1];
+        do_act(&mut g, 0, Act::Cast(Src::Hand(0), CastOpts::default()))
+    };
+    let f = exp::DESTROY_NEEDS_VICTIM;
+    assert!(run(0, false), "default: cast at the Wall, it does nothing");
+    assert!(!run(f, false), "the flag: kept");
+    assert!(run(f, true), "a Bear to destroy: cast");
+}
+
+#[test]
+fn destroy_needs_victim_holds_at_instant_speed_too() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Murder", "{1}{B}{B}", "Instant", "Destroy target creature.", None),
+        card("Wall", "{2}", "Creature — Wall", "Indestructible", Some(("0", "4"))),
+    ]);
+    // P0's end-of-turn play and its removal on an attacker, with only the Wall to aim at.
+    let eot = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        for _ in 0..3 {
+            put(&mut g, 0, 0);
+        }
+        put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        end_of_turn(&mut g, 0, false);
+        g.players[0].hand.len()
+    };
+    let instant = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        for _ in 0..3 {
+            put(&mut g, 0, 0);
+        }
+        put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        cast_instant(&mut g, 0, 0, None, "test")
+    };
+    let f = exp::DESTROY_NEEDS_VICTIM;
+    assert!(instant(0), "default: cast at the Wall");
+    assert!(!instant(f), "the flag: kept at instant speed");
+    assert_eq!(eot(f), 1, "the flag: kept at end of turn");
+}
