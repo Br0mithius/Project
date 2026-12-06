@@ -578,6 +578,7 @@ impl RecalcInputs {
             own_pick: _,
             effects: _,
             forced_pick: _,
+            next_timestamp: _,
             one_player_pick: _,
             hated: _,
             turn_no: _,
@@ -1147,6 +1148,11 @@ pub struct Perm {
     pub named: Option<CardRef>,
     /// "+N/+M until your next turn": (power, toughness, whose next turn ends it).
     pub till: Option<(i16, i16, u8)>,
+    /// Its timestamp (CR 613.7d-e): set when it enters, and again when it becomes attached
+    /// to an object. From `GameExtra::next_timestamp`, not its id (design R9).
+    pub timestamp: u32,
+    /// The timestamp of the effect that set `temp_base` (CR 613.7b).
+    pub temp_base_ts: u32,
     /// Regeneration shields (CR 701.19): the next destruction this turn taps it, removes
     /// its damage and takes it out of combat instead.
     pub regen: u8,
@@ -1656,6 +1662,8 @@ pub struct GameExtra {
     /// the bot's choice to make or not (it doesn't cast or activate without a target it
     /// wants), so they aren't forced.
     pub forced_pick: bool,
+    /// Step L2: the last timestamp given out (CR 613.7; `Game::stamp`).
+    pub next_timestamp: u32,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
     /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
     /// in play (off until S3b); tests turn it on.
@@ -4786,6 +4794,21 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The next timestamp (CR 613.7), for an object or an effect.
+    pub(crate) fn stamp(&mut self) -> u32 {
+        self.ext.next_timestamp += 1;
+        self.ext.next_timestamp
+    }
+
+    /// Attaches permanent `i` (an Aura, Equipment or Fortification) to `host`: it gets a new
+    /// timestamp (CR 613.7e).
+    pub(crate) fn attach_to(&mut self, i: usize, host: u32) {
+        let ts = self.stamp();
+        let x = &mut self.perms[i];
+        x.attached = Some(host);
+        x.timestamp = ts;
+    }
+
     /// Creates a new permanent and returns its index.
     pub fn new_perm(
         &mut self,
@@ -4796,6 +4819,7 @@ impl<'a> Game<'a> {
     ) -> usize {
         let id = self.next_id;
         self.next_id += 1;
+        let timestamp = self.stamp();
         let mv = card.map(|r| self.card(r).mv).unwrap_or(0);
         let (types, subtypes, colors, p, t, kw) = match card {
             Some(r) if tok == Tok::None || tok == Tok::Creature || tok == Tok::Other => {
@@ -4901,6 +4925,8 @@ impl<'a> Game<'a> {
             named: None,
             till: None,
             regen: 0,
+            timestamp,
+            temp_base_ts: 0,
         };
         match tok {
             Tok::Jace => {
@@ -5172,7 +5198,7 @@ impl<'a> Game<'a> {
                 let g = self.new_perm(ctrl, ctrl, None, Tok::Germ);
                 self.perms[g].sick = true;
                 if let Some(e) = self.idx(id) {
-                    self.perms[e].attached = Some(self.perms[g].id);
+                    self.attach_to(e, self.perms[g].id);
                 }
             }
             // A Saga enters with a lore counter (CR 715.3a) - two with Doc Samson's "that
@@ -6208,6 +6234,8 @@ impl<'a> Game<'a> {
             named: None,
             till: None,
             regen: 0,
+            timestamp: u32::MAX,
+            temp_base_ts: 0,
         }
     }
 

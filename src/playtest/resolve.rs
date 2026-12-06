@@ -5828,7 +5828,7 @@ impl<'a> Game<'a> {
                 if kind.starts_with("equipment") && text.contains("attach it to ~") {
                     if let (Some(&e), Some(s)) = (made.first(), ctx.src) {
                         if let (Some(i), Some(_)) = (self.idx(e), self.idx(s)) {
-                            self.perms[i].attached = Some(s);
+                            self.attach_to(i, s);
                         }
                     }
                 }
@@ -7214,6 +7214,7 @@ impl<'a> Game<'a> {
                 }
                 let Some(m) = model else { return };
                 let eot = text.contains("until end of turn");
+                let ts = self.stamp();
                 let x = &mut self.perms[s];
                 if until_next {
                     x.base_p = m.base_p;
@@ -7221,6 +7222,7 @@ impl<'a> Game<'a> {
                     x.kw = m.kw;
                 } else if eot {
                     x.temp_base = Some((m.base_p, m.base_t));
+                    x.temp_base_ts = ts;
                     x.temp_kw |= m.kw;
                     if m.is_creature() {
                         x.temp_creature = true;
@@ -7992,7 +7994,7 @@ impl<'a> Game<'a> {
                     })
                     .collect();
                 for i in gear.into_iter().take(if many { usize::MAX } else { 1 }) {
-                    self.perms[i].attached = Some(host);
+                    self.attach_to(i, host);
                 }
                 self.recalc();
             }
@@ -8046,7 +8048,7 @@ impl<'a> Game<'a> {
                     gear
                 };
                 for &e in &gear {
-                    self.perms[e].attached = Some(cid);
+                    self.attach_to(e, cid);
                 }
                 self.ext.attached_this_way = gear.len() as i32;
                 self.targeted = true;
@@ -8073,7 +8075,7 @@ impl<'a> Game<'a> {
                 if let Some(e) =
                     self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true)
                 {
-                    self.perms[e].attached = Some(hid);
+                    self.attach_to(e, hid);
                     self.recalc();
                 }
             }
@@ -8108,7 +8110,7 @@ impl<'a> Game<'a> {
                         && text.contains("if it's an equipment, attach it to ~")
                     {
                         if let Some(s) = src {
-                            self.perms[i].attached = Some(s);
+                            self.attach_to(i, s);
                         }
                     }
                     self.recalc();
@@ -8143,7 +8145,7 @@ impl<'a> Game<'a> {
                 if let Some(e) =
                     self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true)
                 {
-                    self.perms[e].attached = Some(hid);
+                    self.attach_to(e, hid);
                     self.recalc();
                 }
             }
@@ -8192,7 +8194,7 @@ impl<'a> Game<'a> {
                     self.last_targets = vec![self.perms[c].id];
                     if let Some(e) = equipment {
                         let cid = self.perms[c].id;
-                        self.perms[e].attached = Some(cid);
+                        self.attach_to(e, cid);
                     }
                     return;
                 }
@@ -8210,7 +8212,7 @@ impl<'a> Game<'a> {
                     }) {
                         let cid = self.perms[c].id;
                         if let Some(e) = self.idx(eid) {
-                            self.perms[e].attached = Some(cid);
+                            self.attach_to(e, cid);
                         }
                     }
                 }
@@ -9849,6 +9851,7 @@ impl<'a> Game<'a> {
                     .iter()
                     .filter(|(k, _)| with.contains(k))
                     .fold(0, |m, (_, b)| m | b);
+                let ts = self.stamp();
                 let x = &mut self.perms[i];
                 // An Equipment that becomes a creature falls off (CR 301.5c).
                 if x.is(T_EQUIPMENT) {
@@ -9857,6 +9860,7 @@ impl<'a> Game<'a> {
                 if text.contains("until end of turn") {
                     x.temp_creature = true;
                     x.temp_base = Some(pt);
+                    x.temp_base_ts = ts;
                     x.temp_kw |= kw;
                 } else {
                     x.types |= T_CREATURE;
@@ -11116,9 +11120,11 @@ impl<'a> Game<'a> {
             };
         for id in ids {
             let Some(i) = self.idx(id) else { continue };
+            let ts = self.stamp();
             let x = &mut self.perms[i];
             if text.contains("until end of turn") || ctx.until_eot {
                 x.temp_base = Some(pt);
+                x.temp_base_ts = ts;
                 x.temp_kw |= gains;
             } else {
                 x.base_p = pt.0;

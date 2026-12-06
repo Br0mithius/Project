@@ -1051,7 +1051,7 @@ impl<'a> Game<'a> {
     /// permanent": Confiscate) takes it over now (for good: the sim doesn't give it back if
     /// the Aura leaves).
     pub(crate) fn attach_aura(&mut self, j: usize, tid: u32) {
-        self.perms[j].attached = Some(tid);
+        self.attach_to(j, tid);
         let steals = self.perms[j]
             .card
             .is_some_and(|r| ai::steals_attached(self.card(r)).is_some());
@@ -3222,7 +3222,7 @@ impl<'a> Game<'a> {
         }
         self.players[p].equips_turn = self.players[p].equips_turn.saturating_add(1);
         if let Some(e) = self.idx(equip_id) {
-            self.perms[e].attached = Some(target_id);
+            self.attach_to(e, target_id);
         }
         self.recalc();
         if self.log.is_some() {

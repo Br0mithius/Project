@@ -593,3 +593,32 @@ fn a_type_change_survives_losing_the_ability_that_makes_it() {
         "base 1/1 and three counters, no Captain's bonus"
     );
 }
+
+/// Design step L2, CR 613.7d-e: a permanent's timestamp is when it entered, and an Aura or
+/// Equipment gets a new one when it becomes attached, later than everything before it.
+/// Effects that set base power and toughness carry their own.
+#[test]
+fn timestamps_follow_entering_and_attaching() {
+    let d = prep(&[
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Charm",
+            "{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +1/+1.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let b = put(&mut g, 0, 0);
+    let c = put(&mut g, 1, 0);
+    let ts = |g: &Game, id| g.perms[g.idx(id).unwrap()].timestamp;
+    assert!(ts(&g, b) < ts(&g, c));
+    let ai = g.enter_card(0, 1, 0, false).unwrap();
+    let a = g.perms[ai].id;
+    let entered = ts(&g, a);
+    assert!(entered > ts(&g, c));
+    g.attach_to(ai, b);
+    assert!(ts(&g, a) > entered, "attaching refreshes it");
+    assert_eq!(g.perms[g.idx(a).unwrap()].attached, Some(b));
+}
