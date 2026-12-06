@@ -262,7 +262,20 @@ announce, bump `SIM_VERSION` once, and re-measure what the version table asks fo
 Measured on 20,000 games each (seed 16) against main 11f7c50, guards included: in the
 league field, with Thanos Session 5 and with Thanos Session 6 as hero, no deck moves by
 more than 0.11 points (all inside one standard error; the heroes 65.75 to 65.73 and 61.77
-to 61.74). Instructions per game +1% (callgrind, 150 league and 150 peer games).
+to 61.74). Instructions per game +1% (callgrind, 150 league and 150 peer games). The
+command, from league_data/decks, with /tmp/dd = data/* + research/s5_setup/*, the pool the
+nine league deck files (Thanos Session 5 and the eight others, so a Thanos hero also meets
+a Thanos Session 5 seat): `baseline /tmp/dd 20000 --threads 4 --seed 16 [--hero <file>]
+"Brom - Thanos Session 5 (tested).txt" Andrew.txt Drake.txt JD.txt Javi.txt John.txt
+Spencer.txt Thomas.txt Will.txt`. The review of PR 69 reproduced the deltas with other
+pools (heroes 75.22 to 75.21 and 73.63 to 73.63; against the peer field 37.28 both ways).
+
+Owed from that review, for the next step: the ward trigger should keep the ward it had when
+it triggered (CR 113.7a), not read the permanent again; a creature that enters attacking
+through sneak should join `attack_def` ("defending player"); CR 117.5 is checked once per
+window, so triggers set off by those state-based actions wait for the next one; and an
+unpaid ward marks the spell as doing nothing rather than countering it (only Ruric Thar in
+the pool can't be countered).
 
 Not done yet, and known:
 

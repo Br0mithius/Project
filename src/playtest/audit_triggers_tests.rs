@@ -1278,8 +1278,9 @@ fn ward_is_a_trigger_on_the_stack_above_the_spell() {
 /// An unpaid ward counters the whole spell (CR 702.21a): neither its damage nor its life.
 /// On P1's turn P0 casts Zap at the Bear (ward: pay 4 life, payable with 10 life as it is
 /// cast). P0's own cast trigger (2 life) goes on the stack above the ward, P1's, the
-/// active player's, so it resolves first; then the ward can't be paid (8 life is too
-/// little to pay 4): no 3 life gained, no damage to the Bear.
+/// active player's, so it resolves first; then the bot declines the ward (paying 4 of 8
+/// life is legal, CR 119.4, but `ward_payable` keeps 5 life above the cost): no 3 life
+/// gained, no damage to the Bear.
 #[test]
 fn an_unpaid_ward_counters_all_of_the_spell() {
     let d = prep(&[
