@@ -1507,6 +1507,18 @@ SIM_VERSION stays at 15: these land with the L2 batch's bump (agreed with the st
 thread), and the value re-measure on 15 comes after both. Rows are in `results.tsv`, raw
 files in `research/data/pilot_ab/port_sim15/` and `PORT_BATCH_*`.
 
+## 6 Dec: card values re-measured on SIM_VERSION 15; small gain, The Ten Rings fixed
+
+Campaign `research/data/campaign_b732666/` (main b732666: the pilot adoption batch of PR 65),
+same decks, frozen inputs and seeds as the version-14 campaign: stages 1 + 2 + 3 (every card
+at least 2,000 games, the 6,699 picks 3,500) and both Thanos lists' lands. Builder benchmark
+against the version-14 values on version-15 code, seeds 0 / 41 / 43 / 47
+(`data/builder_bench_v15/`): +0.41 / +0.09 / +0.10 / +0.48, ahead on all four. Same seeds, so
+unchanged cards keep their values (per value z sd 0.23); the cards the new rules play
+differently move, most of all The Ten Rings in Bard, King of Dale, -9.5 to -1.7, as the
+audit's flag measurement predicted. PR 61's pooled own-value rule still holds on these
+values: the old per-row rule scores +0.02 / -0.15 / -0.09 / -0.10 against it.
+
 ## 6 Dec: per-deck sweep of the bot rules on the Thanos lists (SIM 15): no deck entry
 
 Each bot rule was flipped for one seat of each Thanos list against the SIM 15 defaults,
