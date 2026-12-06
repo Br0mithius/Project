@@ -21,3 +21,7 @@ GitHub runners through the dispatch-only `campaign` workflow
   above either (`research/data/builder_bench_v14/`): the values are limited by games.
 - `picks3/` and `s3/`: stage 3, every card of stage 1 again, 1,500 games, seed 3, so every
   value rests on at least 2,000 games on this one simulator.
+- Stage 3 done 6 Dec (run 47584803144): 14,110 values. The export pools stages 1, 2 and 3
+  (`export_values.py --commit 85cb126 --sim 14`): every value on at least 2,000 games, the
+  6,868 stage-2 picks on 3,500. Builder benchmark against the version-12 values, all on the
+  version-14 code, four seeds: +1.89, +2.04, +2.44, +1.64 points (`builder_bench_v14/`).

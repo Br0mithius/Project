@@ -1381,3 +1381,25 @@ this batch against the batch: 31.59e9 -> 32.97e9 instructions, +4.4% (79.0M -> 8
 game). The review of PR 36 measured +4.1% with every seat playing `RACE_HOLD`; the rest is
 noise between the two benches plus `CMDR_LETHAL`'s 0.2%. Later speed gates compare against
 82.4M instructions a game on this bench.
+
+## 6 Dec: card values re-measured on SIM_VERSION 14; games per card, not the engine change, limited them
+
+Campaign `research/data/campaign_85cb126/` (main 85cb126: `CMDR_LETHAL` and `RACE_HOLD`
+adopted), the 22 decks and frozen inputs of the earlier campaigns. Builder benchmark,
+`builder_bench <s5 data> 1000`, 44 decks, all on the version-14 code, seeds 0 / 9 / 3 / 5
+(`data/builder_bench_v14/`):
+- version-12 values (shipped, stale fallback): 37.73 / 37.21 / 38.26 / 37.12
+- version 14, stages 1 + 2 (500 games, 2,000 for 6,868 picks): 37.43 / 36.67 / 37.72 / 36.63
+- version 12 and 14 pooled per card and deck (experiment): 38.83 / 37.78
+- version 14, stages 1 + 2 + 3 (every card again, 1,500 games: at least 2,000 each):
+  **39.62 / 39.25 / 40.70 / 38.76**, +2.00 on average over the version-12 values (shipped)
+The version-12 and version-14 stage 1+2 values agree within noise (per value z: mean -0.03,
+sd 0.87; 4 of 14,110 beyond 3), so the bot batch barely moved any card's value; the second
+set scoring lower was one campaign's luck, and pooling or more games removed it. Lesson:
+one campaign's value noise moves the benchmark by about half a point, and 500-game rows are
+too noisy for the builder; judge a value set on several seeds, and measure every card to
+at least 2,000 games.
+
+Both Thanos lists' lands on version 14 (lands stage of the workflow, run 47562202418,
+24,000 games each): `data/campaign_85cb126/lands/`.
+

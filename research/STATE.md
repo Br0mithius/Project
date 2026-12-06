@@ -69,7 +69,24 @@ each list.
   that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
   BLINK_ATTACKER.
 
-## Card values by commander (campaign of 5 Dec, SIM_VERSION 12: done)
+## Card values by commander (campaign of 5-6 Dec, SIM_VERSION 14: done)
+
+- Played on main 85cb126 (`SIM_VERSION` 14: the rules batch plus the adopted bot rules
+  `CMDR_LETHAL` and `RACE_HOLD`), on GitHub runners from inputs frozen in the repo with
+  checksums (`data/campaign_85cb126/`): the same 22 decks. Stage 1 every legal nonland card,
+  500 games; stage 2 the 6,868 cards `tools/stage2_pick.py` picked, 1,500 more; stage 3 every
+  card again, 1,500 more. Every value rests on at least 2,000 games, the picks on 3,500. Both
+  Thanos lists' lands against a basic, 24,000 games each.
+- Exported to the app (14,110 card rows and 34 land rows, all stamped 14). Builder
+  benchmark (44 decks, 1,000 games, version-14 code), four seeds, against the version-12
+  values: +1.89, +2.04, +2.44, +1.64 points (`data/builder_bench_v14/`).
+- Learned on the way: stages 1 and 2 alone scored 0.3 to 0.5 points *below* the version-12
+  values on every seed, though the two agreed card by card within noise, and the two pooled
+  scored about a point above either. The values were limited by games per card, not by the
+  engine change; judge a value set on several benchmark seeds.
+
+### Earlier (5 Dec, SIM_VERSION 12)
+
 
 - Played on the final rules batch (main c3e1684, `SIM_VERSION` 12), on GitHub runners from
   inputs frozen in the repo with checksums (`data/campaign_c3e1684/`): 22 decks (the owner's
@@ -96,13 +113,10 @@ each list.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 12 (5 Dec): every legal
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 14 (6 Dec): every legal
   card in each of the 22 campaign decks, one row per card and deck, labelled with the
-  commander. The 34 land-against-a-basic rows of both Thanos lists are re-measured on
-  version 12 too (5 Dec, 24,000 games each; `data/campaign_c3e1684/lands/`). When the code's
-  version moves on, a card keeps its newest older value and the app says so.
-  The code is at SIM_VERSION 13 since stats stopped wrapping (5 Dec: 21 of 30,000
-  peer-field games play differently), so these rows now count as the newest older values.
+  commander, and the land-against-a-basic rows of both Thanos lists. When the code's version
+  moves on, a card keeps its newest older value and the app says so.
 - `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
   stand-in rebuilt on 3 Dec from the owner's description (Super-Skrull, an Elf deck with white
