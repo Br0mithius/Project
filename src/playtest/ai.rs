@@ -1927,14 +1927,10 @@ pub mod exp {
     /// -8.5 +- 1.1 in Bard, King of Dale's deck on both stages; logs: decked at 50 life with
     /// ten cards in hand).
     pub const DRAW_ENGINE_DECK: u64 = 1 << 40;
-    /// Card draw is valued at the cards actually drawn: with Bard, King of Dale ("If you
-    /// would draw a card except the first one ... draw two cards instead") each extra draw
-    /// is two, so a deep library makes it worth more and a thin one makes it dangerous
-    /// sooner. Default: the number the text says (campaign audit, 4 Dec: in Bard, King of
-    /// Dale's deck the looting cards measured far below the stand-in on fresh games -
-    /// Leader, Super-Genius -6.5, Arni, Humble Scribe -4.7, Uncover the Moon-Letters -4.3,
-    /// Great Gilded Boat -3.2 - and The Ten Rings -8.5; the 60-card deck draws itself out).
-    pub const DRAW_DOUBLE_COUNT: u64 = 1 << 41;
+    // Bit 41 was DRAW_DOUBLE_COUNT (card draw valued at the cards a draw-doubling
+    // replacement makes it, for Bard, King of Dale). Retired 6 Dec after the old branch
+    // measured it negative (-1.16 / -0.08 on two seeds, old-branch commit 125a9e8). Left
+    // unused so old result files that name bit 41 stay readable.
 
     /// Between the first-strike and the regular combat damage step (CR 510.3, 510.4) the
     /// bot casts a pump or protection trick that changes what the regular step does
@@ -3636,12 +3632,6 @@ fn copy_models(g: &Game, p: usize, text: &str) -> Option<Vec<usize>> {
 fn draw_value(g: &Game, p: usize, n: i32) -> f32 {
     let pl = &g.players[p];
     let lib = pl.library.len() as i32;
-    // `exp::DRAW_DOUBLE_COUNT`: the cards a draw-doubling replacement makes it.
-    let n = if exp_on(g, p, exp::DRAW_DOUBLE_COUNT) {
-        n << g.draw_doublers(p)
-    } else {
-        n
-    };
     if n > lib {
         return -30.0;
     }
