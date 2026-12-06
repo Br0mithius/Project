@@ -781,4 +781,8 @@ fn sneak_is_cast_in_the_declare_blockers_step() {
     assert!(g.idx(scout).is_none(), "the Scout went back to hand");
     assert_eq!(g.players[1].life, life - 3, "Elektra dealt combat damage, the Scout didn't");
     assert!(g.players[0].hand.is_empty() && g.players[1].hand.contains(&1), "the Scout is in its owner's hand");
+    // Combat damage: Elektra attacks P1 (CR 702.190), and the returned Scout no longer attacks.
+    let ad = super::priority::attacks_at_damage();
+    let eid = g.perms.iter().find(|x| x.card == Some((0, 1))).unwrap().id;
+    assert_eq!(ad, vec![(eid, 1)], "only Elektra attacks, and she attacks P1");
 }

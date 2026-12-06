@@ -45,27 +45,47 @@ pub enum CounterKind {
 }
 
 /// A part of the game state that notes when it may have been changed: any mutable access
-/// sets `touched` (reading doesn't). The battlefield is one (`Game::perms`): `Game::recalc`
-/// skips its work when the battlefield wasn't touched since its last run and nothing else it
-/// reads differs (`RecalcInputs`), and anything else that wants "has the battlefield changed
-/// since I last looked?" can keep its own check on `Game::perms.touched()`.
+/// sets both of its marks (reading doesn't). The battlefield is one (`Game::perms`):
+/// `Game::recalc` skips its work when the battlefield wasn't touched since its last run and
+/// nothing else it reads differs (`RecalcInputs`). The players are another (`Game::players`).
+/// State-based actions keep the second mark (`touched_since_sba`): `Game::sba` skips its
+/// checks when neither was touched since a check that found nothing (design 4.1, R1).
 #[derive(Debug, Clone)]
 pub struct Tracked<T> {
     v: T,
-    touched: bool,
+    /// Bit 0: touched since `clear_touched` (recalc); bit 1: since `clear_sba_touch`.
+    touched: u8,
 }
 
 impl<T> Tracked<T> {
     pub fn new(v: T) -> Tracked<T> {
-        Tracked { v, touched: true }
+        Tracked { v, touched: 3 }
     }
 
     pub fn touched(&self) -> bool {
-        self.touched
+        self.touched & 1 != 0
     }
 
     pub fn clear_touched(&mut self) {
-        self.touched = false;
+        self.touched &= !1;
+    }
+
+    /// Touched since the last `clear_sba_touch`?
+    pub fn touched_since_sba(&self) -> bool {
+        self.touched & 2 != 0
+    }
+
+    pub fn clear_sba_touch(&mut self) {
+        self.touched &= !2;
+    }
+
+    /// The marks as they are, to put back with `set_marks` (a check that only looks).
+    pub(crate) fn marks(&self) -> u8 {
+        self.touched
+    }
+
+    pub(crate) fn set_marks(&mut self, m: u8) {
+        self.touched = m;
     }
 }
 
@@ -89,10 +109,10 @@ impl<T> std::ops::DerefMut for Tracked<T> {
     #[cfg_attr(feature = "recalc-trace", track_caller)]
     fn deref_mut(&mut self) -> &mut T {
         #[cfg(feature = "recalc-trace")]
-        if !self.touched {
+        if self.touched & 1 == 0 {
             recalc_trace::touched(std::panic::Location::caller());
         }
-        self.touched = true;
+        self.touched = 3;
         &mut self.v
     }
 }
@@ -111,10 +131,10 @@ impl<'t, T> IntoIterator for &'t mut Tracked<Vec<T>> {
     #[cfg_attr(feature = "recalc-trace", track_caller)]
     fn into_iter(self) -> Self::IntoIter {
         #[cfg(feature = "recalc-trace")]
-        if !self.touched {
+        if self.touched & 1 == 0 {
             recalc_trace::touched(std::panic::Location::caller());
         }
-        self.touched = true;
+        self.touched = 3;
         self.v.iter_mut()
     }
 }
@@ -988,6 +1008,8 @@ impl RecalcInputs {
 thread_local! {
     /// Tests: how many times `recalc` skipped its work (and was checked) on this thread.
     pub static RECALC_SKIPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// State-based checks skipped on this thread (`Game::sba`).
+    pub static SBA_SKIPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 /// What `recalc` remembers of its last run (`Game::recalc`).
@@ -995,6 +1017,8 @@ thread_local! {
 pub struct RecalcState {
     /// The last run changed nothing: another run on the same board wouldn't either.
     settled: bool,
+    /// The last call skipped its work (`Game::sba` reads it).
+    skipped: bool,
     /// The inputs as they were after the last run.
     inputs: RecalcInputs,
     /// Scratch space: the results before a run.
@@ -1464,7 +1488,7 @@ pub struct CastFlags {
 }
 
 pub struct Game<'a> {
-    pub players: Vec<Player<'a>>,
+    pub players: Tracked<Vec<Player<'a>>>,
     pub perms: Tracked<Vec<Perm>>,
     pub next_id: u32,
     pub round: u32,
@@ -2456,6 +2480,7 @@ impl<'a> Game<'a> {
         let same_inputs = inputs.sync(self);
         self.recalc_state.inputs = inputs;
         let skip = self.recalc_state.settled && !self.perms.touched() && same_inputs;
+        self.recalc_state.skipped = skip;
         if skip {
             #[cfg(any(test, feature = "verify-recalc"))]
             self.verify_recalc_skip();
@@ -2548,6 +2573,9 @@ impl<'a> Game<'a> {
     fn verify_recalc_skip(&mut self) {
         #[cfg(test)]
         RECALC_SKIPS.with(|n| n.set(n.get() + 1));
+        // (Only a look: the marks the work leaves on the players and the battlefield are put
+        // back, as the assertion below says it changed nothing.)
+        let marks = (self.perms.marks(), self.players.marks());
         // Everything the work writes: the battlefield, the rules in force and the players'
         // enduring stories. (The whole of `ext` as well with `--features verify-recalc`: its
         // text form is too slow for every test run.)
@@ -2576,6 +2604,8 @@ impl<'a> Game<'a> {
             format!("{:?}", self.ext),
             "recalc skipped a run that changes `ext`"
         );
+        self.perms.set_marks(marks.0);
+        self.players.set_marks(marks.1);
         self.perms.clear_touched();
     }
 
@@ -6645,11 +6675,51 @@ impl<'a> Game<'a> {
     /// legend rule, Sagas, lethal damage, 0 toughness, 0 loyalty and Auras leave together,
     /// so "whenever another creature dies" on one sees the others and "one or more"
     /// triggers once. What those actions bring about is found by the next pass.
+    ///
+    /// When neither the battlefield nor the players were touched since a check that found
+    /// nothing, no trigger is waiting or resolving, and `recalc` has nothing to do, the check
+    /// would find nothing again, and it is skipped (design 4.1, R1). Debug builds run it anyway
+    /// and assert that it finds nothing.
     pub fn sba(&mut self) -> bool {
+        let mut recalced = false;
+        if self.sba_quiet() {
+            self.recalc();
+            recalced = true;
+            if self.recalc_state.skipped && self.sba_quiet() {
+                #[cfg(test)]
+                SBA_SKIPS.with(|n| n.set(n.get() + 1));
+                if cfg!(debug_assertions) {
+                    let found = self.sba_check(true);
+                    assert!(!found, "state-based actions skipped a check that finds something");
+                    return false;
+                }
+                if self.stats.is_some() {
+                    self.audit_eliminations();
+                }
+                return false;
+            }
+        }
+        self.sba_check(recalced)
+    }
+
+    /// Nothing `sba` reads was touched since its last check found nothing.
+    #[inline]
+    fn sba_quiet(&self) -> bool {
+        !self.perms.touched_since_sba()
+            && !self.players.touched_since_sba()
+            && self.pending.is_empty()
+            && self.ext.resolving.is_empty()
+    }
+
+    /// The checks of `sba`; `recalced`: `recalc` was just called.
+    fn sba_check(&mut self, mut recalced: bool) -> bool {
         self.commanders_left_hand();
         let mut any = false;
         loop {
-            self.recalc();
+            if !recalced {
+                self.recalc();
+            }
+            recalced = false;
             let mut changed = self.commanders_away();
             // ---- The checks, all on this state.
             // Players at 0 life, with ten poison counters, 21 commander damage, or who drew
@@ -6814,6 +6884,12 @@ impl<'a> Game<'a> {
                 }
             }
             if !changed {
+                // This state is checked and settled: until something touches it, the next
+                // check can be skipped (`sba_quiet`).
+                if self.pending.is_empty() && self.ext.resolving.is_empty() {
+                    self.perms.clear_sba_touch();
+                    self.players.clear_sba_touch();
+                }
                 break;
             }
             any = true;

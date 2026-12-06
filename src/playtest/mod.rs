@@ -276,7 +276,7 @@ impl<'a> Game<'a> {
             })
             .collect();
         let mut g = Game {
-            players,
+            players: Tracked::new(players),
             perms: Tracked::new(Vec::new()),
             next_id: 1,
             round: 0,
