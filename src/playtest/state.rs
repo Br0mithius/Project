@@ -645,6 +645,7 @@ impl RecalcInputs {
             layer_count: _,
             announce_targets: _,
             announcing: _,
+            announcing_id: _,
             spell_targets: _,
             stored_targets: _,
             announce_out: _,
@@ -1325,6 +1326,10 @@ pub const RETURNS_TREASURE: u8 = 4;
 
 /// `Pending::ability` values from here on are emblem abilities (`SimCard::emblems`).
 pub const EMBLEM_BASE: u16 = 0x4000;
+/// `Pending::ability` of a ward trigger (CR 702.21a): its source is the warded permanent
+/// (`snapshot` as it was), its `subject` the stack id of the spell or ability that targeted
+/// it, whose controller pays or it is countered (`Game::resolve_ward`).
+pub const WARD_TRIGGER: u16 = 0x7FFF;
 
 /// A card in exile its holder may play: (whose list, index), until the end of the turn of
 /// player `until.1` in round `until.0`.
@@ -1717,6 +1722,9 @@ pub struct GameExtra {
     /// Targets are being chosen on announcement: the choice and what targeting sets off
     /// (ward, "becomes the target") happen now, the owner's answers when it resolves.
     pub announcing: bool,
+    /// The stack id of the spell or ability whose targets are being announced: what a ward
+    /// trigger set off now counters (`Game::ward_target`).
+    pub announcing_id: Option<u32>,
     /// The resolving spell's announced targets, until its own ability takes them.
     pub spell_targets: Option<Announced>,
     /// The announced targets of the ability resolving now (`choose_new` reads them).

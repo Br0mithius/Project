@@ -1256,3 +1256,84 @@ fn a_triggered_ability_must_target_when_a_legal_target_exists() {
     let log = g.log.take().unwrap();
     assert!(g.idx(bear).is_some(), "{log:#?}");
 }
+
+/// Step S3b: ward is a triggered ability (CR 702.21a). Set off as the Aura spell targets the
+/// Bear, it goes on the stack above the spell with the cast triggers, in APNAP order: the
+/// Bear's controller is not the active player, so their ward goes on top and resolves (is
+/// paid) before the caster's own "whenever you cast" trigger.
+#[test]
+fn ward_is_a_trigger_on_the_stack_above_the_spell() {
+    let gain = "Whenever you cast a spell, you gain 1 life.";
+    let (mut g, bear) = aura_game(true, "Ward {2}", gain, true);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("aura targets Bear") < at("pays the ward"), "{log:#?}");
+    assert!(at("pays the ward") < at("resolves Other"), "{log:#?}");
+    let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
+    assert_eq!(jail.attached, Some(bear));
+}
+
+/// An unpaid ward counters the whole spell (CR 702.21a): neither its damage nor its life.
+/// On P1's turn P0 casts Zap at the Bear (ward: pay 4 life, payable with 10 life as it is
+/// cast). P0's own cast trigger (2 life) goes on the stack above the ward, P1's, the
+/// active player's, so it resolves first; then the ward can't be paid (8 life is too
+/// little to pay 4): no 3 life gained, no damage to the Bear.
+#[test]
+fn an_unpaid_ward_counters_all_of_the_spell() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Zap",
+            "{R}",
+            "Instant",
+            "Zap deals 2 damage to target creature an opponent controls. You gain 3 life.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+        card("Toll", "{1}{B}", "Enchantment", "Whenever you cast a spell, you lose 2 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.ext.announce_targets = true;
+    g.active = 1;
+    lands(&mut g, 0, 1, 'R');
+    put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.players[0].life = 10;
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("doesn't pay the ward")), "{log:#?}");
+    assert_eq!(g.players[0].life, 8, "{log:#?}");
+    assert_eq!(perm(&g, bear).damage, 0);
+}
+
+/// CR 602.2a, 602.2i: an activated ability is on the stack before anything its costs set
+/// off. P1 (not the active player) sacrifices the Altar's creature to its ability; P0's
+/// "whenever a creature dies" trigger goes on the stack above it and resolves first, though
+/// the active player's triggers otherwise go lowest (PR 48 review).
+#[test]
+fn an_activated_ability_goes_on_the_stack_before_its_cost_triggers() {
+    let d = prep(&[
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+        card("Altar", "{2}", "Artifact", "{1}, Sacrifice another creature: You gain 2 life.", None),
+        Card::basic_land("Swamp", 'B'),
+        card("Watcher", "{1}{B}", "Enchantment", "Whenever a creature dies, you gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 3);
+    let altar = put(&mut g, 1, 1);
+    put(&mut g, 1, 0);
+    lands(&mut g, 1, 1, 'B');
+    g.log = Some(Vec::new());
+    let k = g.abilities_of(&g.perms[g.idx(altar).unwrap()])
+        .iter()
+        .position(|a| matches!(a.trig, Trig::Activated { .. }))
+        .unwrap();
+    assert!(g.activate(1, altar, k));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("resolves Watcher") < at("resolves Altar"), "{log:#?}");
+}

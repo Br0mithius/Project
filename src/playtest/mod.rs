@@ -1612,7 +1612,9 @@ impl<'a> Game<'a> {
             watch.map(|w| CastWatch { live: true, ..w }),
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let oi = self.ext.announcing_id.replace(id);
         let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
+        self.ext.announcing_id = oi;
         self.ext.must_target = outer_must;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
         // (The stack may have grown above the spell; it is still there.)
@@ -1655,7 +1657,11 @@ impl<'a> Game<'a> {
                 self.audit_targets(p, &[tid], harmful, &cands);
                 self.effect_kind = outer;
             }
-            out.warded = self.perms[t].ctrl as usize != p && !self.pay_ward(p, t);
+            // (Ward triggers: on the stack above the Aura spell, `Game::ward_target`.)
+            let oa = std::mem::replace(&mut self.ext.announcing, true);
+            let oi = self.ext.announcing_id.replace(id);
+            out.warded = self.perms[t].ctrl as usize != p && !self.ward_target(p, t);
+            (self.ext.announcing, self.ext.announcing_id) = (oa, oi);
             let outer_watch = std::mem::replace(
                 &mut self.ext.cast_watch,
                 watch.map(|w| CastWatch { live: true, ..w }),
