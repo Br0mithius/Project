@@ -1782,9 +1782,9 @@ impl<'a> Game<'a> {
     /// left the battlefield or is no longer a legal one is dropped; then its owner may
     /// answer (redirect, protection), as in `choose_new`.
     fn stored_now(&mut self, ctx: &Ctx, t: &Target, harmful: bool, ids: Vec<u32>) -> Vec<u32> {
-        // (One target per opponent is more than a "single target": nothing redirects it.)
+        // (One target per opponent: a "single target" only if one was chosen in all.)
         let n = if t.restr.has(restrict::PER_OPPONENT) {
-            2
+            ids.len()
         } else {
             t.count.max(1) as usize
         };
@@ -1836,7 +1836,18 @@ impl<'a> Game<'a> {
             if t.whose == Whose::Any {
                 alts.extend(self.candidates(ctx, t, false));
             }
-            alts.retain(|&j| self.perms[j].ctrl as usize != owner);
+            if t.restr.has(restrict::PER_OPPONENT) {
+                // "... that player controls": the new target must be the same player's too,
+                // so the owner can only move it to a permanent of its own it values less.
+                let v = self.idx(id).map_or(0.0, |i| ai::perm_value(self, i));
+                alts.retain(|&j| {
+                    self.perms[j].ctrl as usize == owner
+                        && self.perms[j].id != id
+                        && ai::perm_value(self, j) < v
+                });
+            } else {
+                alts.retain(|&j| self.perms[j].ctrl as usize != owner);
+            }
             if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
                 self.spell_target_chosen(Some(new_id), None);
                 let Some(j) = self.idx(new_id) else {

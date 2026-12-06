@@ -1666,3 +1666,66 @@ fn a_target_that_connives_is_chosen_on_activation() {
     assert_eq!(perm(&g, villain).p, 2, "{log:#?}");
     assert_eq!(perm(&g, bear).p, 3);
 }
+
+/// One target per opponent: each target's ward triggers, and one left unpaid counters the
+/// whole instant (CR 702.21a), so the Ogre, the other opponent's target, stays too.
+#[test]
+fn an_unpaid_ward_on_one_per_opponent_target_counters_the_spell() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Banish", "{W}", "Instant", "For each opponent, exile up to one target nonland permanent that player controls.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+        card("Toll", "{1}{B}", "Enchantment", "Whenever you cast a spell, you lose 2 life.", None),
+        card("Ogre", "{3}{R}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    // (P1's turn: the ward trigger goes on the stack first, under the Toll trigger.)
+    g.active = 1;
+    lands(&mut g, 0, 1, 'W');
+    put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    let ogre = put(&mut g, 2, 4);
+    g.players[0].hand = vec![1];
+    // (The caster's own cast trigger leaves the bot short of the life it keeps in hand to
+    // pay, after it chose the targets.)
+    g.players[0].life = 10;
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Bear")), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("Banish is countered")), "{log:#?}");
+    assert!(g.idx(bear).is_some() && g.idx(ogre).is_some(), "{log:#?}");
+}
+
+/// One target per opponent with a single target chosen in all is a "single target": Bolt
+/// Bend may change it, but only to a permanent the same player controls ("that player
+/// controls"), so the owner moves it from its Giant to its Ogre.
+#[test]
+fn a_lone_per_opponent_target_is_redirected_only_within_its_controller() {
+    let d0 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Banish", "{W}", "Sorcery", "For each opponent, exile up to one target nonland permanent that player controls.", None),
+        card("Knight", "{1}{W}", "Creature — Human Knight", "", Some(("4", "4"))),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Bend", "{R}", "Instant", "Change the target of target spell or ability with a single target.", None),
+        card("Giant", "{6}{G}", "Creature — Giant", "Trample", Some(("8", "8"))),
+        card("Ogre", "{3}{R}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let d2 = prep(&[Card::basic_land("Forest", 'G')]);
+    let mut g = game(&[&d0, &d1, &d2]);
+    lands(&mut g, 0, 1, 'W');
+    let knight = put(&mut g, 0, 2);
+    lands(&mut g, 1, 1, 'R');
+    let giant = put(&mut g, 1, 2);
+    let ogre = put(&mut g, 1, 3);
+    g.players[1].hand = vec![1];
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Giant")), "{log:#?}");
+    assert!(g.idx(giant).is_some() && g.idx(ogre).is_none(), "{log:#?}");
+    assert!(g.idx(knight).is_some(), "{log:#?}");
+}

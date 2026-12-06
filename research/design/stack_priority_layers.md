@@ -328,7 +328,10 @@ Not done yet, and known:
   redirects it (it is not a single target). Win rates on 20,000 league games (seed 16):
   Thanos S5 hero 75.00 to 74.63, S6 hero 73.52 to 73.14 (se 0.31): what Celebrate's
   wards now cost (Sire of Seven Deaths' 7 life, mana wards). Bots don't weigh a ward's cost
-  when they pick a target, only whether they can pay it: a pilot question.
+  when they pick a target, only whether they can pay it: a pilot question. (Review: a
+  single target chosen in all is a "single target", so Bolt Bend may change it, to a
+  permanent the same player controls; the bot moves it to one it values less. 19 of 10,000
+  league games change, all such redirects.)
 - (Held for the next bump.) Shape part 6: "target villain you control connives"
   (Villainous Hideout, in 8 league deck slots) chooses its target on activation; the draw
   and discard take no target, and the +1/+1 counter goes on the target. With the target
