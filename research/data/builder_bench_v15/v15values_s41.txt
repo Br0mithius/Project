@@ -1,0 +1,2 @@
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 40.10%
+card values: current simulator version (15)

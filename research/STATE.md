@@ -69,7 +69,20 @@ each list.
   that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
   BLINK_ATTACKER.
 
-## Card values by commander (campaign of 5-6 Dec, SIM_VERSION 14: done)
+## Card values by commander (campaign of 6 Dec, SIM_VERSION 15: done)
+
+- Played on main b732666 (`SIM_VERSION` 15: the pilot adoption batch, PR 65), same recipe,
+  decks and frozen inputs as the version-14 campaign (`data/campaign_b732666/`): stage 1
+  every card 500 games, stage 2 the 6,699 picks 1,500 more, stage 3 every card 1,500 more,
+  and both Thanos lists' lands. Exported to the app: 14,110 card rows and 34 land rows, all
+  stamped 15.
+- Builder benchmark against the version-14 values, both on version-15 code, four seeds
+  (0 / 41 / 43 / 47): +0.41, +0.09, +0.10, +0.48 (`data/builder_bench_v15/`). The same game
+  seeds as the version-14 campaign, so most values barely move (per value z sd 0.23); the
+  cards the new bot rules play differently move, most of all The Ten Rings in Bard, King of
+  Dale (-9.5 to -1.7, `DRAW_ENGINE_DECK`).
+
+### Earlier (5-6 Dec, SIM_VERSION 14)
 
 - Played on main 85cb126 (`SIM_VERSION` 14: the rules batch plus the adopted bot rules
   `CMDR_LETHAL` and `RACE_HOLD`), on GitHub runners from inputs frozen in the repo with
@@ -113,7 +126,7 @@ each list.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 14 (6 Dec): every legal
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 15 (6 Dec): every legal
   card in each of the 22 campaign decks, one row per card and deck, labelled with the
   commander, and the land-against-a-basic rows of both Thanos lists. When the code's version
   moves on, a card keeps its newest older value and the app says so.
