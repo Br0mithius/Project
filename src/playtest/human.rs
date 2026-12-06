@@ -2286,6 +2286,46 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Which unblocked attacker returns to hand for a sneak cost (CR 702.190a): the
+    /// player's choice for the human seat, the bot's rule (`ai::sneak_returns`) otherwise.
+    pub(crate) fn h_sneak_returns(&self, p: usize) -> Option<(u32, Def)> {
+        let ai_pick = ai::sneak_returns(self, p);
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        let cands: Vec<(u32, Def)> = self
+            .ext
+            .unblocked
+            .iter()
+            .copied()
+            .filter(|&(id, _)| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == p))
+            .collect();
+        if cands.len() <= 1 {
+            return ai_pick;
+        }
+        let options: Vec<String> = cands
+            .iter()
+            .map(|&(id, _)| self.id_desc(id))
+            .collect();
+        let suggested: Vec<usize> = ai_pick
+            .iter()
+            .filter_map(|x| cands.iter().position(|c| c.0 == x.0))
+            .collect();
+        match self.ask(
+            Ask::Pick {
+                prompt: "Sneak: return an unblocked attacker to your hand".into(),
+                options,
+                min: 1,
+                max: 1,
+                suggested,
+            },
+            false,
+        ) {
+            Answer::Pick(v) => v.first().and_then(|&k| cands.get(k).copied()).or(ai_pick),
+            _ => ai_pick,
+        }
+    }
+
     /// Where damage goes ("deals 3 damage to any target").
     pub(crate) fn h_damage_target(&self, ctx: &Ctx, to: &Target, n: i32) -> ai::Hit {
         let ai_pick = ai::damage_target(self, ctx, to, n);

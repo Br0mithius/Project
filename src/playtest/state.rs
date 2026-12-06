@@ -80,10 +80,12 @@ impl<T> Tracked<T> {
     }
 
     /// The marks as they are, to put back with `set_marks` (a check that only looks).
+    #[cfg(any(test, feature = "verify-recalc"))]
     pub(crate) fn marks(&self) -> u8 {
         self.touched
     }
 
+    #[cfg(any(test, feature = "verify-recalc"))]
     pub(crate) fn set_marks(&mut self, m: u8) {
         self.touched = m;
     }
@@ -6703,6 +6705,9 @@ impl<'a> Game<'a> {
     }
 
     /// Nothing `sba` reads was touched since its last check found nothing.
+    /// (The players' mark is a backstop: the player values the checks read, such as life and
+    /// poison, are `recalc` inputs too, so a change to one makes `recalc` run, which touches
+    /// the battlefield. No test can tell it apart today.)
     #[inline]
     fn sba_quiet(&self) -> bool {
         !self.perms.touched_since_sba()

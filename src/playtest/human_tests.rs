@@ -3510,3 +3510,43 @@ fn the_human_gets_priority_in_each_step_they_could_act() {
         "nothing to do at instant speed: {with_sorcery:?}"
     );
 }
+
+#[test]
+fn the_player_picks_the_attacker_a_sneak_cost_returns() {
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Ninja", "{4}{B}", "Creature — Human Ninja", "Sneak {B}", Some(("3", "3"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Giant", "{4}{R}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let d1 = prep(&[card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 2);
+    let giant = put(&mut g, 0, 3);
+    for id in [bear, giant] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+        g.perms[i].attacking = true;
+        g.ext.attack_def.push((id, 1));
+    }
+    g.ext.unblocked = vec![(bear, Def::Player(1)), (giant, Def::Player(1))];
+    g.players[0].hand = vec![1];
+    g.in_combat = true;
+    g.enter_step(super::priority::Step::DeclareBlockers);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, suggested, .. } => {
+            // The bot's rule returns the Bear (least power); the player returns the Giant.
+            assert!(options[suggested[0]].contains("Bear"));
+            Answer::Pick(vec![options.iter().position(|o| o.contains("Giant")).unwrap()])
+        }
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    let opts = CastOpts { sneak: true, ..Default::default() };
+    assert!(g.cast(0, Src::Hand(0), opts), "the Ninja is cast for its sneak cost");
+    assert!(asks.borrow().iter().any(|a| matches!(a, Ask::Pick { .. })), "the player was asked");
+    assert!(g.idx(giant).is_none(), "the Giant went back to hand");
+    assert!(g.idx(bear).is_some(), "the Bear still attacks");
+    assert!(g.players[0].hand.contains(&3));
+}

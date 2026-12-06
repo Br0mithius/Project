@@ -1276,7 +1276,7 @@ impl<'a> Game<'a> {
         // Sneak: an unblocked attacker returns to its owner's hand as part of the cost
         // (CR 702.190a); the permanent will attack what it attacked (702.190b).
         let sneak = if opts.sneak && c.sneak.is_some() {
-            let back_to_hand = ai::sneak_returns(self, p);
+            let back_to_hand = self.h_sneak_returns(p);
             back_to_hand.and_then(|(id, def)| {
                 let i = self.idx(id)?;
                 if self.log.is_some() {
