@@ -2947,12 +2947,17 @@ impl<'a> Game<'a> {
     }
 
     /// "+N/+M (or -N/-M) until your next turn" from player `me`'s effect: it lasts until
-    /// `me`'s next turn begins (CR 611.2a; `Perm::till`). (One such effect per permanent:
-    /// a second adds to it and lasts until its own controller's next turn.)
+    /// `me`'s next turn begins (CR 611.2a; `Perm::till`). Effects of different players end
+    /// on their own turns; one player's add up (they end together).
     pub(crate) fn until_next_turn(&mut self, i: usize, dp: i16, dt: i16, me: usize) {
         let x = &mut self.perms[i];
-        let (p, t) = x.till.map_or((0, 0), |t| (t.0, t.1));
-        x.till = Some((stat_add(p, dp as i32), stat_add(t, dt as i32), me as u8));
+        match x.till.iter_mut().find(|t| t.2 == me as u8) {
+            Some(t) => {
+                t.0 = stat_add(t.0, dp as i32);
+                t.1 = stat_add(t.1, dt as i32);
+            }
+            None => x.till.push((stat(dp as i32), stat(dt as i32), me as u8)),
+        }
     }
 
     pub(crate) fn add_counters(&mut self, i: usize, n: i32) {

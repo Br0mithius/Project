@@ -1146,8 +1146,9 @@ pub struct Perm {
     pub returns_on_death: u8,
     /// The card named as it entered (Sorcerous Spyglass).
     pub named: Option<CardRef>,
-    /// "+N/+M until your next turn": (power, toughness, whose next turn ends it).
-    pub till: Option<(i16, i16, u8)>,
+    /// "+N/+M until your next turn": (power, toughness, whose next turn ends it), one
+    /// entry per player whose effects it is under (each ends on that player's turn).
+    pub till: Vec<(i16, i16, u8)>,
     /// Its timestamp (CR 613.7d-e): set when it enters, and again when it becomes attached
     /// to an object. From `GameExtra::next_timestamp`, not its id (design R9).
     pub timestamp: u32,
@@ -1174,6 +1175,20 @@ pub fn stat_add(a: i16, b: i32) -> i16 {
 }
 
 impl Perm {
+    /// The power and toughness its "until your next turn" effects add, all players' together.
+    pub fn till_pt(&self) -> (i16, i16) {
+        self.till.iter().fold((0, 0), |(p, t), e| {
+            (stat_add(p, e.0 as i32), stat_add(t, e.1 as i32))
+        })
+    }
+
+    /// Player `a`'s turn begins: its "until your next turn" effects end (CR 611.2a).
+    pub fn end_till(&mut self, a: usize) {
+        if !self.till.is_empty() {
+            self.till.retain(|t| t.2 != a as u8);
+        }
+    }
+
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
     }
@@ -2559,7 +2574,7 @@ impl<'a> Game<'a> {
                 bp = lands[x.ctrl as usize % 8];
                 bt = bp;
             }
-            let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
+            let (tp, tt) = x.till_pt();
             x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
             x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             x.eff_kw = x.kw | x.temp_kw;
@@ -2644,7 +2659,7 @@ impl<'a> Game<'a> {
             };
             // The new base, then counters and every modifier: until end of turn and
             // "until your next turn" (`till`) alike (CR 613.4b-c).
-            let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
+            let (tp, tt) = x.till_pt();
             x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
             x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             if s.creature && !x.is(T_CREATURE) {
@@ -4932,7 +4947,7 @@ impl<'a> Game<'a> {
             temp_base: None,
             returns_on_death: 0,
             named: None,
-            till: None,
+            till: Vec::new(),
             regen: 0,
             timestamp,
             temp_base_ts: 0,
@@ -6241,7 +6256,7 @@ impl<'a> Game<'a> {
             temp_base: None,
             returns_on_death: 0,
             named: None,
-            till: None,
+            till: Vec::new(),
             regen: 0,
             timestamp: u32::MAX,
             temp_base_ts: 0,

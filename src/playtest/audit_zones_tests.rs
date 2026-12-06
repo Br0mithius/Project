@@ -694,3 +694,31 @@ fn set_power_and_toughness_effects_apply_in_timestamp_order() {
     g.recalc();
     assert_eq!(pt(&g), (2, 2), "1/1 and a counter");
 }
+
+/// Design step L2, CR 611.2a: "until your next turn" effects of different players on one
+/// creature each end on their own player's turn (one slot used to hold them all, ending
+/// on the last one's turn).
+#[test]
+fn until_your_next_turn_effects_end_on_their_own_players_turns() {
+    let d = prep(&[card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d, &d, &d]);
+    let bear = put(&mut g, 0, 0);
+    let i = g.idx(bear).unwrap();
+    g.until_next_turn(i, -1, -1, 1);
+    g.until_next_turn(i, 3, 0, 2);
+    g.until_next_turn(i, 0, 2, 1);
+    g.recalc();
+    let pt = |g: &Game| {
+        let x = &g.perms[g.idx(bear).unwrap()];
+        (x.p, x.t)
+    };
+    assert_eq!(pt(&g), (4, 3), "2/2, -1/+1 from P1 and +3/+0 from P2");
+    let i = g.idx(bear).unwrap();
+    g.perms[i].end_till(1);
+    g.recalc();
+    assert_eq!(pt(&g), (5, 2), "P1's end on P1's turn, P2's stays");
+    let i = g.idx(bear).unwrap();
+    g.perms[i].end_till(2);
+    g.recalc();
+    assert_eq!(pt(&g), (2, 2));
+}
