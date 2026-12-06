@@ -9,6 +9,16 @@
 //! fields on the permanent (`temp_*`, `till`) until step L2 stores them here with
 //! timestamps.
 
+use super::compile::{
+    CANT_BLOCK, NO_COMBAT_DAMAGE_BY, NO_COMBAT_DAMAGE_TO, NO_DAMAGE, NO_DAMAGE_BY, UNBLOCKABLE,
+};
+
+/// `KW_*`-style bits that stand for effects rather than abilities ("can't block", "can't be
+/// blocked", damage prevention): losing all abilities doesn't take them away (CR 613.1f
+/// covers abilities only).
+pub const NOT_ABILITIES: u32 =
+    CANT_BLOCK | UNBLOCKABLE | NO_DAMAGE | NO_COMBAT_DAMAGE_TO | NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY;
+
 /// A layer or sublayer (CR 613.1, 613.4). Declared in the order they apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Layer {

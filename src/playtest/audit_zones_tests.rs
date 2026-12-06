@@ -754,3 +754,30 @@ fn losing_all_abilities_removes_older_grants_and_keeps_newer_ones() {
     assert!(perm(&g, bear).blank);
     assert!(perm(&g, bear).has(TRAMPLE), "the newer grant stays");
 }
+
+/// Design step L2, CR 613.7: the same for keywords granted until end of turn. Haste given
+/// before "loses all abilities until end of turn" is gone; haste given after it stays.
+#[test]
+fn losing_all_abilities_removes_older_until_end_of_turn_grants() {
+    let d = prep(&[card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 0);
+    let haste = |g: &mut Game| {
+        let ts = g.stamp();
+        let i = g.idx(bear).unwrap();
+        g.perms[i].grant_eot(HASTE, ts);
+    };
+    let blank = |g: &mut Game| {
+        let ts = g.stamp();
+        let i = g.idx(bear).unwrap();
+        g.perms[i].temp_blank = true;
+        g.perms[i].temp_blank_ts = ts;
+    };
+    haste(&mut g);
+    blank(&mut g);
+    g.recalc();
+    assert!(perm(&g, bear).blank && !perm(&g, bear).has(HASTE), "older haste is gone");
+    haste(&mut g);
+    g.recalc();
+    assert!(perm(&g, bear).has(HASTE), "newer haste stays");
+}

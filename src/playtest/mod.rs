@@ -1855,7 +1855,8 @@ impl<'a> Game<'a> {
                 self.perms[i].commander = commander_slot;
             }
             if hasty {
-                self.perms[i].temp_kw |= HASTE;
+                let ts = self.stamp();
+                self.perms[i].grant_eot(HASTE, ts);
                 self.recalc();
             }
             // ("Enters with X +1/+1 counters", "a divinity counter": see `enter_card`.)
@@ -3840,6 +3841,7 @@ impl<'a> Game<'a> {
                 x.temp_p = 0;
                 x.temp_t = 0;
                 x.temp_kw = 0;
+                x.temp_grants.clear();
                 x.temp_base = None;
                 x.temp_creature = false;
                 x.temp_blank = false;

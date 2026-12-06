@@ -2,7 +2,7 @@
 //! state-based actions (CR 704) that keep it legal.
 
 use super::compile::*;
-use super::layers::{push_parts, Change};
+use super::layers::{push_parts, Change, NOT_ABILITIES};
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
 use crate::{has, trig_has};
@@ -1140,6 +1140,9 @@ pub struct Perm {
     pub temp_blank: bool,
     /// The timestamp of the effect that set `temp_blank`.
     pub temp_blank_ts: u32,
+    /// The keyword abilities in `temp_kw` with the timestamps of the effects that granted
+    /// them (`Perm::grant_eot`), for layer 6 in timestamp order.
+    pub temp_grants: Vec<(u32, u32)>,
     /// The latest timestamp among the effects that take all its abilities away, 0 if none:
     /// worked out by `recalc` (keyword grants older than it don't apply).
     pub loss_ts: u32,
@@ -1185,6 +1188,15 @@ impl Perm {
         self.till.iter().fold((0, 0), |(p, t), e| {
             (stat_add(p, e.0 as i32), stat_add(t, e.1 as i32))
         })
+    }
+
+    /// Keywords `kw` until end of turn, from an effect with timestamp `ts`.
+    pub fn grant_eot(&mut self, kw: u32, ts: u32) {
+        self.temp_kw |= kw;
+        let k = kw & !NOT_ABILITIES;
+        if k != 0 {
+            self.temp_grants.push((k, ts));
+        }
     }
 
     /// Player `a`'s turn begins: its "until your next turn" effects end (CR 611.2a).
@@ -2688,6 +2700,22 @@ impl<'a> Game<'a> {
                 x.hexproof_from = 0;
             }
         }
+        // Keywords granted until end of turn before the loss of all abilities are taken
+        // away by it; those granted after stay (layer 6 in timestamp order, CR 613.7).
+        for x in self.perms.iter_mut() {
+            if x.loss_ts == 0 || x.temp_grants.is_empty() {
+                continue;
+            }
+            let (mut older, mut newer) = (0, 0);
+            for &(kw, ts) in &x.temp_grants {
+                if ts < x.loss_ts {
+                    older |= kw;
+                } else {
+                    newer |= kw;
+                }
+            }
+            x.eff_kw &= !(older & !newer);
+        }
         // The printed colours and creature types are back once such an Aura is gone.
         for i in 0..self.perms.len() {
             let id = self.perms[i].id;
@@ -3018,7 +3046,7 @@ impl<'a> Game<'a> {
                 // A grant older than the permanent's loss of all abilities is taken away by
                 // it (layer 6 in timestamp order, CR 613.7); a newer one stays. Step L2.
                 Change::Grant(kw) if e.ts >= x.loss_ts => x.eff_kw |= kw,
-                Change::Grant(_) => {}
+                Change::Grant(kw) => x.eff_kw |= kw & NOT_ABILITIES,
                 Change::Lock => {
                     x.eff_kw |= CANT_BLOCK;
                     x.locked = true;
@@ -4972,6 +5000,7 @@ impl<'a> Game<'a> {
             temp_base_ts: 0,
             temp_blank_ts: 0,
             loss_ts: 0,
+            temp_grants: Vec::new(),
         };
         match tok {
             Tok::Jace => {
@@ -6283,6 +6312,7 @@ impl<'a> Game<'a> {
             temp_base_ts: 0,
             temp_blank_ts: 0,
             loss_ts: 0,
+            temp_grants: Vec::new(),
         }
     }
 

@@ -6111,7 +6111,8 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     if *until_eot || ctx.until_eot {
-                        self.perms[i].temp_kw |= bits;
+                        let ts = self.stamp();
+                        self.perms[i].grant_eot(bits, ts);
                     } else {
                         if let (true, Some(src)) = (while_on, src) {
                             let while_ts = self.stamp();
@@ -7027,13 +7028,14 @@ impl<'a> Game<'a> {
                                     && y.subtypes.iter().any(|s| s == "villain")
                             })
                         };
+                    let ts = self.stamp();
                     let x = &mut self.perms[i];
                     x.ctrl = me as u8;
                     if ctx.until_eot || text.contains("until end of turn") {
                         x.threaten_from = Some(old);
                         x.threaten_longer = longer;
                         x.tapped = false;
-                        x.temp_kw |= HASTE;
+                        x.grant_eot(HASTE, ts);
                     } else {
                         x.sick = true;
                     }
@@ -7240,7 +7242,7 @@ impl<'a> Game<'a> {
                 } else if eot {
                     x.temp_base = Some((m.base_p, m.base_t));
                     x.temp_base_ts = ts;
-                    x.temp_kw |= m.kw;
+                    x.grant_eot(m.kw, ts);
                     if m.is_creature() {
                         x.temp_creature = true;
                     }
@@ -7790,7 +7792,8 @@ impl<'a> Game<'a> {
                             let x = self.cur_x.unwrap_or(0).max(0);
                             self.perms[i].counters = stat_add(self.perms[i].counters, x as i32);
                             if x >= 4 && text.contains("if x is 4 or greater, it gains haste") {
-                                self.perms[i].temp_kw |= HASTE;
+                                let ts = self.stamp();
+                                self.perms[i].grant_eot(HASTE, ts);
                             }
                             self.recalc();
                         }
@@ -9878,7 +9881,7 @@ impl<'a> Game<'a> {
                     x.temp_creature = true;
                     x.temp_base = Some(pt);
                     x.temp_base_ts = ts;
-                    x.temp_kw |= kw;
+                    x.grant_eot(kw, ts);
                 } else {
                     x.types |= T_CREATURE;
                     x.base_p = pt.0;
@@ -11142,7 +11145,7 @@ impl<'a> Game<'a> {
             if text.contains("until end of turn") || ctx.until_eot {
                 x.temp_base = Some(pt);
                 x.temp_base_ts = ts;
-                x.temp_kw |= gains;
+                x.grant_eot(gains, ts);
             } else {
                 x.base_p = pt.0;
                 x.base_t = pt.1;
