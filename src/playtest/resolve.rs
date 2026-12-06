@@ -2681,6 +2681,25 @@ impl<'a> Game<'a> {
             } else {
                 None
             };
+            // A triggered ability that can't choose any target is removed from the stack
+            // (CR 603.3d): nothing of it happens. (An activated ability with none couldn't
+            // have been activated, CR 602.2b; the bot's activation checks come first.)
+            let triggered = || {
+                self.pending_ability(&pend).is_some_and(|ab| {
+                    !matches!(
+                        ab.trig,
+                        Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_)
+                    )
+                })
+            };
+            if announced
+                .as_ref()
+                .is_some_and(|a| !a.warded && a.slots.iter().all(|ids| ids.is_empty()))
+                && triggered()
+            {
+                self.note(|| "    (it has no legal target: removed from the stack)".into());
+                continue;
+            }
             self.stack.push(StackItem {
                 id,
                 ctrl: pend.ctrl,
