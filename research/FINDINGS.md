@@ -1384,3 +1384,42 @@ noise between the two benches plus `CMDR_LETHAL`'s 0.2%. Later speed gates compa
 commit 85cb126 (main after the batch; dee3c7a on the branch measured the same 32.97e9),
 `<dir>` holding the files of `data/` and `research/s5_setup/` copied into one folder,
 counted with `valgrind --tool=callgrind` ("Collected" over 400 games).
+
+## 6 Dec: S3b guards for announced targets - `HELP_TARGET_FITS`, `DESTROY_NEEDS_VICTIM`: not shown, kept off
+
+Two bot guards the stack design asks for before targets are announced on cast (design
+3.5; `compile::ANNOUNCE_TARGETS`, false on main). Measured in a scratch build with that
+switch on, since that is where they matter.
+
+- `HELP_TARGET_FITS` (bit 54): `protect_from` casts a protection spell only when it can
+  target the threatened permanent (the kind its target names, and not "an opponent
+  controls"). The case that set it off: Take Up the Shield ("target creature") cast to save
+  Hawkeye's Bow, an artifact.
+- `DESTROY_NEEDS_VICTIM` (bit 55): a "destroy target ..." spell from hand is kept when no
+  candidate is an opponent's permanent without indestructible. It checks every path the
+  bot casts from hand: main phase, instant speed (`cast_instant`) and end of turn. A first
+  build checked only the main phase and missed instant-speed removal.
+
+`policy_ab`, 12,000 paired games a deck, SIM_VERSION 14 with the adopted rules on;
+`HELP_TARGET_FITS` at commit f5431e6, `DESTROY_NEEDS_VICTIM` at ce32773:
+
+| Deck | Help: one seat | Help: a seat that stops | Help: fresh seed (77001) | Destroy: one seat | Destroy: a seat that stops |
+|---|---|---|---|---|---|
+| Thanos Session 5 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Thanos Session 6 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Drake | -0.046 ± 0.017 | +0.038 ± 0.017 | +0.005 ± 0.016 | 0.000 | 0.000 |
+| Will | +0.013 ± 0.019 | -0.013 ± 0.019 | +0.035 ± 0.020 | 0.000 | 0.000 |
+| JD | +0.047 ± 0.034 | -0.047 ± 0.034 | +0.055 ± 0.037 | 0.000 | 0.000 |
+| Andrew | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Spencer | -0.003 ± 0.003 | +0.003 ± 0.003 | -0.003 ± 0.006 | 0.000 | 0.000 |
+| Mean | +0.002 ± 0.006 | -0.003 ± 0.006 | +0.013 ± 0.006 | 0.000 | 0.000 |
+
+The helpful-spell guard changes a few games in the decks that hold protection instants,
+and nothing that clears the bar. The destroy guard plays the same games everywhere. A
+build that counts its firings found none in 800 games of Spencer (Hero's Downfall)
+against removal-heavy peers (King T'Challa, Black Widow, Bard, peer Thanos), seats all
+playing it: the bot's spell value already declines a destroy spell with nothing to
+destroy. Its fresh-seed pass was cut short by a machine restart and not resumed. Both
+stay off. They are there for when announced targets go live: they keep the bot from
+casting into a target it has to take but doesn't want. Raw files are in
+`research/data/pilot_ab/`.
