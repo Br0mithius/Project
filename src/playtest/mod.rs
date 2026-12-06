@@ -33,6 +33,7 @@ pub mod human;
 mod human_tests;
 pub mod lab;
 pub mod layers;
+pub mod priority;
 pub mod probe;
 pub mod resolve;
 #[cfg(test)]
@@ -50,6 +51,7 @@ use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
 use crate::has;
 use compile::*;
+use priority::Step;
 use state::*;
 
 /// A deck read once into simulator cards, ready to play many games.
@@ -3527,6 +3529,7 @@ impl<'a> Game<'a> {
             x.entered_turn = false;
         }
         // Untap.
+        self.enter_step(Step::Untap);
         // "~ doesn't untap during your untap step" (Bombur: unless an enduring story).
         let storied = self.players[a].enduring_story;
         let stays: Vec<u32> = self
@@ -3586,8 +3589,11 @@ impl<'a> Game<'a> {
             self.audit_turn_start(a);
         }
         let hijacked = std::mem::take(&mut self.players[a].hijacked);
+        self.enter_step(Step::Upkeep);
         self.phase_triggers(a, Phase::Upkeep);
+        self.priority_window();
         self.empty_pools();
+        self.enter_step(Step::Draw);
         // (A player who lost in their upkeep takes no further actions - CR 800.4a.)
         if !first_turn && self.players[a].alive {
             self.ext.draw_step_first = true;
@@ -3599,6 +3605,7 @@ impl<'a> Game<'a> {
         }
         self.run_pending();
         self.sba();
+        self.priority_window();
         self.empty_pools();
         if self.players[a].alive {
             self.main_turn(a, hijacked);
@@ -3614,6 +3621,7 @@ impl<'a> Game<'a> {
             self.cleanup(a);
             return;
         }
+        self.enter_step(Step::End);
         self.sacrifice_end_step_tokens();
         self.run_pending();
         self.phase_triggers(a, Phase::End);
@@ -3626,6 +3634,7 @@ impl<'a> Game<'a> {
         }
         // Other players use instant-speed tricks at the end of the turn - mostly the next
         // player, whose mana is about to untap.
+        self.priority_window();
         let n = self.players.len();
         for k in 1..n {
             let o = (a + k) % n;
@@ -3647,6 +3656,7 @@ impl<'a> Game<'a> {
 
     /// The active player's turn after the draw step: Sagas, main phases and combats.
     fn main_turn(&mut self, a: usize, hijacked: bool) {
+        self.enter_step(Step::Main1);
         // Sagas gain a lore counter after the draw.
         let sagas: Vec<u32> = self
             .perms
@@ -3673,6 +3683,7 @@ impl<'a> Game<'a> {
             }
         } else {
             self.phase_triggers(a, Phase::Main);
+            self.priority_window();
             if self.is_human(a) {
                 self.human_main(a, false);
             } else {
@@ -3695,8 +3706,13 @@ impl<'a> Game<'a> {
                     if !going(self) {
                         break 'phases;
                     }
+                    self.enter_step(Step::BeginCombat);
                     self.phase_triggers(a, Phase::Combat);
+                    self.priority_window();
                     self.combat(a);
+                    // (Every way out of `combat` ends in the end of combat step, CR 508.8.)
+                    self.enter_step(Step::EndCombat);
+                    self.priority_window();
                     self.empty_pools();
                     if self.players[a].extra_mains > 0
                         && self.players[a].extra_combats > 0
@@ -3731,6 +3747,8 @@ impl<'a> Game<'a> {
 
     /// A main phase after a combat (the second main phase, or an additional one).
     fn post_combat_main(&mut self, a: usize) {
+        self.enter_step(Step::Main2);
+        self.priority_window();
         if self.is_human(a) {
             self.human_main(a, true);
         } else {
@@ -3775,6 +3793,7 @@ impl<'a> Game<'a> {
     /// One cleanup step: discard to hand size, damage and "until end of turn" effects end.
     /// True if an ability triggered or a state-based action was performed during it.
     fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
+        self.enter_step(Step::Cleanup);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
         // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
         // size is ten" (The Ten Rings).
