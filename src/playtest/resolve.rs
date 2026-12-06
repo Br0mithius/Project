@@ -1432,16 +1432,27 @@ impl<'a> Game<'a> {
         if self.pay_ward_of(payer, &x) {
             return;
         }
+        // Countered (CR 702.21a, 701.6). It is marked, and leaves when it is next on top:
+        // a spell as a countered spell (`cast_inner`, graveyard or where it goes when
+        // countered), an ability doing nothing; the triggers above it (its cast triggers)
+        // still resolve first. A spell that can't be countered stays and resolves (CR
+        // 101.2: the ward's counter does nothing).
+        let Some(k) = self.stack.iter().rposition(|s| s.id == sid) else { return };
+        if let StackKind::Spell(sp) = &self.stack[k].kind {
+            let c = &self.players[sp.list].cards[sp.idx as usize];
+            if self.uncounterable(sp.ctrl, c, sp.spell_types) {
+                self.note(|| format!("  (P{} doesn't pay the ward, but the spell can't be countered)", payer));
+                return;
+            }
+        }
         self.note(|| format!("  (P{} doesn't pay the ward: it's countered)", payer));
-        if let Some(k) = self.stack.iter().rposition(|s| s.id == sid) {
-            match &mut self.stack[k].kind {
-                StackKind::Spell(sp) => {
-                    sp.targets.get_or_insert_with(Default::default).warded = true;
-                }
-                StackKind::Ability(_) => {
-                    if let Some(e) = self.ext.ability_targets.iter_mut().find(|e| e.0 == sid) {
-                        e.1.warded = true;
-                    }
+        match &mut self.stack[k].kind {
+            StackKind::Spell(sp) => {
+                sp.targets.get_or_insert_with(Default::default).warded = true;
+            }
+            StackKind::Ability(_) => {
+                if let Some(e) = self.ext.ability_targets.iter_mut().find(|e| e.0 == sid) {
+                    e.1.warded = true;
                 }
             }
         }

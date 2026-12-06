@@ -883,7 +883,7 @@ fn an_aura_spell_pays_ward_as_it_is_cast() {
     let log = g.log.take().unwrap();
     assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
     assert!(g.idx(bear).is_some());
-    assert!(log.iter().any(|l| l.contains("ward isn't paid")), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("Jail is countered")), "{log:#?}");
 }
 
 fn inferno_game(snare: bool, pinger: bool, tithe: bool) -> (Game<'static>, u32, u32) {
@@ -1419,4 +1419,71 @@ fn an_announced_fight_whose_target_became_illegal_fights_nothing() {
     assert!(g.idx(ogre).is_some() && g.idx(rat).is_some(), "nothing was fought");
     let b = &g.perms[g.idx(bear).unwrap()];
     assert_eq!((b.p, b.damage), (4, 0), "the Bear got its counters and took no damage");
+}
+
+/// An unpaid ward counters the spell (CR 702.21a, 701.6a): it goes to the graveyard as a
+/// countered spell and is recorded as not resolving. One that can't be countered resolves
+/// (CR 101.2).
+#[test]
+fn an_unpaid_ward_counters_the_spell_unless_it_cant_be_countered() {
+    for uncounterable in [false, true] {
+        let extra = if uncounterable { " Zap can't be countered." } else { "" };
+        let d = prep(&[
+            Card::basic_land("Mountain", 'R'),
+            card("Zap", "{R}", "Instant", &format!("Zap deals 2 damage to target creature an opponent controls.{extra}"), None),
+            card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+            card("Toll", "{1}{B}", "Enchantment", "Whenever you cast a spell, you lose 2 life.", None),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        lands(&mut g, 0, 1, 'R');
+        put(&mut g, 0, 3);
+        let bear = put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        // (As in the test above: the caster's own cast trigger leaves the bot short of the
+        // life it keeps in hand to pay, after it chose the target.)
+        g.players[0].life = 10;
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        assert_eq!(g.players[0].graveyard, vec![1], "{log:#?}");
+        if uncounterable {
+            assert!(g.idx(bear).is_none(), "it resolved: {log:#?}");
+            assert!(g.ext.unresolved.is_empty());
+        } else {
+            assert!(log.iter().any(|l| l.contains("Zap is countered")), "{log:#?}");
+            assert_eq!(perm(&g, bear).damage, 0);
+            assert_eq!(g.ext.unresolved.len(), 1);
+        }
+        assert!(g.stack.is_empty());
+    }
+}
+
+/// A spell countered by an unpaid ward leaves the stack, but its cast triggers, which are
+/// independent of it, still resolve (CR 702.21a counters only the spell): P0's Shrine
+/// trigger sits below the ward and above the spell (review of the ward patch).
+#[test]
+fn a_spell_countered_by_ward_keeps_its_cast_triggers() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Zap", "{R}", "Instant", "Zap deals 2 damage to target creature an opponent controls.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+        card("Shrine", "{1}{W}", "Enchantment", "Whenever you cast a spell, you gain 1 life.", None),
+        card("Leech", "{1}{B}", "Enchantment", "Whenever an opponent casts a spell, that player loses 2 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'R');
+    put(&mut g, 0, 3);
+    put(&mut g, 1, 4);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.players[0].life = 10;
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("Zap is countered")), "{log:#?}");
+    assert_eq!(perm(&g, bear).damage, 0);
+    assert_eq!(g.players[0].life, 9, "lost 2, gained 1: {log:#?}");
+    assert!(g.stack.is_empty() && g.pending.is_empty());
 }

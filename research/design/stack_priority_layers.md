@@ -287,6 +287,11 @@ Not done yet, and known:
 - (Done after PR 71.) A human who casts a spell for its sneak cost chooses the attacker it
   returns (`Game::h_sneak_returns`); the bots keep `ai::sneak_returns`.
 - A ward trigger whose permanent has left uses the ward the permanent last had.
+- (Held for the next bump.) An unpaid ward counters: the spell leaves the stack as a
+  countered spell (graveyard, or where a countered spell goes) and an ability is removed
+  (CR 702.21a, 701.6); a spell that can't be countered stays and resolves (CR 101.2).
+  Before, the spell stayed and did nothing. Changes 38 of 10,000 league and 9 of 10,000
+  peer games.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
