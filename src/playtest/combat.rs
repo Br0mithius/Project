@@ -3,6 +3,7 @@
 
 use super::ai;
 use super::compile::*;
+use super::priority::Step;
 use super::state::*;
 use crate::has;
 
@@ -300,6 +301,7 @@ impl<'a> Game<'a> {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
         }
+        self.enter_step(Step::DeclareAttackers);
         let mut declared = if self.is_human(a) {
             self.human_attacks(a)
         } else if self.log.is_some() {
@@ -542,6 +544,7 @@ impl<'a> Game<'a> {
             .collect();
         defenders.sort();
         defenders.dedup();
+        self.priority_window();
         for &d in &defenders {
             if self.players[d].alive {
                 if self.is_human(d) {
@@ -560,6 +563,7 @@ impl<'a> Game<'a> {
             return;
         }
         // Blocks.
+        self.enter_step(Step::DeclareBlockers);
         for &d in &defenders {
             if !self.players[d].alive {
                 continue;
@@ -741,6 +745,7 @@ impl<'a> Game<'a> {
         self.recalc();
         self.sba();
         // Combat tricks: the attacker first, then each defender.
+        self.priority_window();
         for (k, p) in std::iter::once(a)
             .chain(defenders.iter().copied())
             .enumerate()
@@ -875,6 +880,7 @@ impl<'a> Game<'a> {
     pub(crate) fn damage_steps(&mut self, a: usize, defenders: &[usize], attacks: &[Attack]) {
         self.damage_step(a, attacks, true);
         if self.ext.first_struck.is_some() && self.players[a].alive {
+            self.priority_window();
             for p in std::iter::once(a).chain(defenders.iter().copied()) {
                 if !self.players[p].alive {
                     continue;
@@ -952,6 +958,11 @@ impl<'a> Game<'a> {
             if !any_first {
                 return;
             }
+            // (A first-strike damage step only when someone has first or double strike,
+            // CR 510.4.)
+            self.enter_step(Step::FirstStrikeDamage);
+        } else {
+            self.enter_step(Step::CombatDamage);
         }
         let struck = if first {
             None

@@ -579,6 +579,7 @@ impl RecalcInputs {
             effects: _,
             forced_pick: _,
             next_timestamp: _,
+            step: _,
             one_player_pick: _,
             hated: _,
             turn_no: _,
@@ -1698,6 +1699,8 @@ pub struct GameExtra {
     pub forced_pick: bool,
     /// Step L2: the last timestamp given out (CR 613.7; `Game::stamp`).
     pub next_timestamp: u32,
+    /// Design step S4: the step or phase the game is in (`priority::Step`).
+    pub step: super::priority::Step,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
     /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
     /// in play (off until S3b); tests turn it on.
