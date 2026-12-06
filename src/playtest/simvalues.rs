@@ -69,7 +69,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    abilities choose their targets as they are cast, activated or put on the stack
 //    (ANNOUNCE_TARGETS on); ward is a trigger on the stack; an activated ability goes on
 //    the stack below the triggers its costs set off; waiting triggers resolve before a
-//    player gets priority (CR 117.5); sneak is cast in the declare blockers step.
+//    player gets priority (CR 117.5); sneak is cast in the declare blockers step. Bots
+//    adopt the three S3b targeting guards (HELP_TARGET_FITS, DESTROY_NEEDS_VICTIM,
+//    SPOKEN_FOR).
 pub const SIM_VERSION: u32 = 16;
 
 pub const FILE: &str = "sim_card_values.tsv";
