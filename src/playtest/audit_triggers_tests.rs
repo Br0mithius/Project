@@ -339,12 +339,13 @@ fn murder_game(
     (g, bear)
 }
 
-/// The switch is off in play until step S3b; the tests turn it on.
+/// Step S3b turned the switch on in play (SIM_VERSION 16); tests that turn it off play
+/// the old choice made on resolution.
 #[test]
-fn targets_on_announcement_are_off_by_default() {
-    assert!(!ANNOUNCE_TARGETS);
+fn targets_on_announcement_are_on_by_default() {
+    assert!(ANNOUNCE_TARGETS);
     let (g, _) = murder_game(None, "", false, 3);
-    assert!(!g.ext.announce_targets);
+    assert!(g.ext.announce_targets);
 }
 
 /// CR 601.2c: the target is chosen as the spell is cast. A better target that appears
