@@ -572,9 +572,6 @@ pub const SIM_SCALE: f32 = 2.2;
 /// the same pools and play the same games (`examples/builder_bench.rs`).
 pub static BUILD_VARIANT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// The pooled limit of variant 16384 (`measured_power`).
-pub const OWN_SE_MAX_POOLED: f32 = 0.6;
-
 pub fn variant_on(bit: u32) -> bool {
     BUILD_VARIANT.load(std::sync::atomic::Ordering::Relaxed) & bit != 0
 }
@@ -617,9 +614,9 @@ pub fn measured_power(
     if variant_on(512) {
         db.sim_values.power(card)
     } else if variant_on(16384) {
-        // (Benchmark only) a commander's own rows lead when they are within +/-0.6 pooled,
-        // not each on its own (`SimValues::power_for_within` below zero).
-        db.sim_values.power_for_within(card, commander, -OWN_SE_MAX_POOLED)
+        // (Benchmark only) the rule before 6 Dec: each of the commander's own rows must be
+        // within +/-0.6 on its own to lead (`SimValues::power_for_within` at or above zero).
+        db.sim_values.power_for_within(card, commander, crate::playtest::simvalues::OWN_SE_MAX)
     } else {
         db.sim_values.power_for(card, commander)
     }

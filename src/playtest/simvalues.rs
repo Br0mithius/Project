@@ -356,7 +356,7 @@ impl SimValues {
     /// let Tatyova's +0.4 drag Beorn's Hospitality (+1.96 and +1.55 in the Thanos lists)
     /// down and Black Widow's +2.3 lift Rage into the Valley (1 Dec).
     pub fn power_for(&self, card: &str, commander: Option<&str>) -> Option<Power> {
-        self.power_for_within(card, commander, OWN_SE_MAX)
+        self.power_for_within(card, commander, -OWN_SE_MAX)
     }
 
     /// `power_for` with another limit on how imprecise a commander's own measurements may be
@@ -405,8 +405,11 @@ impl SimValues {
     }
 }
 
-/// The largest standard error a measurement with the deck's own commander may have and
-/// still lead that card's value (`SimValues::power_for`).
+/// The largest standard error the deck's own commander's measurements, pooled, may have and
+/// still lead that card's value (`SimValues::power_for`; since 6 Dec pooled, so the three
+/// Thanos decks at about +/-0.9 each, +/-0.5 together, lead where one deck at +/-0.9 does
+/// not). Builder benchmark on the version-14 values, four seeds: only Thanos builds change,
+/// +7.6 / +3.1 / +5.2 / +0.8 and -2.7 (`research/data/builder_bench_v14/rule16384_*`).
 pub const OWN_SE_MAX: f32 = 0.6;
 
 /// Random-effects mean over decks (DerSimonian-Laird): (mean, its standard error,
@@ -1078,16 +1081,16 @@ mod shipped_tests {
         let smaug = Some("Smaug, Wicked Worm");
         // Per-row limit 0.6: no Thanos row is precise enough, so the pooled value.
         let pooled = v.power("Beorn's Hospitality").unwrap();
-        assert_eq!(v.power_for("Beorn's Hospitality", thanos).unwrap(), pooled);
+        assert_eq!(v.power_for_within("Beorn's Hospitality", thanos, 0.6).unwrap(), pooled);
+        // The app's rule (pooled, since 6 Dec) lets them lead.
+        assert_eq!(
+            v.power_for("Beorn's Hospitality", thanos),
+            v.power_for_within("Beorn's Hospitality", thanos, -0.6)
+        );
         // Pooled limit 0.6: three rows at 0.9 make about 0.52 together and lead.
         let led = v.power_for_within("Beorn's Hospitality", thanos, -0.6).unwrap();
         assert!(led.value > pooled.value + 0.5, "{:?} vs {:?}", led, pooled);
         // One row at 0.9 stays out either way.
         assert_eq!(v.power_for_within("Beorn's Hospitality", smaug, -0.6).unwrap(), pooled);
-        // A limit at or above zero is the per-row rule.
-        assert_eq!(
-            v.power_for_within("Beorn's Hospitality", thanos, 0.6),
-            v.power_for("Beorn's Hospitality", thanos)
-        );
     }
 }
