@@ -1,0 +1,23 @@
+# deck<TAB>extra measure_commander options. Thanos decks first.
+owner_Thanos_S5	
+owner_Thanos_S6	
+peer_Thanos_the_Mad_Titan	
+league_Andrew	
+league_Drake	
+league_JD	
+league_Javi	--colours WBG
+league_John	
+league_Spencer	
+league_Thomas	
+league_Will	
+peer_Bard_King_of_Dale	
+peer_Bard_the_Bowman	
+peer_Bifur_Melodic_Rider	
+peer_Bilbo_Thief_in_the_Night	
+peer_Black_Widow_Double_Agent	
+peer_Elenda_Saint_of_Dusk	
+peer_King_T_Challa	
+peer_Kwia_Vigorbloom	
+peer_Storm_Windrider	
+peer_The_Mighty_Thor_Jane_Foster	
+peer_Vraska_Soul_of_Stone	
