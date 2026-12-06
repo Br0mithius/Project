@@ -1528,3 +1528,17 @@ fn a_target_of_a_creature_type_is_chosen_on_activation() {
     assert_eq!(perm(&g, elf).p, 3);
     assert_eq!(perm(&g, bear).p, 3);
 }
+
+/// With only our own artifact on the battlefield the optional trigger must target it (CR
+/// 603.3d), and the bot then declines the "may": the Rock stays (review of shape part 1).
+#[test]
+fn an_optional_trigger_forced_onto_our_own_permanent_is_declined() {
+    let d = prep(&[
+        card("Sage", "{2}{G}", "Creature — Elf", "When this creature enters, you may destroy target artifact or enchantment.", Some(("2", "1"))),
+        card("Rock", "{1}", "Artifact", "{T}: Add {C}{C}.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let rock = put(&mut g, 0, 1);
+    put(&mut g, 0, 0);
+    assert!(g.idx(rock).is_some(), "the bot didn't destroy its own Rock");
+}

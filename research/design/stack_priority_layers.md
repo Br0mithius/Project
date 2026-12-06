@@ -290,11 +290,12 @@ Not done yet, and known:
 - (Held for the next bump.) An unpaid ward counters: the spell leaves the stack as a
   countered spell (graveyard, or where a countered spell goes) and an ability is removed
   (CR 702.21a, 701.6); a spell that can't be countered stays and resolves (CR 101.2).
-  Before, the spell stayed and did nothing. Changes 38 of 10,000 league and 9 of 10,000
+  Before, the spell stayed and did nothing. Changes 28 of 10,000 league and 4 of 10,000
   peer games.
 - (Held for the next bump.) Shape part 1: optional abilities ("when ~ enters, you may
   destroy target artifact or enchantment") choose their target as they go on the stack
-  (CR 603.3d), and whether to do it as they resolve; not yet when the "may" is a reflexive
+  (CR 603.3d), and whether to do it as they resolve (a bot declines when the target it
+  had to choose, a harmful one, is its own: `Game::may_harms_own`); not yet when the "may" is a reflexive
   "when you do", new targets for copies, or a cast permission (`OPTIONAL_NOT_YET`). The
   census of what still chooses on resolution in the league decks is `sim_coverage --gaps
   <deck files>`. Win rates on 20,000 league games (seed 16) move at most 0.02 points.

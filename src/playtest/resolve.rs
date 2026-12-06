@@ -1990,6 +1990,24 @@ impl<'a> Game<'a> {
         out
     }
 
+    /// An optional ability ("you may destroy target artifact or enchantment") whose harmful
+    /// target, announced as it went on the stack, is a permanent of its bot controller's
+    /// own: the forced pick (CR 603.3d: a legal target if there is one) chose it, and the
+    /// bot says no. (The player at the table answers the "may" themselves.)
+    fn may_harms_own(&self, ctx: &Ctx, ab: &SimAbility) -> bool {
+        let me = ctx.ctrl;
+        if self.is_human(me) {
+            return false;
+        }
+        let (Some(a), Some(slots)) = (self.ext.stored_targets.as_ref(), announce_slots(ab)) else {
+            return false;
+        };
+        slots.iter().zip(a.slots.iter()).any(|(s, ids)| {
+            s.harmful
+                && ids.iter().any(|&id| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == me))
+        })
+    }
+
     /// Resolves one pending trigger or spell ability.
     pub fn resolve_pending(&mut self, pend: Pending) {
         let cause = if pend.card.1 == NO_CARD {
@@ -2295,7 +2313,7 @@ impl<'a> Game<'a> {
                     }
                     None => false,
                 };
-        } else if ab.optional && !self.h_may(&ctx, ab) {
+        } else if ab.optional && (self.may_harms_own(&ctx, ab) || !self.h_may(&ctx, ab)) {
             // ("You may discard your hand. ... X is the number of cards discarded this way":
             // none.)
             if has!(ab.text, "discard your hand") {
