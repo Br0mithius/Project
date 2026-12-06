@@ -1660,7 +1660,7 @@ pub struct GameExtra {
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,
     /// Triggered abilities on the stack that chose their targets as they were put there
-    /// (CR 603.3d), by stack object id (`Game::announce_trigger`).
+    /// (CR 603.3d), by stack object id (`Game::announce_on_stack`).
     pub ability_targets: Vec<(u32, Announced)>,
     /// The announced targets of the triggered ability `run_pending` is about to resolve.
     pub ability_stored: Option<Announced>,
