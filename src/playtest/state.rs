@@ -629,6 +629,8 @@ impl RecalcInputs {
             barrage: _,
             connive_nonland: _,
             attack_def: _,
+            unblocked: _,
+            sneaked: _,
             block_of: _,
             must_target: _,
             defer_damaged: _,
@@ -1429,6 +1431,9 @@ pub struct SpellOnStack {
     pub commander_slot: u8,
     /// Mana that gives the creature haste was spent on it (Carnelian Orb of Dragonkind).
     pub hasty: bool,
+    /// Cast for its sneak cost (CR 702.190): what the returned attacker was attacking; the
+    /// permanent enters tapped and attacking it (702.190b).
+    pub sneak: Option<super::combat::Def>,
     /// Pyromancer's Goggles' mana was spent on it: it is copied.
     pub goggles: Option<u32>,
     /// It was cast for less because it targets a certain kind of creature (CR 601.2f).
@@ -1942,6 +1947,12 @@ pub struct GameExtra {
     /// This combat's attackers and the player each attacks (or whose planeswalker): "target
     /// creature defending player controls".
     pub attack_def: Vec<(u32, u8)>,
+    /// The active player's unblocked attackers and what each attacks, set as the declare
+    /// blockers step gives priority: what a sneak cost can return (CR 702.190a).
+    pub unblocked: Vec<(u32, super::combat::Def)>,
+    /// Permanents that entered attacking during this combat (sneak), for `combat` to add
+    /// to its attacks.
+    pub sneaked: Vec<(u32, super::combat::Def)>,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking

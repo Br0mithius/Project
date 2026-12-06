@@ -153,10 +153,15 @@ impl<'a> Game<'a> {
                 _ => false,
             })
         };
-        // Spells: the hand (either face), command zone, Adventures, exile, graveyard.
+        // Spells: the hand (either face, sneak), command zone, Adventures, exile, graveyard.
+        let sneak = self.sneak_window(p);
         if pl.hand.iter().any(|&h| {
             let c = &pl.cards[h as usize];
-            !c.is(T_LAND) && instant(c) || back_instant(c) || c.cycling.is_some() || from(c, true)
+            !c.is(T_LAND) && instant(c)
+                || back_instant(c)
+                || c.cycling.is_some()
+                || from(c, true)
+                || sneak && c.sneak.is_some()
         }) {
             return true;
         }
@@ -192,6 +197,12 @@ impl<'a> Game<'a> {
                     matches!(a.trig, Trig::Activated { sorcery: false, .. }) && !ai::mana_only(a)
                 })
         })
+    }
+
+    /// Can `p` cast a spell for its sneak cost now: in their declare blockers step with an
+    /// unblocked attacker to return (CR 702.190a)?
+    pub fn sneak_window(&self, p: usize) -> bool {
+        p == self.active && self.ext.step == Step::DeclareBlockers && !self.ext.unblocked.is_empty()
     }
 
     /// Debug check of `may_respond` (R2) as player `p` is about to cast or activate: at

@@ -4997,12 +4997,47 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
             o.overload = true;
         }
     }
-    if let Some(sn) = c.sneak {
-        if post && g.players[p].attacked_this_turn && sn.total() < c.cost.total() {
-            o.sneak = true;
+    o
+}
+
+/// Which unblocked attacker to return for a sneak cost (CR 702.190a): the one with the
+/// least power, so the least combat damage is lost.
+pub(crate) fn sneak_returns(g: &Game, p: usize) -> Option<(u32, Def)> {
+    g.ext
+        .unblocked
+        .iter()
+        .copied()
+        .filter(|&(id, _)| g.idx(id).is_some_and(|i| g.perms[i].ctrl as usize == p))
+        .min_by_key(|&(id, _)| g.idx(id).map_or(i16::MAX, |i| g.perms[i].p))
+}
+
+/// Sneak (CR 702.190): in the declare blockers step, cast a creature from hand for its
+/// sneak cost, trading an unblocked attacker for it (it enters tapped and attacking), when
+/// the creature hits at least as hard as the one returned.
+fn sneak_casts(g: &mut Game, p: usize) {
+    for _ in 0..3 {
+        let Some((back, _)) = sneak_returns(g, p) else {
+            return;
+        };
+        let returned = g.idx(back).map_or(0, |i| g.perms[i].p);
+        let opts = CastOpts {
+            sneak: true,
+            ..Default::default()
+        };
+        let pl = &g.players[p];
+        let Some(h) = (0..pl.hand.len()).find(|&h| {
+            let c = &pl.cards[pl.hand[h] as usize];
+            c.sneak.is_some()
+                && c.is(T_CREATURE)
+                && c.power >= returned
+                && g.can_cast(p, Src::Hand(h), opts)
+        }) else {
+            return;
+        };
+        if !g.cast(p, Src::Hand(h), opts) {
+            return;
         }
     }
-    o
 }
 
 /// A once-only power-up worth saving for a better board (`SAVE_POWERUP`): one that removes
@@ -9768,6 +9803,9 @@ pub fn combat_tricks(g: &mut Game, p: usize, attacks: &[Attack]) {
         }
     }
     combat_removal(g, p, attacks);
+    if g.sneak_window(p) {
+        sneak_casts(g, p);
+    }
     let pl = &g.players[p];
     let tricks: Vec<usize> = (0..pl.hand.len())
         .filter(|&h| {
