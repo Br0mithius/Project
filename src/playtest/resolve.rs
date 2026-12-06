@@ -1606,6 +1606,7 @@ impl<'a> Game<'a> {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
+                SlotKind::Fight => "fight",
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1648,6 +1649,45 @@ impl<'a> Game<'a> {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     self.last_excess = excess;
+                    std::mem::take(&mut self.ext.announce_out)
+                }
+                // A fight chooses as the effect does (a fight its creature wins), judging
+                // the creature with what the ability does to it first: its pumps and +1/+1
+                // counters (Troll Negotiations, Abomination's power-up). Only what goes on
+                // the fighter counts: the target chosen before ("then it fights"), or the
+                // source itself when it fights.
+                SlotKind::Fight => {
+                    use crate::abilities::Kind;
+                    use crate::restrict::PREV;
+                    let then_it = ctx.text.contains("then it fights");
+                    let on_fighter: Vec<usize> = slots
+                        .iter()
+                        .filter(|s| s.effect < slot.effect && then_it)
+                        .map(|s| s.effect)
+                        .collect();
+                    let (mut bp, mut bt) = (0i32, 0i32);
+                    for (k, e) in ab.effects[..slot.effect].iter().enumerate() {
+                        let fighter = |to: &Target| {
+                            on_fighter.contains(&k)
+                                || !then_it && to.kind == Kind::It && !to.restr.has(PREV) && !to.mass
+                        };
+                        match e {
+                            Effect::Pump { power, toughness, to, .. } if fighter(to) => {
+                                bp += power;
+                                bt += toughness;
+                            }
+                            Effect::PlusCounters { amount, to } if !amount.x && fighter(to) => {
+                                bp += amount.n;
+                                bt += amount.n;
+                            }
+                            _ => {}
+                        }
+                    }
+                    let c = |v: i32| v.clamp(-100, 100) as i16;
+                    self.ext.fight_bonus = (c(bp), c(bt));
+                    self.ext.announce_out.clear();
+                    self.apply(ctx, effect);
+                    self.ext.fight_bonus = (0, 0);
                     std::mem::take(&mut self.ext.announce_out)
                 }
             };
@@ -4830,10 +4870,22 @@ impl<'a> Game<'a> {
                 };
                 let Some(mi) = mine else { return };
                 let my_id = self.perms[mi].id;
+                // Step S3a: the target announced as the ability went on the stack, if it is
+                // still legal (CR 608.2b). While announcing, the fighter is judged as it
+                // will be after what comes first in the ability (`GameExtra::fight_bonus`).
+                let announcing = self.ext.announcing;
+                let stored = self.take_stored_slot();
+                let (bp, bt) = if announcing { self.ext.fight_bonus } else { (0, 0) };
                 // "Up to one target": only a fight it wins.
-                let targets = if text.contains("fights up to one") {
-                    let (power, tough) =
-                        (self.perms[mi].p, self.perms[mi].t - self.perms[mi].damage);
+                let targets = if let Some(ids) = stored {
+                    ids.into_iter()
+                        .filter(|&id| self.target_legal_now(ctx, t, id))
+                        .collect()
+                } else if text.contains("fights up to one") {
+                    let (power, tough) = (
+                        self.perms[mi].p + bp,
+                        self.perms[mi].t + bt - self.perms[mi].damage,
+                    );
                     let mine_value = ai::perm_value(self, mi);
                     let kills: Vec<usize> = self
                         .candidates(ctx, t, true)
@@ -4857,15 +4909,29 @@ impl<'a> Game<'a> {
                     let pool = if safe.is_empty() { trades } else { safe };
                     let ai_pick = ai::choose_victims(self, me, &pool, 1).first().copied();
                     let all = self.candidates(ctx, t, true);
-                    self.h_pick(me, &all, "Fight which creature? (or none)", ai_pick, true)
+                    let ids: Vec<u32> = self
+                        .h_pick(me, &all, "Fight which creature? (or none)", ai_pick, true)
                         .into_iter()
                         .map(|i| self.perms[i].id)
-                        .collect()
+                        .collect();
+                    // (Announced: it is targeted now, and an opponent's ward triggers.)
+                    if announcing {
+                        for &id in &ids {
+                            if let Some(i) = self.idx(id).filter(|&i| self.perms[i].ctrl as usize != me) {
+                                self.ward_target(me, i);
+                            }
+                            self.actor = me as u8;
+                            self.emit_targeted(id);
+                        }
+                    }
+                    ids
                 } else {
                     // The bot would rather a fight its creature wins and survives (Bushwhack:
                     // not a 6/6 into the best 6/6); with none, the choice it made before.
-                    let (power, tough) =
-                        (self.perms[mi].p, self.perms[mi].t - self.perms[mi].damage);
+                    let (power, tough) = (
+                        self.perms[mi].p + bp,
+                        self.perms[mi].t + bt - self.perms[mi].damage,
+                    );
                     let dt = self.perms[mi].has(DEATHTOUCH);
                     let safe: Vec<usize> = if self.is_human(me) {
                         Vec::new()
@@ -4884,6 +4950,9 @@ impl<'a> Game<'a> {
                     match ai::choose_victims(self, me, &safe, 1).first() {
                         Some(&i) => {
                             let id = self.perms[i].id;
+                            if announcing && self.perms[i].ctrl as usize != me {
+                                self.ward_target(me, i);
+                            }
                             self.actor = me as u8;
                             self.emit_targeted(id);
                             vec![id]
@@ -4891,6 +4960,10 @@ impl<'a> Game<'a> {
                         None => self.choose(ctx, t, true),
                     }
                 };
+                if announcing {
+                    self.ext.announce_out.extend(targets);
+                    return;
+                }
                 for id in targets {
                     let (Some(a), Some(b)) = (self.idx(my_id), self.idx(id)) else {
                         continue;

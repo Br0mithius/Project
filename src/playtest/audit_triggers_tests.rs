@@ -1368,3 +1368,55 @@ fn a_ward_trigger_keeps_its_cost_when_the_permanent_loses_ward() {
     g.resolve_ward(&ward);
     assert_eq!(g.mana_available(0), 0, "paid {{2}}, the ward it had");
 }
+
+/// A fight chooses its target as the spell is cast (S3a, CR 601.2c), judging the creature
+/// with the counters the spell puts on it first: Troll Negotiations makes the 2/2 a 4/4,
+/// which fights the 3/3 and survives (the 1/1 was the fight a 2/2 wins).
+#[test]
+fn a_fight_is_announced_with_the_counters_put_first() {
+    let d0 = prep(&[
+        card("Troll Negotiations", "{G}", "Sorcery", "Put two +1/+1 counters on target creature you control. Then it fights target creature an opponent controls.", None),
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let d1 = prep(&[
+        card("Ogre", "{3}", "Creature — Ogre", "", Some(("3", "3"))),
+        card("Rat", "{1}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    lands(&mut g, 0, 1, 'G');
+    let bear = put(&mut g, 0, 2);
+    let ogre = put(&mut g, 1, 0);
+    let rat = put(&mut g, 1, 1);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(ogre).is_none(), "the 4/4 fought the 3/3");
+    assert!(g.idx(rat).is_some() && g.idx(bear).is_some());
+}
+
+/// The fight's target is the one announced: the Ogre gains hexproof from its own "becomes
+/// the target" trigger, so the fight doesn't happen (CR 608.2b), and no other creature is
+/// fought instead; the counters, with a legal target, are still put on.
+#[test]
+fn an_announced_fight_whose_target_became_illegal_fights_nothing() {
+    let d0 = prep(&[
+        card("Troll Negotiations", "{G}", "Sorcery", "Put two +1/+1 counters on target creature you control. Then it fights target creature an opponent controls.", None),
+        Card::basic_land("Forest", 'G'),
+        card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let d1 = prep(&[
+        card("Ogre", "{3}", "Creature — Ogre", "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.", Some(("3", "3"))),
+        card("Rat", "{1}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    lands(&mut g, 0, 1, 'G');
+    let bear = put(&mut g, 0, 2);
+    let ogre = put(&mut g, 1, 0);
+    let rat = put(&mut g, 1, 1);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(ogre).is_some() && g.idx(rat).is_some(), "nothing was fought");
+    let b = &g.perms[g.idx(bear).unwrap()];
+    assert_eq!((b.p, b.damage), (4, 0), "the Bear got its counters and took no damage");
+}

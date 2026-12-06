@@ -1453,6 +1453,9 @@ pub enum SlotKind {
     /// The target of the slot before it, for a second effect on the same target: nothing
     /// is chosen (or paid, or set off) a second time.
     Same,
+    /// "~ fights (up to one) target creature ...", "then it fights target creature ...":
+    /// the creature fought, chosen as `Effect::Fight` chooses (a fight its creature wins).
+    Fight,
 }
 
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
@@ -1580,6 +1583,13 @@ pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
                 _ => {}
             }
         }
+        // Counters or a pump on the source before it fights ("put a +1/+1 counter on
+        // Abomination. He fights up to one target creature"): no target.
+        if let Effect::PlusCounters { to, .. } | Effect::Pump { to, .. } = e {
+            if text.contains(" fights") && to.kind == Kind::It && !to.restr.has(PREV) && !to.mass {
+                continue;
+            }
+        }
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
@@ -1607,6 +1617,15 @@ pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
                 if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
             {
                 (to, false, SlotKind::Pick)
+            }
+            // The source fights, or "then it fights" after a target of ours was chosen. (A
+            // fighter of ours that is a target of its own, "target creature you control
+            // fights", is chosen on resolution yet.)
+            Effect::Fight(t)
+                if !text.contains("creature you control fight")
+                    && text.contains("then it fights") == prev.is_some() =>
+            {
+                (t, true, SlotKind::Fight)
             }
             _ => return None,
         };

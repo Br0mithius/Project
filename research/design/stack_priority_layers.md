@@ -279,8 +279,10 @@ the pool can't be countered).
 
 Not done yet, and known:
 
-- The at-resolution path is kept: abilities that don't announce yet (fights, and every
-  shape `announce_slots` doesn't cover) still use it, and tests turn the switch off to
+- The at-resolution path is kept: abilities that don't announce yet (every shape
+  `announce_slots` doesn't cover; fights announce since S5, `SlotKind::Fight`, when the
+  source fights or "then it fights" follows a target of ours, judged with the pumps and
+  counters the ability gives first) still use it, and tests turn the switch off to
   compare. It goes when the last of them announces.
 - (Done after PR 71.) A human who casts a spell for its sneak cost chooses the attacker it
   returns (`Game::h_sneak_returns`); the bots keep `ai::sneak_returns`.
