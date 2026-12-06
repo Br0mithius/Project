@@ -1418,7 +1418,7 @@ impl<'a> Game<'a> {
     }
 
     /// A ward trigger resolves (CR 702.21a): "counter that spell or ability unless its
-    /// controller pays" the ward cost. Countered here means marked: the spell or ability
+    /// controller pays" the ward cost, as it was when the ability triggered. Countered here means marked: the spell or ability
     /// does nothing when it would resolve (`Announced::warded`).
     pub(crate) fn resolve_ward(&mut self, pend: &Pending) {
         let Some(sid) = pend.subject else { return };
@@ -1426,9 +1426,9 @@ impl<'a> Game<'a> {
             return; // (It has left the stack already.)
         };
         let payer = self.stack[k].ctrl as usize;
+        // The ward's cost is the one it triggered with, whatever has happened to the
+        // permanent since (CR 113.7a: the trigger is independent of its source).
         let Some(x) = pend.snapshot.clone() else { return };
-        // (As the warded permanent is now, if it is still there; else as it last was.)
-        let x = pend.source.and_then(|id| self.idx(id)).map_or(x, |i| self.perms[i].clone());
         if self.pay_ward_of(payer, &x) {
             return;
         }
