@@ -342,6 +342,9 @@ impl<'a> Game<'a> {
             declared = keep;
         }
         if declared.is_empty() {
+            // (No attackers: the declare attackers step still gives priority; the blockers
+            // and damage steps are skipped, CR 508.8.)
+            self.priority_window();
             return;
         }
         self.in_combat = true;
@@ -371,6 +374,7 @@ impl<'a> Game<'a> {
         if attacks.is_empty() {
             self.in_combat = false;
             self.end_combat();
+            self.priority_window();
             return;
         }
         self.players[a].attacked_this_turn = true;
@@ -899,6 +903,8 @@ impl<'a> Game<'a> {
             self.run_pending();
         }
         self.damage_step(a, attacks, false);
+        // (Players get priority after combat damage, CR 510.3.)
+        self.priority_window();
     }
 
     pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {

@@ -3681,6 +3681,7 @@ impl<'a> Game<'a> {
         }
         if hijacked {
             // An opponent runs this turn (MSH Plans): they play a land and nothing useful.
+            self.priority_window();
             if let Some(h) = self.players[a]
                 .hand
                 .iter()
