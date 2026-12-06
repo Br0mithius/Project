@@ -1245,3 +1245,95 @@ fn spoken_for_keeps_two_stacked_kills_off_one_creature() {
     assert_eq!(run(0), 1, "default: both aim at the Brute, the Bear lives");
     assert_eq!(run(exp::SPOKEN_FOR), 0, "spoken for: the second takes the Bear");
 }
+
+#[test]
+fn may_draw_x_refuses_one_card_for_two() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Uncover the Moon-Letters",
+            "{3}{U}",
+            "Enchantment",
+            "Whenever you cast a noncreature spell, you may draw X cards, where X is the amount of mana spent to cast that spell. If you do, discard two cards.",
+            None,
+        ),
+        card("Peek", "{U}", "Instant", "Scry 1.", None),
+        vanilla("Big", "{4}{U}", "5", "5"),
+    ]);
+    // Uncover the Moon-Letters out, a one-mana spell cast with two good cards in hand: how
+    // many cards are in the graveyard afterwards (the spell, plus two if the draw is taken)?
+    let yard = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![3; 30];
+        g.players[0].hand = vec![2, 3, 3];
+        g.active = 0;
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.players[0].graveyard.len()
+    };
+    assert_eq!(yard(0), 3, "default: one card drawn, two discarded");
+    assert_eq!(yard(exp::MAY_DRAW_X), 1, "the flag: not for one card");
+}
+
+#[test]
+fn wheel_hand_keeps_a_castable_hand() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Balin, Loremaster",
+            "{3}{R}{R}",
+            "Legendary Creature — Dwarf Bard",
+            "Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)\nWhenever Balin or another Dwarf you control enters, you may discard your hand. Draw X cards, where X is the number of cards discarded this way. If you have an enduring story, Balin deals X damage to each opponent.",
+            Some(("4", "4")),
+        ),
+        vanilla("Bear", "{1}{R}", "2", "2"),
+        vanilla("Giant", "{7}{R}{R}", "9", "9"),
+    ]);
+    // Balin enters with five lands out: is the hand (card index `held`, three copies) wheeled?
+    let wheeled = |flags: u64, held: u16| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 5);
+        g.players[0].library = vec![0; 30];
+        g.players[0].hand = vec![held; 3];
+        put(&mut g, 0, 1);
+        !g.players[0].graveyard.is_empty()
+    };
+    assert!(wheeled(0, 2), "default: three castable Bears wheeled away");
+    assert!(!wheeled(exp::WHEEL_HAND, 2), "the flag: a castable hand is kept");
+    assert!(wheeled(exp::WHEEL_HAND, 3), "the flag: nine-drops go back for new cards");
+}
+
+#[test]
+fn copy_next_cast_needs_a_spell_to_copy() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Way of the Cryomancer",
+            "{2}{U}",
+            "Legendary Enchantment",
+            "When Way of the Cryomancer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[-1]: Surveil 1\" and \"[-3]: Draw a card.\")\nPlaneswalkers you control have \"[-3]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\"",
+            None,
+        ),
+        vanilla("Big", "{5}{U}", "6", "6"),
+    ]);
+    // Way of the Cryomancer and its Jace (5), our 6/6 out, no instant or sorcery in hand:
+    // after our main phase, was the -3 "copy the next spell" spent (loyalty 2, nothing drawn)?
+    let wasted = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![0; 30];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+        jace.loyalty == 2 && g.players[0].library.len() == 30
+    };
+    assert!(wasted(0), "default: -3 for a copy of nothing");
+    assert!(
+        !wasted(exp::COPY_NEXT_CAST),
+        "the flag: not without a spell to copy"
+    );
+}

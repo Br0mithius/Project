@@ -2317,6 +2317,27 @@ pub mod exp {
     /// each chooses on its own (before announcing, the second chose after the first had
     /// resolved).
     pub const SPOKEN_FOR: u64 = 1 << 56;
+
+    // Ported from the old default branch (claude/optimistic-einstein-bj2n3p, 6 Dec), where
+    // they were measured on its engine; re-measured here on SIM_VERSION 14 before adoption.
+
+    /// "You may draw X cards ... If you do, discard two cards" (Uncover the Moon-Letters, X
+    /// the mana spent on the spell just cast) is taken at the X it really is: three or more
+    /// cards, or two when the hand holds two lands to throw away; never one for two.
+    /// Default: judged at a typical X of three, so always taken (old branch 303893c: one
+    /// card drawn and River's Rebuke and Swords to Plowshares discarded).
+    pub const MAY_DRAW_X: u64 = 1 << 57;
+    /// "You may discard your hand. Draw X cards, where X is the number of cards discarded
+    /// this way" (Balin, Loremaster) is taken when at most half the hand is spells the lands
+    /// can cast by next turn, and never into a library it would empty; the damage an
+    /// enduring story adds is no reason on its own. Default: whenever the hand has two cards
+    /// (old branch 94a3af9, 560b7ad: a kept hand of five wheeled away on turn 5).
+    pub const WHEEL_HAND: u64 = 1 << 58;
+    /// `COPY_SPELL_VALUE` for the other wording of the same effect: "When you next cast an
+    /// instant or sorcery spell this turn, copy that spell" (the planeswalker ability Way of
+    /// the Cryomancer grants; a loyalty cost, so all the mana is left for the spell).
+    /// Default: valued as a token copy of the best creature (old branch 92e650e).
+    pub const COPY_NEXT_CAST: u64 = 1 << 59;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -3165,10 +3186,18 @@ fn effect_now_with(
         // left can cast after this (2 for itself).
         Effect::Copy
             if text.contains("your next instant or sorcery")
-                && exp_on(g, p, exp::COPY_SPELL_VALUE) =>
+                && exp_on(g, p, exp::COPY_SPELL_VALUE)
+                || text.contains("you next cast an instant or sorcery")
+                    && exp_on(g, p, exp::COPY_NEXT_CAST) =>
         {
             let pl = &g.players[p];
-            let left = g.mana_available(p).saturating_sub(2);
+            // (Teach by Example costs two mana; the loyalty ability costs none.)
+            let own_cost = if text.contains("your next instant or sorcery") {
+                2
+            } else {
+                0
+            };
+            let left = g.mana_available(p).saturating_sub(own_cost);
             pl.hand
                 .iter()
                 .filter_map(|&idx| {
@@ -4105,18 +4134,68 @@ pub fn wants_optional(g: &Game, ctx: &Ctx, ab: &SimAbility) -> bool {
     if t.contains("you may sacrifice") {
         return fodder(g, ctx.ctrl, T_CREATURE | T_ARTIFACT, ctx.src.unwrap_or(0)).is_some();
     }
+    if t.contains("you may discard your hand. draw x cards") && exp_on(g, ctx.ctrl, exp::WHEEL_HAND)
+    {
+        let pl = &g.players[ctx.ctrl];
+        let n = pl.hand.len();
+        // (Balin doubles nothing, but a draw-doubler would: count what is really drawn.)
+        if n < 2 || (n as i32) << g.draw_doublers(ctx.ctrl) > pl.library.len() as i32 - 6 {
+            return false;
+        }
+        let lands_next = g
+            .perms
+            .iter()
+            .filter(|x| x.ctrl as usize == ctx.ctrl && x.is(T_LAND))
+            .count() as u32
+            + 1;
+        let useful = pl
+            .hand
+            .iter()
+            .filter(|&&c| {
+                let k = &pl.cards[c as usize];
+                !k.is(T_LAND) && k.mv as u32 <= lands_next
+            })
+            .count();
+        return useful * 2 <= n;
+    }
     if t.contains("you may discard") {
         return g.players[ctx.ctrl].hand.len() >= 2;
     }
     if t.contains("you may pay") {
         return g.players[ctx.ctrl].life > 10 || !t.contains("life");
     }
+    if let Some(ok) = may_draw_x(g, ctx, t) {
+        return ok;
+    }
     ability_now(g, ctx.ctrl, ab, ctx.src) >= 0.0
+}
+
+/// `exp::MAY_DRAW_X`: "you may draw X cards ... If you do, discard two cards" at the X it is
+/// now; `None` when the rule is off or the text is something else.
+fn may_draw_x(g: &Game, ctx: &Ctx, t: &str) -> Option<bool> {
+    if !(t.contains("you may draw x cards")
+        && t.contains("if you do, discard two cards")
+        && exp_on(g, ctx.ctrl, exp::MAY_DRAW_X))
+    {
+        return None;
+    }
+    let pl = &g.players[ctx.ctrl];
+    let x =
+        g.x_value(ctx, &crate::abilities::Amount { n: 3, x: true }) << g.draw_doublers(ctx.ctrl);
+    let lands = pl
+        .hand
+        .iter()
+        .filter(|&&c| pl.cards[c as usize].is(T_LAND))
+        .count();
+    Some(x <= pl.library.len() as i32 - 3 && (x >= 3 || x == 2 && lands >= 2))
 }
 
 /// Is paying a cost while an ability resolves ("you may sacrifice another creature. If you
 /// do, ...") worth what it gets?
 pub fn wants_to_pay(g: &Game, ctx: &Ctx, ab: &SimAbility, pc: &PayCost) -> bool {
+    if let Some(ok) = may_draw_x(g, ctx, ab.text.as_str()) {
+        return ok;
+    }
     let p = ctx.ctrl;
     let mut gain: f32 = ab
         .effects
