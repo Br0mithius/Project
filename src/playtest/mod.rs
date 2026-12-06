@@ -1284,6 +1284,7 @@ impl<'a> Game<'a> {
                     self.note(|| format!("  P{} returns {} to hand for sneak", p, d));
                 }
                 self.ext.unblocked.retain(|x| x.0 != id);
+                self.ext.attack_def.retain(|x| x.0 != id);
                 self.leave(i, Zone::Hand, false);
                 Some(def)
             })
@@ -1893,6 +1894,10 @@ impl<'a> Game<'a> {
                 self.perms[i].tapped = true;
                 self.perms[i].attacking = true;
                 self.ext.sneaked.push((id, def));
+                // ("Defending player" means the player it attacks, CR 506.2.)
+                if let Some(d) = self.def_player(def) {
+                    self.ext.attack_def.push((id, d as u8));
+                }
             }
             // ("Enters with X +1/+1 counters", "a divinity counter": see `enter_card`.)
             for pend in self.pending.iter_mut().filter(|x| x.source == Some(id)) {

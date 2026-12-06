@@ -1339,3 +1339,32 @@ fn an_activated_ability_goes_on_the_stack_before_its_cost_triggers() {
     let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
     assert!(at("resolves Watcher") < at("resolves Altar"), "{log:#?}");
 }
+
+/// CR 113.7a: a ward trigger keeps the cost it triggered with. The Bear loses its ward
+/// after the trigger (here: by hand); the trigger still asks for {2} (review of PR 69).
+#[test]
+fn a_ward_trigger_keeps_its_cost_when_the_permanent_loses_ward() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward {2}", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.ext.announce_targets = true;
+    g.active = 0;
+    lands(&mut g, 0, 2, 'W');
+    let bear = put(&mut g, 1, 1);
+    let i = g.idx(bear).unwrap();
+    // A ward trigger set off by the stack object 99 (an ability of P0's).
+    g.ext.announcing = true;
+    g.ext.announcing_id = Some(99);
+    assert!(g.ward_target(0, i));
+    g.ext.announcing = false;
+    g.ext.announcing_id = None;
+    let ward = g.pending.pop().expect("the ward trigger");
+    assert_eq!(ward.ability, WARD_TRIGGER);
+    g.stack.push(StackItem { id: 99, ctrl: 0, kind: StackKind::Ability(ward.clone()) });
+    let i = g.idx(bear).unwrap();
+    g.perms[i].ward = 0;
+    g.resolve_ward(&ward);
+    assert_eq!(g.mana_available(0), 0, "paid {{2}}, the ward it had");
+}
