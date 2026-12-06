@@ -1528,18 +1528,61 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// be followed by more of the same on that creature and "you gain N life"; a single target,
 /// no mode, condition, option or cost on resolution.
 pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
+    announce_slots_or_gap(ab).ok()
+}
+
+/// Why an ability doesn't choose its targets on announcement yet (`announce_slots`): the
+/// shapes still left to the at-resolution path, for `sim_coverage --gaps`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnnounceGap {
+    /// Not a spell ability, nor a triggered or activated one.
+    Trigger,
+    Condition,
+    Optional,
+    Modal,
+    /// A cost paid as it resolves.
+    Pays,
+    /// Some effects happen only if a card is of a kind.
+    Gated,
+    NoEffect,
+    /// A wording `ANNOUNCE_NOT_YET` holds.
+    Wording(&'static str),
+    /// Effect number k is of a kind that doesn't announce yet (or with this wording).
+    Effect(usize),
+    /// Effect number k's target isn't one plain permanent (several, a player, a spell...).
+    NotPlain(usize),
+    /// The text names more targets than the slots hold.
+    TargetCount,
+}
+
+/// `announce_slots`, or why not.
+pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceGap> {
     use crate::abilities::{Kind, Whose};
     use crate::restrict::PREV;
-    if !(matches!(ab.trig, Trig::Spell) || announces_on_stack(&ab.trig))
-        || !matches!(ab.cond, Cond::Always)
-        || ab.optional
-        || ab.modal
-        || ab.pay.is_some()
-        || ab.gate.is_some()
-        || ab.effects.is_empty()
-        || ANNOUNCE_NOT_YET.iter().any(|w| ab.text.contains(w))
-    {
-        return None;
+    use AnnounceGap as G;
+    if !(matches!(ab.trig, Trig::Spell) || announces_on_stack(&ab.trig)) {
+        return Err(G::Trigger);
+    }
+    if !matches!(ab.cond, Cond::Always) {
+        return Err(G::Condition);
+    }
+    if ab.optional {
+        return Err(G::Optional);
+    }
+    if ab.modal {
+        return Err(G::Modal);
+    }
+    if ab.pay.is_some() {
+        return Err(G::Pays);
+    }
+    if ab.gate.is_some() {
+        return Err(G::Gated);
+    }
+    if ab.effects.is_empty() {
+        return Err(G::NoEffect);
+    }
+    if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| ab.text.contains(*w)) {
+        return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
     let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| text.contains(w));
@@ -1627,10 +1670,10 @@ pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
             {
                 (t, true, SlotKind::Fight)
             }
-            _ => return None,
+            _ => return Err(G::Effect(k)),
         };
         if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
-            return None;
+            return Err(G::NotPlain(k));
         }
         out.push(slot(t, harmful, kind));
         prev = Some(t);
@@ -1639,9 +1682,9 @@ pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
     // would still be chosen on resolution.
     let chosen = out.iter().filter(|s| s.kind != SlotKind::Same).count();
     if !only && text.matches("target").count() != chosen {
-        return None;
+        return Err(G::TargetCount);
     }
-    Some(out)
+    Ok(out)
 }
 
 /// Abilities whose targets are chosen as they are put on the stack: triggered abilities
