@@ -528,7 +528,9 @@ impl RecalcInputs {
             self.game.dmg_flag != *dmg_flag,
             self.game.dmg_flag = *dmg_flag
         );
-        let left = last_left.as_ref().map(|x| (x.id, x.ctrl, x.owner, x.p, x.t));
+        let left = last_left
+            .as_ref()
+            .map(|x| (x.id, x.ctrl, x.owner, x.p, x.t));
         piece!(self.last_left != left, self.last_left = left);
         piece!(
             differ(&self.last_targets, last_targets),
@@ -2064,7 +2066,10 @@ fn match_symbols(
 /// The tokens that have an entry in `token_abilities`' table. The table's builder asserts that
 /// each of its keys is listed here, so a new entry cannot be silently unreachable.
 fn token_has_abilities(tok: Tok) -> bool {
-    matches!(tok, Tok::Food | Tok::Clue | Tok::Map | Tok::Blood | Tok::Jace)
+    matches!(
+        tok,
+        Tok::Food | Tok::Clue | Tok::Map | Tok::Blood | Tok::Jace
+    )
 }
 
 fn token_abilities(tok: Tok) -> &'static [SimAbility] {
@@ -2247,6 +2252,12 @@ impl<'a> Game<'a> {
         if perm.no_abilities || perm.blank {
             return &[];
         }
+        self.abilities_before_loss(perm)
+    }
+
+    /// The abilities a permanent has before layer 6 takes any away ("loses all abilities"):
+    /// what its static abilities do in layers 1 to 5 still applies (CR 613.6).
+    pub fn abilities_before_loss(&self, perm: &Perm) -> &'a [SimAbility] {
         match (perm.tok, perm.card) {
             (Tok::None | Tok::Creature | Tok::Other, Some(r)) => {
                 let c = self.card(r);
@@ -2638,8 +2649,11 @@ impl<'a> Game<'a> {
                 continue;
             };
             let _ = c;
-            let on = !x.blank
-                && self.abilities_of(x).iter().any(|a| {
+            // An Aura that makes it "a ... Skeleton creature" sets its types later (by
+            // timestamp, CR 613.7) and wins. Losing its abilities in layer 6 doesn't stop
+            // this layer 4 part (CR 613.6).
+            let on = !x.retyped
+                && self.abilities_before_loss(x).iter().any(|a| {
                     matches!(a.trig, Trig::Static)
                         && has!(a.text, "is all creature types")
                         && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
@@ -2658,16 +2672,15 @@ impl<'a> Game<'a> {
             let Some(sub) = c.static_subtype.as_deref() else {
                 continue;
             };
-            if c.subtypes.iter().any(|s| s == sub) {
+            if c.subtypes.iter().any(|s| s == sub) || x.retyped {
                 continue;
             }
-            let on = !x.blank
-                && !x.no_abilities
-                && self.abilities_of(x).iter().any(|a| {
-                    matches!(a.trig, Trig::Static)
-                        && has!(a.text, " in addition to its other types")
-                        && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
-                });
+            // (Still a Knight when it loses its abilities: CR 613.6, as above.)
+            let on = self.abilities_before_loss(x).iter().any(|a| {
+                matches!(a.trig, Trig::Static)
+                    && has!(a.text, " in addition to its other types")
+                    && self.cond_holds(&a.cond, x.ctrl as usize, Some(i))
+            });
             if on != x.subtypes.iter().any(|s| s == sub) {
                 subs.push((i, on, sub));
             }
@@ -2694,7 +2707,7 @@ impl<'a> Game<'a> {
                         x.subtypes.push(t.to_string());
                     }
                 }
-            } else {
+            } else if !x.retyped {
                 x.subtypes
                     .retain(|s| !CHANGELING_TYPES.contains(&s.as_str()) || printed.contains(s));
             }
@@ -3289,7 +3302,11 @@ impl<'a> Game<'a> {
             .map(|k| k.2.clone());
         if let Some(known) = known {
             #[cfg(any(test, feature = "verify-facts", feature = "verify-recalc"))]
-            assert_eq!(known, self.sources_now(p).0, "a remembered `sources` went stale");
+            assert_eq!(
+                known,
+                self.sources_now(p).0,
+                "a remembered `sources` went stale"
+            );
             return known;
         }
         let (out, asked) = self.sources_now(p);
@@ -4881,13 +4898,8 @@ impl<'a> Game<'a> {
         }
         if c.is(T_PLANESWALKER) {
             // (Doubling Season: it enters with twice the loyalty counters.)
-            self.perms[i].loyalty = stat(self.counters_put_by(
-                ctrl,
-                ctrl,
-                false,
-                CounterKind::Other,
-                c.loyalty as i32,
-            ));
+            self.perms[i].loyalty =
+                stat(self.counters_put_by(ctrl, ctrl, false, CounterKind::Other, c.loyalty as i32));
         }
         // (The type the player at the table named for it, asked once.)
         let mut type_named: Option<String> = None;
