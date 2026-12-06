@@ -1506,3 +1506,46 @@ negative (-1.16 / -0.08). The bit stays unused.
 SIM_VERSION stays at 15: these land with the L2 batch's bump (agreed with the stack
 thread), and the value re-measure on 15 comes after both. Rows are in `results.tsv`, raw
 files in `research/data/pilot_ab/port_sim15/` and `PORT_BATCH_*`.
+
+## 6 Dec: per-deck sweep of the bot rules on the Thanos lists (SIM 15): no deck entry
+
+Every bot rule flipped for one seat of each Thanos list against the SIM 15 defaults (the
+seven adopted rules on): `policy_ab`, 4,000 paired games a run, seed 151001, binary from
+main b732666. A positive number means the flipped bit helps that deck. For an adopted
+rule, the flip turns it off.
+
+| Rule flipped | Session 5 | Session 6 |
+|---|---|---|
+| WIPE_LATER | -0.03 ± 0.37 | +0.75 ± 0.36 |
+| POWERUP_ROCK_FIRST | +0.30 ± 0.42 | +0.73 ± 0.38 |
+| DRAW_FIRST | +0.20 ± 0.10 | -0.14 ± 0.12 |
+| SAC_SPENT_CMDR | +0.20 ± 0.15 | +0.12 ± 0.16 |
+| LANDFALL_PLANNED | -0.45 ± 0.24 | +0.20 ± 0.21 |
+| POWERUP_PRECOMBAT | +0.18 ± 0.21 | +0.20 ± 0.21 |
+| WIN_SCORE_V2 | +0.10 ± 0.57 | +0.30 ± 0.53 |
+| MULL_OLD | +0.08 ± 0.31 | -0.58 ± 0.30 |
+| CMDR_LETHAL (off) | -0.18 ± 0.06 | -0.03 ± 0.05 |
+| WIPE_SOONER | -0.30 ± 0.35 | -0.86 ± 0.35 |
+| DANGER_WEIGHTED | -0.10 ± 0.11 | -0.11 ± 0.10 |
+| RACE_HOLD (off) | -0.82 ± 0.38 | -0.37 ± 0.40 |
+| DIG_DEPTH | -0.39 ± 0.36 | -0.38 ± 0.36 |
+| ENGINE_PRECIOUS | -0.17 ± 0.13 | -0.18 ± 0.12 |
+| NO_POWERUP_DRAW | -1.81 ± 0.60 | -0.82 ± 0.56 |
+| NO_POWERUP_WAIT | -0.74 ± 0.49 | -0.79 ± 0.47 |
+| WIDE_SWING | -0.53 ± 0.24 | -0.52 ± 0.23 |
+| NO_POWERUP_STYLE | -1.01 ± 0.43 | -1.00 ± 0.39 |
+| NO_HOLD_MID | -2.40 ± 0.48 | -1.25 ± 0.46 |
+
+The other 22 rules read exactly 0 on both lists: the decks hold none of the cards those
+rules handle.
+
+The two Session 6 leads, each about 2 se out of 82 tests, were re-run on three fresh seeds
+at 12,000 games:
+- `WIPE_LATER`: -0.57 ± 0.21, +0.19 ± 0.22, -0.25 ± 0.21.
+- `POWERUP_ROCK_FIRST`: +0.53 ± 0.23, -0.03 ± 0.23, -0.10 ± 0.22.
+
+Neither meets the entry bar (+0.3 and 2 se over 3+ seeds, none negative), so the screen
+picked up noise. Both lists play the table defaults, and `deck_profile` keeps its single
+Thanos entry, which is off. With nothing deck-specific to key on, settings derived from
+deck contents for builder decks would have nothing to set yet. They wait for a rule that
+helps one kind of deck and hurts another.
