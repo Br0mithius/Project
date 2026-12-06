@@ -1953,7 +1953,7 @@ pub mod exp {
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     /// The rules that act in the priority windows (`ai::respond`): the engine asks a seat
     /// only when one of them is on for it. None yet (S5: the pilot thread adds them).
-    pub const WINDOW_RULES: u64 = STACK_PROTECT;
+    pub const WINDOW_RULES: u64 = STACK_PROTECT | STACK_REMOVAL_RESPONSE;
 
     pub const ADOPTED: u64 = HERALD_SAFE
         | COPY_VALUE
@@ -2360,6 +2360,13 @@ pub mod exp {
     /// players then get priority after it. Default: inside the resolution, where nobody can
     /// answer it.
     pub const STACK_PROTECT: u64 = 1 << 60;
+
+    /// Instant removal in response to an opponent's spell or ability that helps one of their
+    /// creatures (an Aura, an equip, a pump, "target creature gains"): the creature dies with
+    /// the help on the stack, which then has no legal target and doesn't resolve (CR
+    /// 608.2b). Only on a creature worth removing anyway. Default: removal only in the
+    /// fixed windows (blocks, end of turn).
+    pub const STACK_REMOVAL_RESPONSE: u64 = 1 << 61;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -9834,6 +9841,8 @@ pub(crate) fn respond(g: &mut Game, p: usize, w: super::priority::Window) -> boo
         g.ext.protect_offered.retain(|e| e.0 as usize != p);
     } else if exp_on(g, p, exp::STACK_PROTECT) && stack_protect(g, p) {
         return true;
+    } else if exp_on(g, p, exp::STACK_REMOVAL_RESPONSE) && stack_removal_response(g, p) {
+        return true;
     }
     false
 }
@@ -9884,6 +9893,61 @@ fn stack_protect(g: &mut Game, p: usize) -> bool {
         g.ext.protect_offered.push((p as u8, id));
         if protect_from(g, p, id, "", &text) {
             return true;
+        }
+    }
+    false
+}
+
+/// The opponent's object on top of the stack, its ability and its announced targets
+/// (`None` if it is `p`'s own, or announced nothing), as (controller, harmful, target ids)
+/// per slot.
+fn top_slots(g: &Game, p: usize) -> Option<(usize, Vec<(bool, Vec<u32>)>)> {
+    let top = g.stack.last()?;
+    if top.ctrl as usize == p {
+        return None;
+    }
+    let (ab, ann) = match &top.kind {
+        StackKind::Spell(s) => {
+            let card = &g.players[s.list].cards[s.idx as usize];
+            (super::compile::announced_spell(card)?, s.targets.as_ref()?)
+        }
+        StackKind::Ability(pend) => (
+            g.pending_ability(pend)?,
+            &g.ext.ability_targets.iter().find(|e| e.0 == top.id)?.1,
+        ),
+    };
+    let slots = super::compile::announce_slots(ab)?;
+    Some((
+        top.ctrl as usize,
+        slots
+            .iter()
+            .zip(ann.slots.iter())
+            .map(|(sl, ids)| (sl.harmful, ids.clone()))
+            .collect(),
+    ))
+}
+
+/// `exp::STACK_REMOVAL_RESPONSE`: kill the opponent's creature their spell or ability on
+/// the stack is about to help.
+fn stack_removal_response(g: &mut Game, p: usize) -> bool {
+    let Some((ctrl, slots)) = top_slots(g, p) else {
+        return false;
+    };
+    let cards = removal_in_hand(g, p);
+    if cards.is_empty() {
+        return false;
+    }
+    for id in slots.iter().filter(|s| !s.0).flat_map(|s| s.1.iter().copied()) {
+        let Some(i) = g.idx(id) else { continue };
+        if g.perms[i].ctrl as usize != ctrl || !g.perms[i].is_creature() || !worth_removing(g, p, i) {
+            continue;
+        }
+        let pl = &g.players[p];
+        if let Some(&h) = cards
+            .iter()
+            .find(|&&h| removal_kills(g, p, &pl.cards[pl.hand[h] as usize], i))
+        {
+            return cast_instant(g, p, h, Some(id), "removal in response to its help");
         }
     }
     false

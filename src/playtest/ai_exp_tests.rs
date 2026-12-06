@@ -1356,3 +1356,40 @@ fn stack_protect_answers_removal_on_the_stack() {
     assert_eq!(u0, 0, "default: Murder resolves (its target protected as it does)");
     assert_eq!(u1, 1, "the flag: Murder's only target is hexproof when it would resolve");
 }
+
+#[test]
+fn stack_removal_response_kills_the_creature_a_pump_aims_at() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Murder", "{W}", "Instant", "Destroy target creature.", None),
+        card(
+            "Growth",
+            "{W}",
+            "Instant",
+            "Put a +1/+1 counter on target creature you control.",
+            None,
+        ),
+        vanilla("Giant", "{4}{G}{G}", "6", "6"),
+    ]);
+    // P1 has a Giant and pumps it; P0 holds Murder with a Plains.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 0, 0);
+        g.players[0].hand = vec![1];
+        put(&mut g, 1, 0);
+        put(&mut g, 1, 3);
+        g.players[1].hand = vec![2];
+        g.active = 1;
+        let giant = g.perms.iter().find(|x| x.ctrl == 1 && x.is_creature()).unwrap().id;
+        g.focus = Some(giant);
+        assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        (g.idx(giant).is_some(), g.ext.unresolved.len())
+    };
+    assert_eq!(run(0), (true, 0), "default: the Giant is pumped and lives");
+    assert_eq!(
+        run(exp::STACK_REMOVAL_RESPONSE),
+        (false, 1),
+        "the flag: Murder in response, the pump has no target"
+    );
+}
