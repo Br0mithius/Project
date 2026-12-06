@@ -73,7 +73,13 @@ impl<'a> Game<'a> {
         // before the game moves on (design 6.3).
         debug_assert!(self.stack.is_empty(), "{:?} ends with objects on the stack", self.ext.step);
         #[cfg(test)]
-        SEEN.with(|v| v.borrow_mut().push(step));
+        {
+            SEEN.with(|v| v.borrow_mut().push(step));
+            if step == Step::CombatDamage {
+                let ad = self.ext.attack_def.clone();
+                ATTACKS_AT_DAMAGE.with(|v| *v.borrow_mut() = ad);
+            }
+        }
         self.ext.step = step;
     }
 
@@ -237,6 +243,15 @@ impl<'a> Game<'a> {
 #[cfg(test)]
 thread_local! {
     static SEEN: std::cell::RefCell<Vec<Step>> = const { std::cell::RefCell::new(Vec::new()) };
+    // `ext.attack_def` as the regular combat damage step began.
+    static ATTACKS_AT_DAMAGE: std::cell::RefCell<Vec<(u32, u8)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The attackers and the players they attacked, as the last combat damage step on this
+/// thread began (tests only).
+#[cfg(test)]
+pub(crate) fn attacks_at_damage() -> Vec<(u32, u8)> {
+    ATTACKS_AT_DAMAGE.with(|v| v.borrow().clone())
 }
 
 #[cfg(test)]
