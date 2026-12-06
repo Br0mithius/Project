@@ -575,6 +575,7 @@ impl RecalcInputs {
             combat_damage_no_player: _,
             shrinking: _,
             own_pick: _,
+            forced_pick: _,
             one_player_pick: _,
             hated: _,
             turn_no: _,
@@ -1645,6 +1646,11 @@ pub struct GameExtra {
     /// path can't take. Off in play (`None`: one branch per `recalc`); the baseline tool's
     /// `--layer-count` turns it on. Counting changes nothing in the game.
     pub layer_count: Option<Box<LayerCount>>,
+    /// Step S3a: the targets being announced are a triggered ability's, which must take a
+    /// legal target when one exists (CR 603.3d). A spell's or an activated ability's are
+    /// the bot's choice to make or not (it doesn't cast or activate without a target it
+    /// wants), so they aren't forced.
+    pub forced_pick: bool,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
     /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
     /// in play (off until S3b); tests turn it on.

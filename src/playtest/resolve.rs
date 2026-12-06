@@ -1783,11 +1783,12 @@ impl<'a> Game<'a> {
             return cands.iter().map(|&i| self.perms[i].id).collect();
         }
         let mut n = t.count.max(1) as usize;
-        // Step S3a: "target creature" (either side) that isn't "up to" must be chosen when
-        // one is legal (CR 115.1), so as targets are announced the other side's creatures
-        // count too when the preferred side has too few (`Game::h_targets` then picks).
+        // Step S3a: a triggered ability's "target creature" (either side) that isn't "up
+        // to" must be chosen when one is legal (CR 603.3d), so as its targets are announced
+        // the other side's creatures count too when the preferred side has too few
+        // (`Game::h_targets` then picks).
         let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
-        if self.ext.announcing && t.whose == Whose::Any && !up_to && cands.len() < n {
+        if self.ext.forced_pick && t.whose == Whose::Any && !up_to && cands.len() < n {
             for i in self.candidates(ctx, t, !harmful) {
                 if !cands.contains(&i) {
                     cands.push(i);
@@ -2777,7 +2778,13 @@ impl<'a> Game<'a> {
         } else {
             super::audit::Cause::Card(pend.card, pend.ctrl)
         };
+        let triggered = !matches!(
+            ab.trig,
+            Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_)
+        );
+        let o = std::mem::replace(&mut self.ext.forced_pick, triggered);
         let a = self.announce_targets_of(&ctx, ab, &slots, (pend.card, pend.back));
+        self.ext.forced_pick = o;
         self.cause = outer;
         Some(a)
     }

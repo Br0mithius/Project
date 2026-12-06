@@ -2214,11 +2214,13 @@ impl<'a> Game<'a> {
             ai::choose_friends(self, ctx.ctrl, cands, n)
         };
         let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
-        // Step S3a: a target that isn't "up to" must be chosen when one is legal (CR 115.1,
-        // 603.3d), even one the bot would rather not hit: an opponent's permanent first (the
-        // most valuable when harmful), then its own (the least valuable). Only as targets
-        // are announced; the old resolution-time choice is left as it was until S3b.
-        if self.ext.announcing && !up_to && ai_pick.len() < n.min(cands.len()) {
+        // Step S3a: a triggered ability's target that isn't "up to" must be chosen when one
+        // is legal (CR 603.3d), even one the bot would rather not hit: an opponent's
+        // permanent first (the most valuable when harmful), then its own (the least
+        // valuable). Only as its targets are announced (`GameExtra::forced_pick`); spells
+        // and activated abilities stay the bot's choice, and the old resolution-time choice
+        // is left as it was until S3b.
+        if self.ext.forced_pick && !up_to && ai_pick.len() < n.min(cands.len()) {
             let mut rest: Vec<(bool, f32, usize)> = cands
                 .iter()
                 .filter(|i| !ai_pick.contains(i))

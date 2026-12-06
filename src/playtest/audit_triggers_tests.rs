@@ -1211,6 +1211,13 @@ fn a_triggered_ability_must_target_when_a_legal_target_exists() {
             "When this artifact enters, it deals 4 damage to up to one target creature.",
             None,
         ),
+        card(
+            "Rebuke",
+            "{1}",
+            "Instant",
+            "Destroy target creature.",
+            None,
+        ),
     ]);
     let setup = |hand: u16| {
         let mut g = game(&[&d, &d]);
@@ -1241,4 +1248,11 @@ fn a_triggered_ability_must_target_when_a_legal_target_exists() {
     let log = g.log.take().unwrap();
     assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
     assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    // A spell isn't forced (review of PR 53): "destroy target creature" cast with only our
+    // own Bear about is the bot's choice, and it doesn't take its own Bear.
+    let mut g = setup(6);
+    let bear = put(&mut g, 0, 2);
+    g.cast(0, Src::Hand(0), CastOpts::default());
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
 }
