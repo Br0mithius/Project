@@ -1138,6 +1138,11 @@ pub struct Perm {
     pub temp_creature: bool,
     /// Lost all its abilities until end of turn (Flourishing Grapple).
     pub temp_blank: bool,
+    /// The timestamp of the effect that set `temp_blank`.
+    pub temp_blank_ts: u32,
+    /// The latest timestamp among the effects that take all its abilities away, 0 if none:
+    /// worked out by `recalc` (keyword grants older than it don't apply).
+    pub loss_ts: u32,
     /// "Has base power and toughness 4/5 until end of turn".
     pub temp_base: Option<(i16, i16)>,
     /// "When this creature dies, return it to the battlefield tapped" until end of turn:
@@ -1587,6 +1592,8 @@ pub struct WhileOn {
     pub src: u32,
     pub target: u32,
     pub what: WhileWhat,
+    /// When the effect began (CR 613.7b).
+    pub ts: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -2580,6 +2587,7 @@ impl<'a> Game<'a> {
             x.eff_kw = x.kw | x.temp_kw;
             x.locked = x.lock_effect;
             x.blank = false;
+            x.loss_ts = 0;
             x.animated = false;
             if let Some(r) = x.card {
                 let c = &self.players[r.0 as usize].cards[r.1 as usize];
@@ -2620,22 +2628,28 @@ impl<'a> Game<'a> {
                 }
                 // "Enchanted creature loses all abilities" (Enchanted River's Grasp).
                 if self.card(r).attached_blank && !x.no_abilities {
-                    blanked.push(a);
+                    blanked.push((a, x.timestamp));
                 }
             }
         }
         // "Loses all abilities until end of turn" (Flourishing Grapple).
-        blanked.extend(self.perms.iter().filter(|x| x.temp_blank).map(|x| x.id));
+        blanked.extend(
+            self.perms
+                .iter()
+                .filter(|x| x.temp_blank)
+                .map(|x| (x.id, x.temp_blank_ts)),
+        );
         // "It loses all abilities for as long as ~ remains on the battlefield".
         for w in &self.ext.while_on {
             if matches!(w.what, WhileWhat::NoAbilities) {
-                blanked.push(w.target);
+                blanked.push((w.target, w.ts));
             }
         }
-        for a in blanked {
+        for (a, ts) in blanked {
             if let Some(i) = self.idx(a) {
                 let x = &mut self.perms[i];
                 x.blank = true;
+                x.loss_ts = x.loss_ts.max(ts);
                 x.eff_kw = x.temp_kw;
                 x.ward = 0;
                 x.protection = 0;
@@ -2667,6 +2681,7 @@ impl<'a> Game<'a> {
             }
             if s.blank {
                 x.blank = true;
+                x.loss_ts = x.loss_ts.max(ts);
                 x.eff_kw = x.temp_kw;
                 x.ward = 0;
                 x.protection = 0;
@@ -2814,6 +2829,7 @@ impl<'a> Game<'a> {
                     0,
                     false,
                     true,
+                    src.timestamp,
                 );
             }
             if src.card.is_none_or(|r| !self.card(r).has_static)
@@ -2882,13 +2898,13 @@ impl<'a> Game<'a> {
                     let Some(to) = target else { continue };
                     if attached_text {
                         if let Some(t) = src.attached.and_then(|id| self.idx(id)) {
-                            push_parts(&mut fx, t, dp, dt, kw, lock, false);
+                            push_parts(&mut fx, t, dp, dt, kw, lock, false, src.timestamp);
                         }
                         continue;
                     }
                     if !to.mass {
                         if to.kind == crate::abilities::Kind::It || a.text.starts_with('~') {
-                            push_parts(&mut fx, si, dp, dt, kw, lock, false);
+                            push_parts(&mut fx, si, dp, dt, kw, lock, false, src.timestamp);
                         }
                         continue;
                     }
@@ -2926,7 +2942,7 @@ impl<'a> Game<'a> {
                                 continue;
                             }
                         }
-                        push_parts(&mut fx, ti, dp, dt, kw, lock, false);
+                        push_parts(&mut fx, ti, dp, dt, kw, lock, false, src.timestamp);
                     }
                 }
             }
@@ -2935,12 +2951,12 @@ impl<'a> Game<'a> {
         // Equipment tokens' bonuses ("Equipped creature gets +1/+0").
         for x in &self.perms {
             if let (Tok::Equip(p, t), Some(a)) = (x.tok, x.attached.and_then(|id| self.idx(id))) {
-                push_parts(&mut fx, a, p as i16, t as i16, 0, false, false);
+                push_parts(&mut fx, a, p as i16, t as i16, 0, false, false, x.timestamp);
             }
             // (The counters carry the rule: Dwalin's hone counters on any Equipment count.)
             if x.hone > 0 && x.is(T_EQUIPMENT) {
                 if let Some(t) = x.attached.and_then(|id| self.idx(id)) {
-                    push_parts(&mut fx, t, x.hone, 0, 0, false, false);
+                    push_parts(&mut fx, t, x.hone, 0, 0, false, false, x.timestamp);
                 }
             }
         }
@@ -2986,7 +3002,7 @@ impl<'a> Game<'a> {
                     };
                     for (i, x) in self.perms.iter().enumerate() {
                         if x.ctrl as usize == p && x.is_creature() {
-                            push_parts(&mut fx, i, dp, dt, kw, false, false);
+                            push_parts(&mut fx, i, dp, dt, kw, false, false, 0);
                         }
                     }
                 }
@@ -2999,7 +3015,10 @@ impl<'a> Game<'a> {
         for e in &fx {
             let x = &mut self.perms[e.on as usize];
             match e.change {
-                Change::Grant(kw) => x.eff_kw |= kw,
+                // A grant older than the permanent's loss of all abilities is taken away by
+                // it (layer 6 in timestamp order, CR 613.7); a newer one stays. Step L2.
+                Change::Grant(kw) if e.ts >= x.loss_ts => x.eff_kw |= kw,
+                Change::Grant(_) => {}
                 Change::Lock => {
                     x.eff_kw |= CANT_BLOCK;
                     x.locked = true;
@@ -4951,6 +4970,8 @@ impl<'a> Game<'a> {
             regen: 0,
             timestamp,
             temp_base_ts: 0,
+            temp_blank_ts: 0,
+            loss_ts: 0,
         };
         match tok {
             Tok::Jace => {
@@ -6260,6 +6281,8 @@ impl<'a> Game<'a> {
             regen: 0,
             timestamp: u32::MAX,
             temp_base_ts: 0,
+            temp_blank_ts: 0,
+            loss_ts: 0,
         }
     }
 

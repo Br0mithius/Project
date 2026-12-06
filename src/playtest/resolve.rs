@@ -2449,7 +2449,9 @@ impl<'a> Game<'a> {
                 for id in self.choose(&ctx, &t, true) {
                     let Some(i) = self.idx(id) else { continue };
                     if let (true, Some(src)) = (while_on, src) {
+                        let while_ts = self.stamp();
                         self.ext.while_on.push(WhileOn {
+                            ts: while_ts,
                             src,
                             target: id,
                             what: WhileWhat::Kw(NO_DAMAGE_BY & !self.perms[i].kw),
@@ -5009,7 +5011,9 @@ impl<'a> Game<'a> {
                             self.became_tapped(id);
                         }
                         if let Some(src) = src_on {
+                            let while_ts = self.stamp();
                             self.ext.while_on.push(WhileOn {
+                                ts: while_ts,
                                 src,
                                 target: id,
                                 what: WhileWhat::Frozen(me as u8),
@@ -5019,7 +5023,9 @@ impl<'a> Game<'a> {
                     }
                     if only_target {
                         // (It still attacks and blocks.)
+                        let ts = self.stamp();
                         self.perms[i].temp_blank = true;
+                        self.perms[i].temp_blank_ts = ts;
                         self.recalc();
                         continue;
                     }
@@ -5029,7 +5035,9 @@ impl<'a> Game<'a> {
                             self.became_tapped(id);
                         }
                         if let Some(src) = src_on {
+                            let while_ts = self.stamp();
                             self.ext.while_on.push(WhileOn {
+                                ts: while_ts,
                                 src,
                                 target: id,
                                 what: WhileWhat::NoAbilities,
@@ -6106,7 +6114,9 @@ impl<'a> Game<'a> {
                         self.perms[i].temp_kw |= bits;
                     } else {
                         if let (true, Some(src)) = (while_on, src) {
+                            let while_ts = self.stamp();
                             self.ext.while_on.push(WhileOn {
+                                ts: while_ts,
                                 src,
                                 target: id,
                                 what: WhileWhat::Kw(bits & !self.perms[i].kw),
@@ -7028,7 +7038,9 @@ impl<'a> Game<'a> {
                         x.sick = true;
                     }
                     if let (true, Some(src)) = (while_on, src) {
+                        let while_ts = self.stamp();
                         self.ext.while_on.push(WhileOn {
+                            ts: while_ts,
                             src,
                             target: id,
                             what: WhileWhat::Control(old),

@@ -722,3 +722,35 @@ fn until_your_next_turn_effects_end_on_their_own_players_turns() {
     g.recalc();
     assert_eq!(pt(&g), (2, 2));
 }
+
+/// Design step L2, CR 613.7: in layer 6, "loses all abilities" takes away keyword grants
+/// older than it and leaves newer ones. A Bear that loses its abilities to an Aura after
+/// Aggressive Mammoth arrived has no trample; one that lost them before the Mammoth
+/// arrived gets the Mammoth's trample.
+#[test]
+fn losing_all_abilities_removes_older_grants_and_keeps_newer_ones() {
+    let db = db();
+    let d = prep(&[
+        db.get("Aggressive Mammoth").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        db.get("Enchanted River's Grasp").unwrap().clone(),
+    ]);
+    // Mammoth first, then the Aura on the Bear.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let a = g.enter_card(1, 2, 1, false).unwrap();
+    g.attach_to(a, bear);
+    g.recalc();
+    assert!(perm(&g, bear).blank);
+    assert!(!perm(&g, bear).has(TRAMPLE), "the older grant is taken away");
+    // The Aura first, then the Mammoth.
+    let mut g = game(&[&d, &d]);
+    let bear = put(&mut g, 0, 1);
+    let a = g.enter_card(1, 2, 1, false).unwrap();
+    g.attach_to(a, bear);
+    put(&mut g, 0, 0);
+    g.recalc();
+    assert!(perm(&g, bear).blank);
+    assert!(perm(&g, bear).has(TRAMPLE), "the newer grant stays");
+}
