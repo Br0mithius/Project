@@ -749,6 +749,12 @@ impl<'a> Game<'a> {
         }
         self.recalc();
         self.sba();
+        // What a sneak cost can return (CR 702.190a).
+        self.ext.unblocked = attacks
+            .iter()
+            .filter(|at| !at.blocked && self.idx(at.attacker).is_some_and(|i| self.perms[i].ctrl as usize == a))
+            .map(|at| (at.attacker, at.def))
+            .collect();
         // Combat tricks: the attacker first, then each defender.
         self.priority_window_except(1 << a | seats(&defenders));
         for (k, p) in std::iter::once(a)
@@ -765,6 +771,18 @@ impl<'a> Game<'a> {
                 });
             } else {
                 ai::combat_tricks(self, p, &attacks);
+            }
+        }
+        self.ext.unblocked.clear();
+        // Creatures that entered attacking (sneak) deal combat damage too.
+        for (id, def) in std::mem::take(&mut self.ext.sneaked) {
+            if self.idx(id).is_some() {
+                attacks.push(Attack {
+                    attacker: id,
+                    def,
+                    blockers: Vec::new(),
+                    blocked: false,
+                });
             }
         }
         self.recalc();
@@ -803,6 +821,8 @@ impl<'a> Game<'a> {
     /// Creatures stop attacking and blocking when combat ends.
     pub fn end_combat(&mut self) {
         self.ext.attack_def.clear();
+        self.ext.unblocked.clear();
+        self.ext.sneaked.clear();
         self.ext.block_of.clear();
         self.ext.first_struck = None;
         for x in self.perms.iter_mut() {

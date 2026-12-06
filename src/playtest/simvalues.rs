@@ -65,7 +65,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    "loses all abilities" takes away keyword grants older than it (static and until end of
 //    turn) and keeps newer ones, by timestamp (CR 613.7). (Set base power and toughness by
 //    timestamp rode along in PR 56 without a bump: no league or peer game reached it.)
-pub const SIM_VERSION: u32 = 15;
+// 16: stack steps S3b and S4 (research/design/stack_priority_layers.md): spells and
+//    abilities choose their targets as they are cast, activated or put on the stack
+//    (ANNOUNCE_TARGETS on); ward is a trigger on the stack; an activated ability goes on
+//    the stack below the triggers its costs set off; waiting triggers resolve before a
+//    player gets priority (CR 117.5); sneak is cast in the declare blockers step. Bots
+//    adopt the three S3b targeting guards (HELP_TARGET_FITS, DESTROY_NEEDS_VICTIM,
+//    SPOKEN_FOR).
+pub const SIM_VERSION: u32 = 16;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

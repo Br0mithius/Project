@@ -1408,9 +1408,10 @@ pub struct SimAbility {
     pub gate: Option<Gate>,
 }
 
-/// Step S3a's switch: choose targets on announcement. Off until S3b flips it (with a
-/// `SIM_VERSION` bump); `GameExtra::announce_targets` starts from it.
-pub const ANNOUNCE_TARGETS: bool = false;
+/// Step S3a's switch: choose targets on announcement (CR 601.2c, 602.2b, 603.3d). On
+/// since S3b (`SIM_VERSION` 16); `GameExtra::announce_targets` starts from it, and tests
+/// that set it false play the old choice made on resolution.
+pub const ANNOUNCE_TARGETS: bool = true;
 
 /// The one spell ability of an instant or sorcery whose targets are chosen as it is cast
 /// (`announce_slots`), if the card is such a spell.

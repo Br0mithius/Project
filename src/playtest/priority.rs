@@ -77,8 +77,8 @@ impl<'a> Game<'a> {
         self.ext.step = step;
     }
 
-    /// Players get priority in the current step (CR 117.3a). The bots act in their own
-    /// windows as before (design 4.3 rule 1); the human gets priority here
+    /// Players get priority in the current step (CR 117.3a). Waiting triggers go on the
+    /// stack and resolve first (CR 117.5). The bots act in their own windows as before (design 4.3 rule 1); the human gets priority here
     /// (`human_priority`).
     #[inline]
     pub(crate) fn priority_window(&mut self) {
@@ -91,6 +91,13 @@ impl<'a> Game<'a> {
     #[inline]
     pub(crate) fn priority_window_except(&mut self, covered: u32) {
         debug_assert!(self.ext.step.gives_priority());
+        // CR 117.5: state-based actions and waiting triggers before a player gets priority.
+        // (Every action already ends with `sba`; what can still be waiting here is a
+        // triggered ability, as from crewing in the beginning of combat.)
+        if !self.pending.is_empty() {
+            self.run_pending();
+            self.sba();
+        }
         if self.human.is_some() {
             self.human_priority(covered);
         }
@@ -146,10 +153,15 @@ impl<'a> Game<'a> {
                 _ => false,
             })
         };
-        // Spells: the hand (either face), command zone, Adventures, exile, graveyard.
+        // Spells: the hand (either face, sneak), command zone, Adventures, exile, graveyard.
+        let sneak = self.sneak_window(p);
         if pl.hand.iter().any(|&h| {
             let c = &pl.cards[h as usize];
-            !c.is(T_LAND) && instant(c) || back_instant(c) || c.cycling.is_some() || from(c, true)
+            !c.is(T_LAND) && instant(c)
+                || back_instant(c)
+                || c.cycling.is_some()
+                || from(c, true)
+                || sneak && c.sneak.is_some()
         }) {
             return true;
         }
@@ -185,6 +197,12 @@ impl<'a> Game<'a> {
                     matches!(a.trig, Trig::Activated { sorcery: false, .. }) && !ai::mana_only(a)
                 })
         })
+    }
+
+    /// Can `p` cast a spell for its sneak cost now: in their declare blockers step with an
+    /// unblocked attacker to return (CR 702.190a)?
+    pub fn sneak_window(&self, p: usize) -> bool {
+        p == self.active && self.ext.step == Step::DeclareBlockers && !self.ext.unblocked.is_empty()
     }
 
     /// Debug check of `may_respond` (R2) as player `p` is about to cast or activate: at
@@ -292,5 +310,25 @@ mod tests {
         g.active = 0;
         g.enter_step(DeclareAttackers);
         g.check_may_respond(1);
+    }
+
+    /// CR 117.5: a triggered ability still waiting when a player would get priority goes
+    /// on the stack and resolves first (in the game this was a trigger of crewing in the
+    /// beginning of combat, which waited until after the attack).
+    #[test]
+    fn waiting_triggers_resolve_before_a_player_gets_priority() {
+        let d = prep(&[
+            card("Healer", "{2}", "Creature — Cleric", "Whenever another creature enters the battlefield under your control, you gain 1 life.", Some(("1", "1"))),
+            card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2"))),
+        ]);
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        g.enter_card(0, 1, 0, false).unwrap();
+        assert!(!g.pending.is_empty(), "the trigger waits");
+        let life = g.players[0].life;
+        g.enter_step(BeginCombat);
+        g.priority_window();
+        assert!(g.pending.is_empty());
+        assert_eq!(g.players[0].life, life + 1);
     }
 }

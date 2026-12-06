@@ -1971,7 +1971,10 @@ pub mod exp {
         | DRAW_ENGINE_DECK
         | MAY_DRAW_X
         | WHEEL_HAND
-        | COPY_NEXT_CAST;
+        | COPY_NEXT_CAST
+        | HELP_TARGET_FITS
+        | DESTROY_NEEDS_VICTIM
+        | SPOKEN_FOR;
     // ACT_PAY .. COPY_NEXT_CAST adopted at SIM_VERSION 15 (6 Dec): card-level re-measure on
     // the old branch's decks, +1.0 to +2.4 a card; Thomas's deck +0.27 +- 0.11 (FINDINGS).
 
@@ -2302,7 +2305,7 @@ pub mod exp {
     /// ("target creature") is not cast to save an artifact. Default: any protection spell
     /// in hand answers, whatever it can target; when nothing of ours fits, its target is
     /// then an opponent's creature (with announced targets, CR 601.2c) or nothing (design
-    /// 3.5, item 2).
+    /// 3.5, item 2). Adopted at SIM 16 (`ADOPTED`: the bit now turns it off).
     pub const HELP_TARGET_FITS: u64 = 1 << 54;
 
     /// A "destroy target ..." spell from hand is not cast when no candidate is one the bot
@@ -2310,6 +2313,7 @@ pub mod exp {
     /// when its value says so; with every opposing candidate indestructible (Captain Marvel,
     /// Earth's Protector; The Sentry; indestructible tokens) the spell then does nothing, and
     /// with announced targets it must take one of them anyway (CR 601.2c; design 3.5).
+    /// Adopted at SIM 16.
     pub const DESTROY_NEEDS_VICTIM: u64 = 1 << 55;
 
     /// With targets announced (CR 603.3d), a harmful target that destroys, exiles or
@@ -2318,7 +2322,7 @@ pub mod exp {
     /// stack together don't both aim at one creature, which leaves the second with nothing
     /// to do. When every candidate is spoken for, it picks among them as usual. Default:
     /// each chooses on its own (before announcing, the second chose after the first had
-    /// resolved).
+    /// resolved). Adopted at SIM 16.
     pub const SPOKEN_FOR: u64 = 1 << 56;
 
     // Ported from the old default branch (claude/optimistic-einstein-bj2n3p, 6 Dec), where
@@ -4997,12 +5001,47 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
             o.overload = true;
         }
     }
-    if let Some(sn) = c.sneak {
-        if post && g.players[p].attacked_this_turn && sn.total() < c.cost.total() {
-            o.sneak = true;
+    o
+}
+
+/// Which unblocked attacker to return for a sneak cost (CR 702.190a): the one with the
+/// least power, so the least combat damage is lost.
+pub(crate) fn sneak_returns(g: &Game, p: usize) -> Option<(u32, Def)> {
+    g.ext
+        .unblocked
+        .iter()
+        .copied()
+        .filter(|&(id, _)| g.idx(id).is_some_and(|i| g.perms[i].ctrl as usize == p))
+        .min_by_key(|&(id, _)| g.idx(id).map_or(i16::MAX, |i| g.perms[i].p))
+}
+
+/// Sneak (CR 702.190): in the declare blockers step, cast a creature from hand for its
+/// sneak cost, trading an unblocked attacker for it (it enters tapped and attacking), when
+/// the creature hits at least as hard as the one returned.
+fn sneak_casts(g: &mut Game, p: usize) {
+    for _ in 0..3 {
+        let Some((back, _)) = sneak_returns(g, p) else {
+            return;
+        };
+        let returned = g.idx(back).map_or(0, |i| g.perms[i].p);
+        let opts = CastOpts {
+            sneak: true,
+            ..Default::default()
+        };
+        let pl = &g.players[p];
+        let Some(h) = (0..pl.hand.len()).find(|&h| {
+            let c = &pl.cards[pl.hand[h] as usize];
+            c.sneak.is_some()
+                && c.is(T_CREATURE)
+                && c.power >= returned
+                && g.can_cast(p, Src::Hand(h), opts)
+        }) else {
+            return;
+        };
+        if !g.cast(p, Src::Hand(h), opts) {
+            return;
         }
     }
-    o
 }
 
 /// A once-only power-up worth saving for a better board (`SAVE_POWERUP`): one that removes
@@ -9768,6 +9807,9 @@ pub fn combat_tricks(g: &mut Game, p: usize, attacks: &[Attack]) {
         }
     }
     combat_removal(g, p, attacks);
+    if g.sneak_window(p) {
+        sneak_casts(g, p);
+    }
     let pl = &g.players[p];
     let tricks: Vec<usize> = (0..pl.hand.len())
         .filter(|&h| {
