@@ -1804,6 +1804,26 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // `ai::exp::SPOKEN_FOR`: not what an ability of ours on the stack already aims to
+        // remove (when something else is left).
+        let open: Vec<usize>;
+        let cands = if self.ext.announcing
+            && harmful
+            && matches!(self.effect_kind, "destroy" | "exile" | "bounce")
+            && !self.ext.ability_targets.is_empty()
+            && ai::exp_on(self, ctx.ctrl, ai::exp::SPOKEN_FOR)
+        {
+            let spoken = |id: u32| {
+                self.ext.ability_targets.iter().any(|(sid, a)| {
+                    self.stack.iter().any(|x| x.id == *sid && x.ctrl as usize == ctx.ctrl)
+                        && a.slots.iter().any(|s| s.contains(&id))
+                })
+            };
+            open = cands.iter().copied().filter(|&i| !spoken(self.perms[i].id)).collect();
+            if open.is_empty() { cands } else { open }
+        } else {
+            cands
+        };
         let picks = self.h_targets(ctx, &cands, n, harmful);
         if let Some(&i) = picks.first() {
             self.last_ctrl = Some(self.perms[i].ctrl);
@@ -2449,7 +2469,9 @@ impl<'a> Game<'a> {
                 for id in self.choose(&ctx, &t, true) {
                     let Some(i) = self.idx(id) else { continue };
                     if let (true, Some(src)) = (while_on, src) {
+                        let while_ts = self.stamp();
                         self.ext.while_on.push(WhileOn {
+                            ts: while_ts,
                             src,
                             target: id,
                             what: WhileWhat::Kw(NO_DAMAGE_BY & !self.perms[i].kw),
@@ -2947,12 +2969,17 @@ impl<'a> Game<'a> {
     }
 
     /// "+N/+M (or -N/-M) until your next turn" from player `me`'s effect: it lasts until
-    /// `me`'s next turn begins (CR 611.2a; `Perm::till`). (One such effect per permanent:
-    /// a second adds to it and lasts until its own controller's next turn.)
+    /// `me`'s next turn begins (CR 611.2a; `Perm::till`). Effects of different players end
+    /// on their own turns; one player's add up (they end together).
     pub(crate) fn until_next_turn(&mut self, i: usize, dp: i16, dt: i16, me: usize) {
         let x = &mut self.perms[i];
-        let (p, t) = x.till.map_or((0, 0), |t| (t.0, t.1));
-        x.till = Some((stat_add(p, dp as i32), stat_add(t, dt as i32), me as u8));
+        match x.till.iter_mut().find(|t| t.2 == me as u8) {
+            Some(t) => {
+                t.0 = stat_add(t.0, dp as i32);
+                t.1 = stat_add(t.1, dt as i32);
+            }
+            None => x.till.push((stat(dp as i32), stat(dt as i32), me as u8)),
+        }
     }
 
     pub(crate) fn add_counters(&mut self, i: usize, n: i32) {
@@ -5004,7 +5031,9 @@ impl<'a> Game<'a> {
                             self.became_tapped(id);
                         }
                         if let Some(src) = src_on {
+                            let while_ts = self.stamp();
                             self.ext.while_on.push(WhileOn {
+                                ts: while_ts,
                                 src,
                                 target: id,
                                 what: WhileWhat::Frozen(me as u8),
@@ -5014,7 +5043,9 @@ impl<'a> Game<'a> {
                     }
                     if only_target {
                         // (It still attacks and blocks.)
+                        let ts = self.stamp();
                         self.perms[i].temp_blank = true;
+                        self.perms[i].temp_blank_ts = ts;
                         self.recalc();
                         continue;
                     }
@@ -5024,7 +5055,9 @@ impl<'a> Game<'a> {
                             self.became_tapped(id);
                         }
                         if let Some(src) = src_on {
+                            let while_ts = self.stamp();
                             self.ext.while_on.push(WhileOn {
+                                ts: while_ts,
                                 src,
                                 target: id,
                                 what: WhileWhat::NoAbilities,
@@ -6098,10 +6131,13 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     if *until_eot || ctx.until_eot {
-                        self.perms[i].temp_kw |= bits;
+                        let ts = self.stamp();
+                        self.perms[i].grant_eot(bits, ts);
                     } else {
                         if let (true, Some(src)) = (while_on, src) {
+                            let while_ts = self.stamp();
                             self.ext.while_on.push(WhileOn {
+                                ts: while_ts,
                                 src,
                                 target: id,
                                 what: WhileWhat::Kw(bits & !self.perms[i].kw),
@@ -7012,18 +7048,21 @@ impl<'a> Game<'a> {
                                     && y.subtypes.iter().any(|s| s == "villain")
                             })
                         };
+                    let ts = self.stamp();
                     let x = &mut self.perms[i];
                     x.ctrl = me as u8;
                     if ctx.until_eot || text.contains("until end of turn") {
                         x.threaten_from = Some(old);
                         x.threaten_longer = longer;
                         x.tapped = false;
-                        x.temp_kw |= HASTE;
+                        x.grant_eot(HASTE, ts);
                     } else {
                         x.sick = true;
                     }
                     if let (true, Some(src)) = (while_on, src) {
+                        let while_ts = self.stamp();
                         self.ext.while_on.push(WhileOn {
+                            ts: while_ts,
                             src,
                             target: id,
                             what: WhileWhat::Control(old),
@@ -7223,7 +7262,7 @@ impl<'a> Game<'a> {
                 } else if eot {
                     x.temp_base = Some((m.base_p, m.base_t));
                     x.temp_base_ts = ts;
-                    x.temp_kw |= m.kw;
+                    x.grant_eot(m.kw, ts);
                     if m.is_creature() {
                         x.temp_creature = true;
                     }
@@ -7773,7 +7812,8 @@ impl<'a> Game<'a> {
                             let x = self.cur_x.unwrap_or(0).max(0);
                             self.perms[i].counters = stat_add(self.perms[i].counters, x as i32);
                             if x >= 4 && text.contains("if x is 4 or greater, it gains haste") {
-                                self.perms[i].temp_kw |= HASTE;
+                                let ts = self.stamp();
+                                self.perms[i].grant_eot(HASTE, ts);
                             }
                             self.recalc();
                         }
@@ -9861,7 +9901,7 @@ impl<'a> Game<'a> {
                     x.temp_creature = true;
                     x.temp_base = Some(pt);
                     x.temp_base_ts = ts;
-                    x.temp_kw |= kw;
+                    x.grant_eot(kw, ts);
                 } else {
                     x.types |= T_CREATURE;
                     x.base_p = pt.0;
@@ -11125,7 +11165,7 @@ impl<'a> Game<'a> {
             if text.contains("until end of turn") || ctx.until_eot {
                 x.temp_base = Some(pt);
                 x.temp_base_ts = ts;
-                x.temp_kw |= gains;
+                x.grant_eot(gains, ts);
             } else {
                 x.base_p = pt.0;
                 x.base_t = pt.1;

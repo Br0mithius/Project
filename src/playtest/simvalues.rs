@@ -60,7 +60,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 14: bots adopt two pilot rules (`ai::exp`): an attack sees a kill by 21 commander
 //    damage (CMDR_LETHAL), and a small blockable attack is held by the race in any round
 //    instead of rounds 5-10 (RACE_HOLD).
-pub const SIM_VERSION: u32 = 14;
+// 15: layer step L2 (research/design/stack_priority_layers.md): "until your next turn"
+//    effects of different players each end on their own player's turn, and in layer 6
+//    "loses all abilities" takes away keyword grants older than it (static and until end of
+//    turn) and keeps newer ones, by timestamp (CR 613.7). (Set base power and toughness by
+//    timestamp rode along in PR 56 without a bump: no league or peer game reached it.)
+pub const SIM_VERSION: u32 = 15;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
