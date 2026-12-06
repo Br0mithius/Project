@@ -1,0 +1,3 @@
+# measure_commander: Elenda, Saint of Dusk - deck /tmp/decks/peer_Elenda_Saint_of_Dusk.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Deathbringer	outside	-1.833	1.322	600	0.429	0.909	1400	-0.250	0.750	15	141001	2026-12-06

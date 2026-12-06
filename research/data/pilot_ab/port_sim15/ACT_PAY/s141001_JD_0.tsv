@@ -1,0 +1,3 @@
+# measure_commander: Nick Fury, Agent of S.H.I.E.L.D. - deck /tmp/decks/JD.txt - SIM_VERSION 15
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Way of the Deathbringer	outside	-2.500	1.210	600	-0.857	0.562	1400	-1.350	0.535	15	141001	2026-12-06

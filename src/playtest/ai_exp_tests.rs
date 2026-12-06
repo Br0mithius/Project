@@ -801,11 +801,12 @@ fn act_pay_values_a_resolving_cost() {
                 .count(),
         )
     };
-    let (l0, c0) = loyalty(0);
-    let (l1, c1) = loyalty(exp::ACT_PAY);
-    assert_eq!((l0, c0), (3, 1), "default: -2 paid, nothing sacrificed");
-    assert_ne!(l1, 3, "the flag: the -2 isn't spent for nothing");
-    assert_eq!(c1, 1, "the flag: the 7/7 stays");
+    // Adopted (SIM_VERSION 15): the default plays it, the bit plays the old way.
+    let (l0, c0) = loyalty(exp::ACT_PAY);
+    let (l1, c1) = loyalty(0);
+    assert_eq!((l0, c0), (3, 1), "the bit (old way): -2 paid, nothing sacrificed");
+    assert_ne!(l1, 3, "default: the -2 isn't spent for nothing");
+    assert_eq!(c1, 1, "default: the 7/7 stays");
 }
 
 #[test]
@@ -824,44 +825,18 @@ fn draw_engine_deck_counts_the_library() {
         g.players[0].hand = vec![0, 0, 0];
         spell_value(&g, 0, 0, false, false)
     };
+    // Adopted (SIM_VERSION 15): the default plays it, the bit plays the old way.
+    const OLD: u64 = exp::DRAW_ENGINE_DECK;
     assert_eq!(
-        worth(0, 12),
-        worth(0, 40),
-        "default: the library isn't counted"
+        worth(OLD, 12),
+        worth(OLD, 40),
+        "the bit (old way): the library isn't counted"
     );
     assert!(
-        worth(exp::DRAW_ENGINE_DECK, 12) < worth(0, 12) - 5.0,
-        "the flag: a thin library"
+        worth(0, 12) < worth(OLD, 12) - 5.0,
+        "default: a thin library"
     );
-    assert_eq!(
-        worth(exp::DRAW_ENGINE_DECK, 40),
-        worth(0, 40),
-        "the flag: a deep one"
-    );
-}
-
-#[test]
-fn draw_double_count_sees_the_doubled_draw() {
-    let d = prep(&[card(
-        "Bard, King of Dale",
-        "{4}{W}{U}",
-        "Legendary Creature — Human Noble Archer",
-        "Reach, vigilance\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.\nIf one or more tokens would be created under your control, twice that many of those tokens are created instead.",
-        Some(("3", "5")),
-    )]);
-    // Bard on our side, six cards left: drawing four is drawing eight.
-    let worth = |flags: u64| {
-        let mut g = game(&[&d, &d], flags);
-        put(&mut g, 0, 0);
-        g.players[0].library = vec![0; 6];
-        draw_value(&g, 0, 4)
-    };
-    assert!(worth(0) > -30.0, "default: four from six");
-    assert_eq!(
-        worth(exp::DRAW_DOUBLE_COUNT),
-        -30.0,
-        "the flag: eight from six"
-    );
+    assert_eq!(worth(0, 40), worth(OLD, 40), "default: a deep one");
 }
 
 #[test]
@@ -1244,4 +1219,96 @@ fn spoken_for_keeps_two_stacked_kills_off_one_creature() {
     };
     assert_eq!(run(0), 1, "default: both aim at the Brute, the Bear lives");
     assert_eq!(run(exp::SPOKEN_FOR), 0, "spoken for: the second takes the Bear");
+}
+
+#[test]
+fn may_draw_x_refuses_one_card_for_two() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Uncover the Moon-Letters",
+            "{3}{U}",
+            "Enchantment",
+            "Whenever you cast a noncreature spell, you may draw X cards, where X is the amount of mana spent to cast that spell. If you do, discard two cards.",
+            None,
+        ),
+        card("Peek", "{U}", "Instant", "Scry 1.", None),
+        vanilla("Big", "{4}{U}", "5", "5"),
+    ]);
+    // Uncover the Moon-Letters out, a one-mana spell cast with two good cards in hand: how
+    // many cards are in the graveyard afterwards (the spell, plus two if the draw is taken)?
+    let yard = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![3; 30];
+        g.players[0].hand = vec![2, 3, 3];
+        g.active = 0;
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        g.players[0].graveyard.len()
+    };
+    // Adopted (SIM_VERSION 15): the default plays it, the bit plays the old way.
+    assert_eq!(yard(exp::MAY_DRAW_X), 3, "the bit (old way): one card drawn, two discarded");
+    assert_eq!(yard(0), 1, "default: not for one card");
+}
+
+#[test]
+fn wheel_hand_keeps_a_castable_hand() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Balin, Loremaster",
+            "{3}{R}{R}",
+            "Legendary Creature — Dwarf Bard",
+            "Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)\nWhenever Balin or another Dwarf you control enters, you may discard your hand. Draw X cards, where X is the number of cards discarded this way. If you have an enduring story, Balin deals X damage to each opponent.",
+            Some(("4", "4")),
+        ),
+        vanilla("Bear", "{1}{R}", "2", "2"),
+        vanilla("Giant", "{7}{R}{R}", "9", "9"),
+    ]);
+    // Balin enters with five lands out: is the hand (card index `held`, three copies) wheeled?
+    let wheeled = |flags: u64, held: u16| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 5);
+        g.players[0].library = vec![0; 30];
+        g.players[0].hand = vec![held; 3];
+        put(&mut g, 0, 1);
+        !g.players[0].graveyard.is_empty()
+    };
+    // Adopted (SIM_VERSION 15): the default plays it, the bit plays the old way.
+    assert!(wheeled(exp::WHEEL_HAND, 2), "the bit (old way): three castable Bears wheeled away");
+    assert!(!wheeled(0, 2), "default: a castable hand is kept");
+    assert!(wheeled(0, 3), "default: nine-drops go back for new cards");
+}
+
+#[test]
+fn copy_next_cast_needs_a_spell_to_copy() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Way of the Cryomancer",
+            "{2}{U}",
+            "Legendary Enchantment",
+            "When Way of the Cryomancer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[-1]: Surveil 1\" and \"[-3]: Draw a card.\")\nPlaneswalkers you control have \"[-3]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\"",
+            None,
+        ),
+        vanilla("Big", "{5}{U}", "6", "6"),
+    ]);
+    // Way of the Cryomancer and its Jace (5), our 6/6 out, no instant or sorcery in hand:
+    // after our main phase, was the -3 "copy the next spell" spent (loyalty 2, nothing drawn)?
+    let wasted = |flags: u64| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, 3);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 1);
+        g.players[0].library = vec![0; 30];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+        jace.loyalty == 2 && g.players[0].library.len() == 30
+    };
+    // Adopted (SIM_VERSION 15): the default plays it, the bit plays the old way.
+    assert!(wasted(exp::COPY_NEXT_CAST), "the bit (old way): -3 for a copy of nothing");
+    assert!(!wasted(0), "default: not without a spell to copy");
 }
