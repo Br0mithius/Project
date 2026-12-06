@@ -94,7 +94,14 @@ impl<'a> Game<'a> {
         // CR 117.5: state-based actions and waiting triggers before a player gets priority.
         // (Every action already ends with `sba`; what can still be waiting here is a
         // triggered ability, as from crewing in the beginning of combat.)
-        if !self.pending.is_empty() {
+        // Repeated until neither does anything (CR 117.5, 704.3). (`run_pending` already
+        // performs state-based actions after each resolution and puts what they set off
+        // on the stack, so a second pass finds work only when its loop guard stopped it.
+        // Bounded, against loops.)
+        for _ in 0..8 {
+            if self.pending.is_empty() {
+                break;
+            }
             self.run_pending();
             self.sba();
         }
