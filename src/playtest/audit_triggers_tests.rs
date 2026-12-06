@@ -1642,3 +1642,27 @@ fn one_target_per_opponent_is_announced() {
     assert!(at("targets Giant") < at("resolves Mountain-king"), "{log:#?}");
     assert!(g.idx(giant).is_none() && g.idx(ogre).is_none(), "both exiled: {log:#?}");
 }
+
+/// "Target villain you control connives": the villain is chosen as the ability is activated
+/// (CR 602.2b), and the +1/+1 counter for a nonland card discarded goes on it (CR 702.157).
+#[test]
+fn a_target_that_connives_is_chosen_on_activation() {
+    let d = prep(&[
+        card("Hideout", "{0}", "Land", "{T}: Target villain you control connives.", None),
+        card("Henchman", "{1}{B}", "Creature — Human Villain", "", Some(("1", "1"))),
+        card("Bear", "{2}", "Creature — Bear", "", Some(("3", "3"))),
+        card("Scheme", "{5}{B}{B}", "Sorcery", "Draw a card.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![3; 30];
+    g.log = Some(Vec::new());
+    let hideout = put(&mut g, 0, 0);
+    let villain = put(&mut g, 0, 1);
+    let bear = put(&mut g, 0, 2);
+    assert!(g.activate(0, hideout, 0));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Henchman") < at("resolves Hideout"), "{log:#?}");
+    assert_eq!(perm(&g, villain).p, 2, "{log:#?}");
+    assert_eq!(perm(&g, bear).p, 3);
+}

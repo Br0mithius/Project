@@ -1649,6 +1649,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 continue;
             }
         }
+        // "Target villain you control connives": the draw and discard (`Effect::Loot`) take
+        // no target; the +1/+1 counter after them goes on the target.
+        if matches!(e, Effect::Loot) && text.contains(" connives") {
+            continue;
+        }
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
@@ -1673,7 +1678,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 (to, to.whose != Whose::Yours, SlotKind::Shrink)
             }
             Effect::PlusCounters { amount, to }
-                if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
+                if !amount.x
+                    && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| {
+                        text.contains(w) && !(*w == "connive" && connives_target(text))
+                    }) =>
             {
                 (to, false, SlotKind::Pick)
             }
@@ -1701,6 +1709,17 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         return Err(G::TargetCount);
     }
     Ok(out)
+}
+
+/// "Target creature you control connives" (one target, nothing else on it): the counter
+/// connive puts goes on the target.
+fn connives_target(text: &str) -> bool {
+    let clause = text.split(". ").find(|s| s.contains(" connive")).unwrap_or(text);
+    let clause = clause.trim_end_matches('.');
+    clause.contains("target ")
+        && clause.ends_with(" connives")
+        && !clause.contains("up to")
+        && !clause.contains("then ")
 }
 
 /// Abilities whose targets are chosen as they are put on the stack: triggered abilities

@@ -329,6 +329,12 @@ Not done yet, and known:
   Thanos S5 hero 75.00 to 74.63, S6 hero 73.52 to 73.14 (se 0.31): what Celebrate's
   wards now cost (Sire of Seven Deaths' 7 life, mana wards). Bots don't weigh a ward's cost
   when they pick a target, only whether they can pay it: a pilot question.
+- (Held for the next bump.) Shape part 6: "target villain you control connives"
+  (Villainous Hideout, in 8 league deck slots) chooses its target on activation; the draw
+  and discard take no target, and the +1/+1 counter goes on the target. With the target
+  gone the ability doesn't resolve, the draw included (CR 608.2b). Not yet "then up to one
+  target creature connives". Results identical on 10,000 league games (seed 7001) and win
+  rates unchanged; 3,107 logs change in order only.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
