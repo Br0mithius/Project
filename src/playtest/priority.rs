@@ -6,13 +6,18 @@
 //! nothing yet; S4c turns it into the priority loop (`priority_round`), with the bots still
 //! acting only in today's windows.
 
+use super::ai;
+use super::compile::*;
 use super::state::Game;
 
 /// A step or a phase without steps (CR 500.1), in turn order. Combat damage has its
 /// first-strike step only when a creature in combat has first or double strike (CR 510.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum Step {
+    /// Before the first turn (mulligans), and games set up by hand in tests: no turn is
+    /// being played, so nothing is checked against a step.
     #[default]
+    Setup,
     Untap,
     Upkeep,
     Draw,
@@ -34,7 +39,7 @@ impl Step {
     /// Do players get priority in this step as a rule (CR 502.4 untap, 514.3 cleanup: only
     /// when something happens)?
     pub fn gives_priority(self) -> bool {
-        !matches!(self, Step::Untap | Step::Cleanup)
+        !matches!(self, Step::Setup | Step::Untap | Step::Cleanup)
     }
 }
 
@@ -58,6 +63,99 @@ impl<'a> Game<'a> {
     #[inline]
     pub(crate) fn priority_window(&mut self) {
         debug_assert!(self.ext.step.gives_priority());
+    }
+}
+
+impl<'a> Game<'a> {
+    /// Could player `p` have an action at instant speed now (R2, design 4.2)? Conservative:
+    /// never false when they have one; true may still mean nothing they can afford or
+    /// target. Looks only at what the player has (cards that could be cast at instant speed
+    /// from any zone, abilities that work from the hand or graveyard, cycling, activated
+    /// non-mana abilities of their permanents that aren't sorcery-speed, crew), not at
+    /// mana, costs, targets, prohibitions or whose turn it is: those only take options
+    /// away. The same zones and timing as the human's option list (`human_actions`).
+    ///
+    /// S4b computes it on demand and only checks it in debug builds; S4c keeps it up to
+    /// date in counters for the fast path.
+    pub fn may_respond(&self, p: usize) -> bool {
+        let pl = &self.players[p];
+        let instant = |c: &SimCard| c.is(T_INSTANT) || ai::has_flash(self, p, c);
+        let back_instant = |c: &SimCard| {
+            c.back
+                .as_ref()
+                .is_some_and(|b| b.types & T_INSTANT != 0 || b.kw & FLASH != 0)
+        };
+        let from = |c: &SimCard, hand: bool| {
+            c.abilities.iter().any(|ab| match &ab.trig {
+                Trig::Activated { extra, .. } => {
+                    if hand {
+                        extra.from_hand
+                    } else {
+                        extra.from_graveyard || ab.graveyard_only()
+                    }
+                }
+                _ => false,
+            })
+        };
+        // Spells: the hand (either face), command zone, Adventures, exile, graveyard.
+        if pl.hand.iter().any(|&h| {
+            let c = &pl.cards[h as usize];
+            !c.is(T_LAND) && instant(c) || back_instant(c) || c.cycling.is_some() || from(c, true)
+        }) {
+            return true;
+        }
+        if pl.command.iter().any(|&(k, _)| instant(&pl.cards[k as usize]))
+            || pl.adventure.iter().any(|&k| instant(&pl.cards[k as usize]))
+            || pl.playable.iter().any(|x| {
+                let c = self.card(x.card);
+                !c.is(T_LAND) && instant(c)
+            })
+        {
+            return true;
+        }
+        if pl.graveyard.iter().any(|&k| {
+            let c = &pl.cards[k as usize];
+            from(c, false)
+                || instant(c)
+                    && (pl.recast.contains(&k)
+                        || c.flashback.is_some()
+                        || self.graveyard_type_free(p, c).is_some())
+        }) {
+            return true;
+        }
+        if self.rules[p % 8] & R_CREATURES_FROM_TOP != 0
+            && pl.library.last().is_some_and(|&k| instant(&pl.cards[k as usize]))
+        {
+            return true;
+        }
+        // Permanents: prepared spells, activated abilities, crew.
+        self.perms.iter().filter(|x| x.ctrl as usize == p).any(|x| {
+            x.prepared && x.card.is_some_and(|r| back_instant(self.card(r)))
+                || x.card.is_some_and(|r| self.card(r).crew.is_some())
+                || self.abilities_of(x).iter().any(|a| {
+                    matches!(a.trig, Trig::Activated { sorcery: false, .. }) && !ai::mana_only(a)
+                })
+        })
+    }
+
+    /// Debug check of `may_respond` (R2) as player `p` is about to cast or activate: at
+    /// instant speed (anything but the active player's main phase with an empty stack), a
+    /// player who acts must not have been ruled out. Casts made while something resolves
+    /// ("you may cast it without paying its mana cost") aren't priority actions.
+    #[inline]
+    pub(crate) fn check_may_respond(&self, p: usize) {
+        if cfg!(debug_assertions) {
+            let sorcery_time = self.ext.step == Step::Setup
+                || self.ext.resolving_depth > 0
+                || p == self.active
+                && matches!(self.ext.step, Step::Main1 | Step::Main2)
+                && self.stack.is_empty();
+            debug_assert!(
+                sorcery_time || self.may_respond(p),
+                "P{p} acts in {:?} but may_respond is false",
+                self.ext.step
+            );
+        }
     }
 }
 
@@ -103,5 +201,47 @@ mod tests {
         let plain = steps_with(1);
         assert_eq!(&plain[..7], &combat, "{plain:?}");
         assert_eq!(&plain[7..], &[CombatDamage, EndCombat, Main2, End, Cleanup], "{plain:?}");
+    }
+
+    /// R2: `may_respond` is false only for a player with nothing at instant speed - lands
+    /// (mana abilities), a vanilla creature, a sorcery in hand - and true with an instant,
+    /// a flash creature, a cycling card or a non-mana activated ability.
+    #[test]
+    fn may_respond_is_false_only_without_instant_speed_options() {
+        let d = prep(&[
+            crate::card::Card::basic_land("Forest", 'G'),
+            card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2"))),
+            card("Growth", "{G}", "Sorcery", "Put a +1/+1 counter on target creature.", None),
+            card("Bolt", "{G}", "Instant", "Bolt deals 4 damage to target creature.", None),
+            card("Ambusher", "{1}{G}", "Creature — Cat", "Flash", Some(("3", "2"))),
+            card("Pinger", "{2}", "Artifact", "{1}, {T}: Pinger deals 1 damage to any target.", None),
+            card("Cycler", "{3}", "Sorcery", "Draw two cards.\nCycling {2}", None),
+        ]);
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 1, 0);
+        put(&mut g, 1, 1);
+        g.players[1].hand = vec![2, 0];
+        g.players[1].graveyard = vec![3];
+        assert!(!g.may_respond(1), "lands, a vanilla creature, a sorcery, an instant in the graveyard");
+        for (k, what) in [(3u16, "an instant"), (4, "a flash creature"), (6, "a cycling card")] {
+            g.players[1].hand = vec![k];
+            assert!(g.may_respond(1), "{what} in hand");
+        }
+        g.players[1].hand.clear();
+        put(&mut g, 1, 5);
+        assert!(g.may_respond(1), "a non-mana activated ability");
+    }
+
+    /// The debug check fires when a player ruled out by `may_respond` acts at instant
+    /// speed (only where debug assertions are on: the `checked` profile and `cargo test`).
+    #[test]
+    #[cfg_attr(not(debug_assertions), ignore)]
+    #[should_panic(expected = "may_respond is false")]
+    fn the_may_respond_check_catches_an_action_it_ruled_out() {
+        let d = prep(&[card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2")))]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.enter_step(DeclareAttackers);
+        g.check_may_respond(1);
     }
 }

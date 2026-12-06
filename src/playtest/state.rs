@@ -580,6 +580,7 @@ impl RecalcInputs {
             forced_pick: _,
             next_timestamp: _,
             step: _,
+            resolving_depth: _,
             one_player_pick: _,
             hated: _,
             turn_no: _,
@@ -1667,6 +1668,9 @@ pub struct GameExtra {
     pub next_timestamp: u32,
     /// Design step S4: the step or phase the game is in (`priority::Step`).
     pub step: super::priority::Step,
+    /// How many abilities or spells are resolving right now (nested): a spell cast while
+    /// one resolves ("you may cast it without paying") is not a priority action.
+    pub resolving_depth: u8,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
     /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
     /// in play (off until S3b); tests turn it on.
