@@ -430,7 +430,11 @@ fn state_based_actions_are_performed_together() {
     );
     // The Chief that went saw itself and the Bear; the one that stayed saw both too.
     assert_eq!(g.players[1].life, l1 - 4);
-    assert_eq!(g.players[0].life, l0 + 4 + 1, "four drains, one 'one or more'");
+    assert_eq!(
+        g.players[0].life,
+        l0 + 4 + 1,
+        "four drains, one 'one or more'"
+    );
 }
 
 /// Layer step L0: the counter `recalc` keeps when it is switched on. Off by default; a
@@ -455,7 +459,11 @@ fn the_layer_counter_tells_the_fast_path_from_the_rest() {
     let n = g.perms.len() as u64;
     let seen = g.ext.layer_count.as_deref().unwrap().clone();
     assert_eq!((seen.calls, seen.perms), (1, n));
-    assert_eq!((seen.general_calls, seen.general_perms), (0, 0), "counters stay on the fast path");
+    assert_eq!(
+        (seen.general_calls, seen.general_perms),
+        (0, 0),
+        "counters stay on the fast path"
+    );
     // One permanent of three kinds, one of one kind.
     let (i, j, k) = (g.idx(a).unwrap(), g.idx(b).unwrap(), g.idx(c).unwrap());
     g.perms[i].temp_base = Some((0, 1));
@@ -465,12 +473,152 @@ fn the_layer_counter_tells_the_fast_path_from_the_rest() {
     let seen = g.ext.layer_count.as_deref().unwrap().clone();
     assert_eq!((seen.calls, seen.perms), (2, 2 * n));
     assert_eq!((seen.general_calls, seen.general_perms), (1, 2));
-    assert_eq!(seen.perms_by_kind, [1, 0, 0, 1, 1], "control, type, colour, abilities, base");
+    assert_eq!(
+        seen.perms_by_kind,
+        [1, 0, 0, 1, 1],
+        "control, type, colour, abilities, base"
+    );
     assert_eq!(seen.calls_by_kind, [1, 0, 0, 1, 1]);
     // Counting changes nothing: the same board without the counter.
     let with = (g.perms[i].p, g.perms[i].t, g.perms[j].p, g.perms[k].p);
     g.ext.layer_count = None;
     g.recalc();
-    assert_eq!(with, (g.perms[i].p, g.perms[i].t, g.perms[j].p, g.perms[k].p));
+    assert_eq!(
+        with,
+        (g.perms[i].p, g.perms[i].t, g.perms[j].p, g.perms[k].p)
+    );
     assert_eq!(with, (3, 4, 2, 2));
+}
+
+/// Design step L1, CR 613.1d before 613.1f-g: a static ability that changes a creature's
+/// type applies in layer 4, before the statics that read types in layers 6 and 7. One
+/// `recalc` makes the Squire a Knight and gives it the Captain's +1/+1; before, the anthem
+/// was collected first and missed it until a later run.
+#[test]
+fn a_type_change_applies_before_the_anthem_that_reads_it() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Squire",
+            "{W}",
+            "Creature — Human Soldier",
+            "As long as this creature has three or more +1/+1 counters on it, it has flying and is a Knight in addition to its other types.",
+            Some(("1", "1")),
+        ),
+        card(
+            "Captain",
+            "{1}{W}",
+            "Creature — Human Knight",
+            "Other Knights you control get +1/+1.",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let squire = put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    g.recalc();
+    let i = g.idx(squire).unwrap();
+    assert_eq!((g.perms[i].p, g.perms[i].t), (1, 1));
+    g.perms[i].counters = 3;
+    g.recalc();
+    let x = &g.perms[g.idx(squire).unwrap()];
+    assert!(x.subtypes.iter().any(|s| s == "knight"), "{:?}", x.subtypes);
+    assert_eq!(
+        (x.p, x.t),
+        (5, 5),
+        "1/1, three counters, and the Captain's +1/+1 at once"
+    );
+}
+
+/// Design step L1, CR 613.6: a static ability's layer 4 part still applies when the
+/// permanent loses its abilities in layer 6. A Squire with three counters that loses all
+/// abilities until end of turn is still a Knight (and gets the Captain's +1/+1) but has no
+/// flying. An Aura that makes it "a black Skeleton creature" sets its types with a later
+/// timestamp (CR 613.7) and wins: then it is no Knight.
+#[test]
+fn a_type_change_survives_losing_the_ability_that_makes_it() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Squire",
+            "{W}",
+            "Creature — Human Soldier",
+            "As long as this creature has three or more +1/+1 counters on it, it has flying and is a Knight in addition to its other types.",
+            Some(("1", "1")),
+        ),
+        card(
+            "Captain",
+            "{1}{W}",
+            "Creature — Human Knight",
+            "Other Knights you control get +1/+1.",
+            Some(("2", "2")),
+        ),
+        card(
+            "Piranhas",
+            "{1}{U}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let squire = put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    let i = g.idx(squire).unwrap();
+    g.perms[i].counters = 3;
+    g.perms[i].temp_blank = true;
+    g.recalc();
+    let x = &g.perms[g.idx(squire).unwrap()];
+    assert!(x.blank);
+    assert!(x.subtypes.iter().any(|s| s == "knight"), "{:?}", x.subtypes);
+    assert_eq!((x.p, x.t), (5, 5), "still a Knight: the Captain's +1/+1");
+    assert!(!x.has(FLYING), "the flying is gone with its abilities");
+    // Twice in a row changes nothing.
+    g.recalc();
+    let x = &g.perms[g.idx(squire).unwrap()];
+    assert!(x.subtypes.iter().any(|s| s == "knight"));
+    assert_eq!((x.p, x.t), (5, 5));
+
+    let i = g.idx(squire).unwrap();
+    g.perms[i].temp_blank = false;
+    let a = g.enter_card(1, 3, 1, false).unwrap();
+    g.perms[a].attached = Some(squire);
+    g.recalc();
+    g.recalc();
+    let x = &g.perms[g.idx(squire).unwrap()];
+    assert_eq!(x.subtypes, vec!["skeleton".to_string()]);
+    assert_eq!(
+        (x.p, x.t),
+        (4, 4),
+        "base 1/1 and three counters, no Captain's bonus"
+    );
+}
+
+/// Design step L2, CR 613.7d-e: a permanent's timestamp is when it entered, and an Aura or
+/// Equipment gets a new one when it becomes attached, later than everything before it.
+/// Effects that set base power and toughness carry their own.
+#[test]
+fn timestamps_follow_entering_and_attaching() {
+    let d = prep(&[
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Charm",
+            "{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +1/+1.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let b = put(&mut g, 0, 0);
+    let c = put(&mut g, 1, 0);
+    let ts = |g: &Game, id| g.perms[g.idx(id).unwrap()].timestamp;
+    assert!(ts(&g, b) < ts(&g, c));
+    let ai = g.enter_card(0, 1, 0, false).unwrap();
+    let a = g.perms[ai].id;
+    let entered = ts(&g, a);
+    assert!(entered > ts(&g, c));
+    g.attach_to(ai, b);
+    assert!(ts(&g, a) > entered, "attaching refreshes it");
+    assert_eq!(g.perms[g.idx(a).unwrap()].attached, Some(b));
 }

@@ -571,3 +571,688 @@ fn a_trigger_set_off_by_an_announced_target_resolves_for_real() {
     assert!(g.idx(bear).is_none(), "and the Bolt its 3 to the Bear it announced: {log:#?}");
     assert!(!g.ext.announcing && g.ext.announce_out.is_empty());
 }
+
+/// S3t (design 3.4): a trigger set off by a target chosen as the spell is announced waits and
+/// goes on the stack above the spell with the other cast triggers (CR 603.3, 603.3b): the
+/// active player's go on first and so resolve last. Resolved on the spot, as before, the
+/// Pinger always came first.
+#[test]
+fn a_targeting_trigger_waits_on_the_stack_in_apnap_order() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Pinger",
+            "{1}{R}",
+            "Enchantment",
+            "Whenever you cast a spell that targets a creature, Pinger deals 1 damage to any target.",
+            None,
+        ),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 3/3 green Beast creature token.",
+            None,
+        ),
+    ]);
+    for active in [0usize, 1] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = true;
+        g.active = active;
+        lands(&mut g, 0, 3, 'R');
+        put(&mut g, 0, 3);
+        let bear = put(&mut g, 1, 2);
+        put(&mut g, 1, 4);
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {log:#?}"));
+        assert!(at("damage targets Bear") < at("resolves Pinger"), "chosen before it resolves: {log:#?}");
+        if active == 0 {
+            assert!(at("resolves Alarm") < at("resolves Pinger"), "caster active: {log:#?}");
+        } else {
+            assert!(at("resolves Pinger") < at("resolves Alarm"), "opponent active: {log:#?}");
+        }
+        assert!(g.idx(bear).is_none(), "{log:#?}");
+        assert!(g.stack.is_empty() && g.pending.is_empty() && !g.ext.announcing);
+    }
+}
+
+fn pump_game(announce: bool, spell: &str, bear_text: &str) -> (Game<'static>, u32, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Trick", "{G}", "Instant", spell, None),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+        card("Ox", "{2}{G}", "Creature — Ox", "", Some(("3", "3"))),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 4, 'G');
+    let ox = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, ox, bear)
+}
+
+/// Pump and grant spells announce their target (step S3a, part 5). "Gets +3/+3 and gains
+/// trample" is two effects on one target: it is chosen once, as the spell is cast, and both
+/// effects land on it.
+#[test]
+fn a_pump_spell_announces_its_one_target() {
+    let text = "Target creature gets +3/+3 and gains trample until end of turn.";
+    let (mut g, ox, _) = pump_game(true, text, "");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert_eq!(log.iter().filter(|l| l.contains("targets Ox")).count(), 1, "{log:#?}");
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("targets Ox") < at("resolves Trick"), "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (6, 6));
+    assert!(x.has(TRAMPLE));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// CR 608.2b: the announced creature is destroyed in response, so the spell doesn't
+/// resolve; it does not go looking for another creature.
+#[test]
+fn a_pump_spell_whose_target_is_gone_does_not_resolve() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Trick",
+            "{G}",
+            "Instant",
+            "Target creature gets +3/+3 and gains trample until end of turn.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Ox", "{2}{G}", "Creature — Ox", "", Some(("3", "3"))),
+        card(
+            "Snare",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, destroy target creature.",
+            None,
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.ext.announce_targets = true;
+    g.active = 0;
+    lands(&mut g, 0, 4, 'G');
+    let ox = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    put(&mut g, 1, 4);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(ox).is_none(), "the Snare destroyed the announced Ox: {log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    let x = &g.perms[g.idx(bear).unwrap()];
+    assert_eq!((x.p, x.t), (2, 2), "{log:#?}");
+    assert!(!x.has(TRAMPLE));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// A -N/-N spell announces its target too (part 6), with the same aim as before: the best
+/// creature it kills on the board as the spell is cast. The 3/3 the Alarm makes in response
+/// is not considered (with the switch off it would be chosen on resolution).
+#[test]
+fn a_shrink_spell_announces_the_creature_it_kills() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Gasp", "{1}{B}", "Instant", "Target creature gets -3/-3 until end of turn.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 3/3 green Beast creature token.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        let bear = put(&mut g, 1, 2);
+        put(&mut g, 1, 3);
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let beast = g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3);
+        if announce {
+            assert!(g.idx(bear).is_none(), "the announced Bear dies: {log:#?}");
+            assert!(beast, "the 3/3 made in response lives: {log:#?}");
+            let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap();
+            assert!(at("targets Bear") < at("resolves Alarm"), "{log:#?}");
+        } else {
+            assert!(g.idx(bear).is_some() && !beast, "on resolution the 3/3 is the better kill: {log:#?}");
+        }
+    }
+}
+
+/// "Put a +1/+1 counter on target creature you control. It gains hexproof until end of
+/// turn": one target, chosen once; "it" is that creature.
+#[test]
+fn a_counter_and_it_gains_spell_announces_one_target() {
+    let text = "Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.";
+    let (mut g, ox, bear) = pump_game(true, text, "");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert_eq!(log.iter().filter(|l| l.contains("targets Ox")).count(), 1, "{log:#?}");
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap();
+    assert!(at("targets Ox") < at("resolves Trick"), "chosen as it is cast: {log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (4, 4), "{log:#?}");
+    assert!(x.has(HEXPROOF), "{log:#?}");
+    assert!(!g.perms[g.idx(bear).unwrap()].has(HEXPROOF));
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// CR 608.2b: when the one target is gone, the whole spell does nothing, including the life
+/// it would gain. (Chosen on resolution, the old way, the life was gained anyway.)
+#[test]
+fn a_spell_whose_target_is_gone_gains_no_life_either() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Craving",
+            "{B}",
+            "Instant",
+            "Target creature gets -2/-2 until end of turn. You gain 2 life.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Snare",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever you cast a spell, destroy target creature an opponent controls.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        put(&mut g, 0, 3);
+        let bear = put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        assert!(g.idx(bear).is_none(), "{log:#?}");
+        let life = g.players[0].life;
+        if announce {
+            assert_eq!(life, 30, "the spell doesn't resolve: {log:#?}");
+            assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+        } else {
+            assert_eq!(life, 32, "{log:#?}");
+        }
+    }
+}
+
+fn aura_game(announce: bool, bear_text: &str, other: &str, other_mine: bool) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Jail",
+            "{1}{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature can't attack or block.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+        card("Other", "{1}{G}", "Enchantment", other, None),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 5, 'W');
+    let bear = put(&mut g, 1, 2);
+    if !other.is_empty() {
+        put(&mut g, if other_mine { 0 } else { 1 }, 3);
+    }
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// Step S3a, part 7: an Aura spell targets what it will enchant (CR 303.4a), so it chooses
+/// as it is cast: the Bear, not the 4/4 the Alarm makes in response (which the old choice,
+/// made as the Aura entered, takes).
+#[test]
+fn an_aura_spell_chooses_what_it_enchants_as_it_is_cast() {
+    let alarm = "Whenever an opponent casts a spell, create a 4/4 green Beast creature token.";
+    for announce in [true, false] {
+        let (mut g, bear) = aura_game(announce, "", alarm, false);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap_or_else(|| panic!("{log:#?}"));
+        if announce {
+            assert_eq!(jail.attached, Some(bear), "{log:#?}");
+            let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+            assert!(at("aura targets Bear") < at("resolves Other"), "{log:#?}");
+        } else {
+            assert_ne!(jail.attached, Some(bear), "the 4/4 is the bigger threat: {log:#?}");
+        }
+        assert!(g.stack.is_empty());
+    }
+}
+
+/// CR 608.3b: the Aura's target is destroyed in response, so the Aura spell doesn't
+/// resolve: it goes to the graveyard without entering (no "enters" trigger, nothing for
+/// state-based actions to do).
+#[test]
+fn an_aura_spell_whose_target_is_gone_does_not_enter() {
+    let snare = "Whenever you cast a spell, destroy target creature an opponent controls.";
+    let (mut g, bear) = aura_game(true, "", snare, true);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("Jail") && l.contains("enters")), "{log:#?}");
+    assert_eq!(g.players[0].graveyard, vec![1], "{log:#?}");
+    assert!(g.stack.is_empty());
+}
+
+/// Ward is paid as the Aura is cast; unpaid, the Aura spell is countered and never enters.
+#[test]
+fn an_aura_spell_pays_ward_as_it_is_cast() {
+    let (mut g, bear) = aura_game(true, "Ward {2}", "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("aura targets Bear") < at("pays the ward"), "{log:#?}");
+    let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
+    assert_eq!(jail.attached, Some(bear));
+
+    let (mut g, bear) = aura_game(true, "Ward {4}", "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
+    assert!(g.idx(bear).is_some());
+    assert!(log.iter().any(|l| l.contains("ward isn't paid")), "{log:#?}");
+}
+
+fn inferno_game(snare: bool, pinger: bool, tithe: bool) -> (Game<'static>, u32, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Inferno",
+            "{R}",
+            "Instant",
+            "Inferno deals 6 damage to target creature an opponent controls. Put a +1/+1 counter on up to one target creature you control.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Ox", "{2}{G}", "Creature — Ox", "", Some(("3", "3"))),
+        card(
+            "Snare",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever you cast a spell, destroy target creature an opponent controls.",
+            None,
+        ),
+        card(
+            "Pinger",
+            "{1}{R}",
+            "Enchantment",
+            "Whenever you cast a spell that targets a creature, Pinger deals 1 damage to any target.",
+            None,
+        ),
+        card(
+            "Purge",
+            "{1}{B}",
+            "Enchantment",
+            "Whenever you cast a spell, destroy target creature you control.",
+            None,
+        ),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = true;
+    g.active = 0;
+    lands(&mut g, 0, 3, 'R');
+    let ox = put(&mut g, 0, 3);
+    if tithe {
+        put(&mut g, 0, 6);
+    }
+    let bear = put(&mut g, 1, 2);
+    if snare {
+        put(&mut g, 0, 4);
+    }
+    if pinger {
+        put(&mut g, 0, 5);
+    }
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, ox, bear)
+}
+
+/// Step S3a, part 8: a spell with two targets chooses both as it is cast, in the order its
+/// text gives, before anything that targeting sets off resolves (design 3.4): the second
+/// choice sees the board as it was.
+#[test]
+fn a_two_target_spell_chooses_both_before_its_triggers_resolve() {
+    let (mut g, ox, bear) = inferno_game(false, true, false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("targets Ox"), "in the text's order: {log:#?}");
+    assert!(at("targets Ox") < at("resolves Pinger"), "both before the trigger: {log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (4, 4), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none() && !g.ext.announcing);
+}
+
+/// CR 608.2b: one target illegal, the other legal: the spell resolves and does what it
+/// can. The Bear is gone before the spell resolves; the Ox still gets its counter. Every
+/// stored target is used up and cleared, also the one that was no longer there.
+#[test]
+fn a_spell_with_one_illegal_target_of_two_still_resolves_for_the_other() {
+    let (mut g, ox, bear) = inferno_game(true, false, false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("resolves Snare"), "{log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    let x = &g.perms[g.idx(ox).unwrap()];
+    assert_eq!((x.p, x.t), (4, 4), "the legal target still gets its counter: {log:#?}");
+    assert_eq!(g.players[1].life, 30, "no damage goes anywhere else: {log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none(), "stored targets cleared");
+}
+
+/// And when both of its targets are illegal, it doesn't resolve at all (the Bear is
+/// and the Ox are both destroyed in response).
+#[test]
+fn a_spell_whose_two_targets_are_both_illegal_does_not_resolve() {
+    let (mut g, ox, bear) = inferno_game(true, false, true);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none() && g.idx(ox).is_none(), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.stored_targets.is_none());
+}
+
+/// An Aura spell targets (CR 303.4a), so announcing it sets off "becomes the target of a
+/// spell" abilities like any other announced target (review of PR 42). The trigger waits on
+/// the stack above the Aura and resolves first.
+#[test]
+fn an_aura_spell_sets_off_becomes_the_target() {
+    let bear = "Whenever this creature becomes the target of a spell an opponent controls, put a +1/+1 counter on it.";
+    let (mut g, bear) = aura_game(true, bear, "", false);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let x = &g.perms[g.idx(bear).unwrap()];
+    assert_eq!((x.p, x.t), (3, 3), "the Bear's trigger resolved: {log:#?}");
+    let jail = g.perms.iter().find(|x| x.is(T_AURA)).unwrap();
+    assert_eq!(jail.attached, Some(bear));
+    assert!(log.iter().any(|l| l.contains("aura") && l.contains("targets Bear")), "{log:#?}");
+    assert!(g.stack.is_empty());
+}
+
+fn assassin_game(announce: bool, assassin: &str, answer: &str) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Assassin", "{1}{B}", "Creature — Human Assassin", assassin, Some(("1", "1"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Answer", "{1}{G}", "Enchantment", answer, None),
+    ])));
+    let mut g = game(&[d, d]);
+    g.ext.announce_targets = announce;
+    g.active = 0;
+    lands(&mut g, 0, 3, 'B');
+    let bear = put(&mut g, 1, 2);
+    put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// Step S3a, part 9: a triggered ability chooses its targets as it is put on the stack (CR
+/// 603.3d). The Assassin's trigger and the opponent's go on the stack together, the active
+/// player's first (CR 603.3b), so the opponent's resolves first and makes a 4/4; the
+/// Assassin's trigger had already chosen the Bear. (Chosen on resolution, the old way, it
+/// takes the 4/4.)
+#[test]
+fn a_triggered_ability_chooses_its_target_as_it_goes_on_the_stack() {
+    let kill = "When this creature enters, destroy target creature an opponent controls.";
+    let alarm = "Whenever a creature an opponent controls enters, create a 4/4 green Beast creature token.";
+    for announce in [true, false] {
+        let (mut g, bear) = assassin_game(announce, kill, alarm);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        let beast = g.perms.iter().any(|x| x.ctrl == 1 && x.p == 4);
+        let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+        if announce {
+            assert!(g.idx(bear).is_none() && beast, "{log:#?}");
+            assert!(at("targets Bear") < at("resolves Answer"), "{log:#?}");
+        } else {
+            assert!(g.idx(bear).is_some() && !beast, "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+        assert!(g.ext.ability_stored.is_none() && g.ext.stored_targets.is_none());
+    }
+}
+
+/// CR 608.2b for a triggered ability: its one target gained hexproof before it resolved,
+/// so it doesn't resolve; the life it would gain isn't gained either.
+#[test]
+fn a_triggered_ability_whose_target_became_illegal_does_not_resolve() {
+    let burn = "When this creature enters, it deals 3 damage to target creature an opponent controls. You gain 3 life.";
+    let veil = "Whenever a creature an opponent controls enters, target creature you control gains hexproof until end of turn.";
+    let (mut g, bear) = assassin_game(true, burn, veil);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+    assert!(g.perms[g.idx(bear).unwrap()].has(HEXPROOF), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("doesn't resolve")), "{log:#?}");
+    assert_eq!(g.players[0].life, 30, "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+}
+
+/// Step S3a, part 10: an activated ability chooses its target as it is activated (CR
+/// 602.2b), so the target's ward is paid then, before the ability resolves; chosen on
+/// resolution (switch off), ward is paid as it resolves.
+#[test]
+fn an_activated_ability_chooses_its_target_as_it_is_activated() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Pinger",
+            "{R}",
+            "Creature — Goblin",
+            "{1}: This creature deals 1 damage to target creature an opponent controls.",
+            Some(("1", "1")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward {1}", Some(("2", "2"))),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'R');
+        let pinger = put(&mut g, 0, 1);
+        let bear = put(&mut g, 1, 2);
+        g.log = Some(Vec::new());
+        assert!(g.activate(0, pinger, 0));
+        let log = g.log.take().unwrap();
+        let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+        assert_eq!(g.perms[g.idx(bear).unwrap()].damage, 1, "{log:#?}");
+        if announce {
+            assert!(at("pays the ward") < at("resolves Pinger"), "{log:#?}");
+        } else {
+            assert!(at("resolves Pinger") < at("pays the ward"), "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    }
+}
+
+/// An Aura spell with nothing it could enchant can't be cast (CR 303.4a, 601.2c): refused
+/// before anything is paid, the card stays in hand. (Chosen as it entered, the old way, it
+/// was cast, entered and went to the graveyard. Instants and sorceries already had this
+/// check in `cast_plan`: the Shield can't be cast with no creature on the battlefield.)
+#[test]
+fn a_spell_with_no_legal_target_cant_be_cast() {
+    let shield = "Put a +1/+1 counter on target creature. It gains lifelink and indestructible until end of turn.";
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Shield", "{W}", "Instant", shield, None),
+        card(
+            "Jail",
+            "{1}{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature can't attack or block.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        for k in [1u16, 2] {
+            let mut g = game(&[&d, &d]);
+            g.ext.announce_targets = announce;
+            g.active = 0;
+            lands(&mut g, 0, 3, 'W');
+            g.players[0].hand = vec![k];
+            g.log = Some(Vec::new());
+            let cast = g.cast(0, Src::Hand(0), CastOpts::default());
+            let log = g.log.take().unwrap();
+            if k == 1 || announce {
+                assert!(!cast, "card {k}: {log:#?}");
+                assert_eq!(g.players[0].hand, vec![k]);
+                assert!(g.perms.iter().all(|x| !x.tapped), "nothing paid: {log:#?}");
+            } else {
+                assert!(cast, "{log:#?}");
+                assert_eq!(g.players[0].graveyard, vec![k], "{log:#?}");
+            }
+        }
+    }
+}
+
+/// CR 603.3d: a triggered ability with no legal target is removed from the stack, so the
+/// life it would also gain isn't gained. (Chosen on resolution, the old way, it was.)
+#[test]
+fn a_triggered_ability_with_no_legal_target_is_removed_from_the_stack() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Assassin",
+            "{1}{B}",
+            "Creature — Human Assassin",
+            "When this creature enters, it deals 3 damage to target creature an opponent controls. You gain 3 life.",
+            Some(("1", "1")),
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        if announce {
+            assert_eq!(g.players[0].life, 30, "{log:#?}");
+            assert!(log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+        } else {
+            assert_eq!(g.players[0].life, 33, "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    }
+}
+
+/// Review of step S3a part 11 (CR 603.3d, 115.1): what removes a triggered ability is that
+/// no legal target exists, not what the bot would like to hit. "Destroy target creature"
+/// with only the controller's own Bear must destroy the Bear; "destroy target creature an
+/// opponent controls" with only an indestructible one still targets it; "up to one target
+/// creature" with no creature at all may choose none and stays on the stack.
+#[test]
+fn a_triggered_ability_must_target_when_a_legal_target_exists() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Bomb",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, destroy target creature.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Golem",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, destroy target creature an opponent controls.",
+            None,
+        ),
+        card(
+            "Wall",
+            "{1}",
+            "Creature — Wall",
+            "Indestructible",
+            Some(("0", "4")),
+        ),
+        card(
+            "Hammer",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, it deals 4 damage to up to one target creature.",
+            None,
+        ),
+        card(
+            "Rebuke",
+            "{1}",
+            "Instant",
+            "Destroy target creature.",
+            None,
+        ),
+    ]);
+    let setup = |hand: u16| {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = true;
+        g.active = 0;
+        lands(&mut g, 0, 2, 'B');
+        g.players[0].hand = vec![hand];
+        g.log = Some(Vec::new());
+        g
+    };
+    // Only our own creature: the Bomb destroys it.
+    let mut g = setup(1);
+    let bear = put(&mut g, 0, 2);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    // Only an indestructible creature of the opponent's: targeted, survives.
+    let mut g = setup(3);
+    let wall = put(&mut g, 1, 4);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(wall).is_some());
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    // No creature at all, "up to one": stays on the stack, does nothing.
+    let mut g = setup(5);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    // A spell isn't forced (review of PR 53): "destroy target creature" cast with only our
+    // own Bear about is the bot's choice, and it doesn't take its own Bear.
+    let mut g = setup(6);
+    let bear = put(&mut g, 0, 2);
+    g.cast(0, Src::Hand(0), CastOpts::default());
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+}

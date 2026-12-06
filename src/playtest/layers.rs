@@ -1,0 +1,107 @@
+//! Continuous effects in layer order (CR 613; design step L1 in
+//! research/design/stack_priority_layers.md, section 5).
+//!
+//! `recalc` collects the effects of static abilities each time it runs (they read the board)
+//! as `Effect613` values in `GameExtra::effects`, then applies them layer by layer. So far
+//! this covers what `Game::recalc_statics` collects: abilities granted in layer 6, power
+//! and toughness defined in 7a and changed in 7c. Layers 1 to 5 and 7b are still applied
+//! by the earlier steps of `recalc`; effects from resolved spells and abilities are still
+//! fields on the permanent (`temp_*`, `till`) until step L2 stores them here with
+//! timestamps.
+
+/// A layer or sublayer (CR 613.1, 613.4). Declared in the order they apply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Layer {
+    /// 6: ability-adding and ability-removing effects.
+    Abilities,
+    /// 7a: characteristic-defining abilities that define power and toughness.
+    PtDefine,
+    /// 7c: effects that modify power and toughness (counters are applied with the base).
+    PtModify,
+}
+
+/// What one part of an effect does to the permanent it applies to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// Keyword abilities (`KW_*` bits) it gains.
+    Grant(u32),
+    /// "Can't block" (and the lock that goes with it) from an Aura or Equipment.
+    Lock,
+    /// Power and toughness added (negative: subtracted).
+    Pt(i16, i16),
+}
+
+/// One part of a continuous effect that is not just the printed card (CR 611), applied to
+/// one permanent (`on`, an index into `Game::perms` for this `recalc`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Effect613 {
+    pub layer: Layer,
+    pub on: u32,
+    pub change: Change,
+}
+
+/// The parts of one collected static effect, each in its layer: keywords and the lock in
+/// layer 6, power and toughness in 7a (`cda`) or 7c. Parts that change nothing are left
+/// out.
+#[inline]
+pub fn push_parts(
+    v: &mut Vec<Effect613>,
+    on: usize,
+    dp: i16,
+    dt: i16,
+    kw: u32,
+    lock: bool,
+    cda: bool,
+) {
+    let on = on as u32;
+    if kw != 0 {
+        v.push(Effect613 {
+            layer: Layer::Abilities,
+            on,
+            change: Change::Grant(kw),
+        });
+    }
+    if lock {
+        v.push(Effect613 {
+            layer: Layer::Abilities,
+            on,
+            change: Change::Lock,
+        });
+    }
+    if dp != 0 || dt != 0 {
+        v.push(Effect613 {
+            layer: if cda { Layer::PtDefine } else { Layer::PtModify },
+            on,
+            change: Change::Pt(dp, dt),
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One collected effect splits into its layers, and a stable sort by layer puts layer 6
+    /// first, then 7a, then 7c, keeping the collected order inside each (CR 613.1).
+    #[test]
+    fn parts_go_to_their_layers_in_order() {
+        let mut v = Vec::new();
+        push_parts(&mut v, 1, 2, 2, 0, false, false); // +2/+2 (7c)
+        push_parts(&mut v, 2, 3, 3, 0, false, true); // CDA 3/3 (7a)
+        push_parts(&mut v, 1, 1, 0, 4, true, false); // +1/+0, a keyword, can't block
+        push_parts(&mut v, 3, 0, 0, 0, false, false); // nothing: left out
+        assert_eq!(v.len(), 5);
+        v.sort_by_key(|e| e.layer);
+        let got: Vec<(Layer, u32, Change)> = v.iter().map(|e| (e.layer, e.on, e.change)).collect();
+        assert_eq!(
+            got,
+            vec![
+                (Layer::Abilities, 1, Change::Grant(4)),
+                (Layer::Abilities, 1, Change::Lock),
+                (Layer::PtDefine, 2, Change::Pt(3, 3)),
+                (Layer::PtModify, 1, Change::Pt(2, 2)),
+                (Layer::PtModify, 1, Change::Pt(1, 0)),
+            ]
+        );
+    }
+}

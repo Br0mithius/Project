@@ -7660,6 +7660,38 @@ fn undercover_skrull_is_all_creature_types_with_two_creatures_in_the_graveyard()
     assert!(perm(&g, s).subtypes.iter().any(|t| t == "skrull"));
 }
 
+/// The other layer 4 path of design step L1 (review of PR 44): Undercover Skrull's "is all
+/// creature types" applies before the anthem that reads types, in one `recalc` (CR 613.1d),
+/// and stops when the condition does.
+#[test]
+fn undercover_skrull_gets_a_knight_anthem_in_the_same_recalc() {
+    let db = db();
+    let d = prep(&[
+        db.get("Undercover Skrull").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Captain",
+            "{1}{W}",
+            "Creature — Human Knight",
+            "Other Knights you control get +1/+1.",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let s = put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    g.recalc();
+    let base = perm(&g, s).p;
+    assert!(!perm(&g, s).subtypes.iter().any(|t| t == "knight"));
+    g.players[0].graveyard = vec![1, 1];
+    g.recalc();
+    assert!(perm(&g, s).subtypes.iter().any(|t| t == "knight"));
+    assert_eq!(perm(&g, s).p, base + 2 + 1, "its own +2 and the Captain's +1 at once");
+    g.players[0].graveyard.clear();
+    g.recalc();
+    assert_eq!(perm(&g, s).p, base);
+}
+
 /// Fin Fang Foom: "an instant or sorcery spell that targets an artifact or land" is about
 /// what the spell targets as cast - Disenchant aimed at an enchantment isn't one.
 #[test]

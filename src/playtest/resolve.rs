@@ -1477,6 +1477,36 @@ impl<'a> Game<'a> {
         self.choose(ctx, t, harmful)
     }
 
+    /// What `Effect::Shrink` works out before it chooses (and its announcement too): the
+    /// toughness and power it takes away, whether it lasts until its controller's next turn,
+    /// whether it is temporary at all, and what the bot aims with (`ext.shrinking`).
+    fn shrink_terms(
+        &self,
+        ctx: &Ctx,
+        amount: &Amount,
+        to: &Target,
+        until_eot: bool,
+    ) -> (i16, i16, bool, bool, Option<i16>) {
+        let text = ctx.text;
+        let n = stat(self.x_value(ctx, amount));
+        // "Gets -3/-1": the power part can differ.
+        let np = text
+            .split(" -")
+            .nth(1)
+            .and_then(|r| r.split('/').next())
+            .and_then(|d| d.parse::<i16>().ok())
+            .filter(|_| text.contains(&format!("/-{}", n)))
+            .unwrap_or(n);
+        let harmful = to.whose != Whose::Yours;
+        // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 lasting until
+        // its controller's next turn (CR 611.2a), not a -1/-1 counter.
+        let next_turn = !until_eot && text.contains("until your next turn");
+        let temporary = until_eot || next_turn;
+        let shrinking =
+            (harmful && temporary && !to.mass && to.count <= 1 && np >= 0).then_some(n);
+        (n, np, next_turn, temporary, shrinking)
+    }
+
     /// Step S3a: chooses the targets of an announced ability as its spell is cast, one
     /// entry per slot. The choice, ward and the triggers that targeting sets off happen
     /// now; the targets' owners answer when the ability resolves (`stored_now`).
@@ -1484,7 +1514,7 @@ impl<'a> Game<'a> {
         &mut self,
         ctx: &Ctx,
         ab: &SimAbility,
-        slots: &[(&Target, bool, SlotKind)],
+        slots: &[super::compile::Slot],
         card: (CardRef, bool),
     ) -> Announced {
         let mut out = Announced {
@@ -1501,11 +1531,15 @@ impl<'a> Game<'a> {
         let outer_ward = std::mem::replace(&mut self.ext.ward_countered, false);
         let outer = std::mem::replace(&mut self.ext.announcing, true);
         let outer_kind = self.effect_kind;
-        for &(t, harmful, kind) in slots {
+        for slot in slots {
+            let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
+            let effect = &ab.effects[slot.effect];
             self.effect_kind = match kind {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
+                SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
+                SlotKind::Same => self.effect_kind,
             };
             // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
             let ids = match kind {
@@ -1522,15 +1556,29 @@ impl<'a> Game<'a> {
                     self.ext.own_pick = o;
                     ids
                 }
+                // (`Effect::Pump`, `Effect::Grant`, `Effect::PlusCounters`: a plain `pick`.)
+                SlotKind::Pick => self.choose_new(ctx, t, harmful),
+                SlotKind::Shrink => {
+                    let Effect::Shrink {
+                        amount, until_eot, ..
+                    } = effect
+                    else {
+                        unreachable!("a shrink slot comes from Effect::Shrink")
+                    };
+                    let (.., shrinking) = self.shrink_terms(ctx, amount, t, *until_eot);
+                    let o = std::mem::replace(&mut self.ext.shrinking, shrinking);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.shrinking = o;
+                    ids
+                }
+                SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
                 // deals nothing (`Effect::Damage` under `announcing`).
                 SlotKind::Damage => {
                     let excess = self.last_excess;
                     self.ext.announce_out.clear();
-                    if let Some(e) = ab.effects.first() {
-                        self.apply(ctx, e);
-                    }
+                    self.apply(ctx, effect);
                     self.last_excess = excess;
                     std::mem::take(&mut self.ext.announce_out)
                 }
@@ -1729,12 +1777,24 @@ impl<'a> Game<'a> {
         if asks {
             self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0, true).map(|o| o as u8);
         }
-        let cands = self.candidates(ctx, t, harmful);
+        let mut cands = self.candidates(ctx, t, harmful);
         self.ext.one_player_pick = None;
         if t.mass {
             return cands.iter().map(|&i| self.perms[i].id).collect();
         }
         let mut n = t.count.max(1) as usize;
+        // Step S3a: a triggered ability's "target creature" (either side) that isn't "up
+        // to" must be chosen when one is legal (CR 603.3d), so as its targets are announced
+        // the other side's creatures count too when the preferred side has too few
+        // (`Game::h_targets` then picks).
+        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
+        if self.ext.forced_pick && t.whose == Whose::Any && !up_to && cands.len() < n {
+            for i in self.candidates(ctx, t, !harmful) {
+                if !cands.contains(&i) {
+                    cands.push(i);
+                }
+            }
+        }
         // "Choose up to that many target creatures" (Heroic Feast): the amount of the event.
         if ctx.text.contains("up to that many target") {
             if let Some(x) = ctx.x {
@@ -1812,7 +1872,9 @@ impl<'a> Game<'a> {
                 .spell_targets
                 .as_ref()
                 .is_some_and(|a| a.card == pend.card && a.back == pend.back);
-        let stored = if mine { self.ext.spell_targets.take() } else { None };
+        // (A triggered ability that announced its own: `run_pending` hands them over.)
+        let own = self.ext.ability_stored.take();
+        let stored = if mine { self.ext.spell_targets.take() } else { own };
         let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
         // A trigger that targeting sets off ("whenever you cast a spell that targets",
         // ward) can resolve while a spell is still being announced: it resolves for real.
@@ -2018,7 +2080,7 @@ impl<'a> Game<'a> {
             if let Some(slots) = announce_slots(ab) {
                 let mut any = false;
                 let mut legal = false;
-                for (ids, &(t, _, _)) in a.slots.iter().zip(&slots) {
+                for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
                     for &id in ids {
                         any = true;
                         legal |= self.target_legal_now(&ctx, t, id);
@@ -2624,12 +2686,107 @@ impl<'a> Game<'a> {
         for pend in waiting.into_iter().rev() {
             let id = self.next_stack_id;
             self.next_stack_id += 1;
+            // Step S3a, part 9: a triggered ability chooses its targets as it is put on
+            // the stack (CR 603.3d).
+            let announced = if self.ext.announce_targets {
+                self.announce_on_stack(&pend)
+            } else {
+                None
+            };
+            // A triggered ability that can't choose any target is removed from the stack
+            // (CR 603.3d): nothing of it happens. (An activated ability with none couldn't
+            // have been activated, CR 602.2b; the bot's activation checks come first.) What
+            // counts is whether a legal target exists, not what was chosen: "up to one
+            // target" may choose none and stays (`ability_targets_exist`).
+            let triggered = || {
+                self.pending_ability(&pend).is_some_and(|ab| {
+                    !matches!(
+                        ab.trig,
+                        Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_)
+                    ) && {
+                        let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+                        !self.ability_targets_exist(pend.ctrl as usize, card, pend.source, ab)
+                    }
+                })
+            };
+            if announced
+                .as_ref()
+                .is_some_and(|a| !a.warded && a.slots.iter().all(|ids| ids.is_empty()))
+                && triggered()
+            {
+                self.note(|| "    (it has no legal target: removed from the stack)".into());
+                continue;
+            }
             self.stack.push(StackItem {
                 id,
                 ctrl: pend.ctrl,
                 kind: StackKind::Ability(pend),
             });
+            if let Some(a) = announced {
+                self.ext.ability_targets.push((id, a));
+            }
         }
+    }
+
+    /// The targets of triggered ability `pend`, chosen as it goes on the stack, when it is
+    /// one whose targets can be (`compile::announce_slots` with `announces_on_stack`): what
+    /// targeting sets off and ward happen now, the rest when it resolves, as for a spell.
+    fn announce_on_stack(&mut self, pend: &Pending) -> Option<Announced> {
+        if pend.cast || pend.overloaded || pend.ability >= EMBLEM_BASE {
+            return None;
+        }
+        if !self.players.get(pend.ctrl as usize).is_some_and(|p| p.alive) {
+            return None;
+        }
+        let ab = self.pending_ability(pend)?;
+        if !announces_on_stack(&ab.trig) {
+            return None;
+        }
+        let slots = announce_slots(ab)?;
+        // The creature the event was about, as it is or as it last was.
+        let about = pend.subject.and_then(|id| {
+            if id == u32::MAX {
+                self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
+            } else if let Some(o) = subject_player(id) {
+                Some(o)
+            } else {
+                self.idx(id)
+                    .map(|i| self.perms[i].ctrl as usize)
+                    .or_else(|| self.dead.iter().rev().find(|x| x.id == id).map(|x| x.ctrl as usize))
+            }
+        });
+        let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+        let ctx = Ctx {
+            ctrl: pend.ctrl as usize,
+            src: pend.source,
+            snap: pend.snapshot.clone(),
+            card,
+            card_ref: (pend.card.1 != NO_CARD).then_some(pend.card),
+            subject: pend.subject,
+            text: &ab.text,
+            until_eot: ab.until_eot,
+            overload: false,
+            card_restr: ab.card_restr,
+            x: pend.x,
+            paid: None,
+            teamwork: pend.teamwork,
+            about,
+        };
+        let outer = self.cause;
+        self.cause = if pend.card.1 == NO_CARD {
+            outer
+        } else {
+            super::audit::Cause::Card(pend.card, pend.ctrl)
+        };
+        let triggered = !matches!(
+            ab.trig,
+            Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_)
+        );
+        let o = std::mem::replace(&mut self.ext.forced_pick, triggered);
+        let a = self.announce_targets_of(&ctx, ab, &slots, (pend.card, pend.back));
+        self.ext.forced_pick = o;
+        self.cause = outer;
+        Some(a)
     }
 
     /// Runs triggered abilities until none are waiting (bounded, against loops). Waiting
@@ -2649,6 +2806,7 @@ impl<'a> Game<'a> {
             // (Only triggered abilities are above `base`: a spell cast while one of them
             // resolves has left the stack before that call returns.)
             let Some(StackItem {
+                id: stack_id,
                 kind: StackKind::Ability(pend),
                 ..
             }) = self.stack.pop()
@@ -2660,6 +2818,7 @@ impl<'a> Game<'a> {
             if guard > 60 || self.alive_count() <= 1 {
                 self.pending.clear();
                 self.stack.truncate(base);
+                self.forget_ability_targets();
                 break;
             }
             let ended = self.end_turn;
@@ -2670,6 +2829,9 @@ impl<'a> Game<'a> {
             }
             // ("Whenever one or more creatures die" triggers once for a wrath.)
             let from = self.pending.len();
+            if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
+                self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
+            }
             self.resolve_pending(pend);
             self.batch_one_or_more(from);
             self.sba();
@@ -2677,8 +2839,24 @@ impl<'a> Game<'a> {
             if self.end_turn && !ended {
                 self.stack.truncate(base);
                 self.pending.clear();
+                self.forget_ability_targets();
             }
         }
+        debug_assert!(
+            self.ext
+                .ability_targets
+                .iter()
+                .all(|e| self.stack.iter().any(|x| x.id == e.0)),
+            "announced targets kept for an ability no longer on the stack"
+        );
+    }
+
+    /// Announced targets of triggered abilities that have left the stack unresolved.
+    fn forget_ability_targets(&mut self) {
+        let stack = &self.stack;
+        self.ext
+            .ability_targets
+            .retain(|e| stack.iter().any(|x| x.id == e.0));
     }
 
     /// The ability a pending trigger or activation would resolve.
@@ -4581,25 +4759,11 @@ impl<'a> Game<'a> {
                 to,
                 until_eot,
             } => {
-                let n = stat(self.x_value(ctx, amount));
-                // "Gets -3/-1": the power part can differ.
-                let np = text
-                    .split(" -")
-                    .nth(1)
-                    .and_then(|r| r.split('/').next())
-                    .and_then(|d| d.parse::<i16>().ok())
-                    .filter(|_| text.contains(&format!("/-{}", n)))
-                    .unwrap_or(n);
                 let harmful = to.whose != Whose::Yours;
-                // "Gets -4/-1 until your next turn" (Garruk): a temporary -4/-1 lasting until
-                // its controller's next turn (CR 611.2a), not a -1/-1 counter.
-                let next_turn = !*until_eot && text.contains("until your next turn");
-                let temporary = *until_eot || next_turn;
+                let (n, np, next_turn, temporary, shrinking) =
+                    self.shrink_terms(ctx, amount, to, *until_eot);
                 // (The bot aims a single -N/-N at the best creature it kills.)
-                let outer = std::mem::replace(
-                    &mut self.ext.shrinking,
-                    (harmful && temporary && !to.mass && to.count <= 1 && np >= 0).then_some(n),
-                );
+                let outer = std::mem::replace(&mut self.ext.shrinking, shrinking);
                 let ids = self.choose(ctx, to, harmful);
                 self.ext.shrinking = outer;
                 for id in ids {
@@ -5664,7 +5828,7 @@ impl<'a> Game<'a> {
                 if kind.starts_with("equipment") && text.contains("attach it to ~") {
                     if let (Some(&e), Some(s)) = (made.first(), ctx.src) {
                         if let (Some(i), Some(_)) = (self.idx(e), self.idx(s)) {
-                            self.perms[i].attached = Some(s);
+                            self.attach_to(i, s);
                         }
                     }
                 }
@@ -7050,6 +7214,7 @@ impl<'a> Game<'a> {
                 }
                 let Some(m) = model else { return };
                 let eot = text.contains("until end of turn");
+                let ts = self.stamp();
                 let x = &mut self.perms[s];
                 if until_next {
                     x.base_p = m.base_p;
@@ -7057,6 +7222,7 @@ impl<'a> Game<'a> {
                     x.kw = m.kw;
                 } else if eot {
                     x.temp_base = Some((m.base_p, m.base_t));
+                    x.temp_base_ts = ts;
                     x.temp_kw |= m.kw;
                     if m.is_creature() {
                         x.temp_creature = true;
@@ -7828,7 +7994,7 @@ impl<'a> Game<'a> {
                     })
                     .collect();
                 for i in gear.into_iter().take(if many { usize::MAX } else { 1 }) {
-                    self.perms[i].attached = Some(host);
+                    self.attach_to(i, host);
                 }
                 self.recalc();
             }
@@ -7882,7 +8048,7 @@ impl<'a> Game<'a> {
                     gear
                 };
                 for &e in &gear {
-                    self.perms[e].attached = Some(cid);
+                    self.attach_to(e, cid);
                 }
                 self.ext.attached_this_way = gear.len() as i32;
                 self.targeted = true;
@@ -7909,7 +8075,7 @@ impl<'a> Game<'a> {
                 if let Some(e) =
                     self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true)
                 {
-                    self.perms[e].attached = Some(hid);
+                    self.attach_to(e, hid);
                     self.recalc();
                 }
             }
@@ -7944,7 +8110,7 @@ impl<'a> Game<'a> {
                         && text.contains("if it's an equipment, attach it to ~")
                     {
                         if let Some(s) = src {
-                            self.perms[i].attached = Some(s);
+                            self.attach_to(i, s);
                         }
                     }
                     self.recalc();
@@ -7979,7 +8145,7 @@ impl<'a> Game<'a> {
                 if let Some(e) =
                     self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true)
                 {
-                    self.perms[e].attached = Some(hid);
+                    self.attach_to(e, hid);
                     self.recalc();
                 }
             }
@@ -8028,7 +8194,7 @@ impl<'a> Game<'a> {
                     self.last_targets = vec![self.perms[c].id];
                     if let Some(e) = equipment {
                         let cid = self.perms[c].id;
-                        self.perms[e].attached = Some(cid);
+                        self.attach_to(e, cid);
                     }
                     return;
                 }
@@ -8046,7 +8212,7 @@ impl<'a> Game<'a> {
                     }) {
                         let cid = self.perms[c].id;
                         if let Some(e) = self.idx(eid) {
-                            self.perms[e].attached = Some(cid);
+                            self.attach_to(e, cid);
                         }
                     }
                 }
@@ -9685,6 +9851,7 @@ impl<'a> Game<'a> {
                     .iter()
                     .filter(|(k, _)| with.contains(k))
                     .fold(0, |m, (_, b)| m | b);
+                let ts = self.stamp();
                 let x = &mut self.perms[i];
                 // An Equipment that becomes a creature falls off (CR 301.5c).
                 if x.is(T_EQUIPMENT) {
@@ -9693,6 +9860,7 @@ impl<'a> Game<'a> {
                 if text.contains("until end of turn") {
                     x.temp_creature = true;
                     x.temp_base = Some(pt);
+                    x.temp_base_ts = ts;
                     x.temp_kw |= kw;
                 } else {
                     x.types |= T_CREATURE;
@@ -10952,9 +11120,11 @@ impl<'a> Game<'a> {
             };
         for id in ids {
             let Some(i) = self.idx(id) else { continue };
+            let ts = self.stamp();
             let x = &mut self.perms[i];
             if text.contains("until end of turn") || ctx.until_eot {
                 x.temp_base = Some(pt);
+                x.temp_base_ts = ts;
                 x.temp_kw |= gains;
             } else {
                 x.base_p = pt.0;
