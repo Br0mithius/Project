@@ -32,6 +32,7 @@ pub mod human;
 #[cfg(test)]
 mod human_tests;
 pub mod lab;
+pub mod layers;
 pub mod probe;
 pub mod resolve;
 #[cfg(test)]
@@ -1050,7 +1051,7 @@ impl<'a> Game<'a> {
     /// permanent": Confiscate) takes it over now (for good: the sim doesn't give it back if
     /// the Aura leaves).
     pub(crate) fn attach_aura(&mut self, j: usize, tid: u32) {
-        self.perms[j].attached = Some(tid);
+        self.attach_to(j, tid);
         let steals = self.perms[j]
             .card
             .is_some_and(|r| ai::steals_attached(self.card(r)).is_some());
@@ -1076,6 +1077,13 @@ impl<'a> Game<'a> {
         };
         let list = self.spell_list(p, src);
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        // Step S3a: an Aura spell with nothing it could enchant can't be cast (CR 303.4a,
+        // 601.2c; the proposal would be undone, 601.2e): nothing is paid. (With the switch
+        // off it still enters and is put into the graveyard by state-based actions.)
+        if self.ext.announce_targets && !back && !self.has_targets(p, (list as u8, idx)) {
+            self.note(|| format!("P{} can't cast {}: it has no legal target", p, c.name));
+            return false;
+        }
         // "This spell costs {3} less to cast if it targets a tapped creature": cast for less,
         // it must target one (CR 601.2f).
         let must_target = if back || opts.free {
@@ -1656,6 +1664,17 @@ impl<'a> Game<'a> {
                 sp.targets = Some(out);
             }
         }
+    }
+
+    /// Can the Aura spell `card` that player `p` is about to cast enchant anything (CR
+    /// 303.4a, 601.2c)? `cast_plan`'s `targets_exist` asks the same of instants and
+    /// sorceries; any other spell has nothing to check here.
+    fn has_targets(&self, p: usize, card: CardRef) -> bool {
+        !self.card(card).is(T_AURA)
+            || self
+                .perms
+                .iter()
+                .any(|h| self.aura_spell_target_legal(p, card, h))
     }
 
     /// An Aura spell whose target was chosen as it was cast: why it doesn't resolve, if it
@@ -3203,7 +3222,7 @@ impl<'a> Game<'a> {
         }
         self.players[p].equips_turn = self.players[p].equips_turn.saturating_add(1);
         if let Some(e) = self.idx(equip_id) {
-            self.perms[e].attached = Some(target_id);
+            self.attach_to(e, target_id);
         }
         self.recalc();
         if self.log.is_some() {

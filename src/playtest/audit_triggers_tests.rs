@@ -1099,3 +1099,160 @@ fn an_activated_ability_chooses_its_target_as_it_is_activated() {
         assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
     }
 }
+
+/// An Aura spell with nothing it could enchant can't be cast (CR 303.4a, 601.2c): refused
+/// before anything is paid, the card stays in hand. (Chosen as it entered, the old way, it
+/// was cast, entered and went to the graveyard. Instants and sorceries already had this
+/// check in `cast_plan`: the Shield can't be cast with no creature on the battlefield.)
+#[test]
+fn a_spell_with_no_legal_target_cant_be_cast() {
+    let shield = "Put a +1/+1 counter on target creature. It gains lifelink and indestructible until end of turn.";
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Shield", "{W}", "Instant", shield, None),
+        card(
+            "Jail",
+            "{1}{W}",
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature can't attack or block.",
+            None,
+        ),
+    ]);
+    for announce in [true, false] {
+        for k in [1u16, 2] {
+            let mut g = game(&[&d, &d]);
+            g.ext.announce_targets = announce;
+            g.active = 0;
+            lands(&mut g, 0, 3, 'W');
+            g.players[0].hand = vec![k];
+            g.log = Some(Vec::new());
+            let cast = g.cast(0, Src::Hand(0), CastOpts::default());
+            let log = g.log.take().unwrap();
+            if k == 1 || announce {
+                assert!(!cast, "card {k}: {log:#?}");
+                assert_eq!(g.players[0].hand, vec![k]);
+                assert!(g.perms.iter().all(|x| !x.tapped), "nothing paid: {log:#?}");
+            } else {
+                assert!(cast, "{log:#?}");
+                assert_eq!(g.players[0].graveyard, vec![k], "{log:#?}");
+            }
+        }
+    }
+}
+
+/// CR 603.3d: a triggered ability with no legal target is removed from the stack, so the
+/// life it would also gain isn't gained. (Chosen on resolution, the old way, it was.)
+#[test]
+fn a_triggered_ability_with_no_legal_target_is_removed_from_the_stack() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Assassin",
+            "{1}{B}",
+            "Creature — Human Assassin",
+            "When this creature enters, it deals 3 damage to target creature an opponent controls. You gain 3 life.",
+            Some(("1", "1")),
+        ),
+    ]);
+    for announce in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = announce;
+        g.active = 0;
+        lands(&mut g, 0, 3, 'B');
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        if announce {
+            assert_eq!(g.players[0].life, 30, "{log:#?}");
+            assert!(log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+        } else {
+            assert_eq!(g.players[0].life, 33, "{log:#?}");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    }
+}
+
+/// Review of step S3a part 11 (CR 603.3d, 115.1): what removes a triggered ability is that
+/// no legal target exists, not what the bot would like to hit. "Destroy target creature"
+/// with only the controller's own Bear must destroy the Bear; "destroy target creature an
+/// opponent controls" with only an indestructible one still targets it; "up to one target
+/// creature" with no creature at all may choose none and stays on the stack.
+#[test]
+fn a_triggered_ability_must_target_when_a_legal_target_exists() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card(
+            "Bomb",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, destroy target creature.",
+            None,
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Golem",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, destroy target creature an opponent controls.",
+            None,
+        ),
+        card(
+            "Wall",
+            "{1}",
+            "Creature — Wall",
+            "Indestructible",
+            Some(("0", "4")),
+        ),
+        card(
+            "Hammer",
+            "{1}",
+            "Artifact",
+            "When this artifact enters, it deals 4 damage to up to one target creature.",
+            None,
+        ),
+        card(
+            "Rebuke",
+            "{1}",
+            "Instant",
+            "Destroy target creature.",
+            None,
+        ),
+    ]);
+    let setup = |hand: u16| {
+        let mut g = game(&[&d, &d]);
+        g.ext.announce_targets = true;
+        g.active = 0;
+        lands(&mut g, 0, 2, 'B');
+        g.players[0].hand = vec![hand];
+        g.log = Some(Vec::new());
+        g
+    };
+    // Only our own creature: the Bomb destroys it.
+    let mut g = setup(1);
+    let bear = put(&mut g, 0, 2);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    // Only an indestructible creature of the opponent's: targeted, survives.
+    let mut g = setup(3);
+    let wall = put(&mut g, 1, 4);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(wall).is_some());
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    // No creature at all, "up to one": stays on the stack, does nothing.
+    let mut g = setup(5);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("removed from the stack")), "{log:#?}");
+    assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+    // A spell isn't forced (review of PR 53): "destroy target creature" cast with only our
+    // own Bear about is the bot's choice, and it doesn't take its own Bear.
+    let mut g = setup(6);
+    let bear = put(&mut g, 0, 2);
+    g.cast(0, Src::Hand(0), CastOpts::default());
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+}

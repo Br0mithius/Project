@@ -488,13 +488,22 @@ pub fn measure(
     cancel: &AtomicBool,
 ) -> Vec<Measurement> {
     measure_opts(
-        deck_name, deck, extra, opponents, rules, games, seed, done, cancel, true,
+        deck_name,
+        deck,
+        extra,
+        opponents,
+        rules,
+        games,
+        seed,
+        done,
+        cancel,
+        &|_| true,
     )
 }
 
-/// `measure`, with the deck's own spells measured only when `own` (without them only the
-/// outside cards are played, on the same games: every variant plays each numbered game on
-/// its own, so their values are exactly those `measure` gives).
+/// `measure`, with only the deck's own spells that `own` accepts (by card name) measured:
+/// the others are not played at all. Every variant plays each numbered game on its own, so
+/// the values of the cards that are measured are exactly those `measure` gives.
 #[allow(clippy::too_many_arguments)]
 pub fn measure_opts(
     deck_name: &str,
@@ -506,7 +515,7 @@ pub fn measure_opts(
     seed: u64,
     done: &AtomicUsize,
     cancel: &AtomicBool,
-    own: bool,
+    own: &dyn Fn(&str) -> bool,
 ) -> Vec<Measurement> {
     // The deck's spells, once each (by card index), and the slot an outside card goes in.
     let mut spells: Vec<u16> = Vec::new();
@@ -528,8 +537,12 @@ pub fn measure_opts(
     let mut variants: Vec<Prepared> = (1..=7u32)
         .map(|mv| deck.with_swaps(&[(slot, compile(&vanilla(mv)))]))
         .collect();
-    let own_spells: &[u16] = if own { &spells } else { &[] };
-    for &i in own_spells {
+    let own_spells: Vec<u16> = spells
+        .iter()
+        .copied()
+        .filter(|&i| own(&deck.cards[i as usize].name))
+        .collect();
+    for &i in &own_spells {
         let mv = deck.cards[i as usize].mv as u32;
         variants.push(deck.with_swaps(&[(i, compile(&vanilla(mv)))]));
     }

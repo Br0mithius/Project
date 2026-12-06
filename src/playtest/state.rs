@@ -2,6 +2,7 @@
 //! state-based actions (CR 704) that keep it legal.
 
 use super::compile::*;
+use super::layers::{push_parts, Change};
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
 use crate::{has, trig_has};
@@ -575,6 +576,9 @@ impl RecalcInputs {
             combat_damage_no_player: _,
             shrinking: _,
             own_pick: _,
+            effects: _,
+            forced_pick: _,
+            next_timestamp: _,
             one_player_pick: _,
             hated: _,
             turn_no: _,
@@ -1144,6 +1148,11 @@ pub struct Perm {
     pub named: Option<CardRef>,
     /// "+N/+M until your next turn": (power, toughness, whose next turn ends it).
     pub till: Option<(i16, i16, u8)>,
+    /// Its timestamp (CR 613.7d-e): set when it enters, and again when it becomes attached
+    /// to an object. From `GameExtra::next_timestamp`, not its id (design R9).
+    pub timestamp: u32,
+    /// The timestamp of the effect that set `temp_base` (CR 613.7b).
+    pub temp_base_ts: u32,
     /// Regeneration shields (CR 701.19): the next destruction this turn taps it, removes
     /// its damage and takes it out of combat instead.
     pub regen: u8,
@@ -1645,6 +1654,16 @@ pub struct GameExtra {
     /// path can't take. Off in play (`None`: one branch per `recalc`); the baseline tool's
     /// `--layer-count` turns it on. Counting changes nothing in the game.
     pub layer_count: Option<Box<LayerCount>>,
+    /// Step L1: the continuous effects of static abilities that `recalc` collected, in
+    /// layer order once applied (`layers::Effect613`). Scratch: rebuilt by every `recalc`.
+    pub effects: Vec<super::layers::Effect613>,
+    /// Step S3a: the targets being announced are a triggered ability's, which must take a
+    /// legal target when one exists (CR 603.3d). A spell's or an activated ability's are
+    /// the bot's choice to make or not (it doesn't cast or activate without a target it
+    /// wants), so they aren't forced.
+    pub forced_pick: bool,
+    /// Step L2: the last timestamp given out (CR 613.7; `Game::stamp`).
+    pub next_timestamp: u32,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
     /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
     /// in play (off until S3b); tests turn it on.
@@ -2501,9 +2520,23 @@ impl<'a> Game<'a> {
     }
 
     /// The work of `recalc`. True if it changed a type, a colour or an enduring story (the
-    /// caller compares the other results itself).
+    /// caller compares the other results itself). The steps follow the layers of CR 613.1;
+    /// design step L1 turns each into the effects of its layer.
     fn recalc_run(&mut self) -> bool {
         let mut moved = false;
+        self.recalc_reset();
+        let based = self.recalc_attached(&mut moved);
+        self.recalc_layer4(&mut moved);
+        self.recalc_statics(&based);
+        self.recalc_rules();
+        self.recalc_story(&mut moved);
+        moved
+    }
+
+    /// Every permanent back to its own values: base (or set base) P/T, counters, effects
+    /// from resolved spells and abilities, its own keywords, wards and protections.
+    #[inline]
+    fn recalc_reset(&mut self) {
         // Lands each player controls, for "power and toughness are each equal to the number
         // of lands you control" (counted only when something has that ability).
         let mut lands = [0i16; 8];
@@ -2543,6 +2576,12 @@ impl<'a> Game<'a> {
                 x.ward = 0;
             }
         }
+    }
+
+    /// Auras that set what their permanent is (layers 4, 5, 6 and 7b) and effects that
+    /// take all abilities away (layer 6). Returns the permanents whose base P/T an Aura sets.
+    #[inline]
+    fn recalc_attached(&mut self, moved: &mut bool) -> Vec<u32> {
         // Auras that make their permanent something else ("loses all abilities and is a 1/1
         // Skeleton", "is a 5/5 Construct creature"): before other statics, which a blanked
         // creature no longer has.
@@ -2554,7 +2593,7 @@ impl<'a> Game<'a> {
         for x in &self.perms {
             if let (Some(r), Some(a)) = (x.card, x.attached) {
                 if let Some(s) = self.card(r).attached_sets.filter(|_| !x.no_abilities) {
-                    sets.push((a, s));
+                    sets.push((a, s, x.timestamp));
                     if s.retype.is_some() {
                         let found = self.card(r).abilities.iter().find_map(|ab| {
                             retype_of(&ab.text).filter(|_| ab.text.starts_with("enchanted"))
@@ -2590,15 +2629,24 @@ impl<'a> Game<'a> {
         }
         // Permanents whose base P/T an Aura sets (no characteristic-defining P/T then).
         let mut based: Vec<u32> = Vec::new();
-        for (a, s) in sets {
+        // Effects that set base power and toughness (layer 7b) apply in timestamp order, so
+        // the latest wins (CR 613.4b, 613.7): two such Auras by when each was attached, and
+        // an Aura against "has base power and toughness N/M until end of turn" by when that
+        // effect was created. Design step L2.
+        sets.sort_by_key(|e| e.2);
+        for (a, s, ts) in sets {
             let Some(i) = self.idx(a) else { continue };
             based.push(a);
             let x = &mut self.perms[i];
+            let (bp, bt) = match x.temp_base {
+                Some(b) if x.temp_base_ts > ts => b,
+                _ => (s.power, s.toughness),
+            };
             // The new base, then counters and every modifier: until end of turn and
             // "until your next turn" (`till`) alike (CR 613.4b-c).
             let (tp, tt) = x.till.map_or((0, 0), |t| (t.0, t.1));
-            x.p = stat(s.power as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
-            x.t = stat(s.toughness as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
+            x.p = stat(bp as i32 + x.counters as i32 + x.temp_p as i32 + tp as i32);
+            x.t = stat(bt as i32 + x.counters as i32 + x.temp_t as i32 + tt as i32);
             if s.creature && !x.is(T_CREATURE) {
                 x.animated = true;
             }
@@ -2616,7 +2664,7 @@ impl<'a> Game<'a> {
             let now = retypes.iter().find(|r| r.0 == id);
             match (now, self.perms[i].retyped) {
                 (Some((_, colors, sub)), false) => {
-                    moved = true;
+                    *moved = true;
                     let x = &mut self.perms[i];
                     x.retyped = true;
                     x.colors = *colors;
@@ -2627,7 +2675,7 @@ impl<'a> Game<'a> {
                         let c = self.card(r);
                         (c.colors, c.subtypes.clone())
                     });
-                    moved = true;
+                    *moved = true;
                     let x = &mut self.perms[i];
                     x.retyped = false;
                     if let Some((colors, subtypes)) = printed {
@@ -2638,6 +2686,12 @@ impl<'a> Game<'a> {
                 _ => {}
             }
         }
+        based
+    }
+
+    /// Type-changing statics of the permanents themselves (layer 4).
+    #[inline]
+    fn recalc_layer4(&mut self, moved: &mut bool) {
         // Layer 4 (CR 613.1d): type-changing statics apply before the statics that read types
         // in layers 6 and 7 ("Knights you control get +1/+1" sees Skyknight Squire as a
         // Knight in the same run). Design step L1.
@@ -2686,7 +2740,7 @@ impl<'a> Game<'a> {
             }
         }
         for (i, on, sub) in subs {
-            moved = true;
+            *moved = true;
             if on {
                 self.perms[i].subtypes.push(sub.to_string());
             } else {
@@ -2694,7 +2748,7 @@ impl<'a> Game<'a> {
             }
         }
         for (i, on) in flips {
-            moved = true;
+            *moved = true;
             let printed: &[String] = match self.perms[i].card {
                 Some(r) => &self.players[r.0 as usize].cards[r.1 as usize].subtypes,
                 None => &[],
@@ -2712,8 +2766,16 @@ impl<'a> Game<'a> {
                     .retain(|s| !CHANGELING_TYPES.contains(&s.as_str()) || printed.contains(s));
             }
         }
-        // Collect static effects first (they read the board), then apply.
-        let mut mods: Vec<(usize, i16, i16, u32, bool)> = Vec::new();
+    }
+
+    /// Static abilities that grant abilities (layer 6) and set or change P/T (7a, 7c):
+    /// collected first (they read the board), then applied.
+    #[inline]
+    fn recalc_statics(&mut self, based: &[u32]) {
+        // Collect static effects first (they read the board), then apply. (The list is
+        // kept between calls so that it isn't allocated each time.)
+        let mut fx = std::mem::take(&mut self.ext.effects);
+        fx.clear();
         for si in 0..self.perms.len() {
             let src = &self.perms[si];
             // Characteristic-defining power/toughness ("~'s power and toughness are each
@@ -2729,13 +2791,15 @@ impl<'a> Game<'a> {
                 let k = self
                     .count_of(src.ctrl as usize, Some(src.id), &cda.phrase)
                     .map_or(0, |k| stat(k as i32));
-                mods.push((
+                push_parts(
+                    &mut fx,
                     si,
                     if cda.power { k } else { 0 },
                     if cda.toughness { k + cda.plus_t } else { 0 },
                     0,
                     false,
-                ));
+                    true,
+                );
             }
             if src.card.is_none_or(|r| !self.card(r).has_static)
                 || matches!(
@@ -2803,13 +2867,13 @@ impl<'a> Game<'a> {
                     let Some(to) = target else { continue };
                     if attached_text {
                         if let Some(t) = src.attached.and_then(|id| self.idx(id)) {
-                            mods.push((t, dp, dt, kw, lock));
+                            push_parts(&mut fx, t, dp, dt, kw, lock, false);
                         }
                         continue;
                     }
                     if !to.mass {
                         if to.kind == crate::abilities::Kind::It || a.text.starts_with('~') {
-                            mods.push((si, dp, dt, kw, lock));
+                            push_parts(&mut fx, si, dp, dt, kw, lock, false);
                         }
                         continue;
                     }
@@ -2847,7 +2911,7 @@ impl<'a> Game<'a> {
                                 continue;
                             }
                         }
-                        mods.push((ti, dp, dt, kw, lock));
+                        push_parts(&mut fx, ti, dp, dt, kw, lock, false);
                     }
                 }
             }
@@ -2856,12 +2920,12 @@ impl<'a> Game<'a> {
         // Equipment tokens' bonuses ("Equipped creature gets +1/+0").
         for x in &self.perms {
             if let (Tok::Equip(p, t), Some(a)) = (x.tok, x.attached.and_then(|id| self.idx(id))) {
-                mods.push((a, p as i16, t as i16, 0, false));
+                push_parts(&mut fx, a, p as i16, t as i16, 0, false, false);
             }
             // (The counters carry the rule: Dwalin's hone counters on any Equipment count.)
             if x.hone > 0 && x.is(T_EQUIPMENT) {
                 if let Some(t) = x.attached.and_then(|id| self.idx(id)) {
-                    mods.push((t, x.hone, 0, 0, false));
+                    push_parts(&mut fx, t, x.hone, 0, 0, false, false);
                 }
             }
         }
@@ -2907,22 +2971,36 @@ impl<'a> Game<'a> {
                     };
                     for (i, x) in self.perms.iter().enumerate() {
                         if x.ctrl as usize == p && x.is_creature() {
-                            mods.push((i, dp, dt, kw, false));
+                            push_parts(&mut fx, i, dp, dt, kw, false, false);
                         }
                     }
                 }
             }
         }
-        for (i, dp, dt, kw, lock) in mods {
-            let x = &mut self.perms[i];
-            x.p = stat_add(x.p, dp as i32);
-            x.t = stat_add(x.t, dt as i32);
-            x.eff_kw |= kw;
-            if lock {
-                x.eff_kw |= CANT_BLOCK;
-                x.locked = true;
+        // Applied in layer order (CR 613.1): abilities (6), then power and toughness
+        // defined (7a) and changed (7c). Inside a layer, in the order collected (a stable
+        // sort); timestamps come with step L2.
+        fx.sort_by_key(|e| e.layer);
+        for e in &fx {
+            let x = &mut self.perms[e.on as usize];
+            match e.change {
+                Change::Grant(kw) => x.eff_kw |= kw,
+                Change::Lock => {
+                    x.eff_kw |= CANT_BLOCK;
+                    x.locked = true;
+                }
+                Change::Pt(dp, dt) => {
+                    x.p = stat_add(x.p, dp as i32);
+                    x.t = stat_add(x.t, dt as i32);
+                }
             }
         }
+        self.ext.effects = fx;
+    }
+
+    /// Rule-changing statics, per controller.
+    #[inline]
+    fn recalc_rules(&mut self) {
         // Rule-changing statics, per controller.
         let mut rules = [0u32; 8];
         for x in &self.perms {
@@ -2933,6 +3011,11 @@ impl<'a> Game<'a> {
             }
         }
         self.rules = rules;
+    }
+
+    /// Enduring story, then the wards that depend on it.
+    #[inline]
+    fn recalc_story(&mut self, moved: &mut bool) {
         // Enduring story (Storied): three or more artifacts, legendaries and/or Sagas.
         for p in 0..self.players.len() {
             // (Only while the player controls a permanent with storied: without one, three
@@ -2952,7 +3035,7 @@ impl<'a> Game<'a> {
                     .count();
                 if n >= 3 {
                     self.players[p].enduring_story = true;
-                    moved = true;
+                    *moved = true;
                 }
             }
         }
@@ -2987,7 +3070,6 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        moved
     }
 
     /// L0: one `recalc`'s entry in `GameExtra::layer_count` (see `LayerCount`). Reads the
@@ -4721,6 +4803,21 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The next timestamp (CR 613.7), for an object or an effect.
+    pub(crate) fn stamp(&mut self) -> u32 {
+        self.ext.next_timestamp += 1;
+        self.ext.next_timestamp
+    }
+
+    /// Attaches permanent `i` (an Aura, Equipment or Fortification) to `host`: it gets a new
+    /// timestamp (CR 613.7e).
+    pub(crate) fn attach_to(&mut self, i: usize, host: u32) {
+        let ts = self.stamp();
+        let x = &mut self.perms[i];
+        x.attached = Some(host);
+        x.timestamp = ts;
+    }
+
     /// Creates a new permanent and returns its index.
     pub fn new_perm(
         &mut self,
@@ -4731,6 +4828,7 @@ impl<'a> Game<'a> {
     ) -> usize {
         let id = self.next_id;
         self.next_id += 1;
+        let timestamp = self.stamp();
         let mv = card.map(|r| self.card(r).mv).unwrap_or(0);
         let (types, subtypes, colors, p, t, kw) = match card {
             Some(r) if tok == Tok::None || tok == Tok::Creature || tok == Tok::Other => {
@@ -4836,6 +4934,8 @@ impl<'a> Game<'a> {
             named: None,
             till: None,
             regen: 0,
+            timestamp,
+            temp_base_ts: 0,
         };
         match tok {
             Tok::Jace => {
@@ -5107,7 +5207,7 @@ impl<'a> Game<'a> {
                 let g = self.new_perm(ctrl, ctrl, None, Tok::Germ);
                 self.perms[g].sick = true;
                 if let Some(e) = self.idx(id) {
-                    self.perms[e].attached = Some(self.perms[g].id);
+                    self.attach_to(e, self.perms[g].id);
                 }
             }
             // A Saga enters with a lore counter (CR 715.3a) - two with Doc Samson's "that
@@ -6143,6 +6243,8 @@ impl<'a> Game<'a> {
             named: None,
             till: None,
             regen: 0,
+            timestamp: u32::MAX,
+            temp_base_ts: 0,
         }
     }
 
