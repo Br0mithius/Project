@@ -603,6 +603,8 @@ impl RecalcInputs {
             next_timestamp: _,
             step: _,
             resolving_depth: _,
+            unresolved: _,
+            not_resolving: _,
             one_player_pick: _,
             hated: _,
             turn_no: _,
@@ -1741,6 +1743,12 @@ pub struct GameExtra {
     /// How many abilities or spells are resolving right now (nested): a spell cast while
     /// one resolves ("you may cast it without paying") is not a priority action.
     pub resolving_depth: u8,
+    /// S5: the stack objects (`StackItem::id`) that left the stack this turn without
+    /// resolving: countered, or every target illegal (CR 608.2b), or an unpaid ward; for
+    /// the bots' window rules (did my response work?).
+    pub unresolved: Vec<u32>,
+    /// Set while an ability resolves when it turns out not to (`unresolved`).
+    pub not_resolving: bool,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
     /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
     /// in play (off until S3b); tests turn it on.
@@ -6959,6 +6967,7 @@ impl<'a> Game<'a> {
         self.ext.turn_no += 1;
         self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
         self.ext.discard_seen.clear();
+        self.ext.unresolved.clear();
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.
         for pl in self.players.iter_mut() {

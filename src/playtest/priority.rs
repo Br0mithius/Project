@@ -10,6 +10,19 @@ use super::ai;
 use super::compile::*;
 use super::state::Game;
 
+/// Where a bot gets priority (`Game::bot_priority`, `ai::respond`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Window {
+    /// In a step or phase (`GameExtra::step`), with the stack empty.
+    Step,
+    /// Something is on top of the stack, about to resolve (`Game::stack.last()`): a
+    /// triggered or activated ability (`StackKind::Ability`, its announced targets in
+    /// `GameExtra::ability_targets`), with no spell under it, or a spell alone on the stack
+    /// (`StackKind::Spell`, its announced targets in `SpellOnStack::targets`). Not while
+    /// anything is resolving.
+    Stack,
+}
+
 /// A step or a phase without steps (CR 500.1), in turn order. Combat damage has its
 /// first-strike step only when a creature in combat has first or double strike (CR 510.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
@@ -103,6 +116,17 @@ impl<'a> Game<'a> {
         // (`Game::sba`, design 4.1). (`run_pending` already performs state-based actions
         // after each resolution and puts what they set off on the stack, so a second pass
         // finds work only when its loop guard stopped it. Bounded, against loops.)
+        self.before_priority();
+        // The bots, in turn order from the active player (S5 hooks, off by default).
+        let active = self.active;
+        self.bot_priority(Window::Step, active);
+        if self.human.is_some() {
+            self.human_priority(covered);
+        }
+    }
+
+    /// CR 117.5: state-based actions and waiting triggers until neither does anything.
+    fn before_priority(&mut self) {
         for _ in 0..8 {
             self.sba();
             if self.pending.is_empty() {
@@ -110,9 +134,55 @@ impl<'a> Game<'a> {
             }
             self.run_pending();
         }
-        if self.human.is_some() {
-            self.human_priority(covered);
+    }
+
+    /// The bots get priority (design 4.3, S5): in turn order from seat `from` (the active
+    /// player in a step and after something resolved, CR 117.3a-b; the caster after a spell
+    /// is cast and the player who acted after an action, 117.3c; 101.4); a bot that acts gets
+    /// priority again (117.3c); it ends when every player passed in succession (117.4). What
+    /// a bot does is `ai::respond`, called only for a seat whose window rules are on
+    /// (`ai::window_rules_on`) and that could act at all (`may_respond`). In a step
+    /// (`Window::Step`), state-based actions and triggers come between actions; on the stack
+    /// (`Window::Stack`) the first action ends the round, so the caller can put new triggers
+    /// on the stack and ask again, from the seat returned. At most 8 actions in one round
+    /// (design 4.3 rule 3). The seat that acted last, if any.
+    ///
+    /// (A seat that isn't a bot is passed over: the human gets priority in the steps through
+    /// `human_priority`, and not yet with something on the stack.)
+    ///
+    /// With no window rule in `ai::exp::WINDOW_RULES` this is one constant test (the
+    /// engine's speed and games don't change until the pilot adds one).
+    #[inline]
+    pub(crate) fn bot_priority(&mut self, w: Window, from: usize) -> Option<usize> {
+        if !ai::window_rules_any() {
+            return None;
         }
+        self.bot_priority_round(w, from)
+    }
+
+    fn bot_priority_round(&mut self, w: Window, from: usize) -> Option<usize> {
+        let n = self.players.len();
+        let mut p = from % n;
+        let (mut passes, mut actions, mut acted) = (0, 0, None);
+        while passes < n && actions < 8 && self.alive_count() > 1 {
+            let asked = self.players[p].alive
+                && !self.is_human(p)
+                && ai::window_rules_on(self, p)
+                && self.may_respond(p);
+            if asked && ai::respond(self, p, w) {
+                acted = Some(p);
+                actions += 1;
+                passes = 0;
+                if w == Window::Stack {
+                    break;
+                }
+                self.before_priority();
+                continue;
+            }
+            passes += 1;
+            p = (p + 1) % n;
+        }
+        acted
     }
 
     /// The human player gets priority in this step (design 4.3: the real thing), when they
@@ -258,6 +328,9 @@ mod tests {
     use super::super::tests::*;
     use super::*;
     use Step::*;
+    use super::super::state::Zone;
+    use super::super::{CastOpts, Src};
+    use crate::card::Card;
 
     fn take_seen() -> Vec<Step> {
         SEEN.with(|v| std::mem::take(&mut *v.borrow_mut()))
@@ -374,5 +447,144 @@ mod tests {
         g.players[1].life = 0;
         g.priority_window();
         assert!(!g.players[1].alive, "P1 lost at 0 life");
+    }
+
+    // ---- S5 hooks: `bot_priority` and `ai::respond`, driven by a stand-in rule.
+
+    thread_local! {
+        /// (seat, window, step, life of P0, the top of the stack is a spell) per call.
+        static CALLS: std::cell::RefCell<Vec<(usize, Window, Step, i32, bool)>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    fn record(g: &mut Game, p: usize, w: Window) -> bool {
+        let spell = matches!(g.stack.last(), Some(x) if matches!(x.kind, super::super::state::StackKind::Spell(_)));
+        let first = CALLS.with(|c| {
+            let mut c = c.borrow_mut();
+            let first = !c.iter().any(|x| x.0 == p);
+            c.push((p, w, g.ext.step, g.players[0].life, spell));
+            first
+        });
+        // P0 acts once, the first time it is asked (gaining 1 life stands in for a spell).
+        if p == 0 && first {
+            g.players[0].life += 1;
+            return true;
+        }
+        false
+    }
+
+    fn with_responder(f: fn(&mut Game, usize, Window) -> bool) {
+        CALLS.with(|c| c.borrow_mut().clear());
+        ai::TEST_RESPONDER.with(|r| r.set(Some(f)));
+    }
+
+    fn calls() -> Vec<(usize, Window, Step, i32, bool)> {
+        ai::TEST_RESPONDER.with(|r| r.set(None));
+        CALLS.with(|c| std::mem::take(&mut *c.borrow_mut()))
+    }
+
+    fn zap() -> Card {
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None)
+    }
+
+    #[test]
+    fn bots_get_priority_in_turn_order_and_again_after_acting() {
+        let d = prep(&[zap()]);
+        let mut g = game(&[&d, &d, &d]);
+        for p in 0..3 {
+            g.players[p].hand = vec![0];
+        }
+        g.active = 1;
+        g.enter_step(Upkeep);
+        with_responder(record);
+        g.priority_window();
+        let seats: Vec<usize> = calls().iter().map(|c| c.0).collect();
+        // The active player first (CR 117.3a), then turn order; P0 acts and gets priority
+        // again (117.3c); the round ends when all three passed in succession (117.4).
+        assert_eq!(seats, vec![1, 2, 0, 0, 1, 2]);
+    }
+
+    #[test]
+    fn a_seat_with_nothing_to_play_is_not_asked() {
+        let d = prep(&[zap()]);
+        let mut g = game(&[&d, &d]);
+        g.players[1].hand = vec![0];
+        g.enter_step(Upkeep);
+        with_responder(record);
+        g.priority_window();
+        assert!(calls().iter().all(|c| c.0 == 1), "P0 holds nothing (may_respond)");
+    }
+
+    #[test]
+    fn bots_get_priority_with_a_trigger_and_a_spell_on_the_stack() {
+        let d = prep(&[
+            card("Healer", "{2}", "Creature — Cleric", "Whenever another creature enters the battlefield under your control, you gain 1 life.", Some(("1", "1"))),
+            card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2"))),
+            zap(),
+            Card::basic_land("Mountain", 'R'),
+        ]);
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        lands(&mut g, 0, 1, 'R');
+        g.players[0].hand = vec![2, 2];
+        g.players[1].hand = vec![2];
+        let life = g.players[0].life;
+        with_responder(record);
+        g.enter_card(0, 1, 0, false).unwrap();
+        g.run_pending();
+        let c = calls();
+        // With the Healer's trigger on the stack, before it resolves: P0 acts (+1), both pass.
+        assert_eq!(c.iter().map(|x| (x.0, x.1, x.3, x.4)).collect::<Vec<_>>(), vec![
+            (0, Window::Stack, life, false),
+            (0, Window::Stack, life + 1, false),
+            (1, Window::Stack, life + 1, false),
+        ]);
+        assert_eq!(g.players[0].life, life + 2, "then the trigger resolved");
+        // A spell: asked with the spell on top, before it resolves, the caster first; P0
+        // acts and gets priority again (CR 117.3c), then P1.
+        g.enter_step(Main1);
+        with_responder(record);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let c = calls();
+        assert_eq!(c.iter().take(3).map(|x| (x.0, x.1, x.4)).collect::<Vec<_>>(), vec![
+            (0, Window::Stack, true),
+            (0, Window::Stack, true),
+            (1, Window::Stack, true),
+        ]);
+    }
+
+    thread_local! {
+        static KILL_ON: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    }
+
+    fn kill_the_bear(g: &mut Game, p: usize, _w: Window) -> bool {
+        // P1 answers the removal by losing its creature first (stands in for a sacrifice).
+        KILL_ON.with(|k| k.set(g.stack.last().map(|x| x.id)));
+        let Some(i) = g.perms.iter().position(|x| x.ctrl as usize == p && x.is_creature()) else {
+            return false;
+        };
+        g.leave(i, Zone::Graveyard, false);
+        true
+    }
+
+    #[test]
+    fn a_spell_whose_target_is_gone_is_recorded_as_not_resolving() {
+        let d0 = prep(&[
+            card("Kill", "{B}", "Instant", "Destroy target creature.", None),
+            Card::basic_land("Swamp", 'B'),
+        ]);
+        let d1 = prep(&[card("Bear", "{2}", "Creature — Bear", "", Some(("2", "2"))), zap()]);
+        let mut g = game(&[&d0, &d1]);
+        lands(&mut g, 0, 1, 'B');
+        put(&mut g, 1, 0);
+        g.players[0].hand = vec![0];
+        g.players[1].hand = vec![1];
+        g.enter_step(Main1);
+        ai::TEST_RESPONDER.with(|r| r.set(Some(kill_the_bear)));
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        ai::TEST_RESPONDER.with(|r| r.set(None));
+        let id = KILL_ON.with(|k| k.get()).expect("P1 was asked with Kill on the stack");
+        assert_eq!(g.ext.unresolved, vec![id], "Kill's only target left: it didn't resolve");
+        assert!(g.players[0].graveyard.contains(&0));
     }
 }

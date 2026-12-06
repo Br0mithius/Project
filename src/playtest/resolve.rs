@@ -1791,6 +1791,7 @@ impl<'a> Game<'a> {
                 if a.warded {
                     self.note(|| "    (the target's ward isn't paid: it's countered)".into());
                     self.ext.ward_countered = true;
+                    self.ext.not_resolving = true;
                     return Vec::new();
                 }
                 if let Some(ids) = self.take_stored_slot() {
@@ -1908,6 +1909,7 @@ impl<'a> Game<'a> {
                 if !self.ward_target(ctx.ctrl, i) {
                     self.note(|| "    (the target's ward isn't paid: it's countered)".into());
                     self.ext.ward_countered = true;
+                    self.ext.not_resolving = true;
                     return Vec::new();
                 }
                 // The owner's answers (on announcement they wait for the resolution:
@@ -2178,6 +2180,7 @@ impl<'a> Game<'a> {
                 }
                 if any && !legal {
                     self.ext.stored_targets = None;
+                    self.ext.not_resolving = true;
                     self.note(|| {
                         "    (none of its targets is legal any more: it doesn't resolve)".into()
                     });
@@ -2421,6 +2424,7 @@ impl<'a> Game<'a> {
         // A ward trigger countered it (CR 702.21a): none of it happens, not even the parts
         // before its first target.
         if self.ext.stored_targets.as_ref().is_some_and(|a| a.warded) {
+            self.ext.not_resolving = true;
             self.note(|| "    (the target's ward wasn't paid: it's countered)".into());
             return;
         }
@@ -2839,6 +2843,7 @@ impl<'a> Game<'a> {
                 && triggered()
             {
                 self.note(|| "    (it has no legal target: removed from the stack)".into());
+                self.ext.unresolved.push(id);
                 continue;
             }
             self.stack.push(StackItem {
@@ -2922,11 +2927,25 @@ impl<'a> Game<'a> {
     pub fn run_pending(&mut self) {
         let mut guard = 0;
         let base = self.stack.len();
+        // Who gets priority first: the active player (CR 117.3b), or the player who just
+        // acted (117.3c).
+        let mut from = self.active;
         loop {
             self.put_triggers_on_stack();
             if self.stack.len() <= base {
                 break;
             }
+            // Players get priority with the ability on the stack: the bots' hook (S5, off by
+            // default). Not while a spell is cast or something resolves. A bot that acted
+            // may have set off more triggers: they go on the stack first.
+            if base == 0 && guard <= 60 && self.ext.resolving_depth == 0 {
+                if let Some(actor) = self.bot_priority(super::priority::Window::Stack, from) {
+                    from = actor;
+                    guard += 1;
+                    continue;
+                }
+            }
+            from = self.active;
             // (Only triggered abilities are above `base`: a spell cast while one of them
             // resolves has left the stack before that call returns.)
             let Some(StackItem {
@@ -2963,7 +2982,11 @@ impl<'a> Game<'a> {
             if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
                 self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
             }
+            let outer = std::mem::replace(&mut self.ext.not_resolving, false);
             self.resolve_pending(pend);
+            if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                self.ext.unresolved.push(stack_id);
+            }
             self.batch_one_or_more(from);
             self.sba();
             // Time Stop exiles the rest of the stack.

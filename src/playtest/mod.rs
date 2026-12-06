@@ -1554,13 +1554,40 @@ impl<'a> Game<'a> {
                 && self.rules[p % 8] & R_SPELLS_UNCOUNTERABLE != 0;
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
+                self.ext.unresolved.push(on_stack);
                 self.spell_countered(sp);
             }
             return true;
         }
+        // Players get priority with the spell on the stack, the caster first (CR 117.3c):
+        // the bots' hook (S5, off by default). Only for a spell alone on the stack, cast
+        // outside any resolution. What a response sets off resolves before the player who
+        // responded gets priority again.
+        let mut from = p;
+        for _ in 0..8 {
+            if self.stack.len() != 1 || self.stack[0].id != on_stack || self.ext.resolving_depth != 0 {
+                break;
+            }
+            let Some(actor) = self.bot_priority(priority::Window::Stack, from) else {
+                break;
+            };
+            from = actor;
+            self.run_pending();
+            self.sba();
+        }
         match self.take_spell(on_stack) {
-            Some(sp) => self.resolve_spell(sp),
-            None => true,
+            Some(sp) => {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                let r = self.resolve_spell(sp);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(on_stack);
+                }
+                r
+            }
+            None => {
+                self.ext.unresolved.push(on_stack);
+                true
+            }
         }
     }
 
@@ -1817,6 +1844,7 @@ impl<'a> Game<'a> {
     /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
     fn resolve_spell(&mut self, sp: SpellOnStack) -> bool {
         if let Some(why) = self.aura_fails(&sp) {
+            self.ext.not_resolving = true;
             self.spell_off_stack(sp, Some(why));
             return true;
         }
