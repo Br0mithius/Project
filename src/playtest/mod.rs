@@ -32,6 +32,7 @@ pub mod human;
 #[cfg(test)]
 mod human_tests;
 pub mod lab;
+pub mod layers;
 pub mod probe;
 pub mod resolve;
 #[cfg(test)]
