@@ -36,3 +36,16 @@ card and deck (inverse variance).
 - Pooling three campaigns beats every single one (+0.22 and +0.23 over v16): the values are
   limited by games per card, a single campaign is one draw (spread about a point), and the
   engine changes from 15 to 17 moved card values too little to see (per value z sd about 1).
+
+Pool confirmation (pool3 against the shipped v16 values, version-17 code):
+
+| seed | v16 | pool3 | difference |
+|---|---|---|---|
+| 97 | 38.81 | 39.03 | +0.22 |
+| 101 | 41.16 | 41.39 | +0.23 |
+| 103 | 41.42 | 41.91 | +0.49 |
+| 107 | 40.96 | 41.10 | +0.14 |
+| 109 | 41.46 | 42.22 | +0.76 |
+
+Ahead on all five seeds, mean +0.37. Shipping pooled values needs Brom's decision (the
+one-simulator-version rule is theirs).
