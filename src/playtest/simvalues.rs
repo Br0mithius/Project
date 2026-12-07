@@ -79,7 +79,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    blink of one target choose their targets as they go on the stack; an Aura back from
 //    exile enters attached to something it can legally enchant or stays in exile
 //    (CR 303.4f, 303.4g).
-pub const SIM_VERSION: u32 = 17;
+// 18: the long tail of targets chosen on resolution (research/design/stack_priority_layers.md
+//    3.6): Thor, God of Thunder's graveyard card; conditions of the game's state checked as
+//    targets are announced (CR 603.4: The Mind Stone, Roiling Canopy); destroy or exile
+//    followed by its controller's token or life, a counter on the source or "you gain N
+//    life"; one target player (life, damage, mill, draw, a graveyard, "target opponent
+//    creates"); bites and pump-then-fight, which now pay the victim's ward. A sacrifice
+//    ward paid on resolution spares an exile-until's source (Prayer of Binding). The
+//    adopted bot rule SPOKEN_FOR also covers graveyard cards (several Thors at once).
+pub const SIM_VERSION: u32 = 18;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
