@@ -1462,6 +1462,14 @@ pub enum SlotKind {
     /// "Exile up to one target creature you control. If you do, return it ...": a
     /// permanent of ours, chosen as `Effect::Blink` chooses (`Game::blink_target`).
     Blink,
+    /// "Target opponent loses 2 life", "~ deals 1 damage to target opponent", "target player
+    /// mills three cards": a player (kept as `state::player_subject`), chosen as the effect
+    /// chooses (`Game::player_target`).
+    Player,
+    /// "Target creature you control deals damage equal to its power to target creature ..."
+    /// (a bite, Bite Down): the creature of ours that deals the damage, chosen as the effect
+    /// chooses it (`Game::bite_fighter`); the `Damage` slot after it is the other target.
+    Fighter,
 }
 
 /// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
@@ -1478,17 +1486,109 @@ static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
     });
 
 /// "Exile (up to one) target creature or land you control. If you do, return it to the
-/// battlefield ..." (Roll-Roll-Roll-Roll's chapters): one target of ours, blinked.
+/// battlefield ..." (Roll-Roll-Roll-Roll's chapters), "exile up to one other target nonland
+/// permanent you control, then return that card" (The Mind Stone): one target of ours,
+/// blinked (not the source: `Game::blink_target`).
 fn blinks_one_target(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     let body = body.split_once(" — ").map_or(body, |x| x.1);
-    let exile = body.split(['.', ',']).next().unwrap_or("");
-    (exile.starts_with("exile target ") || exile.starts_with("exile up to one target "))
+    // ("At the beginning of your end step, exile ...": the trigger's own words first.)
+    let lead = body
+        .strip_prefix("at the beginning of your end step, ")
+        .unwrap_or(body);
+    let exile = lead.split(['.', ',']).next().unwrap_or("");
+    [
+        "exile target ",
+        "exile up to one target ",
+        "exile another target ",
+        "exile up to one other target ",
+    ]
+    .iter()
+    .any(|w| exile.starts_with(w))
         && exile.ends_with(" you control")
         && body.matches("target").count() == 1
         && (body.contains("if you do, return it to the battlefield")
             || body.contains("then return that card to the battlefield")
             || body.contains("then return it to the battlefield"))
+}
+
+/// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
+static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Target creature you control deals damage equal to (twice) its power to target creature
+/// ... you don't control" (Bite Down), nothing more: two targets, ours and theirs.
+pub fn bites(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.starts_with("target creature you control deals damage equal to ")
+        && body.matches("target").count() == 2
+        && !["then ", "if ", "each", "excess", "dealt damage this way", "planeswalker you control deals"]
+            .iter()
+            .any(|w| body.contains(w))
+}
+
+/// The target of a `SlotKind::Player` slot: a player (an opponent, for the bot).
+static TARGET_PLAYER: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Other,
+        whose: crate::abilities::Whose::Theirs,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Target opponent loses N life", "~ deals N damage to target opponent", "target player
+/// mills N cards", "target player draws N cards", "exile all cards from target player's
+/// graveyard", "target opponent creates <a token>": one target player and nothing else
+/// targeted, as the only effect, which picks through `Game::player_target`.
+pub fn targets_one_player(text: &str, e: &Effect) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    // (What a token's quoted ability says is not this ability's: The Void "attacks each
+    // combat if able".)
+    let body: String = body.split('"').step_by(2).collect::<Vec<_>>().join("");
+    let body = body.as_str();
+    // The words below are read in what the ability does, not in its trigger condition
+    // ("whenever you draw your second card each turn, target player mills three cards").
+    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+        body.split_once(", ").map_or(body, |x| x.1)
+    } else {
+        body
+    };
+    let ok_effect = match e {
+        Effect::Drain { each, .. } => !*each,
+        Effect::Mill { .. } | Effect::Draw { .. } => true,
+        Effect::Rule(l) => {
+            l == "an opponent creates a creature token"
+                || l == "exiles a graveyard" && body.contains("target player's graveyard")
+        }
+        _ => false,
+    };
+    ok_effect
+        && body.matches("target").count() == 1
+        && (body.contains("target opponent") || body.contains("target player"))
+        && ![
+            "that player",
+            "unless",
+            "exactly",
+            "you gain",
+            "each",
+            "two target",
+            "where x",
+            "if ",
+            "then ",
+        ]
+        .iter()
+        .any(|w| does.contains(w))
 }
 
 /// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
@@ -1513,6 +1613,21 @@ fn returns_graveyard_card(text: &str) -> bool {
         && body.contains(" card from your graveyard to ")
         && body.matches("target").count() == 1
         && !["discard", "teamwork", "return it", "that card", "then ", "if "]
+            .iter()
+            .any(|w| body.contains(w))
+}
+
+/// "Exile target Equipment, instant, or sorcery card from your graveyard. Until the end of
+/// your next turn, you may play that card" (Thor, God of Thunder): one target card of the
+/// controller's graveyard, exiled to be played (`resolve::impulse_of`, `from_graveyard`).
+/// The "you may" is the later play, not whether to exile.
+fn exiles_graveyard_card_to_play(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.contains("exile target ")
+        && body.contains(" card from your graveyard")
+        && body.contains("you may play that card")
+        && body.matches("target").count() == 1
+        && !["discard", "without paying", "if ", "then "]
             .iter()
             .any(|w| body.contains(w))
 }
@@ -1630,12 +1745,20 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if !(matches!(ab.trig, Trig::Spell) || announces_on_stack(&ab.trig)) {
         return Err(G::Trigger);
     }
-    if !matches!(ab.cond, Cond::Always) {
+    // A condition of the game's state on a triggered or activated ability ("∞ — At the
+    // beginning of your end step", "if you control five or more Forests"): it is checked as
+    // the ability goes on the stack (`Game::announce_on_stack`, CR 603.4), and the targets
+    // are chosen only if it holds. What the ability itself carries (kicker, X, the
+    // triggering creature, a resolution count) is not checked there yet.
+    if !matches!(ab.cond, Cond::Always)
+        && !(announces_on_stack(&ab.trig) && cond_of_state(&ab.cond))
+    {
         return Err(G::Condition);
     }
     // ("You may destroy target ...": the target is chosen as the ability goes on the stack,
     // CR 603.3d; whether to do it, as it resolves.)
-    if ab.optional && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
+    let plays_grave_card = exiles_graveyard_card_to_play(&ab.text);
+    if ab.optional && !plays_grave_card && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
@@ -1654,15 +1777,24 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // opponent, `PER_OPPONENT`.)
     let per_opponent = ab.text.contains("for each opponent, ");
     let returns = returns_graveyard_card(&ab.text) || blinks_one_target(&ab.text);
+    let one_player = ab.effects.len() == 1 && targets_one_player(&ab.text, &ab.effects[0]);
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         ab.text.contains(*w)
             && !(per_opponent && **w == "that player controls")
-            && !(returns && **w == "return")
+            && !(returns && (**w == "return" || **w == "another"))
+            && !(plays_grave_card && **w == "target equipment")
+            && !(one_player && (**w == "target opponent" || **w == "target player"))
     }) {
         return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
-    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| text.contains(w));
+    // ("Target creature you control gets +X/+X until end of turn. Then it fights up to one
+    // target creature you don't control" (Primal Might): the pump picks the fighter, then
+    // `SlotKind::Fight` takes it, as with counters.)
+    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| {
+        text.contains(w) && !(*w == "fight" && text.contains("then it fights"))
+            && !(*w == "up to" && text.contains("then it fights up to one target"))
+    });
     // "Put a trample counter on target creature" is a counter, not a grant (`Effect::Grant`).
     let grant_ok = |keywords: &[String]| {
         pump_ok
@@ -1671,6 +1803,25 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 .any(|k| text.contains(&format!("{k} counter on")))
     };
     let only = ab.effects.len() == 1;
+    // What may follow a destroy or exile and still let it announce: the destroyed or exiled
+    // permanent's controller gets a token or gains life (Beast Within, Swords to
+    // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
+    // +1/+1 counter goes on the source (She-Hulk, Jade Defender), or you gain N life.
+    let after_removal = |e: &Effect| match e {
+        Effect::Rule(l) => {
+            l.starts_with("its controller gets a ")
+                || l == "its controller gains life equal to its power"
+        }
+        Effect::PlusCounters { to, .. } => {
+            to.kind == Kind::It && !to.restr.has(PREV) && !to.mass && !text.contains(" fights")
+        }
+        // "... until ~ leaves the battlefield. You gain 2 life" (Prayer of Binding).
+        Effect::GainLife(n) => !n.x && !text.contains("each player gains"),
+        _ => false,
+    };
+    let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))
+        && ab.effects.len() > 1
+        && ab.effects[1..].iter().all(after_removal);
     let mut out: Vec<Slot> = Vec::new();
     // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
     let mut prev: Option<&crate::abilities::Target> = None;
@@ -1703,6 +1854,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 _ => {}
             }
         }
+        if removal_first && k > 0 {
+            continue;
+        }
         // Counters or a pump on the source before it fights ("put a +1/+1 counter on
         // Abomination. He fights up to one target creature"): no target.
         if let Effect::PlusCounters { to, .. } | Effect::Pump { to, .. } = e {
@@ -1722,14 +1876,32 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
+            Effect::Drain { .. } | Effect::Mill { .. } | Effect::Draw { .. } | Effect::Rule(_)
+                if one_player =>
+            {
+                out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
+                continue;
+            }
+            Effect::Dig if only && plays_grave_card => {
+                out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
             Effect::Blink if only && blinks_one_target(text) => {
                 out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
                 continue;
             }
-            Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
+            Effect::Destroy(t) if only || removal_first => {
+                (t, t.whose != Whose::Yours, SlotKind::Destroy)
+            }
             // (Also "until ~ leaves the battlefield": the source holds the card.)
-            Effect::Exile { target, .. } if only => {
+            Effect::Exile { target, .. } if only || removal_first => {
                 (target, target.whose != Whose::Yours, SlotKind::Exile)
+            }
+            // A bite: ours, then theirs.
+            Effect::Damage { to, .. } if only && bites(text) => {
+                out.push(slot(&*OWN_CREATURE, false, SlotKind::Fighter));
+                out.push(slot(to, true, SlotKind::Damage));
+                continue;
             }
             Effect::Damage { to, .. }
                 if to.whose != Whose::Yours
@@ -1778,6 +1950,94 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         return Err(G::TargetCount);
     }
     Ok(out)
+}
+
+/// A condition `Game::cond_holds` can check from the game alone, without the pending
+/// ability's own record (`resolve_pending`'s `eval`).
+pub fn cond_of_state(c: &Cond) -> bool {
+    // (Every variant is named, so a new one has to be placed here: fail safe.)
+    match c {
+        Cond::Not(inner) => cond_of_state(inner),
+        // The board, life totals and the turn so far, as `cond_holds` reads them.
+        Cond::AnyPermanentColor(_)
+        | Cond::AttackedOrEntered(_)
+        | Cond::AttackedThisTurn
+        | Cond::AttackerSubtype(_)
+        | Cond::AttackersAtLeast(_)
+        | Cond::AttackingPower(_)
+        | Cond::AttacksAlone
+        | Cond::CanBeholdJace
+        | Cond::CastNoncreatureThisTurn
+        | Cond::Control(..)
+        | Cond::ControlCount(..)
+        | Cond::ControlLands(_)
+        | Cond::ControlOtherPower(_)
+        | Cond::ControlPower(_)
+        | Cond::ControlToughness(_)
+        | Cond::CountersAtLeast(_)
+        | Cond::CreatureDiedThisTurn
+        | Cond::CreaturesDied(_)
+        | Cond::DrawnThisTurn(_)
+        | Cond::Equipped
+        | Cond::GainedLife
+        | Cond::GainedLifeAtLeast(_)
+        | Cond::Graveyard(..)
+        | Cond::GraveyardTypes(..)
+        | Cond::Harnessed
+        | Cond::HasPlaneswalker
+        | Cond::HasShield
+        | Cond::JaceLoyalty(_)
+        | Cond::LifeAboveStart(_)
+        | Cond::LifeAtLeast(_)
+        | Cond::MyTurn
+        | Cond::NoPlaneswalker
+        | Cond::NoSpellsThisTurn
+        | Cond::NotMyTurn
+        | Cond::NotPrepared
+        | Cond::NotToken
+        | Cond::OpponentCastSpell
+        | Cond::OpponentLifeExactly(_)
+        | Cond::OpponentLostLife
+        | Cond::OpponentLostLifeLastTurn
+        | Cond::OpponentNoncombatDamaged
+        | Cond::OtherCountersAtLeast(_)
+        | Cond::PowerAtLeast(_)
+        | Cond::PowerAtMost(_)
+        | Cond::SourceAttacking
+        | Cond::SourceHitThisTurn
+        | Cond::SourceNeverHit
+        | Cond::SourceNotCreature
+        | Cond::SourceSubtype(_)
+        | Cond::TotalPower(_)
+        | Cond::Treasures(_)
+        | Cond::TypeEnteredThisTurn(_) => true,
+        // The pending ability's own record, its target, or what was just paid, cast,
+        // countered or scried: read where it resolves, not checked on announcement yet.
+        Cond::Always
+        | Cond::AttackingCreatureToTarget(_)
+        | Cond::CastFromGraveyard
+        | Cond::Chance(_)
+        | Cond::CounteredMvAtMost(_)
+        | Cond::CounteredThisTurn
+        | Cond::Gift
+        | Cond::HadOtherCounters
+        | Cond::Kicked
+        | Cond::LastLeftWasYours
+        | Cond::LoyaltyActivated
+        | Cond::LoyaltyCostAtLeast(_)
+        | Cond::NthResolution(_)
+        | Cond::Scried
+        | Cond::Storied
+        | Cond::SubjectBigger
+        | Cond::SubjectHurtBySource
+        | Cond::SubjectWasAttacking
+        | Cond::TappedCreatureToTarget
+        | Cond::TargetIs(_)
+        | Cond::Teamwork
+        | Cond::TreasureSpent
+        | Cond::WasCast
+        | Cond::XAtLeast(_) => false,
+    }
 }
 
 /// "Target creature you control connives" (one target, nothing else on it): the counter

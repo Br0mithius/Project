@@ -366,6 +366,72 @@ Not done yet, and known:
   gone the ability doesn't resolve, the draw included (CR 608.2b). Not yet "then up to one
   target creature connives". Results identical on 10,000 league games (seed 7001) and win
   rates unchanged; 3,107 logs change in order only.
+- (Long tail, held for the next bump.) Thor, God of Thunder's "exile target Equipment,
+  instant, or sorcery card from your graveyard. Until the end of your next turn, you may
+  play that card" (in 4 league deck slots, both Thanos lists) chooses its card as the
+  trigger goes on the stack (`SlotKind::Card` on `Effect::Dig`, `Game::grave_target`); the
+  "you may" is the later play, not whether to exile. Several Thors entering at once target
+  different cards while there are enough (`ai::exp::SPOKEN_FOR`, as for permanents);
+  otherwise the later triggers find their target gone and don't resolve, as before they
+  found nothing. Results identical on 10,000 league (seed 7001) and 10,000 peer (seed 7002)
+  games; logs change by the target line.
+- (Long tail, held for the next bump.) A triggered or activated ability with a condition
+  of the game's state (an intervening "if", CR 603.4: Roiling Canopy's "if you control at
+  least five other Forests"; an Infinity Stone's "∞" ability, which exists only once
+  harnessed) chooses its targets as it goes on the stack, and only if the condition holds
+  then (`compile::cond_of_state`, checked in `Game::announce_on_stack`); otherwise nothing
+  is targeted and the resolution checks it as before. Conditions on what the ability itself
+  carries (kicker, X, the triggering creature, a resolution count) still choose on
+  resolution. With it, The Mind Stone's "exile up to one other target nonland permanent
+  you control, then return that card" (3 league slots, both Thanos lists) is a blink of
+  one target (`blinks_one_target` reads "other"/"another" and the end step lead). 10 more
+  abilities announce. League results identical on 10,000 games (seed 7001); peer results
+  change (seed 7002: Roiling Canopy's +1/+1 counters now aim as the trigger goes on the
+  stack).
+- (Long tail, held for the next bump.) A destroy or exile followed only by what reads its
+  target (the permanent's controller gets a token or gains life: Beast Within, Pongify,
+  Stroke of Midnight, Swords to Plowshares) or by a +1/+1 counter on the source (She-Hulk,
+  Jade Defender) chooses as it is cast or goes on the stack; the token or life follows the
+  resolution's target (`last_targets` / `last_left`), so a target gone means no token
+  either (CR 608.2b). 4 more spells and 1 more ability announce. Results change in 2 of
+  10,000 league games (seed 7001): a spell still on the stack when another trigger aims
+  at the same permanent (Stroke of Midnight on a warded Emrakul, then Web Up exiles it).
+- (Long tail, held for the next bump.) One target player as the only effect: "target
+  opponent loses N life", "~ deals N damage to target opponent" (HYDRA Assault Robot) and
+  "target player mills N cards" (Master's Councillors) choose the player as they are cast
+  or go on the stack (`SlotKind::Player`, `Game::player_target`, kept as
+  `state::player_subject`); the player becomes a target then, and a player who has left
+  the game is no legal target on resolution. 5 more abilities announce. Not yet: other
+  player-targeting effects (a graveyard, "target player controls", draws, investigates,
+  "target opponent creates"). Results change in 1 of 10,000 league games (Master's
+  Councillors picks its opponent as the trigger goes on the stack).
+- (Long tail, held for the next bump.) More single target players through
+  `Game::player_target`: "target player draws N cards" (Super-Skrull: the bot names
+  itself), "exile all cards from target player's graveyard" (Bojuka Bog) and "target
+  opponent creates <a token>" (The Sentry). Quoted text of a token's own abilities is not
+  read as this ability's ("attacks each combat if able"); "each" and "two target" keep a
+  text out (Gleaming Splendor's "two target players each draw"). League results change
+  (Bojuka Bog's graveyard is chosen as its trigger goes on the stack).
+- (Long tail, held for the next bump; review of the removal part.) A sacrifice ward paid
+  on resolution (targets chosen then) spares the source of "exile ... until ~ leaves the
+  battlefield" too (`GameExtra::ward_spare`, read by `Game::pay_ward`), as `resolve_ward`
+  does: Prayer of Binding no longer sacrifices itself and exiles nothing. And "you gain N
+  life" after the exile no longer keeps it from announcing (Prayer of Binding). Owed,
+  older: a stored player target is checked on resolution only for still being in
+  the game, not for hexproof or shroud gained in response (CR 608.2b: Teferi's
+  Protection). Pilot lane: `perm_value` doesn't count what an exile-until holder holds, so
+  bots sacrifice Celebrate or Stasis Snare to pay wards.
+- (Long tail, held for the next bump.) Bites ("target creature you control deals damage
+  equal to (twice) its power to target creature ...": Bite Down, Quarrel, Punishing Punch)
+  announce both targets: a `SlotKind::Fighter` slot for the creature of ours
+  (`Game::bite_fighter`, the bot's best fighter) and the `Damage` slot for the victim,
+  which pays its ward then. On resolution the creature of ours must still be ours and a
+  creature, and the victim still legal (CR 608.2b), or no damage. Pump-then-fight ("gets
+  +X/+X ... then it fights up to one target creature": Primal Might) announces like the
+  counters-then-fight (Troll Negotiations), with the X paid counted in the fighter's size.
+  Both used to choose on resolution and paid no ward for the fight; now they do. Results
+  change in league and peer games, mostly from those ward payments. Not yet "target
+  creature you control fights target creature" (no card in the league).
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
