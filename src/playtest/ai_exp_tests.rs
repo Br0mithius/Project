@@ -1315,3 +1315,81 @@ fn copy_next_cast_needs_a_spell_to_copy() {
     assert!(wasted(exp::COPY_NEXT_CAST), "the bit (old way): -3 for a copy of nothing");
     assert!(!wasted(0), "default: not without a spell to copy");
 }
+
+#[test]
+fn stack_protect_answers_removal_on_the_stack() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Murder", "{W}", "Instant", "Destroy target creature.", None),
+        card(
+            "Shield",
+            "{W}",
+            "Instant",
+            "Target creature you control gains hexproof and indestructible until end of turn.",
+            None,
+        ),
+        vanilla("Bear", "{4}{G}{G}", "6", "6"),
+    ]);
+    // P0 has a Bear, a Plains and the Shield; P1 casts Murder at the Bear.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 3);
+        g.players[0].hand = vec![2];
+        for _ in 0..3 {
+            put(&mut g, 1, 0);
+        }
+        g.players[1].hand = vec![1];
+        g.active = 1;
+        let bear = g.perms.iter().find(|x| x.ctrl == 0 && x.is_creature()).unwrap().id;
+        g.focus = Some(bear);
+        assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        let alive = g.idx(bear).is_some();
+        let shield_used = g.players[0].hand.is_empty();
+        (alive, shield_used, g.ext.unresolved.len())
+    };
+    let (a0, s0, u0) = run(0);
+    let (a1, s1, u1) = run(exp::STACK_PROTECT);
+    assert!(a0 && s0, "default: protected inside the resolution");
+    assert!(a1 && s1, "the flag: protected in response");
+    assert_eq!(u0, 0, "default: Murder resolves (its target protected as it does)");
+    assert_eq!(u1, 1, "the flag: Murder's only target is hexproof when it would resolve");
+}
+
+#[test]
+fn stack_removal_response_kills_the_creature_a_pump_aims_at() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Murder", "{W}", "Instant", "Destroy target creature.", None),
+        card(
+            "Growth",
+            "{W}",
+            "Instant",
+            "Put a +1/+1 counter on target creature you control.",
+            None,
+        ),
+        vanilla("Giant", "{4}{G}{G}", "6", "6"),
+    ]);
+    // P1 has a Giant and pumps it; P0 holds Murder with a Plains.
+    let run = |flags: u64| {
+        let mut g = game(&[&d, &d, &d], flags);
+        put(&mut g, 0, 0);
+        g.players[0].hand = vec![1];
+        put(&mut g, 1, 0);
+        put(&mut g, 1, 3);
+        g.players[1].hand = vec![2];
+        g.active = 1;
+        let giant = g.perms.iter().find(|x| x.ctrl == 1 && x.is_creature()).unwrap().id;
+        g.focus = Some(giant);
+        assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        (g.idx(giant).is_some(), g.ext.unresolved.len())
+    };
+    assert_eq!(run(0), (true, 0), "default: the Giant is pumped and lives");
+    assert_eq!(
+        run(exp::STACK_REMOVAL_RESPONSE),
+        (false, 1),
+        "the flag: Murder in response, the pump has no target"
+    );
+}

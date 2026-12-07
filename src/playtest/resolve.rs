@@ -1963,7 +1963,7 @@ impl<'a> Game<'a> {
                 return Answer::Redirected(new_id);
             }
         }
-        if harmful && {
+        if harmful && !ai::protect_was_offered(self, owner, id) && {
             let by = self.human.is_some().then(|| self.source_label(ctx));
             ai::protect_from(self, owner, id, by.as_deref().unwrap_or(""), ctx.text)
         } {

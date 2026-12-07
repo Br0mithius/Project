@@ -1616,3 +1616,28 @@ values the new set agrees within noise card by card (per value z mean -0.01, sd 
 +0.43 / +0.39, mean +0.24. PR 61's pooled own-value rule holds again: the old per-row rule
 scores -0.26 / -0.14 / -0.03 / -0.24 against it (seeds 0 / 61 / 67 / 71).
 
+
+## 6 Dec: S5 stack-window bot rules - `STACK_PROTECT`, `STACK_REMOVAL_RESPONSE` (both off)
+
+The first two rules for the S5 priority windows (PR 74's hooks; plan in
+`/mnt/project-files/design/s5_bot_rules_plan.md`). `STACK_PROTECT` (bit 60): while an
+opponent's spell or ability with a harmful target on our permanent is on the stack, the
+owner casts protection then, not on resolution (`owner_answers` then doesn't ask again).
+`STACK_REMOVAL_RESPONSE` (bit 61): when an opponent's helpful spell or ability targets
+their creature (a pump, a counter, protection), kill that creature in response with
+instant removal, so the help fizzles. Measured on the hooks as first sent (8c8a18d),
+policy_ab, 12,000 paired games per deck, seven decks (Thanos S5, Thanos S6, Drake, Will,
+JD, Andrew, Spencer), data/ plus research/s5_setup/; rows in `research/data/results.tsv`.
+
+| Rule | One seat (seed 4242001) | Every seat, one stops | One seat (seed 77001) |
+|---|---|---|---|
+| `STACK_PROTECT` | +0.000 ± 0.003 | -0.000 ± 0.003 | +0.004 ± 0.003 |
+| `STACK_REMOVAL_RESPONSE` | +0.001 ± 0.009 | -0.005 ± 0.009 | +0.010 ± 0.010 |
+
+Both are flat, so both stay off. With both on for every seat each acts about once per 20
+to 40 games (a counter build on JD, Spencer, Andrew, Will). Protection already comes on
+resolution, so `STACK_PROTECT` mostly moves the same play earlier; instant removal is
+scarce in the pool. Not built: a counter war (the only counterspell in the pool is Refute)
+and answering abilities on the stack (the same scarce removal). Because `exp::WINDOW_RULES`
+now names these two bits, the engine asks a seat in each window, and the seat declines
+while the rules are off: the same games (baseline checksum) as main.
