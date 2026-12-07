@@ -11308,39 +11308,59 @@ impl<'a> Game<'a> {
         if imp.from_graveyard {
             // "Exile target Equipment, instant, or sorcery card from your graveyard" (Thor),
             // "exile that card from your graveyard" (Moonstone: the card just discarded).
-            let pl = &self.players[me];
             let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
             let that = ctx.text.contains("exile that card");
-            let best = (0..pl.graveyard.len())
-                .filter(|&k| !that || k + 1 == pl.graveyard.len())
-                .filter(|&k| {
-                    let c = &pl.cards[pl.graveyard[k] as usize];
-                    Game::card_ok(&ctx.card_restr, c, &d)
-                })
-                .max_by(|&a, &b| {
-                    let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
-                    v(a).partial_cmp(&v(b)).unwrap()
-                });
-            let best = if self.is_human(me) {
-                let cands: Vec<usize> = (0..pl.graveyard.len())
-                    .filter(|&k| !that || k + 1 == pl.graveyard.len())
-                    .filter(|&k| {
-                        let c = &pl.cards[pl.graveyard[k] as usize];
-                        Game::card_ok(&ctx.card_restr, c, &d)
-                    })
-                    .collect();
-                self.h_card(
-                    me,
-                    me,
-                    Pile::Graveyard,
-                    &cands,
-                    "Exile which card from your graveyard to play it?",
-                    best,
-                    false,
-                )
-            } else {
-                best
+            // (Thor's card is a target: chosen as the ability goes on the stack and still
+            // there as it resolves, CR 608.2b; `Game::grave_target`.)
+            let choose = |g: &Self| {
+                let pl = &g.players[me];
+                let ok = |k: usize| {
+                    (!that || k + 1 == pl.graveyard.len())
+                        && Game::card_ok(&ctx.card_restr, &pl.cards[pl.graveyard[k] as usize], &d)
+                };
+                // `ai::exp::SPOKEN_FOR`: not a card another ability of ours on the stack
+                // already targets (several Thors entering at once), while another is left.
+                let spoken = |k: usize| {
+                    let id = card_subject(me, pl.graveyard[k]);
+                    g.ext.announcing
+                        && ai::exp_on(g, me, ai::exp::SPOKEN_FOR)
+                        && g.ext.ability_targets.iter().any(|(sid, a)| {
+                            g.stack.iter().any(|x| x.id == *sid && x.ctrl as usize == me)
+                                && a.slots.iter().any(|s| s.contains(&id))
+                        })
+                };
+                let open = (0..pl.graveyard.len()).any(|k| ok(k) && !spoken(k));
+                let best = (0..pl.graveyard.len())
+                    .filter(|&k| ok(k) && !(open && spoken(k)))
+                    .max_by(|&a, &b| {
+                        let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                        v(a).partial_cmp(&v(b)).unwrap()
+                    });
+                if g.is_human(me) {
+                    let cands: Vec<usize> = (0..pl.graveyard.len()).filter(|&k| ok(k)).collect();
+                    g.h_card(
+                        me,
+                        me,
+                        Pile::Graveyard,
+                        &cands,
+                        "Exile which card from your graveyard to play it?",
+                        best,
+                        false,
+                    )
+                } else {
+                    best
+                }
             };
+            let best = if that {
+                choose(self)
+            } else {
+                self.grave_target(ctx, |g| choose(g).map(|k| (me, k)))
+                    .filter(|&(o, _)| o == me)
+                    .map(|(_, k)| k)
+            };
+            if self.ext.announcing {
+                return;
+            }
             if let Some(k) = best {
                 let c = self.players[me].graveyard.remove(k);
                 self.players[me].exile.push(c);

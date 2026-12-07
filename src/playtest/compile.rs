@@ -1517,6 +1517,21 @@ fn returns_graveyard_card(text: &str) -> bool {
             .any(|w| body.contains(w))
 }
 
+/// "Exile target Equipment, instant, or sorcery card from your graveyard. Until the end of
+/// your next turn, you may play that card" (Thor, God of Thunder): one target card of the
+/// controller's graveyard, exiled to be played (`resolve::impulse_of`, `from_graveyard`).
+/// The "you may" is the later play, not whether to exile.
+fn exiles_graveyard_card_to_play(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.contains("exile target ")
+        && body.contains(" card from your graveyard")
+        && body.contains("you may play that card")
+        && body.matches("target").count() == 1
+        && !["discard", "without paying", "if ", "then "]
+            .iter()
+            .any(|w| body.contains(w))
+}
+
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
 /// choice the text describes, a second creature): not announced yet.
 const ANNOUNCE_PUMP_NOT_YET: &[&str] = &[
@@ -1635,7 +1650,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     }
     // ("You may destroy target ...": the target is chosen as the ability goes on the stack,
     // CR 603.3d; whether to do it, as it resolves.)
-    if ab.optional && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
+    let plays_grave_card = exiles_graveyard_card_to_play(&ab.text);
+    if ab.optional && !plays_grave_card && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
@@ -1658,6 +1674,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         ab.text.contains(*w)
             && !(per_opponent && **w == "that player controls")
             && !(returns && **w == "return")
+            && !(plays_grave_card && **w == "target equipment")
     }) {
         return Err(G::Wording(w));
     }
@@ -1719,6 +1736,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
             Effect::Reanimate | Effect::Regrowth if only && returns_graveyard_card(text) => {
+                out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
+            Effect::Dig if only && plays_grave_card => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }

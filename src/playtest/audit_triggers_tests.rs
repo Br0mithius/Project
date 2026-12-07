@@ -1774,6 +1774,70 @@ fn a_graveyard_card_target_gone_returns_nothing() {
     assert!(g.players[0].hand.is_empty(), "{log:#?}");
 }
 
+const THUNDERER: &str = "When this creature enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.";
+
+/// "When Thor enters, exile target Equipment, instant, or sorcery card from your graveyard.
+/// Until the end of your next turn, you may play that card": the card is a target, chosen
+/// as the trigger goes on the stack (CR 603.3d), then exiled and playable.
+#[test]
+fn a_graveyard_card_to_play_is_chosen_as_the_trigger_goes_on_the_stack() {
+    let d = prep(&[
+        card("Thunderer", "{3}{R}{R}", "Creature — God", THUNDERER, Some(("5", "5"))),
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].graveyard = vec![2, 1];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    at("targets Zap in P0's graveyard");
+    assert_eq!(g.players[0].graveyard, vec![2], "only the Rat stays: {log:#?}");
+    assert_eq!(g.players[0].exile, vec![1], "{log:#?}");
+    assert!(g.players[0].playable.iter().any(|p| p.card == (0, 1)), "{log:#?}");
+}
+
+/// Two such triggers at once (two Thors entering): the second targets another card than
+/// the first while there is one (`ai::exp::SPOKEN_FOR`), so both cards become playable.
+#[test]
+fn two_graveyard_cards_to_play_are_two_different_targets() {
+    let twice = format!("{THUNDERER}\n{THUNDERER}");
+    let d = prep(&[
+        card("Thunderer", "{3}{R}{R}", "Creature — God", &twice, Some(("5", "5"))),
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None),
+        card("Jolt", "{R}", "Instant", "Jolt deals 2 damage to any target.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].graveyard = vec![1, 2];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(g.players[0].graveyard.is_empty(), "{log:#?}");
+    assert_eq!(g.players[0].playable.len(), 2, "{log:#?}");
+}
+
+/// The card Thor targeted has left the graveyard when the trigger resolves: nothing is
+/// exiled and nothing becomes playable (CR 608.2b).
+#[test]
+fn a_graveyard_card_to_play_gone_exiles_nothing() {
+    let d0 = prep(&[
+        card("Thunderer", "{3}{R}{R}", "Creature — God", THUNDERER, Some(("5", "5"))),
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None),
+        card("Jolt", "{R}", "Instant", "Jolt deals 2 damage to any target.", None),
+    ]);
+    let d1 = prep(&[card("Warden", "{2}{B}", "Creature — Human", "Whenever a creature an opponent controls enters, exile each opponent's graveyard.", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.players[0].graveyard = vec![1, 2];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("in P0's graveyard") < at("none of its targets is legal"), "{log:#?}");
+    assert!(g.players[0].playable.is_empty(), "{log:#?}");
+}
+
 /// "Exile up to one target creature you control. If you do, return it to the battlefield
 /// under its owner's control at the beginning of the next end step" (a Saga chapter): the
 /// creature is chosen as the chapter ability goes on the stack (CR 603.3d, 715.2), and it

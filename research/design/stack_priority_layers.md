@@ -366,6 +366,15 @@ Not done yet, and known:
   gone the ability doesn't resolve, the draw included (CR 608.2b). Not yet "then up to one
   target creature connives". Results identical on 10,000 league games (seed 7001) and win
   rates unchanged; 3,107 logs change in order only.
+- (Long tail, held for the next bump.) Thor, God of Thunder's "exile target Equipment,
+  instant, or sorcery card from your graveyard. Until the end of your next turn, you may
+  play that card" (in 4 league deck slots, both Thanos lists) chooses its card as the
+  trigger goes on the stack (`SlotKind::Card` on `Effect::Dig`, `Game::grave_target`); the
+  "you may" is the later play, not whether to exile. Several Thors entering at once target
+  different cards while there are enough (`ai::exp::SPOKEN_FOR`, as for permanents);
+  otherwise the later triggers find their target gone and don't resolve, as before they
+  found nothing. Results identical on 10,000 league (seed 7001) and 10,000 peer (seed 7002)
+  games; logs change by the target line.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
