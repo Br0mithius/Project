@@ -82,6 +82,9 @@ each list.
   one draw (about a point of spread on the benchmark); deck-wide offsets explain about a third
   of it, and centring decks does not help; pooling three campaigns beat every one of them.
   Each new campaign joins the pool.
+- The rows are stamped 17 while the code is at 18 (PR 80), so the app labels every card's
+  value as stale until the version-18 campaign (`data/campaign_bd64a7a/`, running) joins the
+  pool.
 
 ### Earlier (6 Dec, SIM_VERSION 16)
 

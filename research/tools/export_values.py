@@ -42,16 +42,19 @@ HEADER = """# Card power measured by playtests (see src/playtest/simvalues.rs): 
 """
 
 
-def campaign_values(rows, commit):
+def campaign_values(rows, commit, newest=True):
     """Per card and deck of one campaign: (value, se, games, commander, date), its stages
-    pooled by inverse variance; re-measured rows (stage r*) replace the card's rows."""
+    pooled by inverse variance; re-measured rows (stage r*) replace the card's rows. Those
+    rows count once, with the newest campaign: an older one (`newest=False`) just leaves out
+    the cards they replace."""
     redone = {(r["deck"], r["subject"]) for r in rows if r["stage"].startswith("r")}
     acc = defaultdict(list)
     meta = {}
     for r in rows:
         key = (r["deck"], r["subject"])
         if r["stage"].startswith("r"):
-            pass
+            if not newest:
+                continue
         elif r["commit"] != commit or key in redone:
             continue
         acc[key].append((float(r["value"]), max(float(r["se"]), 0.1), int(r["games"])))
@@ -75,7 +78,7 @@ def main():
     older = [c for c in o.get("pool", "").split(",") if c]
     dropped = defaultdict(int)
     for c in older:
-        for key, ov in campaign_values(rows, c).items():
+        for key, ov in campaign_values(rows, c, newest=False).items():
             if key not in vals:
                 continue
             nv = vals[key]
