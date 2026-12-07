@@ -3,6 +3,10 @@
 //!
 //! Counts each trigger, condition, effect, keyword and special rule the parser reads,
 //! and says whether the simulator plays it exactly, approximately, or not at all.
+//!
+//! `--gaps <deck file>...`: the abilities with a target in those decks that still choose
+//! on resolution (stack step S3a), grouped by why (`compile::AnnounceGap`), the shapes the
+//! most decks hold first.
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::playtest::compile::{self, Cond, Ev, Trig};
 use msh_deckbuilder::playtest::coverage::{card_coverage, cond_name, keyword_base, trig_name};
@@ -116,6 +120,10 @@ fn main() {
             println!("  {}", t.chars().take(170).collect::<String>());
         }
     }
+    if let Some(i) = std::env::args().position(|a| a == "--gaps") {
+        let files: Vec<String> = std::env::args().skip(i + 1).take_while(|a| !a.starts_with("--")).collect();
+        gaps(&db, &files);
+    }
     if let Some(i) = std::env::args().position(|a| a == "--tsv") {
         let out = std::env::args().nth(i + 1).expect("--tsv <file>");
         let groups = std::env::args()
@@ -139,6 +147,57 @@ fn main() {
         );
         for e in unread_events.iter().take(40) {
             println!("  {}", e.chars().take(150).collect::<String>());
+        }
+    }
+}
+
+/// The abilities with a target in these decks that choose on resolution, by reason.
+fn gaps(db: &CardDb, files: &[String]) {
+    let by_name: BTreeMap<&str, &msh_deckbuilder::card::Card> =
+        db.cards.iter().map(|c| (c.name.as_str(), c)).collect();
+    // reason -> card -> (decks holding it, text)
+    let mut out: BTreeMap<String, BTreeMap<String, (u32, String)>> = BTreeMap::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{f}: {e}"));
+        let mut seen = std::collections::BTreeSet::new();
+        for line in text.lines() {
+            let Some((n, name)) = line.trim().split_once(' ') else { continue };
+            if n.parse::<u32>().is_err() || !seen.insert(name.to_string()) {
+                continue;
+            }
+            let Some(card) = by_name.get(name) else { continue };
+            let c = compile::compile(card);
+            for a in c.abilities.iter().chain(c.back.iter().flat_map(|b| b.abilities.iter())) {
+                if matches!(a.trig, Trig::Static) || !a.text.contains("target") {
+                    continue;
+                }
+                let Err(g) = compile::announce_slots_or_gap(a) else { continue };
+                let why = match g {
+                    compile::AnnounceGap::Effect(k) | compile::AnnounceGap::NotPlain(k) => {
+                        let e = format!("{:?}", a.effects[k]);
+                        let kind: String = e.chars().take_while(|c| c.is_alphanumeric()).collect();
+                        let what = if matches!(g, compile::AnnounceGap::Effect(_)) { "effect" } else { "target of" };
+                        format!("{what} {kind}")
+                    }
+                    other => format!("{other:?}"),
+                };
+                let e = out.entry(why).or_default().entry(card.name.clone()).or_insert((0, a.text.to_string()));
+                e.0 += 1;
+            }
+        }
+    }
+    let mut rows: Vec<(u32, String, BTreeMap<String, (u32, String)>)> = out
+        .into_iter()
+        .map(|(k, v)| (v.values().map(|x| x.0).sum(), k, v))
+        .collect();
+    rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    println!("\n== Still chosen on resolution, in {} decks (deck slots, reason)", files.len());
+    for (n, why, cards) in rows {
+        println!("  {:>4}  {}", n, why);
+        let mut cs: Vec<_> = cards.into_iter().collect();
+        cs.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+        for (name, (k, text)) in cs.iter().take(12) {
+            println!("        {:>2}  {}: {}", k, name, text.chars().take(110).collect::<String>());
         }
     }
 }

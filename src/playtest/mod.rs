@@ -1538,6 +1538,10 @@ impl<'a> Game<'a> {
         }
         self.run_pending();
         self.sba();
+        // A ward trigger above it may have countered it (CR 702.21a).
+        if self.countered_by_ward(on_stack) {
+            return true;
+        }
         // A person playing along may stop to see each bot spell (the Play tab).
         if self
             .human
@@ -1549,9 +1553,7 @@ impl<'a> Game<'a> {
         }
         // Opponents may counter it.
         // (Sphinx of the Final Word, Samut: instants and sorceries can't be countered.)
-        let uncounterable = c.cant_be_countered
-            || spell_types & (T_INSTANT | T_SORCERY) != 0
-                && self.rules[p % 8] & R_SPELLS_UNCOUNTERABLE != 0;
+        let uncounterable = self.uncounterable(p, c, spell_types);
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
                 self.ext.unresolved.push(on_stack);
@@ -1574,6 +1576,9 @@ impl<'a> Game<'a> {
             from = actor;
             self.run_pending();
             self.sba();
+        }
+        if self.countered_by_ward(on_stack) {
+            return true;
         }
         match self.take_spell(on_stack) {
             Some(sp) => {
@@ -1763,9 +1768,37 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The spell `id`, back on top of the stack, was countered by an unpaid ward
+    /// (`Game::resolve_ward`), or has left the stack: it leaves as a countered spell. True if
+    /// it is no longer there to resolve.
+    fn countered_by_ward(&mut self, id: u32) -> bool {
+        let warded = match self.stack.last() {
+            Some(StackItem { id: top, kind: StackKind::Spell(sp), .. }) if *top == id => {
+                sp.targets.as_ref().is_some_and(|a| a.warded)
+            }
+            _ => !self.stack.iter().any(|x| x.id == id),
+        };
+        if !warded {
+            return false;
+        }
+        self.ext.unresolved.push(id);
+        if let Some(sp) = self.take_spell(id) {
+            self.spell_countered(sp);
+        }
+        true
+    }
+
+    /// Can't this spell of `p`'s be countered? "~ can't be countered"; Sphinx of the Final
+    /// Word, Samut: instants and sorceries can't be.
+    pub(crate) fn uncounterable(&self, p: usize, c: &SimCard, spell_types: u16) -> bool {
+        c.cant_be_countered
+            || spell_types & (T_INSTANT | T_SORCERY) != 0
+                && self.rules[p % 8] & R_SPELLS_UNCOUNTERABLE != 0
+    }
+
     /// A countered spell leaves the stack for its owner's graveyard, or where the
     /// counterspell or the spell itself says (CR 701.6a).
-    fn spell_countered(&mut self, sp: SpellOnStack) {
+    pub(crate) fn spell_countered(&mut self, sp: SpellOnStack) {
         self.spell_off_stack(sp, None);
     }
 
