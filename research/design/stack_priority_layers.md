@@ -238,6 +238,69 @@ policy_ab numbers where it is a bot rule:
 S3b then: flip `ANNOUNCE_TARGETS`, delete the at-resolution path for the abilities that
 announce, bump `SIM_VERSION` once, and re-measure what the version table asks for.
 
+### 3.6 S3b and S4 as shipped (SIM_VERSION 16)
+
+`ANNOUNCE_TARGETS` is on in play. Shipped with it, in one bump:
+
+- Ward is a triggered ability on the stack (CR 702.21a): `Game::ward_target` queues it
+  while a target is announced (a `Pending` with `WARD_TRIGGER`), it goes on the stack with
+  the other triggers in APNAP order, and `Game::resolve_ward` makes the controller of the
+  spell or ability pay or marks it countered (`Announced::warded`). A countered spell or
+  ability does nothing at all. With targets chosen on resolution (abilities that don't
+  announce yet) ward is still paid inline.
+- Triggers set off while abilities are put on the stack ("becomes the target", ward) go on
+  the stack before anyone gets priority, above them.
+- An activated ability goes on the stack below the triggers its costs set off, whoever
+  controls them (CR 602.2a, 602.2i).
+- S4c part 1: waiting triggers resolve before a player gets priority (CR 117.5), checked in
+  `priority_window` only when something is pending (a full state-based check at every
+  window costs 5.6% instructions; it waits for the dirty flag).
+- Sneak is cast in the declare blockers step, returning an unblocked attacker (CR 702.190).
+- The bots' three targeting guards (items 1 and 2 of 3.5, and DESTROY_NEEDS_VICTIM) are
+  adopted.
+
+Measured on 20,000 games each (seed 16) against main 11f7c50, guards included: in the
+league field, with Thanos Session 5 and with Thanos Session 6 as hero, no deck moves by
+more than 0.11 points (all inside one standard error; the heroes 65.75 to 65.73 and 61.77
+to 61.74). Instructions per game +1% (callgrind, 150 league and 150 peer games). The
+command, from league_data/decks, with /tmp/dd = data/* + research/s5_setup/*, the pool the
+nine league deck files (Thanos Session 5 and the eight others, so a Thanos hero also meets
+a Thanos Session 5 seat): `baseline /tmp/dd 20000 --threads 4 --seed 16 [--hero <file>]
+"Brom - Thanos Session 5 (tested).txt" Andrew.txt Drake.txt JD.txt Javi.txt John.txt
+Spencer.txt Thomas.txt Will.txt`. The review of PR 69 reproduced the deltas with other
+pools (heroes 75.22 to 75.21 and 73.63 to 73.63; against the peer field 37.28 both ways).
+
+Owed from that review, for the next step: the ward trigger should keep the ward it had when
+it triggered (CR 113.7a), not read the permanent again; a creature that enters attacking
+through sneak should join `attack_def` ("defending player"); CR 117.5 is checked once per
+window, so triggers set off by those state-based actions wait for the next one; and an
+unpaid ward marks the spell as doing nothing rather than countering it (only Ruric Thar in
+the pool can't be countered).
+
+Not done yet, and known:
+
+- The at-resolution path is kept: abilities that don't announce yet (fights, and every
+  shape `announce_slots` doesn't cover) still use it, and tests turn the switch off to
+  compare. It goes when the last of them announces.
+- (Done after PR 71.) A human who casts a spell for its sneak cost chooses the attacker it
+  returns (`Game::h_sneak_returns`); the bots keep `ai::sneak_returns`.
+- A ward trigger whose permanent has left uses the ward the permanent last had.
+- The fast path and bots acting in the new windows (S5) are still ahead; the human
+  already gets priority in every step (S4c part 2).
+
+**S5 part 1, the dirty flag (no SIM change).** `Tracked` keeps a second mark for state-based
+actions, and `Game::players` is `Tracked` like the battlefield. `Game::sba` skips its checks
+when neither was touched since a check that found nothing, no trigger is waiting or
+resolving, and `recalc` skips its work; debug builds run the check anyway and assert that it
+finds nothing (the `checked` profile: the tests and 6,000 games). With that, the check runs
+at every priority window (CR 117.5), not only when a trigger waits. Both changed no game of
+10,000 league (seed 7001) and 10,000 peer (seed 7002). Instructions per game (callgrind,
+150 games, seed 2) against main f9dd22b: the skip alone -1.5% league and -1.6% peer; with
+the check at every window +1.4% and +1.0%. Most of that is `RecalcInputs::sync`, which the
+skipped check still pays to know that `recalc` would skip. The flag is coarser than 4.1
+asks: any mutable access counts as a touch, so it skips less often than it could; routing
+writes through setters is not done.
+
 ## 4. Priority
 
 ### 4.1 The loop
@@ -380,6 +443,26 @@ design needs is a bit computed in `compile.rs`. Timing between the two threads i
 section 7.
 
 ### 4.3 What the bots do with priority
+
+**As built (S5 hooks, no game change).** `Game::bot_priority(Window)` (priority.rs) gives the
+bots priority in turn order from the active player; one that acts gets it again, and the
+round ends when all pass in succession (at most 8 actions). It is called in every
+`priority_window` (`Window::Step`, the stack empty, the step in `GameExtra::step`), with
+each triggered ability on top of the stack before it resolves (`Window::Stack`, from
+`run_pending`, only when no spell is being cast and nothing resolves), and with a spell
+alone on the stack after the counterspell check and before it resolves (`Window::Stack`,
+from `cast_inner`). A seat is asked only when one of `ai::exp::WINDOW_RULES` is on for it
+and it `may_respond`; the bot's answer is `ai::respond(g, p, window)`: one action and true,
+or false to pass. With `WINDOW_RULES` empty the call is one constant test (same games,
++0.03% instructions). `GameExtra::unresolved` lists the stack ids that left the stack this
+turn without resolving (countered, every target illegal, an unpaid ward, an Aura without a
+legal target, a trigger removed for want of a target). Priority starts with the active
+player in a step and after something resolves (CR 117.3b), with the caster after a spell is
+cast, and with the player who acted after an action (117.3c). The engine has no switch for
+protection inside a removal's resolution (`ai::protect_from`, `protect_from_wipe`): a window
+rule that protects in response turns those off itself, under its own bit. Not yet: a
+response to a spell that is itself a response (counter wars: the spell window needs the
+stack to hold one spell), and the human in the stack windows.
 
 The bots already have one function per window. Each becomes a responder with the same
 signature, and `act(p, step)` dispatches on the step and the top of the stack:
@@ -622,7 +705,7 @@ Stack and priority
 | S2 | Split `cast_inner` and `activate_inner` into `announce` and `resolve_top`; spells and abilities pass through the stack but resolve at once. `respond_to_spell` is called between the two. | Same. | no |
 | S3a | Targets on announcement, built behind one compile-time switch that is off (R14): one effect kind per PR learns to take stored targets (destroy and exile; damage; pump and grant; Auras; counterspells; the rest), whole abilities move when all their kinds can (R13). `legal_now` on resolution. | Same while the switch is off (old against new hashes equal). With the switch on in tests only, each PR's unit tests run. | no |
 | S3t | Triggers set off by an announced target stay pending during announcement and go on the stack above the spell once it is cast (section 3.4). Required before any multi-target ability is announced and before S3b. | Same while the switch is off. Switch on: these triggers are ordered with the other cast triggers. | no |
-| S3b | Flip the switch, delete the at-resolution path for migrated abilities. | Changes: the bot picks targets before costs are paid, before cast triggers resolve and before a counterspell answers, so on a slightly different board; a target made illegal in between now fizzles. | yes, once |
+| S3b | Flip the switch, delete the at-resolution path for migrated abilities. Shipped at SIM 16 with the switch on; the deletion waits (section 3.6). | Changes: the bot picks targets before costs are paid, before cast triggers resolve and before a counterspell answers, so on a slightly different board; a target made illegal in between now fizzles. | yes, once |
 | S4 | `priority_round` with the dirty flag and the fast path, in every step. Bots act only in today's windows; protection stays inside resolution (R17). Human gets full priority. Ward becomes a trigger on the stack (section 3.4). | Rules changes only, listed in section 4.3 rule 1. | yes |
 | S5 | New bot uses of priority as `ai::exp` flags, each measured. Protection and regeneration special cases in `resolve.rs` are replaced by responses. | Bot behaviour, adopted rule by rule. | yes, per adopted batch |
 

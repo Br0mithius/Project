@@ -1581,3 +1581,38 @@ the table defaults, and `deck_profile` keeps its single Thanos entry, which is o
 nothing deck-specific to key on, settings derived from deck contents for builder decks
 would have nothing to set yet. They wait for a rule that helps one kind of deck and hurts
 another.
+
+## 6 Dec: S3b guards adopted at SIM 16 - `HELP_TARGET_FITS`, `DESTROY_NEEDS_VICTIM`, `SPOKEN_FOR`
+
+With targets announced in play (S3b, `ANNOUNCE_TARGETS` on, SIM_VERSION 16) the three
+guards are adopted (`exp::ADOPTED`; their bits now play the old way). Measured by the pilot
+thread on the S3b engine (a07b15a): all three bits together, policy_ab, 12,000 paired
+games, seed 4242001, one seat changed, data folder data/ plus research/s5_setup/.
+
+| Deck | Result |
+|---|---|
+| JD | +0.052 ± 0.034 |
+| Will | +0.015 ± 0.020 |
+| Drake | -0.023 ± 0.017 |
+| Thanos S5, Thanos S6, Andrew, Spencer, Thomas | exactly 0 |
+| Mean | +0.006 ± 0.005 |
+
+The same as on main 11f7c50 with targets switched on, run for run; the seat-that-stops pass
+there mirrors it (-0.006 ± 0.005). Nothing is clearly negative. They are adopted for
+safety: with targets announced the bot no longer casts protection that can't reach the
+threatened permanent, a destroy spell with no victim it would pick (Luminous Rebuke in the
+peer decks), or two kills stacked on one creature. With all of S3b and S4 (guards
+included), 20,000 games each against main 11f7c50: league field, Thanos Session 5 and
+Thanos Session 6 as hero move by at most 0.11 points (design 3.6).
+
+## 6 Dec: card values re-measured on SIM_VERSION 16 with new seeds; S4 moved no card detectably
+
+Campaign `research/data/campaign_524a618/` (main 524a618: the S3b + S4 batch of PR 69), same
+decks and frozen inputs, new game seeds 11 / 12 / 13: stages 1 + 2 + 3 (every card at least
+2,000 games, the 5,424 picks 3,500) and both Thanos lists' lands. Against the version-15
+values the new set agrees within noise card by card (per value z mean -0.01, sd 0.98; 29 of
+14,110 beyond 3, about 38 expected), and on the builder benchmark (version-16 code, seeds 61 /
+67 / 71 / 73 / 79 / 83, `data/builder_bench_v16/`) scores +0.08 / +0.21 / +0.58 / -0.26 /
++0.43 / +0.39, mean +0.24. PR 61's pooled own-value rule holds again: the old per-row rule
+scores -0.26 / -0.14 / -0.03 / -0.24 against it (seeds 0 / 61 / 67 / 71).
+

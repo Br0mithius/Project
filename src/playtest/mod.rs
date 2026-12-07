@@ -33,6 +33,7 @@ pub mod human;
 mod human_tests;
 pub mod lab;
 pub mod layers;
+pub mod priority;
 pub mod probe;
 pub mod resolve;
 #[cfg(test)]
@@ -50,6 +51,7 @@ use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
 use crate::has;
 use compile::*;
+use priority::Step;
 use state::*;
 
 /// A deck read once into simulator cards, ready to play many games.
@@ -274,7 +276,7 @@ impl<'a> Game<'a> {
             })
             .collect();
         let mut g = Game {
-            players,
+            players: Tracked::new(players),
             perms: Tracked::new(Vec::new()),
             next_id: 1,
             round: 0,
@@ -597,7 +599,7 @@ impl<'a> Game<'a> {
             (fb, c.types, &c.subtypes)
         } else if opts.overload && c.overload.is_some() {
             (c.overload.unwrap(), c.types, &c.subtypes)
-        } else if opts.sneak && c.sneak.is_some() && self.players[p].attacked_this_turn {
+        } else if opts.sneak && c.sneak.is_some() && self.sneak_window(p) {
             (c.sneak.unwrap(), c.types, &c.subtypes)
         } else {
             (c.cost, c.types, &c.subtypes)
@@ -1037,6 +1039,7 @@ impl<'a> Game<'a> {
         let Some((idx, _)) = self.spell_card(p, src, opts) else {
             return false;
         };
+        self.check_may_respond(p);
         let list = self.spell_list(p, src);
         let outer = std::mem::replace(
             &mut self.cause,
@@ -1270,6 +1273,24 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        // Sneak: an unblocked attacker returns to its owner's hand as part of the cost
+        // (CR 702.190a); the permanent will attack what it attacked (702.190b).
+        let sneak = if opts.sneak && c.sneak.is_some() {
+            let back_to_hand = self.h_sneak_returns(p);
+            back_to_hand.and_then(|(id, def)| {
+                let i = self.idx(id)?;
+                if self.log.is_some() {
+                    let d = self.id_desc(id);
+                    self.note(|| format!("  P{} returns {} to hand for sneak", p, d));
+                }
+                self.ext.unblocked.retain(|x| x.0 != id);
+                self.ext.attack_def.retain(|x| x.0 != id);
+                self.leave(i, Zone::Hand, false);
+                Some(def)
+            })
+        } else {
+            None
+        };
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
                 self.lose_life(p, c.mv as i32);
@@ -1502,6 +1523,7 @@ impl<'a> Game<'a> {
                 from_graveyard,
                 commander_slot,
                 hasty,
+                sneak,
                 goggles,
                 must_target,
                 watch,
@@ -1532,13 +1554,40 @@ impl<'a> Game<'a> {
                 && self.rules[p % 8] & R_SPELLS_UNCOUNTERABLE != 0;
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
+                self.ext.unresolved.push(on_stack);
                 self.spell_countered(sp);
             }
             return true;
         }
+        // Players get priority with the spell on the stack, the caster first (CR 117.3c):
+        // the bots' hook (S5, off by default). Only for a spell alone on the stack, cast
+        // outside any resolution. What a response sets off resolves before the player who
+        // responded gets priority again.
+        let mut from = p;
+        for _ in 0..8 {
+            if self.stack.len() != 1 || self.stack[0].id != on_stack || self.ext.resolving_depth != 0 {
+                break;
+            }
+            let Some(actor) = self.bot_priority(priority::Window::Stack, from) else {
+                break;
+            };
+            from = actor;
+            self.run_pending();
+            self.sba();
+        }
         match self.take_spell(on_stack) {
-            Some(sp) => self.resolve_spell(sp),
-            None => true,
+            Some(sp) => {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                let r = self.resolve_spell(sp);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(on_stack);
+                }
+                r
+            }
+            None => {
+                self.ext.unresolved.push(on_stack);
+                true
+            }
         }
     }
 
@@ -1591,7 +1640,9 @@ impl<'a> Game<'a> {
             watch.map(|w| CastWatch { live: true, ..w }),
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let oi = self.ext.announcing_id.replace(id);
         let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
+        self.ext.announcing_id = oi;
         self.ext.must_target = outer_must;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
         // (The stack may have grown above the spell; it is still there.)
@@ -1634,7 +1685,11 @@ impl<'a> Game<'a> {
                 self.audit_targets(p, &[tid], harmful, &cands);
                 self.effect_kind = outer;
             }
-            out.warded = self.perms[t].ctrl as usize != p && !self.pay_ward(p, t);
+            // (Ward triggers: on the stack above the Aura spell, `Game::ward_target`.)
+            let oa = std::mem::replace(&mut self.ext.announcing, true);
+            let oi = self.ext.announcing_id.replace(id);
+            out.warded = self.perms[t].ctrl as usize != p && !self.ward_target(p, t);
+            (self.ext.announcing, self.ext.announcing_id) = (oa, oi);
             let outer_watch = std::mem::replace(
                 &mut self.ext.cast_watch,
                 watch.map(|w| CastWatch { live: true, ..w }),
@@ -1789,6 +1844,7 @@ impl<'a> Game<'a> {
     /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
     fn resolve_spell(&mut self, sp: SpellOnStack) -> bool {
         if let Some(why) = self.aura_fails(&sp) {
+            self.ext.not_resolving = true;
             self.spell_off_stack(sp, Some(why));
             return true;
         }
@@ -1808,6 +1864,7 @@ impl<'a> Game<'a> {
             from_graveyard,
             commander_slot,
             hasty,
+            sneak,
             goggles,
             must_target,
             watch,
@@ -1858,6 +1915,17 @@ impl<'a> Game<'a> {
                 let ts = self.stamp();
                 self.perms[i].grant_eot(HASTE, ts);
                 self.recalc();
+            }
+            // Sneak: it enters tapped and attacking what the returned creature attacked
+            // (CR 702.190b, 506.3a: it was never declared as an attacker).
+            if let (Some(def), true) = (sneak, self.in_combat && self.perms[i].is_creature()) {
+                self.perms[i].tapped = true;
+                self.perms[i].attacking = true;
+                self.ext.sneaked.push((id, def));
+                // ("Defending player" means the player it attacks, CR 506.2.)
+                if let Some(d) = self.def_player(def) {
+                    self.ext.attack_def.push((id, d as u8));
+                }
             }
             // ("Enters with X +1/+1 counters", "a divinity counter": see `enter_card`.)
             for pend in self.pending.iter_mut().filter(|x| x.source == Some(id)) {
@@ -2640,6 +2708,9 @@ impl<'a> Game<'a> {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
+        if cfg!(debug_assertions) && !self.abilities_of(&self.perms[i]).get(k).is_some_and(ai::mana_only) {
+            self.check_may_respond(p);
+        }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
         let ok = self.activate_inner(p, id, k);
@@ -2942,6 +3013,7 @@ impl<'a> Game<'a> {
         let Some(&idx) = self.players[p].graveyard.get(gk) else {
             return false;
         };
+        self.check_may_respond(p);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Card((p as u8, idx), p as u8));
         let ok = self.activate_from_graveyard_inner(p, gk, k);
         self.cause = outer;
@@ -3050,6 +3122,7 @@ impl<'a> Game<'a> {
         let Some(cost) = self.hand_activation_cost(p, h, k) else {
             return false;
         };
+        self.check_may_respond(p);
         if !self.pay(p, &cost) {
             return false;
         }
@@ -3238,6 +3311,7 @@ impl<'a> Game<'a> {
         let Some(v) = self.idx(vehicle_id) else {
             return false;
         };
+        self.check_may_respond(p);
         let Some(r) = self.perms[v].card else {
             return false;
         };
@@ -3300,6 +3374,7 @@ impl<'a> Game<'a> {
         let Some((cost, find)) = c.cycling.clone() else {
             return false;
         };
+        self.check_may_respond(p);
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
         if self.combat_lock() || !self.pay(p, &mana) {
             return false;
@@ -3526,6 +3601,7 @@ impl<'a> Game<'a> {
             x.entered_turn = false;
         }
         // Untap.
+        self.enter_step(Step::Untap);
         // "~ doesn't untap during your untap step" (Bombur: unless an enduring story).
         let storied = self.players[a].enduring_story;
         let stays: Vec<u32> = self
@@ -3585,8 +3661,11 @@ impl<'a> Game<'a> {
             self.audit_turn_start(a);
         }
         let hijacked = std::mem::take(&mut self.players[a].hijacked);
+        self.enter_step(Step::Upkeep);
         self.phase_triggers(a, Phase::Upkeep);
+        self.priority_window();
         self.empty_pools();
+        self.enter_step(Step::Draw);
         // (A player who lost in their upkeep takes no further actions - CR 800.4a.)
         if !first_turn && self.players[a].alive {
             self.ext.draw_step_first = true;
@@ -3598,6 +3677,7 @@ impl<'a> Game<'a> {
         }
         self.run_pending();
         self.sba();
+        self.priority_window();
         self.empty_pools();
         if self.players[a].alive {
             self.main_turn(a, hijacked);
@@ -3613,6 +3693,7 @@ impl<'a> Game<'a> {
             self.cleanup(a);
             return;
         }
+        self.enter_step(Step::End);
         self.sacrifice_end_step_tokens();
         self.run_pending();
         self.phase_triggers(a, Phase::End);
@@ -3624,7 +3705,8 @@ impl<'a> Game<'a> {
             self.checkpoint(format!("End of P{}'s turn", a));
         }
         // Other players use instant-speed tricks at the end of the turn - mostly the next
-        // player, whose mana is about to untap.
+        // player, whose mana is about to untap. (They all get that window below.)
+        self.priority_window_except(!(1u32 << a));
         let n = self.players.len();
         for k in 1..n {
             let o = (a + k) % n;
@@ -3646,6 +3728,7 @@ impl<'a> Game<'a> {
 
     /// The active player's turn after the draw step: Sagas, main phases and combats.
     fn main_turn(&mut self, a: usize, hijacked: bool) {
+        self.enter_step(Step::Main1);
         // Sagas gain a lore counter after the draw.
         let sagas: Vec<u32> = self
             .perms
@@ -3663,6 +3746,7 @@ impl<'a> Game<'a> {
         }
         if hijacked {
             // An opponent runs this turn (MSH Plans): they play a land and nothing useful.
+            self.priority_window();
             if let Some(h) = self.players[a]
                 .hand
                 .iter()
@@ -3672,6 +3756,7 @@ impl<'a> Game<'a> {
             }
         } else {
             self.phase_triggers(a, Phase::Main);
+            self.priority_window_except(1 << a);
             if self.is_human(a) {
                 self.human_main(a, false);
             } else {
@@ -3694,8 +3779,13 @@ impl<'a> Game<'a> {
                     if !going(self) {
                         break 'phases;
                     }
+                    self.enter_step(Step::BeginCombat);
                     self.phase_triggers(a, Phase::Combat);
+                    self.priority_window();
                     self.combat(a);
+                    // (Every way out of `combat` ends in the end of combat step, CR 508.8.)
+                    self.enter_step(Step::EndCombat);
+                    self.priority_window();
                     self.empty_pools();
                     if self.players[a].extra_mains > 0
                         && self.players[a].extra_combats > 0
@@ -3730,6 +3820,8 @@ impl<'a> Game<'a> {
 
     /// A main phase after a combat (the second main phase, or an additional one).
     fn post_combat_main(&mut self, a: usize) {
+        self.enter_step(Step::Main2);
+        self.priority_window_except(1 << a);
         if self.is_human(a) {
             self.human_main(a, true);
         } else {
@@ -3774,6 +3866,7 @@ impl<'a> Game<'a> {
     /// One cleanup step: discard to hand size, damage and "until end of turn" effects end.
     /// True if an ability triggered or a state-based action was performed during it.
     fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
+        self.enter_step(Step::Cleanup);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
         // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
         // size is ten" (The Ten Rings).

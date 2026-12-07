@@ -750,3 +750,39 @@ fn no_pool_card_blocks_several_attackers_yet() {
         .collect();
     assert!(found.is_empty(), "measure ai::exp::MULTI_BLOCK with {:?}", found);
 }
+
+/// CR 702.190: sneak is cast in the declare blockers step (not in the second main phase),
+/// returning an unblocked attacker to hand; the creature enters tapped and attacking what
+/// that attacker attacked, and deals its combat damage (Elektra, Daughter of the Hand).
+#[test]
+fn sneak_is_cast_in_the_declare_blockers_step() {
+    let db = db();
+    let d = prep_db(&db, &["Swamp", "Elektra, Daughter of the Hand"]);
+    let foes = prep(&[vanilla("Bear", "", "2", "2"), vanilla("Scout", "", "1", "1")]);
+    let mut g = game(&[&d, &foes]);
+    lands(&mut g, 0, 3, 'B');
+    g.players[0].hand = vec![1];
+    // P0's attacker is the opponent's Scout card stolen (a 1/1, power below Elektra's).
+    let scout = put(&mut g, 1, 1);
+    let i = g.idx(scout).unwrap();
+    g.perms[i].ctrl = 0;
+    let bear = put(&mut g, 1, 0);
+    let i = g.idx(bear).unwrap();
+    g.perms[i].tapped = true; // can't block
+    // Not offered outside the declare blockers step.
+    let opts = CastOpts { sneak: true, ..Default::default() };
+    assert!(g.cast_cost(0, Src::Hand(0), opts).map_or(true, |m| m.total() == 4), "full cost outside the window");
+    let life = g.players[1].life;
+    g.enter_step(super::priority::Step::BeginCombat);
+    g.combat(0);
+    let elektra = g.perms.iter().find(|x| x.ctrl == 0 && x.card == Some((0, 1)));
+    assert!(elektra.is_some(), "Elektra cast for sneak");
+    assert!(g.idx(bear).is_none(), "her enter trigger destroyed the Bear");
+    assert!(g.idx(scout).is_none(), "the Scout went back to hand");
+    assert_eq!(g.players[1].life, life - 3, "Elektra dealt combat damage, the Scout didn't");
+    assert!(g.players[0].hand.is_empty() && g.players[1].hand.contains(&1), "the Scout is in its owner's hand");
+    // Combat damage: Elektra attacks P1 (CR 702.190), and the returned Scout no longer attacks.
+    let ad = super::priority::attacks_at_damage();
+    let eid = g.perms.iter().find(|x| x.card == Some((0, 1))).unwrap().id;
+    assert_eq!(ad, vec![(eid, 1)], "only Elektra attacks, and she attacks P1");
+}

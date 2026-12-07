@@ -3,6 +3,7 @@
 
 use super::ai;
 use super::compile::*;
+use super::priority::Step;
 use super::state::*;
 use crate::has;
 
@@ -300,6 +301,7 @@ impl<'a> Game<'a> {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
         }
+        self.enter_step(Step::DeclareAttackers);
         let mut declared = if self.is_human(a) {
             self.human_attacks(a)
         } else if self.log.is_some() {
@@ -340,6 +342,9 @@ impl<'a> Game<'a> {
             declared = keep;
         }
         if declared.is_empty() {
+            // (No attackers: the declare attackers step still gives priority; the blockers
+            // and damage steps are skipped, CR 508.8.)
+            self.priority_window();
             return;
         }
         self.in_combat = true;
@@ -369,6 +374,7 @@ impl<'a> Game<'a> {
         if attacks.is_empty() {
             self.in_combat = false;
             self.end_combat();
+            self.priority_window();
             return;
         }
         self.players[a].attacked_this_turn = true;
@@ -542,6 +548,8 @@ impl<'a> Game<'a> {
             .collect();
         defenders.sort();
         defenders.dedup();
+        let seats = |ps: &[usize]| ps.iter().fold(0u32, |m, &d| m | 1 << d);
+        self.priority_window_except(seats(&defenders));
         for &d in &defenders {
             if self.players[d].alive {
                 if self.is_human(d) {
@@ -560,6 +568,7 @@ impl<'a> Game<'a> {
             return;
         }
         // Blocks.
+        self.enter_step(Step::DeclareBlockers);
         for &d in &defenders {
             if !self.players[d].alive {
                 continue;
@@ -740,7 +749,14 @@ impl<'a> Game<'a> {
         }
         self.recalc();
         self.sba();
+        // What a sneak cost can return (CR 702.190a).
+        self.ext.unblocked = attacks
+            .iter()
+            .filter(|at| !at.blocked && self.idx(at.attacker).is_some_and(|i| self.perms[i].ctrl as usize == a))
+            .map(|at| (at.attacker, at.def))
+            .collect();
         // Combat tricks: the attacker first, then each defender.
+        self.priority_window_except(1 << a | seats(&defenders));
         for (k, p) in std::iter::once(a)
             .chain(defenders.iter().copied())
             .enumerate()
@@ -755,6 +771,18 @@ impl<'a> Game<'a> {
                 });
             } else {
                 ai::combat_tricks(self, p, &attacks);
+            }
+        }
+        self.ext.unblocked.clear();
+        // Creatures that entered attacking (sneak) deal combat damage too.
+        for (id, def) in std::mem::take(&mut self.ext.sneaked) {
+            if self.idx(id).is_some() {
+                attacks.push(Attack {
+                    attacker: id,
+                    def,
+                    blockers: Vec::new(),
+                    blocked: false,
+                });
             }
         }
         self.recalc();
@@ -793,6 +821,8 @@ impl<'a> Game<'a> {
     /// Creatures stop attacking and blocking when combat ends.
     pub fn end_combat(&mut self) {
         self.ext.attack_def.clear();
+        self.ext.unblocked.clear();
+        self.ext.sneaked.clear();
         self.ext.block_of.clear();
         self.ext.first_struck = None;
         for x in self.perms.iter_mut() {
@@ -875,6 +905,7 @@ impl<'a> Game<'a> {
     pub(crate) fn damage_steps(&mut self, a: usize, defenders: &[usize], attacks: &[Attack]) {
         self.damage_step(a, attacks, true);
         if self.ext.first_struck.is_some() && self.players[a].alive {
+            self.priority_window_except(defenders.iter().fold(1u32 << a, |m, &d| m | 1 << d));
             for p in std::iter::once(a).chain(defenders.iter().copied()) {
                 if !self.players[p].alive {
                     continue;
@@ -893,6 +924,8 @@ impl<'a> Game<'a> {
             self.run_pending();
         }
         self.damage_step(a, attacks, false);
+        // (Players get priority after combat damage, CR 510.3.)
+        self.priority_window();
     }
 
     pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
@@ -952,6 +985,11 @@ impl<'a> Game<'a> {
             if !any_first {
                 return;
             }
+            // (A first-strike damage step only when someone has first or double strike,
+            // CR 510.4.)
+            self.enter_step(Step::FirstStrikeDamage);
+        } else {
+            self.enter_step(Step::CombatDamage);
         }
         let struck = if first {
             None

@@ -1381,7 +1381,75 @@ impl<'a> Game<'a> {
     /// Pays the ward of permanent `i` targeted by `me`. False if it can't be paid (the
     /// spell or ability is countered).
     pub fn pay_ward(&mut self, me: usize, i: usize) -> bool {
+        let x = self.perms[i].clone();
+        self.pay_ward_of(me, &x)
+    }
+
+    /// Ward of permanent `i`, targeted by `me`. While targets are announced (S3b) ward is a
+    /// triggered ability (CR 702.21a): it goes on the stack above the spell or ability and
+    /// is paid when it resolves (`resolve_ward`); otherwise (targets chosen on resolution)
+    /// it is paid now. True unless it went unpaid.
+    pub fn ward_target(&mut self, me: usize, i: usize) -> bool {
+        let (true, Some(sid)) = (self.ext.announcing, self.ext.announcing_id) else {
+            return self.pay_ward(me, i);
+        };
         let x = &self.perms[i];
+        let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
+        if x.ward == 0 && w == WardCost::default() {
+            return true;
+        }
+        self.pending.push(Pending {
+            ctrl: x.ctrl,
+            source: Some(x.id),
+            card: x.card.unwrap_or((x.ctrl, NO_CARD)),
+            back: false,
+            ability: WARD_TRIGGER,
+            snapshot: Some(x.clone()),
+            subject: Some(sid),
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+        });
+        true
+    }
+
+    /// A ward trigger resolves (CR 702.21a): "counter that spell or ability unless its
+    /// controller pays" the ward cost, as it was when the ability triggered. Countered here means marked: the spell or ability
+    /// does nothing when it would resolve (`Announced::warded`).
+    pub(crate) fn resolve_ward(&mut self, pend: &Pending) {
+        let Some(sid) = pend.subject else { return };
+        let Some(k) = self.stack.iter().rposition(|s| s.id == sid) else {
+            return; // (It has left the stack already.)
+        };
+        let payer = self.stack[k].ctrl as usize;
+        // The ward's cost is the one it triggered with, whatever has happened to the
+        // permanent since (CR 113.7a: the trigger is independent of its source).
+        let Some(x) = pend.snapshot.clone() else { return };
+        if self.pay_ward_of(payer, &x) {
+            return;
+        }
+        self.note(|| format!("  (P{} doesn't pay the ward: it's countered)", payer));
+        if let Some(k) = self.stack.iter().rposition(|s| s.id == sid) {
+            match &mut self.stack[k].kind {
+                StackKind::Spell(sp) => {
+                    sp.targets.get_or_insert_with(Default::default).warded = true;
+                }
+                StackKind::Ability(_) => {
+                    if let Some(e) = self.ext.ability_targets.iter_mut().find(|e| e.0 == sid) {
+                        e.1.warded = true;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Pays the ward of permanent `x` (as it is or last was) for `me`. False if it can't be
+    /// paid (the spell or ability is countered).
+    pub fn pay_ward_of(&mut self, me: usize, x: &Perm) -> bool {
         let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
         let mana = Mana::generic(x.ward as u32);
         if x.ward == 0 && w == WardCost::default() {
@@ -1391,7 +1459,7 @@ impl<'a> Game<'a> {
             return false;
         }
         // (Described now: paying may sacrifice permanents and move `i`.)
-        let desc = self.log.is_some().then(|| self.perm_desc(&self.perms[i]));
+        let desc = self.log.is_some().then(|| self.perm_desc(x));
         if w.discard_or_mana {
             if !self.pay(me, &mana) {
                 self.discard(me);
@@ -1723,6 +1791,7 @@ impl<'a> Game<'a> {
                 if a.warded {
                     self.note(|| "    (the target's ward isn't paid: it's countered)".into());
                     self.ext.ward_countered = true;
+                    self.ext.not_resolving = true;
                     return Vec::new();
                 }
                 if let Some(ids) = self.take_stored_slot() {
@@ -1837,9 +1906,10 @@ impl<'a> Game<'a> {
             let Some(i) = self.idx(id) else { continue };
             let owner = self.perms[i].ctrl as usize;
             if owner != ctx.ctrl {
-                if !self.pay_ward(ctx.ctrl, i) {
+                if !self.ward_target(ctx.ctrl, i) {
                     self.note(|| "    (the target's ward isn't paid: it's countered)".into());
                     self.ext.ward_countered = true;
+                    self.ext.not_resolving = true;
                     return Vec::new();
                 }
                 // The owner's answers (on announcement they wait for the resolution:
@@ -1905,7 +1975,9 @@ impl<'a> Game<'a> {
         if let Some(id) = src {
             self.ext.resolving.push(id);
         }
+        self.ext.resolving_depth += 1;
         self.resolve_pending_inner(pend);
+        self.ext.resolving_depth -= 1;
         if let Some(id) = src {
             if let Some(k) = self.ext.resolving.iter().rposition(|&x| x == id) {
                 self.ext.resolving.remove(k);
@@ -2108,6 +2180,7 @@ impl<'a> Game<'a> {
                 }
                 if any && !legal {
                     self.ext.stored_targets = None;
+                    self.ext.not_resolving = true;
                     self.note(|| {
                         "    (none of its targets is legal any more: it doesn't resolve)".into()
                     });
@@ -2348,6 +2421,13 @@ impl<'a> Game<'a> {
             .filter(|g| g.top)
             .and_then(|_| self.players[me].library.last().map(|&c| (me as u8, c)));
         self.ext.ward_countered = false;
+        // A ward trigger countered it (CR 702.21a): none of it happens, not even the parts
+        // before its first target.
+        if self.ext.stored_targets.as_ref().is_some_and(|a| a.warded) {
+            self.ext.not_resolving = true;
+            self.note(|| "    (the target's ward wasn't paid: it's countered)".into());
+            return;
+        }
         // "Target opponent ..." in a spell being cast: it targets an opponent (Danitha,
         // Spear of Agony).
         if has!(ab.text, "target opponent") && self.ext.cast_watch.as_ref().is_some_and(|w| w.live)
@@ -2700,18 +2780,44 @@ impl<'a> Game<'a> {
     /// Puts the waiting triggered abilities on the stack in APNAP order (CR 603.3b): the
     /// active player's lowest, so the last player's in turn order resolve first.
     fn put_triggers_on_stack(&mut self) {
-        if self.pending.is_empty() {
-            return;
+        // What triggers while abilities are put on the stack and choose their targets (ward,
+        // "becomes the target") goes on the stack too before anyone gets priority (CR
+        // 603.3), above them. (Bounded, against loops.)
+        for _ in 0..8 {
+            if self.pending.is_empty() {
+                return;
+            }
+            self.put_waiting_on_stack();
         }
+    }
+
+    fn put_waiting_on_stack(&mut self) {
         let mut waiting = std::mem::take(&mut self.pending);
         self.apnap_order(&mut waiting);
+        // An activated ability is on the stack before anything its costs set off exists
+        // (CR 602.2a, 602.2i): it goes lowest, whoever controls those triggers. (`waiting`
+        // is pushed from its end.)
+        let activated = |g: &Self, pend: &Pending| {
+            g.pending_ability(pend).is_some_and(|ab| {
+                matches!(ab.trig, Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_))
+            })
+        };
+        if waiting.len() > 1 && waiting.iter().any(|x| activated(self, x)) {
+            let (mut abilities, mut rest): (Vec<Pending>, Vec<Pending>) =
+                waiting.into_iter().partition(|x| activated(self, x));
+            rest.append(&mut abilities);
+            waiting = rest;
+        }
         for pend in waiting.into_iter().rev() {
             let id = self.next_stack_id;
             self.next_stack_id += 1;
             // Step S3a, part 9: a triggered ability chooses its targets as it is put on
             // the stack (CR 603.3d).
             let announced = if self.ext.announce_targets {
-                self.announce_on_stack(&pend)
+                let oi = self.ext.announcing_id.replace(id);
+                let a = self.announce_on_stack(&pend);
+                self.ext.announcing_id = oi;
+                a
             } else {
                 None
             };
@@ -2737,6 +2843,7 @@ impl<'a> Game<'a> {
                 && triggered()
             {
                 self.note(|| "    (it has no legal target: removed from the stack)".into());
+                self.ext.unresolved.push(id);
                 continue;
             }
             self.stack.push(StackItem {
@@ -2820,11 +2927,25 @@ impl<'a> Game<'a> {
     pub fn run_pending(&mut self) {
         let mut guard = 0;
         let base = self.stack.len();
+        // Who gets priority first: the active player (CR 117.3b), or the player who just
+        // acted (117.3c).
+        let mut from = self.active;
         loop {
             self.put_triggers_on_stack();
             if self.stack.len() <= base {
                 break;
             }
+            // Players get priority with the ability on the stack: the bots' hook (S5, off by
+            // default). Not while a spell is cast or something resolves. A bot that acted
+            // may have set off more triggers: they go on the stack first.
+            if base == 0 && guard <= 60 && self.ext.resolving_depth == 0 {
+                if let Some(actor) = self.bot_priority(super::priority::Window::Stack, from) {
+                    from = actor;
+                    guard += 1;
+                    continue;
+                }
+            }
+            from = self.active;
             // (Only triggered abilities are above `base`: a spell cast while one of them
             // resolves has left the stack before that call returns.)
             let Some(StackItem {
@@ -2843,6 +2964,13 @@ impl<'a> Game<'a> {
                 self.forget_ability_targets();
                 break;
             }
+            // Ward (CR 702.21a): its controller's opponent pays, or what targeted is
+            // countered.
+            if pend.ability == WARD_TRIGGER {
+                self.resolve_ward(&pend);
+                self.sba();
+                continue;
+            }
             let ended = self.end_turn;
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
@@ -2854,7 +2982,11 @@ impl<'a> Game<'a> {
             if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
                 self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
             }
+            let outer = std::mem::replace(&mut self.ext.not_resolving, false);
             self.resolve_pending(pend);
+            if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                self.ext.unresolved.push(stack_id);
+            }
             self.batch_one_or_more(from);
             self.sba();
             // Time Stop exiles the rest of the stack.
@@ -4294,7 +4426,7 @@ impl<'a> Game<'a> {
                         self.audit_targets(me, &[id], true, &[]);
                     }
                     if let Some(i) = self.idx(id) {
-                        if self.perms[i].ctrl as usize == me || self.pay_ward(me, i) {
+                        if self.perms[i].ctrl as usize == me || self.ward_target(me, i) {
                             self.actor = me as u8;
                             self.emit_targeted(id);
                             self.hurt(&bctx, id, n);
@@ -4432,7 +4564,7 @@ impl<'a> Game<'a> {
                     };
                     for (id, k) in plan {
                         let Some(i) = self.idx(id) else { continue };
-                        if !self.pay_ward(me, i) {
+                        if !self.ward_target(me, i) {
                             continue;
                         }
                         self.actor = me as u8;
@@ -4508,7 +4640,7 @@ impl<'a> Game<'a> {
                         });
                         if let Some(id) = slay_target {
                             let i = self.idx(id).unwrap();
-                            if self.pay_ward(me, i) {
+                            if self.ward_target(me, i) {
                                 self.actor = ctx.ctrl as u8;
                                 self.emit_targeted(id);
                                 self.hurt(ctx, id, n);
@@ -4626,7 +4758,7 @@ impl<'a> Game<'a> {
                                 {
                                     let paid = match self.idx(id) {
                                         Some(i) if self.perms[i].ctrl as usize != me => {
-                                            self.pay_ward(me, i)
+                                            self.ward_target(me, i)
                                         }
                                         _ => true,
                                     };
@@ -7008,7 +7140,7 @@ impl<'a> Game<'a> {
                         .map(|&i| self.perms[i].id);
                     if let Some(id) = second {
                         let paid = match self.idx(id) {
-                            Some(i) if self.perms[i].ctrl as usize != me => self.pay_ward(me, i),
+                            Some(i) if self.perms[i].ctrl as usize != me => self.ward_target(me, i),
                             _ => true,
                         };
                         if paid {
@@ -9599,7 +9731,7 @@ impl<'a> Game<'a> {
                 );
                 if let Some(i) = pick {
                     let id = self.perms[i].id;
-                    if self.perms[i].ctrl as usize != me && !self.pay_ward(me, i) {
+                    if self.perms[i].ctrl as usize != me && !self.ward_target(me, i) {
                         return;
                     }
                     self.actor = me as u8;

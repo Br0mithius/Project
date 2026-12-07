@@ -3473,3 +3473,80 @@ fn uldaros_copies_the_graveyard_cards_the_player_picks() {
     );
     assert_eq!(g.players[0].graveyard, vec![3]);
 }
+
+/// Design step S4c: the human gets priority in every step where they could act - an
+/// opponent's upkeep, beginning of combat and so on - and not when they have nothing at
+/// instant speed (`may_respond`).
+#[test]
+fn the_human_gets_priority_in_each_step_they_could_act() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bolt", "{G}", "Instant", "Bolt deals 2 damage to any target.", None),
+        card("Growth", "{G}", "Sorcery", "Put a +1/+1 counter on target creature.", None),
+    ]);
+    let phases = |hand: u16| {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        g.players[0].hand = vec![hand];
+        let asks = human(&mut g, |_, _| Answer::Pass);
+        g.take_turn(1, false);
+        let seen: Vec<String> = asks
+            .borrow()
+            .iter()
+            .filter_map(|a| match a {
+                Ask::Act { phase, .. } => Some(phase.clone()),
+                _ => None,
+            })
+            .collect();
+        seen
+    };
+    let with_bolt = phases(1);
+    for step in ["Upkeep (P1's turn)", "Draw step (P1's turn)", "Precombat main phase (P1's turn)"] {
+        assert!(with_bolt.iter().any(|p| p == step), "{step} in {with_bolt:?}");
+    }
+    let with_sorcery = phases(2);
+    assert!(
+        !with_sorcery.iter().any(|p| p.contains("P1's turn)")),
+        "nothing to do at instant speed: {with_sorcery:?}"
+    );
+}
+
+#[test]
+fn the_player_picks_the_attacker_a_sneak_cost_returns() {
+    let d0 = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Ninja", "{4}{B}", "Creature — Human Ninja", "Sneak {B}", Some(("3", "3"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Giant", "{4}{R}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let d1 = prep(&[card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 2);
+    let giant = put(&mut g, 0, 3);
+    for id in [bear, giant] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+        g.perms[i].attacking = true;
+        g.ext.attack_def.push((id, 1));
+    }
+    g.ext.unblocked = vec![(bear, Def::Player(1)), (giant, Def::Player(1))];
+    g.players[0].hand = vec![1];
+    g.in_combat = true;
+    g.enter_step(super::priority::Step::DeclareBlockers);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, suggested, .. } => {
+            // The bot's rule returns the Bear (least power); the player returns the Giant.
+            assert!(options[suggested[0]].contains("Bear"));
+            Answer::Pick(vec![options.iter().position(|o| o.contains("Giant")).unwrap()])
+        }
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    let opts = CastOpts { sneak: true, ..Default::default() };
+    assert!(g.cast(0, Src::Hand(0), opts), "the Ninja is cast for its sneak cost");
+    assert!(asks.borrow().iter().any(|a| matches!(a, Ask::Pick { .. })), "the player was asked");
+    assert!(g.idx(giant).is_none(), "the Giant went back to hand");
+    assert!(g.idx(bear).is_some(), "the Bear still attacks");
+    assert!(g.players[0].hand.contains(&3));
+}
