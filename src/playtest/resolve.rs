@@ -3736,11 +3736,21 @@ impl<'a> Game<'a> {
                     ..
                 } => {
                     let o = owner as usize;
-                    let zone = if from_graveyard {
-                        &mut self.players[o].graveyard
-                    } else {
-                        &mut self.players[o].exile
-                    };
+                    // (From exile, an Aura with nothing to enchant stays there: CR 303.4g.)
+                    if !from_graveyard {
+                        if !self.players[ctrl as usize].alive {
+                            continue;
+                        }
+                        let name = self.players[o].cards[card as usize].name.clone();
+                        if let Some(i) = self.return_from_exile(o, card, ctrl as usize) {
+                            self.note(|| format!("  {} returns (delayed)", name));
+                            if other_counters > 0 {
+                                self.perms[i].other_counters = other_counters;
+                            }
+                        }
+                        continue;
+                    }
+                    let zone = &mut self.players[o].graveyard;
                     let Some(k) = zone.iter().rposition(|&c| c == card) else {
                         continue;
                     };
@@ -8093,16 +8103,13 @@ impl<'a> Game<'a> {
                         });
                         continue;
                     }
-                    if let Some(k) = self.players[owner].exile.iter().rposition(|&c| c == r.1) {
-                        self.players[owner].exile.remove(k);
-                        if let Some(j) = self.enter_card(owner, r.1, back_ctrl, false) {
-                            self.perms[j].sick = x.sick;
-                            // "Return that card to the battlefield tapped".
-                            if text.contains("to the battlefield tapped") {
-                                self.perms[j].tapped = true;
-                            }
-                            done.push(self.perms[j].id);
+                    if let Some(j) = self.return_from_exile(owner, r.1, back_ctrl) {
+                        self.perms[j].sick = x.sick;
+                        // "Return that card to the battlefield tapped".
+                        if text.contains("to the battlefield tapped") {
+                            self.perms[j].tapped = true;
                         }
+                        done.push(self.perms[j].id);
                     }
                 }
             }

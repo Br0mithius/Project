@@ -320,7 +320,11 @@ Not done yet, and known:
   ward, mostly), the rest in log order. (Review: the source is kept only for "until ~
   leaves the battlefield", and the source-gone check reads that wording.) Owed, older: an
   Aura coming back from exile with nothing to enchant should stay in exile (CR 303.4g);
-  it enters, triggers, and is put into the graveyard (Secret Invasion).
+  it enters, triggers, and is put into the graveyard (Secret Invasion). Done (held):
+  `Game::return_from_exile` (until ~ leaves, delayed returns, blinks) attaches a returning
+  Aura to something it can enchant, chosen as it enters (CR 303.4f), or leaves it in
+  exile. Before, it entered on nothing and died to state-based actions. Thanos S5 hero
+  74.63 to 74.61 on 20,000 league games.
 - (Held for the next bump.) Shape part 5: one target per opponent ("for each opponent,
   exile up to one target nonland permanent that player controls": Celebrate the
   Mountain-king, in 6 of the 11 league decks) is chosen as the trigger goes on the stack,

@@ -1794,3 +1794,35 @@ fn a_blink_target_is_chosen_as_the_chapter_goes_on_the_stack() {
     assert!(at("blink targets Seer") < at("resolves Spin"), "{log:#?}");
     assert!(g.idx(seer).is_none(), "the Seer is exiled until the end step: {log:#?}");
 }
+
+/// An Aura that comes back from exile with nothing to enchant stays in exile (CR 303.4g):
+/// it doesn't enter, trigger and go to the graveyard. With a creature around it comes back
+/// on it (CR 303.4f).
+#[test]
+fn an_aura_back_from_exile_with_nothing_to_enchant_stays_in_exile() {
+    for with_bear in [false, true] {
+        let d = prep(&[
+            card("Snare", "{1}{W}", "Enchantment", "", None),
+            card("Blessing", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +1/+1.", None),
+            card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        ]);
+        let mut g = game(&[&d, &d]);
+        let snare = put(&mut g, 0, 0);
+        let bear = with_bear.then(|| put(&mut g, 1, 2));
+        // The Snare holds P1's Blessing, exiled "until the Snare leaves the battlefield".
+        g.players[1].exile.push(1);
+        let i = g.idx(snare).unwrap();
+        g.perms[i].holding.push((1, (1, 1)));
+        g.log = Some(Vec::new());
+        g.leave(i, Zone::Graveyard, false);
+        g.run_pending();
+        g.sba();
+        let log = g.log.take().unwrap();
+        if let Some(bear) = bear {
+            assert_eq!(perm(&g, bear).p, 3, "back on the Bear: {log:#?}");
+        } else {
+            assert_eq!(g.players[1].exile, vec![1], "{log:#?}");
+            assert!(g.players[1].graveyard.is_empty(), "{log:#?}");
+        }
+    }
+}

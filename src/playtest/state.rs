@@ -4466,17 +4466,13 @@ impl<'a> Game<'a> {
             if !self.players[*owner as usize].alive {
                 continue;
             }
-            let pl = &mut self.players[*owner as usize];
-            if let Some(pos) = pl.exile.iter().position(|&c| c == r.1) {
-                pl.exile.remove(pos);
-                // (Logged as coming back because this permanent left.)
-                let outer = std::mem::replace(
-                    &mut self.cause,
-                    super::audit::Cause::Card(perm.card.unwrap_or(*r), perm.ctrl),
-                );
-                self.enter_card(r.0 as usize, r.1, *owner as usize, false);
-                self.cause = outer;
-            }
+            // (Logged as coming back because this permanent left.)
+            let outer = std::mem::replace(
+                &mut self.cause,
+                super::audit::Cause::Card(perm.card.unwrap_or(*r), perm.ctrl),
+            );
+            self.return_from_exile(r.0 as usize, r.1, *owner as usize);
+            self.cause = outer;
         }
         let creature = perm.is_creature();
         let to_gy = matches!(to, Zone::Graveyard);
@@ -5108,6 +5104,32 @@ impl<'a> Game<'a> {
 
     /// Puts card `idx` from player `list`'s deck onto the battlefield under `ctrl`. Returns
     /// its index afterwards (None if it didn't survive arriving).
+    /// What an Aura put onto the battlefield without being cast enchants (CR 303.4f): its
+    /// controller picks something it can enchant as it enters. `None`: nothing it can
+    /// enchant, so it stays where it is (CR 303.4g); `Some(None)`: not an Aura.
+    pub(crate) fn aura_host_on_entering(&self, ctrl: usize, card: CardRef) -> Option<Option<u32>> {
+        if !self.card(card).is(T_AURA) {
+            return Some(None);
+        }
+        let i = self.h_aura_target(ctrl, card)?;
+        Some(Some(self.perms[i].id))
+    }
+
+    /// Card `c` of player `owner`'s list comes back from exile onto the battlefield under
+    /// `ctrl`'s control ("until ~ leaves", "at the beginning of the next end step", a
+    /// blink): an Aura with nothing to enchant stays in exile (CR 303.4g). The new
+    /// permanent, if it entered.
+    pub(crate) fn return_from_exile(&mut self, owner: usize, c: u16, ctrl: usize) -> Option<usize> {
+        let k = self.players[owner].exile.iter().rposition(|&x| x == c)?;
+        let host = self.aura_host_on_entering(ctrl, (owner as u8, c))?;
+        self.players[owner].exile.remove(k);
+        let i = self.enter_card(owner, c, ctrl, false)?;
+        if let Some(h) = host.filter(|&id| self.idx(id).is_some()) {
+            self.attach_to(i, h);
+        }
+        self.idx(self.perms[i].id)
+    }
+
     pub fn enter_card(
         &mut self,
         list: usize,
