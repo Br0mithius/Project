@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""One table for every measurement: research/data/results.tsv (append-only).
+"""One table for every measurement (append-only), kept in parts so no file grows past
+GitHub's size limits: research/data/results.tsv holds every row except the card and land
+values of a campaign, which go to that campaign's folder
+(research/data/campaign_<commit>/results.tsv). research/data/results_index.txt lists the
+campaign parts; `load` reads the main table and then every listed part, in that order, and
+`append` puts each row in its part and lists a new part in the index.
 
 Every simulated result goes in as one row with what is needed to check or re-run it
 (commit, simulator version, seed, games, opponents). Summaries are generated from the
@@ -15,6 +20,7 @@ table, never edited by hand.
     results.py view flags                  verdicts per bot rule
     results.py view commanders <out dir>   one folder per commander + summary.tsv (card average vs each deck)
     results.py check                       schema and duplicate check
+    results.py split                       move campaign rows from the main table to their parts
 
 Kinds: card_value (a card in a deck against a vanilla stand-in), swap (a card in place of
 another), flag (a bot rule: one seat changed, or every seat with one seat reverting),
@@ -29,7 +35,10 @@ import sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TABLE = os.path.join(HERE, "..", "data", "results.tsv")
+DATA = os.path.join(HERE, "..", "data")
+TABLE = os.path.join(DATA, "results.tsv")
+INDEX = os.path.join(DATA, "results_index.txt")
+CAMPAIGN_KINDS = ("card_value", "land")
 COLS = [
     "date", "commit", "sim", "kind", "commander", "deck", "subject", "baseline",
     "games", "seed", "opponents", "value", "se", "table_value", "table_se",
@@ -43,22 +52,52 @@ def today():
     return datetime.date.today().isoformat()
 
 
+def parts():
+    """The table's files, in reading order: the main table, then the campaign parts listed
+    in the index (paths relative to research/data)."""
+    out = [TABLE]
+    if os.path.exists(INDEX):
+        with open(INDEX) as f:
+            out += [os.path.join(DATA, l.strip()) for l in f if l.strip() and not l.startswith("#")]
+    return out
+
+
+def part_for(row):
+    """Where a row is kept: a campaign's card and land values in that campaign's folder,
+    everything else in the main table."""
+    folder = os.path.join(DATA, f"campaign_{row.get('commit', '')}")
+    if row.get("kind") in CAMPAIGN_KINDS and row.get("commit") and os.path.isdir(folder):
+        return os.path.join(folder, "results.tsv")
+    return TABLE
+
+
 def load():
-    if not os.path.exists(TABLE):
-        return []
-    with open(TABLE, newline="") as f:
-        return list(csv.DictReader(f, delimiter="\t"))
+    rows = []
+    for path in parts():
+        if os.path.exists(path):
+            with open(path, newline="") as f:
+                rows += list(csv.DictReader(f, delimiter="\t"))
+    return rows
 
 
 def append(rows):
-    new = not os.path.exists(TABLE)
-    with open(TABLE, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", extrasaction="raise", lineterminator="\n")
-        if new:
-            w.writeheader()
-        for r in rows:
-            w.writerow({c: r.get(c, "") for c in COLS})
-    print(f"{len(rows)} row(s) added to {os.path.relpath(TABLE)}")
+    by_part = defaultdict(list)
+    for r in rows:
+        by_part[part_for(r)].append(r)
+    listed = set(os.path.normpath(p) for p in parts())
+    for path, part_rows in by_part.items():
+        new = not os.path.exists(path)
+        with open(path, "a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", extrasaction="raise", lineterminator="\n")
+            if new:
+                w.writeheader()
+            for r in part_rows:
+                w.writerow({c: r.get(c, "") for c in COLS})
+        if os.path.normpath(path) not in listed:
+            with open(INDEX, "a") as f:
+                f.write(os.path.relpath(path, DATA).replace(os.sep, "/") + "\n")
+            listed.add(os.path.normpath(path))
+        print(f"{len(part_rows)} row(s) added to {os.path.relpath(path)}")
 
 
 def opts(argv):
@@ -301,6 +340,23 @@ def view_flags(rows):
         print(f"{flag:28} {deck:10} " + "  ".join(parts))
 
 
+def split():
+    """Move every campaign row still in the main table to its campaign's part (first-seen
+    order), keeping each file's row order; run once when the table was split, harmless again."""
+    with open(TABLE, newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    keep = [r for r in rows if part_for(r) == TABLE]
+    moved = [r for r in rows if part_for(r) != TABLE]
+    with open(TABLE, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", extrasaction="raise", lineterminator="\n")
+        w.writeheader()
+        for r in keep:
+            w.writerow({c: r.get(c, "") for c in COLS})
+    if moved:
+        append(moved)
+    print(f"{len(keep)} rows stay in {os.path.relpath(TABLE)}, {len(moved)} moved to campaign parts")
+
+
 def check(rows):
     bad = [i for i, r in enumerate(rows) if any(r.get(c) in (None, "") for c in ("commit", "kind", "subject", "value", "se", "games"))]
     seen, dup = set(), 0
@@ -335,6 +391,8 @@ def main():
         view_commanders(pos[1], load())
     elif cmd == "check":
         check(load())
+    elif cmd == "split":
+        split()
     else:
         sys.exit(__doc__)
 
