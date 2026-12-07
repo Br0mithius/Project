@@ -72,7 +72,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    player gets priority (CR 117.5); sneak is cast in the declare blockers step. Bots
 //    adopt the three S3b targeting guards (HELP_TARGET_FITS, DESTROY_NEEDS_VICTIM,
 //    SPOKEN_FOR).
-pub const SIM_VERSION: u32 = 16;
+// 17: the at-resolution removal series (research/design/stack_priority_layers.md 3.6): an
+//    unpaid ward counters the spell or ability (CR 702.21a); optional abilities, creature-
+//    type targets, "damage equal to", exile until ~ leaves (nothing exiled once the source
+//    is gone, CR 610.3b), one target per opponent (pays ward), connive, graveyard cards and
+//    blink of one target choose their targets as they go on the stack; an Aura back from
+//    exile enters attached to something it can legally enchant or stays in exile
+//    (CR 303.4f, 303.4g).
+pub const SIM_VERSION: u32 = 17;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
