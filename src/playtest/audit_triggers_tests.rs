@@ -2098,3 +2098,20 @@ fn an_exile_until_with_life_gain_is_announced() {
     assert!(g.idx(giant).is_none(), "{log:#?}");
     assert_eq!(g.players[0].life, life + 2, "{log:#?}");
 }
+
+/// "Each" in a trigger condition doesn't keep the target player from announcing ("whenever
+/// you draw your second card each turn, target player mills three cards": Master's
+/// Councillors); in what the ability does it does ("two target players each draw a card"),
+/// and so does an X counted from the target ("draw X cards, where X is the number of cards
+/// put into target player's graveyard ...").
+#[test]
+fn which_target_player_wordings_announce() {
+    let slots = |text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", "Artifact", text, None));
+        let ab = c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone();
+        compile::announce_slots_or_gap(&ab).map(|s| s.len()).ok()
+    };
+    assert_eq!(slots("Whenever you draw your second card each turn, target player mills three cards."), Some(1));
+    assert_eq!(slots("{2}{W}: Two target players each draw a card."), None);
+    assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), None);
+}

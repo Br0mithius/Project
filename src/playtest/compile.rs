@@ -1530,6 +1530,13 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     // combat if able".)
     let body: String = body.split('"').step_by(2).collect::<Vec<_>>().join("");
     let body = body.as_str();
+    // The words below are read in what the ability does, not in its trigger condition
+    // ("whenever you draw your second card each turn, target player mills three cards").
+    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+        body.split_once(", ").map_or(body, |x| x.1)
+    } else {
+        body
+    };
     let ok_effect = match e {
         Effect::Drain { each, .. } => !*each,
         Effect::Mill { .. } | Effect::Draw { .. } => true,
@@ -1549,11 +1556,12 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
             "you gain",
             "each",
             "two target",
+            "where x",
             "if ",
             "then ",
         ]
         .iter()
-        .any(|w| body.contains(w))
+        .any(|w| does.contains(w))
 }
 
 /// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
