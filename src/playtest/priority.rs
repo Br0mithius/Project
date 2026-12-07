@@ -369,7 +369,8 @@ mod tests {
         let skips = super::super::state::SBA_SKIPS.with(|n| n.get());
         g.priority_window();
         assert_eq!(super::super::state::SBA_SKIPS.with(|n| n.get()), skips + 1);
-        // A change to a player alone is enough to check again.
+        // A change to a player alone is enough to check again. (Life is a `recalc` input too,
+        // so this passes on the battlefield's mark as well: the players' mark is a backstop.)
         g.players[1].life = 0;
         g.priority_window();
         assert!(!g.players[1].alive, "P1 lost at 0 life");

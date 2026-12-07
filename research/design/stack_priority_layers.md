@@ -282,8 +282,8 @@ Not done yet, and known:
 - The at-resolution path is kept: abilities that don't announce yet (fights, and every
   shape `announce_slots` doesn't cover) still use it, and tests turn the switch off to
   compare. It goes when the last of them announces.
-- A human who casts a spell for its sneak cost doesn't choose the attacker it returns: the
-  bot's rule picks it (`ai::sneak_returns`, the one with the least power).
+- (Done after PR 71.) A human who casts a spell for its sneak cost chooses the attacker it
+  returns (`Game::h_sneak_returns`); the bots keep `ai::sneak_returns`.
 - A ward trigger whose permanent has left uses the ward the permanent last had.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
