@@ -11,3 +11,7 @@ seeds (21, 22, 23).
   `stage2_pick.py` picked, 1,500 more, seed 22; `picks3/` and `s3/` every stage-1 card again,
   1,500 more, seed 23 (run side by side with stage 1, same card list as earlier campaigns);
   `lands/` both Thanos lists' nonbasic lands, 12,000 games per opponent set.
+- Runs: stage 1 47737916569, stage 3 47737922603, lands 47737928925, stage 2 47756887898,
+  stage 4 (every card again, 1,500 games, seed 24) 47775910819. Rows in this folder's
+  `results.tsv`. Alone, these values scored below v16 (see `../builder_bench_v17/`); shipped
+  pooled with campaigns 524a618 and b732666 (`export_values.py --pool`).

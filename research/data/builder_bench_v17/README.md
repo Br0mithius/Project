@@ -49,3 +49,23 @@ Pool confirmation (pool3 against the shipped v16 values, version-17 code):
 
 Ahead on all five seeds, mean +0.37. Shipping pooled values needs Brom's decision (the
 one-simulator-version rule is theirs).
+
+## Shipped: pooled values (Brom's decision, 7 Dec)
+
+`export_values.py --commit 78a86f0 --pool 524a618,b732666 --sim 17`: per card and deck the
+v17 campaign (stages 1-4) pooled with v16 and v15, except values that changed by more than 3
+se against v17 (56 from v16, 68 from v15 left out). Against the v16 values, version-17 code,
+fresh seeds:
+
+| seed | v16 | **pooled (shipped)** | difference |
+|---|---|---|---|
+| 113 | 39.70 | **40.17** | +0.47 |
+| 127 | 40.85 | **40.88** | +0.03 |
+| 131 | 40.60 | **41.16** | +0.56 |
+| 137 | 40.71 | **40.97** | +0.26 |
+
+Mean +0.33, ahead on all four (and on the five investigation seeds with the simpler pool3).
+
+PR 61's rule on the pooled values (`rule16384_pooled_s113`, `_s127`): no deck changes on either
+seed. With three campaigns pooled, every own row of the Thanos lists is precise enough that the
+old per-row rule and the pooled rule pick the same cards.
