@@ -1663,3 +1663,20 @@ on main 78a86f0 (SIM 17), 12,000 paired games per deck, seven decks:
 Other decks 0.00. The first seed's small gain doesn't repeat on the fresh seed (the same
 on the pre-merge batch a4d6563: +0.006 / -0.006 / -0.002), so it stays off. Overpaying
 wards is not where the SIM 17 drop comes from; that is the real cost of wards now owed.
+
+## 7 Dec: one campaign is one draw; card values now pooled across campaigns
+
+The SIM_VERSION 17 campaign (`data/campaign_78a86f0/`, new seeds 21-23, then a fourth stage,
+seed 24, so every card has at least 3,500 games) scored below the stale v16 values on every
+benchmark seed: -0.52 / -0.94 / -0.94 / -1.46 after three stages, -0.85 / -0.28 / -0.52 /
+-1.17 after four (seeds 97 / 101 / 103 / 107), although card by card it agreed with v16 within
+noise and PR 78 changed no builder code. Per-deck mean shifts v16 to v17 mirrored v15 to v16:
+deck-wide offsets shared by a campaign's cards. Giving v17 the v16 deck means recovered about
+a third of the gap; centring each deck cost v16 0.41 / 0.11. Pooling v15, v16 and v17 per card
+and deck beat every single set on all five seeds tried (+0.22 / +0.23 / +0.49 / +0.14 / +0.76
+over v16). So the shipped values are limited by games per card, a campaign's values carry
+about a point of benchmark luck, and simulator bumps since 15 moved too few cards to see. By
+Brom's decision the export now pools campaigns (`export_values.py --pool`, an older value left
+out when more than 3 se from the newest); shipped pooled v17+v16+v15 values: +0.47 / +0.03 /
++0.56 / +0.26 over v16 on fresh seeds 113 / 127 / 131 / 137 (`data/builder_bench_v17/`).
+
