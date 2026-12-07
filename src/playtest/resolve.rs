@@ -45,6 +45,9 @@ pub struct Ctx<'a> {
     pub about: Option<usize>,
 }
 
+/// "Exile ... until ~ leaves the battlefield": the source holds the card (CR 610.3).
+const UNTIL_SOURCE_LEAVES: &str = "until ~ leaves the battlefield";
+
 /// Labels of `Effect::Rule` the simulator acts on; the rest change nothing in its games.
 pub const RULES_MODELLED: &[&str] = &[
     "prevents combat damage to or by one creature",
@@ -1382,7 +1385,7 @@ impl<'a> Game<'a> {
     /// spell or ability is countered).
     pub fn pay_ward(&mut self, me: usize, i: usize) -> bool {
         let x = self.perms[i].clone();
-        self.pay_ward_of(me, &x)
+        self.pay_ward_of(me, &x, None)
     }
 
     /// Ward of permanent `i`, targeted by `me`. While targets are announced (S3b) ward is a
@@ -1429,19 +1432,42 @@ impl<'a> Game<'a> {
         // The ward's cost is the one it triggered with, whatever has happened to the
         // permanent since (CR 113.7a: the trigger is independent of its source).
         let Some(x) = pend.snapshot.clone() else { return };
-        if self.pay_ward_of(payer, &x) {
+        // (A bot paying with sacrifices keeps the ability's own source when it can, where
+        // the ability needs it: "exile ... until ~ leaves the battlefield" does nothing once
+        // ~ is gone, CR 610.3b.)
+        let spare = match &self.stack[k].kind {
+            StackKind::Ability(a) => a.source.filter(|_| {
+                self.pending_ability(a).is_some_and(|ab| {
+                    ab.text.contains(UNTIL_SOURCE_LEAVES)
+                        && ab.effects.iter().any(|e| matches!(e, Effect::Exile { until: true, .. }))
+                })
+            }),
+            StackKind::Spell(_) => None,
+        };
+        if self.pay_ward_of(payer, &x, spare) {
             return;
         }
+        // Countered (CR 702.21a, 701.6). It is marked, and leaves when it is next on top:
+        // a spell as a countered spell (`cast_inner`, graveyard or where it goes when
+        // countered), an ability doing nothing; the triggers above it (its cast triggers)
+        // still resolve first. A spell that can't be countered stays and resolves (CR
+        // 101.2: the ward's counter does nothing).
+        let Some(k) = self.stack.iter().rposition(|s| s.id == sid) else { return };
+        if let StackKind::Spell(sp) = &self.stack[k].kind {
+            let c = &self.players[sp.list].cards[sp.idx as usize];
+            if self.uncounterable(sp.ctrl, c, sp.spell_types) {
+                self.note(|| format!("  (P{} doesn't pay the ward, but the spell can't be countered)", payer));
+                return;
+            }
+        }
         self.note(|| format!("  (P{} doesn't pay the ward: it's countered)", payer));
-        if let Some(k) = self.stack.iter().rposition(|s| s.id == sid) {
-            match &mut self.stack[k].kind {
-                StackKind::Spell(sp) => {
-                    sp.targets.get_or_insert_with(Default::default).warded = true;
-                }
-                StackKind::Ability(_) => {
-                    if let Some(e) = self.ext.ability_targets.iter_mut().find(|e| e.0 == sid) {
-                        e.1.warded = true;
-                    }
+        match &mut self.stack[k].kind {
+            StackKind::Spell(sp) => {
+                sp.targets.get_or_insert_with(Default::default).warded = true;
+            }
+            StackKind::Ability(_) => {
+                if let Some(e) = self.ext.ability_targets.iter_mut().find(|e| e.0 == sid) {
+                    e.1.warded = true;
                 }
             }
         }
@@ -1449,7 +1475,7 @@ impl<'a> Game<'a> {
 
     /// Pays the ward of permanent `x` (as it is or last was) for `me`. False if it can't be
     /// paid (the spell or ability is countered).
-    pub fn pay_ward_of(&mut self, me: usize, x: &Perm) -> bool {
+    pub fn pay_ward_of(&mut self, me: usize, x: &Perm, spare: Option<u32>) -> bool {
         let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
         let mana = Mana::generic(x.ward as u32);
         if x.ward == 0 && w == WardCost::default() {
@@ -1476,7 +1502,13 @@ impl<'a> Game<'a> {
             self.discard(me);
         }
         for _ in 0..w.sacrifice {
-            if let Some(j) = self.h_sacrifice(me, 0xFFFF, &Default::default()) {
+            let keep = spare.filter(|_| !self.is_human(me));
+            let other = keep.and_then(|s| {
+                (0..self.perms.len())
+                    .filter(|&j| self.perms[j].ctrl as usize == me && self.perms[j].id != s)
+                    .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)))
+            });
+            if let Some(j) = other.or_else(|| self.h_sacrifice(me, 0xFFFF, &Default::default())) {
                 self.sacrifice(j);
             }
         }
@@ -1607,6 +1639,7 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
+                SlotKind::Card | SlotKind::Blink => super::audit::effect_kind(effect),
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1619,7 +1652,8 @@ impl<'a> Game<'a> {
                     ids
                 }
                 SlotKind::Exile => {
-                    let give_up = !harmful && !t.mass;
+                    let until = matches!(effect, Effect::Exile { until: true, .. });
+                    let give_up = !harmful && !t.mass && !until;
                     let o = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
                     let ids = self.choose_new(ctx, t, harmful);
                     self.ext.own_pick = o;
@@ -1641,6 +1675,13 @@ impl<'a> Game<'a> {
                     ids
                 }
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
+                // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
+                // announcing, returns nothing.
+                SlotKind::Card | SlotKind::Blink => {
+                    self.ext.announce_out.clear();
+                    self.apply(ctx, effect);
+                    std::mem::take(&mut self.ext.announce_out)
+                }
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
                 // deals nothing (`Effect::Damage` under `announcing`).
@@ -1724,12 +1765,107 @@ impl<'a> Game<'a> {
     }
 
     /// `legal_now` for an announced target that may be a player (`player_subject`): a
-    /// player is a legal target while still in the game.
+    /// player is a legal target while still in the game; a graveyard card (`card_subject`)
+    /// while it is still in that graveyard.
     fn target_legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+        if subject_card(id).is_some() {
+            return self.card_target_now(id).is_some();
+        }
         match subject_player(id) {
             Some(o) => self.players.get(o).is_some_and(|p| p.alive),
             None => self.legal_now(ctx, t, id),
         }
+    }
+
+    /// Where the announced graveyard card `id` (`card_subject`) is now: its owner and place
+    /// in their graveyard, if it is still there.
+    fn card_target_now(&self, id: u32) -> Option<(usize, usize)> {
+        let (o, c) = subject_card(id)?;
+        let k = self.players.get(o)?.graveyard.iter().rposition(|&x| x == c)?;
+        Some((o, k))
+    }
+
+    /// The permanent of ours "exile up to one target creature you control, then return it"
+    /// blinks: announced, the one chosen then if it is still ours and of the kind (CR
+    /// 608.2b); while announcing, chosen as the effect chooses and kept (nothing is exiled
+    /// yet, but it is targeted); otherwise chosen now.
+    fn blink_target(
+        &mut self,
+        ctx: &Ctx,
+        types: u16,
+        choose: impl FnOnce(&Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
+                    let x = &self.perms[i];
+                    x.ctrl as usize == ctx.ctrl
+                        && Some(x.id) != ctx.src
+                        && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                });
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some(i) = pick {
+                let id = self.perms[i].id;
+                if self.log.is_some() {
+                    let line = format!(
+                        "    {} blink targets {}",
+                        self.source_label(ctx),
+                        self.perm_desc(&self.perms[i])
+                    );
+                    self.note(|| line);
+                }
+                self.actor = ctx.ctrl as u8;
+                self.emit_targeted(id);
+                self.ext.announce_out.push(id);
+            }
+            return None;
+        }
+        pick
+    }
+
+    /// The card in a graveyard that "return target creature card from your graveyard"
+    /// returns (owner, place): announced, the card chosen then if it is still there (CR
+    /// 608.2b); while announcing, chosen as the effect chooses and kept (nothing returns
+    /// yet); otherwise chosen now.
+    fn grave_target(
+        &mut self,
+        ctx: &Ctx,
+        choose: impl FnOnce(&Self) -> Option<(usize, usize)>,
+    ) -> Option<(usize, usize)> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids.first().and_then(|&id| self.card_target_now(id));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some((o, k)) = pick {
+                let c = self.players[o].graveyard[k];
+                if self.log.is_some() {
+                    let line = format!(
+                        "    {} targets {} in P{}'s graveyard",
+                        self.source_label(ctx),
+                        self.players[o].cards[c as usize].name,
+                        o
+                    );
+                    self.note(|| line);
+                }
+                self.ext.announce_out.push(card_subject(o, c));
+            }
+            return None;
+        }
+        pick
     }
 
     /// Is the announced target `id` still a legal target for `t` (CR 608.2b)? It is on the
@@ -1749,7 +1885,12 @@ impl<'a> Game<'a> {
     /// left the battlefield or is no longer a legal one is dropped; then its owner may
     /// answer (redirect, protection), as in `choose_new`.
     fn stored_now(&mut self, ctx: &Ctx, t: &Target, harmful: bool, ids: Vec<u32>) -> Vec<u32> {
-        let n = t.count.max(1) as usize;
+        // (One target per opponent: a "single target" only if one was chosen in all.)
+        let n = if t.restr.has(restrict::PER_OPPONENT) {
+            ids.len()
+        } else {
+            t.count.max(1) as usize
+        };
         let mut out = Vec::new();
         for id in ids {
             if !self.legal_now(ctx, t, id) {
@@ -1798,7 +1939,18 @@ impl<'a> Game<'a> {
             if t.whose == Whose::Any {
                 alts.extend(self.candidates(ctx, t, false));
             }
-            alts.retain(|&j| self.perms[j].ctrl as usize != owner);
+            if t.restr.has(restrict::PER_OPPONENT) {
+                // "... that player controls": the new target must be the same player's too,
+                // so the owner can only move it to a permanent of its own it values less.
+                let v = self.idx(id).map_or(0.0, |i| ai::perm_value(self, i));
+                alts.retain(|&j| {
+                    self.perms[j].ctrl as usize == owner
+                        && self.perms[j].id != id
+                        && ai::perm_value(self, j) < v
+                });
+            } else {
+                alts.retain(|&j| self.perms[j].ctrl as usize != owner);
+            }
             if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
                 self.spell_target_chosen(Some(new_id), None);
                 let Some(j) = self.idx(new_id) else {
@@ -1863,6 +2015,15 @@ impl<'a> Game<'a> {
                 }
                 for i in picks {
                     let id = self.perms[i].id;
+                    if !self.ward_target(ctx.ctrl, i) {
+                        self.note(|| "    (the target's ward isn't paid: it's countered)".into());
+                        self.ext.ward_countered = true;
+                        self.ext.not_resolving = true;
+                        return Vec::new();
+                    }
+                    if self.idx(id).is_none() {
+                        continue;
+                    }
                     self.actor = ctx.ctrl as u8;
                     self.emit_targeted(id);
                     out.push(id);
@@ -1977,6 +2138,24 @@ impl<'a> Game<'a> {
             self.last_targets = out.clone();
         }
         out
+    }
+
+    /// An optional ability ("you may destroy target artifact or enchantment") whose harmful
+    /// target, announced as it went on the stack, is a permanent of its bot controller's
+    /// own: the forced pick (CR 603.3d: a legal target if there is one) chose it, and the
+    /// bot says no. (The player at the table answers the "may" themselves.)
+    fn may_harms_own(&self, ctx: &Ctx, ab: &SimAbility) -> bool {
+        let me = ctx.ctrl;
+        if self.is_human(me) {
+            return false;
+        }
+        let (Some(a), Some(slots)) = (self.ext.stored_targets.as_ref(), announce_slots(ab)) else {
+            return false;
+        };
+        slots.iter().zip(a.slots.iter()).any(|(s, ids)| {
+            s.harmful
+                && ids.iter().any(|&id| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == me))
+        })
     }
 
     /// Resolves one pending trigger or spell ability.
@@ -2284,7 +2463,7 @@ impl<'a> Game<'a> {
                     }
                     None => false,
                 };
-        } else if ab.optional && !self.h_may(&ctx, ab) {
+        } else if ab.optional && (self.may_harms_own(&ctx, ab) || !self.h_may(&ctx, ab)) {
             // ("You may discard your hand. ... X is the number of cards discarded this way":
             // none.)
             if has!(ab.text, "discard your hand") {
@@ -3557,11 +3736,21 @@ impl<'a> Game<'a> {
                     ..
                 } => {
                     let o = owner as usize;
-                    let zone = if from_graveyard {
-                        &mut self.players[o].graveyard
-                    } else {
-                        &mut self.players[o].exile
-                    };
+                    // (From exile, an Aura with nothing to enchant stays there: CR 303.4g.)
+                    if !from_graveyard {
+                        if !self.players[ctrl as usize].alive {
+                            continue;
+                        }
+                        let name = self.players[o].cards[card as usize].name.clone();
+                        if let Some(i) = self.return_from_exile(o, card, ctrl as usize) {
+                            self.note(|| format!("  {} returns (delayed)", name));
+                            if other_counters > 0 {
+                                self.perms[i].other_counters = other_counters;
+                            }
+                        }
+                        continue;
+                    }
+                    let zone = &mut self.players[o].graveyard;
                     let Some(k) = zone.iter().rposition(|&c| c == card) else {
                         continue;
                     };
@@ -4325,6 +4514,19 @@ impl<'a> Game<'a> {
                 let outer = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
                 let ids = self.choose(ctx, target, harmful);
                 self.ext.own_pick = outer;
+                // "Exile target creature ... until ~ leaves the battlefield": if ~ left before
+                // this resolves, nothing is exiled (CR 610.3a, 610.3b).
+                if *until
+                    && !target.mass
+                    && text.contains(UNTIL_SOURCE_LEAVES)
+                    && ctx.src.is_some()
+                    && self.src_idx(ctx).is_none()
+                {
+                    if !ids.is_empty() {
+                        self.note(|| "    (its source has left the battlefield: nothing is exiled)".into());
+                    }
+                    return;
+                }
                 // "That player may search their library for that many basic land cards, put
                 // those cards onto the battlefield tapped" (Settle the Wreckage): one per
                 // creature exiled, tokens too.
@@ -6809,7 +7011,11 @@ impl<'a> Game<'a> {
                 let all = text.contains("return all")
                     || text.contains("return each")
                     || text.contains("put all");
-                self.last_targets.clear();
+                // (Announcing, it only chooses its target: `announce_targets_of` keeps what
+                // was being resolved.)
+                if !self.ext.announcing {
+                    self.last_targets.clear();
+                }
                 // "Return ~ / this card from your graveyard", "when ~ dies, return it": the
                 // card itself; "whenever a creature you control dies, return that card": the
                 // card that just died. Only that card, and only if it's there.
@@ -6825,7 +7031,7 @@ impl<'a> Game<'a> {
                         {
                             self.h_reanimate(me, any, &Default::default(), &d)
                         }
-                        None => self.h_reanimate(me, any, &ctx.card_restr, &d),
+                        None => self.grave_target(ctx, |g| g.h_reanimate(me, any, &ctx.card_restr, &d)),
                     };
                     let Some((o, k)) = pick else {
                         break;
@@ -7032,7 +7238,10 @@ impl<'a> Game<'a> {
                     pick
                 } else {
                     let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
-                    self.h_regrowth(me, creature, &ctx.card_restr, &d)
+                    self.grave_target(ctx, |g| {
+                        g.h_regrowth(me, creature, &ctx.card_restr, &d).map(|k| (me, k))
+                    })
+                    .map(|(_, k)| k)
                 };
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard.remove(k);
@@ -7821,16 +8030,23 @@ impl<'a> Game<'a> {
                             .and_then(|r| r.split([',', '.']).next())
                             .unwrap_or("you control")
                             .contains("you control");
-                        self.h_blink(
-                            me,
-                            src,
-                            types,
-                            !delayed,
-                            text.contains("up to one"),
-                            &done,
-                            any,
-                        )
-                        .or_else(|| {
+                        let pick = |g: &Self| {
+                            g.h_blink(
+                                me,
+                                src,
+                                types,
+                                !delayed,
+                                text.contains("up to one"),
+                                &done,
+                                any,
+                            )
+                        };
+                        let chosen = if times == 1 {
+                            self.blink_target(ctx, types, pick)
+                        } else {
+                            pick(self)
+                        };
+                        chosen.or_else(|| {
                             // "Two target ...": two of them whenever two are legal - the
                             // other one a tapped land (it comes back untapped) if nothing
                             // gains more.
@@ -7887,16 +8103,13 @@ impl<'a> Game<'a> {
                         });
                         continue;
                     }
-                    if let Some(k) = self.players[owner].exile.iter().rposition(|&c| c == r.1) {
-                        self.players[owner].exile.remove(k);
-                        if let Some(j) = self.enter_card(owner, r.1, back_ctrl, false) {
-                            self.perms[j].sick = x.sick;
-                            // "Return that card to the battlefield tapped".
-                            if text.contains("to the battlefield tapped") {
-                                self.perms[j].tapped = true;
-                            }
-                            done.push(self.perms[j].id);
+                    if let Some(j) = self.return_from_exile(owner, r.1, back_ctrl) {
+                        self.perms[j].sick = x.sick;
+                        // "Return that card to the battlefield tapped".
+                        if text.contains("to the battlefield tapped") {
+                            self.perms[j].tapped = true;
                         }
+                        done.push(self.perms[j].id);
                     }
                 }
             }

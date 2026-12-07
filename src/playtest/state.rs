@@ -1590,6 +1590,18 @@ pub fn player_subject(p: usize) -> u32 {
     u32::MAX - 1 - p as u32
 }
 
+/// An announced target that is a card in a graveyard ("return target creature card from
+/// your graveyard"): card `c` of player `o`'s list, kept among permanent ids like
+/// `player_subject` (permanent ids stay far below 2^30).
+pub fn card_subject(o: usize, c: u16) -> u32 {
+    0x4000_0000 | (o as u32) << 16 | c as u32
+}
+
+/// The graveyard card an announced target stands for (see `card_subject`).
+pub fn subject_card(id: u32) -> Option<(usize, u16)> {
+    (id & 0xC000_0000 == 0x4000_0000).then(|| (((id >> 16) & 0x3FFF) as usize, id as u16))
+}
+
 /// The player a `Pending::subject` stands for (see `player_subject`).
 pub fn subject_player(id: u32) -> Option<usize> {
     let k = u32::MAX - id;
@@ -4454,17 +4466,13 @@ impl<'a> Game<'a> {
             if !self.players[*owner as usize].alive {
                 continue;
             }
-            let pl = &mut self.players[*owner as usize];
-            if let Some(pos) = pl.exile.iter().position(|&c| c == r.1) {
-                pl.exile.remove(pos);
-                // (Logged as coming back because this permanent left.)
-                let outer = std::mem::replace(
-                    &mut self.cause,
-                    super::audit::Cause::Card(perm.card.unwrap_or(*r), perm.ctrl),
-                );
-                self.enter_card(r.0 as usize, r.1, *owner as usize, false);
-                self.cause = outer;
-            }
+            // (Logged as coming back because this permanent left.)
+            let outer = std::mem::replace(
+                &mut self.cause,
+                super::audit::Cause::Card(perm.card.unwrap_or(*r), perm.ctrl),
+            );
+            self.return_from_exile(r.0 as usize, r.1, *owner as usize);
+            self.cause = outer;
         }
         let creature = perm.is_creature();
         let to_gy = matches!(to, Zone::Graveyard);
@@ -5096,6 +5104,51 @@ impl<'a> Game<'a> {
 
     /// Puts card `idx` from player `list`'s deck onto the battlefield under `ctrl`. Returns
     /// its index afterwards (None if it didn't survive arriving).
+    /// What an Aura put onto the battlefield without being cast enchants (CR 303.4f): its
+    /// controller picks something it can enchant as it enters. `None`: nothing it can
+    /// enchant, so it stays where it is (CR 303.4g); `Some(None)`: not an Aura.
+    pub(crate) fn aura_host_on_entering(&self, ctrl: usize, card: CardRef) -> Option<Option<u32>> {
+        let c = self.card(card);
+        if !c.is(T_AURA) {
+            return Some(None);
+        }
+        // What it can legally enchant: its "enchant" type, no protection from its colours
+        // (CR 303.4d). Not targeting, so hexproof, shroud and ward don't matter.
+        // ("Enchant creature you control": its controller's; "enchant artifact or non-Aura
+        // enchantment": no Aura.)
+        let want = if c.enchant_non_aura { T_ARTIFACT | T_ENCHANTMENT } else { c.enchant };
+        let legal = |x: &Perm| {
+            (want == 0
+                || (want & T_CREATURE != 0 && x.is_creature())
+                || x.types & want & !T_CREATURE != 0)
+                && x.protection & (PROT_ALL | (c.colors & 0x1f)) == 0
+                && (!c.enchant_own || x.ctrl as usize == ctrl)
+                && (!c.enchant_non_aura || !x.is(T_AURA))
+        };
+        // The controller's choice where it is legal, else any legal one: one must be chosen
+        // when there is one (CR 303.4f).
+        let pick = self
+            .h_aura_target(ctrl, card)
+            .filter(|&i| legal(&self.perms[i]))
+            .or_else(|| self.perms.iter().position(|x| legal(x)))?;
+        Some(Some(self.perms[pick].id))
+    }
+
+    /// Card `c` of player `owner`'s list comes back from exile onto the battlefield under
+    /// `ctrl`'s control ("until ~ leaves", "at the beginning of the next end step", a
+    /// blink): an Aura with nothing to enchant stays in exile (CR 303.4g). The new
+    /// permanent, if it entered.
+    pub(crate) fn return_from_exile(&mut self, owner: usize, c: u16, ctrl: usize) -> Option<usize> {
+        let k = self.players[owner].exile.iter().rposition(|&x| x == c)?;
+        let host = self.aura_host_on_entering(ctrl, (owner as u8, c))?;
+        self.players[owner].exile.remove(k);
+        let i = self.enter_card(owner, c, ctrl, false)?;
+        if let Some(h) = host.filter(|&id| self.idx(id).is_some()) {
+            self.attach_to(i, h);
+        }
+        self.idx(self.perms[i].id)
+    }
+
     pub fn enter_card(
         &mut self,
         list: usize,

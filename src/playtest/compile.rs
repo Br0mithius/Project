@@ -1456,6 +1456,65 @@ pub enum SlotKind {
     /// "~ fights (up to one) target creature ...", "then it fights target creature ...":
     /// the creature fought, chosen as `Effect::Fight` chooses (a fight its creature wins).
     Fight,
+    /// "Return target creature card from your graveyard to the battlefield / your hand": a
+    /// card in a graveyard (kept as `state::card_subject`), chosen as the effect chooses.
+    Card,
+    /// "Exile up to one target creature you control. If you do, return it ...": a
+    /// permanent of ours, chosen as `Effect::Blink` chooses (`Game::blink_target`).
+    Blink,
+}
+
+/// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
+/// in the text, `resolve::blink_types`).
+static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Permanent,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Exile (up to one) target creature or land you control. If you do, return it to the
+/// battlefield ..." (Roll-Roll-Roll-Roll's chapters): one target of ours, blinked.
+fn blinks_one_target(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    let body = body.split_once(" — ").map_or(body, |x| x.1);
+    let exile = body.split(['.', ',']).next().unwrap_or("");
+    (exile.starts_with("exile target ") || exile.starts_with("exile up to one target "))
+        && exile.ends_with(" you control")
+        && body.matches("target").count() == 1
+        && (body.contains("if you do, return it to the battlefield")
+            || body.contains("then return that card to the battlefield")
+            || body.contains("then return it to the battlefield"))
+}
+
+/// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
+/// of card is the ability's own `card_restr`).
+static GRAVEYARD_CARD: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Other,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Return target creature card from your graveyard to the battlefield" (Zombify), "return
+/// target land card from your graveyard to your hand" (Marwyn): one target card of the
+/// controller's graveyard, nothing more said about it.
+fn returns_graveyard_card(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.contains("return target ")
+        && body.contains(" card from your graveyard to ")
+        && body.matches("target").count() == 1
+        && !["discard", "teamwork", "return it", "that card", "then ", "if "]
+            .iter()
+            .any(|w| body.contains(w))
 }
 
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
@@ -1490,15 +1549,23 @@ const ANNOUNCE_DAMAGE_NOT_YET: &[&str] = &[
     "each of",
     "dealt damage this way",
     "gains \"{t}",
-    "deals damage equal to",
     "loyalty",
     "player has exactly",
     "may put it on the top",
     "fight",
+    // (A creature of ours that deals the damage, chosen too: "target creature you control
+    // deals damage equal to its power to ...", Bite Down; "then that creature deals".)
+    "creature you control deals",
+    "that creature deals",
 ];
+
+/// Optional abilities whose "may" is more than doing it or not (a reflexive "when you do",
+/// copies with new targets, a cast permission): not announced yet.
+const OPTIONAL_NOT_YET: &[&str] = &["when you do", "new targets", "you may cast", "you may play"];
 
 /// Rules text the resolver reads to treat a target specially. An ability with any of it
 /// keeps choosing at resolution until the step that teaches that case.
+
 const ANNOUNCE_NOT_YET: &[&str] = &[
     "odd or even",
     "mana value x",
@@ -1566,7 +1633,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if !matches!(ab.cond, Cond::Always) {
         return Err(G::Condition);
     }
-    if ab.optional {
+    // ("You may destroy target ...": the target is chosen as the ability goes on the stack,
+    // CR 603.3d; whether to do it, as it resolves.)
+    if ab.optional && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
@@ -1581,7 +1650,15 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
     }
-    if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| ab.text.contains(*w)) {
+    // ("For each opponent, exile up to one target ... that player controls": one target per
+    // opponent, `PER_OPPONENT`.)
+    let per_opponent = ab.text.contains("for each opponent, ");
+    let returns = returns_graveyard_card(&ab.text) || blinks_one_target(&ab.text);
+    if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
+        ab.text.contains(*w)
+            && !(per_opponent && **w == "that player controls")
+            && !(returns && **w == "return")
+    }) {
         return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
@@ -1633,14 +1710,27 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 continue;
             }
         }
+        // "Target villain you control connives": the draw and discard (`Effect::Loot`) take
+        // no target; the +1/+1 counter after them goes on the target.
+        if matches!(e, Effect::Loot) && text.contains(" connives") {
+            continue;
+        }
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
+            Effect::Reanimate | Effect::Regrowth if only && returns_graveyard_card(text) => {
+                out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
+            Effect::Blink if only && blinks_one_target(text) => {
+                out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
+                continue;
+            }
             Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
-            Effect::Exile {
-                target,
-                until: false,
-            } if only => (target, target.whose != Whose::Yours, SlotKind::Exile),
+            // (Also "until ~ leaves the battlefield": the source holds the card.)
+            Effect::Exile { target, .. } if only => {
+                (target, target.whose != Whose::Yours, SlotKind::Exile)
+            }
             Effect::Damage { to, .. }
                 if to.whose != Whose::Yours
                     && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>
@@ -1657,7 +1747,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 (to, to.whose != Whose::Yours, SlotKind::Shrink)
             }
             Effect::PlusCounters { amount, to }
-                if !amount.x && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| text.contains(w)) =>
+                if !amount.x
+                    && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| {
+                        text.contains(w) && !(*w == "connive" && connives_target(text))
+                    }) =>
             {
                 (to, false, SlotKind::Pick)
             }
@@ -1687,6 +1780,17 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     Ok(out)
 }
 
+/// "Target creature you control connives" (one target, nothing else on it): the counter
+/// connive puts goes on the target.
+fn connives_target(text: &str) -> bool {
+    let clause = text.split(". ").find(|s| s.contains(" connive")).unwrap_or(text);
+    let clause = clause.trim_end_matches('.');
+    clause.contains("target ")
+        && clause.ends_with(" connives")
+        && !clause.contains("up to")
+        && !clause.contains("then ")
+}
+
 /// Abilities whose targets are chosen as they are put on the stack: triggered abilities
 /// (CR 603.3d; Saga chapters are triggered too, 715.2), step S3a part 9, and activated
 /// abilities, loyalty abilities and power-up as they are activated (602.2b), part 10.
@@ -1706,15 +1810,18 @@ pub fn announces_on_stack(t: &Trig) -> bool {
     )
 }
 
-/// One target the announcement can hold: a single permanent (or "any target"), not the
-/// source, a player, a spell or the target of an earlier effect.
+/// One target the announcement can hold: a single permanent (or "any target", or one per
+/// opponent), not the source, a player, a spell or the target of an earlier effect.
 fn plain(t: &crate::abilities::Target) -> bool {
     use crate::abilities::Kind;
-    use crate::restrict::{ONE_PLAYER, PER_OPPONENT, PREV};
+    use crate::restrict::{ONE_PLAYER, PREV};
+    // ("Target Elf you control" is a creature of that type: `Kind::Other` with a subtype.)
+    let creature_type = t.kind == Kind::Other && t.restr.subtypes[0] != 0;
     !(t.mass
         || t.count > 1
-        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell | Kind::Other)
-        || t.restr.has(PREV | PER_OPPONENT | ONE_PLAYER))
+        || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell)
+        || t.kind == Kind::Other && !creature_type
+        || t.restr.has(PREV | ONE_PLAYER))
 }
 
 /// Does this ability work from the graveyard (and only there)?
@@ -1952,6 +2059,10 @@ pub struct SimCard {
     /// What an Aura may enchant, by card type ("enchant creature": `T_CREATURE`; "enchant
     /// creature or planeswalker": both); 0 for any permanent or a restriction not read.
     pub enchant: u16,
+    /// "Enchant creature you control" (Secret Invasion): only its controller's.
+    pub enchant_own: bool,
+    /// "Enchant artifact or non-Aura enchantment": no Aura (`enchant` reads it as 0).
+    pub enchant_non_aura: bool,
     /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
     pub attached_land_mana: u8,
     /// "Equip abilities you activate that target this creature cost {2} less" (Dwarven
@@ -2079,6 +2190,11 @@ impl SimCard {
 
 /// The card types an Aura's "Enchant ..." line allows (0: any permanent, or a restriction
 /// this doesn't read - "enchant creature card in a graveyard", "enchant player").
+/// What follows "enchant " on an Aura's enchant line ("creature you control").
+fn enchant_line(own_text: &str) -> Option<&str> {
+    own_text.lines().find_map(|l| l.trim().strip_prefix("enchant "))
+}
+
 fn enchant_types(own_text: &str) -> u16 {
     let Some(what) = own_text
         .lines()
@@ -5155,6 +5271,9 @@ pub fn compile(card: &Card) -> SimCard {
         } else {
             0
         },
+        enchant_own: types & T_AURA != 0 && enchant_line(&own_text).is_some_and(|l| l.contains("you control")),
+        enchant_non_aura: types & T_AURA != 0
+            && enchant_line(&own_text).is_some_and(|l| l.contains("non-aura")),
         attached_land_mana: if types & T_AURA != 0
             && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")
         {

@@ -883,7 +883,7 @@ fn an_aura_spell_pays_ward_as_it_is_cast() {
     let log = g.log.take().unwrap();
     assert!(!g.perms.iter().any(|x| x.is(T_AURA)), "{log:#?}");
     assert!(g.idx(bear).is_some());
-    assert!(log.iter().any(|l| l.contains("ward isn't paid")), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("Jail is countered")), "{log:#?}");
 }
 
 fn inferno_game(snare: bool, pinger: bool, tithe: bool) -> (Game<'static>, u32, u32) {
@@ -1419,4 +1419,459 @@ fn an_announced_fight_whose_target_became_illegal_fights_nothing() {
     assert!(g.idx(ogre).is_some() && g.idx(rat).is_some(), "nothing was fought");
     let b = &g.perms[g.idx(bear).unwrap()];
     assert_eq!((b.p, b.damage), (4, 0), "the Bear got its counters and took no damage");
+}
+
+/// An unpaid ward counters the spell (CR 702.21a, 701.6a): it goes to the graveyard as a
+/// countered spell and is recorded as not resolving. One that can't be countered resolves
+/// (CR 101.2).
+#[test]
+fn an_unpaid_ward_counters_the_spell_unless_it_cant_be_countered() {
+    for uncounterable in [false, true] {
+        let extra = if uncounterable { " Zap can't be countered." } else { "" };
+        let d = prep(&[
+            Card::basic_land("Mountain", 'R'),
+            card("Zap", "{R}", "Instant", &format!("Zap deals 2 damage to target creature an opponent controls.{extra}"), None),
+            card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+            card("Toll", "{1}{B}", "Enchantment", "Whenever you cast a spell, you lose 2 life.", None),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        lands(&mut g, 0, 1, 'R');
+        put(&mut g, 0, 3);
+        let bear = put(&mut g, 1, 2);
+        g.players[0].hand = vec![1];
+        // (As in the test above: the caster's own cast trigger leaves the bot short of the
+        // life it keeps in hand to pay, after it chose the target.)
+        g.players[0].life = 10;
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = g.log.take().unwrap();
+        assert_eq!(g.players[0].graveyard, vec![1], "{log:#?}");
+        if uncounterable {
+            assert!(g.idx(bear).is_none(), "it resolved: {log:#?}");
+            assert!(g.ext.unresolved.is_empty());
+        } else {
+            assert!(log.iter().any(|l| l.contains("Zap is countered")), "{log:#?}");
+            assert_eq!(perm(&g, bear).damage, 0);
+            assert_eq!(g.ext.unresolved.len(), 1);
+        }
+        assert!(g.stack.is_empty());
+    }
+}
+
+/// A spell countered by an unpaid ward leaves the stack, but its cast triggers, which are
+/// independent of it, still resolve (CR 702.21a counters only the spell): P0's Shrine
+/// trigger sits below the ward and above the spell (review of the ward patch).
+#[test]
+fn a_spell_countered_by_ward_keeps_its_cast_triggers() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Zap", "{R}", "Instant", "Zap deals 2 damage to target creature an opponent controls.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+        card("Shrine", "{1}{W}", "Enchantment", "Whenever you cast a spell, you gain 1 life.", None),
+        card("Leech", "{1}{B}", "Enchantment", "Whenever an opponent casts a spell, that player loses 2 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'R');
+    put(&mut g, 0, 3);
+    put(&mut g, 1, 4);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.players[0].life = 10;
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("Zap is countered")), "{log:#?}");
+    assert_eq!(perm(&g, bear).damage, 0);
+    assert_eq!(g.players[0].life, 9, "lost 2, gained 1: {log:#?}");
+    assert!(g.stack.is_empty() && g.pending.is_empty());
+}
+
+/// "When ~ enters, you may destroy target artifact or enchantment": the target is chosen as
+/// the trigger goes on the stack (CR 603.3d), the "may" as it resolves. The Relic gains
+/// hexproof from its own "becomes the target" trigger, so nothing is destroyed, and the
+/// other artifact is not chosen instead (CR 608.2b).
+#[test]
+fn an_optional_trigger_chooses_its_target_as_it_goes_on_the_stack() {
+    let d0 = prep(&[card("Sage", "{2}{G}", "Creature — Elf", "When this creature enters, you may destroy target artifact or enchantment.", Some(("2", "1")))]);
+    let d1 = prep(&[
+        card("Relic", "{4}", "Artifact", "Whenever this artifact becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.\n{T}: Draw a card.", None),
+        card("Pebble", "{1}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    let relic = put(&mut g, 1, 0);
+    let pebble = put(&mut g, 1, 1);
+    put(&mut g, 0, 0);
+    assert!(g.idx(relic).is_some(), "the Relic, targeted, gained hexproof first");
+    assert!(g.idx(pebble).is_some(), "and nothing else was destroyed");
+}
+
+/// "Put two +1/+1 counters on target Elf you control": a target of a creature type is
+/// chosen as the ability is activated (CR 602.2b), among the Elves only.
+#[test]
+fn a_target_of_a_creature_type_is_chosen_on_activation() {
+    let d = prep(&[
+        card("Halls", "{0}", "Land", "{T}, Sacrifice this land: Put two +1/+1 counters on target Elf you control.", None),
+        card("Bear", "{2}", "Creature — Bear", "", Some(("3", "3"))),
+        card("Archer", "{1}{G}", "Creature — Elf Archer", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.log = Some(Vec::new());
+    let halls = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let elf = put(&mut g, 0, 2);
+    assert!(g.activate(0, halls, 0));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Archer") < at("resolves Halls"), "{log:#?}");
+    assert_eq!(perm(&g, elf).p, 3);
+    assert_eq!(perm(&g, bear).p, 3);
+}
+
+/// With only our own artifact on the battlefield the optional trigger must target it (CR
+/// 603.3d), and the bot then declines the "may": the Rock stays (review of shape part 1).
+#[test]
+fn an_optional_trigger_forced_onto_our_own_permanent_is_declined() {
+    let d = prep(&[
+        card("Sage", "{2}{G}", "Creature — Elf", "When this creature enters, you may destroy target artifact or enchantment.", Some(("2", "1"))),
+        card("Rock", "{1}", "Artifact", "{T}: Add {C}{C}.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let rock = put(&mut g, 0, 1);
+    put(&mut g, 0, 0);
+    assert!(g.idx(rock).is_some(), "the bot didn't destroy its own Rock");
+}
+
+/// "It deals damage equal to its power to target creature or planeswalker", from a creature
+/// sacrificed to pay for it: the target is chosen on activation, with the amount the
+/// ability will deal (the sacrificed creature's last power, 3), so it kills the 3/3 and
+/// not the bigger 5/5 it can't kill.
+#[test]
+fn damage_equal_to_power_is_announced_with_its_amount() {
+    let d0 = prep(&[
+        card("Immolator", "{1}{R}", "Creature — Human Wizard", "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.", Some(("3", "3"))),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let d1 = prep(&[
+        card("Ogre", "{3}", "Creature — Ogre", "", Some(("3", "3"))),
+        card("Giant", "{5}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    lands(&mut g, 0, 1, 'R');
+    let imm = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 1, 0);
+    let giant = put(&mut g, 1, 1);
+    assert!(g.activate(0, imm, 0));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Ogre") < at("resolves Immolator"), "{log:#?}");
+    assert!(g.idx(ogre).is_none() && g.idx(giant).is_some(), "{log:#?}");
+}
+
+/// "Exile target creature an opponent controls until this creature leaves the battlefield":
+/// the target is chosen as the trigger goes on the stack (CR 603.3d), and the card comes
+/// back when the source leaves (CR 610.3).
+#[test]
+fn an_exile_until_it_leaves_is_announced() {
+    let d0 = prep(&[card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1")))]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant") < at("resolves Snare"), "{log:#?}");
+    assert!(g.idx(giant).is_none(), "the Giant is exiled");
+}
+
+/// If the source of "exile ... until this creature leaves the battlefield" leaves before
+/// the ability resolves, nothing is exiled (CR 610.3b): the Giant, targeted, kills the
+/// Snare first and stays.
+#[test]
+fn an_exile_until_it_leaves_does_nothing_once_its_source_is_gone() {
+    let d0 = prep(&[card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1")))]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Whenever this creature becomes the target of a spell or ability an opponent controls, this creature deals 2 damage to each creature.", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let snare = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(g.idx(snare).is_none(), "the Snare died first: {log:#?}");
+    assert!(g.idx(giant).is_some(), "and the Giant stays: {log:#?}");
+}
+
+/// Paying "Ward—Sacrifice a permanent" for "exile ... until this creature leaves the
+/// battlefield", the bot keeps the Snare (with it gone nothing would be exiled, CR 610.3b)
+/// and gives up an Ogre, though the Snare is worth less.
+#[test]
+fn a_sacrifice_ward_is_paid_without_the_source_of_an_exile_until_it_leaves() {
+    let d0 = prep(&[
+        card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1"))),
+        card("Ogre", "{4}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Ward—Sacrifice a permanent.", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let ogres: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 1)).collect();
+    let snare = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let gone = ogres.iter().filter(|&&p| g.idx(p).is_none()).count();
+    assert!(g.idx(snare).is_some() && gone == 1, "{log:#?}");
+    assert!(g.idx(giant).is_none(), "the Giant is exiled: {log:#?}");
+}
+
+/// "For each opponent, exile up to one target nonland permanent that player controls until
+/// this enchantment leaves the battlefield": one target for each opponent, chosen as the
+/// trigger goes on the stack (CR 603.3d).
+#[test]
+fn one_target_per_opponent_is_announced() {
+    let d0 = prep(&[card("Mountain-king", "{2}{W}", "Enchantment", "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.", None)]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let d2 = prep(&[card("Ogre", "{3}{R}", "Creature — Ogre", "", Some(("4", "4")))]);
+    let mut g = game(&[&d0, &d1, &d2]);
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let ogre = put(&mut g, 2, 0);
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant") < at("resolves Mountain-king"), "{log:#?}");
+    assert!(g.idx(giant).is_none() && g.idx(ogre).is_none(), "both exiled: {log:#?}");
+}
+
+/// "Target villain you control connives": the villain is chosen as the ability is activated
+/// (CR 602.2b), and the +1/+1 counter for a nonland card discarded goes on it (CR 702.157).
+#[test]
+fn a_target_that_connives_is_chosen_on_activation() {
+    let d = prep(&[
+        card("Hideout", "{0}", "Land", "{T}: Target villain you control connives.", None),
+        card("Henchman", "{1}{B}", "Creature — Human Villain", "", Some(("1", "1"))),
+        card("Bear", "{2}", "Creature — Bear", "", Some(("3", "3"))),
+        card("Scheme", "{5}{B}{B}", "Sorcery", "Draw a card.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![3; 30];
+    g.log = Some(Vec::new());
+    let hideout = put(&mut g, 0, 0);
+    let villain = put(&mut g, 0, 1);
+    let bear = put(&mut g, 0, 2);
+    assert!(g.activate(0, hideout, 0));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Henchman") < at("resolves Hideout"), "{log:#?}");
+    assert_eq!(perm(&g, villain).p, 2, "{log:#?}");
+    assert_eq!(perm(&g, bear).p, 3);
+}
+
+/// One target per opponent: each target's ward triggers, and one left unpaid counters the
+/// whole instant (CR 702.21a), so the Ogre, the other opponent's target, stays too.
+#[test]
+fn an_unpaid_ward_on_one_per_opponent_target_counters_the_spell() {
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Banish", "{W}", "Instant", "For each opponent, exile up to one target nonland permanent that player controls.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "Ward—Pay 4 life.", Some(("2", "2"))),
+        card("Toll", "{1}{B}", "Enchantment", "Whenever you cast a spell, you lose 2 life.", None),
+        card("Ogre", "{3}{R}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    // (P1's turn: the ward trigger goes on the stack first, under the Toll trigger.)
+    g.active = 1;
+    lands(&mut g, 0, 1, 'W');
+    put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    let ogre = put(&mut g, 2, 4);
+    g.players[0].hand = vec![1];
+    // (The caster's own cast trigger leaves the bot short of the life it keeps in hand to
+    // pay, after it chose the targets.)
+    g.players[0].life = 10;
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Bear")), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("Banish is countered")), "{log:#?}");
+    assert!(g.idx(bear).is_some() && g.idx(ogre).is_some(), "{log:#?}");
+}
+
+/// One target per opponent with a single target chosen in all is a "single target": Bolt
+/// Bend may change it, but only to a permanent the same player controls ("that player
+/// controls"), so the owner moves it from its Giant to its Ogre.
+#[test]
+fn a_lone_per_opponent_target_is_redirected_only_within_its_controller() {
+    let d0 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Banish", "{W}", "Sorcery", "For each opponent, exile up to one target nonland permanent that player controls.", None),
+        card("Knight", "{1}{W}", "Creature — Human Knight", "", Some(("4", "4"))),
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Bend", "{R}", "Instant", "Change the target of target spell or ability with a single target.", None),
+        card("Giant", "{6}{G}", "Creature — Giant", "Trample", Some(("8", "8"))),
+        card("Ogre", "{3}{R}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let d2 = prep(&[Card::basic_land("Forest", 'G')]);
+    let mut g = game(&[&d0, &d1, &d2]);
+    lands(&mut g, 0, 1, 'W');
+    let knight = put(&mut g, 0, 2);
+    lands(&mut g, 1, 1, 'R');
+    let giant = put(&mut g, 1, 2);
+    let ogre = put(&mut g, 1, 3);
+    g.players[1].hand = vec![1];
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Giant")), "{log:#?}");
+    assert!(g.idx(giant).is_some() && g.idx(ogre).is_none(), "{log:#?}");
+    assert!(g.idx(knight).is_some(), "{log:#?}");
+}
+
+/// "Return target creature card from your graveyard to the battlefield": the card is
+/// chosen as the spell is cast (CR 601.2c), the best one there.
+#[test]
+fn a_graveyard_card_target_is_chosen_as_the_spell_is_cast() {
+    let d = prep(&[
+        card("Raise", "{1}{B}", "Sorcery", "Return target creature card from your graveyard to the battlefield.", None),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 2, 'B');
+    g.players[0].graveyard = vec![2, 1];
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant in P0's graveyard") < at("resolves Raise"), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.p == 5), "the Giant is back: {log:#?}");
+    assert_eq!(g.players[0].graveyard.len(), 2, "the Rat and the Raise: {log:#?}");
+}
+
+/// The card targeted as the trigger went on the stack has left the graveyard when it
+/// resolves: the ability doesn't resolve (CR 608.2b), and no other card returns.
+#[test]
+fn a_graveyard_card_target_gone_returns_nothing() {
+    let d0 = prep(&[
+        card("Regrower", "{2}{G}", "Creature — Elf", "When this creature enters, return target permanent card from your graveyard to your hand.", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let d1 = prep(&[card("Warden", "{2}{B}", "Creature — Human", "Whenever a creature an opponent controls enters, exile each opponent's graveyard.", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.players[0].graveyard = vec![2, 1];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant in P0's graveyard") < at("none of its targets is legal"), "{log:#?}");
+    assert!(g.players[0].hand.is_empty(), "{log:#?}");
+}
+
+/// "Exile up to one target creature you control. If you do, return it to the battlefield
+/// under its owner's control at the beginning of the next end step" (a Saga chapter): the
+/// creature is chosen as the chapter ability goes on the stack (CR 603.3d, 715.2), and it
+/// becomes a target then.
+#[test]
+fn a_blink_target_is_chosen_as_the_chapter_goes_on_the_stack() {
+    let d = prep(&[
+        card("Spin", "{0}", "Sorcery", "Exile up to one target creature you control. If you do, return it to the battlefield under its owner's control at the beginning of the next end step.", None),
+        card("Seer", "{2}{U}", "Creature — Human Wizard", "When this creature enters, draw a card.", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let seer = put(&mut g, 0, 1);
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("blink targets Seer") < at("resolves Spin"), "{log:#?}");
+    assert!(g.idx(seer).is_none(), "the Seer is exiled until the end step: {log:#?}");
+}
+
+/// An Aura that comes back from exile with nothing to enchant stays in exile (CR 303.4g):
+/// it doesn't enter, trigger and go to the graveyard. With a creature around it comes back
+/// on it (CR 303.4f).
+#[test]
+fn an_aura_back_from_exile_with_nothing_to_enchant_stays_in_exile() {
+    for with_bear in [false, true] {
+        let d = prep(&[
+            card("Snare", "{1}{W}", "Enchantment", "", None),
+            card("Blessing", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +1/+1.", None),
+            card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        ]);
+        let mut g = game(&[&d, &d]);
+        let snare = put(&mut g, 0, 0);
+        let bear = with_bear.then(|| put(&mut g, 1, 2));
+        // The Snare holds P1's Blessing, exiled "until the Snare leaves the battlefield".
+        g.players[1].exile.push(1);
+        let i = g.idx(snare).unwrap();
+        g.perms[i].holding.push((1, (1, 1)));
+        g.log = Some(Vec::new());
+        g.leave(i, Zone::Graveyard, false);
+        g.run_pending();
+        g.sba();
+        let log = g.log.take().unwrap();
+        if let Some(bear) = bear {
+            assert_eq!(perm(&g, bear).p, 3, "back on the Bear: {log:#?}");
+        } else {
+            assert_eq!(g.players[1].exile, vec![1], "{log:#?}");
+            assert!(g.players[1].graveyard.is_empty(), "{log:#?}");
+        }
+    }
+}
+
+/// Coming back from exile, an Aura isn't cast and doesn't target (CR 303.4f): an opponent's
+/// hexproof creature, the only creature there is, is still something it must enchant.
+#[test]
+fn an_aura_back_from_exile_may_enchant_a_hexproof_creature() {
+    let d = prep(&[
+        card("Snare", "{1}{W}", "Enchantment", "", None),
+        card("Blessing", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +1/+1.", None),
+        card("Wisp", "{1}{G}", "Creature — Spirit", "Hexproof", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let snare = put(&mut g, 0, 0);
+    let wisp = put(&mut g, 1, 2);
+    // The Snare holds P0's Blessing; only P1's hexproof Wisp is left to enchant.
+    g.players[0].exile.push(1);
+    let i = g.idx(snare).unwrap();
+    g.perms[i].holding.push((0, (0, 1)));
+    g.log = Some(Vec::new());
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    g.sba();
+    let log = g.log.take().unwrap();
+    assert_eq!(perm(&g, wisp).p, 3, "the Blessing is on the Wisp: {log:#?}");
+}
+
+/// "Enchant creature you control" coming back from exile with only an opponent's creature
+/// around: nothing it can legally enchant, so it stays in exile (CR 303.4g; review of the
+/// Aura return patch, Secret Invasion in league game 124).
+#[test]
+fn an_aura_back_from_exile_enchants_only_what_its_enchant_line_allows() {
+    let d = prep(&[
+        card("Snare", "{1}{W}", "Enchantment", "", None),
+        card("Mandate", "{U}", "Enchantment — Aura", "Enchant creature you control\nEnchanted creature gets +1/+1.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let snare = put(&mut g, 0, 0);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].exile.push(1);
+    let i = g.idx(snare).unwrap();
+    g.perms[i].holding.push((0, (0, 1)));
+    g.log = Some(Vec::new());
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    g.sba();
+    let log = g.log.take().unwrap();
+    assert_eq!(g.players[0].exile, vec![1], "{log:#?}");
+    assert_eq!(perm(&g, bear).p, 2, "{log:#?}");
 }

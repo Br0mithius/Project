@@ -287,6 +287,85 @@ Not done yet, and known:
 - (Done after PR 71.) A human who casts a spell for its sneak cost chooses the attacker it
   returns (`Game::h_sneak_returns`); the bots keep `ai::sneak_returns`.
 - A ward trigger whose permanent has left uses the ward the permanent last had.
+- (Held for the next bump.) An unpaid ward counters: the spell leaves the stack as a
+  countered spell (graveyard, or where a countered spell goes) and an ability is removed
+  (CR 702.21a, 701.6); a spell that can't be countered stays and resolves (CR 101.2).
+  Before, the spell stayed and did nothing. Changes 28 of 10,000 league and 4 of 10,000
+  peer games.
+- (Held for the next bump.) Shape part 1: optional abilities ("when ~ enters, you may
+  destroy target artifact or enchantment") choose their target as they go on the stack
+  (CR 603.3d), and whether to do it as they resolve (a bot declines when the target it
+  had to choose, a harmful one, is its own: `Game::may_harms_own`); not yet when the "may" is a reflexive
+  "when you do", new targets for copies, or a cast permission (`OPTIONAL_NOT_YET`). The
+  census of what still chooses on resolution in the league decks is `sim_coverage --gaps
+  <deck files>`. Win rates on 20,000 league games (seed 16) move at most 0.02 points.
+- (Held for the next bump.) Shape part 2: a target of a creature type ("put two +1/+1
+  counters on target Elf you control": the Lord of the Rings lands, Villainous Hideout's
+  kin) is a plain target (`Kind::Other` with a subtype). Win rates unchanged. (Review low,
+  checked: no card in the database targets a noncreature subtype as `Kind::Other`; "target
+  Equipment" compiles as an artifact with the Equipment subtype, so nothing is owed.)
+- (Held for the next bump.) Shape part 3: damage "equal to" an amount (Thor, God of
+  Thunder: the cast spell's mana value; Heartfire Immolator: its power; Smaug) chooses its
+  target as it goes on the stack, with the amount as it is then for the bot's choice and
+  as it is on resolution for the damage (CR 601.2c, 608.2h). Not yet when the source is a
+  creature the controller picks ("target creature you control deals damage": bite spells,
+  which need two slots like fights). Win rates on 20,000 league games (seed 16) unchanged;
+  4,363 of 10,000 league logs change, all sampled ones (40) only in where the target line
+  is written.
+- (Held for the next bump.) Shape part 4: "exile target ... until ~ leaves the
+  battlefield" (Stasis Snare, Web Up) chooses its target as it goes on the stack. If ~ has
+  left before the ability resolves, nothing is exiled (CR 610.3a, 610.3b); before, the card
+  was exiled for good. A bot paying a sacrifice ward (Emrakul, the Exigent Doom) for such
+  an ability now keeps the ability's source when it has something else to give. Win rates
+  on 20,000 league games (seed 16): Thanos S5 hero 75.21 to 75.00 (se 0.31), others within
+  0.4 points; 3,994 of 10,000 league logs change, 14 of 250 replayed ones in play (Emrakul's
+  ward, mostly), the rest in log order. (Review: the source is kept only for "until ~
+  leaves the battlefield", and the source-gone check reads that wording.) Owed, older: an
+  Aura coming back from exile with nothing to enchant should stay in exile (CR 303.4g);
+  it enters, triggers, and is put into the graveyard (Secret Invasion). Done (held):
+  `Game::return_from_exile` (until ~ leaves, delayed returns, blinks) attaches a returning
+  Aura to something it can enchant, chosen as it enters (CR 303.4f), or leaves it in
+  exile. Before, it entered on nothing and died to state-based actions. Thanos S5 hero
+  74.63 to 74.61 on 20,000 league games. (Review: the host is chosen among what it can
+  legally enchant, its enchant type and no protection (CR 303.4d), hexproof and shroud
+  included since this isn't targeting; the bot's pick if legal, else any legal one. The
+  enchant line's "you control" and "non-Aura" are read for it (`SimCard::enchant_own`,
+  `enchant_non_aura`). League logs identical to the first version on 10,000 games.) Owed:
+  the state-based check (`can_enchant`) doesn't read those two yet; a player at the table
+  with no legal pick of their own gets the first legal host without being asked. Owed, older: the human's host list ignores "enchant
+  creature you control" (shared with casting).
+- (Held for the next bump.) Shape part 5: one target per opponent ("for each opponent,
+  exile up to one target nonland permanent that player controls": Celebrate the
+  Mountain-king, in 6 of the 11 league decks) is chosen as the trigger goes on the stack,
+  and each target's ward is paid (before, at resolution, none was: CR 702.21a). Nothing
+  redirects it (it is not a single target). Win rates on 20,000 league games (seed 16):
+  Thanos S5 hero 75.00 to 74.63, S6 hero 73.52 to 73.14 (se 0.31): what Celebrate's
+  wards now cost (Sire of Seven Deaths' 7 life, mana wards). Bots don't weigh a ward's cost
+  when they pick a target, only whether they can pay it: a pilot question. (Review: a
+  single target chosen in all is a "single target", so Bolt Bend may change it, to a
+  permanent the same player controls; the bot moves it to one it values less. 19 of 10,000
+  league games change, all such redirects.)
+- (Held for the next bump.) Shape part 7: a card in a graveyard as the target ("return
+  target creature card from your graveyard to the battlefield": Zombify; "... to your
+  hand": Elvish Regrower, Marwyn) is chosen on announcement (`SlotKind::Card`, kept as
+  `state::card_subject`) and must still be in that graveyard on resolution, or the ability
+  doesn't resolve (CR 608.2b). Owed: a card that left the graveyard and came back is a new
+  object (CR 400.7) but still counts as the target; graveyards keep no zone-change stamp
+  yet. Not yet: other wordings with "return" (blinks, "return it", two targets, Thor's
+  cast-from-graveyard). Results identical on 10,000 league games; 2,846 logs change.
+- (Held for the next bump.) Shape part 8: a blink of one target of ours ("exile up to one
+  target creature or land you control. If you do, return it to the battlefield ...":
+  Roll-Roll-Roll-Roll's chapters) chooses as it goes on the stack (`SlotKind::Blink`,
+  `Game::blink_target`), and the permanent becomes a target then (it never did on
+  resolution); gone or no longer ours on resolution, the ability doesn't resolve. Not yet
+  two targets (Elrond) or blinks with a condition (The Mind Stone). Results identical on
+  10,000 league games; 1,762 logs change.
+- (Held for the next bump.) Shape part 6: "target villain you control connives"
+  (Villainous Hideout, in 8 league deck slots) chooses its target on activation; the draw
+  and discard take no target, and the +1/+1 counter goes on the target. With the target
+  gone the ability doesn't resolve, the draw included (CR 608.2b). Not yet "then up to one
+  target creature connives". Results identical on 10,000 league games (seed 7001) and win
+  rates unchanged; 3,107 logs change in order only.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
