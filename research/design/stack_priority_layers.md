@@ -432,6 +432,19 @@ Not done yet, and known:
   Both used to choose on resolution and paid no ward for the fight; now they do. Results
   change in league and peer games, mostly from those ward payments. Not yet "target
   creature you control fights target creature" (no card in the league).
+- (Owed lows, held for the next bump.) A stored target player who gained hexproof is no
+  longer a legal target on resolution (CR 608.2b), and a player with hexproof is not chosen
+  as a target to begin with (CR 702.11c): Bojuka Bog and The Sentry did target the player
+  Captain America, Super-Soldier shields. The state-based check for Auras (`can_enchant`,
+  CR 704.5m) and the Aura spell's target read "enchant creature you control" and "enchant
+  artifact or non-Aura enchantment" (Secret Invasion, Puppet Crafting); `enchant_types`
+  reads the latter's types. Reflexive triggers are in `announces_on_stack`: no league card
+  has one as its own ability yet (Red Hulk, Bolg and Spider-Man keep "when you do" inside
+  one ability that picks right after its cost), so splitting them into their own stack
+  objects (CR 603.12) waits until bots respond (S5), the only thing it would change.
+  Results change in about 1% of league games, all Bojuka Bog and The Sentry picking
+  another opponent; Thanos S5 hero 74.67 on 20,000 games, unchanged. Owed still: the zone
+  stamp for graveyard targets (CR 400.7), the blink check, the human's Aura host.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
