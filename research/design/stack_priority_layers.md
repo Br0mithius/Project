@@ -396,6 +396,15 @@ Not done yet, and known:
   either (CR 608.2b). 4 more spells and 1 more ability announce. Results change in 2 of
   10,000 league games (seed 7001): a spell still on the stack when another trigger aims
   at the same permanent (Stroke of Midnight on a warded Emrakul, then Web Up exiles it).
+- (Long tail, held for the next bump.) One target player as the only effect: "target
+  opponent loses N life", "~ deals N damage to target opponent" (HYDRA Assault Robot) and
+  "target player mills N cards" (Master's Councillors) choose the player as they are cast
+  or go on the stack (`SlotKind::Player`, `Game::player_target`, kept as
+  `state::player_subject`); the player becomes a target then, and a player who has left
+  the game is no legal target on resolution. 5 more abilities announce. Not yet: other
+  player-targeting effects (a graveyard, "target player controls", draws, investigates,
+  "target opponent creates"). Results change in 1 of 10,000 league games (Master's
+  Councillors picks its opponent as the trigger goes on the stack).
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

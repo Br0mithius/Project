@@ -1639,7 +1639,9 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
-                SlotKind::Card | SlotKind::Blink => super::audit::effect_kind(effect),
+                SlotKind::Card | SlotKind::Blink | SlotKind::Player => {
+                    super::audit::effect_kind(effect)
+                }
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1677,7 +1679,7 @@ impl<'a> Game<'a> {
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
                 // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
                 // announcing, returns nothing.
-                SlotKind::Card | SlotKind::Blink => {
+                SlotKind::Card | SlotKind::Blink | SlotKind::Player => {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     std::mem::take(&mut self.ext.announce_out)
@@ -1862,6 +1864,44 @@ impl<'a> Game<'a> {
                     self.note(|| line);
                 }
                 self.ext.announce_out.push(card_subject(o, c));
+            }
+            return None;
+        }
+        pick
+    }
+
+    /// The player "target opponent loses 2 life" or "target player mills three cards"
+    /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
+    /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
+    /// yet); otherwise chosen now.
+    fn player_target(
+        &mut self,
+        ctx: &Ctx,
+        choose: impl FnOnce(&Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids
+                    .first()
+                    .and_then(|&id| subject_player(id))
+                    .filter(|&o| self.players.get(o).is_some_and(|p| p.alive));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some(o) = pick {
+                if self.log.is_some() {
+                    let line = format!("    {} targets P{}", self.source_label(ctx), o);
+                    self.note(|| line);
+                }
+                self.spell_target_chosen(None, Some(o));
+                self.actor = ctx.ctrl as u8;
+                self.emit(Ev::Targeted, o, None);
+                self.ext.announce_out.push(player_subject(o));
             }
             return None;
         }
@@ -2673,6 +2713,7 @@ impl<'a> Game<'a> {
         // becomes the target of an ability you control" (Loki, God of Mischief).
         if (has!(ab.text, "target opponent") || has!(ab.text, "target player"))
             && !self.ext.cast_watch.as_ref().is_some_and(|w| w.live)
+            && self.ext.stored_targets.is_none()
         {
             if let Some(&o) = self.opponents(me).first() {
                 self.actor = me as u8;
@@ -6057,6 +6098,12 @@ impl<'a> Game<'a> {
                             .collect()
                     } else if text.contains("each opponent mills") {
                         self.opponents(me)
+                    } else if targets_one_player(ctx.text, e) {
+                        let o = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true));
+                        if self.ext.announcing {
+                            return;
+                        }
+                        o.into_iter().collect()
                     } else {
                         self.h_choose_opponent(me, 0, ctx.text.contains("target")).into_iter().collect()
                     };
@@ -6610,6 +6657,12 @@ impl<'a> Game<'a> {
                 {
                     // "Whenever an opponent casts a spell, that player loses 5 life".
                     vec![o]
+                } else if targets_one_player(ctx.text, e) {
+                    let o = self.player_target(ctx, |g| g.h_choose_opponent(me, n, true));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    o.into_iter().collect()
                 } else {
                     self.h_choose_opponent(me, n, ctx.text.contains("target")).into_iter().collect()
                 };

@@ -2005,3 +2005,27 @@ fn a_destroy_that_gives_a_token_gives_none_when_it_does_not_resolve() {
     assert!(!g.perms.iter().any(|x| x.p == 3 && x.t == 3), "no Beast: {log:#?}");
     assert!(log.iter().any(|l| l.contains("it doesn't resolve")), "{log:#?}");
 }
+
+/// "When this creature enters, target opponent loses 2 life" and "... target player mills
+/// three cards": the player is chosen as the trigger goes on the stack (CR 603.3d) and
+/// becomes a target then.
+#[test]
+fn a_target_player_is_chosen_as_the_trigger_goes_on_the_stack() {
+    let d = prep(&[
+        card("Leech", "{2}{B}", "Creature — Leech", "When this creature enters, target opponent loses 2 life.", Some(("2", "2"))),
+        card("Sifter", "{2}{U}", "Creature — Human", "When this creature enters, target player mills three cards.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[1].library = vec![0, 1, 0, 1, 0];
+    let life = g.players[1].life;
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let log = g.log.take().unwrap();
+    let all = |w: &str| log.iter().enumerate().filter(|(_, l)| l.contains(w)).map(|(k, _)| k).collect::<Vec<_>>();
+    let (aims, resolves) = (all("targets P1"), all("resolves"));
+    assert_eq!(aims.len(), 2, "{log:#?}");
+    assert!(aims[0] < resolves[0] && aims[1] < resolves[1], "{log:#?}");
+    assert_eq!(g.players[1].life, life - 2, "{log:#?}");
+    assert_eq!(g.players[1].library.len(), 2, "{log:#?}");
+}

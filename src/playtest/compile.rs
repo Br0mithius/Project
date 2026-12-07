@@ -1462,6 +1462,10 @@ pub enum SlotKind {
     /// "Exile up to one target creature you control. If you do, return it ...": a
     /// permanent of ours, chosen as `Effect::Blink` chooses (`Game::blink_target`).
     Blink,
+    /// "Target opponent loses 2 life", "~ deals 1 damage to target opponent", "target player
+    /// mills three cards": a player (kept as `state::player_subject`), chosen as the effect
+    /// chooses (`Game::player_target`).
+    Player,
 }
 
 /// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
@@ -1502,6 +1506,46 @@ fn blinks_one_target(text: &str) -> bool {
         && (body.contains("if you do, return it to the battlefield")
             || body.contains("then return that card to the battlefield")
             || body.contains("then return it to the battlefield"))
+}
+
+/// The target of a `SlotKind::Player` slot: a player (an opponent, for the bot).
+static TARGET_PLAYER: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Other,
+        whose: crate::abilities::Whose::Theirs,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Target opponent loses N life", "~ deals N damage to target opponent", "target player
+/// mills N cards": one target player and nothing else targeted, as the only effect
+/// (`Effect::Drain` not to each, `Effect::Mill`), which picks through `Game::player_target`.
+pub fn targets_one_player(text: &str, e: &Effect) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    let ok_effect = match e {
+        Effect::Drain { each, .. } => !*each,
+        Effect::Mill { .. } => true,
+        _ => false,
+    };
+    ok_effect
+        && body.matches("target").count() == 1
+        && (body.contains("target opponent") || body.contains("target player"))
+        && ![
+            "that player",
+            "unless",
+            "exactly",
+            "you gain",
+            "for each",
+            "each opponent",
+            "each player",
+            "if ",
+            "then ",
+        ]
+        .iter()
+        .any(|w| body.contains(w))
 }
 
 /// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
@@ -1690,11 +1734,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // opponent, `PER_OPPONENT`.)
     let per_opponent = ab.text.contains("for each opponent, ");
     let returns = returns_graveyard_card(&ab.text) || blinks_one_target(&ab.text);
+    let one_player = ab.effects.len() == 1 && targets_one_player(&ab.text, &ab.effects[0]);
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         ab.text.contains(*w)
             && !(per_opponent && **w == "that player controls")
             && !(returns && (**w == "return" || **w == "another"))
             && !(plays_grave_card && **w == "target equipment")
+            && !(one_player && (**w == "target opponent" || **w == "target player"))
     }) {
         return Err(G::Wording(w));
     }
@@ -1777,6 +1823,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         let (t, harmful, kind) = match e {
             Effect::Reanimate | Effect::Regrowth if only && returns_graveyard_card(text) => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
+            Effect::Drain { .. } | Effect::Mill { .. } if one_player => {
+                out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
                 continue;
             }
             Effect::Dig if only && plays_grave_card => {
