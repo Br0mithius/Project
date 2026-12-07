@@ -16,3 +16,23 @@ nearly mirror those from v15 to v16 (Kwia -0.49 then +0.58, Vraska -0.29 then +0
 King of Dale -0.46 then +0.34, Thor -0.48 then +0.25, Bard the Bowman +0.51 then -0.38),
 which points at deck-wide offsets shared by every card of a deck within one campaign (common
 games per seed) rather than at the engine change.
+
+## Deck-offset investigation (7 Dec)
+
+Same code and seeds. `v17o`: v17 values shifted so each deck's mean equals its v16 mean;
+`v17c`/`v16c`: each deck centred on the set's grand mean; `pool3`: v15, v16 and v17 pooled per
+card and deck (inverse variance).
+
+| seed | v15 | v16 | v17 | v17o | v17c | v16c | pool3 |
+|---|---|---|---|---|---|---|---|
+| 97 | 38.43 | 38.81 | 37.96 | 38.30 | 38.15 | 38.40 | **39.03** |
+| 101 | 41.22 | 41.16 | 40.88 | 41.22 | 40.97 | 41.05 | **41.39** |
+| 103 | | 41.42 | 40.90 | 41.11 | | | |
+| 107 | | 40.96 | 39.79 | 39.95 | | | |
+
+- Deck offsets explain about a third of the v17 gap (v17o over v17: +0.34, +0.34, +0.21,
+  +0.16); the rest is card by card.
+- Centring decks is not a fix: it costs v16 0.41 and 0.11 and gains v17 only 0.19 and 0.09.
+- Pooling three campaigns beats every single one (+0.22 and +0.23 over v16): the values are
+  limited by games per card, a single campaign is one draw (spread about a point), and the
+  engine changes from 15 to 17 moved card values too little to see (per value z sd about 1).
