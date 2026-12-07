@@ -1964,3 +1964,44 @@ fn the_mind_stone_targets_only_once_harnessed() {
     let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
     assert!(at("blink targets Angel of Finality") < at("resolves The Mind Stone"), "{log:#?}");
 }
+
+fn beast_game(bear_text: &str) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Beastly", "{2}{G}", "Instant", "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// "Destroy target permanent. Its controller creates a 3/3 green Beast creature token"
+/// (Beast Within): the permanent is chosen as the spell is cast, and the token goes to its
+/// controller.
+#[test]
+fn a_destroy_that_gives_a_token_chooses_as_it_is_cast() {
+    let (mut g, bear) = beast_game("");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("resolves Beastly"), "{log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3 && x.t == 3), "{log:#?}");
+}
+
+/// Its target became illegal (hexproof in response to being targeted): the spell doesn't
+/// resolve, so no one gets the token either (CR 608.2b).
+#[test]
+fn a_destroy_that_gives_a_token_gives_none_when_it_does_not_resolve() {
+    let (mut g, bear) = beast_game("Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+    assert!(!g.perms.iter().any(|x| x.p == 3 && x.t == 3), "no Beast: {log:#?}");
+    assert!(log.iter().any(|l| l.contains("it doesn't resolve")), "{log:#?}");
+}

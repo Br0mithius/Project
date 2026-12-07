@@ -1708,6 +1708,23 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 .any(|k| text.contains(&format!("{k} counter on")))
     };
     let only = ab.effects.len() == 1;
+    // What may follow a destroy or exile and still let it announce: the destroyed or exiled
+    // permanent's controller gets a token or gains life (Beast Within, Swords to
+    // Plowshares: they read this resolution's target, `last_targets` / `last_left`), or a
+    // +1/+1 counter goes on the source (She-Hulk, Jade Defender).
+    let after_removal = |e: &Effect| match e {
+        Effect::Rule(l) => {
+            l.starts_with("its controller gets a ")
+                || l == "its controller gains life equal to its power"
+        }
+        Effect::PlusCounters { to, .. } => {
+            to.kind == Kind::It && !to.restr.has(PREV) && !to.mass && !text.contains(" fights")
+        }
+        _ => false,
+    };
+    let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))
+        && ab.effects.len() > 1
+        && ab.effects[1..].iter().all(after_removal);
     let mut out: Vec<Slot> = Vec::new();
     // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
     let mut prev: Option<&crate::abilities::Target> = None;
@@ -1740,6 +1757,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 _ => {}
             }
         }
+        if removal_first && k > 0 {
+            continue;
+        }
         // Counters or a pump on the source before it fights ("put a +1/+1 counter on
         // Abomination. He fights up to one target creature"): no target.
         if let Effect::PlusCounters { to, .. } | Effect::Pump { to, .. } = e {
@@ -1767,9 +1787,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
                 continue;
             }
-            Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
+            Effect::Destroy(t) if only || removal_first => {
+                (t, t.whose != Whose::Yours, SlotKind::Destroy)
+            }
             // (Also "until ~ leaves the battlefield": the source holds the card.)
-            Effect::Exile { target, .. } if only => {
+            Effect::Exile { target, .. } if only || removal_first => {
                 (target, target.whose != Whose::Yours, SlotKind::Exile)
             }
             Effect::Damage { to, .. }

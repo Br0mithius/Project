@@ -388,6 +388,14 @@ Not done yet, and known:
   abilities announce. League results identical on 10,000 games (seed 7001); peer results
   change (seed 7002: Roiling Canopy's +1/+1 counters now aim as the trigger goes on the
   stack).
+- (Long tail, held for the next bump.) A destroy or exile followed only by what reads its
+  target (the permanent's controller gets a token or gains life: Beast Within, Pongify,
+  Stroke of Midnight, Swords to Plowshares) or by a +1/+1 counter on the source (She-Hulk,
+  Jade Defender) chooses as it is cast or goes on the stack; the token or life follows the
+  resolution's target (`last_targets` / `last_left`), so a target gone means no token
+  either (CR 608.2b). 4 more spells and 1 more ability announce. Results change in 2 of
+  10,000 league games (seed 7001): a spell still on the stack when another trigger aims
+  at the same permanent (Stroke of Midnight on a warded Emrakul, then Web Up exiles it).
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
