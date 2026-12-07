@@ -1773,3 +1773,24 @@ fn a_graveyard_card_target_gone_returns_nothing() {
     assert!(at("targets Giant in P0's graveyard") < at("none of its targets is legal"), "{log:#?}");
     assert!(g.players[0].hand.is_empty(), "{log:#?}");
 }
+
+/// "Exile up to one target creature you control. If you do, return it to the battlefield
+/// under its owner's control at the beginning of the next end step" (a Saga chapter): the
+/// creature is chosen as the chapter ability goes on the stack (CR 603.3d, 715.2), and it
+/// becomes a target then.
+#[test]
+fn a_blink_target_is_chosen_as_the_chapter_goes_on_the_stack() {
+    let d = prep(&[
+        card("Spin", "{0}", "Sorcery", "Exile up to one target creature you control. If you do, return it to the battlefield under its owner's control at the beginning of the next end step.", None),
+        card("Seer", "{2}{U}", "Creature — Human Wizard", "When this creature enters, draw a card.", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let seer = put(&mut g, 0, 1);
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("blink targets Seer") < at("resolves Spin"), "{log:#?}");
+    assert!(g.idx(seer).is_none(), "the Seer is exiled until the end step: {log:#?}");
+}

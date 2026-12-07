@@ -1459,6 +1459,36 @@ pub enum SlotKind {
     /// "Return target creature card from your graveyard to the battlefield / your hand": a
     /// card in a graveyard (kept as `state::card_subject`), chosen as the effect chooses.
     Card,
+    /// "Exile up to one target creature you control. If you do, return it ...": a
+    /// permanent of ours, chosen as `Effect::Blink` chooses (`Game::blink_target`).
+    Blink,
+}
+
+/// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
+/// in the text, `resolve::blink_types`).
+static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Permanent,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Exile (up to one) target creature or land you control. If you do, return it to the
+/// battlefield ..." (Roll-Roll-Roll-Roll's chapters): one target of ours, blinked.
+fn blinks_one_target(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    let body = body.split_once(" — ").map_or(body, |x| x.1);
+    let exile = body.split(['.', ',']).next().unwrap_or("");
+    (exile.starts_with("exile target ") || exile.starts_with("exile up to one target "))
+        && exile.ends_with(" you control")
+        && body.matches("target").count() == 1
+        && (body.contains("if you do, return it to the battlefield")
+            || body.contains("then return that card to the battlefield")
+            || body.contains("then return it to the battlefield"))
 }
 
 /// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
@@ -1623,11 +1653,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // ("For each opponent, exile up to one target ... that player controls": one target per
     // opponent, `PER_OPPONENT`.)
     let per_opponent = ab.text.contains("for each opponent, ");
-    let graveyard_card = returns_graveyard_card(&ab.text);
+    let returns = returns_graveyard_card(&ab.text) || blinks_one_target(&ab.text);
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         ab.text.contains(*w)
             && !(per_opponent && **w == "that player controls")
-            && !(graveyard_card && **w == "return")
+            && !(returns && **w == "return")
     }) {
         return Err(G::Wording(w));
     }
@@ -1688,8 +1718,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
-            Effect::Reanimate | Effect::Regrowth if only && graveyard_card => {
+            Effect::Reanimate | Effect::Regrowth if only && returns_graveyard_card(text) => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
+            Effect::Blink if only && blinks_one_target(text) => {
+                out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
                 continue;
             }
             Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),

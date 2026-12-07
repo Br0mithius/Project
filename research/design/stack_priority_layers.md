@@ -340,6 +340,13 @@ Not done yet, and known:
   object (CR 400.7) but still counts as the target; graveyards keep no zone-change stamp
   yet. Not yet: other wordings with "return" (blinks, "return it", two targets, Thor's
   cast-from-graveyard). Results identical on 10,000 league games; 2,846 logs change.
+- (Held for the next bump.) Shape part 8: a blink of one target of ours ("exile up to one
+  target creature or land you control. If you do, return it to the battlefield ...":
+  Roll-Roll-Roll-Roll's chapters) chooses as it goes on the stack (`SlotKind::Blink`,
+  `Game::blink_target`), and the permanent becomes a target then (it never did on
+  resolution); gone or no longer ours on resolution, the ability doesn't resolve. Not yet
+  two targets (Elrond) or blinks with a condition (The Mind Stone). Results identical on
+  10,000 league games; 1,762 logs change.
 - (Held for the next bump.) Shape part 6: "target villain you control connives"
   (Villainous Hideout, in 8 league deck slots) chooses its target on activation; the draw
   and discard take no target, and the +1/+1 counter goes on the target. With the target

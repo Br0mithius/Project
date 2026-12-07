@@ -1639,7 +1639,7 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
-                SlotKind::Card => super::audit::effect_kind(effect),
+                SlotKind::Card | SlotKind::Blink => super::audit::effect_kind(effect),
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1677,7 +1677,7 @@ impl<'a> Game<'a> {
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
                 // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
                 // announcing, returns nothing.
-                SlotKind::Card => {
+                SlotKind::Card | SlotKind::Blink => {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     std::mem::take(&mut self.ext.announce_out)
@@ -1783,6 +1783,51 @@ impl<'a> Game<'a> {
         let (o, c) = subject_card(id)?;
         let k = self.players.get(o)?.graveyard.iter().rposition(|&x| x == c)?;
         Some((o, k))
+    }
+
+    /// The permanent of ours "exile up to one target creature you control, then return it"
+    /// blinks: announced, the one chosen then if it is still ours and of the kind (CR
+    /// 608.2b); while announcing, chosen as the effect chooses and kept (nothing is exiled
+    /// yet, but it is targeted); otherwise chosen now.
+    fn blink_target(
+        &mut self,
+        ctx: &Ctx,
+        types: u16,
+        choose: impl FnOnce(&Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
+                    let x = &self.perms[i];
+                    x.ctrl as usize == ctx.ctrl
+                        && Some(x.id) != ctx.src
+                        && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                });
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some(i) = pick {
+                let id = self.perms[i].id;
+                if self.log.is_some() {
+                    let line = format!(
+                        "    {} blink targets {}",
+                        self.source_label(ctx),
+                        self.perm_desc(&self.perms[i])
+                    );
+                    self.note(|| line);
+                }
+                self.actor = ctx.ctrl as u8;
+                self.emit_targeted(id);
+                self.ext.announce_out.push(id);
+            }
+            return None;
+        }
+        pick
     }
 
     /// The card in a graveyard that "return target creature card from your graveyard"
@@ -6956,7 +7001,11 @@ impl<'a> Game<'a> {
                 let all = text.contains("return all")
                     || text.contains("return each")
                     || text.contains("put all");
-                self.last_targets.clear();
+                // (Announcing, it only chooses its target: `announce_targets_of` keeps what
+                // was being resolved.)
+                if !self.ext.announcing {
+                    self.last_targets.clear();
+                }
                 // "Return ~ / this card from your graveyard", "when ~ dies, return it": the
                 // card itself; "whenever a creature you control dies, return that card": the
                 // card that just died. Only that card, and only if it's there.
@@ -7971,16 +8020,23 @@ impl<'a> Game<'a> {
                             .and_then(|r| r.split([',', '.']).next())
                             .unwrap_or("you control")
                             .contains("you control");
-                        self.h_blink(
-                            me,
-                            src,
-                            types,
-                            !delayed,
-                            text.contains("up to one"),
-                            &done,
-                            any,
-                        )
-                        .or_else(|| {
+                        let pick = |g: &Self| {
+                            g.h_blink(
+                                me,
+                                src,
+                                types,
+                                !delayed,
+                                text.contains("up to one"),
+                                &done,
+                                any,
+                            )
+                        };
+                        let chosen = if times == 1 {
+                            self.blink_target(ctx, types, pick)
+                        } else {
+                            pick(self)
+                        };
+                        chosen.or_else(|| {
                             // "Two target ...": two of them whenever two are legal - the
                             // other one a tapped land (it comes back untapped) if nothing
                             // gains more.
