@@ -673,6 +673,7 @@ impl RecalcInputs {
             spell_targets: _,
             stored_targets: _,
             announce_out: _,
+            fight_bonus: _,
             ability_targets: _,
             ability_stored: _,
             legal_check: _,
@@ -1766,6 +1767,9 @@ pub struct GameExtra {
     /// While `announcing`: what an effect that chooses its own way (damage) settled on,
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,
+    /// While a fight is announced: the power and toughness the ability gives its creature
+    /// before it fights (`SlotKind::Fight`).
+    pub fight_bonus: (i16, i16),
     /// Triggered abilities on the stack that chose their targets as they were put there
     /// (CR 603.3d), by stack object id (`Game::announce_on_stack`).
     pub ability_targets: Vec<(u32, Announced)>,
