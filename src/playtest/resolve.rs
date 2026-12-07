@@ -3105,6 +3105,19 @@ impl<'a> Game<'a> {
             return None;
         }
         let slots = announce_slots(ab)?;
+        // A condition of the game's state: the targets are chosen only if it holds now (an
+        // intervening "if" or an Infinity Stone not harnessed, CR 603.4); if not, nothing
+        // is announced and the resolution checks it as before.
+        if !matches!(ab.cond, Cond::Always) {
+            let src_idx = pend.source.and_then(|id| self.idx(id));
+            let holds = match &ab.cond {
+                Cond::Not(inner) => !self.cond_holds(inner, pend.ctrl as usize, src_idx),
+                c => self.cond_holds(c, pend.ctrl as usize, src_idx),
+            };
+            if !holds {
+                return None;
+            }
+        }
         // The creature the event was about, as it is or as it last was.
         let about = pend.subject.and_then(|id| {
             if id == u32::MAX {

@@ -375,6 +375,19 @@ Not done yet, and known:
   otherwise the later triggers find their target gone and don't resolve, as before they
   found nothing. Results identical on 10,000 league (seed 7001) and 10,000 peer (seed 7002)
   games; logs change by the target line.
+- (Long tail, held for the next bump.) A triggered or activated ability with a condition
+  of the game's state (an intervening "if", CR 603.4: Roiling Canopy's "if you control at
+  least five other Forests"; an Infinity Stone's "∞" ability, which exists only once
+  harnessed) chooses its targets as it goes on the stack, and only if the condition holds
+  then (`compile::cond_of_state`, checked in `Game::announce_on_stack`); otherwise nothing
+  is targeted and the resolution checks it as before. Conditions on what the ability itself
+  carries (kicker, X, the triggering creature, a resolution count) still choose on
+  resolution. With it, The Mind Stone's "exile up to one other target nonland permanent
+  you control, then return that card" (3 league slots, both Thanos lists) is a blink of
+  one target (`blinks_one_target` reads "other"/"another" and the end step lead). 10 more
+  abilities announce. League results identical on 10,000 games (seed 7001); peer results
+  change (seed 7002: Roiling Canopy's +1/+1 counters now aim as the trigger goes on the
+  stack).
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

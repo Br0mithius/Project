@@ -1939,3 +1939,28 @@ fn an_aura_back_from_exile_enchants_only_what_its_enchant_line_allows() {
     assert_eq!(g.players[0].exile, vec![1], "{log:#?}");
     assert_eq!(perm(&g, bear).p, 2, "{log:#?}");
 }
+
+/// The Mind Stone's "∞ — At the beginning of your end step, exile up to one other target
+/// nonland permanent you control, then return that card": once harnessed, the permanent is
+/// chosen as the trigger goes on the stack; not harnessed, the ability doesn't exist and
+/// nothing is targeted (the condition is checked before targets are chosen, CR 603.4).
+#[test]
+fn the_mind_stone_targets_only_once_harnessed() {
+    let db = db();
+    let d = prep_db(&db, &["The Mind Stone", "Plains", "Angel of Finality"]);
+    let mut g = game(&[&d, &d]);
+    let ms = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    g.log = Some(Vec::new());
+    g.phase_triggers(0, Phase::End);
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("blink targets")), "not harnessed: {log:#?}");
+    let i = g.idx(ms).unwrap();
+    g.perms[i].powered = true;
+    g.log = Some(Vec::new());
+    g.phase_triggers(0, Phase::End);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("blink targets Angel of Finality") < at("resolves The Mind Stone"), "{log:#?}");
+}

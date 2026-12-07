@@ -1478,12 +1478,25 @@ static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
     });
 
 /// "Exile (up to one) target creature or land you control. If you do, return it to the
-/// battlefield ..." (Roll-Roll-Roll-Roll's chapters): one target of ours, blinked.
+/// battlefield ..." (Roll-Roll-Roll-Roll's chapters), "exile up to one other target nonland
+/// permanent you control, then return that card" (The Mind Stone): one target of ours,
+/// blinked (not the source: `Game::blink_target`).
 fn blinks_one_target(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     let body = body.split_once(" — ").map_or(body, |x| x.1);
-    let exile = body.split(['.', ',']).next().unwrap_or("");
-    (exile.starts_with("exile target ") || exile.starts_with("exile up to one target "))
+    // ("At the beginning of your end step, exile ...": the trigger's own words first.)
+    let lead = body
+        .strip_prefix("at the beginning of your end step, ")
+        .unwrap_or(body);
+    let exile = lead.split(['.', ',']).next().unwrap_or("");
+    [
+        "exile target ",
+        "exile up to one target ",
+        "exile another target ",
+        "exile up to one other target ",
+    ]
+    .iter()
+    .any(|w| exile.starts_with(w))
         && exile.ends_with(" you control")
         && body.matches("target").count() == 1
         && (body.contains("if you do, return it to the battlefield")
@@ -1645,7 +1658,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if !(matches!(ab.trig, Trig::Spell) || announces_on_stack(&ab.trig)) {
         return Err(G::Trigger);
     }
-    if !matches!(ab.cond, Cond::Always) {
+    // A condition of the game's state on a triggered or activated ability ("∞ — At the
+    // beginning of your end step", "if you control five or more Forests"): it is checked as
+    // the ability goes on the stack (`Game::announce_on_stack`, CR 603.4), and the targets
+    // are chosen only if it holds. What the ability itself carries (kicker, X, the
+    // triggering creature, a resolution count) is not checked there yet.
+    if !matches!(ab.cond, Cond::Always)
+        && !(announces_on_stack(&ab.trig) && cond_of_state(&ab.cond))
+    {
         return Err(G::Condition);
     }
     // ("You may destroy target ...": the target is chosen as the ability goes on the stack,
@@ -1673,7 +1693,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         ab.text.contains(*w)
             && !(per_opponent && **w == "that player controls")
-            && !(returns && **w == "return")
+            && !(returns && (**w == "return" || **w == "another"))
             && !(plays_grave_card && **w == "target equipment")
     }) {
         return Err(G::Wording(w));
@@ -1799,6 +1819,27 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         return Err(G::TargetCount);
     }
     Ok(out)
+}
+
+/// A condition `Game::cond_holds` can check from the game alone, without the pending
+/// ability's own record (`resolve_pending`'s `eval`).
+pub fn cond_of_state(c: &Cond) -> bool {
+    match c {
+        Cond::Not(inner) => cond_of_state(inner),
+        Cond::Always
+        | Cond::NthResolution(_)
+        | Cond::HadOtherCounters
+        | Cond::Teamwork
+        | Cond::Gift
+        | Cond::CastFromGraveyard
+        | Cond::Kicked
+        | Cond::XAtLeast(_)
+        | Cond::SubjectBigger
+        | Cond::SubjectWasAttacking
+        | Cond::SubjectHurtBySource
+        | Cond::Chance(_) => false,
+        _ => true,
+    }
 }
 
 /// "Target creature you control connives" (one target, nothing else on it): the counter
