@@ -14,7 +14,7 @@ Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
 | pc_results/ | What the PC pushed back, one folder per job (`DONE`, `log.txt`, results) |
 | s5_setup/, s6_setup/ | League settings for the two lists (copied into the PC's run folders) |
 | audit/ | Rules audits (findings_0..17), the valuation scan, the log audit of bot play |
-| data/ | Raw outputs behind the findings; `MANIFEST.tsv` indexes them; `results.tsv` is the one table of results |
+| data/ | Raw outputs behind the findings; `MANIFEST.tsv` indexes them; `results.tsv` is the one table of results (each campaign's card and land values in `campaign_<commit>/results.tsv`, listed in `results_index.txt`; `tools/results.py` reads them as one) |
 | tools/ | `results.py` (the results table and its views), `manifest.py` (the index), analysis scripts |
 
 Tools used most (all under `examples/`, `cargo build --release --examples`):

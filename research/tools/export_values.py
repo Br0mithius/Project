@@ -3,7 +3,8 @@
 
     export_values.py --commit 6a0cd97 --sim 9 [--out data/sim_card_values_default.tsv]
 
-Reads `research/data/results.tsv`: every card_value row of the campaign (`--commit`), plus the
+Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
+research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
 re-measured rows (stage r*, any commit) that replace a card's rows in a deck. Per card and
 deck, the stages are pooled (inverse variance, se floored as in `results.pooled`), and one row
 is written in the app's format (`playtest::simvalues`): card, deck label, value, se, games,
