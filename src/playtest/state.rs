@@ -6535,11 +6535,21 @@ impl<'a> Game<'a> {
     /// May Aura `aura` be attached to `host` now: its "enchant" type, and no protection
     /// from the Aura's colours (CR 303.4d, 702.16c)?
     pub fn can_enchant(&self, aura: &Perm, host: &Perm) -> bool {
-        let want = aura.card.map_or(0, |r| self.card(r).enchant);
+        let c = aura.card.map(|r| self.card(r));
+        // ("Enchant creature you control": its controller's; "enchant artifact or non-Aura
+        // enchantment": no Aura, as for `aura_host_on_entering`.)
+        let (own, non_aura) = c.map_or((false, false), |c| (c.enchant_own, c.enchant_non_aura));
+        let want = match c {
+            Some(_) if non_aura => T_ARTIFACT | T_ENCHANTMENT,
+            Some(c) => c.enchant,
+            None => 0,
+        };
         let kind = want == 0
             || (want & T_CREATURE != 0 && host.is_creature())
             || host.types & want & !T_CREATURE != 0;
         kind && host.protection & (PROT_ALL | (aura.colors & 0x1f)) == 0
+            && (!own || host.ctrl == aura.ctrl)
+            && (!non_aura || !host.is(T_AURA))
     }
 
     /// May the Aura spell `card` of player `p` still enchant `host` as it resolves (CR
@@ -6553,6 +6563,8 @@ impl<'a> Game<'a> {
             || (want & T_CREATURE != 0 && host.is_creature())
             || host.types & want & !T_CREATURE != 0;
         kind && host.protection & (PROT_ALL | (c.colors & 0x1f)) == 0
+            && (!c.enchant_own || host.ctrl as usize == p)
+            && (!c.enchant_non_aura || !host.is(T_AURA))
             && !host.has(SHROUD)
             && !(host.ctrl as usize != p
                 && (host.has(HEXPROOF) || host.hexproof_from & c.colors != 0))
