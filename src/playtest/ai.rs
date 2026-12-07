@@ -2394,7 +2394,9 @@ pub mod exp {
     /// stack together don't both aim at one creature, which leaves the second with nothing
     /// to do. When every candidate is spoken for, it picks among them as usual. Default:
     /// each chooses on its own (before announcing, the second chose after the first had
-    /// resolved). Adopted at SIM 16.
+    /// resolved). Adopted at SIM 16. Also a graveyard card a trigger exiles to play
+    /// (Thor, God of Thunder's ETB): several Thors entering at once target different cards
+    /// while there are enough (`Game::impulse`; with the next SIM bump).
     pub const SPOKEN_FOR: u64 = 1 << 56;
 
     // Ported from the old default branch (claude/optimistic-einstein-bj2n3p, 6 Dec), where

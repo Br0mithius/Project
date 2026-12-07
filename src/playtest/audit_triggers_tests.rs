@@ -1774,6 +1774,70 @@ fn a_graveyard_card_target_gone_returns_nothing() {
     assert!(g.players[0].hand.is_empty(), "{log:#?}");
 }
 
+const THUNDERER: &str = "When this creature enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.";
+
+/// "When Thor enters, exile target Equipment, instant, or sorcery card from your graveyard.
+/// Until the end of your next turn, you may play that card": the card is a target, chosen
+/// as the trigger goes on the stack (CR 603.3d), then exiled and playable.
+#[test]
+fn a_graveyard_card_to_play_is_chosen_as_the_trigger_goes_on_the_stack() {
+    let d = prep(&[
+        card("Thunderer", "{3}{R}{R}", "Creature — God", THUNDERER, Some(("5", "5"))),
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].graveyard = vec![2, 1];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    at("targets Zap in P0's graveyard");
+    assert_eq!(g.players[0].graveyard, vec![2], "only the Rat stays: {log:#?}");
+    assert_eq!(g.players[0].exile, vec![1], "{log:#?}");
+    assert!(g.players[0].playable.iter().any(|p| p.card == (0, 1)), "{log:#?}");
+}
+
+/// Two such triggers at once (two Thors entering): the second targets another card than
+/// the first while there is one (`ai::exp::SPOKEN_FOR`), so both cards become playable.
+#[test]
+fn two_graveyard_cards_to_play_are_two_different_targets() {
+    let twice = format!("{THUNDERER}\n{THUNDERER}");
+    let d = prep(&[
+        card("Thunderer", "{3}{R}{R}", "Creature — God", &twice, Some(("5", "5"))),
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None),
+        card("Jolt", "{R}", "Instant", "Jolt deals 2 damage to any target.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].graveyard = vec![1, 2];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(g.players[0].graveyard.is_empty(), "{log:#?}");
+    assert_eq!(g.players[0].playable.len(), 2, "{log:#?}");
+}
+
+/// The card Thor targeted has left the graveyard when the trigger resolves: nothing is
+/// exiled and nothing becomes playable (CR 608.2b).
+#[test]
+fn a_graveyard_card_to_play_gone_exiles_nothing() {
+    let d0 = prep(&[
+        card("Thunderer", "{3}{R}{R}", "Creature — God", THUNDERER, Some(("5", "5"))),
+        card("Zap", "{R}", "Instant", "Zap deals 1 damage to any target.", None),
+        card("Jolt", "{R}", "Instant", "Jolt deals 2 damage to any target.", None),
+    ]);
+    let d1 = prep(&[card("Warden", "{2}{B}", "Creature — Human", "Whenever a creature an opponent controls enters, exile each opponent's graveyard.", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.players[0].graveyard = vec![1, 2];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("in P0's graveyard") < at("none of its targets is legal"), "{log:#?}");
+    assert!(g.players[0].playable.is_empty(), "{log:#?}");
+}
+
 /// "Exile up to one target creature you control. If you do, return it to the battlefield
 /// under its owner's control at the beginning of the next end step" (a Saga chapter): the
 /// creature is chosen as the chapter ability goes on the stack (CR 603.3d, 715.2), and it
@@ -1874,4 +1938,241 @@ fn an_aura_back_from_exile_enchants_only_what_its_enchant_line_allows() {
     let log = g.log.take().unwrap();
     assert_eq!(g.players[0].exile, vec![1], "{log:#?}");
     assert_eq!(perm(&g, bear).p, 2, "{log:#?}");
+}
+
+/// The Mind Stone's "∞ — At the beginning of your end step, exile up to one other target
+/// nonland permanent you control, then return that card": once harnessed, the permanent is
+/// chosen as the trigger goes on the stack; not harnessed, the ability doesn't exist and
+/// nothing is targeted (the condition is checked before targets are chosen, CR 603.4).
+#[test]
+fn the_mind_stone_targets_only_once_harnessed() {
+    let db = db();
+    let d = prep_db(&db, &["The Mind Stone", "Plains", "Angel of Finality"]);
+    let mut g = game(&[&d, &d]);
+    let ms = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    g.log = Some(Vec::new());
+    g.phase_triggers(0, Phase::End);
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("blink targets")), "not harnessed: {log:#?}");
+    let i = g.idx(ms).unwrap();
+    g.perms[i].powered = true;
+    g.log = Some(Vec::new());
+    g.phase_triggers(0, Phase::End);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("blink targets Angel of Finality") < at("resolves The Mind Stone"), "{log:#?}");
+}
+
+fn beast_game(bear_text: &str) -> (Game<'static>, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Beastly", "{2}{G}", "Instant", "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", bear_text, Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, bear)
+}
+
+/// "Destroy target permanent. Its controller creates a 3/3 green Beast creature token"
+/// (Beast Within): the permanent is chosen as the spell is cast, and the token goes to its
+/// controller.
+#[test]
+fn a_destroy_that_gives_a_token_chooses_as_it_is_cast() {
+    let (mut g, bear) = beast_game("");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("resolves Beastly"), "{log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 3 && x.t == 3), "{log:#?}");
+}
+
+/// Its target became illegal (hexproof in response to being targeted): the spell doesn't
+/// resolve, so no one gets the token either (CR 608.2b).
+#[test]
+fn a_destroy_that_gives_a_token_gives_none_when_it_does_not_resolve() {
+    let (mut g, bear) = beast_game("Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+    assert!(!g.perms.iter().any(|x| x.p == 3 && x.t == 3), "no Beast: {log:#?}");
+    assert!(log.iter().any(|l| l.contains("it doesn't resolve")), "{log:#?}");
+}
+
+/// "When this creature enters, target opponent loses 2 life" and "... target player mills
+/// three cards": the player is chosen as the trigger goes on the stack (CR 603.3d) and
+/// becomes a target then.
+#[test]
+fn a_target_player_is_chosen_as_the_trigger_goes_on_the_stack() {
+    let d = prep(&[
+        card("Leech", "{2}{B}", "Creature — Leech", "When this creature enters, target opponent loses 2 life.", Some(("2", "2"))),
+        card("Sifter", "{2}{U}", "Creature — Human", "When this creature enters, target player mills three cards.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[1].library = vec![0, 1, 0, 1, 0];
+    let life = g.players[1].life;
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let log = g.log.take().unwrap();
+    let all = |w: &str| log.iter().enumerate().filter(|(_, l)| l.contains(w)).map(|(k, _)| k).collect::<Vec<_>>();
+    let (aims, resolves) = (all("targets P1"), all("resolves"));
+    assert_eq!(aims.len(), 2, "{log:#?}");
+    assert!(aims[0] < resolves[0] && aims[1] < resolves[1], "{log:#?}");
+    assert_eq!(g.players[1].life, life - 2, "{log:#?}");
+    assert_eq!(g.players[1].library.len(), 2, "{log:#?}");
+}
+
+/// "Exile all cards from target player's graveyard", "target opponent creates a 5/5 ...
+/// token" and "target player draws two cards": the player is chosen as the trigger goes on
+/// the stack, then the effect happens to that player.
+#[test]
+fn more_target_players_are_chosen_as_the_trigger_goes_on_the_stack() {
+    let d = prep(&[
+        card("Bog", "{2}{B}", "Creature — Horror", "When this creature enters, exile all cards from target player's graveyard.", Some(("1", "1"))),
+        card("Herald", "{3}{W}", "Creature — Human", "When this creature enters, target opponent creates a 5/5 black Horror creature token with flying.", Some(("3", "3"))),
+        card("Sage", "{2}{U}", "Creature — Human", "When this creature enters, target player draws two cards.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[1].graveyard = vec![0, 1];
+    g.players[0].library = vec![0, 1, 2];
+    let hand = g.players[0].hand.len();
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    let log = g.log.take().unwrap();
+    let all = |w: &str| log.iter().enumerate().filter(|(_, l)| l.contains(w)).map(|(k, _)| k).collect::<Vec<_>>();
+    let (aims, resolves) = (all(" targets P"), all("resolves"));
+    assert_eq!(aims.len(), 3, "{log:#?}");
+    assert!((0..3).all(|k| aims[k] < resolves[k]), "{log:#?}");
+    assert!(g.players[1].graveyard.is_empty(), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 5 && x.t == 5), "{log:#?}");
+    assert_eq!(g.players[0].hand.len(), hand + 2, "{log:#?}");
+}
+
+/// The same with targets chosen on resolution (announcing off, or a wording that doesn't
+/// announce yet): the ward is paid then, and the bot still keeps the Snare (PR 78 review:
+/// Prayer of Binding sacrificed itself and exiled nothing).
+#[test]
+fn a_sacrifice_ward_paid_on_resolution_keeps_the_source_of_an_exile_until_it_leaves() {
+    let d0 = prep(&[
+        card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1"))),
+        card("Ogre", "{4}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Ward—Sacrifice a permanent.", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.ext.announce_targets = false;
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let ogres: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 1)).collect();
+    let snare = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let gone = ogres.iter().filter(|&&p| g.idx(p).is_none()).count();
+    assert!(g.idx(snare).is_some() && gone == 1, "{log:#?}");
+    assert!(g.idx(giant).is_none(), "the Giant is exiled: {log:#?}");
+}
+
+/// "Exile up to one target nonland permanent an opponent controls until ~ leaves the
+/// battlefield. You gain 2 life" (Prayer of Binding): the life gain doesn't keep the exile
+/// from being announced.
+#[test]
+fn an_exile_until_with_life_gain_is_announced() {
+    let d0 = prep(&[card("Prayer", "{3}{W}", "Enchantment", "When this enchantment enters, exile up to one target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain 2 life.", None)]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    let giant = put(&mut g, 1, 0);
+    let life = g.players[0].life;
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant") < at("resolves Prayer"), "{log:#?}");
+    assert!(g.idx(giant).is_none(), "{log:#?}");
+    assert_eq!(g.players[0].life, life + 2, "{log:#?}");
+}
+
+/// "Each" in a trigger condition doesn't keep the target player from announcing ("whenever
+/// you draw your second card each turn, target player mills three cards": Master's
+/// Councillors); in what the ability does it does ("two target players each draw a card"),
+/// and so does an X counted from the target ("draw X cards, where X is the number of cards
+/// put into target player's graveyard ...").
+#[test]
+fn which_target_player_wordings_announce() {
+    let slots = |text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", "Artifact", text, None));
+        let ab = c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone();
+        compile::announce_slots_or_gap(&ab).map(|s| s.len()).ok()
+    };
+    assert_eq!(slots("Whenever you draw your second card each turn, target player mills three cards."), Some(1));
+    assert_eq!(slots("{2}{W}: Two target players each draw a card."), None);
+    assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), None);
+}
+
+fn bite_game(victim_text: &str, spell: &str) -> (Game<'static>, u32, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bite", "{1}{G}", "Instant", spell, None),
+        card("Bear", "{1}{G}", "Creature — Bear", victim_text, Some(("2", "2"))),
+        card("Wurm", "{4}{G}", "Creature — Wurm", "", Some(("5", "5"))),
+    ])));
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let wurm = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, wurm, bear)
+}
+
+const QUARREL: &str = "Target creature you control deals damage equal to its power to target creature an opponent controls.";
+
+/// A bite: both targets, ours and theirs, are chosen as the spell is cast (CR 601.2c).
+#[test]
+fn a_bite_chooses_both_targets_as_it_is_cast() {
+    let (mut g, wurm, bear) = bite_game("", QUARREL);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("bite targets Wurm") < at("damage targets Bear"), "{log:#?}");
+    assert!(at("damage targets Bear") < at("resolves Bite"), "{log:#?}");
+    assert!(g.idx(bear).is_none() && g.idx(wurm).is_some(), "{log:#?}");
+}
+
+/// Its creature of theirs became an illegal target (hexproof in response): no damage, as
+/// its only other target is ours (CR 608.2b: the bite resolves, but deals no damage).
+#[test]
+fn a_bite_whose_victim_gained_hexproof_deals_no_damage() {
+    let (mut g, _, bear) = bite_game(
+        "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.",
+        QUARREL,
+    );
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+}
+
+/// "Target creature you control gets +X/+X until end of turn. Then it fights up to one
+/// target creature you don't control" (Primal Might): the creature it fights is chosen as
+/// the spell is cast, so its "becomes the target" hexproof resolves first, and on
+/// resolution it is no longer a legal target: the pump happens, the fight doesn't.
+#[test]
+fn a_pump_then_fight_chooses_both_as_it_is_cast() {
+    let (mut g, wurm, bear) = bite_game(
+        "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.",
+        "Target creature you control gets +1/+1 until end of turn. Then it fights up to one target creature you don't control.",
+    );
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let w = g.idx(wurm).unwrap();
+    assert_eq!(g.perms[w].p, 6, "pumped: {log:#?}");
+    assert!(g.idx(bear).is_some(), "hexproof in response, no fight: {log:#?}");
 }
