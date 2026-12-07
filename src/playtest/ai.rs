@@ -1951,6 +1951,10 @@ pub mod exp {
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
+    /// The rules that act in the priority windows (`ai::respond`): the engine asks a seat
+    /// only when one of them is on for it. None yet (S5: the pilot thread adds them).
+    pub const WINDOW_RULES: u64 = 0;
+
     pub const ADOPTED: u64 = HERALD_SAFE
         | COPY_VALUE
         | SAC_OTHER_COST
@@ -9779,6 +9783,51 @@ fn declare_attacks_inner(
         }
     }
     out
+}
+
+/// ---- Priority windows (design 4.3, S5). The engine gives the bots priority in every step
+/// that has it and with every triggered ability on the stack (`Game::bot_priority`), but
+/// only for a seat with one of these rules on, so with `exp::WINDOW_RULES` empty nothing
+/// is asked and no game changes. A window rule gets an `exp` bit like every other rule, is
+/// added to `exp::WINDOW_RULES`, and acts in `respond`.
+///
+/// Some window rule could act for seat `p` (one constant test while there are none).
+#[inline]
+pub(crate) fn window_rules_any() -> bool {
+    #[cfg(test)]
+    if TEST_RESPONDER.with(|r| r.get().is_some()) {
+        return true;
+    }
+    exp::WINDOW_RULES != 0
+}
+
+/// One of the window rules is on for seat `p`.
+pub(crate) fn window_rules_on(g: &Game, p: usize) -> bool {
+    #[cfg(test)]
+    if TEST_RESPONDER.with(|r| r.get().is_some()) {
+        return true;
+    }
+    exp::WINDOW_RULES != 0 && exp_on(g, p, exp::WINDOW_RULES)
+}
+
+/// Seat `p` has priority in window `w` (the step is `g.ext.step`; on the stack, the ability
+/// about to resolve is `g.stack.last()`): take at most one action (cast, activate) and
+/// return true, or pass with false. The player could act (`Game::may_respond`). The
+/// engine performs state-based actions and puts triggers on the stack afterwards.
+pub(crate) fn respond(g: &mut Game, p: usize, w: super::priority::Window) -> bool {
+    #[cfg(test)]
+    if let Some(f) = TEST_RESPONDER.with(|r| r.get()) {
+        return f(g, p, w);
+    }
+    let _ = (g, p, w);
+    false
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: stands in for the window rules on this thread (every seat asked).
+    pub static TEST_RESPONDER: std::cell::Cell<Option<fn(&mut Game, usize, super::priority::Window) -> bool>> =
+        const { std::cell::Cell::new(None) };
 }
 
 /// After blocks: pump or protect a creature to win a fight, or push lethal damage.

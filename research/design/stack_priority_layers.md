@@ -444,6 +444,26 @@ section 7.
 
 ### 4.3 What the bots do with priority
 
+**As built (S5 hooks, no game change).** `Game::bot_priority(Window)` (priority.rs) gives the
+bots priority in turn order from the active player; one that acts gets it again, and the
+round ends when all pass in succession (at most 8 actions). It is called in every
+`priority_window` (`Window::Step`, the stack empty, the step in `GameExtra::step`), with
+each triggered ability on top of the stack before it resolves (`Window::Stack`, from
+`run_pending`, only when no spell is being cast and nothing resolves), and with a spell
+alone on the stack after the counterspell check and before it resolves (`Window::Stack`,
+from `cast_inner`). A seat is asked only when one of `ai::exp::WINDOW_RULES` is on for it
+and it `may_respond`; the bot's answer is `ai::respond(g, p, window)`: one action and true,
+or false to pass. With `WINDOW_RULES` empty the call is one constant test (same games,
++0.03% instructions). `GameExtra::unresolved` lists the stack ids that left the stack this
+turn without resolving (countered, every target illegal, an unpaid ward, an Aura without a
+legal target, a trigger removed for want of a target). Priority starts with the active
+player in a step and after something resolves (CR 117.3b), with the caster after a spell is
+cast, and with the player who acted after an action (117.3c). The engine has no switch for
+protection inside a removal's resolution (`ai::protect_from`, `protect_from_wipe`): a window
+rule that protects in response turns those off itself, under its own bit. Not yet: a
+response to a spell that is itself a response (counter wars: the spell window needs the
+stack to hold one spell), and the human in the stack windows.
+
 The bots already have one function per window. Each becomes a responder with the same
 signature, and `act(p, step)` dispatches on the step and the top of the stack:
 
