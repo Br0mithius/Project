@@ -1641,3 +1641,25 @@ scarce in the pool. Not built: a counter war (the only counterspell in the pool 
 and answering abilities on the stack (the same scarce removal). Because `exp::WINDOW_RULES`
 now names these two bits, the engine asks a seat in each window, and the seat declines
 while the rules are off: the same games (baseline checksum) as main.
+
+## 7 Dec: `WARD_WORTH` (bit 62, off) - weighing a ward before an "up to" target
+
+SIM 17 makes Celebrate the Mountain-king's per-opponent targets pay ward (CR 702.21a),
+which looked like it cost Thanos S5 about 0.37 points (stack thread, 20k games, unpaired,
+se 0.31). Bots weighed a ward only as payable or not (`Game::ward_payable`). `WARD_WORTH`:
+for an "up to" harmful target the bot drops a warded candidate when the ward's price
+(`ai::ward_price`: `pay_price`'s rates, life as `life_cost` weighs it) is at least what
+hitting it is worth, and in the one-target-per-opponent loop the mana of wards already
+chosen counts against the next (otherwise the last ward trigger can go unpaid and counter
+the whole ability). Two tests in `ai_exp_tests.rs`, each fails without the flag. policy_ab
+on main 78a86f0 (SIM 17), 12,000 paired games per deck, seven decks:
+
+| Pass | Mean | Thanos S5 | Thanos S6 |
+|---|---|---|---|
+| One seat (4242001) | +0.005 ± 0.003 | +0.02 ± 0.01 | +0.01 ± 0.01 |
+| Every seat, one stops | -0.005 ± 0.003 | -0.02 ± 0.01 | -0.01 ± 0.01 |
+| One seat (77001) | -0.001 ± 0.001 | -0.01 ± 0.01 | -0.01 ± 0.01 |
+
+Other decks 0.00. The first seed's small gain doesn't repeat on the fresh seed (the same
+on the pre-merge batch a4d6563: +0.006 / -0.006 / -0.002), so it stays off. Overpaying
+wards is not where the SIM 17 drop comes from; that is the real cost of wards now owed.
