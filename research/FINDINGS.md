@@ -1680,3 +1680,11 @@ Brom's decision the export now pools campaigns (`export_values.py --pool`, an ol
 out when more than 3 se from the newest); shipped pooled v17+v16+v15 values: +0.47 / +0.03 /
 +0.56 / +0.26 over v16 on fresh seeds 113 / 127 / 131 / 137 (`data/builder_bench_v17/`).
 
+## 7 Dec: version 18 joins the pooled card values
+
+Campaign `research/data/campaign_bd64a7a/` (SIM_VERSION 18, seeds 31-33, stages 1-3 and lands)
+pooled with the v17, v16 and v15 campaigns (37 / 28 / 16 older values left out as changed by
+more than 3 se). Against the previous pooled values on version-18 code, seeds 157 / 163 / 167 /
+173 / 179 / 181: +0.41 / -0.07 / +0.59 / -0.37 / +0.39 / +0.59, mean +0.26
+(`data/builder_bench_v18/`).
+
