@@ -32,7 +32,8 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 
 ## How data is kept (3 Dec onward)
 
-- **One results table**, `research/data/results.tsv`, append-only, written by
+- **One results table**, `research/data/results.tsv` plus one part per campaign
+  (`campaign_<commit>/results.tsv`, listed in `results_index.txt`), append-only, written by
   `research/tools/results.py`: one row per measurement with date, commit, simulator
   version, kind (card value, swap, bot rule, land, card group), commander, deck, what was
   tested and against what, games, seed, opponents, value +- se (table and peer split).
