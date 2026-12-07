@@ -1521,13 +1521,22 @@ static TARGET_PLAYER: std::sync::LazyLock<crate::abilities::Target> =
     });
 
 /// "Target opponent loses N life", "~ deals N damage to target opponent", "target player
-/// mills N cards": one target player and nothing else targeted, as the only effect
-/// (`Effect::Drain` not to each, `Effect::Mill`), which picks through `Game::player_target`.
+/// mills N cards", "target player draws N cards", "exile all cards from target player's
+/// graveyard", "target opponent creates <a token>": one target player and nothing else
+/// targeted, as the only effect, which picks through `Game::player_target`.
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
+    // (What a token's quoted ability says is not this ability's: The Void "attacks each
+    // combat if able".)
+    let body: String = body.split('"').step_by(2).collect::<Vec<_>>().join("");
+    let body = body.as_str();
     let ok_effect = match e {
         Effect::Drain { each, .. } => !*each,
-        Effect::Mill { .. } => true,
+        Effect::Mill { .. } | Effect::Draw { .. } => true,
+        Effect::Rule(l) => {
+            l == "an opponent creates a creature token"
+                || l == "exiles a graveyard" && body.contains("target player's graveyard")
+        }
         _ => false,
     };
     ok_effect
@@ -1538,9 +1547,8 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
             "unless",
             "exactly",
             "you gain",
-            "for each",
-            "each opponent",
-            "each player",
+            "each",
+            "two target",
             "if ",
             "then ",
         ]
@@ -1825,7 +1833,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
-            Effect::Drain { .. } | Effect::Mill { .. } if one_player => {
+            Effect::Drain { .. } | Effect::Mill { .. } | Effect::Draw { .. } | Effect::Rule(_)
+                if one_player =>
+            {
                 out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
                 continue;
             }

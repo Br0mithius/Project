@@ -5922,6 +5922,15 @@ impl<'a> Game<'a> {
                     // Dictate of Kruphix: the player whose draw step it is.
                     let a = self.active;
                     self.draw(a, n);
+                } else if targets_one_player(ctx.text, e) {
+                    // "Target player draws N cards" (Super-Skrull): the bot names itself.
+                    let o = self.player_target(ctx, |_| Some(me));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    if let Some(o) = o {
+                        self.draw(o, n);
+                    }
                 } else if *you || !text.contains("target player") && !text.contains("each player") {
                     self.draw(me, n);
                 } else if text.contains("each player") {
@@ -10320,13 +10329,23 @@ impl<'a> Game<'a> {
             // The Sentry: The Void, a 5/5 flying indestructible token, for the opponent it
             // helps least.
             "an opponent creates a creature token" => {
-                let o = self.opponents(me).into_iter().min_by(|&a, &b| {
-                    ai::threat(self, a)
-                        .partial_cmp(&ai::threat(self, b))
-                        .unwrap()
-                });
-                let Some(o) = self.h_opponent_or(me, o, "Which opponent creates the token?", true)
-                else {
+                let pick = |g: &Self| {
+                    let o = g.opponents(me).into_iter().min_by(|&a, &b| {
+                        ai::threat(g, a).partial_cmp(&ai::threat(g, b)).unwrap()
+                    });
+                    g.h_opponent_or(me, o, "Which opponent creates the token?", true)
+                };
+                // ("Target opponent creates ..." (The Sentry): a target.)
+                let o = if targets_one_player(text, &Effect::Rule(label.into())) {
+                    let o = self.player_target(ctx, pick);
+                    if self.ext.announcing {
+                        return;
+                    }
+                    o
+                } else {
+                    pick(self)
+                };
+                let Some(o) = o else {
                     return;
                 };
                 let rest = text.split("creates ").nth(1).unwrap_or("");
@@ -10618,47 +10637,63 @@ impl<'a> Game<'a> {
                         .filter(|&&c| g.players[o].cards[c as usize].is(T_CREATURE))
                         .count()
                 };
-                let Some(o) = self
-                    .opponents(me)
-                    .into_iter()
-                    .max_by_key(|&o| (creatures(self, o), self.players[o].graveyard.len()))
-                else {
-                    return;
-                };
-                // The player at the table says whose graveyard (any with cards in it).
-                let o = if self.is_human(me) && !text.contains("each opponent's graveyard") {
-                    let whose: Vec<usize> = self
+                // ("Exile all cards from target player's graveyard" (Bojuka Bog): a target,
+                // chosen as the ability goes on the stack.)
+                let targeted = label == "exiles a graveyard"
+                    && targets_one_player(text, &Effect::Rule(label.into()));
+                let stored = (targeted && !self.ext.announcing && self.ext.stored_targets.is_some())
+                    .then(|| self.player_target(ctx, |_| None));
+                let o = if let Some(o) = stored {
+                    let Some(o) = o else { return };
+                    o
+                } else {
+                    let Some(o) = self
                         .opponents(me)
                         .into_iter()
-                        .chain((!text.contains("opponent")).then_some(me))
-                        .filter(|&q| !self.players[q].graveyard.is_empty())
-                        .collect();
-                    if whose.len() > 1 {
-                        self.h_choose(
-                            me,
-                            "Whose graveyard?",
-                            || {
-                                whose
-                                    .iter()
-                                    .map(|&q| {
-                                        format!(
-                                            "P{}'s graveyard ({} cards, {} creature cards)",
-                                            q,
-                                            self.players[q].graveyard.len(),
-                                            creatures(self, q)
-                                        )
-                                    })
-                                    .collect()
-                            },
-                            whose.iter().position(|&q| q == o),
-                            false,
-                        )
-                        .and_then(|k| whose.get(k).copied())
-                        .unwrap_or(o)
+                        .max_by_key(|&o| (creatures(self, o), self.players[o].graveyard.len()))
+                    else {
+                        return;
+                    };
+                    // The player at the table says whose graveyard (any with cards in it).
+                    let o = if self.is_human(me) && !text.contains("each opponent's graveyard") {
+                        let whose: Vec<usize> = self
+                            .opponents(me)
+                            .into_iter()
+                            .chain((!text.contains("opponent")).then_some(me))
+                            .filter(|&q| !self.players[q].graveyard.is_empty())
+                            .collect();
+                        if whose.len() > 1 {
+                            self.h_choose(
+                                me,
+                                "Whose graveyard?",
+                                || {
+                                    whose
+                                        .iter()
+                                        .map(|&q| {
+                                            format!(
+                                                "P{}'s graveyard ({} cards, {} creature cards)",
+                                                q,
+                                                self.players[q].graveyard.len(),
+                                                creatures(self, q)
+                                            )
+                                        })
+                                        .collect()
+                                },
+                                whose.iter().position(|&q| q == o),
+                                false,
+                            )
+                            .and_then(|k| whose.get(k).copied())
+                            .unwrap_or(o)
+                        } else {
+                            o
+                        }
                     } else {
                         o
+                    };
+                    if targeted && self.ext.announcing {
+                        self.player_target(ctx, |_| Some(o));
+                        return;
                     }
-                } else {
                     o
                 };
                 if label == "exiles a graveyard" {

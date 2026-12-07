@@ -405,6 +405,13 @@ Not done yet, and known:
   player-targeting effects (a graveyard, "target player controls", draws, investigates,
   "target opponent creates"). Results change in 1 of 10,000 league games (Master's
   Councillors picks its opponent as the trigger goes on the stack).
+- (Long tail, held for the next bump.) More single target players through
+  `Game::player_target`: "target player draws N cards" (Super-Skrull: the bot names
+  itself), "exile all cards from target player's graveyard" (Bojuka Bog) and "target
+  opponent creates <a token>" (The Sentry). Quoted text of a token's own abilities is not
+  read as this ability's ("attacks each combat if able"); "each" and "two target" keep a
+  text out (Gleaming Splendor's "two target players each draw"). League results change
+  (Bojuka Bog's graveyard is chosen as its trigger goes on the stack).
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

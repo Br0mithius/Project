@@ -2029,3 +2029,31 @@ fn a_target_player_is_chosen_as_the_trigger_goes_on_the_stack() {
     assert_eq!(g.players[1].life, life - 2, "{log:#?}");
     assert_eq!(g.players[1].library.len(), 2, "{log:#?}");
 }
+
+/// "Exile all cards from target player's graveyard", "target opponent creates a 5/5 ...
+/// token" and "target player draws two cards": the player is chosen as the trigger goes on
+/// the stack, then the effect happens to that player.
+#[test]
+fn more_target_players_are_chosen_as_the_trigger_goes_on_the_stack() {
+    let d = prep(&[
+        card("Bog", "{2}{B}", "Creature — Horror", "When this creature enters, exile all cards from target player's graveyard.", Some(("1", "1"))),
+        card("Herald", "{3}{W}", "Creature — Human", "When this creature enters, target opponent creates a 5/5 black Horror creature token with flying.", Some(("3", "3"))),
+        card("Sage", "{2}{U}", "Creature — Human", "When this creature enters, target player draws two cards.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[1].graveyard = vec![0, 1];
+    g.players[0].library = vec![0, 1, 2];
+    let hand = g.players[0].hand.len();
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 2);
+    let log = g.log.take().unwrap();
+    let all = |w: &str| log.iter().enumerate().filter(|(_, l)| l.contains(w)).map(|(k, _)| k).collect::<Vec<_>>();
+    let (aims, resolves) = (all(" targets P"), all("resolves"));
+    assert_eq!(aims.len(), 3, "{log:#?}");
+    assert!((0..3).all(|k| aims[k] < resolves[k]), "{log:#?}");
+    assert!(g.players[1].graveyard.is_empty(), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 5 && x.t == 5), "{log:#?}");
+    assert_eq!(g.players[0].hand.len(), hand + 2, "{log:#?}");
+}
