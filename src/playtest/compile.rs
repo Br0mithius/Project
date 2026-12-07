@@ -1824,21 +1824,88 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
 /// A condition `Game::cond_holds` can check from the game alone, without the pending
 /// ability's own record (`resolve_pending`'s `eval`).
 pub fn cond_of_state(c: &Cond) -> bool {
+    // (Every variant is named, so a new one has to be placed here: fail safe.)
     match c {
         Cond::Not(inner) => cond_of_state(inner),
+        // The board, life totals and the turn so far, as `cond_holds` reads them.
+        Cond::AnyPermanentColor(_)
+        | Cond::AttackedOrEntered(_)
+        | Cond::AttackedThisTurn
+        | Cond::AttackerSubtype(_)
+        | Cond::AttackersAtLeast(_)
+        | Cond::AttackingPower(_)
+        | Cond::AttacksAlone
+        | Cond::CanBeholdJace
+        | Cond::CastNoncreatureThisTurn
+        | Cond::Control(..)
+        | Cond::ControlCount(..)
+        | Cond::ControlLands(_)
+        | Cond::ControlOtherPower(_)
+        | Cond::ControlPower(_)
+        | Cond::ControlToughness(_)
+        | Cond::CountersAtLeast(_)
+        | Cond::CreatureDiedThisTurn
+        | Cond::CreaturesDied(_)
+        | Cond::DrawnThisTurn(_)
+        | Cond::Equipped
+        | Cond::GainedLife
+        | Cond::GainedLifeAtLeast(_)
+        | Cond::Graveyard(..)
+        | Cond::GraveyardTypes(..)
+        | Cond::Harnessed
+        | Cond::HasPlaneswalker
+        | Cond::HasShield
+        | Cond::JaceLoyalty(_)
+        | Cond::LifeAboveStart(_)
+        | Cond::LifeAtLeast(_)
+        | Cond::MyTurn
+        | Cond::NoPlaneswalker
+        | Cond::NoSpellsThisTurn
+        | Cond::NotMyTurn
+        | Cond::NotPrepared
+        | Cond::NotToken
+        | Cond::OpponentCastSpell
+        | Cond::OpponentLifeExactly(_)
+        | Cond::OpponentLostLife
+        | Cond::OpponentLostLifeLastTurn
+        | Cond::OpponentNoncombatDamaged
+        | Cond::OtherCountersAtLeast(_)
+        | Cond::PowerAtLeast(_)
+        | Cond::PowerAtMost(_)
+        | Cond::SourceAttacking
+        | Cond::SourceHitThisTurn
+        | Cond::SourceNeverHit
+        | Cond::SourceNotCreature
+        | Cond::SourceSubtype(_)
+        | Cond::TotalPower(_)
+        | Cond::Treasures(_)
+        | Cond::TypeEnteredThisTurn(_) => true,
+        // The pending ability's own record, its target, or what was just paid, cast,
+        // countered or scried: read where it resolves, not checked on announcement yet.
         Cond::Always
-        | Cond::NthResolution(_)
-        | Cond::HadOtherCounters
-        | Cond::Teamwork
-        | Cond::Gift
+        | Cond::AttackingCreatureToTarget(_)
         | Cond::CastFromGraveyard
+        | Cond::Chance(_)
+        | Cond::CounteredMvAtMost(_)
+        | Cond::CounteredThisTurn
+        | Cond::Gift
+        | Cond::HadOtherCounters
         | Cond::Kicked
-        | Cond::XAtLeast(_)
+        | Cond::LastLeftWasYours
+        | Cond::LoyaltyActivated
+        | Cond::LoyaltyCostAtLeast(_)
+        | Cond::NthResolution(_)
+        | Cond::Scried
+        | Cond::Storied
         | Cond::SubjectBigger
-        | Cond::SubjectWasAttacking
         | Cond::SubjectHurtBySource
-        | Cond::Chance(_) => false,
-        _ => true,
+        | Cond::SubjectWasAttacking
+        | Cond::TappedCreatureToTarget
+        | Cond::TargetIs(_)
+        | Cond::Teamwork
+        | Cond::TreasureSpent
+        | Cond::WasCast
+        | Cond::XAtLeast(_) => false,
     }
 }
 
