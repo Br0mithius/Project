@@ -301,7 +301,9 @@ Not done yet, and known:
   <deck files>`. Win rates on 20,000 league games (seed 16) move at most 0.02 points.
 - (Held for the next bump.) Shape part 2: a target of a creature type ("put two +1/+1
   counters on target Elf you control": the Lord of the Rings lands, Villainous Hideout's
-  kin) is a plain target (`Kind::Other` with a subtype). Win rates unchanged.
+  kin) is a plain target (`Kind::Other` with a subtype). Win rates unchanged. (Review low,
+  checked: no card in the database targets a noncreature subtype as `Kind::Other`; "target
+  Equipment" compiles as an artifact with the Equipment subtype, so nothing is owed.)
 - (Held for the next bump.) Shape part 3: damage "equal to" an amount (Thor, God of
   Thunder: the cast spell's mana value; Heartfire Immolator: its power; Smaug) chooses its
   target as it goes on the stack, with the amount as it is then for the bot's choice and
