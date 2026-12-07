@@ -604,6 +604,7 @@ impl RecalcInputs {
             step: _,
             resolving_depth: _,
             unresolved: _,
+            protect_offered: _,
             not_resolving: _,
             one_player_pick: _,
             hated: _,
@@ -1760,6 +1761,10 @@ pub struct GameExtra {
     /// resolving: countered, or every target illegal (CR 608.2b), or an unpaid ward; for
     /// the bots' window rules (did my response work?).
     pub unresolved: Vec<u32>,
+    /// `ai::exp::STACK_PROTECT`: (player, permanent) pairs the player already weighed
+    /// protection for while the removal aiming at it was on the stack; the removal's
+    /// resolution doesn't ask again (each entry is used once).
+    pub protect_offered: Vec<(u8, u32)>,
     /// Set while an ability resolves when it turns out not to (`unresolved`).
     pub not_resolving: bool,
     /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:

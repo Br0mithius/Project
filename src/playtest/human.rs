@@ -2208,12 +2208,24 @@ impl<'a> Game<'a> {
         n: usize,
         harmful: bool,
     ) -> Vec<usize> {
+        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
+        // `exp::WARD_WORTH`: an "up to" target the bot may skip isn't worth every ward.
+        let worth;
+        let cands = if harmful
+            && up_to
+            && !self.is_human(ctx.ctrl)
+            && ai::exp_on(self, ctx.ctrl, ai::exp::WARD_WORTH)
+        {
+            worth = ai::ward_worth(self, ctx.ctrl, cands);
+            &worth[..]
+        } else {
+            cands
+        };
         let mut ai_pick = if harmful {
             ai::choose_victims(self, ctx.ctrl, cands, n)
         } else {
             ai::choose_friends(self, ctx.ctrl, cands, n)
         };
-        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
         // Step S3a: a triggered ability's target that isn't "up to" must be chosen when one
         // is legal (CR 603.3d), even one the bot would rather not hit: an opponent's
         // permanent first (the most valuable when harmful), then its own (the least

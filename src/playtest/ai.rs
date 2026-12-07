@@ -627,6 +627,74 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
         .collect()
 }
 
+/// What `me` gives up paying the ward of permanent `i`, on the scale of `perm_value`
+/// (`pay_price`'s rates; life as `life_cost` weighs it). None: it can't be paid, the mana
+/// of wards already chosen (`GameExtra::ward_extra`) included.
+pub(crate) fn ward_price(g: &Game, me: usize, i: usize) -> Option<f32> {
+    let x = &g.perms[i];
+    let w = x.card.map(|r| g.card(r).ward_cost).unwrap_or_default();
+    if !g.ward_payable(me, x) {
+        return None;
+    }
+    let pl = &g.players[me];
+    let mana = x.ward as f32 * 0.3;
+    let card = || {
+        discard_choice(g, me)
+            .map(|h| card_worth(g, me, &pl.cards[pl.hand[h] as usize]) * 0.5)
+            .unwrap_or(1.0)
+    };
+    if w.discard_or_mana {
+        return Some(if g.can_pay(me, &Mana::generic(x.ward as u32 + g.ext.ward_extra.get())) {
+            mana
+        } else {
+            card()
+        });
+    }
+    let mut price = mana;
+    if w.discard {
+        price += card();
+    }
+    if w.life > 0 {
+        let danger = danger_before_turn(g, me, me).max(6);
+        price += life_cost(pl.life, pl.life - w.life as i32, danger);
+    }
+    if w.poison > 0 {
+        price += w.poison as f32 * (1.0 + pl.poison as f32 * 0.2);
+    }
+    if w.sacrifice > 0 {
+        let mut v: Vec<f32> = g
+            .perms
+            .iter()
+            .enumerate()
+            .filter(|(_, y)| y.ctrl as usize == me && y.commander == 0)
+            .map(|(j, _)| perm_value(g, j))
+            .collect();
+        v.sort_by(|a, b| a.total_cmp(b));
+        price += v.iter().take(w.sacrifice as usize).sum::<f32>() * 0.8;
+    }
+    Some(price)
+}
+
+/// `exp::WARD_WORTH`: of the candidates for an "up to" harmful target, the ones worth
+/// their ward (no ward, or hitting it is worth more than the ward costs).
+pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
+    cands
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let x = &g.perms[i];
+            let owner = x.ctrl as usize;
+            let warded = x.ward > 0
+                || x.card.is_some_and(|r| g.card(r).ward_cost != Default::default());
+            if owner == me || !warded {
+                return true;
+            }
+            let worth = perm_value(g, i) * weight(g, me, owner) * removal_discount(g, me, i);
+            ward_price(g, me, i).is_some_and(|price| worth > price)
+        })
+        .collect()
+}
+
 pub fn choose_friends(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usize> {
     // One of our own permanents to give up: the least valuable, not the best.
     if g.ext.own_pick != 0 {
@@ -1953,7 +2021,7 @@ pub mod exp {
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     /// The rules that act in the priority windows (`ai::respond`): the engine asks a seat
     /// only when one of them is on for it. None yet (S5: the pilot thread adds them).
-    pub const WINDOW_RULES: u64 = 0;
+    pub const WINDOW_RULES: u64 = STACK_PROTECT | STACK_REMOVAL_RESPONSE;
 
     pub const ADOPTED: u64 = HERALD_SAFE
         | COPY_VALUE
@@ -2350,6 +2418,29 @@ pub mod exp {
     /// the Cryomancer grants; a loyalty cost, so all the mana is left for the spell).
     /// Default: valued as a token copy of the best creature (old branch 92e650e).
     pub const COPY_NEXT_CAST: u64 = 1 << 59;
+
+    // S5 window rules (design 4.3): uses of the new priority windows, in `respond`; each is
+    // in `WINDOW_RULES` so the engine asks a seat that plays one.
+
+    /// Protection (and regeneration or a sacrifice for value, whatever `protect_from` would
+    /// do) is used in response, while the removal that aims at our permanent is on the stack
+    /// (CR 117.3), instead of inside the removal's resolution. The caster and the other
+    /// players then get priority after it. Default: inside the resolution, where nobody can
+    /// answer it.
+    pub const STACK_PROTECT: u64 = 1 << 60;
+
+    /// Instant removal in response to an opponent's spell or ability that helps one of their
+    /// creatures (an Aura, an equip, a pump, "target creature gains"): the creature dies with
+    /// the help on the stack, which then has no legal target and doesn't resolve (CR
+    /// 608.2b). Only on a creature worth removing anyway. Default: removal only in the
+    /// fixed windows (blocks, end of turn).
+    pub const STACK_REMOVAL_RESPONSE: u64 = 1 << 61;
+
+    /// An "up to" harmful target with ward (Celebrate the Mountain-king's one per opponent,
+    /// CR 702.21a): skipped when the ward costs more than hitting it is worth, and the mana
+    /// of wards already chosen counts against the next one, so the last ward trigger isn't
+    /// left unpaid (which counters the whole ability). Default: any ward it can pay alone.
+    pub const WARD_WORTH: u64 = 1 << 62;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -9819,8 +9910,136 @@ pub(crate) fn respond(g: &mut Game, p: usize, w: super::priority::Window) -> boo
     if let Some(f) = TEST_RESPONDER.with(|r| r.get()) {
         return f(g, p, w);
     }
-    let _ = (g, p, w);
+    if w == super::priority::Window::Step {
+        // An empty stack: whatever was weighed for objects now gone is spent.
+        g.ext.protect_offered.retain(|e| e.0 as usize != p);
+    } else if exp_on(g, p, exp::STACK_PROTECT) && stack_protect(g, p) {
+        return true;
+    } else if exp_on(g, p, exp::STACK_REMOVAL_RESPONSE) && stack_removal_response(g, p) {
+        return true;
+    }
     false
+}
+
+/// `exp::STACK_PROTECT`: the object on top of the stack is an opponent's and has announced
+/// a harmful target that is our permanent; weigh protection for it now (`protect_from`).
+/// Each target weighed is recorded so its resolution doesn't ask again.
+fn stack_protect(g: &mut Game, p: usize) -> bool {
+    let Some(top) = g.stack.last() else {
+        return false;
+    };
+    if top.ctrl as usize == p {
+        return false;
+    }
+    let (ab, ann) = match &top.kind {
+        StackKind::Spell(s) => {
+            let card = &g.players[s.list].cards[s.idx as usize];
+            match (super::compile::announced_spell(card), s.targets.as_ref()) {
+                (Some(ab), Some(a)) => (ab, a),
+                _ => return false,
+            }
+        }
+        StackKind::Ability(pend) => {
+            let Some(ab) = g.pending_ability(pend) else {
+                return false;
+            };
+            match g.ext.ability_targets.iter().find(|e| e.0 == top.id) {
+                Some((_, a)) => (ab, a),
+                None => return false,
+            }
+        }
+    };
+    let Some(slots) = super::compile::announce_slots(ab) else {
+        return false;
+    };
+    let mine: Vec<u32> = slots
+        .iter()
+        .zip(ann.slots.iter())
+        .filter(|(sl, _)| sl.harmful)
+        .flat_map(|(_, ids)| ids.iter().copied())
+        .filter(|&id| g.idx(id).is_some_and(|i| g.perms[i].ctrl as usize == p))
+        .collect();
+    let text = ab.text.clone();
+    for id in mine {
+        if g.ext.protect_offered.contains(&(p as u8, id)) {
+            continue;
+        }
+        g.ext.protect_offered.push((p as u8, id));
+        if protect_from(g, p, id, "", &text) {
+            return true;
+        }
+    }
+    false
+}
+
+/// The opponent's object on top of the stack, its ability and its announced targets
+/// (`None` if it is `p`'s own, or announced nothing), as (controller, harmful, target ids)
+/// per slot.
+fn top_slots(g: &Game, p: usize) -> Option<(usize, Vec<(bool, Vec<u32>)>)> {
+    let top = g.stack.last()?;
+    if top.ctrl as usize == p {
+        return None;
+    }
+    let (ab, ann) = match &top.kind {
+        StackKind::Spell(s) => {
+            let card = &g.players[s.list].cards[s.idx as usize];
+            (super::compile::announced_spell(card)?, s.targets.as_ref()?)
+        }
+        StackKind::Ability(pend) => (
+            g.pending_ability(pend)?,
+            &g.ext.ability_targets.iter().find(|e| e.0 == top.id)?.1,
+        ),
+    };
+    let slots = super::compile::announce_slots(ab)?;
+    Some((
+        top.ctrl as usize,
+        slots
+            .iter()
+            .zip(ann.slots.iter())
+            .map(|(sl, ids)| (sl.harmful, ids.clone()))
+            .collect(),
+    ))
+}
+
+/// `exp::STACK_REMOVAL_RESPONSE`: kill the opponent's creature their spell or ability on
+/// the stack is about to help.
+fn stack_removal_response(g: &mut Game, p: usize) -> bool {
+    let Some((ctrl, slots)) = top_slots(g, p) else {
+        return false;
+    };
+    let cards = removal_in_hand(g, p);
+    if cards.is_empty() {
+        return false;
+    }
+    for id in slots.iter().filter(|s| !s.0).flat_map(|s| s.1.iter().copied()) {
+        let Some(i) = g.idx(id) else { continue };
+        if g.perms[i].ctrl as usize != ctrl || !g.perms[i].is_creature() || !worth_removing(g, p, i) {
+            continue;
+        }
+        let pl = &g.players[p];
+        if let Some(&h) = cards
+            .iter()
+            .find(|&&h| removal_kills(g, p, &pl.cards[pl.hand[h] as usize], i))
+        {
+            return cast_instant(g, p, h, Some(id), "removal in response to its help");
+        }
+    }
+    false
+}
+
+/// `exp::STACK_PROTECT`: `p` already weighed protecting `id` against the removal now
+/// resolving, while it was on the stack (the entry is used up).
+pub(crate) fn protect_was_offered(g: &mut Game, p: usize, id: u32) -> bool {
+    if !exp_on(g, p, exp::STACK_PROTECT) {
+        return false;
+    }
+    match g.ext.protect_offered.iter().position(|&e| e == (p as u8, id)) {
+        Some(k) => {
+            g.ext.protect_offered.swap_remove(k);
+            true
+        }
+        None => false,
+    }
 }
 
 #[cfg(test)]

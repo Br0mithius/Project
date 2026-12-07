@@ -1616,3 +1616,50 @@ values the new set agrees within noise card by card (per value z mean -0.01, sd 
 +0.43 / +0.39, mean +0.24. PR 61's pooled own-value rule holds again: the old per-row rule
 scores -0.26 / -0.14 / -0.03 / -0.24 against it (seeds 0 / 61 / 67 / 71).
 
+
+## 6 Dec: S5 stack-window bot rules - `STACK_PROTECT`, `STACK_REMOVAL_RESPONSE` (both off)
+
+The first two rules for the S5 priority windows (PR 74's hooks; plan in
+`/mnt/project-files/design/s5_bot_rules_plan.md`). `STACK_PROTECT` (bit 60): while an
+opponent's spell or ability with a harmful target on our permanent is on the stack, the
+owner casts protection then, not on resolution (`owner_answers` then doesn't ask again).
+`STACK_REMOVAL_RESPONSE` (bit 61): when an opponent's helpful spell or ability targets
+their creature (a pump, a counter, protection), kill that creature in response with
+instant removal, so the help fizzles. Measured on the hooks as first sent (8c8a18d),
+policy_ab, 12,000 paired games per deck, seven decks (Thanos S5, Thanos S6, Drake, Will,
+JD, Andrew, Spencer), data/ plus research/s5_setup/; rows in `research/data/results.tsv`.
+
+| Rule | One seat (seed 4242001) | Every seat, one stops | One seat (seed 77001) |
+|---|---|---|---|
+| `STACK_PROTECT` | +0.000 ± 0.003 | -0.000 ± 0.003 | +0.004 ± 0.003 |
+| `STACK_REMOVAL_RESPONSE` | +0.001 ± 0.009 | -0.005 ± 0.009 | +0.010 ± 0.010 |
+
+Both are flat, so both stay off. With both on for every seat each acts about once per 20
+to 40 games (a counter build on JD, Spencer, Andrew, Will). Protection already comes on
+resolution, so `STACK_PROTECT` mostly moves the same play earlier; instant removal is
+scarce in the pool. Not built: a counter war (the only counterspell in the pool is Refute)
+and answering abilities on the stack (the same scarce removal). Because `exp::WINDOW_RULES`
+now names these two bits, the engine asks a seat in each window, and the seat declines
+while the rules are off: the same games (baseline checksum) as main.
+
+## 7 Dec: `WARD_WORTH` (bit 62, off) - weighing a ward before an "up to" target
+
+SIM 17 makes Celebrate the Mountain-king's per-opponent targets pay ward (CR 702.21a),
+which looked like it cost Thanos S5 about 0.37 points (stack thread, 20k games, unpaired,
+se 0.31). Bots weighed a ward only as payable or not (`Game::ward_payable`). `WARD_WORTH`:
+for an "up to" harmful target the bot drops a warded candidate when the ward's price
+(`ai::ward_price`: `pay_price`'s rates, life as `life_cost` weighs it) is at least what
+hitting it is worth, and in the one-target-per-opponent loop the mana of wards already
+chosen counts against the next (otherwise the last ward trigger can go unpaid and counter
+the whole ability). Two tests in `ai_exp_tests.rs`, each fails without the flag. policy_ab
+on main 78a86f0 (SIM 17), 12,000 paired games per deck, seven decks:
+
+| Pass | Mean | Thanos S5 | Thanos S6 |
+|---|---|---|---|
+| One seat (4242001) | +0.005 ± 0.003 | +0.02 ± 0.01 | +0.01 ± 0.01 |
+| Every seat, one stops | -0.005 ± 0.003 | -0.02 ± 0.01 | -0.01 ± 0.01 |
+| One seat (77001) | -0.001 ± 0.001 | -0.01 ± 0.01 | -0.01 ± 0.01 |
+
+Other decks 0.00. The first seed's small gain doesn't repeat on the fresh seed (the same
+on the pre-merge batch a4d6563: +0.006 / -0.006 / -0.002), so it stays off. Overpaying
+wards is not where the SIM 17 drop comes from; that is the real cost of wards now owed.
