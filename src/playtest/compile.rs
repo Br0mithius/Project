@@ -1466,6 +1466,10 @@ pub enum SlotKind {
     /// mills three cards": a player (kept as `state::player_subject`), chosen as the effect
     /// chooses (`Game::player_target`).
     Player,
+    /// "Target creature you control deals damage equal to its power to target creature ..."
+    /// (a bite, Bite Down): the creature of ours that deals the damage, chosen as the effect
+    /// chooses it (`Game::bite_fighter`); the `Damage` slot after it is the other target.
+    Fighter,
 }
 
 /// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
@@ -1506,6 +1510,29 @@ fn blinks_one_target(text: &str) -> bool {
         && (body.contains("if you do, return it to the battlefield")
             || body.contains("then return that card to the battlefield")
             || body.contains("then return it to the battlefield"))
+}
+
+/// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
+static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Target creature you control deals damage equal to (twice) its power to target creature
+/// ... you don't control" (Bite Down), nothing more: two targets, ours and theirs.
+pub fn bites(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.starts_with("target creature you control deals damage equal to ")
+        && body.matches("target").count() == 2
+        && !["then ", "if ", "each", "excess", "dealt damage this way", "planeswalker you control deals"]
+            .iter()
+            .any(|w| body.contains(w))
 }
 
 /// The target of a `SlotKind::Player` slot: a player (an opponent, for the bot).
@@ -1761,7 +1788,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
-    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| text.contains(w));
+    // ("Target creature you control gets +X/+X until end of turn. Then it fights up to one
+    // target creature you don't control" (Primal Might): the pump picks the fighter, then
+    // `SlotKind::Fight` takes it, as with counters.)
+    let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| {
+        text.contains(w) && !(*w == "fight" && text.contains("then it fights"))
+            && !(*w == "up to" && text.contains("then it fights up to one target"))
+    });
     // "Put a trample counter on target creature" is a counter, not a grant (`Effect::Grant`).
     let grant_ok = |keywords: &[String]| {
         pump_ok
@@ -1863,6 +1896,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // (Also "until ~ leaves the battlefield": the source holds the card.)
             Effect::Exile { target, .. } if only || removal_first => {
                 (target, target.whose != Whose::Yours, SlotKind::Exile)
+            }
+            // A bite: ours, then theirs.
+            Effect::Damage { to, .. } if only && bites(text) => {
+                out.push(slot(&*OWN_CREATURE, false, SlotKind::Fighter));
+                out.push(slot(to, true, SlotKind::Damage));
+                continue;
             }
             Effect::Damage { to, .. }
                 if to.whose != Whose::Yours

@@ -2115,3 +2115,64 @@ fn which_target_player_wordings_announce() {
     assert_eq!(slots("{2}{W}: Two target players each draw a card."), None);
     assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), None);
 }
+
+fn bite_game(victim_text: &str, spell: &str) -> (Game<'static>, u32, u32) {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bite", "{1}{G}", "Instant", spell, None),
+        card("Bear", "{1}{G}", "Creature — Bear", victim_text, Some(("2", "2"))),
+        card("Wurm", "{4}{G}", "Creature — Wurm", "", Some(("5", "5"))),
+    ])));
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let wurm = put(&mut g, 0, 3);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, wurm, bear)
+}
+
+const QUARREL: &str = "Target creature you control deals damage equal to its power to target creature an opponent controls.";
+
+/// A bite: both targets, ours and theirs, are chosen as the spell is cast (CR 601.2c).
+#[test]
+fn a_bite_chooses_both_targets_as_it_is_cast() {
+    let (mut g, wurm, bear) = bite_game("", QUARREL);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("bite targets Wurm") < at("damage targets Bear"), "{log:#?}");
+    assert!(at("damage targets Bear") < at("resolves Bite"), "{log:#?}");
+    assert!(g.idx(bear).is_none() && g.idx(wurm).is_some(), "{log:#?}");
+}
+
+/// Its creature of theirs became an illegal target (hexproof in response): no damage, as
+/// its only other target is ours (CR 608.2b: the bite resolves, but deals no damage).
+#[test]
+fn a_bite_whose_victim_gained_hexproof_deals_no_damage() {
+    let (mut g, _, bear) = bite_game(
+        "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.",
+        QUARREL,
+    );
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(bear).is_some(), "{log:#?}");
+}
+
+/// "Target creature you control gets +X/+X until end of turn. Then it fights up to one
+/// target creature you don't control" (Primal Might): the creature it fights is chosen as
+/// the spell is cast, so its "becomes the target" hexproof resolves first, and on
+/// resolution it is no longer a legal target: the pump happens, the fight doesn't.
+#[test]
+fn a_pump_then_fight_chooses_both_as_it_is_cast() {
+    let (mut g, wurm, bear) = bite_game(
+        "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.",
+        "Target creature you control gets +1/+1 until end of turn. Then it fights up to one target creature you don't control.",
+    );
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let w = g.idx(wurm).unwrap();
+    assert_eq!(g.perms[w].p, 6, "pumped: {log:#?}");
+    assert!(g.idx(bear).is_some(), "hexproof in response, no fight: {log:#?}");
+}

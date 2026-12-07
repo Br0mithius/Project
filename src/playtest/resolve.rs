@@ -1639,7 +1639,7 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
-                SlotKind::Card | SlotKind::Blink | SlotKind::Player => {
+                SlotKind::Card | SlotKind::Blink | SlotKind::Player | SlotKind::Fighter => {
                     super::audit::effect_kind(effect)
                 }
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
@@ -1677,6 +1677,13 @@ impl<'a> Game<'a> {
                     ids
                 }
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
+                // A bite's creature of ours: chosen and targeted now; the damage slot after
+                // it reads it (`GameExtra::announced_fighter`).
+                SlotKind::Fighter => {
+                    let id = self.bite_fighter(ctx).map(|i| self.perms[i].id);
+                    self.ext.announced_fighter = id;
+                    id.into_iter().collect()
+                }
                 // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
                 // announcing, returns nothing.
                 SlotKind::Card | SlotKind::Blink | SlotKind::Player => {
@@ -1716,8 +1723,14 @@ impl<'a> Game<'a> {
                         };
                         match e {
                             Effect::Pump { power, toughness, to, .. } if fighter(to) => {
-                                bp += power;
-                                bt += toughness;
+                                // "Gets +X/+X" (Primal Might): the X paid, as the pump
+                                // itself reads it.
+                                let t = ctx.text;
+                                let x = (t.contains("+x/") || t.contains("/+x")).then(|| {
+                                    self.x_value(ctx, &crate::abilities::Amount { n: 3, x: true })
+                                });
+                                bp += x.filter(|_| t.contains("+x/")).unwrap_or(*power);
+                                bt += x.filter(|_| t.contains("/+x")).unwrap_or(*toughness);
                             }
                             Effect::PlusCounters { amount, to } if !amount.x && fighter(to) => {
                                 bp += amount.n;
@@ -1740,6 +1753,7 @@ impl<'a> Game<'a> {
                 break;
             }
         }
+        self.ext.announced_fighter = None;
         self.effect_kind = outer_kind;
         self.ext.announcing = outer;
         self.ext.ward_countered = outer_ward;
@@ -1866,6 +1880,49 @@ impl<'a> Game<'a> {
                 self.ext.announce_out.push(card_subject(o, c));
             }
             return None;
+        }
+        pick
+    }
+
+    /// The creature of ours a bite's damage comes from ("target creature you control deals
+    /// damage equal to its power ..."): announced, the one chosen then if it is still ours
+    /// (CR 608.2b); while announcing, the bot's best fighter, made a target; otherwise
+    /// chosen now.
+    fn bite_fighter(&mut self, ctx: &Ctx) -> Option<usize> {
+        let me = ctx.ctrl;
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
+                    self.perms[i].ctrl as usize == me && self.perms[i].is_creature()
+                });
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its creature is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let mine = self.own_creatures(me, None);
+        let pick = self.h_pick(
+            me,
+            &mine,
+            "Which of your creatures deals the damage?",
+            ai::best_fighter(self, me),
+            false,
+        );
+        if self.ext.announcing {
+            if let Some(i) = pick {
+                let id = self.perms[i].id;
+                if self.log.is_some() {
+                    let line = format!(
+                        "    {} bite targets {}",
+                        self.source_label(ctx),
+                        self.perm_desc(&self.perms[i])
+                    );
+                    self.note(|| line);
+                }
+                self.actor = me as u8;
+                self.emit_targeted(id);
+            }
         }
         pick
     }
@@ -4704,16 +4761,33 @@ impl<'a> Game<'a> {
                     .contains("that creature deals damage")
                     .then(|| self.last_targets.iter().find_map(|&id| self.idx(id)))
                     .flatten();
-                let Some(b) = chosen.or_else(|| {
-                    let mine = self.own_creatures(me, None);
-                    self.h_pick(
-                        me,
-                        &mine,
-                        "Which of your creatures deals the damage?",
-                        ai::best_fighter(self, me),
-                        false,
-                    )
-                }) else {
+                // (A bite announced: its creature was chosen by its own slot, and the
+                // victim is this slot's.)
+                let announced = bites(text) && (self.ext.announcing || self.ext.stored_targets.is_some());
+                let b = if announced && self.ext.announcing {
+                    self.ext.announced_fighter.and_then(|id| self.idx(id))
+                } else if announced {
+                    self.bite_fighter(ctx)
+                } else {
+                    chosen.or_else(|| {
+                        let mine = self.own_creatures(me, None);
+                        self.h_pick(
+                            me,
+                            &mine,
+                            "Which of your creatures deals the damage?",
+                            ai::best_fighter(self, me),
+                            false,
+                        )
+                    })
+                };
+                // The victim announced with it, if still legal (the creature of ours gone or
+                // no longer ours: no damage, CR 608.2b).
+                let stored = if announced && !self.ext.announcing {
+                    self.take_stored_slot()
+                } else {
+                    None
+                };
+                let Some(b) = b else {
                     return;
                 };
                 let p = self.perms[b].p.max(0) as i32;
@@ -4727,7 +4801,15 @@ impl<'a> Game<'a> {
                     snap: None,
                     ..ctx.clone()
                 };
-                if n <= 0 {
+                if let Some(ids) = stored {
+                    for id in ids {
+                        if n > 0 && self.target_legal_now(ctx, to, id) {
+                            self.hurt(&bctx, id, n);
+                        }
+                    }
+                    return;
+                }
+                if n <= 0 && !self.ext.announcing {
                     return;
                 }
                 if let Some(ids) = self.prev_ids(ctx, to) {
@@ -4736,7 +4818,7 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n) {
+                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n.max(1)) {
                     if self.auditing() {
                         self.audit_targets(me, &[id], true, &[]);
                     }
@@ -4744,6 +4826,18 @@ impl<'a> Game<'a> {
                         if self.perms[i].ctrl as usize == me || self.ward_target(me, i) {
                             self.actor = me as u8;
                             self.emit_targeted(id);
+                            if self.ext.announcing {
+                                if self.log.is_some() {
+                                    let line = format!(
+                                        "    {} damage targets {}",
+                                        self.source_label(ctx),
+                                        self.perm_desc(&self.perms[i])
+                                    );
+                                    self.note(|| line);
+                                }
+                                self.ext.announce_out.push(id);
+                                return;
+                            }
                             self.hurt(&bctx, id, n);
                         }
                     }

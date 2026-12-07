@@ -599,6 +599,7 @@ impl RecalcInputs {
             shrinking: _,
             own_pick: _,
             ward_spare: _,
+            announced_fighter: _,
             effects: _,
             forced_pick: _,
             next_timestamp: _,
@@ -1893,6 +1894,9 @@ pub struct GameExtra {
     /// While an "exile ... until ~ leaves the battlefield" chooses on resolution: its
     /// source, which a sacrifice ward paid now spares (`Game::pay_ward`).
     pub ward_spare: Option<u32>,
+    /// While a bite is announced: the creature of ours its first slot chose
+    /// (`SlotKind::Fighter`), which deals the damage of the slot after it.
+    pub announced_fighter: Option<u32>,
     /// Playtest lab: (our seat, how much more every opponent weighs it as a target).
     /// The player the human named for "... target player controls" (`Game::choose`).
     pub one_player_pick: Option<u8>,

@@ -417,11 +417,21 @@ Not done yet, and known:
   battlefield" too (`GameExtra::ward_spare`, read by `Game::pay_ward`), as `resolve_ward`
   does: Prayer of Binding no longer sacrifices itself and exiles nothing. And "you gain N
   life" after the exile no longer keeps it from announcing (Prayer of Binding). Owed,
-  older: the bot's `choose_opponent` ignores player hexproof (only the human's list
-  filters it), and a stored player target is checked on resolution only for still being in
+  older: a stored player target is checked on resolution only for still being in
   the game, not for hexproof or shroud gained in response (CR 608.2b: Teferi's
   Protection). Pilot lane: `perm_value` doesn't count what an exile-until holder holds, so
   bots sacrifice Celebrate or Stasis Snare to pay wards.
+- (Long tail, held for the next bump.) Bites ("target creature you control deals damage
+  equal to (twice) its power to target creature ...": Bite Down, Quarrel, Punishing Punch)
+  announce both targets: a `SlotKind::Fighter` slot for the creature of ours
+  (`Game::bite_fighter`, the bot's best fighter) and the `Damage` slot for the victim,
+  which pays its ward then. On resolution the creature of ours must still be ours and a
+  creature, and the victim still legal (CR 608.2b), or no damage. Pump-then-fight ("gets
+  +X/+X ... then it fights up to one target creature": Primal Might) announces like the
+  counters-then-fight (Troll Negotiations), with the X paid counted in the fighter's size.
+  Both used to choose on resolution and paid no ward for the fight; now they do. Results
+  change in league and peer games, mostly from those ward payments. Not yet "target
+  creature you control fights target creature" (no card in the league).
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
