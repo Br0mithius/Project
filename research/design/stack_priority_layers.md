@@ -328,8 +328,11 @@ Not done yet, and known:
   exile. Before, it entered on nothing and died to state-based actions. Thanos S5 hero
   74.63 to 74.61 on 20,000 league games. (Review: the host is chosen among what it can
   legally enchant, its enchant type and no protection (CR 303.4d), hexproof and shroud
-  included since this isn't targeting; the bot's pick if legal, else any legal one. 4 of
-  10,000 league games change.) Owed, older: the human's host list ignores "enchant
+  included since this isn't targeting; the bot's pick if legal, else any legal one. The
+  enchant line's "you control" and "non-Aura" are read for it (`SimCard::enchant_own`,
+  `enchant_non_aura`). League logs identical to the first version on 10,000 games.) Owed:
+  the state-based check (`can_enchant`) doesn't read those two yet; a player at the table
+  with no legal pick of their own gets the first legal host without being asked. Owed, older: the human's host list ignores "enchant
   creature you control" (shared with casting).
 - (Held for the next bump.) Shape part 5: one target per opponent ("for each opponent,
   exile up to one target nonland permanent that player controls": Celebrate the

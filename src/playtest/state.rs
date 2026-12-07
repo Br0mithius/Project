@@ -5114,12 +5114,16 @@ impl<'a> Game<'a> {
         }
         // What it can legally enchant: its "enchant" type, no protection from its colours
         // (CR 303.4d). Not targeting, so hexproof, shroud and ward don't matter.
-        let want = c.enchant;
+        // ("Enchant creature you control": its controller's; "enchant artifact or non-Aura
+        // enchantment": no Aura.)
+        let want = if c.enchant_non_aura { T_ARTIFACT | T_ENCHANTMENT } else { c.enchant };
         let legal = |x: &Perm| {
             (want == 0
                 || (want & T_CREATURE != 0 && x.is_creature())
                 || x.types & want & !T_CREATURE != 0)
                 && x.protection & (PROT_ALL | (c.colors & 0x1f)) == 0
+                && (!c.enchant_own || x.ctrl as usize == ctrl)
+                && (!c.enchant_non_aura || !x.is(T_AURA))
         };
         // The controller's choice where it is legal, else any legal one: one must be chosen
         // when there is one (CR 303.4f).

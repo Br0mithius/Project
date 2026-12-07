@@ -1850,3 +1850,28 @@ fn an_aura_back_from_exile_may_enchant_a_hexproof_creature() {
     let log = g.log.take().unwrap();
     assert_eq!(perm(&g, wisp).p, 3, "the Blessing is on the Wisp: {log:#?}");
 }
+
+/// "Enchant creature you control" coming back from exile with only an opponent's creature
+/// around: nothing it can legally enchant, so it stays in exile (CR 303.4g; review of the
+/// Aura return patch, Secret Invasion in league game 124).
+#[test]
+fn an_aura_back_from_exile_enchants_only_what_its_enchant_line_allows() {
+    let d = prep(&[
+        card("Snare", "{1}{W}", "Enchantment", "", None),
+        card("Mandate", "{U}", "Enchantment — Aura", "Enchant creature you control\nEnchanted creature gets +1/+1.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let snare = put(&mut g, 0, 0);
+    let bear = put(&mut g, 1, 2);
+    g.players[0].exile.push(1);
+    let i = g.idx(snare).unwrap();
+    g.perms[i].holding.push((0, (0, 1)));
+    g.log = Some(Vec::new());
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    g.sba();
+    let log = g.log.take().unwrap();
+    assert_eq!(g.players[0].exile, vec![1], "{log:#?}");
+    assert_eq!(perm(&g, bear).p, 2, "{log:#?}");
+}

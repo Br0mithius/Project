@@ -2059,6 +2059,10 @@ pub struct SimCard {
     /// What an Aura may enchant, by card type ("enchant creature": `T_CREATURE`; "enchant
     /// creature or planeswalker": both); 0 for any permanent or a restriction not read.
     pub enchant: u16,
+    /// "Enchant creature you control" (Secret Invasion): only its controller's.
+    pub enchant_own: bool,
+    /// "Enchant artifact or non-Aura enchantment": no Aura (`enchant` reads it as 0).
+    pub enchant_non_aura: bool,
     /// 'Enchanted land has "{T}: Add two mana of any one color."': the mana that land makes.
     pub attached_land_mana: u8,
     /// "Equip abilities you activate that target this creature cost {2} less" (Dwarven
@@ -2186,6 +2190,11 @@ impl SimCard {
 
 /// The card types an Aura's "Enchant ..." line allows (0: any permanent, or a restriction
 /// this doesn't read - "enchant creature card in a graveyard", "enchant player").
+/// What follows "enchant " on an Aura's enchant line ("creature you control").
+fn enchant_line(own_text: &str) -> Option<&str> {
+    own_text.lines().find_map(|l| l.trim().strip_prefix("enchant "))
+}
+
 fn enchant_types(own_text: &str) -> u16 {
     let Some(what) = own_text
         .lines()
@@ -5262,6 +5271,9 @@ pub fn compile(card: &Card) -> SimCard {
         } else {
             0
         },
+        enchant_own: types & T_AURA != 0 && enchant_line(&own_text).is_some_and(|l| l.contains("you control")),
+        enchant_non_aura: types & T_AURA != 0
+            && enchant_line(&own_text).is_some_and(|l| l.contains("non-aura")),
         attached_land_mana: if types & T_AURA != 0
             && own_text.contains("enchanted land has \"{t}: add two mana of any one color.\"")
         {
