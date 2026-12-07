@@ -73,9 +73,9 @@ each list.
 
 - Version 18 campaign (`data/campaign_bd64a7a/`, main bd64a7a, seeds 31-33, stages 1-3 and
   lands) joined the pool: `export_values.py --commit bd64a7a --pool 78a86f0,524a618,b732666
-  --sim 18`. Against the previous pooled values on version-18 code, six fresh seeds: +0.41,
-  -0.07, +0.59, -0.37, +0.39, +0.59 (mean +0.26; `data/builder_bench_v18/`). Rows stamped 18,
-  so the app counts them as current.
+  --sim 18`. Against the previous pooled values on version-18 code: flat within noise, +0.11 ±
+  0.13 over nine fresh seeds (six here, three from the review; `data/builder_bench_v18/`). Rows
+  stamped 18, so the app counts them as current.
 
 ### Pooled across campaigns (7 Dec, SIM_VERSION 17)
 

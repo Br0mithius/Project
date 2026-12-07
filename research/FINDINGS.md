@@ -1685,6 +1685,8 @@ out when more than 3 se from the newest); shipped pooled v17+v16+v15 values: +0.
 Campaign `research/data/campaign_bd64a7a/` (SIM_VERSION 18, seeds 31-33, stages 1-3 and lands)
 pooled with the v17, v16 and v15 campaigns (37 / 28 / 16 older values left out as changed by
 more than 3 se). Against the previous pooled values on version-18 code, seeds 157 / 163 / 167 /
-173 / 179 / 181: +0.41 / -0.07 / +0.59 / -0.37 / +0.39 / +0.59, mean +0.26
-(`data/builder_bench_v18/`).
+173 / 179 / 181: +0.41 / -0.07 / +0.59 / -0.37 / +0.39 / +0.59, and on the review's seeds 191 /
+193 / 197: -0.13 / +0.05 / -0.45; over the nine, +0.11 ± 0.13, flat within noise
+(`data/builder_bench_v18/`). Adding a fourth campaign to a pool of three gains little on the
+benchmark: the pool's values are now limited less by games per card.
 

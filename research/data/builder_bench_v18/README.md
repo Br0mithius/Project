@@ -16,4 +16,7 @@
 | 179 | 39.86 | **40.25** | +0.39 |
 | 181 | 40.42 | **41.01** | +0.59 |
 
-Mean +0.26, ahead on four of six seeds.
+Mean +0.26, ahead on four of six seeds. The independent review's own seeds (same comparison):
+191 40.74 to 40.61 (-0.13), 193 41.59 to 41.64 (+0.05), 197 40.36 to 39.91 (-0.45). Over all
+nine seeds: **+0.11 ± 0.13 (mean ± se), flat within noise**. Shipped because it is at least
+even, every card gains a campaign's games, and the rows are current on version 18.
