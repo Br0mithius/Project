@@ -1590,6 +1590,18 @@ pub fn player_subject(p: usize) -> u32 {
     u32::MAX - 1 - p as u32
 }
 
+/// An announced target that is a card in a graveyard ("return target creature card from
+/// your graveyard"): card `c` of player `o`'s list, kept among permanent ids like
+/// `player_subject` (permanent ids stay far below 2^30).
+pub fn card_subject(o: usize, c: u16) -> u32 {
+    0x4000_0000 | (o as u32) << 16 | c as u32
+}
+
+/// The graveyard card an announced target stands for (see `card_subject`).
+pub fn subject_card(id: u32) -> Option<(usize, u16)> {
+    (id & 0xC000_0000 == 0x4000_0000).then(|| (((id >> 16) & 0x3FFF) as usize, id as u16))
+}
+
 /// The player a `Pending::subject` stands for (see `player_subject`).
 pub fn subject_player(id: u32) -> Option<usize> {
     let k = u32::MAX - id;

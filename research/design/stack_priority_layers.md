@@ -332,6 +332,14 @@ Not done yet, and known:
   single target chosen in all is a "single target", so Bolt Bend may change it, to a
   permanent the same player controls; the bot moves it to one it values less. 19 of 10,000
   league games change, all such redirects.)
+- (Held for the next bump.) Shape part 7: a card in a graveyard as the target ("return
+  target creature card from your graveyard to the battlefield": Zombify; "... to your
+  hand": Elvish Regrower, Marwyn) is chosen on announcement (`SlotKind::Card`, kept as
+  `state::card_subject`) and must still be in that graveyard on resolution, or the ability
+  doesn't resolve (CR 608.2b). Owed: a card that left the graveyard and came back is a new
+  object (CR 400.7) but still counts as the target; graveyards keep no zone-change stamp
+  yet. Not yet: other wordings with "return" (blinks, "return it", two targets, Thor's
+  cast-from-graveyard). Results identical on 10,000 league games; 2,846 logs change.
 - (Held for the next bump.) Shape part 6: "target villain you control connives"
   (Villainous Hideout, in 8 league deck slots) chooses its target on activation; the draw
   and discard take no target, and the +1/+1 counter goes on the target. With the target

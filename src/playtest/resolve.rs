@@ -1639,6 +1639,7 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
+                SlotKind::Card => super::audit::effect_kind(effect),
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1674,6 +1675,13 @@ impl<'a> Game<'a> {
                     ids
                 }
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
+                // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
+                // announcing, returns nothing.
+                SlotKind::Card => {
+                    self.ext.announce_out.clear();
+                    self.apply(ctx, effect);
+                    std::mem::take(&mut self.ext.announce_out)
+                }
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
                 // deals nothing (`Effect::Damage` under `announcing`).
@@ -1757,12 +1765,62 @@ impl<'a> Game<'a> {
     }
 
     /// `legal_now` for an announced target that may be a player (`player_subject`): a
-    /// player is a legal target while still in the game.
+    /// player is a legal target while still in the game; a graveyard card (`card_subject`)
+    /// while it is still in that graveyard.
     fn target_legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+        if subject_card(id).is_some() {
+            return self.card_target_now(id).is_some();
+        }
         match subject_player(id) {
             Some(o) => self.players.get(o).is_some_and(|p| p.alive),
             None => self.legal_now(ctx, t, id),
         }
+    }
+
+    /// Where the announced graveyard card `id` (`card_subject`) is now: its owner and place
+    /// in their graveyard, if it is still there.
+    fn card_target_now(&self, id: u32) -> Option<(usize, usize)> {
+        let (o, c) = subject_card(id)?;
+        let k = self.players.get(o)?.graveyard.iter().rposition(|&x| x == c)?;
+        Some((o, k))
+    }
+
+    /// The card in a graveyard that "return target creature card from your graveyard"
+    /// returns (owner, place): announced, the card chosen then if it is still there (CR
+    /// 608.2b); while announcing, chosen as the effect chooses and kept (nothing returns
+    /// yet); otherwise chosen now.
+    fn grave_target(
+        &mut self,
+        ctx: &Ctx,
+        choose: impl FnOnce(&Self) -> Option<(usize, usize)>,
+    ) -> Option<(usize, usize)> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids.first().and_then(|&id| self.card_target_now(id));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some((o, k)) = pick {
+                let c = self.players[o].graveyard[k];
+                if self.log.is_some() {
+                    let line = format!(
+                        "    {} targets {} in P{}'s graveyard",
+                        self.source_label(ctx),
+                        self.players[o].cards[c as usize].name,
+                        o
+                    );
+                    self.note(|| line);
+                }
+                self.ext.announce_out.push(card_subject(o, c));
+            }
+            return None;
+        }
+        pick
     }
 
     /// Is the announced target `id` still a legal target for `t` (CR 608.2b)? It is on the
@@ -6914,7 +6972,7 @@ impl<'a> Game<'a> {
                         {
                             self.h_reanimate(me, any, &Default::default(), &d)
                         }
-                        None => self.h_reanimate(me, any, &ctx.card_restr, &d),
+                        None => self.grave_target(ctx, |g| g.h_reanimate(me, any, &ctx.card_restr, &d)),
                     };
                     let Some((o, k)) = pick else {
                         break;
@@ -7121,7 +7179,10 @@ impl<'a> Game<'a> {
                     pick
                 } else {
                     let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
-                    self.h_regrowth(me, creature, &ctx.card_restr, &d)
+                    self.grave_target(ctx, |g| {
+                        g.h_regrowth(me, creature, &ctx.card_restr, &d).map(|k| (me, k))
+                    })
+                    .map(|(_, k)| k)
                 };
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard.remove(k);

@@ -1456,6 +1456,35 @@ pub enum SlotKind {
     /// "~ fights (up to one) target creature ...", "then it fights target creature ...":
     /// the creature fought, chosen as `Effect::Fight` chooses (a fight its creature wins).
     Fight,
+    /// "Return target creature card from your graveyard to the battlefield / your hand": a
+    /// card in a graveyard (kept as `state::card_subject`), chosen as the effect chooses.
+    Card,
+}
+
+/// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
+/// of card is the ability's own `card_restr`).
+static GRAVEYARD_CARD: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Other,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Return target creature card from your graveyard to the battlefield" (Zombify), "return
+/// target land card from your graveyard to your hand" (Marwyn): one target card of the
+/// controller's graveyard, nothing more said about it.
+fn returns_graveyard_card(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.contains("return target ")
+        && body.contains(" card from your graveyard to ")
+        && body.matches("target").count() == 1
+        && !["discard", "teamwork", "return it", "that card", "then ", "if "]
+            .iter()
+            .any(|w| body.contains(w))
 }
 
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
@@ -1594,10 +1623,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // ("For each opponent, exile up to one target ... that player controls": one target per
     // opponent, `PER_OPPONENT`.)
     let per_opponent = ab.text.contains("for each opponent, ");
-    if let Some(w) = ANNOUNCE_NOT_YET
-        .iter()
-        .find(|w| ab.text.contains(*w) && !(per_opponent && **w == "that player controls"))
-    {
+    let graveyard_card = returns_graveyard_card(&ab.text);
+    if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
+        ab.text.contains(*w)
+            && !(per_opponent && **w == "that player controls")
+            && !(graveyard_card && **w == "return")
+    }) {
         return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
@@ -1657,6 +1688,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
+            Effect::Reanimate | Effect::Regrowth if only && graveyard_card => {
+                out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
             Effect::Destroy(t) if only => (t, t.whose != Whose::Yours, SlotKind::Destroy),
             // (Also "until ~ leaves the battlefield": the source holds the card.)
             Effect::Exile { target, .. } if only => {

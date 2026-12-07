@@ -1729,3 +1729,47 @@ fn a_lone_per_opponent_target_is_redirected_only_within_its_controller() {
     assert!(g.idx(giant).is_some() && g.idx(ogre).is_none(), "{log:#?}");
     assert!(g.idx(knight).is_some(), "{log:#?}");
 }
+
+/// "Return target creature card from your graveyard to the battlefield": the card is
+/// chosen as the spell is cast (CR 601.2c), the best one there.
+#[test]
+fn a_graveyard_card_target_is_chosen_as_the_spell_is_cast() {
+    let d = prep(&[
+        card("Raise", "{1}{B}", "Sorcery", "Return target creature card from your graveyard to the battlefield.", None),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 2, 'B');
+    g.players[0].graveyard = vec![2, 1];
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant in P0's graveyard") < at("resolves Raise"), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.p == 5), "the Giant is back: {log:#?}");
+    assert_eq!(g.players[0].graveyard.len(), 2, "the Rat and the Raise: {log:#?}");
+}
+
+/// The card targeted as the trigger went on the stack has left the graveyard when it
+/// resolves: the ability doesn't resolve (CR 608.2b), and no other card returns.
+#[test]
+fn a_graveyard_card_target_gone_returns_nothing() {
+    let d0 = prep(&[
+        card("Regrower", "{2}{G}", "Creature — Elf", "When this creature enters, return target permanent card from your graveyard to your hand.", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let d1 = prep(&[card("Warden", "{2}{B}", "Creature — Human", "Whenever a creature an opponent controls enters, exile each opponent's graveyard.", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.players[0].graveyard = vec![2, 1];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant in P0's graveyard") < at("none of its targets is legal"), "{log:#?}");
+    assert!(g.players[0].hand.is_empty(), "{log:#?}");
+}
