@@ -1764,8 +1764,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let only = ab.effects.len() == 1;
     // What may follow a destroy or exile and still let it announce: the destroyed or exiled
     // permanent's controller gets a token or gains life (Beast Within, Swords to
-    // Plowshares: they read this resolution's target, `last_targets` / `last_left`), or a
-    // +1/+1 counter goes on the source (She-Hulk, Jade Defender).
+    // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
+    // +1/+1 counter goes on the source (She-Hulk, Jade Defender), or you gain N life.
     let after_removal = |e: &Effect| match e {
         Effect::Rule(l) => {
             l.starts_with("its controller gets a ")
@@ -1774,6 +1774,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         Effect::PlusCounters { to, .. } => {
             to.kind == Kind::It && !to.restr.has(PREV) && !to.mass && !text.contains(" fights")
         }
+        // "... until ~ leaves the battlefield. You gain 2 life" (Prayer of Binding).
+        Effect::GainLife(n) => !n.x && !text.contains("each player gains"),
         _ => false,
     };
     let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))

@@ -2057,3 +2057,44 @@ fn more_target_players_are_chosen_as_the_trigger_goes_on_the_stack() {
     assert!(g.perms.iter().any(|x| x.ctrl == 1 && x.p == 5 && x.t == 5), "{log:#?}");
     assert_eq!(g.players[0].hand.len(), hand + 2, "{log:#?}");
 }
+
+/// The same with targets chosen on resolution (announcing off, or a wording that doesn't
+/// announce yet): the ward is paid then, and the bot still keeps the Snare (PR 78 review:
+/// Prayer of Binding sacrificed itself and exiled nothing).
+#[test]
+fn a_sacrifice_ward_paid_on_resolution_keeps_the_source_of_an_exile_until_it_leaves() {
+    let d0 = prep(&[
+        card("Snare", "{1}{W}", "Creature — Human", "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", Some(("2", "1"))),
+        card("Ogre", "{4}", "Creature — Ogre", "", Some(("4", "4"))),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Ward—Sacrifice a permanent.", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.ext.announce_targets = false;
+    g.log = Some(Vec::new());
+    let giant = put(&mut g, 1, 0);
+    let ogres: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 1)).collect();
+    let snare = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let gone = ogres.iter().filter(|&&p| g.idx(p).is_none()).count();
+    assert!(g.idx(snare).is_some() && gone == 1, "{log:#?}");
+    assert!(g.idx(giant).is_none(), "the Giant is exiled: {log:#?}");
+}
+
+/// "Exile up to one target nonland permanent an opponent controls until ~ leaves the
+/// battlefield. You gain 2 life" (Prayer of Binding): the life gain doesn't keep the exile
+/// from being announced.
+#[test]
+fn an_exile_until_with_life_gain_is_announced() {
+    let d0 = prep(&[card("Prayer", "{3}{W}", "Enchantment", "When this enchantment enters, exile up to one target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain 2 life.", None)]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    let giant = put(&mut g, 1, 0);
+    let life = g.players[0].life;
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Giant") < at("resolves Prayer"), "{log:#?}");
+    assert!(g.idx(giant).is_none(), "{log:#?}");
+    assert_eq!(g.players[0].life, life + 2, "{log:#?}");
+}

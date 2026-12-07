@@ -412,6 +412,16 @@ Not done yet, and known:
   read as this ability's ("attacks each combat if able"); "each" and "two target" keep a
   text out (Gleaming Splendor's "two target players each draw"). League results change
   (Bojuka Bog's graveyard is chosen as its trigger goes on the stack).
+- (Long tail, held for the next bump; review of the removal part.) A sacrifice ward paid
+  on resolution (targets chosen then) spares the source of "exile ... until ~ leaves the
+  battlefield" too (`GameExtra::ward_spare`, read by `Game::pay_ward`), as `resolve_ward`
+  does: Prayer of Binding no longer sacrifices itself and exiles nothing. And "you gain N
+  life" after the exile no longer keeps it from announcing (Prayer of Binding). Owed,
+  older: the bot's `choose_opponent` ignores player hexproof (only the human's list
+  filters it), and a stored player target is checked on resolution only for still being in
+  the game, not for hexproof or shroud gained in response (CR 608.2b: Teferi's
+  Protection). Pilot lane: `perm_value` doesn't count what an exile-until holder holds, so
+  bots sacrifice Celebrate or Stasis Snare to pay wards.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

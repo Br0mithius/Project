@@ -1385,7 +1385,7 @@ impl<'a> Game<'a> {
     /// spell or ability is countered).
     pub fn pay_ward(&mut self, me: usize, i: usize) -> bool {
         let x = self.perms[i].clone();
-        self.pay_ward_of(me, &x, None)
+        self.pay_ward_of(me, &x, self.ext.ward_spare)
     }
 
     /// Ward of permanent `i`, targeted by `me`. While targets are announced (S3b) ward is a
@@ -4580,7 +4580,12 @@ impl<'a> Game<'a> {
                 // it back (Identity Echo): the bot gives up its least valuable one.
                 let give_up = !harmful && !target.mass && !*until && !text.contains("return");
                 let outer = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
+                // (A ward paid now, targets chosen on resolution: the bot keeps the source
+                // of "exile ... until ~ leaves the battlefield", as `resolve_ward` does.)
+                let spare = (*until && text.contains(UNTIL_SOURCE_LEAVES)).then_some(ctx.src).flatten();
+                let outer_spare = std::mem::replace(&mut self.ext.ward_spare, spare);
                 let ids = self.choose(ctx, target, harmful);
+                self.ext.ward_spare = outer_spare;
                 self.ext.own_pick = outer;
                 // "Exile target creature ... until ~ leaves the battlefield": if ~ left before
                 // this resolves, nothing is exiled (CR 610.3a, 610.3b).
