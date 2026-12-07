@@ -326,7 +326,11 @@ Not done yet, and known:
   `Game::return_from_exile` (until ~ leaves, delayed returns, blinks) attaches a returning
   Aura to something it can enchant, chosen as it enters (CR 303.4f), or leaves it in
   exile. Before, it entered on nothing and died to state-based actions. Thanos S5 hero
-  74.63 to 74.61 on 20,000 league games.
+  74.63 to 74.61 on 20,000 league games. (Review: the host is chosen among what it can
+  legally enchant, its enchant type and no protection (CR 303.4d), hexproof and shroud
+  included since this isn't targeting; the bot's pick if legal, else any legal one. 4 of
+  10,000 league games change.) Owed, older: the human's host list ignores "enchant
+  creature you control" (shared with casting).
 - (Held for the next bump.) Shape part 5: one target per opponent ("for each opponent,
   exile up to one target nonland permanent that player controls": Celebrate the
   Mountain-king, in 6 of the 11 league decks) is chosen as the trigger goes on the stack,

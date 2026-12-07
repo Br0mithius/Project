@@ -5108,11 +5108,26 @@ impl<'a> Game<'a> {
     /// controller picks something it can enchant as it enters. `None`: nothing it can
     /// enchant, so it stays where it is (CR 303.4g); `Some(None)`: not an Aura.
     pub(crate) fn aura_host_on_entering(&self, ctrl: usize, card: CardRef) -> Option<Option<u32>> {
-        if !self.card(card).is(T_AURA) {
+        let c = self.card(card);
+        if !c.is(T_AURA) {
             return Some(None);
         }
-        let i = self.h_aura_target(ctrl, card)?;
-        Some(Some(self.perms[i].id))
+        // What it can legally enchant: its "enchant" type, no protection from its colours
+        // (CR 303.4d). Not targeting, so hexproof, shroud and ward don't matter.
+        let want = c.enchant;
+        let legal = |x: &Perm| {
+            (want == 0
+                || (want & T_CREATURE != 0 && x.is_creature())
+                || x.types & want & !T_CREATURE != 0)
+                && x.protection & (PROT_ALL | (c.colors & 0x1f)) == 0
+        };
+        // The controller's choice where it is legal, else any legal one: one must be chosen
+        // when there is one (CR 303.4f).
+        let pick = self
+            .h_aura_target(ctrl, card)
+            .filter(|&i| legal(&self.perms[i]))
+            .or_else(|| self.perms.iter().position(|x| legal(x)))?;
+        Some(Some(self.perms[pick].id))
     }
 
     /// Card `c` of player `owner`'s list comes back from exile onto the battlefield under

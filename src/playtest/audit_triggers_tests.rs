@@ -1826,3 +1826,27 @@ fn an_aura_back_from_exile_with_nothing_to_enchant_stays_in_exile() {
         }
     }
 }
+
+/// Coming back from exile, an Aura isn't cast and doesn't target (CR 303.4f): an opponent's
+/// hexproof creature, the only creature there is, is still something it must enchant.
+#[test]
+fn an_aura_back_from_exile_may_enchant_a_hexproof_creature() {
+    let d = prep(&[
+        card("Snare", "{1}{W}", "Enchantment", "", None),
+        card("Blessing", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +1/+1.", None),
+        card("Wisp", "{1}{G}", "Creature — Spirit", "Hexproof", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let snare = put(&mut g, 0, 0);
+    let wisp = put(&mut g, 1, 2);
+    // The Snare holds P0's Blessing; only P1's hexproof Wisp is left to enchant.
+    g.players[0].exile.push(1);
+    let i = g.idx(snare).unwrap();
+    g.perms[i].holding.push((0, (0, 1)));
+    g.log = Some(Vec::new());
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    g.sba();
+    let log = g.log.take().unwrap();
+    assert_eq!(perm(&g, wisp).p, 3, "the Blessing is on the Wisp: {log:#?}");
+}
