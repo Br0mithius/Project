@@ -1265,9 +1265,9 @@ impl Perm {
 pub struct Player<'a> {
     pub cards: &'a [SimCard],
     /// The seat's experimental AI behaviours (`Prepared::ai_flags`).
-    pub ai_flags: u64,
+    pub ai_flags: super::ai::exp::Bits,
     /// The deck's own play settings (`Prepared::ai_profile`).
-    pub ai_profile: u64,
+    pub ai_profile: super::ai::exp::Bits,
     pub life: i32,
     pub poison: u8,
     pub library: Vec<u16>,

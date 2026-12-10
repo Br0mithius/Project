@@ -270,7 +270,9 @@ a Thanos Session 5 seat): `baseline /tmp/dd 20000 --threads 4 --seed 16 [--hero 
 Spencer.txt Thomas.txt Will.txt`. The review of PR 69 reproduced the deltas with other
 pools (heroes 75.22 to 75.21 and 73.63 to 73.63; against the peer field 37.28 both ways).
 
-Owed from that review, for the next step: the ward trigger should keep the ward it had when
+Owed from that review, for the next step (all since done: `resolve_ward` reads the
+snapshot, sneak joins `attack_def`, `Game::before_priority` repeats CR 117.5 until nothing
+happens, and an unpaid ward counters as of SIM 17): the ward trigger should keep the ward it had when
 it triggered (CR 113.7a), not read the permanent again; a creature that enters attacking
 through sneak should join `attack_def` ("defending player"); CR 117.5 is checked once per
 window, so triggers set off by those state-based actions wait for the next one; and an
@@ -330,10 +332,9 @@ Not done yet, and known:
   legally enchant, its enchant type and no protection (CR 303.4d), hexproof and shroud
   included since this isn't targeting; the bot's pick if legal, else any legal one. The
   enchant line's "you control" and "non-Aura" are read for it (`SimCard::enchant_own`,
-  `enchant_non_aura`). League logs identical to the first version on 10,000 games.) Owed:
-  the state-based check (`can_enchant`) doesn't read those two yet; a player at the table
-  with no legal pick of their own gets the first legal host without being asked. Owed, older: the human's host list ignores "enchant
-  creature you control" (shared with casting).
+  `enchant_non_aura`). League logs identical to the first version on 10,000 games.) Since
+  done: the state-based check (`can_enchant`, SIM 19), the human asked among exactly the
+  legal hosts (PR 85), and the human's host list when casting (no game change).
 - (Held for the next bump.) Shape part 5: one target per opponent ("for each opponent,
   exile up to one target nonland permanent that player controls": Celebrate the
   Mountain-king, in 6 of the 11 league decks) is chosen as the trigger goes on the stack,
@@ -349,9 +350,9 @@ Not done yet, and known:
   target creature card from your graveyard to the battlefield": Zombify; "... to your
   hand": Elvish Regrower, Marwyn) is chosen on announcement (`SlotKind::Card`, kept as
   `state::card_subject`) and must still be in that graveyard on resolution, or the ability
-  doesn't resolve (CR 608.2b). Owed: a card that left the graveyard and came back is a new
-  object (CR 400.7) but still counts as the target; graveyards keep no zone-change stamp
-  yet. Not yet: other wordings with "return" (blinks, "return it", two targets, Thor's
+  doesn't resolve (CR 608.2b). A card that left the graveyard and came back is a new
+  object (CR 400.7) and no longer the target: `Player::grave_push` counts each entry and
+  `card_subject` carries the count (PR 85). Not yet: other wordings with "return" (blinks, "return it", two targets, Thor's
   cast-from-graveyard). Results identical on 10,000 league games; 2,846 logs change.
 - (Held for the next bump.) Shape part 8: a blink of one target of ours ("exile up to one
   target creature or land you control. If you do, return it to the battlefield ...":
@@ -443,8 +444,16 @@ Not done yet, and known:
   one ability that picks right after its cost), so splitting them into their own stack
   objects (CR 603.12) waits until bots respond (S5), the only thing it would change.
   Results change in about 1% of league games, all Bojuka Bog and The Sentry picking
-  another opponent; Thanos S5 hero 74.67 on 20,000 games, unchanged. Owed still: the zone
-  stamp for graveyard targets (CR 400.7), the blink check, the human's Aura host.
+  another opponent; Thanos S5 hero 74.67 on 20,000 games, unchanged. Shipped as SIM 19
+  (PR 84); the zone stamp, the blink check ("nontoken") and the human's Aura host followed
+  in PR 85 with no game change.
+- (SIM 20, PR 87, with the pilot's FREE_HELD.) Super-Adaptoid's "choose another target
+  creature" is a target chosen as the trigger goes on the stack (`SlotKind::Keywords`,
+  `Game::keyword_source`): its ward is paid then, and the bot skips a ward it can't pay;
+  Garruk, Veiled Butcher's +2 and Demolition Field choose their targets as they are
+  activated. Thanos S5 hero 74.97, S6 73.72 on SIM 20. What the census still lists (1 or 2
+  deck slots each: Drakuseth, Stolen Stark Tech, Red Hulk's reflexive trigger, Panther
+  Pounce, River's Rebuke) would only play differently once bots respond on the stack.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 

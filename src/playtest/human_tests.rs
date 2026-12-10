@@ -3574,3 +3574,20 @@ fn an_aura_returning_from_exile_asks_the_player_for_its_host() {
     assert_eq!(n, 1, "{:?}", asks.borrow());
     assert_eq!(g.perms[i].attached, Some(e2));
 }
+
+/// Casting an "enchant creature you control" Aura, the player is offered only their own
+/// creatures (as the spell's target legality reads it).
+#[test]
+fn an_aura_of_your_own_creature_offers_only_your_creatures() {
+    let d0 = prep(&[card("Pact", "{1}{W}", "Enchantment — Aura", "Enchant creature you control\nEnchanted creature gets +1/+1.", None)]);
+    let d1 = prep(&[card("Elf", "{G}", "Creature — Elf", "", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    let theirs = put(&mut g, 1, 0);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { .. } => Answer::Pick(vec![0]),
+        _ => Answer::Pass,
+    });
+    let pick = g.h_aura_target(0, (0, 0));
+    assert!(pick.is_none_or(|i| g.perms[i].id != theirs), "{:?}", asks.borrow());
+    assert!(asks.borrow().iter().all(|a| !matches!(a, Ask::Pick { .. })), "nothing of theirs offered: {:?}", asks.borrow());
+}
