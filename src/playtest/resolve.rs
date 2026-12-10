@@ -1639,9 +1639,11 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
-                SlotKind::Card | SlotKind::Blink | SlotKind::Player | SlotKind::Fighter => {
-                    super::audit::effect_kind(effect)
-                }
+                SlotKind::Card
+                | SlotKind::Blink
+                | SlotKind::Player
+                | SlotKind::Fighter
+                | SlotKind::Keywords => super::audit::effect_kind(effect),
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1686,7 +1688,7 @@ impl<'a> Game<'a> {
                 }
                 // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
                 // announcing, returns nothing.
-                SlotKind::Card | SlotKind::Blink | SlotKind::Player => {
+                SlotKind::Card | SlotKind::Blink | SlotKind::Player | SlotKind::Keywords => {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     std::mem::take(&mut self.ext.announce_out)
@@ -1888,6 +1890,53 @@ impl<'a> Game<'a> {
                     self.note(|| line);
                 }
                 self.ext.announce_out.push(card_subject(o, c, self.players[o].grave_stamp(c)));
+            }
+            return None;
+        }
+        pick
+    }
+
+    /// The creature whose keywords Super-Adaptoid copies ("choose another target
+    /// creature"): announced, the one chosen then if it is still a legal target (CR
+    /// 608.2b); while announcing, chosen as the effect chooses and made a target (its ward
+    /// paid if it is an opponent's); otherwise chosen now, as before.
+    fn keyword_source(
+        &mut self,
+        ctx: &Ctx,
+        choose: impl FnOnce(&mut Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let t = &*super::compile::ANOTHER_CREATURE;
+                let now = ids
+                    .first()
+                    .copied()
+                    .filter(|&id| self.legal_now(ctx, t, id))
+                    .and_then(|id| self.idx(id));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some(i) = pick {
+                let me = ctx.ctrl;
+                if self.perms[i].ctrl as usize == me || self.ward_target(me, i) {
+                    let id = self.perms[i].id;
+                    if self.log.is_some() {
+                        let line = format!(
+                            "    {} copies the keywords of target {}",
+                            self.source_label(ctx),
+                            self.perm_desc(&self.perms[i])
+                        );
+                        self.note(|| line);
+                    }
+                    self.actor = me as u8;
+                    self.emit_targeted(id);
+                    self.ext.announce_out.push(id);
+                }
             }
             return None;
         }
@@ -6643,22 +6692,34 @@ impl<'a> Game<'a> {
                 let mine = self.perms[s].kw;
                 let cands: Vec<usize> = (0..self.perms.len())
                     .filter(|&i| self.perms[i].is_creature() && self.perms[i].id != sid)
+                    // (A target: shroud is anyone's, hexproof an opponent's; and, as for
+                    // any bot target, not an opponent's ward it can't pay: `candidates`.)
                     .filter(|&i| {
                         let x = &self.perms[i];
-                        x.ctrl as usize == me || !x.has(HEXPROOF | SHROUD)
+                        !x.has(SHROUD)
+                            && (x.ctrl as usize == me
+                                || !x.has(HEXPROOF) && self.ward_payable(me, x))
                     })
                     .collect();
-                let pick = cands
-                    .iter()
-                    .copied()
-                    .max_by_key(|&i| (self.perms[i].eff_kw & bits & !mine).count_ones());
-                let pick = self.h_pick(
-                    me,
-                    &cands,
-                    "Copy the keywords of which creature?",
-                    pick,
-                    false,
-                );
+                // The most keywords it lacks; on a tie, one with no ward to pay.
+                let warded = |x: &Perm| {
+                    x.ctrl as usize != me
+                        && (x.ward > 0
+                            || x.card.is_some_and(|r| self.card(r).ward_cost != Default::default()))
+                };
+                let pick = cands.iter().copied().max_by_key(|&i| {
+                    let x = &self.perms[i];
+                    ((x.eff_kw & bits & !mine).count_ones(), !warded(x))
+                });
+                // (A target, chosen as the ability goes on the stack: `keyword_source`.)
+                let pick = self.keyword_source(ctx, |g| {
+                    g.h_pick(me, &cands, "Copy the keywords of which creature?", pick, false)
+                });
+                if self.ext.announcing {
+                    return;
+                }
+                let Some(s) = self.src_idx(ctx) else { return };
+                let mine = self.perms[s].kw;
                 if let Some(i) = pick {
                     let gained = self.perms[i].eff_kw & bits & !mine;
                     self.perms[s].kw |= gained;

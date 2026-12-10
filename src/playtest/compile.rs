@@ -1470,6 +1470,68 @@ pub enum SlotKind {
     /// (a bite, Bite Down): the creature of ours that deals the damage, chosen as the effect
     /// chooses it (`Game::bite_fighter`); the `Damage` slot after it is the other target.
     Fighter,
+    /// "Choose another target creature. If that creature has haste and ~ doesn't, put a
+    /// haste counter on ~. Do the same for ..." (Super-Adaptoid): the creature whose
+    /// keywords it copies, chosen as the effect chooses (`Game::keyword_source`).
+    Keywords,
+}
+
+/// The target of a `SlotKind::Keywords` slot: another creature, anyone's.
+pub(crate) static ANOTHER_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: true,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// The target of a harmful "up to one target creature gets -4/-1 until your next turn"
+/// (Garruk, Veiled Butcher): a creature of an opponent's, as the effect chooses it.
+pub(crate) static THEIR_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Theirs,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "(Up to one) target creature gets -4/-1 until your next turn" (Garruk, Veiled
+/// Butcher's +2), its only effect: whether it harms (the target the effect builds is an
+/// opponent's creature then, else one of ours).
+fn until_next_turn_pump(ab: &SimAbility) -> Option<bool> {
+    let [crate::abilities::Effect::Rule(l)] = ab.effects.as_slice() else { return None };
+    if l != "gets +N/+N until your next turn" || ab.text.matches("target").count() != 1 {
+        return None;
+    }
+    let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
+    if !(body.starts_with("target creature gets ") || body.starts_with("up to one target creature gets ")) {
+        return None;
+    }
+    let pt = body.split(" gets ").nth(1)?.split(' ').next()?;
+    let (p, t) = pt.split_once('/')?;
+    let num = |s: &str| s.trim_start_matches('+').parse::<i16>().ok();
+    Some(num(p)? + num(t)? < 0)
+}
+
+/// "Whenever ~ enters or attacks, choose another target creature. If that creature has
+/// haste and ~ doesn't, put a haste counter on ~. Do the same for ..." (Super-Adaptoid):
+/// effect 1 (the keyword counters) takes the target; effect 0 (the parser's stand-in grant
+/// to ~) does nothing on its own.
+fn copies_keywords_of_target(ab: &SimAbility) -> bool {
+    ab.text.contains("choose another target creature. if that creature has ")
+        && ab.text.contains("do the same for ")
+        && ab.text.matches("target").count() == 1
+        && matches!(
+            ab.effects.as_slice(),
+            [crate::abilities::Effect::Grant { to, .. }, crate::abilities::Effect::OtherCounters(_)]
+                if to.kind == crate::abilities::Kind::It
+        )
 }
 
 /// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
@@ -1773,6 +1835,22 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
     }
+    if let Some(harmful) = until_next_turn_pump(ab) {
+        return Ok(vec![Slot {
+            effect: 0,
+            target: if harmful { &*THEIR_CREATURE } else { &*OWN_CREATURE },
+            harmful,
+            kind: SlotKind::Pick,
+        }]);
+    }
+    if copies_keywords_of_target(ab) {
+        return Ok(vec![Slot {
+            effect: 1,
+            target: &*ANOTHER_CREATURE,
+            harmful: false,
+            kind: SlotKind::Keywords,
+        }]);
+    }
     // ("For each opponent, exile up to one target ... that player controls": one target per
     // opponent, `PER_OPPONENT`.)
     let per_opponent = ab.text.contains("for each opponent, ");
@@ -1784,6 +1862,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(returns && (**w == "return" || **w == "another"))
             && !(plays_grave_card && **w == "target equipment")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
+            // ("Destroy target land. Its controller may search ...": the destroy's own.)
+            && !(**w == "controller may search"
+                && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
     }) {
         return Err(G::Wording(w));
     }
@@ -1807,6 +1888,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // permanent's controller gets a token or gains life (Beast Within, Swords to
     // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
     // +1/+1 counter goes on the source (She-Hulk, Jade Defender), or you gain N life.
+    let land_rider = text.contains("controller may search their library for a basic land");
     let after_removal = |e: &Effect| match e {
         Effect::Rule(l) => {
             l.starts_with("its controller gets a ")
@@ -1817,6 +1899,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
         // "... until ~ leaves the battlefield. You gain 2 life" (Prayer of Binding).
         Effect::GainLife(n) => !n.x && !text.contains("each player gains"),
+        // "Destroy target nonbasic land an opponent controls. That land's controller may
+        // search ... You may search your library for a basic land card, put it onto the
+        // battlefield" (Demolition Field): the controller's search is the destroy's own
+        // (`Effect::Destroy`); ours has no target.
+        Effect::FetchLand { .. } => land_rider,
         _ => false,
     };
     let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))
