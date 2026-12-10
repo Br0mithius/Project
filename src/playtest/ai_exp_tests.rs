@@ -1447,3 +1447,46 @@ fn ward_worth_skips_a_target_not_worth_its_ward() {
     let (gone, life, log) = run(exp::WARD_WORTH);
     assert!(!gone && life == 13, "{log:#?}");
 }
+
+/// `exp::FREE_HELD`: P1 has a 4/4 Ogre and a Binding (mana value 4) that holds P0's Giant
+/// exiled until it leaves. P0 casts a "choose one" spell: exile a creature with toughness 4
+/// or greater, or an enchantment with mana value 4 or greater. By default the bot rates the
+/// Binding on its own (an enchantment that does nothing) and exiles the Ogre; with the flag
+/// it counts the Giant that comes back and exiles the Binding.
+#[test]
+fn free_held_removes_the_permanent_that_holds_our_card() {
+    let d0 = prep(&[
+        Card::basic_land("Plains", 'W'),
+        card(
+            "Justice",
+            "{1}{W}",
+            "Instant",
+            "Choose one —\n• Exile target creature with toughness 4 or greater.\n• Exile target enchantment with mana value 4 or greater.",
+            None,
+        ),
+        vanilla("Giant", "{4}{G}{G}", "6", "6"),
+    ]);
+    let mut d0 = d0;
+    d0.cards[2].value = 6.0;
+    let d1 = prep(&[
+        vanilla("Ogre", "{3}{R}", "4", "4"),
+        card("Binding", "{3}{W}", "Enchantment", "Flash", None),
+    ]);
+    let run = |flags: u64| {
+        let mut g = game(&[&d0, &d1], flags);
+        lands(&mut g, 0, 2);
+        let ogre = put(&mut g, 1, 0);
+        let binding = put(&mut g, 1, 1);
+        let i = g.idx(binding).unwrap();
+        g.perms[i].holding.push((0, (0, 2)));
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.run_pending();
+        (g.idx(ogre).is_none(), g.idx(binding).is_none(), g.log.take().unwrap())
+    };
+    let (ogre, binding, log) = run(0);
+    assert!(ogre && !binding, "default: the Ogre: {log:#?}");
+    let (ogre, binding, log) = run(exp::FREE_HELD);
+    assert!(!ogre && binding, "the flag: the Binding: {log:#?}");
+}
