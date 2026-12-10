@@ -1690,3 +1690,47 @@ more than 3 se). Against the previous pooled values on version-18 code, seeds 15
 (`data/builder_bench_v18/`). Adding a fourth campaign to a pool of three gains little on the
 benchmark: the pool's values are now limited less by games per card.
 
+
+## 10 Dec: `FREE_HELD` adopted at SIM_VERSION 20 - removal counts what it frees
+
+**Self-review first.** `bot_regret` on Thanos Session 5, SIM 18: 450 games, 8 sampled decisions
+a game, every option played out 30 times with the same luck (`GAP=0 SCREEN=30`), about 1,700
+decisions, rated one value per decision. Raw files are in
+`/mnt/project-files/pilot_ab/self_review_sim18/`. No kind of decision loses clearly. Attacks
+(-1.8 ± 0.8 for the average alternative), main phases (-0.6 ± 0.6) and responses are where
+they should be. Keeping Thanos out of the command zone is right (-10.9 ± 3.3 for the other
+answer). The few leads at about 2 se were: which creature to sacrifice, scry 1 keeping a
+wrath on top, and Murdock's Crusade. The bot always took the creature mode of Murdock's
+Crusade. In two games the enchantment mode won 28 and 23 more play-outs of 30, because an
+opponent's Prayer of Binding or Celebrate the Mountain-king held our cards.
+
+**The rule.** `choose_victims` already counted the cards that an exile-until permanent holds
+of ours, but a spell's (or mode's) value didn't. So the holder rated as an enchantment that
+does nothing, and `worth_removing` dropped it. With `FREE_HELD` (bit 63), removal's value for
+such a target adds those cards. Each is rated as `perm_value` would rate it back on the
+battlefield (a creature by power + 0.6 toughness, otherwise its card value), times 2
+(`MSH_FREE_HELD`; half of `OWN_MASS_LOSS`). A holder of ours is always worth removing. The test
+in `ai_exp_tests.rs` fails without it.
+
+policy_ab, 12,000 paired games per run, one seat changed (table 30% + peer field 70%),
+measured on main 827ba02 (SIM 18):
+
+| Deck | One seat, 8 seeds (mean ± se) | Every seat, one stops |
+|---|---|---|
+| Thanos S5 | +0.11 ± 0.07 (+0.20, -0.28, +0.22, +0.22, +0.03, -0.04, +0.35, +0.21) | -0.33 ± 0.19 |
+| Thanos S6 | +0.22 ± 0.05 (+0.08, +0.15, +0.43, -0.00, +0.28, +0.03, +0.37, +0.43) | +0.08 ± 0.15 |
+| Drake, Will, JD, Andrew, Spencer | -0.01 to +0.09 (one seed and the fresh seed) | -0.06 to +0.02 |
+
+Over seven decks: one seat +0.060 ± 0.038, every seat -0.047 ± 0.038, fresh seed -0.019 ± 0.038.
+At card level, Murdock's Crusade gains +0.45 on average (measure_commander, 2,000 games;
+S5 +0.35 / +2.65 / +0.05, S6 +1.15 / -0.70 / -0.80), which is noisy. Thanos pooled over
+both lists is about +0.16 ± 0.04. Adopted; the bit now plays the old way.
+
+Re-checked on main 1957dad (SIM 19) with the rule adopted, one seat switching it off (so a
+negative number means the rule helps), seeds 4242001 / 77001 / 77002: Thanos S5 -0.33 / -0.14 /
+-0.34, Thanos S6 +0.08 / -0.26 / -0.56 (se 0.19 and 0.15 a run).
+
+Not adopted on the way (patches in `/mnt/project-files/pilot_ab/`): `BITE_PUMP_AHEAD`
+(Bite Down's victim picked for the power after Primeval Bounty's counters; flat on seven
+decks, -0.13 at card level) and `HOLDER_VALUE` (sacrifice choices count a holder's cards;
+flat, -0.27 for Celebrate at card level).
