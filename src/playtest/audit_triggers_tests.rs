@@ -2275,3 +2275,82 @@ fn a_pump_then_fight_chooses_both_as_it_is_cast() {
     assert_eq!(g.perms[w].p, 6, "pumped: {log:#?}");
     assert!(g.idx(bear).is_some(), "hexproof in response, no fight: {log:#?}");
 }
+
+/// Super-Adaptoid's "choose another target creature" is a target, chosen as the trigger
+/// goes on the stack (CR 603.3d): what its targeting sets off resolves first. Here the
+/// creature gains hexproof in response and is no longer a legal target, so no keyword is
+/// copied (CR 608.2b). Before, nothing was targeted and it copied flying.
+#[test]
+fn super_adaptoid_targets_the_creature_whose_keywords_it_copies() {
+    let db = db();
+    let d0 = prep(&[db.get("Super-Adaptoid").unwrap().clone()]);
+    let d1 = prep(&[card(
+        "Sprite",
+        "{1}{U}",
+        "Creature — Faerie",
+        "Flying\nWhenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("1", "1")),
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.log = Some(Vec::new());
+    let a = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("copies the keywords of target Sprite") < at("resolves Sprite"), "{log:#?}");
+    assert!(at("resolves Sprite") < at("none of its targets is legal"), "{log:#?}");
+    assert!(!perm(&g, a).has(FLYING), "{log:#?}");
+}
+
+/// Garruk, Veiled Butcher's "+2: up to one target creature gets -4/-1 until your next
+/// turn" chooses its target as it is activated (CR 602.2b): the creature's "becomes the
+/// target" hexproof resolves first, and on resolution it is no longer a legal target.
+#[test]
+fn garruks_plus_two_chooses_its_target_as_it_is_activated() {
+    let db = db();
+    let d0 = prep(&[db.get("Garruk, Veiled Butcher").unwrap().clone()]);
+    let d1 = prep(&[card(
+        "Ox",
+        "{2}{G}",
+        "Creature — Ox",
+        "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("3", "3")),
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let ox = put(&mut g, 1, 0);
+    let garruk = put(&mut g, 0, 0);
+    let plus = super::tests::ability_of(&g, garruk, |a| a.trig == Trig::Loyalty(2));
+    g.log = Some(Vec::new());
+    assert!(g.activate(0, garruk, plus));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Ox")), "{log:#?}");
+    assert_eq!(perm(&g, ox).p, 3, "{log:#?}");
+}
+
+/// Demolition Field's "destroy target nonbasic land an opponent controls. That land's
+/// controller may search ..." chooses its target as it is activated: the land's "becomes
+/// the target" hexproof resolves first, and the land survives.
+#[test]
+fn demolition_field_chooses_its_land_as_it_is_activated() {
+    let db = db();
+    let d0 = prep(&[db.get("Demolition Field").unwrap().clone(), Card::basic_land("Forest", 'G')]);
+    let d1 = prep(&[card(
+        "Vault",
+        "",
+        "Land",
+        "{T}: Add {C}.\nWhenever this land becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        None,
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let vault = put(&mut g, 1, 0);
+    let field = put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'G');
+    let k = super::tests::ability_of(&g, field, |a| a.text.contains("destroy target nonbasic land"));
+    g.log = Some(Vec::new());
+    assert!(g.activate(0, field, k));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Vault")), "{log:#?}");
+    assert!(g.idx(vault).is_some(), "{log:#?}");
+}
