@@ -2275,3 +2275,29 @@ fn a_pump_then_fight_chooses_both_as_it_is_cast() {
     assert_eq!(g.perms[w].p, 6, "pumped: {log:#?}");
     assert!(g.idx(bear).is_some(), "hexproof in response, no fight: {log:#?}");
 }
+
+/// Super-Adaptoid's "choose another target creature" is a target, chosen as the trigger
+/// goes on the stack (CR 603.3d): what its targeting sets off resolves first. Here the
+/// creature gains hexproof in response and is no longer a legal target, so no keyword is
+/// copied (CR 608.2b). Before, nothing was targeted and it copied flying.
+#[test]
+fn super_adaptoid_targets_the_creature_whose_keywords_it_copies() {
+    let db = db();
+    let d0 = prep(&[db.get("Super-Adaptoid").unwrap().clone()]);
+    let d1 = prep(&[card(
+        "Sprite",
+        "{1}{U}",
+        "Creature — Faerie",
+        "Flying\nWhenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("1", "1")),
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    put(&mut g, 1, 0);
+    g.log = Some(Vec::new());
+    let a = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("copies the keywords of target Sprite") < at("resolves Sprite"), "{log:#?}");
+    assert!(at("resolves Sprite") < at("none of its targets is legal"), "{log:#?}");
+    assert!(!perm(&g, a).has(FLYING), "{log:#?}");
+}

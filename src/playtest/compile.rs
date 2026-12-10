@@ -1470,6 +1470,37 @@ pub enum SlotKind {
     /// (a bite, Bite Down): the creature of ours that deals the damage, chosen as the effect
     /// chooses it (`Game::bite_fighter`); the `Damage` slot after it is the other target.
     Fighter,
+    /// "Choose another target creature. If that creature has haste and ~ doesn't, put a
+    /// haste counter on ~. Do the same for ..." (Super-Adaptoid): the creature whose
+    /// keywords it copies, chosen as the effect chooses (`Game::keyword_source`).
+    Keywords,
+}
+
+/// The target of a `SlotKind::Keywords` slot: another creature, anyone's.
+pub(crate) static ANOTHER_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: true,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "Whenever ~ enters or attacks, choose another target creature. If that creature has
+/// haste and ~ doesn't, put a haste counter on ~. Do the same for ..." (Super-Adaptoid):
+/// effect 1 (the keyword counters) takes the target; effect 0 (the parser's stand-in grant
+/// to ~) does nothing on its own.
+fn copies_keywords_of_target(ab: &SimAbility) -> bool {
+    ab.text.contains("choose another target creature. if that creature has ")
+        && ab.text.contains("do the same for ")
+        && ab.text.matches("target").count() == 1
+        && matches!(
+            ab.effects.as_slice(),
+            [crate::abilities::Effect::Grant { to, .. }, crate::abilities::Effect::OtherCounters(_)]
+                if to.kind == crate::abilities::Kind::It
+        )
 }
 
 /// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
@@ -1772,6 +1803,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     }
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
+    }
+    if copies_keywords_of_target(ab) {
+        return Ok(vec![Slot {
+            effect: 1,
+            target: &*ANOTHER_CREATURE,
+            harmful: false,
+            kind: SlotKind::Keywords,
+        }]);
     }
     // ("For each opponent, exile up to one target ... that player controls": one target per
     // opponent, `PER_OPPONENT`.)
