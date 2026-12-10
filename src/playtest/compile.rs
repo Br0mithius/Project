@@ -1488,6 +1488,37 @@ pub(crate) static ANOTHER_CREATURE: std::sync::LazyLock<crate::abilities::Target
         restr: crate::restrict::Restr::default(),
     });
 
+/// The target of a harmful "up to one target creature gets -4/-1 until your next turn"
+/// (Garruk, Veiled Butcher): a creature of an opponent's, as the effect chooses it.
+pub(crate) static THEIR_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Theirs,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
+/// "(Up to one) target creature gets -4/-1 until your next turn" (Garruk, Veiled
+/// Butcher's +2), its only effect: whether it harms (the target the effect builds is an
+/// opponent's creature then, else one of ours).
+fn until_next_turn_pump(ab: &SimAbility) -> Option<bool> {
+    let [crate::abilities::Effect::Rule(l)] = ab.effects.as_slice() else { return None };
+    if l != "gets +N/+N until your next turn" || ab.text.matches("target").count() != 1 {
+        return None;
+    }
+    let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
+    if !(body.starts_with("target creature gets ") || body.starts_with("up to one target creature gets ")) {
+        return None;
+    }
+    let pt = body.split(" gets ").nth(1)?.split(' ').next()?;
+    let (p, t) = pt.split_once('/')?;
+    let num = |s: &str| s.trim_start_matches('+').parse::<i16>().ok();
+    Some(num(p)? + num(t)? < 0)
+}
+
 /// "Whenever ~ enters or attacks, choose another target creature. If that creature has
 /// haste and ~ doesn't, put a haste counter on ~. Do the same for ..." (Super-Adaptoid):
 /// effect 1 (the keyword counters) takes the target; effect 0 (the parser's stand-in grant
@@ -1803,6 +1834,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     }
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
+    }
+    if let Some(harmful) = until_next_turn_pump(ab) {
+        return Ok(vec![Slot {
+            effect: 0,
+            target: if harmful { &*THEIR_CREATURE } else { &*OWN_CREATURE },
+            harmful,
+            kind: SlotKind::Pick,
+        }]);
     }
     if copies_keywords_of_target(ab) {
         return Ok(vec![Slot {

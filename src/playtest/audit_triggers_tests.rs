@@ -2301,3 +2301,29 @@ fn super_adaptoid_targets_the_creature_whose_keywords_it_copies() {
     assert!(at("resolves Sprite") < at("none of its targets is legal"), "{log:#?}");
     assert!(!perm(&g, a).has(FLYING), "{log:#?}");
 }
+
+/// Garruk, Veiled Butcher's "+2: up to one target creature gets -4/-1 until your next
+/// turn" chooses its target as it is activated (CR 602.2b): the creature's "becomes the
+/// target" hexproof resolves first, and on resolution it is no longer a legal target.
+#[test]
+fn garruks_plus_two_chooses_its_target_as_it_is_activated() {
+    let db = db();
+    let d0 = prep(&[db.get("Garruk, Veiled Butcher").unwrap().clone()]);
+    let d1 = prep(&[card(
+        "Ox",
+        "{2}{G}",
+        "Creature — Ox",
+        "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("3", "3")),
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let ox = put(&mut g, 1, 0);
+    let garruk = put(&mut g, 0, 0);
+    let plus = super::tests::ability_of(&g, garruk, |a| a.trig == Trig::Loyalty(2));
+    g.log = Some(Vec::new());
+    assert!(g.activate(0, garruk, plus));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Ox")), "{log:#?}");
+    assert_eq!(perm(&g, ox).p, 3, "{log:#?}");
+}
