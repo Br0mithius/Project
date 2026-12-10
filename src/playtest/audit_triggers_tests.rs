@@ -1774,6 +1774,22 @@ fn a_graveyard_card_target_gone_returns_nothing() {
     assert!(g.players[0].hand.is_empty(), "{log:#?}");
 }
 
+/// A card that left the graveyard and came back is a new object (CR 400.7): no longer the
+/// card a target announced before it left stands for, though the same card of the list.
+#[test]
+fn a_graveyard_card_that_left_and_came_back_is_a_new_object() {
+    use super::state::card_subject;
+    let d0 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d0]);
+    g.players[0].grave_push(0);
+    let id = card_subject(0, 0, g.players[0].grave_stamp(0));
+    assert_eq!(g.card_target_now(id), Some((0, 0)));
+    g.players[0].graveyard.clear();
+    assert_eq!(g.card_target_now(id), None, "gone");
+    g.players[0].grave_push(0);
+    assert_eq!(g.card_target_now(id), None, "back, but a new object");
+}
+
 const THUNDERER: &str = "When this creature enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.";
 
 /// "When Thor enters, exile target Equipment, instant, or sorcery card from your graveyard.

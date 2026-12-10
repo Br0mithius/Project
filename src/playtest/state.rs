@@ -798,6 +798,7 @@ impl RecalcInputs {
                 gy_start,
                 mountain_bonus,
                 identity,
+                grave_in: _,
             } = px;
             piece!(to.values.life != *life, to.values.life = *life);
             piece!(to.values.poison != *poison, to.values.poison = *poison);
@@ -1596,13 +1597,16 @@ pub fn player_subject(p: usize) -> u32 {
 /// An announced target that is a card in a graveyard ("return target creature card from
 /// your graveyard"): card `c` of player `o`'s list, kept among permanent ids like
 /// `player_subject` (permanent ids stay far below 2^30).
-pub fn card_subject(o: usize, c: u16) -> u32 {
-    0x4000_0000 | (o as u32) << 16 | c as u32
+pub fn card_subject(o: usize, c: u16, stamp: u16) -> u32 {
+    // (Bits 19-29: which time the card entered that graveyard, modulo 2048.)
+    0x4000_0000 | (stamp as u32 & 0x7FF) << 19 | (o as u32 & 7) << 16 | c as u32
 }
 
-/// The graveyard card an announced target stands for (see `card_subject`).
-pub fn subject_card(id: u32) -> Option<(usize, u16)> {
-    (id & 0xC000_0000 == 0x4000_0000).then(|| (((id >> 16) & 0x3FFF) as usize, id as u16))
+/// The graveyard card an announced target stands for (see `card_subject`): owner, card and
+/// entry stamp.
+pub fn subject_card(id: u32) -> Option<(usize, u16, u16)> {
+    (id & 0xC000_0000 == 0x4000_0000)
+        .then(|| (((id >> 16) & 7) as usize, id as u16, ((id >> 19) & 0x7FF) as u16))
 }
 
 /// The player a `Pending::subject` stands for (see `player_subject`).
@@ -1722,6 +1726,24 @@ pub const LAYER_KINDS: [&str; 5] = [
     "lost all abilities (layer 6)",
     "base power/toughness set (layer 7b)",
 ];
+
+impl Player<'_> {
+    /// Puts card `c` into this player's graveyard, counting the entry (`PlayerExtra::
+    /// grave_in`: it is a new object, CR 400.7).
+    pub fn grave_push(&mut self, c: u16) {
+        let k = c as usize;
+        if self.px.grave_in.len() <= k {
+            self.px.grave_in.resize(k + 1, 0);
+        }
+        self.px.grave_in[k] = self.px.grave_in[k].wrapping_add(1);
+        self.graveyard.push(c);
+    }
+
+    /// Which time card `c` entered this player's graveyard (`grave_push`).
+    pub fn grave_stamp(&self, c: u16) -> u16 {
+        self.px.grave_in.get(c as usize).copied().unwrap_or(0)
+    }
+}
 
 impl LayerCount {
     pub fn add(&mut self, o: &LayerCount) {
@@ -2110,6 +2132,10 @@ impl Drop for SourcesScope<'_> {
 pub struct PlayerExtra {
     /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
     pub no_max_hand: bool,
+    /// How many times each card of the list has been put into this player's graveyard
+    /// (`Player::grave_push`): a card that left and came back is a new object (CR 400.7),
+    /// no longer a target announced before (`card_subject`).
+    pub grave_in: Vec<u16>,
     /// Commanders in this player's hand - put there from the command zone (Command Beacon)
     /// or returned from the battlefield: (card, commander slot) - still the commander when
     /// cast from there, and sent to the command zone if discarded (`commanders_left_hand`).
@@ -4550,7 +4576,7 @@ impl<'a> Game<'a> {
                     }
                     match to {
                         Zone::Graveyard => {
-                            pl.graveyard.push(r.1);
+                            pl.grave_push(r.1);
                             in_graveyard = Some((owner, r.1));
                         }
                         Zone::Exile => pl.exile.push(r.1),
@@ -5636,7 +5662,7 @@ impl<'a> Game<'a> {
         if self.graveyard_exiled(p, false) {
             self.players[p].exile.push(c);
         } else {
-            self.players[p].graveyard.push(c);
+            self.players[p].grave_push(c);
         }
     }
 
@@ -5648,7 +5674,7 @@ impl<'a> Game<'a> {
         {
             self.players[p].exile.push(c);
         } else {
-            self.players[p].graveyard.push(c);
+            self.players[p].grave_push(c);
         }
     }
 

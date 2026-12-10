@@ -1795,9 +1795,14 @@ impl<'a> Game<'a> {
 
     /// Where the announced graveyard card `id` (`card_subject`) is now: its owner and place
     /// in their graveyard, if it is still there.
-    fn card_target_now(&self, id: u32) -> Option<(usize, usize)> {
-        let (o, c) = subject_card(id)?;
-        let k = self.players.get(o)?.graveyard.iter().rposition(|&x| x == c)?;
+    pub(crate) fn card_target_now(&self, id: u32) -> Option<(usize, usize)> {
+        let (o, c, stamp) = subject_card(id)?;
+        let pl = self.players.get(o)?;
+        // (The same object: it hasn't left the graveyard and come back since, CR 400.7.)
+        if pl.grave_stamp(c) & 0x7FF != stamp {
+            return None;
+        }
+        let k = pl.graveyard.iter().rposition(|&x| x == c)?;
         Some((o, k))
     }
 
@@ -1813,11 +1818,16 @@ impl<'a> Game<'a> {
     ) -> Option<usize> {
         if !self.ext.announcing && self.ext.stored_targets.is_some() {
             if let Some(ids) = self.take_stored_slot() {
+                // Still what the exile clause names (CR 608.2b): ours, not the source, of
+                // its types, and not a token where it says "nontoken" (`blink_types`).
+                let clause = ctx.text.split("exile ").nth(1).and_then(|r| r.split([',', '.']).next());
+                let nontoken = clause.is_some_and(|c| c.contains("nontoken"));
                 let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
                     let x = &self.perms[i];
                     x.ctrl as usize == ctx.ctrl
                         && Some(x.id) != ctx.src
                         && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                        && !(nontoken && x.is_token())
                 });
                 if now.is_none() && !ids.is_empty() {
                     self.note(|| "    (its target is gone or no longer legal)".into());
@@ -1877,7 +1887,7 @@ impl<'a> Game<'a> {
                     );
                     self.note(|| line);
                 }
-                self.ext.announce_out.push(card_subject(o, c));
+                self.ext.announce_out.push(card_subject(o, c, self.players[o].grave_stamp(c)));
             }
             return None;
         }
@@ -4130,7 +4140,7 @@ impl<'a> Game<'a> {
             self.enter_card(p, c, p, false);
             return;
         }
-        self.players[p].graveyard.push(c);
+        self.players[p].grave_push(c);
         self.emit(Ev::Discard, p, None);
         self.to_graveyard(p, &[c]);
         let card = &self.players[p].cards[c as usize];
@@ -4164,7 +4174,7 @@ impl<'a> Game<'a> {
         let mut milled = Vec::new();
         for _ in 0..n {
             if let Some(c) = self.players[p].library.pop() {
-                self.players[p].graveyard.push(c);
+                self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
                 milled.push(c);
             }
@@ -9049,7 +9059,7 @@ impl<'a> Game<'a> {
                         if kept >> k & 1 == 1 {
                             self.players[me].hand.push(c);
                         } else if to_gy {
-                            self.players[me].graveyard.push(c);
+                            self.players[me].grave_push(c);
                         } else {
                             self.players[me].library.insert(0, c);
                         }
@@ -10670,7 +10680,7 @@ impl<'a> Game<'a> {
                         self.last_discarded = hand.len() as i32;
                     }
                     for &c in &hand {
-                        self.players[o].graveyard.push(c);
+                        self.players[o].grave_push(c);
                         self.emit(Ev::Discard, o, None);
                     }
                     self.to_graveyard(o, &hand);
@@ -11524,7 +11534,7 @@ impl<'a> Game<'a> {
                 // `ai::exp::SPOKEN_FOR`: not a card another ability of ours on the stack
                 // already targets (several Thors entering at once), while another is left.
                 let spoken = |k: usize| {
-                    let id = card_subject(me, pl.graveyard[k]);
+                    let id = card_subject(me, pl.graveyard[k], pl.grave_stamp(pl.graveyard[k]));
                     g.ext.announcing
                         && ai::exp_on(g, me, ai::exp::SPOKEN_FOR)
                         && g.ext.ability_targets.iter().any(|(sid, a)| {
