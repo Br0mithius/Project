@@ -1,0 +1,54 @@
+Commander
+1 King T'Challa
+
+Deck
+1 Archive Arbiter
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Cat Collector
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fumigate
+1 Giant's Boulder
+1 Gleaming Bastion
+1 Hapatra, the Desert Frost
+1 Hedron Archive
+1 Herald of Eternal Dawn
+1 Inspiring Overseer
+5 Island
+1 Justice, Vance Astrovik
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lyra Dawnbringer
+1 Lyra, Tolarian Archangel
+1 Mind Stone
+1 Night Nurse, Healer of Heroes
+1 Path of Ancestry
+6 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Pongify
+1 Propaganda
+1 Prophesied End
+1 Quick Study
+1 River's Rebuke
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Stroke of Midnight
+1 Surveillance Room
+1 Swords to Plowshares
+1 Temple of Enlightenment
+1 The Lord of the Eagles
+1 The Sentry, Golden Guardian
+1 The Theorist, Jace Beleren
+1 The Vision
+1 Tranquil Cove
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn

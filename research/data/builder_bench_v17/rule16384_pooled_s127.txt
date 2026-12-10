@@ -1,0 +1,3 @@
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 40.88%
+card values: current simulator version (17)
+variant 16384: +0.00 ± 0.33 win-rate pts mean over the panel (0 of 44 decks changed; best +0.0 Thanos, the Mad Titan #1, worst +0.0 Thanos, the Mad Titan #1)

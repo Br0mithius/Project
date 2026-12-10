@@ -1385,7 +1385,7 @@ impl<'a> Game<'a> {
     /// spell or ability is countered).
     pub fn pay_ward(&mut self, me: usize, i: usize) -> bool {
         let x = self.perms[i].clone();
-        self.pay_ward_of(me, &x, None)
+        self.pay_ward_of(me, &x, self.ext.ward_spare)
     }
 
     /// Ward of permanent `i`, targeted by `me`. While targets are announced (S3b) ward is a
@@ -1639,7 +1639,9 @@ impl<'a> Game<'a> {
                 SlotKind::Exile => "exile",
                 SlotKind::Damage => "damage",
                 SlotKind::Fight => "fight",
-                SlotKind::Card | SlotKind::Blink => super::audit::effect_kind(effect),
+                SlotKind::Card | SlotKind::Blink | SlotKind::Player | SlotKind::Fighter => {
+                    super::audit::effect_kind(effect)
+                }
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1675,9 +1677,16 @@ impl<'a> Game<'a> {
                     ids
                 }
                 SlotKind::Same => out.slots.back().cloned().unwrap_or_default(),
+                // A bite's creature of ours: chosen and targeted now; the damage slot after
+                // it reads it (`GameExtra::announced_fighter`).
+                SlotKind::Fighter => {
+                    let id = self.bite_fighter(ctx).map(|i| self.perms[i].id);
+                    self.ext.announced_fighter = id;
+                    id.into_iter().collect()
+                }
                 // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
                 // announcing, returns nothing.
-                SlotKind::Card | SlotKind::Blink => {
+                SlotKind::Card | SlotKind::Blink | SlotKind::Player => {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     std::mem::take(&mut self.ext.announce_out)
@@ -1714,8 +1723,14 @@ impl<'a> Game<'a> {
                         };
                         match e {
                             Effect::Pump { power, toughness, to, .. } if fighter(to) => {
-                                bp += power;
-                                bt += toughness;
+                                // "Gets +X/+X" (Primal Might): the X paid, as the pump
+                                // itself reads it.
+                                let t = ctx.text;
+                                let x = (t.contains("+x/") || t.contains("/+x")).then(|| {
+                                    self.x_value(ctx, &crate::abilities::Amount { n: 3, x: true })
+                                });
+                                bp += x.filter(|_| t.contains("+x/")).unwrap_or(*power);
+                                bt += x.filter(|_| t.contains("/+x")).unwrap_or(*toughness);
                             }
                             Effect::PlusCounters { amount, to } if !amount.x && fighter(to) => {
                                 bp += amount.n;
@@ -1738,6 +1753,7 @@ impl<'a> Game<'a> {
                 break;
             }
         }
+        self.ext.announced_fighter = None;
         self.effect_kind = outer_kind;
         self.ext.announcing = outer;
         self.ext.ward_countered = outer_ward;
@@ -1862,6 +1878,87 @@ impl<'a> Game<'a> {
                     self.note(|| line);
                 }
                 self.ext.announce_out.push(card_subject(o, c));
+            }
+            return None;
+        }
+        pick
+    }
+
+    /// The creature of ours a bite's damage comes from ("target creature you control deals
+    /// damage equal to its power ..."): announced, the one chosen then if it is still ours
+    /// (CR 608.2b); while announcing, the bot's best fighter, made a target; otherwise
+    /// chosen now.
+    fn bite_fighter(&mut self, ctx: &Ctx) -> Option<usize> {
+        let me = ctx.ctrl;
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
+                    self.perms[i].ctrl as usize == me && self.perms[i].is_creature()
+                });
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its creature is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let mine = self.own_creatures(me, None);
+        let pick = self.h_pick(
+            me,
+            &mine,
+            "Which of your creatures deals the damage?",
+            ai::best_fighter(self, me),
+            false,
+        );
+        if self.ext.announcing {
+            if let Some(i) = pick {
+                let id = self.perms[i].id;
+                if self.log.is_some() {
+                    let line = format!(
+                        "    {} bite targets {}",
+                        self.source_label(ctx),
+                        self.perm_desc(&self.perms[i])
+                    );
+                    self.note(|| line);
+                }
+                self.actor = me as u8;
+                self.emit_targeted(id);
+            }
+        }
+        pick
+    }
+
+    /// The player "target opponent loses 2 life" or "target player mills three cards"
+    /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
+    /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
+    /// yet); otherwise chosen now.
+    fn player_target(
+        &mut self,
+        ctx: &Ctx,
+        choose: impl FnOnce(&Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids
+                    .first()
+                    .and_then(|&id| subject_player(id))
+                    .filter(|&o| self.players.get(o).is_some_and(|p| p.alive));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some(o) = pick {
+                if self.log.is_some() {
+                    let line = format!("    {} targets P{}", self.source_label(ctx), o);
+                    self.note(|| line);
+                }
+                self.spell_target_chosen(None, Some(o));
+                self.actor = ctx.ctrl as u8;
+                self.emit(Ev::Targeted, o, None);
+                self.ext.announce_out.push(player_subject(o));
             }
             return None;
         }
@@ -2673,6 +2770,7 @@ impl<'a> Game<'a> {
         // becomes the target of an ability you control" (Loki, God of Mischief).
         if (has!(ab.text, "target opponent") || has!(ab.text, "target player"))
             && !self.ext.cast_watch.as_ref().is_some_and(|w| w.live)
+            && self.ext.stored_targets.is_none()
         {
             if let Some(&o) = self.opponents(me).first() {
                 self.actor = me as u8;
@@ -3105,6 +3203,19 @@ impl<'a> Game<'a> {
             return None;
         }
         let slots = announce_slots(ab)?;
+        // A condition of the game's state: the targets are chosen only if it holds now (an
+        // intervening "if" or an Infinity Stone not harnessed, CR 603.4); if not, nothing
+        // is announced and the resolution checks it as before.
+        if !matches!(ab.cond, Cond::Always) {
+            let src_idx = pend.source.and_then(|id| self.idx(id));
+            let holds = match &ab.cond {
+                Cond::Not(inner) => !self.cond_holds(inner, pend.ctrl as usize, src_idx),
+                c => self.cond_holds(c, pend.ctrl as usize, src_idx),
+            };
+            if !holds {
+                return None;
+            }
+        }
         // The creature the event was about, as it is or as it last was.
         let about = pend.subject.and_then(|id| {
             if id == u32::MAX {
@@ -4526,7 +4637,12 @@ impl<'a> Game<'a> {
                 // it back (Identity Echo): the bot gives up its least valuable one.
                 let give_up = !harmful && !target.mass && !*until && !text.contains("return");
                 let outer = std::mem::replace(&mut self.ext.own_pick, give_up as u8);
+                // (A ward paid now, targets chosen on resolution: the bot keeps the source
+                // of "exile ... until ~ leaves the battlefield", as `resolve_ward` does.)
+                let spare = (*until && text.contains(UNTIL_SOURCE_LEAVES)).then_some(ctx.src).flatten();
+                let outer_spare = std::mem::replace(&mut self.ext.ward_spare, spare);
                 let ids = self.choose(ctx, target, harmful);
+                self.ext.ward_spare = outer_spare;
                 self.ext.own_pick = outer;
                 // "Exile target creature ... until ~ leaves the battlefield": if ~ left before
                 // this resolves, nothing is exiled (CR 610.3a, 610.3b).
@@ -4645,16 +4761,33 @@ impl<'a> Game<'a> {
                     .contains("that creature deals damage")
                     .then(|| self.last_targets.iter().find_map(|&id| self.idx(id)))
                     .flatten();
-                let Some(b) = chosen.or_else(|| {
-                    let mine = self.own_creatures(me, None);
-                    self.h_pick(
-                        me,
-                        &mine,
-                        "Which of your creatures deals the damage?",
-                        ai::best_fighter(self, me),
-                        false,
-                    )
-                }) else {
+                // (A bite announced: its creature was chosen by its own slot, and the
+                // victim is this slot's.)
+                let announced = bites(text) && (self.ext.announcing || self.ext.stored_targets.is_some());
+                let b = if announced && self.ext.announcing {
+                    self.ext.announced_fighter.and_then(|id| self.idx(id))
+                } else if announced {
+                    self.bite_fighter(ctx)
+                } else {
+                    chosen.or_else(|| {
+                        let mine = self.own_creatures(me, None);
+                        self.h_pick(
+                            me,
+                            &mine,
+                            "Which of your creatures deals the damage?",
+                            ai::best_fighter(self, me),
+                            false,
+                        )
+                    })
+                };
+                // The victim announced with it, if still legal (the creature of ours gone or
+                // no longer ours: no damage, CR 608.2b).
+                let stored = if announced && !self.ext.announcing {
+                    self.take_stored_slot()
+                } else {
+                    None
+                };
+                let Some(b) = b else {
                     return;
                 };
                 let p = self.perms[b].p.max(0) as i32;
@@ -4668,7 +4801,15 @@ impl<'a> Game<'a> {
                     snap: None,
                     ..ctx.clone()
                 };
-                if n <= 0 {
+                if let Some(ids) = stored {
+                    for id in ids {
+                        if n > 0 && self.target_legal_now(ctx, to, id) {
+                            self.hurt(&bctx, id, n);
+                        }
+                    }
+                    return;
+                }
+                if n <= 0 && !self.ext.announcing {
                     return;
                 }
                 if let Some(ids) = self.prev_ids(ctx, to) {
@@ -4677,7 +4818,7 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n) {
+                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n.max(1)) {
                     if self.auditing() {
                         self.audit_targets(me, &[id], true, &[]);
                     }
@@ -4685,6 +4826,18 @@ impl<'a> Game<'a> {
                         if self.perms[i].ctrl as usize == me || self.ward_target(me, i) {
                             self.actor = me as u8;
                             self.emit_targeted(id);
+                            if self.ext.announcing {
+                                if self.log.is_some() {
+                                    let line = format!(
+                                        "    {} damage targets {}",
+                                        self.source_label(ctx),
+                                        self.perm_desc(&self.perms[i])
+                                    );
+                                    self.note(|| line);
+                                }
+                                self.ext.announce_out.push(id);
+                                return;
+                            }
                             self.hurt(&bctx, id, n);
                         }
                     }
@@ -5868,6 +6021,15 @@ impl<'a> Game<'a> {
                     // Dictate of Kruphix: the player whose draw step it is.
                     let a = self.active;
                     self.draw(a, n);
+                } else if targets_one_player(ctx.text, e) {
+                    // "Target player draws N cards" (Super-Skrull): the bot names itself.
+                    let o = self.player_target(ctx, |_| Some(me));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    if let Some(o) = o {
+                        self.draw(o, n);
+                    }
                 } else if *you || !text.contains("target player") && !text.contains("each player") {
                     self.draw(me, n);
                 } else if text.contains("each player") {
@@ -6044,6 +6206,12 @@ impl<'a> Game<'a> {
                             .collect()
                     } else if text.contains("each opponent mills") {
                         self.opponents(me)
+                    } else if targets_one_player(ctx.text, e) {
+                        let o = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true));
+                        if self.ext.announcing {
+                            return;
+                        }
+                        o.into_iter().collect()
                     } else {
                         self.h_choose_opponent(me, 0, ctx.text.contains("target")).into_iter().collect()
                     };
@@ -6597,6 +6765,12 @@ impl<'a> Game<'a> {
                 {
                     // "Whenever an opponent casts a spell, that player loses 5 life".
                     vec![o]
+                } else if targets_one_player(ctx.text, e) {
+                    let o = self.player_target(ctx, |g| g.h_choose_opponent(me, n, true));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    o.into_iter().collect()
                 } else {
                     self.h_choose_opponent(me, n, ctx.text.contains("target")).into_iter().collect()
                 };
@@ -10254,13 +10428,23 @@ impl<'a> Game<'a> {
             // The Sentry: The Void, a 5/5 flying indestructible token, for the opponent it
             // helps least.
             "an opponent creates a creature token" => {
-                let o = self.opponents(me).into_iter().min_by(|&a, &b| {
-                    ai::threat(self, a)
-                        .partial_cmp(&ai::threat(self, b))
-                        .unwrap()
-                });
-                let Some(o) = self.h_opponent_or(me, o, "Which opponent creates the token?", true)
-                else {
+                let pick = |g: &Self| {
+                    let o = g.opponents(me).into_iter().min_by(|&a, &b| {
+                        ai::threat(g, a).partial_cmp(&ai::threat(g, b)).unwrap()
+                    });
+                    g.h_opponent_or(me, o, "Which opponent creates the token?", true)
+                };
+                // ("Target opponent creates ..." (The Sentry): a target.)
+                let o = if targets_one_player(text, &Effect::Rule(label.into())) {
+                    let o = self.player_target(ctx, pick);
+                    if self.ext.announcing {
+                        return;
+                    }
+                    o
+                } else {
+                    pick(self)
+                };
+                let Some(o) = o else {
                     return;
                 };
                 let rest = text.split("creates ").nth(1).unwrap_or("");
@@ -10552,47 +10736,63 @@ impl<'a> Game<'a> {
                         .filter(|&&c| g.players[o].cards[c as usize].is(T_CREATURE))
                         .count()
                 };
-                let Some(o) = self
-                    .opponents(me)
-                    .into_iter()
-                    .max_by_key(|&o| (creatures(self, o), self.players[o].graveyard.len()))
-                else {
-                    return;
-                };
-                // The player at the table says whose graveyard (any with cards in it).
-                let o = if self.is_human(me) && !text.contains("each opponent's graveyard") {
-                    let whose: Vec<usize> = self
+                // ("Exile all cards from target player's graveyard" (Bojuka Bog): a target,
+                // chosen as the ability goes on the stack.)
+                let targeted = label == "exiles a graveyard"
+                    && targets_one_player(text, &Effect::Rule(label.into()));
+                let stored = (targeted && !self.ext.announcing && self.ext.stored_targets.is_some())
+                    .then(|| self.player_target(ctx, |_| None));
+                let o = if let Some(o) = stored {
+                    let Some(o) = o else { return };
+                    o
+                } else {
+                    let Some(o) = self
                         .opponents(me)
                         .into_iter()
-                        .chain((!text.contains("opponent")).then_some(me))
-                        .filter(|&q| !self.players[q].graveyard.is_empty())
-                        .collect();
-                    if whose.len() > 1 {
-                        self.h_choose(
-                            me,
-                            "Whose graveyard?",
-                            || {
-                                whose
-                                    .iter()
-                                    .map(|&q| {
-                                        format!(
-                                            "P{}'s graveyard ({} cards, {} creature cards)",
-                                            q,
-                                            self.players[q].graveyard.len(),
-                                            creatures(self, q)
-                                        )
-                                    })
-                                    .collect()
-                            },
-                            whose.iter().position(|&q| q == o),
-                            false,
-                        )
-                        .and_then(|k| whose.get(k).copied())
-                        .unwrap_or(o)
+                        .max_by_key(|&o| (creatures(self, o), self.players[o].graveyard.len()))
+                    else {
+                        return;
+                    };
+                    // The player at the table says whose graveyard (any with cards in it).
+                    let o = if self.is_human(me) && !text.contains("each opponent's graveyard") {
+                        let whose: Vec<usize> = self
+                            .opponents(me)
+                            .into_iter()
+                            .chain((!text.contains("opponent")).then_some(me))
+                            .filter(|&q| !self.players[q].graveyard.is_empty())
+                            .collect();
+                        if whose.len() > 1 {
+                            self.h_choose(
+                                me,
+                                "Whose graveyard?",
+                                || {
+                                    whose
+                                        .iter()
+                                        .map(|&q| {
+                                            format!(
+                                                "P{}'s graveyard ({} cards, {} creature cards)",
+                                                q,
+                                                self.players[q].graveyard.len(),
+                                                creatures(self, q)
+                                            )
+                                        })
+                                        .collect()
+                                },
+                                whose.iter().position(|&q| q == o),
+                                false,
+                            )
+                            .and_then(|k| whose.get(k).copied())
+                            .unwrap_or(o)
+                        } else {
+                            o
+                        }
                     } else {
                         o
+                    };
+                    if targeted && self.ext.announcing {
+                        self.player_target(ctx, |_| Some(o));
+                        return;
                     }
-                } else {
                     o
                 };
                 if label == "exiles a graveyard" {
@@ -11308,39 +11508,59 @@ impl<'a> Game<'a> {
         if imp.from_graveyard {
             // "Exile target Equipment, instant, or sorcery card from your graveyard" (Thor),
             // "exile that card from your graveyard" (Moonstone: the card just discarded).
-            let pl = &self.players[me];
             let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
             let that = ctx.text.contains("exile that card");
-            let best = (0..pl.graveyard.len())
-                .filter(|&k| !that || k + 1 == pl.graveyard.len())
-                .filter(|&k| {
-                    let c = &pl.cards[pl.graveyard[k] as usize];
-                    Game::card_ok(&ctx.card_restr, c, &d)
-                })
-                .max_by(|&a, &b| {
-                    let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
-                    v(a).partial_cmp(&v(b)).unwrap()
-                });
-            let best = if self.is_human(me) {
-                let cands: Vec<usize> = (0..pl.graveyard.len())
-                    .filter(|&k| !that || k + 1 == pl.graveyard.len())
-                    .filter(|&k| {
-                        let c = &pl.cards[pl.graveyard[k] as usize];
-                        Game::card_ok(&ctx.card_restr, c, &d)
-                    })
-                    .collect();
-                self.h_card(
-                    me,
-                    me,
-                    Pile::Graveyard,
-                    &cands,
-                    "Exile which card from your graveyard to play it?",
-                    best,
-                    false,
-                )
-            } else {
-                best
+            // (Thor's card is a target: chosen as the ability goes on the stack and still
+            // there as it resolves, CR 608.2b; `Game::grave_target`.)
+            let choose = |g: &Self| {
+                let pl = &g.players[me];
+                let ok = |k: usize| {
+                    (!that || k + 1 == pl.graveyard.len())
+                        && Game::card_ok(&ctx.card_restr, &pl.cards[pl.graveyard[k] as usize], &d)
+                };
+                // `ai::exp::SPOKEN_FOR`: not a card another ability of ours on the stack
+                // already targets (several Thors entering at once), while another is left.
+                let spoken = |k: usize| {
+                    let id = card_subject(me, pl.graveyard[k]);
+                    g.ext.announcing
+                        && ai::exp_on(g, me, ai::exp::SPOKEN_FOR)
+                        && g.ext.ability_targets.iter().any(|(sid, a)| {
+                            g.stack.iter().any(|x| x.id == *sid && x.ctrl as usize == me)
+                                && a.slots.iter().any(|s| s.contains(&id))
+                        })
+                };
+                let open = (0..pl.graveyard.len()).any(|k| ok(k) && !spoken(k));
+                let best = (0..pl.graveyard.len())
+                    .filter(|&k| ok(k) && !(open && spoken(k)))
+                    .max_by(|&a, &b| {
+                        let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                        v(a).partial_cmp(&v(b)).unwrap()
+                    });
+                if g.is_human(me) {
+                    let cands: Vec<usize> = (0..pl.graveyard.len()).filter(|&k| ok(k)).collect();
+                    g.h_card(
+                        me,
+                        me,
+                        Pile::Graveyard,
+                        &cands,
+                        "Exile which card from your graveyard to play it?",
+                        best,
+                        false,
+                    )
+                } else {
+                    best
+                }
             };
+            let best = if that {
+                choose(self)
+            } else {
+                self.grave_target(ctx, |g| choose(g).map(|k| (me, k)))
+                    .filter(|&(o, _)| o == me)
+                    .map(|(_, k)| k)
+            };
+            if self.ext.announcing {
+                return;
+            }
             if let Some(k) = best {
                 let c = self.players[me].graveyard.remove(k);
                 self.players[me].exile.push(c);

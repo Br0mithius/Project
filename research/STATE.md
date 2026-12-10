@@ -69,7 +69,29 @@ each list.
   that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
   BLINK_ATTACKER.
 
-## Card values by commander (campaign of 6 Dec, SIM_VERSION 16: done)
+## Card values by commander (7 Dec: pooled across campaigns, SIM_VERSION 18)
+
+- Version 18 campaign (`data/campaign_bd64a7a/`, main bd64a7a, seeds 31-33, stages 1-3 and
+  lands) joined the pool: `export_values.py --commit bd64a7a --pool 78a86f0,524a618,b732666
+  --sim 18`. Against the previous pooled values on version-18 code: flat within noise, +0.11 ±
+  0.13 over nine fresh seeds (six here, three from the review; `data/builder_bench_v18/`). Rows
+  stamped 18, so the app counts them as current.
+
+### Pooled across campaigns (7 Dec, SIM_VERSION 17)
+
+- The app's values are now pooled across campaigns (Brom's decision, 7 Dec):
+  `export_values.py --commit 78a86f0 --pool 524a618,b732666 --sim 17` joins each card's
+  version-17 value (`data/campaign_78a86f0/`, seeds 21-24, every card at least 3,500 games)
+  with its version-16 and version-15 values, leaving out any older value more than 3 se from
+  the newest (the card really changed). Builder benchmark against the v16 values on version-17
+  code, seeds 113 / 127 / 131 / 137: +0.47, +0.03, +0.56, +0.26 (`data/builder_bench_v17/`).
+- Why: the version-17 campaign alone scored 0.3 to 1.2 below the v16 values on every seed even
+  after a fourth stage, though card by card it agreed with them within noise. One campaign is
+  one draw (about a point of spread on the benchmark); deck-wide offsets explain about a third
+  of it, and centring decks does not help; pooling three campaigns beat every one of them.
+  Each new campaign joins the pool.
+
+### Earlier (6 Dec, SIM_VERSION 16)
 
 - Played on main 524a618 (`SIM_VERSION` 16: the S3b + S4 batch, PR 69), same recipe, decks
   and frozen inputs, new game seeds 11 / 12 / 13 (`data/campaign_524a618/`): stage 1 every
@@ -137,7 +159,7 @@ each list.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 16 (6 Dec): every legal
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 18 (7 Dec, pooled over the version 15 to 18 campaigns): every legal
   card in each of the 22 campaign decks, one row per card and deck, labelled with the
   commander, and the land-against-a-basic rows of both Thanos lists. When the code's version
   moves on, a card keeps its newest older value and the app says so.

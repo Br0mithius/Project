@@ -2,8 +2,16 @@
 """The app's shipped card values from the per-commander campaign (research/ROADMAP.md).
 
     export_values.py --commit 6a0cd97 --sim 9 [--out data/sim_card_values_default.tsv]
+                     [--pool OLDER1,OLDER2,...] [--zmax 3]
 
-Reads `research/data/results.tsv`: every card_value row of the campaign (`--commit`), plus the
+`--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
+one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
+are pooled as below; an older campaign's value joins the newest's (inverse variance) unless the
+two differ by more than `--zmax` standard errors, in which case the card really changed and
+only the newer measurement is kept. Rows are stamped with `--sim`.
+
+Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
+research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
 re-measured rows (stage r*, any commit) that replace a card's rows in a deck. Per card and
 deck, the stages are pooled (inverse variance, se floored as in `results.pooled`), and one row
 is written in the app's format (`playtest::simvalues`): card, deck label, value, se, games,
@@ -34,22 +42,50 @@ HEADER = """# Card power measured by playtests (see src/playtest/simvalues.rs): 
 """
 
 
-def main():
-    _, o = opts(sys.argv[1:])
-    commit, sim = o["commit"], o["sim"]
-    out = o.get("out", os.path.join(HERE, "..", "..", "data", "sim_card_values_default.tsv"))
-    rows = [r for r in load() if r["kind"] == "card_value"]
+def campaign_values(rows, commit, newest=True):
+    """Per card and deck of one campaign: (value, se, games, commander, date), its stages
+    pooled by inverse variance; re-measured rows (stage r*) replace the card's rows. Those
+    rows count once, with the newest campaign: an older one (`newest=False`) just leaves out
+    the cards they replace."""
     redone = {(r["deck"], r["subject"]) for r in rows if r["stage"].startswith("r")}
     acc = defaultdict(list)
     meta = {}
     for r in rows:
         key = (r["deck"], r["subject"])
         if r["stage"].startswith("r"):
-            pass
+            if not newest:
+                continue
         elif r["commit"] != commit or key in redone:
             continue
         acc[key].append((float(r["value"]), max(float(r["se"]), 0.1), int(r["games"])))
         meta[key] = (r["commander"], max(meta.get(key, ("", ""))[1], r["date"]))
+    out = {}
+    for key, vs in acc.items():
+        w = [1 / s ** 2 for _, s, _ in vs]
+        v = sum(wi * x for wi, (x, _, _) in zip(w, vs)) / sum(w)
+        out[key] = (v, math.sqrt(1 / sum(w)), sum(g for *_, g in vs)) + meta[key]
+    return out
+
+
+def main():
+    _, o = opts(sys.argv[1:])
+    commit, sim = o["commit"], o["sim"]
+    out = o.get("out", os.path.join(HERE, "..", "..", "data", "sim_card_values_default.tsv"))
+    zmax = float(o.get("zmax", "3"))
+    rows = [r for r in load() if r["kind"] == "card_value"]
+    vals = campaign_values(rows, commit)
+    pooled = {k: [v] for k, v in vals.items()}
+    older = [c for c in o.get("pool", "").split(",") if c]
+    dropped = defaultdict(int)
+    for c in older:
+        for key, ov in campaign_values(rows, c, newest=False).items():
+            if key not in vals:
+                continue
+            nv = vals[key]
+            if abs(ov[0] - nv[0]) > zmax * math.sqrt(ov[1] ** 2 + nv[1] ** 2):
+                dropped[c] += 1
+                continue
+            pooled[key].append(ov)
     # Land rows: those of the file being replaced, with any newer ones from the campaign's
     # `lands/` folder (measure_lands output, one file per deck) in place of the same card
     # and deck.
@@ -77,16 +113,20 @@ def main():
     lands = [lands[k] for k in sorted(lands, key=lambda k: (k[1], k[0]))]
     with open(out, "w", newline="") as f:
         f.write(HEADER.format(commit=commit))
+        if older:
+            f.write(f"# Pooled with earlier campaigns {', '.join(older)} (a card that changed by more than {zmax:g} se keeps only the newest value).\n")
         f.write("card\tdeck\tvalue\tse\tgames\tsim\tdate\n")
         f.writelines(lands)
-        for (deck, card), vs in sorted(acc.items(), key=lambda x: (x[0][1], x[0][0])):
-            w = [1 / s ** 2 for _, s, _ in vs]
-            v = sum(wi * x for wi, (x, _, _) in zip(w, vs)) / sum(w)
+        for (deck, card), vs in sorted(pooled.items(), key=lambda x: (x[0][1], x[0][0])):
+            w = [1 / x[1] ** 2 for x in vs]
+            v = sum(wi * x[0] for wi, x in zip(w, vs)) / sum(w)
             se = math.sqrt(1 / sum(w))
-            cmd, date = meta[(deck, card)]
-            f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(g for *_, g in vs)}\t{sim}\t{date}\n")
+            cmd, date = vs[0][3], max(x[4] for x in vs)
+            f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(x[2] for x in vs)}\t{sim}\t{date}\n")
     print(f"{len(lands)} land rows ({carried} in the previous file, {fresh} from the campaign's lands folder)")
-    print(f"{len(acc)} rows ({len({d for d, _ in acc})} decks, {len({c for _, c in acc})} cards) written to {out}")
+    for c in older:
+        print(f"pooled with {c}: {dropped[c]} card values left out (changed by more than {zmax:g} se)")
+    print(f"{len(pooled)} rows ({len({d for d, _ in pooled})} decks, {len({c for _, c in pooled})} cards) written to {out}")
 
 
 if __name__ == "__main__":
