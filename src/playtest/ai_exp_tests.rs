@@ -1448,11 +1448,11 @@ fn ward_worth_skips_a_target_not_worth_its_ward() {
     assert!(!gone && life == 13, "{log:#?}");
 }
 
-/// `exp::FREE_HELD`: P1 has a 4/4 Ogre and a Binding (mana value 4) that holds P0's Giant
-/// exiled until it leaves. P0 casts a "choose one" spell: exile a creature with toughness 4
-/// or greater, or an enchantment with mana value 4 or greater. By default the bot rates the
-/// Binding on its own (an enchantment that does nothing) and exiles the Ogre; with the flag
-/// it counts the Giant that comes back and exiles the Binding.
+/// `exp::FREE_HELD` (adopted): P1 has a 4/4 Ogre and a Binding (mana value 4) that holds
+/// P0's Giant exiled until it leaves. P0 casts a "choose one" spell: exile a creature with
+/// toughness 4 or greater, or an enchantment with mana value 4 or greater. The bot counts
+/// the Giant that comes back and exiles the Binding; with the bit (the old way) it rates the
+/// Binding on its own (an enchantment that does nothing) and exiles the Ogre.
 #[test]
 fn free_held_removes_the_permanent_that_holds_our_card() {
     let d0 = prep(&[
@@ -1486,7 +1486,7 @@ fn free_held_removes_the_permanent_that_holds_our_card() {
         (g.idx(ogre).is_none(), g.idx(binding).is_none(), g.log.take().unwrap())
     };
     let (ogre, binding, log) = run(0);
-    assert!(ogre && !binding, "default: the Ogre: {log:#?}");
+    assert!(!ogre && binding, "default (adopted): the Binding: {log:#?}");
     let (ogre, binding, log) = run(exp::FREE_HELD);
-    assert!(!ogre && binding, "the flag: the Binding: {log:#?}");
+    assert!(ogre && !binding, "the bit, the old way: the Ogre: {log:#?}");
 }

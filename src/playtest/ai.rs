@@ -2068,7 +2068,10 @@ pub mod exp {
         | COPY_NEXT_CAST
         | HELP_TARGET_FITS
         | DESTROY_NEEDS_VICTIM
-        | SPOKEN_FOR;
+        | SPOKEN_FOR
+        | FREE_HELD;
+    // FREE_HELD adopted at SIM_VERSION 20 (10 Dec): Thanos S5 +0.11 +- 0.07 and S6 +0.22 +- 0.05
+    // over eight seeds each (one seat, 12,000 games), other decks flat (FINDINGS).
     // ACT_PAY .. COPY_NEXT_CAST adopted at SIM_VERSION 15 (6 Dec): card-level re-measure on
     // the old branch's decks, +1.0 to +2.4 a card; Thomas's deck +0.27 +- 0.11 (FINDINGS).
 
@@ -2471,8 +2474,8 @@ pub mod exp {
     /// Stasis Snare on our Thanos) is worth, as a removal target, its own value plus the
     /// cards that come back, and is worth removing whatever its own value. `choose_victims`
     /// already counts them; the spell's (or mode's) value didn't, so a modal spell picked
-    /// the creature mode (Murdock's Crusade) and removal stayed in hand. Default: its own
-    /// value only.
+    /// the creature mode (Murdock's Crusade) and removal stayed in hand. Adopted (SIM 20):
+    /// the bit plays the old way, its own value only.
     pub const FREE_HELD: u64 = 1 << 63;
 }
 
