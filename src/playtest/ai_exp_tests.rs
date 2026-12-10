@@ -37,7 +37,7 @@ fn prep(cards: &[Card]) -> Prepared {
 
 /// An empty game at 30 life in round 3 (no hands, nothing on the battlefield); seat 0
 /// plays with `flags`.
-fn game<'a>(decks: &[&'a Prepared], flags: u64) -> Game<'a> {
+fn game<'a>(decks: &[&'a Prepared], flags: exp::Bits) -> Game<'a> {
     let rules = Rules {
         starting_life: 30,
         ..Rules::default()
@@ -82,7 +82,7 @@ fn mulligan_flags_move_the_two_land_keep() {
         vanilla("Bear", "{1}{G}", "2", "2"),
         card("Rock", "{2}", "Artifact", "{T}: Add {C}.", None),
     ]);
-    let keeps = |flags: u64, hand: &[u16]| {
+    let keeps = |flags: exp::Bits, hand: &[u16]| {
         let mut g = Game::new(&[&d, &d], &Rules::default(), Rng::new(1));
         g.players[0].ai_flags = flags;
         g.players[0].hand = hand.to_vec();
@@ -115,7 +115,7 @@ fn wipe_flags_move_the_advantage_a_wipe_needs() {
         vanilla("Ogre", "{2}{R}", "3", "3"),
     ]);
     // True if the wipe was cast with `mine` 3/3s of ours against `theirs`.
-    let run = |flags: u64, mine: usize, theirs: usize| {
+    let run = |flags: exp::Bits, mine: usize, theirs: usize| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 4);
         g.players[0].hand = vec![1];
@@ -159,7 +159,7 @@ fn thanos_deck() -> Prepared {
 
 /// Thanos in the command zone with exactly his mana (no power-up, no second play) and a
 /// spell in hand to wait for: true if he was cast.
-fn thanos_cast(d: &Prepared, flags: u64, round: u32, recasts: u8) -> bool {
+fn thanos_cast(d: &Prepared, flags: exp::Bits, round: u32, recasts: u8) -> bool {
     let mut g = game(&[d, d], flags);
     for k in 1..=3 {
         put(&mut g, 0, k);
@@ -184,7 +184,7 @@ fn draw_first_puts_card_draw_ahead() {
         card("Divination", "{2}{U}", "Sorcery", "Draw two cards.", None),
         vanilla("Brute", "{2}{U}", "6", "6"),
     ]);
-    let run = |flags: u64, round: u32| {
+    let run = |flags: exp::Bits, round: u32| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         g.round = round;
@@ -271,7 +271,7 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
     let d = engine_deck();
     // P1 at 4 life must block Thanos (4/4 deathtouch) with its one creature: both die.
     // (attackers, what losing Thanos counts)
-    let run = |flags: u64, powered: bool, blocker: u16| {
+    let run = |flags: exp::Bits, powered: bool, blocker: u16| {
         let mut g = game(&[&d, &d], flags);
         let thanos = put_commander(&mut g, 0, 0);
         for _ in 0..6 {
@@ -324,7 +324,7 @@ fn engine_loss_flags_move_what_the_commander_dies_for() {
 fn lifelink_swing_goes_through_the_middle_rounds_hold() {
     let d = engine_deck();
     // Round 6: one 3/3, a 1/1 in the way that won't block.
-    let run = |flags: u64, attacker: u16| {
+    let run = |flags: exp::Bits, attacker: u16| {
         // The old rounds 5-10 hold this flag changes (RACE_HOLD, adopted, replaces it).
         let mut g = game(&[&d, &d, &d], flags | exp::RACE_HOLD);
         put(&mut g, 0, attacker);
@@ -343,7 +343,7 @@ fn lifelink_swing_goes_through_the_middle_rounds_hold() {
 fn save_powerup_waits_for_something_to_destroy() {
     let d = engine_deck();
     // Thanos out with six lands for the power-up; true if he used it.
-    let run = |flags: u64, victim: bool| {
+    let run = |flags: exp::Bits, victim: bool| {
         let mut g = game(&[&d, &d], flags);
         let thanos = put_commander(&mut g, 0, 0);
         for _ in 0..5 {
@@ -386,7 +386,7 @@ fn engine_early_casts_the_engine_commander_first() {
     ]);
     assert!(engine_card(&d.cards[2]) && !engine_card(&d.cards[4]));
     // Five lands: the commander or the 12/12. True if the commander was cast.
-    let run = |flags: u64, commander: u16, round: u32| {
+    let run = |flags: exp::Bits, commander: u16, round: u32| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         for _ in 0..2 {
@@ -410,7 +410,7 @@ fn engine_early_casts_the_engine_commander_first() {
 fn powerup_rock_first_puts_the_rock_before_the_draw() {
     let d = engine_deck();
     // Thanos in the command zone, three lands, a rock and a draw spell in hand.
-    let run = |flags: u64, in_command: bool| {
+    let run = |flags: exp::Bits, in_command: bool| {
         let mut g = game(&[&d, &d], flags);
         for k in 1..=3 {
             put(&mut g, 0, k);
@@ -451,7 +451,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
         ),
     ]);
     // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
@@ -464,7 +464,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
     assert!(!run(exp::FINALE_X), "the flag: X = 3, the bonus only there");
     // One Island, three Wastes and Surveillance Room's filter: X = 3 can't get the second
     // {U} (the filter spends a Waste), X = 2 can.
-    let xs = |flags: u64| {
+    let xs = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         put(&mut g, 0, 0);
         for _ in 0..3 {
@@ -505,7 +505,7 @@ fn dig_depth_rates_a_dig_by_what_the_library_holds() {
         vanilla("Bear", "{1}{G}", "2", "2"),
     ]);
     // Two Forests and the dig in hand; true if it was cast.
-    let run = |flags: u64, creatures: bool| {
+    let run = |flags: exp::Bits, creatures: bool| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         if creatures {
@@ -543,7 +543,7 @@ fn sac_power_values_the_draw_by_the_fodder() {
         vanilla("Rat", "{B}", "1", "1"),
     ]);
     // The altar, mana and one creature to feed it; true if it was fed.
-    let run = |flags: u64, fodder: u16| {
+    let run = |flags: exp::Bits, fodder: u16| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         put(&mut g, 0, 1);
@@ -573,7 +573,7 @@ fn kick_choice_offers_the_unkicked_cast() {
     ]);
     assert!(d.cards[1].kicker.is_some());
     // Five Forests, the kicker creature and a 3-mana 3/3; true if both were cast.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
@@ -591,7 +591,7 @@ fn powerup_precombat_clears_the_blocker_before_combat() {
     let d = engine_deck();
     // Thanos in hand, six lands for him and his power-up, our 2/2 ready to attack, their
     // 8/8 (odd) in the way. True if the 8/8 is gone after the main phase before combat.
-    let run = |flags: u64, attacker: bool| {
+    let run = |flags: exp::Bits, attacker: bool| {
         let mut g = game(&[&d, &d], flags);
         for _ in 0..5 {
             put(&mut g, 0, 8);
@@ -684,7 +684,7 @@ fn animate_attached_keeps_the_armor_on() {
     ]);
     // Our Bear wearing the Armor, four lands untapped, our main phase. True if the Armor
     // is still on the Bear afterwards.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 4);
         put(&mut g, 0, 1);
@@ -706,7 +706,7 @@ fn animate_attached_keeps_the_armor_on() {
     );
     // The Armor already animated this turn, unattached, next to our Bear: equipping it now
     // pays {2} for nothing (an Equipment that is a creature can't be attached).
-    let equips = |flags: u64| {
+    let equips = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 4);
         lands(&mut g, 0, 2);
@@ -747,7 +747,7 @@ fn copy_legend_copies_what_adds_a_permanent() {
         vanilla("Bear", "{1}{G}", "2", "2"),
     ]);
     // Our upkeep with the Replication, an 8/8 legend and a 2/2: how many Bears after it?
-    let bears = |flags: u64| {
+    let bears = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         put(&mut g, 0, 0);
         put(&mut g, 0, 1);
@@ -784,7 +784,7 @@ fn act_pay_values_a_resolving_cost() {
     ]);
     // Way of the Deathbringer and its Jace (5), our 7/7 the only creature: what does the
     // Jace's loyalty end at after our main phase? (-2 for nothing leaves 3.)
-    let loyalty = |flags: u64| {
+    let loyalty = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         put(&mut g, 0, 2);
@@ -819,14 +819,14 @@ fn draw_engine_deck_counts_the_library() {
         None,
     )]);
     // The Ten Rings' worth with 12 cards left in the library and with 40.
-    let worth = |flags: u64, lib: usize| {
+    let worth = |flags: exp::Bits, lib: usize| {
         let mut g = game(&[&d, &d], flags);
         g.players[0].library = vec![0; lib];
         g.players[0].hand = vec![0, 0, 0];
         spell_value(&g, 0, 0, false, false)
     };
     // Adopted (SIM_VERSION 15): the default plays it, the bit plays the old way.
-    const OLD: u64 = exp::DRAW_ENGINE_DECK;
+    const OLD: exp::Bits = exp::DRAW_ENGINE_DECK;
     assert_eq!(
         worth(OLD, 12),
         worth(OLD, 40),
@@ -842,7 +842,7 @@ fn draw_engine_deck_counts_the_library() {
 #[test]
 fn cmdr_lethal_finds_the_kill_by_commander_damage() {
     // Adopted (SIM_VERSION 14): the default plays it, the bit turns it off.
-    const ON: u64 = 0;
+    const ON: exp::Bits = 0;
     let d = prep(&[
         Card::basic_land("Mountain", 'R'),
         card(
@@ -858,7 +858,7 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
     // Round 6 (the middle-rounds hold): our 8/8 commander has dealt P1 `dealt` damage; P1
     // (30 life) has a 1/1 to chump with, P2 is open at 20 life. Who is attacked.
     // Against the old rounds 5-10 hold (the bit of RACE_HOLD), which a kill gets past.
-    let run_vs = |flags: u64, cmdr: u16, dealt: i32, chumps: usize| {
+    let run_vs = |flags: exp::Bits, cmdr: u16, dealt: i32, chumps: usize| {
         let mut g = game(&[&d, &d, &d], flags | exp::RACE_HOLD);
         put_commander(&mut g, 0, cmdr);
         for _ in 0..chumps {
@@ -872,7 +872,7 @@ fn cmdr_lethal_finds_the_kill_by_commander_damage() {
         let out = declare_attacks_why(&g, 0, Some(&mut why));
         (out.first().map(|x| x.1), why.join("\n"))
     };
-    let run = |flags: u64, cmdr: u16, dealt: i32| run_vs(flags, cmdr, dealt, 1);
+    let run = |flags: exp::Bits, cmdr: u16, dealt: i32| run_vs(flags, cmdr, dealt, 1);
     let (def, why) = run(ON, 1, 14);
     assert_eq!(def, Some(Def::Player(1)), "7 tramples over the 1/1: 21\n{why}");
     assert!(why.contains("commander damage reaches 21"), "{why}");
@@ -900,7 +900,7 @@ fn danger_weighted_counts_an_opponent_by_who_it_would_attack() {
     // P1 attacks us (P0) with a 3/3; P2, with a 12/12, acts before our next turn. `lead`
     // has two more 12/12s (untapped only for us), so P2 would rather hurt that player.
     // What P2's power counts for, and whether our 2/2 chumps the 3/3 at `life`.
-    let run = |flags: u64, lead: Option<usize>, life: i32| {
+    let run = |flags: exp::Bits, lead: Option<usize>, life: i32| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, 7);
         let ogre = put(&mut g, 1, 5);
@@ -942,7 +942,7 @@ fn race_hold_asks_about_the_race_not_the_round() {
     let d = engine_deck();
     // One attacker of ours, a 1/1 of P1's that could block it, and P2's creature (if any)
     // that could hit us back while ours is tapped.
-    let run_at = |flags: u64, round: u32, attacker: u16, threat: Option<u16>, p1_life: i32| {
+    let run_at = |flags: exp::Bits, round: u32, attacker: u16, threat: Option<u16>, p1_life: i32| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, attacker);
         put(&mut g, 1, 16);
@@ -954,7 +954,7 @@ fn race_hold_asks_about_the_race_not_the_round() {
         g.active = 0;
         declare_attacks(&g, 0).len()
     };
-    let run = |flags: u64, round: u32, attacker: u16, threat: Option<u16>| {
+    let run = |flags: exp::Bits, round: u32, attacker: u16, threat: Option<u16>| {
         run_at(flags, round, attacker, threat, 30)
     };
     // Adopted (SIM_VERSION 14): the default plays it; the bit plays the old rounds 5-10 hold.
@@ -994,7 +994,7 @@ fn win_score_v2_reads_the_refitted_predictor() {
     let d = engine_deck();
     // P1 has two mana rocks and two cards more in hand, P2 a 12/12 and 8 more life: who
     // seat 0 wants to hurt more.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 1, 11);
         put(&mut g, 1, 11);
@@ -1074,7 +1074,7 @@ fn deck_profile_flips_a_rule_for_that_deck_only() {
     thanos.ai_profile = deck_profile(t, &refs(&s5));
     let other = engine_deck();
     // Seat 0 plays the Thanos list, seat 1 another deck; both seats get the same flags.
-    let on = |flags: u64, seat: usize| {
+    let on = |flags: exp::Bits, seat: usize| {
         let mut g = game(&[&thanos, &other, &other], flags);
         g.players[1].ai_flags = flags;
         exp_on(&g, seat, exp::WIN_SCORE_V2)
@@ -1111,7 +1111,7 @@ fn help_target_fits_keeps_a_creature_shield_off_an_artifact() {
     ]);
     // P1's Murder-like spell targets something of P0's; P0 holds the Shield and two Plains.
     // P1 has a creature, P0 has none unless `bear`.
-    let run = |flags: u64, target_bow: bool, bear: bool| {
+    let run = |flags: exp::Bits, target_bow: bool, bear: bool| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, 0);
         put(&mut g, 0, 0);
@@ -1140,7 +1140,7 @@ fn destroy_needs_victim_keeps_murder_with_only_indestructible_targets() {
         vanilla("Bear", "{1}{G}", "2", "2"),
     ]);
     // P1 has an indestructible Wall, and a Bear when `bear`; P0 holds Murder with mana.
-    let run = |flags: u64, bear: bool| {
+    let run = |flags: exp::Bits, bear: bool| {
         let mut g = game(&[&d, &d, &d], flags);
         for _ in 0..3 {
             put(&mut g, 0, 0);
@@ -1167,7 +1167,7 @@ fn destroy_needs_victim_holds_at_instant_speed_too() {
         card("Wall", "{2}", "Creature — Wall", "Indestructible", Some(("0", "4"))),
     ]);
     // P0's end-of-turn play and its removal on an attacker, with only the Wall to aim at.
-    let eot = |flags: u64| {
+    let eot = |flags: exp::Bits| {
         let mut g = game(&[&d, &d, &d], flags);
         for _ in 0..3 {
             put(&mut g, 0, 0);
@@ -1177,7 +1177,7 @@ fn destroy_needs_victim_holds_at_instant_speed_too() {
         end_of_turn(&mut g, 0, false);
         g.players[0].hand.len()
     };
-    let instant = |flags: u64| {
+    let instant = |flags: exp::Bits| {
         let mut g = game(&[&d, &d, &d], flags);
         for _ in 0..3 {
             put(&mut g, 0, 0);
@@ -1208,7 +1208,7 @@ fn spoken_for_keeps_two_stacked_kills_off_one_creature() {
     ]);
     // Two Towers of P0's: one land, two triggers on the stack at once. P1 has a Brute and
     // a Bear. How many of P1's creatures are left.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         put(&mut g, 0, 1);
         put(&mut g, 0, 1);
@@ -1238,7 +1238,7 @@ fn may_draw_x_refuses_one_card_for_two() {
     ]);
     // Uncover the Moon-Letters out, a one-mana spell cast with two good cards in hand: how
     // many cards are in the graveyard afterwards (the spell, plus two if the draw is taken)?
-    let yard = |flags: u64| {
+    let yard = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         put(&mut g, 0, 1);
@@ -1269,7 +1269,7 @@ fn wheel_hand_keeps_a_castable_hand() {
         vanilla("Giant", "{7}{R}{R}", "9", "9"),
     ]);
     // Balin enters with five lands out: is the hand (card index `held`, three copies) wheeled?
-    let wheeled = |flags: u64, held: u16| {
+    let wheeled = |flags: exp::Bits, held: u16| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 5);
         g.players[0].library = vec![0; 30];
@@ -1298,7 +1298,7 @@ fn copy_next_cast_needs_a_spell_to_copy() {
     ]);
     // Way of the Cryomancer and its Jace (5), our 6/6 out, no instant or sorcery in hand:
     // after our main phase, was the -3 "copy the next spell" spent (loyalty 2, nothing drawn)?
-    let wasted = |flags: u64| {
+    let wasted = |flags: exp::Bits| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 3);
         put(&mut g, 0, 2);
@@ -1329,7 +1329,7 @@ fn stack_protect_answers_removal_on_the_stack() {
         vanilla("Bear", "{4}{G}{G}", "6", "6"),
     ]);
     // P0 has a Bear, a Plains and the Shield; P1 casts Murder at the Bear.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, 0);
         put(&mut g, 0, 3);
@@ -1370,7 +1370,7 @@ fn stack_removal_response_kills_the_creature_a_pump_aims_at() {
         vanilla("Giant", "{4}{G}{G}", "6", "6"),
     ]);
     // P1 has a Giant and pumps it; P0 holds Murder with a Plains.
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d, &d, &d], flags);
         put(&mut g, 0, 0);
         g.players[0].hand = vec![1];
@@ -1410,7 +1410,7 @@ fn mountain_king() -> Card {
 fn ward_worth_counts_the_mana_of_wards_already_chosen() {
     let d0 = prep(&[Card::basic_land("Plains", 'W'), mountain_king()]);
     let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "Ward {3}", Some(("5", "5")))]);
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d0, &d1, &d1], flags);
         lands(&mut g, 0, 4);
         let a = put(&mut g, 1, 0);
@@ -1432,7 +1432,7 @@ fn ward_worth_counts_the_mana_of_wards_already_chosen() {
 fn ward_worth_skips_a_target_not_worth_its_ward() {
     let d0 = prep(&[Card::basic_land("Plains", 'W'), mountain_king()]);
     let d1 = prep(&[card("Imp", "{B}", "Creature — Imp", "Ward—Pay 7 life.", Some(("1", "1")))]);
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d0, &d1], flags);
         let imp = put(&mut g, 1, 0);
         g.players[0].life = 13;
@@ -1470,7 +1470,7 @@ fn free_held_removes_the_permanent_that_holds_our_card() {
         vanilla("Ogre", "{3}{R}", "4", "4"),
         card("Binding", "{3}{W}", "Enchantment", "Flash", None),
     ]);
-    let run = |flags: u64| {
+    let run = |flags: exp::Bits| {
         let mut g = game(&[&d0, &d1], flags);
         lands(&mut g, 0, 2);
         let ogre = put(&mut g, 1, 0);
