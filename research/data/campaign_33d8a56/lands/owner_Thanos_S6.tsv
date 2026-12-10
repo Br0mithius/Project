@@ -1,0 +1,20 @@
+# Card power measured by playtests (see src/playtest/simvalues.rs): win-rate points
+# over a vanilla 3-drop, one row per card and deck. Re-measure from the app.
+card	deck	value	se	games	sim	date
+Baxter Building	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	2.008	0.243	24000	20	2026-12-10
+Command Tower	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	1.407	0.241	24000	20	2026-12-10
+Jungle Hollow	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	1.017	0.246	24000	20	2026-12-10
+Scoured Barrens	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.869	0.239	24000	20	2026-12-10
+Gleaming Bastion	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.772	0.195	24000	20	2026-12-10
+Dismal Backwater	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.733	0.246	24000	20	2026-12-10
+Training Compound	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.709	0.225	24000	20	2026-12-10
+Surveillance Room	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.655	0.236	24000	20	2026-12-10
+Avengers Tower	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.619	0.242	24000	20	2026-12-10
+Pym Technologies	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.566	0.242	24000	20	2026-12-10
+Bloodfell Caves	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.519	0.251	24000	20	2026-12-10
+Rugged Highlands	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.414	0.243	24000	20	2026-12-10
+Wind-Scarred Crag	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.402	0.235	24000	20	2026-12-10
+Blossoming Sands	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.366	0.236	24000	20	2026-12-10
+Swiftwater Cliffs	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.222	0.244	24000	20	2026-12-10
+Tranquil Cove	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	0.176	0.229	24000	20	2026-12-10
+Villainous Hideout	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%) [land vs basic]	-0.101	0.253	24000	20	2026-12-10
