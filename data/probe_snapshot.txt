@@ -9253,8 +9253,7 @@ Puppet Crafting | {1}{G} | Enchantment — Aura
 TEXT: Enchant artifact or non-Aura enchantment / Enchanted permanent is a Construct creature with base power and toughness 5/5 in addition to its other types. / {4}{G}: Return this card from your graveyard to your hand.
 SIM: makes its permanent a 5/5 creature
 On entering (attached to your Bear):
-      itself: 
-      -> Your Bear: 2/2 -> 5/5
+      -> You: graveyard +1
 ABILITIES:
   Static: "enchanted permanent is a construct creature with base power and toughness 5/5 in addition to its other types."
       (static: shown under "On entering")

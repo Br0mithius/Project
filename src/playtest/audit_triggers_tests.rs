@@ -2030,6 +2030,88 @@ fn a_target_player_is_chosen_as_the_trigger_goes_on_the_stack() {
     assert_eq!(g.players[1].library.len(), 2, "{log:#?}");
 }
 
+/// A target player who gains hexproof before the ability resolves is no longer a legal
+/// target (CR 608.2b): the opponent's trigger, put on the stack after ours, resolves first
+/// and gives its player hexproof, so our drain does nothing.
+#[test]
+fn a_target_player_who_gained_hexproof_is_no_longer_a_target() {
+    let d0 = prep(&[card("Leech", "{2}{B}", "Creature — Leech", "When this creature enters, target opponent loses 2 life.", Some(("2", "2")))]);
+    let d1 = prep(&[card(
+        "Warden",
+        "{1}{W}",
+        "Creature — Human",
+        "Whenever a creature an opponent controls enters, put a shield counter on this creature.\nAs long as this creature has a shield counter on it, you have hexproof.",
+        Some(("1", "1")),
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    put(&mut g, 1, 0);
+    assert!(!g.player_hexproof(1));
+    let life = g.players[1].life;
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(g.player_hexproof(1), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("targets P1")), "{log:#?}");
+    assert_eq!(g.players[1].life, life, "{log:#?}");
+}
+
+/// "Enchant creature you control" and "enchant artifact or non-Aura enchantment" hold for
+/// the state-based check too (CR 704.5m: an Aura attached to something it can't enchant
+/// goes to the graveyard), as they do for an Aura entering without being cast.
+#[test]
+fn an_aura_of_your_own_creature_cant_enchant_an_opponents() {
+    let d0 = prep(&[
+        card("Pact", "{1}{W}", "Enchantment — Aura", "Enchant creature you control\nEnchanted creature gets +1/+1.", None),
+        card("Crafting", "{1}{U}", "Enchantment — Aura", "Enchant artifact or non-Aura enchantment\nEnchanted permanent is a 3/3 creature.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Charm", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +1/+0.", None),
+        card("Relic", "{2}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d0, &d0]);
+    let at = |g: &Game, id: u32| g.perms[g.idx(id).unwrap()].clone();
+    let (mine, theirs, relic) = (put(&mut g, 0, 2), put(&mut g, 1, 2), put(&mut g, 1, 4));
+    // (The Auras as they enter, before state-based actions look at them.)
+    let mut aura = |k: u16| {
+        let i = g.enter_card(0, k, 0, false).unwrap();
+        g.perms[i].clone()
+    };
+    let (pact, craft, charm) = (aura(0), aura(1), aura(3));
+    assert!(g.can_enchant(&pact, &at(&g, mine)));
+    assert!(!g.can_enchant(&pact, &at(&g, theirs)), "not a creature its controller controls");
+    assert!(g.can_enchant(&craft, &at(&g, relic)));
+    assert!(!g.can_enchant(&craft, &charm), "an Aura");
+    assert!(g.can_enchant(&charm, &at(&g, theirs)));
+}
+
+/// A player with hexproof isn't chosen as a target to begin with (CR 702.11c): the
+/// graveyard exile skips the opponent whose Warden has a shield counter.
+#[test]
+fn a_player_with_hexproof_is_not_chosen_as_a_target() {
+    let d0 = prep(&[card("Bog", "{2}{B}", "Creature — Horror", "When this creature enters, exile all cards from target player's graveyard.", Some(("1", "1")))]);
+    let d1 = prep(&[card(
+        "Warden",
+        "{1}{W}",
+        "Creature — Human",
+        "As long as this creature has a shield counter on it, you have hexproof.",
+        Some(("1", "1")),
+    )]);
+    let mut g = game(&[&d0, &d1, &d1]);
+    g.active = 0;
+    let w = put(&mut g, 1, 0);
+    let i = g.idx(w).unwrap();
+    g.perms[i].shield = 1;
+    assert!(g.player_hexproof(1) && !g.player_hexproof(2));
+    g.players[1].graveyard = vec![0, 0, 0];
+    g.players[2].graveyard = vec![0];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("targets P1")), "{log:#?}");
+    assert_eq!(g.players[1].graveyard.len(), 3, "{log:#?}");
+    assert!(g.players[2].graveyard.is_empty(), "{log:#?}");
+}
+
 /// "Exile all cards from target player's graveyard", "target opponent creates a 5/5 ...
 /// token" and "target player draws two cards": the player is chosen as the trigger goes on
 /// the stack, then the effect happens to that player.
@@ -2144,6 +2226,7 @@ fn a_bite_chooses_both_targets_as_it_is_cast() {
     let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
     assert!(at("bite targets Wurm") < at("damage targets Bear"), "{log:#?}");
     assert!(at("damage targets Bear") < at("resolves Bite"), "{log:#?}");
+    assert_eq!(log.iter().filter(|l| l.contains("damage targets")).count(), 1, "{log:#?}");
     assert!(g.idx(bear).is_none() && g.idx(wurm).is_some(), "{log:#?}");
 }
 
