@@ -6692,15 +6692,25 @@ impl<'a> Game<'a> {
                 let mine = self.perms[s].kw;
                 let cands: Vec<usize> = (0..self.perms.len())
                     .filter(|&i| self.perms[i].is_creature() && self.perms[i].id != sid)
+                    // (A target: shroud is anyone's, hexproof an opponent's; and, as for
+                    // any bot target, not an opponent's ward it can't pay: `candidates`.)
                     .filter(|&i| {
                         let x = &self.perms[i];
-                        x.ctrl as usize == me || !x.has(HEXPROOF | SHROUD)
+                        !x.has(SHROUD)
+                            && (x.ctrl as usize == me
+                                || !x.has(HEXPROOF) && self.ward_payable(me, x))
                     })
                     .collect();
-                let pick = cands
-                    .iter()
-                    .copied()
-                    .max_by_key(|&i| (self.perms[i].eff_kw & bits & !mine).count_ones());
+                // The most keywords it lacks; on a tie, one with no ward to pay.
+                let warded = |x: &Perm| {
+                    x.ctrl as usize != me
+                        && (x.ward > 0
+                            || x.card.is_some_and(|r| self.card(r).ward_cost != Default::default()))
+                };
+                let pick = cands.iter().copied().max_by_key(|&i| {
+                    let x = &self.perms[i];
+                    ((x.eff_kw & bits & !mine).count_ones(), !warded(x))
+                });
                 // (A target, chosen as the ability goes on the stack: `keyword_source`.)
                 let pick = self.keyword_source(ctx, |g| {
                     g.h_pick(me, &cands, "Copy the keywords of which creature?", pick, false)
