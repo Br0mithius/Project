@@ -2327,3 +2327,30 @@ fn garruks_plus_two_chooses_its_target_as_it_is_activated() {
     assert!(log.iter().any(|l| l.contains("targets Ox")), "{log:#?}");
     assert_eq!(perm(&g, ox).p, 3, "{log:#?}");
 }
+
+/// Demolition Field's "destroy target nonbasic land an opponent controls. That land's
+/// controller may search ..." chooses its target as it is activated: the land's "becomes
+/// the target" hexproof resolves first, and the land survives.
+#[test]
+fn demolition_field_chooses_its_land_as_it_is_activated() {
+    let db = db();
+    let d0 = prep(&[db.get("Demolition Field").unwrap().clone(), Card::basic_land("Forest", 'G')]);
+    let d1 = prep(&[card(
+        "Vault",
+        "",
+        "Land",
+        "{T}: Add {C}.\nWhenever this land becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        None,
+    )]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let vault = put(&mut g, 1, 0);
+    let field = put(&mut g, 0, 0);
+    lands(&mut g, 0, 2, 'G');
+    let k = super::tests::ability_of(&g, field, |a| a.text.contains("destroy target nonbasic land"));
+    g.log = Some(Vec::new());
+    assert!(g.activate(0, field, k));
+    let log = g.log.take().unwrap();
+    assert!(log.iter().any(|l| l.contains("targets Vault")), "{log:#?}");
+    assert!(g.idx(vault).is_some(), "{log:#?}");
+}

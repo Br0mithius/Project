@@ -1862,6 +1862,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(returns && (**w == "return" || **w == "another"))
             && !(plays_grave_card && **w == "target equipment")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
+            // ("Destroy target land. Its controller may search ...": the destroy's own.)
+            && !(**w == "controller may search"
+                && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
     }) {
         return Err(G::Wording(w));
     }
@@ -1885,6 +1888,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // permanent's controller gets a token or gains life (Beast Within, Swords to
     // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
     // +1/+1 counter goes on the source (She-Hulk, Jade Defender), or you gain N life.
+    let land_rider = text.contains("controller may search their library for a basic land");
     let after_removal = |e: &Effect| match e {
         Effect::Rule(l) => {
             l.starts_with("its controller gets a ")
@@ -1895,6 +1899,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
         // "... until ~ leaves the battlefield. You gain 2 life" (Prayer of Binding).
         Effect::GainLife(n) => !n.x && !text.contains("each player gains"),
+        // "Destroy target nonbasic land an opponent controls. That land's controller may
+        // search ... You may search your library for a basic land card, put it onto the
+        // battlefield" (Demolition Field): the controller's search is the destroy's own
+        // (`Effect::Destroy`); ours has no target.
+        Effect::FetchLand { .. } => land_rider,
         _ => false,
     };
     let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))
