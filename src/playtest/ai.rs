@@ -1796,6 +1796,10 @@ fn is_fog(c: &SimCard) -> bool {
 /// Experimental behaviours (bit flags), off in the standard AI: a seat plays one when its
 /// deck's `Prepared::ai_flags` has it, or every seat when `MSH_AI_EXP` (a number) does.
 pub mod exp {
+    /// The bits of the experiments: one per rule (u128 since 10 Dec, when the 64 of a u64
+    /// ran out); a seat's `ai_flags` and `MSH_AI_EXP` hold them.
+    pub type Bits = u128;
+
     // ---- Retired candidates (code and tests deleted; the bit went to a new flag, so old
     // result files that name these numbers mean the retired rule). Measured 2026-11-30 on
     // the Session 5 Thanos list, 10,000 paired games, one seat changed, new defaults
@@ -1932,60 +1936,60 @@ pub mod exp {
     /// once its power-up is spent and the lands can pay the re-cast: it counts only
     /// `engine_loss` of its worth (as in combat, `ENGINE_REARM`), so it goes before a
     /// creature worth more than that. Default: never the commander.
-    pub const SAC_SPENT_CMDR: u64 = 1;
+    pub const SAC_SPENT_CMDR: Bits = 1;
     /// An activated ability that sacrifices another permanent ("{3}, {T}, Sacrifice an
     /// artifact: create a 3/3 Doombot" - Castle Doom) counts what it sacrifices (as the
     /// sacrifice of the source itself already does). Default: only the effect counts, so a
     /// Doombot was traded for a summoning-sick Doombot and mana rocks were sacrificed for a
     /// 3/3 (other decks' audit, 3 Dec: 409 Arcane Signets in 4,000 games of one deck).
-    pub const SAC_OTHER_COST: u64 = 2;
+    pub const SAC_OTHER_COST: Bits = 2;
     /// A creature whose "you can't lose the game" (Herald of Eternal Dawn) is all that keeps
     /// its controller in the game (life 0 or less, ten poison, 21 commander damage) neither
     /// attacks nor blocks. Default: it fights like any creature (other decks' audit, 3 Dec:
     /// attacked at -88 life and died to a block, and double-blocked a 10/10; both games lost).
-    pub const HERALD_SAFE: u64 = 4;
+    pub const HERALD_SAFE: Bits = 4;
     /// Copy abilities valued for what they copy: "copy target activated or triggered
     /// ability you control" (Echo, Scientist Supreme) is worth nothing with no ability of
     /// ours resolved this turn, and "becomes a copy of a second target artifact you control"
     /// (Shuri) nothing without two artifacts. Default: valued as a token copy of the best
     /// creature (Echo v8.5 with nothing to copy; other decks' audit, 3 Dec).
-    pub const COPY_VALUE: u64 = 8;
+    pub const COPY_VALUE: Bits = 8;
     /// A hand ability that exiles the card where it can still be cast ("You may cast this
     /// card for as long as it remains exiled" - Emrakul, the Exigent Doom's land ramp)
     /// costs no card, and early ramp is worth something. Default: charged 30% of the card
     /// as if discarded (Emrakul's ability always rated negative, never used).
-    pub const EXILE_KEEP: u64 = 4096;
+    pub const EXILE_KEEP: Bits = 4096;
     /// A protection spell is used only where it stops what is coming (indestructible against
     /// "destroy" or damage, not exile, bounce or -X/-X; not on what already has it) and is
     /// held otherwise, not cast at the end of a turn. Default: any protection spell answers
     /// any targeting (Divine Resilience against exile, on an indestructible creature).
-    pub const PROTECT_FIT: u64 = 1 << 17;
+    pub const PROTECT_FIT: Bits = 1 << 17;
     /// Putting lands onto the battlefield counts what each land sets off on our side
     /// (landfall: Tatyova draws, Rampaging Baloths makes a 4/4, Thranduil an Elf), and "up to
     /// two basic land cards" is two lands. Default: a flat 2.5 a land early, one land for
     /// "up to two" (other decks' audit, 3 Dec: Burnished Hart rated negative with Tatyova and
     /// Beorn's Hospitality out, activated 0 times in 20 games; Circuitous Route cast 38%).
-    pub const LANDFALL_VALUE: u64 = 1 << 19;
+    pub const LANDFALL_VALUE: Bits = 1 << 19;
     /// A permanent's "when this dies" ability counts when it is cast, at half its effect (it
     /// has to die first). Default: not at all - no valuation looks at death triggers
     /// (other decks' audit, 3 Dec: Fearsome Goblin Pair, a 1/1 whose death amasses 4, rated
     /// 1.6-2.6 and cast in 48% of games it was seen).
-    pub const DIES_VALUE: u64 = 1 << 32;
+    pub const DIES_VALUE: Bits = 1 << 32;
     /// "When you cast your next instant or sorcery spell this turn, copy that spell" (Teach
     /// by Example) is worth the best instant or sorcery in hand the mana left can still
     /// cast, or nothing. Default: valued as a token copy of the best creature (rated 4-8;
     /// 0 copies in 5 casts; other decks' audit, 3 Dec).
-    pub const COPY_SPELL_VALUE: u64 = 1 << 33;
+    pub const COPY_SPELL_VALUE: Bits = 1 << 33;
     /// "If a creature you control would deal damage ..., it deals double that damage"
     /// (Gratuitous Violence) is worth what our creatures' power adds. Default: a flat rating
     /// whatever the board (v3.0 in all 24 option rows; other decks' audit, 3 Dec).
-    pub const DOUBLE_DAMAGE_VALUE: u64 = 1 << 34;
+    pub const DOUBLE_DAMAGE_VALUE: Bits = 1 << 34;
     /// The turn's land waits while the turn is planned: when the plan's first play is a
     /// permanent with landfall that the mana already pays for, it is cast before the land
     /// (so the land triggers it); otherwise the land goes first as usual. Unlike
     /// `LANDFALL_FIRST` (which casts the landfall card whatever the plan: Drake +1.7, Javi
     /// -1.1, the Thanos list -0.8 / +0.0), it never changes what is played, only the order.
-    pub const LANDFALL_PLANNED: u64 = 1 << 35;
+    pub const LANDFALL_PLANNED: Bits = 1 << 35;
     /// An Equipment or Aura that can become a creature until end of turn ("{2}: If this
     /// Equipment isn't a creature, it becomes a 0/0 Construct ..." - Iron Man Armor) is not
     /// animated while it is attached to a creature: becoming a creature unattaches it (CR
@@ -1994,14 +1998,14 @@ pub mod exp {
     /// creature). ADOPTED (numbers below); before: rated as any one-turn attacker and equipped
     /// for nothing (campaign audit, 4 Dec: Iron Man Armor animated 3.5 times a game, below the
     /// vanilla stand-in in 13 of 16 decks, down to -6).
-    pub const ANIMATE_ATTACHED: u64 = 1 << 36;
+    pub const ANIMATE_ATTACHED: Bits = 1 << 36;
     /// "Create a token that's a copy of another target nonland permanent you control"
     /// (Extravagant Replication) picks by what the copy adds (`copy_gain`: a copy of our own
     /// legend only replaces it), so a mana rock or a nonlegendary creature beats a legend.
     /// ADOPTED (numbers below); before: the most valuable permanent (campaign audit, 4 Dec: Extravagant Replication
     /// -7.6 +- 2.8 in the Bard the Bowman deck; logs: it copied Koma, Zetalpa and Bard the
     /// Bowman each upkeep and the legend rule took the copy or the original).
-    pub const COPY_LEGEND: u64 = 1 << 38;
+    pub const COPY_LEGEND: Bits = 1 << 38;
     /// An activated or loyalty ability with a cost paid as it resolves ("[-2]: You may
     /// sacrifice a creature. If you do, create a 4/4 ..." - the planeswalker ability Way of
     /// the Deathbringer grants) is valued as casting values such a cost: the gain less the
@@ -2009,14 +2013,14 @@ pub mod exp {
     /// (campaign audit, 4 Dec: Way of the Deathbringer -2.5 +- 1.0 in Black Widow's deck;
     /// logs: -2 activated with nothing worth sacrificing, the bot then declined, and the
     /// Jace token's own draw was never used).
-    pub const ACT_PAY: u64 = 1 << 39;
+    pub const ACT_PAY: Bits = 1 << 39;
     /// A permanent that refills the hand every turn ("At the beginning of your end step, if
     /// you have fewer than ten cards in hand, draw cards equal to the difference" - The Ten
     /// Rings) loses worth when the library can't feed it four more turns: a 60-card deck
     /// draws itself out. Default: rated as any engine (campaign audit, 4 Dec: The Ten Rings
     /// -8.5 +- 1.1 in Bard, King of Dale's deck on both stages; logs: decked at 50 life with
     /// ten cards in hand).
-    pub const DRAW_ENGINE_DECK: u64 = 1 << 40;
+    pub const DRAW_ENGINE_DECK: Bits = 1 << 40;
     // Bit 41 was DRAW_DOUBLE_COUNT (card draw valued at the cards a draw-doubling
     // replacement makes it, for Bard, King of Dale). Retired 6 Dec after the old branch
     // measured it negative (-1.16 / -0.08 on two seeds, old-branch commit 125a9e8). Left
@@ -2028,7 +2032,7 @@ pub mod exp {
     /// the bit plays without it: the seat passes in that window. A seat that drops it
     /// (`policy_ab`, 8,000 paired games, seed 11): JD -0.23 ± 0.06, Spencer -0.03 ± 0.01;
     /// 0.00 for Andrew, both Thanos lists, Javi and John (no trick in that window).
-    pub const SECOND_STRIKE_TRICK: u64 = 1 << 42;
+    pub const SECOND_STRIKE_TRICK: Bits = 1 << 42;
 
     /// Blocking: a creature that can block more than one attacker (CR 509.1a: "can block an
     /// additional creature", "any number of creatures") and already blocks also stops
@@ -2037,15 +2041,15 @@ pub mod exp {
     /// measured: no pool card has such an ability, so `policy_ab` reads 0 today. Measure it
     /// when the first one enters the pool (the test
     /// `no_pool_card_blocks_several_attackers_yet` fails then).
-    pub const MULTI_BLOCK: u64 = 1 << 43;
+    pub const MULTI_BLOCK: Bits = 1 << 43;
 
     /// The experiment rules adopted as defaults (each kept with its numbers above). For
     /// these the bit is an off-switch: a seat or `MSH_AI_EXP` with the bit plays without it.
     /// The rules that act in the priority windows (`ai::respond`): the engine asks a seat
     /// only when one of them is on for it. None yet (S5: the pilot thread adds them).
-    pub const WINDOW_RULES: u64 = STACK_PROTECT | STACK_REMOVAL_RESPONSE;
+    pub const WINDOW_RULES: Bits = STACK_PROTECT | STACK_REMOVAL_RESPONSE;
 
-    pub const ADOPTED: u64 = HERALD_SAFE
+    pub const ADOPTED: Bits = HERALD_SAFE
         | COPY_VALUE
         | SAC_OTHER_COST
         | PROTECT_FIT
@@ -2107,11 +2111,11 @@ pub mod exp {
 
     /// Not a behaviour: a seat with this bit plays the standard rules even when `MSH_AI_EXP`
     /// turns experimental ones on for everyone else.
-    pub const STANDARD: u64 = 1 << 31;
+    pub const STANDARD: Bits = 1 << 31;
     /// Not a behaviour of its own: this seat rates cards as before the valuation audit of
     /// 2026-12-01 (the eleven `MSH_...` rating switches off for it), so the audit's ratings
     /// can be judged one seat against the rest like any rule.
-    pub const OLD_RATINGS: u64 = 1 << 29;
+    pub const OLD_RATINGS: Bits = 1 << 29;
 
     // ---- Off-switches of the default rules.
 
@@ -2129,7 +2133,7 @@ pub mod exp {
     /// can block still goes (`MSH_HOLD_FREE`). With that, and every seat holding, a seat
     /// that stops no longer gains (10,000 paired games: Thanos -0.38 +/- 0.34, Will -0.09,
     /// Drake -0.61 +/- 0.15, JD +0.11 +/- 0.27): the rule is stable.
-    pub const NO_HOLD_MID: u64 = 64;
+    pub const NO_HOLD_MID: Bits = 64;
     /// The keep rule until 2026-11-30: a two-land hand is kept with a mana rock, a
     /// landcycler or any castable 1-3 drop. The default now keeps a two-lander only with a
     /// mana rock (mana value 3 or less) AND another spell of mana value 2 or less the lands
@@ -2138,7 +2142,7 @@ pub mod exp {
     /// Drake +0.27, JD +0.09, field T'Challa +0.86, Storm +0.58, Elenda +0.63 (each ± 0.1 to
     /// 0.2): positive on all eight. With every seat strict, a seat going back: Session 5
     /// -0.28 ± 0.22, Will -0.17 ± 0.13, JD +0.05 ± 0.17.
-    pub const MULL_OLD: u64 = 512;
+    pub const MULL_OLD: Bits = 512;
     /// Turns OFF the power-up wait (on by default since 2026-11-29): up to round 8, and
     /// while the hand holds another spell, a commander WITH a power-up (Thanos) is only cast
     /// with its power-up the same turn or when another play also fits the mana.
@@ -2149,7 +2153,7 @@ pub mod exp {
     /// the field's Thanos deck +1.75 +/- 0.51, no change to any deck without a power-up;
     /// with the wipe weight at 3 as well +2.51 +/- 0.41 and +1.73 +/- 0.40, and with every
     /// seat playing both, a Thanos seat that goes back loses 3.12 +/- 0.41 / 2.15 +/- 0.40.
-    pub const NO_POWERUP_WAIT: u64 = 1 << 27;
+    pub const NO_POWERUP_WAIT: Bits = 1 << 27;
     /// Turns OFF "a power-up commander's deck draws first" (on by default since
     /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
     /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
@@ -2158,7 +2162,7 @@ pub mod exp {
     /// the field's Thanos deck +0.71 ± 0.31, but King T'Challa -1.38 ± 0.44, Andrew -0.15,
     /// Spencer -0.06 (decks that want their commander out early); with every seat drawing
     /// first, a Thanos seat that stops loses 2.01 ± 0.37 / 1.68 ± 0.33.
-    pub const NO_POWERUP_DRAW: u64 = 1024;
+    pub const NO_POWERUP_DRAW: Bits = 1024;
     /// Turns OFF three defaults adopted 2026-11-30 for a deck whose commander has a
     /// power-up: the spent commander trades freely (ENGINE_REARM), the power-up is saved for
     /// a real effect (SAVE_POWERUP), and the middle-rounds hold lets a lifelink attacker of
@@ -2170,7 +2174,7 @@ pub mod exp {
     /// +1.27 ± 0.34, +2.30 ± 0.32. Every seat playing them, a Thanos seat going back:
     /// -1.43 ± 0.34 and -1.51 ± 0.34. (The cautious opposites lost: keeping the commander
     /// home from double blocks -2.00 ± 0.26, a deathtouch sentry -1.29 ± 0.30.)
-    pub const NO_POWERUP_STYLE: u64 = 1 << 28;
+    pub const NO_POWERUP_STYLE: Bits = 1 << 28;
 
     // ---- Measured, kept as tools and baselines. Tunable numbers are read once from the
     // environment (`tune`), so a sweep needs no rebuild.
@@ -2185,22 +2189,22 @@ pub mod exp {
     /// four-player game the caution wins more: the creatures lost are also the defence
     /// against the other two players. Off; `MSH_AI_EXP=16` makes every seat swing wide, to
     /// test a card's value against opponents who attack through blockers.
-    pub const WIDE_SWING: u64 = 16;
+    pub const WIDE_SWING: Bits = 16;
     /// Board wipes (and Thanos's odd/even) are cast at a smaller advantage: our own losses
     /// to our mass effect count 3x their worth instead of 4x (`OWN_MASS_LOSS`), measured
     /// worse (as was 2x, the default until 2026-11-29).
-    pub const WIPE_SOONER: u64 = 1 << 22;
+    pub const WIPE_SOONER: Bits = 1 << 22;
     /// Board wipes wait for a bigger advantage: our own losses count 5.5x (or
     /// `MSH_WIPE_LATER`). Measured (12,000 paired games): Session 5 +0.31 ± 0.20 (table
     /// -0.39, peer field +0.61), Session 6 +0.12 ± 0.20, Andrew +0.17 ± 0.06, mean +0.08.
-    pub const WIPE_LATER: u64 = 1 << 23;
+    pub const WIPE_LATER: Bits = 1 << 23;
     /// In rounds 1 to `MSH_DRAW_ROUND` (default 6) a spell or permanent that draws its
     /// controller cards comes before every other spell of the turn (as `RAMP_FIRST` did
     /// for ramp): cards beat board early in a four-player game. Measured (12,000 paired
     /// games): Session 5 +1.85 ± 0.33, Session 6 +0.78 ± 0.30, Drake +0.30 ± 0.11, Andrew
     /// -0.15, field T'Challa -1.38 ± 0.44: on by default for power-up commanders only
     /// (`NO_POWERUP_DRAW`). `MSH_DRAW_ROUND` (read once per process) moves the last round.
-    pub const DRAW_FIRST: u64 = 65536;
+    pub const DRAW_FIRST: Bits = 65536;
 
     // ---- Fourth batch (2026-11-30): rules conditioned on what the deck or the card is.
     // From six logged games of the Session 5 Thanos list against Drake, Will and JD (seeds
@@ -2216,26 +2220,26 @@ pub mod exp {
     /// (`group_value`) and as a blocker (`Blocking::term`). The default counts it like
     /// any creature, so a trade against two blockers of the same worth is taken.
     /// Measured (Session 5 list, 8,000 paired games): +0.06 ± 0.08, flat.
-    pub const ENGINE_PRECIOUS: u64 = 128;
+    pub const ENGINE_PRECIOUS: Bits = 128;
     /// (The opposite, for the other state.) Our own power-up commander whose power-up is
     /// USED counts only `MSH_ENGINE_REARM` (default 0.4) of its worth when combat would
     /// kill it, while our lands pay for the re-cast with the power-up at its reduced cost
     /// (the power-up's full cost plus the commander tax): dying re-arms the once-only
     /// power-up, so the spent commander trades freely. On by default for a power-up
     /// commander's deck (see `NO_POWERUP_STYLE` for the numbers).
-    pub const ENGINE_REARM: u64 = 256;
+    pub const ENGINE_REARM: Bits = 256;
     /// A commander's once-only power-up is saved for a real effect: neither the cast with
     /// the power-up nor the activation is an option while the power-up is worth less than
     /// `MSH_POWERUP_MIN` (default 8) card points now. The default pays Thanos's six mana
     /// for the two +1/+1 counters alone when nothing better fits the mana, and the
     /// odd/even is gone until he is re-cast or blinked. On by default for a power-up
     /// commander's deck (see `NO_POWERUP_STYLE` for the numbers).
-    pub const SAVE_POWERUP: u64 = 16384;
+    pub const SAVE_POWERUP: Bits = 16384;
     /// The middle-rounds attack hold (`NO_HOLD_MID`) doesn't hold an attack that has a
     /// lifelink attacker of power `MSH_LIFELINK_POWER` (default 3) or more: its chip is a
     /// swing of twice its power, not "only a chip". On by default for a power-up
     /// commander's deck; for other decks it measured flat to negative (see `NO_POWERUP_STYLE`).
-    pub const LIFELINK_SWING: u64 = 8192;
+    pub const LIFELINK_SWING: Bits = 8192;
     /// A power-up commander's deck casts its mana rocks and mana creatures before its card
     /// draw up to round `MSH_ROCK_ROUND` (default 5): the rock brings the turn of the
     /// commander with his power-up forward, the cards don't. (The default rates the draw
@@ -2245,7 +2249,7 @@ pub mod exp {
     /// +0.24 ± 0.22, the field's Thanos +0.34 ± 0.24 (10,000): small and positive on all,
     /// not adopted. Again (1 Dec, audited simulator, 12,000 each): +0.27 ± 0.20, +0.09 ±
     /// 0.21, the field's Thanos -0.10 ± 0.22: not adopted.
-    pub const POWERUP_ROCK_FIRST: u64 = 1 << 24;
+    pub const POWERUP_ROCK_FIRST: Bits = 1 << 24;
     /// A commander that is an engine - a repeating trigger ("whenever", "at the beginning
     /// of") that draws its controller cards or makes mana: Tatyova, Smaug - is cast as
     /// soon as the mana pays for it, ahead of a higher-rated play, up to round
@@ -2254,7 +2258,7 @@ pub mod exp {
     /// Measured (1 Dec, 12,000 paired games, Drake's Tatyova): +0.20 ± 0.10 (table +0.57,
     /// field +0.04). Only the table's deck can use it; not adopted (it would only make an
     /// opponent of the owner stronger in the simulator than the default bot plays it).
-    pub const ENGINE_EARLY: u64 = 1 << 18;
+    pub const ENGINE_EARLY: Bits = 1 << 18;
 
     // ---- Phase 2 (2026-12-01): deck-specific candidates from the bot play audit and the
     // valuation scan (`research/audit/`). Bits reused from retired rules (see above).
@@ -2266,7 +2270,7 @@ pub mod exp {
     /// sources for one coloured mana) is offered one smaller, down to the next size, not
     /// dropped (5 mana offered only X = 1).
     /// Measured (1 Dec, 12,000, a Session 6 copy with Finale): +0.03 ± 0.12. Not adopted.
-    pub const FINALE_X: u64 = 1 << 30;
+    pub const FINALE_X: Bits = 1 << 30;
     /// "Look at the top N ... reveal a [kind] card from among them and put it into your
     /// hand" / "mill N, put a [kind] card from among them" / "exile the top X cards ... you
     /// may play them this turn" (Jessica Jones) / "look at the top six ... put a creature
@@ -2278,26 +2282,26 @@ pub mod exp {
     /// flat 1.0 (2.5 for Loot). (Riddles in the Dark's piles already scale with N.)
     /// Measured (1 Dec, 12,000): Session 5 -0.16 ± 0.21, Session 6 -0.50 ± 0.21, the
     /// field's Thanos +0.37 ± 0.17. Not adopted.
-    pub const DIG_DEPTH: u64 = 1 << 26;
+    pub const DIG_DEPTH: Bits = 1 << 26;
     /// Amounts "equal to the sacrificed creature's power / toughness" (Tom, Bert, and
     /// William; Ayli, Eternal Pilgrim; Bolg of the North): valued with the power of the
     /// creature the sacrifice would actually take (`Game::sac_fodder`), not the reader's
     /// typical amount; nothing to sacrifice or power 0: worth nothing.
     /// Measured (1 Dec, 12,000, a deck copy with the three): -0.16 ± 0.13. Not adopted.
-    pub const SAC_POWER: u64 = 1 << 25;
+    pub const SAC_POWER: Bits = 1 << 25;
     /// A spell with kicker or overload is offered unkicked / un-overloaded too, next to
     /// the kicked one (`cast_opts` kicks whenever the mana is there): planned as twins, so
     /// the cheaper cast wins when the mana is better spent on another spell.
     /// Measured (1 Dec, 12,000, a deck copy with kicker and overload cards): -0.31 ± 0.17.
     /// Not adopted.
-    pub const KICK_CHOICE: u64 = 1 << 21;
+    pub const KICK_CHOICE: Bits = 1 << 21;
     /// A power-up (Thanos's odd/even) that destroys an opposing creature able to block one
     /// of our creatures that can attack now is done before combat: the cast from hand
     /// with the power-up no longer waits for after combat like other creature spells,
     /// and either it or the activation is done first of the turn's plan.
     /// Measured (1 Dec, 12,000): Session 5 -0.01 ± 0.13, Session 6 +0.09 ± 0.12, the
     /// field's Thanos +0.24 ± 0.15. Not adopted (no gain on the owner's lists).
-    pub const POWERUP_PRECOMBAT: u64 = 1 << 20;
+    pub const POWERUP_PRECOMBAT: Bits = 1 << 20;
 
     // ---- Pilot proposals from `research/ai/forge-ai-comparison.md` (5 Dec).
 
@@ -2325,7 +2329,7 @@ pub mod exp {
     /// +0.03, Session 6 +0.01, Drake -0.01, JD and Andrew 0); fresh seed +0.028 ± 0.007;
     /// every seat, a seat that stops -0.020 ± 0.006. Clears the near-free bar of the report:
     /// adopted with SIM_VERSION 14 (in `ADOPTED`; the bit turns it off).
-    pub const CMDR_LETHAL: u64 = 1 << 48;
+    pub const CMDR_LETHAL: Bits = 1 << 48;
 
     /// P5. The damage that may come at us before our next turn (`danger_before_turn`: it
     /// prices life in blocks and removal) counts each opponent's power by how likely that
@@ -2340,7 +2344,7 @@ pub mod exp {
     /// -0.11, Will -0.04, JD +0.05, Drake +0.04); fresh seed, three decks before the run
     /// was cut short: Session 5 +0.02 ± 0.06, Session 6 0.00, Drake +0.03. Not shown: the
     /// pooled gain is one standard error from zero and Session 5 did not repeat. Off.
-    pub const DANGER_WEIGHTED: u64 = 1 << 49;
+    pub const DANGER_WEIGHTED: Bits = 1 << 49;
 
     /// P1. The attack hold asks about the race instead of the round: in any round, a small
     /// attack (one to `MSH_RACE_MOST`, default 3, tapping attackers) that can't kill and can
@@ -2366,7 +2370,7 @@ pub mod exp {
     /// 2% gate. Clears the win-rate bar. Adopted with SIM_VERSION 14, slowdown accepted
     /// (the gate guards the 2,000 games a minute floor; we run about three times that per
     /// core); the new per-game cost is the next speed-gate baseline. The bit turns it off.
-    pub const RACE_HOLD: u64 = 1 << 50;
+    pub const RACE_HOLD: Bits = 1 << 50;
 
     /// P3. Who is likeliest to win (`weight`: who gets attacked, targeted and countered) is
     /// read from the predictor refitted on SIM_VERSION 12 games (`win_score_v2`: ten terms,
@@ -2387,7 +2391,7 @@ pub mod exp {
     /// seeds, and a table that all plays it gives a seat nothing for staying with it. Both
     /// Thanos lists gain about +0.6 as the one seat on both seeds, each two standard
     /// errors from zero. Off.
-    pub const WIN_SCORE_V2: u64 = 1 << 51;
+    pub const WIN_SCORE_V2: Bits = 1 << 51;
 
     /// A deck plays with its own settings (`deck_profile`: rules of this module flipped
     /// for the seat of that deck, each on that deck's own measurements). Default: every
@@ -2395,7 +2399,7 @@ pub mod exp {
     /// adopted, the only entry (Thanos, `WIN_SCORE_V2`) is worth about nothing (review of
     /// the adoption, six runs: dropping it costs 0.07 ± 0.14); the two rules overlap. An
     /// entry is measured with the adopted rules on (see `deck_profile`).
-    pub const DECK_PROFILE: u64 = 1 << 53;
+    pub const DECK_PROFILE: Bits = 1 << 53;
 
     /// A protection spell answers removal only when it can target what is threatened (its
     /// target is that kind of permanent, and not only an opponent's): Take Up the Shield
@@ -2403,7 +2407,7 @@ pub mod exp {
     /// in hand answers, whatever it can target; when nothing of ours fits, its target is
     /// then an opponent's creature (with announced targets, CR 601.2c) or nothing (design
     /// 3.5, item 2). Adopted at SIM 16 (`ADOPTED`: the bit now turns it off).
-    pub const HELP_TARGET_FITS: u64 = 1 << 54;
+    pub const HELP_TARGET_FITS: Bits = 1 << 54;
 
     /// A "destroy target ..." spell from hand is not cast when no candidate is one the bot
     /// would pick (`choose_victims`: an opponent's, and not indestructible). Default: cast
@@ -2411,7 +2415,7 @@ pub mod exp {
     /// Earth's Protector; The Sentry; indestructible tokens) the spell then does nothing, and
     /// with announced targets it must take one of them anyway (CR 601.2c; design 3.5).
     /// Adopted at SIM 16.
-    pub const DESTROY_NEEDS_VICTIM: u64 = 1 << 55;
+    pub const DESTROY_NEEDS_VICTIM: Bits = 1 << 55;
 
     /// With targets announced (CR 603.3d), a harmful target that destroys, exiles or
     /// bounces avoids what an ability of the same player already on the stack has announced
@@ -2422,7 +2426,7 @@ pub mod exp {
     /// resolved). Adopted at SIM 16. Also a graveyard card a trigger exiles to play
     /// (Thor, God of Thunder's ETB): several Thors entering at once target different cards
     /// while there are enough (`Game::impulse`; with the next SIM bump).
-    pub const SPOKEN_FOR: u64 = 1 << 56;
+    pub const SPOKEN_FOR: Bits = 1 << 56;
 
     // Ported from the old default branch (claude/optimistic-einstein-bj2n3p, 6 Dec), where
     // they were measured on its engine; re-measured on SIM_VERSION 15 and adopted with
@@ -2433,18 +2437,18 @@ pub mod exp {
     /// cards, or two when the hand holds two lands to throw away; never one for two.
     /// Default: judged at a typical X of three, so always taken (old branch 303893c: one
     /// card drawn and River's Rebuke and Swords to Plowshares discarded).
-    pub const MAY_DRAW_X: u64 = 1 << 57;
+    pub const MAY_DRAW_X: Bits = 1 << 57;
     /// "You may discard your hand. Draw X cards, where X is the number of cards discarded
     /// this way" (Balin, Loremaster) is taken when at most half the hand is spells the lands
     /// can cast by next turn, and never into a library it would empty; the damage an
     /// enduring story adds is no reason on its own. Default: whenever the hand has two cards
     /// (old branch 94a3af9, 560b7ad: a kept hand of five wheeled away on turn 5).
-    pub const WHEEL_HAND: u64 = 1 << 58;
+    pub const WHEEL_HAND: Bits = 1 << 58;
     /// `COPY_SPELL_VALUE` for the other wording of the same effect: "When you next cast an
     /// instant or sorcery spell this turn, copy that spell" (the planeswalker ability Way of
     /// the Cryomancer grants; a loyalty cost, so all the mana is left for the spell).
     /// Default: valued as a token copy of the best creature (old branch 92e650e).
-    pub const COPY_NEXT_CAST: u64 = 1 << 59;
+    pub const COPY_NEXT_CAST: Bits = 1 << 59;
 
     // S5 window rules (design 4.3): uses of the new priority windows, in `respond`; each is
     // in `WINDOW_RULES` so the engine asks a seat that plays one.
@@ -2454,20 +2458,20 @@ pub mod exp {
     /// (CR 117.3), instead of inside the removal's resolution. The caster and the other
     /// players then get priority after it. Default: inside the resolution, where nobody can
     /// answer it.
-    pub const STACK_PROTECT: u64 = 1 << 60;
+    pub const STACK_PROTECT: Bits = 1 << 60;
 
     /// Instant removal in response to an opponent's spell or ability that helps one of their
     /// creatures (an Aura, an equip, a pump, "target creature gains"): the creature dies with
     /// the help on the stack, which then has no legal target and doesn't resolve (CR
     /// 608.2b). Only on a creature worth removing anyway. Default: removal only in the
     /// fixed windows (blocks, end of turn).
-    pub const STACK_REMOVAL_RESPONSE: u64 = 1 << 61;
+    pub const STACK_REMOVAL_RESPONSE: Bits = 1 << 61;
 
     /// An "up to" harmful target with ward (Celebrate the Mountain-king's one per opponent,
     /// CR 702.21a): skipped when the ward costs more than hitting it is worth, and the mana
     /// of wards already chosen counts against the next one, so the last ward trigger isn't
     /// left unpaid (which counters the whole ability). Default: any ward it can pay alone.
-    pub const WARD_WORTH: u64 = 1 << 62;
+    pub const WARD_WORTH: Bits = 1 << 62;
 
     /// Removal rated with what it frees: an opponent's permanent holding our cards exiled
     /// "until ~ leaves the battlefield" (Prayer of Binding, Celebrate the Mountain-king,
@@ -2476,7 +2480,7 @@ pub mod exp {
     /// already counts them; the spell's (or mode's) value didn't, so a modal spell picked
     /// the creature mode (Murdock's Crusade) and removal stayed in hand. Adopted (SIM 20):
     /// the bit plays the old way, its own value only.
-    pub const FREE_HELD: u64 = 1 << 63;
+    pub const FREE_HELD: Bits = 1 << 63;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -2504,8 +2508,8 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
-pub fn exp_on(g: &Game, p: usize, bit: u64) -> bool {
-    static ALL: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+pub fn exp_on(g: &Game, p: usize, bit: exp::Bits) -> bool {
+    static ALL: std::sync::OnceLock<exp::Bits> = std::sync::OnceLock::new();
     let all = *ALL.get_or_init(|| {
         std::env::var("MSH_AI_EXP")
             .ok()
@@ -2539,7 +2543,7 @@ pub fn exp_on(g: &Game, p: usize, bit: u64) -> bool {
 /// defaults can overlap a rule adopted since), and only for the lists it was measured on
 /// and close variants of them: other decks with the same commander (the peer field's, a
 /// builder's fresh build) play like every deck.
-pub fn deck_profile(commander: &str, cards: &[&str]) -> u64 {
+pub fn deck_profile(commander: &str, cards: &[&str]) -> exp::Bits {
     // WIN_SCORE_V2, one seat, 12,000 paired games a seed (see FINDINGS, "some decks need to
     // be played differently"); as a rule for every deck it was not shown (Will -0.17).
     const THANOS_LISTS: [&str; 2] = [
