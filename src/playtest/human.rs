@@ -3178,6 +3178,11 @@ impl<'a> Game<'a> {
                 {
                     return false;
                 }
+                // ("Enchant creature you control": its controller's; "enchant artifact or
+                // non-Aura enchantment": no Aura - as `aura_spell_target_legal` checks.)
+                if c.enchant_own && !mine || c.enchant_non_aura && x.is(T_AURA) {
+                    return false;
+                }
                 if c.enchant_land {
                     x.is(T_LAND)
                 } else if c.attached_sets.is_some_and(|s| s.creature && !s.blank) {
