@@ -87,7 +87,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    creates"); bites and pump-then-fight, which now pay the victim's ward. A sacrifice
 //    ward paid on resolution spares an exile-until's source (Prayer of Binding). The
 //    adopted bot rule SPOKEN_FOR also covers graveyard cards (several Thors at once).
-pub const SIM_VERSION: u32 = 18;
+// 19: owed lows of the stack work (research/design/stack_priority_layers.md 3.6): a player
+//    with hexproof is not chosen as a target (CR 702.11c: Bojuka Bog, The Sentry), and a
+//    stored target player who gained it is no longer legal on resolution (CR 608.2b);
+//    "enchant creature you control" and "enchant artifact or non-Aura enchantment" hold
+//    for the state-based check and the Aura spell's target (CR 303.4d, 704.5m: Secret
+//    Invasion falls off a stolen creature).
+pub const SIM_VERSION: u32 = 19;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -3550,3 +3550,27 @@ fn the_player_picks_the_attacker_a_sneak_cost_returns() {
     assert!(g.idx(bear).is_some(), "the Bear still attacks");
     assert!(g.players[0].hand.contains(&3));
 }
+
+/// An Aura coming back from exile without being cast: the player picks among exactly the
+/// hosts it can legally enchant (CR 303.4f). Not targeting, so hexproof creatures count;
+/// before, with no legal pick of the targeting kind, the player wasn't asked.
+#[test]
+fn an_aura_returning_from_exile_asks_the_player_for_its_host() {
+    let d0 = prep(&[card("Curse", "{1}{B}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets -1/-1.", None)]);
+    let d1 = prep(&[card("Elf", "{G}", "Creature — Elf", "Hexproof", Some(("2", "2")))]);
+    let mut g = game(&[&d0, &d1]);
+    let (_e1, e2) = (put(&mut g, 1, 0), put(&mut g, 1, 0));
+    g.players[0].exile = vec![0];
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { .. } => Answer::Pick(vec![1]),
+        _ => Answer::Pass,
+    });
+    let i = g.return_from_exile(0, 0, 0).expect("it enters");
+    let n = asks
+        .borrow()
+        .iter()
+        .filter(|a| matches!(a, Ask::Pick { options, .. } if options.len() == 2))
+        .count();
+    assert_eq!(n, 1, "{:?}", asks.borrow());
+    assert_eq!(g.perms[i].attached, Some(e2));
+}

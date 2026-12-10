@@ -2064,6 +2064,7 @@ pub fn announces_on_stack(t: &Trig) -> bool {
             | Trig::Phase { .. }
             | Trig::Event(..)
             | Trig::Chapter(_)
+            | Trig::Reflexive
             | Trig::Activated { .. }
             | Trig::Loyalty(_)
             | Trig::PowerUp(_)
@@ -2462,6 +2463,8 @@ fn enchant_types(own_text: &str) -> u16 {
     else {
         return 0;
     };
+    // ("Enchant artifact or non-Aura enchantment": its types, and `enchant_non_aura`.)
+    let what = what.replace("non-aura enchantment", "enchantment");
     if ["card", "player", "non", "vehicle"]
         .iter()
         .any(|w| what.contains(w))
