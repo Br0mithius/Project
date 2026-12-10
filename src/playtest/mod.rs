@@ -380,7 +380,6 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
-        g.ext.announce_targets = ANNOUNCE_TARGETS;
         g.ext.multi_block_cards = g.players.iter().any(|pl| {
             pl.cards.iter().any(|c| {
                 c.abilities
@@ -1081,9 +1080,8 @@ impl<'a> Game<'a> {
         let list = self.spell_list(p, src);
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         // Step S3a: an Aura spell with nothing it could enchant can't be cast (CR 303.4a,
-        // 601.2c; the proposal would be undone, 601.2e): nothing is paid. (With the switch
-        // off it still enters and is put into the graveyard by state-based actions.)
-        if self.ext.announce_targets && !back && !self.has_targets(p, (list as u8, idx)) {
+        // 601.2c; the proposal would be undone, 601.2e): nothing is paid.
+        if !back && !self.has_targets(p, (list as u8, idx)) {
             self.note(|| format!("P{} can't cast {}: it has no legal target", p, c.name));
             return false;
         }
@@ -1533,9 +1531,7 @@ impl<'a> Game<'a> {
                 outer_split,
             })),
         });
-        if self.ext.announce_targets {
-            self.announce_spell(on_stack);
-        }
+        self.announce_spell(on_stack);
         self.run_pending();
         self.sba();
         // A ward trigger above it may have countered it (CR 702.21a).

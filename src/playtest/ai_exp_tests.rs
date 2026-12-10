@@ -1113,7 +1113,6 @@ fn help_target_fits_keeps_a_creature_shield_off_an_artifact() {
     // P1 has a creature, P0 has none unless `bear`.
     let run = |flags: u64, target_bow: bool, bear: bool| {
         let mut g = game(&[&d, &d, &d], flags);
-        g.ext.announce_targets = true;
         put(&mut g, 0, 0);
         put(&mut g, 0, 0);
         let bow = put(&mut g, 0, 2);
@@ -1211,7 +1210,6 @@ fn spoken_for_keeps_two_stacked_kills_off_one_creature() {
     // a Bear. How many of P1's creatures are left.
     let run = |flags: u64| {
         let mut g = game(&[&d, &d], flags);
-        g.ext.announce_targets = true;
         put(&mut g, 0, 1);
         put(&mut g, 0, 1);
         put(&mut g, 1, 2);
