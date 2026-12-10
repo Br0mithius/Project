@@ -93,7 +93,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    "enchant creature you control" and "enchant artifact or non-Aura enchantment" hold
 //    for the state-based check and the Aura spell's target (CR 303.4d, 704.5m: Secret
 //    Invasion falls off a stolen creature).
-pub const SIM_VERSION: u32 = 19;
+// 20: bot rule FREE_HELD adopted: removal counts the cards an opponent's exile-until
+//    permanent holds of ours (Prayer of Binding, Celebrate the Mountain-king), so a modal
+//    removal spell can pick the mode that frees them (Murdock's Crusade).
+pub const SIM_VERSION: u32 = 20;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

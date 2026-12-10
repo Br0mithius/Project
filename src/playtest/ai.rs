@@ -695,6 +695,28 @@ pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
         .collect()
 }
 
+/// Our cards that permanent `i` holds exiled until it leaves, which come back to us when it
+/// goes (`exp::FREE_HELD`): each as `perm_value` would rate it back on the battlefield
+/// (a creature by its power and toughness, else its card value), times `MSH_FREE_HELD`
+/// (2: half of what losing one of ours to our own mass removal costs, `OWN_MASS_LOSS`).
+pub(crate) fn held_back(g: &Game, me: usize, i: usize) -> f32 {
+    let k = tuned!("MSH_FREE_HELD", 2.0);
+    g.perms[i]
+        .holding
+        .iter()
+        .filter(|(owner, _)| *owner as usize == me)
+        .map(|&(_, r)| {
+            let c = g.card(r);
+            let body = if c.is(T_CREATURE) {
+                c.power.max(0) as f32 + 0.6 * c.toughness.max(0) as f32
+            } else {
+                0.0
+            };
+            body.max(c.value).max(0.0) * k
+        })
+        .sum()
+}
+
 pub fn choose_friends(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usize> {
     // One of our own permanents to give up: the least valuable, not the best.
     if g.ext.own_pick != 0 {
@@ -2046,7 +2068,10 @@ pub mod exp {
         | COPY_NEXT_CAST
         | HELP_TARGET_FITS
         | DESTROY_NEEDS_VICTIM
-        | SPOKEN_FOR;
+        | SPOKEN_FOR
+        | FREE_HELD;
+    // FREE_HELD adopted at SIM_VERSION 20 (10 Dec): Thanos S5 +0.11 +- 0.07 and S6 +0.22 +- 0.05
+    // over eight seeds each (one seat, 12,000 games), other decks flat (FINDINGS).
     // ACT_PAY .. COPY_NEXT_CAST adopted at SIM_VERSION 15 (6 Dec): card-level re-measure on
     // the old branch's decks, +1.0 to +2.4 a card; Thomas's deck +0.27 +- 0.11 (FINDINGS).
 
@@ -2443,6 +2468,15 @@ pub mod exp {
     /// of wards already chosen counts against the next one, so the last ward trigger isn't
     /// left unpaid (which counters the whole ability). Default: any ward it can pay alone.
     pub const WARD_WORTH: u64 = 1 << 62;
+
+    /// Removal rated with what it frees: an opponent's permanent holding our cards exiled
+    /// "until ~ leaves the battlefield" (Prayer of Binding, Celebrate the Mountain-king,
+    /// Stasis Snare on our Thanos) is worth, as a removal target, its own value plus the
+    /// cards that come back, and is worth removing whatever its own value. `choose_victims`
+    /// already counts them; the spell's (or mode's) value didn't, so a modal spell picked
+    /// the creature mode (Murdock's Crusade) and removal stayed in hand. Adopted (SIM 20):
+    /// the bit plays the old way, its own value only.
+    pub const FREE_HELD: u64 = 1 << 63;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -2952,12 +2986,16 @@ fn effect_now_with(
                 .sum()
         } else {
             // A removal spell only counts a target worth the card (`worth_removing`).
+            let free = exp_on(g, p, exp::FREE_HELD);
             cands
                 .iter()
                 .filter(|&&i| {
                     g.perms[i].ctrl as usize != p
                         && kill(&g.perms[i])
-                        && !(removal && floor && !worth_removing(g, p, i))
+                        && !(removal
+                            && floor
+                            && !worth_removing(g, p, i)
+                            && !(free && held_back(g, p, i) > 0.0))
                 })
                 .map(|&i| {
                     perm_value(g, i)
@@ -2968,6 +3006,7 @@ fn effect_now_with(
                         } else {
                             1.0
                         }
+                        + if free && removal { held_back(g, p, i) } else { 0.0 }
                 })
                 .fold(0.0, f32::max)
         }
