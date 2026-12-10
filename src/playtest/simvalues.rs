@@ -95,7 +95,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Invasion falls off a stolen creature).
 // 20: bot rule FREE_HELD adopted: removal counts the cards an opponent's exile-until
 //    permanent holds of ours (Prayer of Binding, Celebrate the Mountain-king), so a modal
-//    removal spell can pick the mode that frees them (Murdock's Crusade).
+//    removal spell can pick the mode that frees them (Murdock's Crusade). With it, from the
+//    stack work (research/design/stack_priority_layers.md 3.6): Super-Adaptoid's "choose
+//    another target creature" is a target chosen as the trigger goes on the stack (its ward
+//    paid, CR 702.21a); Garruk, Veiled Butcher's +2 and Demolition Field choose their
+//    targets as they are activated.
 pub const SIM_VERSION: u32 = 20;
 
 pub const FILE: &str = "sim_card_values.tsv";
