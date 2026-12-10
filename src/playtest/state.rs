@@ -5166,6 +5166,19 @@ impl<'a> Game<'a> {
         };
         // The controller's choice where it is legal, else any legal one: one must be chosen
         // when there is one (CR 303.4f).
+        // (The player at the table picks among exactly the legal hosts: not targeting, so
+        // hexproof doesn't narrow them, and "you control" does.)
+        if self.is_human(ctrl) {
+            let legal_hosts: Vec<usize> =
+                (0..self.perms.len()).filter(|&i| legal(&self.perms[i])).collect();
+            let first = *legal_hosts.first()?;
+            let ai_pick = super::ai::aura_target(self, ctrl, card).filter(|i| legal_hosts.contains(i));
+            let pick = self
+                .pick_perm(&legal_hosts, &format!("{}: enchant which permanent?", c.name), ai_pick.or(Some(first)), false)
+                .filter(|i| legal_hosts.contains(i))
+                .unwrap_or(first);
+            return Some(Some(self.perms[pick].id));
+        }
         let pick = self
             .h_aura_target(ctrl, card)
             .filter(|&i| legal(&self.perms[i]))

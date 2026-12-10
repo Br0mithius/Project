@@ -3225,7 +3225,7 @@ impl<'a> Game<'a> {
             .collect()
     }
 
-    fn pick_perm(
+    pub(crate) fn pick_perm(
         &self,
         cands: &[usize],
         prompt: &str,
