@@ -10,7 +10,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
-3. The app ships card values measured with the same code it runs. **Done** (v18 pooled with v17, v16 and v15, 7 Dec: `data/campaign_bd64a7a/`, cards and lands; `export_values.py --pool`).
+3. The app ships card values measured with the same code it runs. **Done** (v20 pooled with v18, v17, v16 and v15, 11 Dec: `data/campaign_33d8a56/`, cards and lands; `export_values.py --pool`).
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is

@@ -1690,6 +1690,16 @@ more than 3 se). Against the previous pooled values on version-18 code, seeds 15
 (`data/builder_bench_v18/`). Adding a fourth campaign to a pool of three gains little on the
 benchmark: the pool's values are now limited less by games per card.
 
+## 11 Dec: version 20 joins the pooled card values
+
+Campaign `research/data/campaign_33d8a56/` (SIM_VERSION 20, seeds 51-53, stages 1-3 and lands)
+pooled with the v18, v17, v16 and v15 campaigns (35 / 30 / 31 / 26 older values left out as
+changed by more than 3 se). Against the previous pooled values on version-20 code, ten fresh
+seeds 199-257: -0.14 ± 0.11 (sd 0.36, ahead on four), flat within noise
+(`data/builder_bench_v20/`). Second campaign in a row with no measurable benchmark gain: with
+five campaigns pooled, more games per card no longer move the builder; gains now have to come
+from the builder or the simulator, not from re-measuring.
+
 
 ## 10 Dec: `FREE_HELD` adopted at SIM_VERSION 20 - removal counts what it frees
 
