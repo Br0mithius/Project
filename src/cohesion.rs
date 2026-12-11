@@ -396,24 +396,38 @@ pub fn is_filler(card: &Card) -> bool {
 /// counts as doing a job.
 pub const MEASURED_JOB_FLOOR: f32 = 0.5;
 
-/// Filler for a cohesive build: no job, and not measured clearly above a vanilla 3-drop.
-pub fn is_filler_for(card: &Card, db: &crate::db::CardDb) -> bool {
-    is_filler(card)
-        && !db
-            .sim_values
-            .power(&card.name)
-            .is_some_and(|p| p.value - p.se >= MEASURED_JOB_FLOOR)
+/// Filler for a cohesive build: no job, and not measured clearly above a vanilla 3-drop,
+/// as measured for the deck's commander (`analysis::measured_power`), not pooled over every
+/// deck. Pooled over the 22 campaign decks Rapid Rescue (+0.41 ± 0.08), She-Hulk, Jade
+/// Defender and Dependable Quinjet fell under the floor and left Thanos's pool, though the
+/// Thanos lists measure them +1.0 to +1.3 (11 Dec; builder gate on the owner's pool, gap to
+/// the tested list: Session 5 -2.61 -> -1.20 ± 0.37, Session 6 -3.63 -> -0.15; benchmark
+/// flat, only the Thanos and Storm builds change). Variant 4 puts the pooled value back.
+pub fn is_filler_for(card: &Card, db: &crate::db::CardDb, commander: Option<&str>) -> bool {
+    let p = if crate::analysis::variant_on(4) || commander.is_none() {
+        db.sim_values.power(&card.name)
+    } else {
+        crate::analysis::measured_power(db, &card.name, commander)
+    };
+    is_filler(card) && !p.is_some_and(|p| p.value - p.se >= MEASURED_JOB_FLOOR)
 }
 
 /// `coll` without filler: the pool a cohesive build may draw from (lands kept).
-pub fn without_filler(coll: &Collection, db: &crate::db::CardDb) -> Collection {
+pub fn without_filler(
+    coll: &Collection,
+    db: &crate::db::CardDb,
+    commander: Option<&str>,
+) -> Collection {
     // Rebuilt with `Collection::new`, not by editing `counts`: ownership lookups go
     // through the collection's index, which must drop the filler too.
     // A card playtests measured clearly above a vanilla 3-drop is not filler, whatever job
     // the reading finds: Rage into the Valley (+1.6), She-Hulk, Jade Defender, Rapid Rescue
     // and Beorn's Hospitality were kept out of Thanos's build this way (1 Dec; was variant
     // 64: benchmark +0.08 / +0.36 alone, +0.29 / +0.53 with ramp minimum 4).
-    coll.filtered(|name| db.get(name).is_none_or(|card| !is_filler_for(card, db)))
+    coll.filtered(|name| {
+        db.get(name)
+            .is_none_or(|card| !is_filler_for(card, db, commander))
+    })
 }
 
 #[cfg(test)]
@@ -424,6 +438,19 @@ mod tests {
     fn db() -> CardDb {
         let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
         CardDb::load(&dir.join("cards.json")).unwrap()
+    }
+
+    #[test]
+    fn filler_judged_by_the_commanders_own_value() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let mut db = CardDb::load(&dir.join("cards.json")).unwrap();
+        db.attach_ratings(&dir);
+        let c = db.get("Rapid Rescue").unwrap().clone();
+        assert!(is_filler(&c));
+        // Pooled over every deck it sits under the floor; the Thanos lists measure it well
+        // above, so it stays in Thanos's pool.
+        assert!(is_filler_for(&c, &db, None));
+        assert!(!is_filler_for(&c, &db, Some("Thanos, the Mad Titan")));
     }
 
     #[test]
@@ -507,7 +534,7 @@ mod tests {
             1
         ));
         assert!(swap_keeps_plan(&deck, &db, "Storm, Windrider", "Web Up", 1));
-        let jc = without_filler(&coll, &db);
+        let jc = without_filler(&coll, &db, None);
         assert_eq!(jc.owned("Crimson Operative"), 0);
         assert_eq!(jc.owned("Sol Ring"), 1);
     }
