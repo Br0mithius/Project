@@ -15,4 +15,4 @@ game seeds (61, 62, 63).
 
 Exported 11 Dec: `export_values.py --commit a61a571 --pool bd64a7a,78a86f0,524a618,b732666 --sim 21`
 (14,110 card rows over 22 decks, 34 land rows). Builder benchmark against the pooled v18
-values: +0.86 ± 0.07 over ten fresh seeds, ahead on all ten (`data/builder_bench_v21/`).
+values: +0.86 ± 0.07 over ten fresh seeds, +0.55 ± 0.10 on the review's eight; +0.73 ± 0.07 over all 18, ahead on every one (`data/builder_bench_v21/`).

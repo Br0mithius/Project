@@ -74,8 +74,8 @@ each list.
 - Version 21 campaign (`data/campaign_a61a571/`, main a61a571, seeds 61-63, stages 1-3 and
   lands; inputs refreshed for PR 93's Will and Drake and PR 94's archenemy table) joined the
   pool: `export_values.py --commit a61a571 --pool bd64a7a,78a86f0,524a618,b732666 --sim 21`.
-  Against the pooled v18 values on version-21 code: **+0.86 ± 0.07 over ten fresh seeds, ahead
-  on all ten** (`data/builder_bench_v21/`); the gain sits in the decks the new table moved most
+  Against the pooled v18 values on version-21 code: **+0.86 ± 0.07 over ten fresh seeds; the review's eight seeds +0.55 ±
+  0.10; all 18: +0.73 ± 0.07, ahead on every one** (`data/builder_bench_v21/`); the gain sits in the decks the new table moved most
   (Doom, Tatyova, Bard), Thanos flat. Rows stamped 21.
 - Next: `campaign_07f4923` measures the same decks against typical real cards of each cost
   instead of a vanilla N/N (`measure_commander --typical 5`); it ships only if it beats these.

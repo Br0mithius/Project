@@ -1793,7 +1793,7 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
 ## 11 Dec: SIM 21 card values (+0.86) and why Pet Avengers reads high
 
 - The SIM 21 campaign (campaign_a61a571) pooled with the v18-v15 campaigns beats the pooled v18
-  values by **+0.86 ± 0.07 on ten fresh benchmark seeds (359-419), all ten ahead**. Unlike the
+  values by **+0.86 ± 0.07 on ten fresh benchmark seeds (359-419) and +0.55 ± 0.10 on the review's eight (421-461): +0.73 ± 0.07 over 18, ahead on every seed**. Unlike the
   flat SIM 18 and SIM 20 campaigns, SIM 21 changed the whole table (archenemy focus 1.5 and the
   rebuilt Will / Drake stand-ins), and the gain sits in the decks that moved most (Doom, Tatyova,
   Bard); Thanos flat. Lesson: re-measure when the table changes, not at every engine bump.

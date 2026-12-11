@@ -23,7 +23,9 @@ because the table now treats our seat as its archenemy (focus 1.5, PR 94).
 | 409 | 24.24 | **25.05** | +0.81 |
 | 419 | 25.33 | **26.23** | +0.90 |
 
-**+0.86 ± 0.07 (mean ± se), ahead on all ten seeds.** Per deck (`BENCH_DUMP`, mean over the ten
+**+0.86 ± 0.07 (mean ± se), ahead on all ten seeds.** The independent review's own seeds (same comparison, main then PR): 421 25.63/26.45, 431 23.91/24.29, 433 25.42/25.78, 439 24.64/24.96, 443 24.70/25.81, 449 25.25/25.88, 457 25.49/25.94, 461 24.55/24.91: +0.55 ± 0.10, ahead on 8 of 8. **Over all 18 seeds: +0.73 ± 0.07, ahead on every seed.**
+
+ Per deck (`BENCH_DUMP`, mean over the ten
 seeds) the gain is concentrated where the table changed: Doctor Doom +6.3 / +5.7, Tatyova
 (Drake's commander, rebuilt in PR 93) +4.6 / +4.5, Bard the Bowman +3.2 / +2.8, Zetalpa +2.4;
 27 of 44 decks ahead. Thanos +0.2 / +0.2 (flat). Worst: Spider-Woman -1.7 / -0.9, Dwalin -1.0.
