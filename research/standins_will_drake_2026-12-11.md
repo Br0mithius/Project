@@ -52,4 +52,12 @@ was 3 of 6, and he lost both session 10 games). A middle pass with the old pool 
 The app installs the new table once (`paths::LEAGUE_DATA_VERSION` bumped; the old table is kept
 as `table.before-update.json`).
 
+Plausibility (review of PR 93): Drake has 21 rares/mythics, in line with real lists (JD 21,
+Thomas 20). Will has 29 with 13 mythics, more than any known list (at most 21 / 8), because
+`--pool 400 100` means owning the whole set. So **Will is an upper bound**. The doc's first build
+had 7 Swamp and no Mountain under red cards; fixed to 4 Swamp and 3 Mountain (pips 23 black, 14
+red), with no measurable change: 25.6% against 26.2%, paired difference -0.6 ± 0.6. The review's
+pod on its own seed (4,000 games, S5 Thanos): 42.4% at focus 1.0, 31.1% at 1.25, 24.9% at 1.5.
+If Will plays too strong at the table, the middle pass (default pool, about 21%) is the step down.
+
 If Brom shares real lists or key cards, replace these decks.

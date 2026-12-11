@@ -35,6 +35,7 @@ Deck
 1 Lich's Relic
 1 Liliana, Dreadhorde General
 1 Mjölnir, Hammer of Thor
+3 Mountain
 1 My Precious
 1 Overwrite the Multiverse
 1 Painful Quandary
@@ -47,7 +48,7 @@ Deck
 1 Sire of Seven Deaths
 1 Stingerquill Annex
 1 Surveillance Room
-7 Swamp
+4 Swamp
 1 Swiftfoot Boots
 1 Temple of Malice
 1 The Lonely Mountain
