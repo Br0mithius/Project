@@ -183,6 +183,14 @@ pub fn sim_literals() -> &'static [String] {
                     }
                 }
             }
+            // `has!(t, "phrase")`: a phrase read from the text's precomputed facts.
+            for part in s.split("has!(").skip(1) {
+                if let Some(lit) = part.split('"').nth(1) {
+                    if lit.len() >= 12 && !lit.contains('\\') {
+                        out.push(lit.to_string());
+                    }
+                }
+            }
         }
         out.sort();
         out.dedup();

@@ -2064,6 +2064,10 @@ pub const RULES: &[(&str, &str)] = &[
         "would be put into a graveyard from anywhere, exile it instead",
         "exiles cards instead of the graveyard",
     ),
+    (
+        "would be put into your graveyard from anywhere, exile it instead",
+        "exiles cards instead of the graveyard",
+    ),
     ("poison counter", "gives poison counters"),
     ("base power and toughness", "sets base power/toughness"),
     ("players can't gain life", "stops all life gain"),

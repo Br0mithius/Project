@@ -107,7 +107,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 22: the league moved to 75-card singleton (11 Dec 2026, from Session 6): the league
 //    setup (research/s5_setup, s6_setup), the table's and peer field's decks and the
 //    stand-ins are 75-card singleton lists, so every simulated game is played with 75-card
-//    decks. Card values measured with 60-card decks are stale.
+//    decks. Card values measured with 60-card decks are stale. Same bump: Brom's
+//    Reality Fracture packs - Necrodominance played (skip draw, pay life to draw, hand
+//    size five, own graveyard exiled), Arc of Fortune lets each player choose, Unsummon
+//    and Extended Absence choose their targets as they are cast.
 pub const SIM_VERSION: u32 = 22;
 
 pub const FILE: &str = "sim_card_values.tsv";

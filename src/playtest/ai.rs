@@ -3129,6 +3129,7 @@ fn effect_now_with(
             let theirs: f32 = g
                 .opponents(p)
                 .into_iter()
+                .filter(|&o| wheels(g, o, p))
                 .map(|o| 2.5 * refill(o) as f32 * 0.4 * weight(g, p, o))
                 .sum();
             draw_value(g, p, refill(p)) - theirs
@@ -4368,6 +4369,29 @@ pub fn wants_to_pay(g: &Game, ctx: &Ctx, ab: &SimAbility, pc: &PayCost) -> bool 
     }
 }
 
+/// "Each player may discard their hand and draw seven cards" (Arc of Fortune): does player
+/// `p` take the new seven? Its caster always does (it chose to cast it); another player when
+/// seven new cards are clearly more than what they hold - four or fewer cards in hand.
+pub fn wheels(g: &Game, p: usize, caster: usize) -> bool {
+    p == caster || g.players[p].hand.len() <= 4
+}
+
+/// "You may pay any amount of life. If you do, draw that many cards" (Necrodominance):
+/// enough to refill the hand to the maximum of five, keeping a cushion of life that grows
+/// with the life the opponents' boards threaten (0: pay nothing).
+pub fn life_amount(g: &Game, p: usize) -> i32 {
+    let pl = &g.players[p];
+    let threat: i32 = g
+        .perms
+        .iter()
+        .filter(|x| x.ctrl as usize != p && x.is_creature())
+        .map(|x| x.p.max(0) as i32)
+        .sum();
+    let cushion = 10 + threat / 2;
+    let want = 6 - pl.hand.len() as i32;
+    want.min(pl.life - cushion).clamp(0, 6)
+}
+
 /// What paying a resolving ability's cost would cost `p` (None: can't pay; Some(None):
 /// costs nothing worth counting).
 fn pay_price(g: &Game, p: usize, src_id: Option<u32>, pc: &PayCost) -> Option<Option<f32>> {
@@ -4414,6 +4438,13 @@ fn pay_price(g: &Game, p: usize, src_id: Option<u32>, pc: &PayCost) -> Option<Op
                 return None;
             }
             *n as f32 * if pl.life < 15 { 0.3 } else { 0.1 }
+        }
+        ResCost::LifeAny => {
+            let n = life_amount(g, p);
+            if n <= 0 {
+                return None;
+            }
+            n as f32 * if pl.life < 15 { 0.3 } else { 0.1 }
         }
         ResCost::Discard => {
             if pl.hand.is_empty() {

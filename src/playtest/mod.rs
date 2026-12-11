@@ -3694,20 +3694,24 @@ impl<'a> Game<'a> {
         self.phase_triggers(a, Phase::Upkeep);
         self.priority_window();
         self.empty_pools();
-        self.enter_step(Step::Draw);
-        // (A player who lost in their upkeep takes no further actions - CR 800.4a.)
-        if !first_turn && self.players[a].alive {
-            self.ext.draw_step_first = true;
-            self.draw(a, 1);
-            self.ext.draw_step_first = false;
-            // "At the beginning of each opponent's draw step" (The Theorist): in the draw
-            // step - not when it is skipped.
-            self.phase_triggers(a, Phase::Draw);
+        // "Skip your draw step" (Necrodominance): the step doesn't happen at all - no draw,
+        // no "beginning of the draw step" triggers, no priority in it (CR 614.1b, 614.10).
+        if !self.controls_static(a, None, |t| has!(t, "skip your draw step")) {
+            self.enter_step(Step::Draw);
+            // (A player who lost in their upkeep takes no further actions - CR 800.4a.)
+            if !first_turn && self.players[a].alive {
+                self.ext.draw_step_first = true;
+                self.draw(a, 1);
+                self.ext.draw_step_first = false;
+                // "At the beginning of each opponent's draw step" (The Theorist): in the
+                // draw step - not when it is skipped.
+                self.phase_triggers(a, Phase::Draw);
+            }
+            self.run_pending();
+            self.sba();
+            self.priority_window();
+            self.empty_pools();
         }
-        self.run_pending();
-        self.sba();
-        self.priority_window();
-        self.empty_pools();
         if self.players[a].alive {
             self.main_turn(a, hijacked);
         }
@@ -3905,6 +3909,10 @@ impl<'a> Game<'a> {
             usize::MAX
         } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is ten")) {
             10
+        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is five")) {
+            // (Necrodominance; a "no maximum hand size" above wins - CR 402.2 lets the
+            // effects apply in timestamp order, simplified to the larger size.)
+            5
         } else {
             7
         };

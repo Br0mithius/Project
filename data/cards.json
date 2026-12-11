@@ -12712,6 +12712,23 @@
     "note": "Rules text, cost, type and P/T from the Forge card database (github.com/Card-Forge/forge); number and rarity from its The Hobbit edition list."
   },
   {
+    "name": "Necrodominance",
+    "mana_cost": "{B}{B}{B}",
+    "cmc": 3,
+    "type_line": "Legendary Enchantment",
+    "oracle_text": "Skip your draw step.\nAt the beginning of your end step, you may pay any amount of life. If you do, draw that many cards.\nYour maximum hand size is five.\nIf a card or token would be put into your graveyard from anywhere, exile it instead.",
+    "power": null,
+    "toughness": null,
+    "rarity": "mythic",
+    "color_identity": [
+      "B"
+    ],
+    "set": "SPG",
+    "collector_number": null,
+    "confidence": "verified",
+    "note": "Rules text, cost, type and P/T from the Mana Mixer league card database (Scryfall oracle data), 11 Dec 2026; collector number not listed there. Special Guests printing (2 Oct 2026), found in Reality Fracture packs; opened by Brom."
+  },
+  {
     "name": "Needletooth Pack",
     "mana_cost": "{3}{G}{G}",
     "cmc": 5,
@@ -15443,6 +15460,24 @@
     "collector_number": "203",
     "confidence": "verified",
     "note": "Rules text, cost, type and P/T from the Forge card database (github.com/Card-Forge/forge); number and rarity from its Reality Fracture edition list."
+  },
+  {
+    "name": "Saheeli, Jewel of Avishkar",
+    "mana_cost": "{2}{U}{R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Artificer",
+    "oracle_text": "Thopters you control have haste.\nWhenever you cast a noncreature spell, create a 1/1 colorless Thopter artifact creature token with flying.",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "uncommon",
+    "color_identity": [
+      "U",
+      "R"
+    ],
+    "set": "FRA",
+    "collector_number": null,
+    "confidence": "verified",
+    "note": "Rules text, cost, type and P/T from the Mana Mixer league card database (Scryfall oracle data), 11 Dec 2026; collector number not listed there. Opened in Brom's Reality Fracture packs."
   },
   {
     "name": "Samut, Hazoret's Champion",

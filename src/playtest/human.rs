@@ -2622,6 +2622,45 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// "Each player may discard their hand and draw seven cards": does `p` do it?
+    pub(crate) fn h_wheels(&self, p: usize, caster: usize) -> bool {
+        let ai_pick = ai::wheels(self, p, caster);
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        match self.ask(
+            Ask::YesNo {
+                prompt: "Discard your hand and draw seven cards?".into(),
+                suggested: ai_pick,
+            },
+            false,
+        ) {
+            Answer::Yes(b) => b,
+            _ => ai_pick,
+        }
+    }
+
+    /// "You may pay any amount of life" (Necrodominance): how much.
+    pub(crate) fn h_life_amount(&self, p: usize) -> i32 {
+        let ai_pick = ai::life_amount(self, p);
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        let max = (self.players[p].life - 1).max(0);
+        match self.ask(
+            Ask::Number {
+                prompt: "Pay how much life (draw that many cards)?".into(),
+                min: 0,
+                max,
+                suggested: ai_pick.min(max),
+            },
+            false,
+        ) {
+            Answer::Num(n) => n.clamp(0, max),
+            _ => ai_pick.min(max),
+        }
+    }
+
     /// Modes of a modal ability.
     pub(crate) fn h_modes(&self, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usize> {
         let ai_pick = ai::choose_modes(self, ctx, ab, used);

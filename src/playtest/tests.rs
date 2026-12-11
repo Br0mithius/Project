@@ -13281,3 +13281,110 @@ fn token_ability_table_matches_its_shortcut() {
         assert_eq!(n > 0, has, "{:?} has {} abilities", tok, n);
     }
 }
+
+/// Necrodominance: its controller skips their draw step, pays life at their end step to
+/// draw that many cards, keeps at most five, and their cards and tokens going to their
+/// graveyard are exiled instead; an opponent's cards still reach their graveyard.
+#[test]
+fn necrodominance() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Necrodominance").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    // A whole turn: no card in the draw step, then life paid for cards at the end step and
+    // the hand cut to five in the cleanup step.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    g.players[0].hand = vec![];
+    g.players[0].library = vec![0; 20];
+    g.players[0].life = 30;
+    g.take_turn(0, false);
+    let paid = 30 - g.players[0].life;
+    assert!(paid > 0, "pays life at the end step");
+    assert!(g.players[0].hand.len() <= 5, "maximum hand size five");
+    assert_eq!(
+        20 - g.players[0].library.len() as i32,
+        paid,
+        "draws only what it paid for: the draw step was skipped"
+    );
+    // ... it pays nothing when its life is low.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 1);
+    g.players[0].hand = vec![];
+    g.players[0].library = vec![0; 20];
+    g.players[0].life = 8;
+    g.take_turn(0, false);
+    assert_eq!(g.players[0].life, 8);
+    assert_eq!(g.players[0].library.len(), 20);
+    // The replacement: our dying creature is exiled, the opponent's goes to their graveyard.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    let ours = put(&mut g, 0, 2);
+    let theirs = put(&mut g, 1, 2);
+    let i = g.idx(ours).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    let i = g.idx(theirs).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    assert!(g.players[0].graveyard.is_empty());
+    assert_eq!(g.players[0].exile, vec![2]);
+    assert_eq!(g.players[1].graveyard, vec![2]);
+    // ... and a discarded card too.
+    g.players[0].hand = vec![2];
+    let c = g.players[0].hand.remove(0);
+    g.put_discarded(0, c);
+    assert_eq!(g.players[0].exile, vec![2, 2]);
+}
+
+/// Arc of Fortune: "each player may discard their hand and draw seven cards" - a player
+/// holding a full hand keeps it (and draws nothing); the others take seven new cards.
+#[test]
+fn arc_of_fortune_each_player_chooses() {
+    let db = db();
+    let mut d = prep_db(&db, &["Variable Chaser"]);
+    d.cards.push(compile(&Card::basic_land("Island", 'U')));
+    let mut g = Game::new(&[&d, &d, &d], &Rules::default(), Rng::new(7));
+    for p in g.players.iter_mut() {
+        p.library = vec![1; 30];
+        p.command.clear();
+        p.graveyard.clear();
+    }
+    g.active = 0;
+    g.players[0].hand = vec![1; 2];
+    g.players[1].hand = vec![1; 7];
+    g.players[2].hand = vec![1; 1];
+    let id = put(&mut g, 0, 0);
+    lands(&mut g, 0, 3, 'U');
+    assert!(perm(&g, id).prepared);
+    assert!(g.cast(0, Src::Prepared(id), CastOpts::default()));
+    assert_eq!(g.players[0].hand.len(), 7, "the caster wheels");
+    assert_eq!(g.players[1].hand.len(), 7, "a full hand is kept");
+    assert!(g.players[1].graveyard.is_empty(), "... not discarded");
+    assert_eq!(g.players[1].library.len(), 30, "... and draws nothing");
+    assert_eq!(g.players[2].hand.len(), 7);
+    assert_eq!(g.players[2].graveyard.len(), 1);
+}
+
+/// Unsummon chooses its target as it is cast (CR 601.2c) and returns it as it resolves.
+#[test]
+fn unsummon_announces_its_target() {
+    let db = db();
+    let c = compile(db.get("Unsummon").unwrap());
+    assert!(crate::playtest::compile::announce_slots(&c.abilities[0]).is_some());
+    let d0 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Unsummon").unwrap().clone(),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    let giant = put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(giant).is_none());
+    assert_eq!(g.players[1].hand, vec![0], "back in its owner's hand");
+}

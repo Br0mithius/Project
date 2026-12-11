@@ -632,6 +632,7 @@ impl RecalcInputs {
             cast_probe,
             impulse_cast: _,
             draw_step_first: _,
+            wheel_declined: _,
             last_bounced,
             exiled_for_cost: _,
             paying: _,
@@ -1969,6 +1970,9 @@ pub struct GameExtra {
     /// The next card drawn is the first one of its player's draw step (Bard, King of Dale
     /// leaves that one alone).
     pub draw_step_first: bool,
+    /// "Each player may discard their hand and draw seven cards" (Arc of Fortune): the
+    /// players (bits) who chose not to, so they don't draw either.
+    pub wheel_declined: u32,
     /// Permanents the last bounce effect returned to hand ("for each creature returned to
     /// your hand this way").
     pub last_bounced: i32,
@@ -5643,7 +5647,8 @@ impl<'a> Game<'a> {
     }
 
     /// "If a card or token would be put into a graveyard from anywhere, exile it instead"
-    /// (Rest in Peace), "... into an opponent's graveyard ..." (Leyline of the Void): is a
+    /// (Rest in Peace), "... into an opponent's graveyard ..." (Leyline of the Void), "...
+    /// into your graveyard ..." (Necrodominance, its controller's own cards): is a
     /// card (or a token, `token`) going to player `owner`'s graveyard exiled instead?
     pub fn graveyard_exiled(&self, owner: usize, token: bool) -> bool {
         self.perms.iter().any(|x| {
@@ -5658,7 +5663,9 @@ impl<'a> Game<'a> {
                 return false;
             }
             let f = self.card(r).gy_exile;
-            (f & GY_EXILE_ALL != 0 || f & GY_EXILE_OPP != 0 && x.ctrl as usize != owner)
+            (f & GY_EXILE_ALL != 0
+                || f & GY_EXILE_OPP != 0 && x.ctrl as usize != owner
+                || f & GY_EXILE_YOURS != 0 && x.ctrl as usize == owner)
                 && (!token || f & GY_EXILE_TOKENS != 0)
         })
     }
