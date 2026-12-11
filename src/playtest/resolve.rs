@@ -3206,14 +3206,9 @@ impl<'a> Game<'a> {
             self.next_stack_id += 1;
             // Step S3a, part 9: a triggered ability chooses its targets as it is put on
             // the stack (CR 603.3d).
-            let announced = if self.ext.announce_targets {
-                let oi = self.ext.announcing_id.replace(id);
-                let a = self.announce_on_stack(&pend);
-                self.ext.announcing_id = oi;
-                a
-            } else {
-                None
-            };
+            let oi = self.ext.announcing_id.replace(id);
+            let announced = self.announce_on_stack(&pend);
+            self.ext.announcing_id = oi;
             // A triggered ability that can't choose any target is removed from the stack
             // (CR 603.3d): nothing of it happens. (An activated ability with none couldn't
             // have been activated, CR 602.2b; the bot's activation checks come first.) What

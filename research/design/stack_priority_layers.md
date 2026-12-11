@@ -281,11 +281,14 @@ the pool can't be countered).
 
 Not done yet, and known:
 
-- The at-resolution path is kept: abilities that don't announce yet (every shape
-  `announce_slots` doesn't cover; fights announce since S5, `SlotKind::Fight`, when the
-  source fights or "then it fights" follows a target of ours, judged with the pumps and
-  counters the ability gives first) still use it, and tests turn the switch off to
-  compare. It goes when the last of them announces.
+- (PR 90, no game change.) The switch is gone: `compile::ANNOUNCE_TARGETS`,
+  `GameExtra::announce_targets` and baseline's `--announce-targets` were removed, and every
+  ability `announce_slots` covers always announces. Log hashes equal main on 10,000 league
+  (seed 7001) and 10,000 peer (seed 7002) games. The tests that compared the switch off
+  now check the announced play only; the sacrifice-ward exile test uses a wording that
+  doesn't announce yet. The choice on resolution stays only for the shapes `announce_slots`
+  doesn't cover (`sim_coverage --gaps` lists them; fights announce since S5,
+  `SlotKind::Fight`); it goes when the last of them announces.
 - (Done after PR 71.) A human who casts a spell for its sneak cost chooses the attacker it
   returns (`Game::h_sneak_returns`); the bots keep `ai::sneak_returns`.
 - A ward trigger whose permanent has left uses the ward the permanent last had.
@@ -454,6 +457,8 @@ Not done yet, and known:
   activated. Thanos S5 hero 74.97, S6 73.72 on SIM 20. What the census still lists (1 or 2
   deck slots each: Drakuseth, Stolen Stark Tech, Red Hulk's reflexive trigger, Panther
   Pounce, River's Rebuke) would only play differently once bots respond on the stack.
+  **Deferred** (10 Dec): these census leftovers, the reflexive-trigger split (CR 603.12)
+  and L3 (section 5.2) wait until bots respond on the stack or the pool grows.
 - The fast path and bots acting in the new windows (S5) are still ahead; the human
   already gets priority in every step (S4c part 2).
 
@@ -874,7 +879,7 @@ Stack and priority
 | S2 | Split `cast_inner` and `activate_inner` into `announce` and `resolve_top`; spells and abilities pass through the stack but resolve at once. `respond_to_spell` is called between the two. | Same. | no |
 | S3a | Targets on announcement, built behind one compile-time switch that is off (R14): one effect kind per PR learns to take stored targets (destroy and exile; damage; pump and grant; Auras; counterspells; the rest), whole abilities move when all their kinds can (R13). `legal_now` on resolution. | Same while the switch is off (old against new hashes equal). With the switch on in tests only, each PR's unit tests run. | no |
 | S3t | Triggers set off by an announced target stay pending during announcement and go on the stack above the spell once it is cast (section 3.4). Required before any multi-target ability is announced and before S3b. | Same while the switch is off. Switch on: these triggers are ordered with the other cast triggers. | no |
-| S3b | Flip the switch, delete the at-resolution path for migrated abilities. Shipped at SIM 16 with the switch on; the deletion waits (section 3.6). | Changes: the bot picks targets before costs are paid, before cast triggers resolve and before a counterspell answers, so on a slightly different board; a target made illegal in between now fizzles. | yes, once |
+| S3b | Flip the switch, delete the at-resolution path for migrated abilities. Shipped at SIM 16 with the switch on; the switch itself was removed in PR 90 (section 3.6). Shapes that don't announce yet still choose on resolution. | Changes: the bot picks targets before costs are paid, before cast triggers resolve and before a counterspell answers, so on a slightly different board; a target made illegal in between now fizzles. | yes, once |
 | S4 | `priority_round` with the dirty flag and the fast path, in every step. Bots act only in today's windows; protection stays inside resolution (R17). Human gets full priority. Ward becomes a trigger on the stack (section 3.4). | Rules changes only, listed in section 4.3 rule 1. | yes |
 | S5 | New bot uses of priority as `ai::exp` flags, each measured. Protection and regeneration special cases in `resolve.rs` are replaced by responses. | Bot behaviour, adopted rule by rule. | yes, per adopted batch |
 

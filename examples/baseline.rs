@@ -18,9 +18,6 @@
 //! could not take (`LayerCount` in `playtest/state.rs`; design step L0), and prints the
 //! shares of games, calls and permanents. The games played are the same.
 //!
-//! `--announce-targets`: stack step S3a's switch on (targets chosen as a spell is cast, for
-//! the abilities that can), to see what S3b will change before it is flipped.
-//!
 //! Game `g` plays on the seed `mix(seed, g)`, so a run is the same on any machine and any
 //! thread count for one build of the engine.
 use msh_deckbuilder::analysis::Rng;
@@ -76,7 +73,6 @@ fn main() {
     let mut hash_file: Option<String> = None;
     let mut only: Option<usize> = None;
     let mut layer_count = false;
-    let mut announce = false;
     let mut files: Vec<String> = Vec::new();
     let mut k = 3;
     while k < args.len() {
@@ -90,11 +86,6 @@ fn main() {
             "--focus" => rules.focus_us = args[k + 1].parse().expect("focus"),
             "--peer" => {
                 peer = true;
-                k += 1;
-                continue;
-            }
-            "--announce-targets" => {
-                announce = true;
                 k += 1;
                 continue;
             }
@@ -177,9 +168,6 @@ fn main() {
                     }
                     if only.is_some_and(|o| o != g) {
                         continue;
-                    }
-                    if announce {
-                        game.ext.announce_targets = true;
                     }
                     if layer_count {
                         game.ext.layer_count = Some(Default::default());

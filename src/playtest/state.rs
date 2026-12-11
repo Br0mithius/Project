@@ -670,7 +670,6 @@ impl RecalcInputs {
             // (L0's tally, written after a recalc; S3a's target announcement, read while a
             // spell is cast or resolves and by the search for targets.)
             layer_count: _,
-            announce_targets: _,
             announcing: _,
             announcing_id: _,
             spell_targets: _,
@@ -1478,8 +1477,8 @@ pub struct SpellOnStack {
     pub must_target: u8,
     /// For "whenever you cast a spell that targets ...".
     pub watch: Option<CastWatch>,
-    /// Its targets, chosen as it was cast (CR 601.2c): only with `GameExtra::announce_targets`
-    /// on, and only for a spell whose ability is announced (`compile::announce_slots`).
+    /// Its targets, chosen as it was cast (CR 601.2c): only for a spell whose ability is
+    /// announced (`compile::announce_slots`).
     pub targets: Option<Announced>,
     pub spell_types: u16,
     /// `Game::casting`, `cur_x` and split second as they were before this spell: put back
@@ -1791,10 +1790,6 @@ pub struct GameExtra {
     pub protect_offered: Vec<(u8, u32)>,
     /// Set while an ability resolves when it turns out not to (`unresolved`).
     pub not_resolving: bool,
-    /// Step S3a: targets are chosen when a spell is cast (for the abilities that can:
-    /// `compile::announce_slots`) instead of when it resolves. `compile::ANNOUNCE_TARGETS`
-    /// in play (off until S3b); tests turn it on.
-    pub announce_targets: bool,
     /// Targets are being chosen on announcement: the choice and what targeting sets off
     /// (ward, "becomes the target") happen now, the owner's answers when it resolves.
     pub announcing: bool,
@@ -6260,12 +6255,11 @@ impl<'a> Game<'a> {
 
     /// The spell being cast targets this permanent or player: sets off "whenever you cast a
     /// spell that targets ..." (Colleen Wing, Fin Fang Foom, Speedball) by what the spell
-    /// really targets. The engine chooses a spell's targets as its abilities resolve, so the
-    /// trigger is set off at that moment and resolves at once - before the spell's effect,
-    /// as when the targets are chosen on casting and the trigger goes on the stack above the
-    /// spell. A target chosen any other way sets nothing off. When the target is chosen as
-    /// the spell is announced (`ANNOUNCE_TARGETS`), the trigger does wait and go on the stack
-    /// above the spell (design 3.4, step S3t).
+    /// really targets. When the target is chosen as the spell is announced, the trigger waits
+    /// and goes on the stack above the spell (design 3.4, step S3t). A spell whose ability
+    /// doesn't announce yet chooses as it resolves: the trigger is set off at that moment
+    /// and resolves at once, before the spell's effect. A target chosen any other way sets
+    /// nothing off.
     pub(crate) fn spell_target_chosen(&mut self, perm: Option<u32>, player: Option<usize>) {
         let Some(w) = self.ext.cast_watch.as_ref().filter(|w| w.live) else {
             return;
