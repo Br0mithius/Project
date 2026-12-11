@@ -38,7 +38,14 @@ fn main() {
         .chars()
         .map(|c| c.to_ascii_uppercase().to_string())
         .collect();
-    let base = msh_deckbuilder::table::realistic_pool(&pool_cmd, &db, 66, 14, seed);
+    // `--pool <commons/uncommons per colour> <rares>`: a deeper pool for a player who has
+    // added cards outside the trade market (shops, skill trees, auctions); default 66 14.
+    let (pc, pr) = a
+        .iter()
+        .position(|x| x == "--pool")
+        .map(|i| (a[i + 1].parse().expect("pool size"), a[i + 2].parse().expect("rares")))
+        .unwrap_or((66, 14));
+    let base = msh_deckbuilder::table::realistic_pool(&pool_cmd, &db, pc, pr, seed);
     let mut counts = base.counts.clone();
     if let Some(i) = a.iter().position(|x| x == "--with") {
         for name in a[i + 1].split(';').map(str::trim).filter(|s| !s.is_empty()) {

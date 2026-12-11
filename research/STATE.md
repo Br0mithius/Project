@@ -163,7 +163,7 @@ From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder
   card in each of the 22 campaign decks, one row per card and deck, labelled with the
   commander, and the land-against-a-basic rows of both Thanos lists. When the code's version
   moves on, a card keeps its newest older value and the app says so.
-- `league_data/table.json`: the stand-ins for Drake, Will and JD (from earlier sessions). Their
+- `league_data/table.json`: the stand-ins for Drake, Will and JD. Will and Drake rebuilt 11 Dec at real strength (assumptions and calibration: `research/standins_will_drake_2026-12-11.md`); JD from earlier sessions. Their
   real lists will never be available (owner, 3 Dec), so the stand-ins are permanent. Javi's
   stand-in rebuilt on 3 Dec from the owner's description (Super-Skrull, an Elf deck with white
   removal; black-green-white, his seven known trade picks, `examples/build_standin`); low
