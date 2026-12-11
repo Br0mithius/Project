@@ -244,7 +244,17 @@ fn perm_value_uncached(g: &Game, i: usize) -> f32 {
     if x.is_creature() {
         let p = x.p.max(0) as f32;
         v += p + 0.6 * x.t.max(0) as f32 + kw_value(x.eff_kw, p);
-        if x.locked {
+        // Tapped under an Aura that keeps it from untapping ("Enchanted creature loses all
+        // abilities and doesn't untap during its controller's untap step": Infinite
+        // Coursework) it can't attack or block either: worth no more than a locked one, so
+        // no one spends removal or attention on it.
+        let held_down = x.tapped
+            && g.perms.iter().any(|y| {
+                y.attached == Some(x.id)
+                    && !y.no_abilities
+                    && y.card.is_some_and(|r| g.card(r).attached_no_untap)
+            });
+        if x.locked || held_down {
             v *= 0.25;
         }
     }
@@ -4377,8 +4387,9 @@ pub fn wheels(g: &Game, p: usize, caster: usize) -> bool {
 }
 
 /// "You may pay any amount of life. If you do, draw that many cards" (Necrodominance):
-/// enough to refill the hand to the maximum of five, keeping a cushion of life that grows
-/// with the life the opponents' boards threaten (0: pay nothing).
+/// enough to refill the hand to the maximum of five (a sixth card would be discarded in the
+/// cleanup step: a life paid for nothing), keeping a cushion of life that grows with the
+/// life the opponents' boards threaten (0: pay nothing).
 pub fn life_amount(g: &Game, p: usize) -> i32 {
     let pl = &g.players[p];
     let threat: i32 = g
@@ -4388,8 +4399,8 @@ pub fn life_amount(g: &Game, p: usize) -> i32 {
         .map(|x| x.p.max(0) as i32)
         .sum();
     let cushion = 10 + threat / 2;
-    let want = 6 - pl.hand.len() as i32;
-    want.min(pl.life - cushion).clamp(0, 6)
+    let want = 5 - pl.hand.len() as i32;
+    want.min(pl.life - cushion).clamp(0, 5)
 }
 
 /// What paying a resolving ability's cost would cost `p` (None: can't pay; Some(None):
