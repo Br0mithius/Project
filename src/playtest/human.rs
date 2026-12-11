@@ -2622,6 +2622,27 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// "You may pay any amount of life" (Necrodominance): how much.
+    pub(crate) fn h_life_amount(&self, p: usize) -> i32 {
+        let ai_pick = ai::life_amount(self, p);
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        let max = (self.players[p].life - 1).max(0);
+        match self.ask(
+            Ask::Number {
+                prompt: "Pay how much life (draw that many cards)?".into(),
+                min: 0,
+                max,
+                suggested: ai_pick.min(max),
+            },
+            false,
+        ) {
+            Answer::Num(n) => n.clamp(0, max),
+            _ => ai_pick.min(max),
+        }
+    }
+
     /// Modes of a modal ability.
     pub(crate) fn h_modes(&self, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usize> {
         let ai_pick = ai::choose_modes(self, ctx, ab, used);

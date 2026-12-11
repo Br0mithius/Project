@@ -183,6 +183,14 @@ pub fn sim_literals() -> &'static [String] {
                     }
                 }
             }
+            // `has!(t, "phrase")`: a phrase read from the text's precomputed facts.
+            for part in s.split("has!(").skip(1) {
+                if let Some(lit) = part.split('"').nth(1) {
+                    if lit.len() >= 12 && !lit.contains('\\') {
+                        out.push(lit.to_string());
+                    }
+                }
+            }
         }
         out.sort();
         out.dedup();
@@ -315,6 +323,19 @@ pub fn card_coverage(card: &Card) -> CardCoverage {
         });
     }
     for u in &parsed.unparsed {
+        // "If a card or token would be put into your graveyard from anywhere, exile it
+        // instead": compiled into `SimCard::gy_exile` (CR 614.1a).
+        if compile::gy_exile_of(u) != 0 && sim.gy_exile != 0 {
+            parts.push(Part {
+                id: "?".into(),
+                trigger: "replacement".into(),
+                text: u.clone(),
+                parsed_as: "cards going to a graveyard are exiled instead".into(),
+                handling: Handling::Exact,
+                notes: "compiled into the card's static fields".into(),
+            });
+            continue;
+        }
         parts.push(Part {
             id: "?".into(),
             trigger: "unparsed".into(),

@@ -2623,8 +2623,15 @@ impl<'a> Game<'a> {
                     ctx.x = Some(x);
                 }
             }
+            // "You may pay any amount of life. If you do, draw that many cards"
+            // (Necrodominance): the amount is the X of "that many" (CR 107.1c - a player
+            // can pay only life they have).
+            if let (true, ResCost::LifeAny) = (want, &pc.cost) {
+                ctx.x = Some(self.h_life_amount(me));
+            }
             let cost = match (&pc.cost, ctx.x) {
                 (ResCost::Mana(m), Some(x)) if m.x => ResCost::Mana(m.plus_generic(x as u32)),
+                (ResCost::LifeAny, Some(x)) => ResCost::Life(x.clamp(0, 255) as u8),
                 (c, _) => c.clone(),
             };
             paid_ok = want
@@ -3111,6 +3118,8 @@ impl<'a> Game<'a> {
                 self.lose_life(me, *n as i32);
                 Some(None)
             }
+            // (The amount is chosen before the payment; unchosen, nothing is paid.)
+            ResCost::LifeAny => None,
             ResCost::Discard => {
                 if self.players[me].hand.is_empty() {
                     return None;

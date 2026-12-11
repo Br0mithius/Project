@@ -142,6 +142,9 @@ pub const GY_EXILE_ALL: u8 = 1;
 pub const GY_EXILE_OPP: u8 = 2;
 /// Tokens too ("a card or token"): they don't die either.
 pub const GY_EXILE_TOKENS: u8 = 4;
+/// Only cards going to its controller's own graveyard ("... into your graveyard ...":
+/// Necrodominance).
+pub const GY_EXILE_YOURS: u8 = 8;
 
 /// The "would be put into a graveyard from anywhere, exile it instead" replacement of a
 /// text (CR 614.1a), as `GY_EXILE_*` bits.
@@ -158,6 +161,10 @@ pub fn gy_exile_of(text: &str) -> u8 {
         "if a card would be put into an opponent's graveyard from anywhere, exile it instead",
     ) {
         GY_EXILE_OPP
+    } else if text.contains(
+        "if a card or token would be put into your graveyard from anywhere, exile it instead",
+    ) {
+        GY_EXILE_YOURS | GY_EXILE_TOKENS
     } else {
         0
     }
@@ -666,6 +673,9 @@ pub enum ResCost {
     SacrificeSelf,
     Mana(Mana),
     Life(u8),
+    /// "You may pay any amount of life. If you do, draw that many cards" (Necrodominance):
+    /// the amount is chosen as it resolves and is the ability's X.
+    LifeAny,
     Discard,
     /// Remove a counter from the source (`plus`: a +1/+1 counter).
     RemoveCounter {
@@ -1070,6 +1080,7 @@ pub const FACTS: &[&str] = &[
     "mana value of the chosen quality",
     "mana value x",
     "mana value x or less",
+    "maximum hand size is five",
     "maximum hand size is ten",
     "no maximum hand size",
     "no more than one creature can attack ~ each combat",
@@ -1091,6 +1102,7 @@ pub const FACTS: &[&str] = &[
     "return ~ from your graveyard",
     "sacrifice it",
     "sacrifice ~",
+    "skip your draw step",
     "spell from your hand",
     "spend this mana only",
     "tap ~",
@@ -1894,6 +1906,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
         // "... until ~ leaves the battlefield. You gain 2 life" (Prayer of Binding).
         Effect::GainLife(n) => !n.x && !text.contains("each player gains"),
+        // "Exile target creature or planeswalker. ~ deals 1 damage to each opponent"
+        // (Extended Absence): no target of its own.
+        Effect::Drain { amount, each: true } => {
+            !amount.x && text.contains("each opponent") && text.matches("target").count() == 1
+        }
         // "Destroy target nonbasic land an opponent controls. That land's controller may
         // search ... You may search your library for a basic land card, put it onto the
         // battlefield" (Demolition Field): the controller's search is the destroy's own
@@ -3841,7 +3858,9 @@ fn pay_of(text: &str) -> Option<PayCost> {
             }
         }
     } else if let Some(rest) = phrase.strip_prefix("pay ") {
-        if rest.contains("life") {
+        if rest.starts_with("any amount of life") {
+            ResCost::LifeAny
+        } else if rest.contains("life") {
             ResCost::Life(number_word(rest.split_whitespace().next().unwrap_or("")).unwrap_or(2))
         } else {
             ResCost::Mana(Mana::parse(rest))
