@@ -1611,12 +1611,14 @@ mod tests {
         let (deck, short, a) = autobuild(cmd, &db, &all, &rules, None, None);
         assert_eq!(a.unwrap().name, "Storied");
         assert_eq!(short, 0);
-        assert_eq!(deck.total_count(&rules), 60);
+        assert_eq!(deck.total_count(&rules), 75);
         let st = analysis::stats(&deck, &db);
         let t = targets(arch("Storied"));
-        // Targets above the land cap are capped (no builder goes past 26 of 60).
-        assert_eq!(st.lands, t.lands.unwrap().min(analysis::land_cap(&rules)));
-        assert!(st.creatures >= t.creatures, "{} creatures", st.creatures);
+        // Targets are per 60 cards; the build scales them to the deck size (75/60), and
+        // targets above the land cap are capped (no builder goes past 32 of 75).
+        let n = |x: u32| (x as f32 * 75.0 / 60.0).round() as u32;
+        assert_eq!(st.lands, n(t.lands.unwrap()).min(analysis::land_cap(&rules)));
+        assert!(st.creatures >= n(t.creatures), "{} creatures", st.creatures);
         let r = deck_report(arch("Storied"), &deck, &db).unwrap();
         assert!(r.cards.len() >= t.package as usize);
         // Forced colours fall back to the plain auto-build.

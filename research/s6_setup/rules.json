@@ -1,6 +1,6 @@
 {
   "players": 4,
-  "deck_size": 60,
+  "deck_size": 75,
   "commander_counts_toward_size": true,
   "max_copies": 0,
   "unlimited_basics": true,

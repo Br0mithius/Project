@@ -1,5 +1,9 @@
 # Where everything stands (5 Dec 2026)
 
+**11 Dec: the league is 75-card singleton from Session 6 (17 Dec), SIM_VERSION 22.** What
+changed, the assumptions and the owner's 75-card list: `league_75_singleton_2026-12-11.md`.
+The 60-card lists and numbers below are history until re-measured.
+
 One page of what is true now. `FINDINGS.md` is the dated log behind it (older entries there
 carry numbers that later work replaced); `ROADMAP.md` is what is left.
 

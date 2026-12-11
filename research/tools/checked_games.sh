@@ -14,7 +14,7 @@ L=league_data/decks
 cargo build --profile checked --locked --features verify-recalc --example baseline
 B=target/checked/examples/baseline
 T=$(nproc)
-"$B" "$W" "$N" --threads "$T" "$L/Brom - Thanos Session 5 (tested).txt" \
+"$B" "$W" "$N" --threads "$T" "$L/Brom - Thanos 75-card singleton (Dec 17).txt" \
   "$L/Andrew.txt" "$L/Drake.txt" "$L/JD.txt" "$L/Javi.txt" "$L/John.txt" \
   "$L/Spencer.txt" "$L/Thomas.txt" "$L/Will.txt" | tail -n 12
 "$B" "$W" "$N" --threads "$T" --peer | tail -n 15

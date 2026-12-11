@@ -561,20 +561,9 @@ impl GuiApp {
             error = Some(e);
             Collection::new(data_dir.join("collection.txt"), Default::default())
         });
-        let rules_path = data_dir.join("rules.json");
-        let mut rules = if rules_path.exists() {
-            Rules::load(&rules_path)
-        } else {
-            let mut r = Rules::default();
-            let _ = league::apply_session(&mut r, league::upcoming_session().number);
-            r
-        };
-        // The league starts at 40 life; rules saved before that carry the old default.
-        if rules.starting_life == 30 {
-            rules.starting_life = league::LEAGUE_LIFE;
-        }
-        rules.data_dir = Some(data_dir.clone());
-        rules.load_avoid();
+        // rules.json (moved on past a session that has passed), or on a first run the next
+        // league session's rules.
+        let rules = league::app_rules_live(&data_dir);
         let current = paths::decks_dir(&data_dir).join("_current.txt");
         let deck = Deck::load(&current, &db).unwrap_or_else(|_| Deck::new("my deck"));
         let welcome: String = match &deck.commander {

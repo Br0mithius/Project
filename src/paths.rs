@@ -10,7 +10,7 @@ const DEFAULT_COLLECTION: &str = include_str!("../data/collection.txt");
 /// (the old one is kept as a backup).
 const LEAGUE_TABLE: &str = include_str!("../league_data/table.json");
 pub const LEAGUE_DATA_VERSION: &str =
-    "2026-12-11 session 10, Will (Voltron) and Drake (counterspells) rebuilt at real strength";
+    "2026-12-11 75-card singleton: every opponent grown to 75 cards";
 
 /// Finds the folder holding cards.json: `--data <dir>`, `./data`, `data` next to the
 /// program, or the source tree's `data` (debug builds). If none exist, creates `data`

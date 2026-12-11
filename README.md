@@ -30,7 +30,7 @@ See `dist/README-windows.txt` for a tour. To rebuild the zip from Linux: `tools/
 | Trades & VP | Trade-in plan for the 10 VP minimum (with the rarity floor), VP prices, Skill Tree costs, Shop |
 | Upgrades | Cards that would improve your deck: what to claim from the Public Pool now (VP cost, rarity floor, a trade-in plan to pay for it) and what could come in the packs still to be handed out, with the odds that you, your draft table, or anyone in the league opens it |
 | Stats & Playtest | Mana curve vs. targets, colour sources, roles, weakest cards, 20,000-hand simulation, sample hands |
-| Season & Rules | The Season 2 schedule; picking a session sets deck size (60/75) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
+| Season & Rules | The Season 2 schedule; picking a session sets deck size (60 through Session 5, 75 from Session 6) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
 | My Pool | Import from Mana Mixer, add/remove cards you own, copy your pool for Mana Mixer |
 
 Card images (full art, high resolution) come from [Scryfall](https://scryfall.com). Each one is downloaded the first
@@ -92,9 +92,9 @@ see whether a card plays the way its text says. Add `COMPARE_GAMES=4800` before 
 
 | Rule | Default |
 | --- | --- |
-| `deck_size` | 60 |
-| `commander_counts_toward_size` | true (the commander is one of the 60) |
-| `singleton` | false until Session 6 |
+| `deck_size` | 75 from Session 6 (60 through Session 5) |
+| `commander_counts_toward_size` | true (the commander is one of the 75) |
+| `singleton` | true from Session 6 (basic lands excepted) |
 | `piper_free` | true (The Prismatic Piper needn't be in your pool) |
 | `max_copies` | 0 = only limited by what you own |
 | `unlimited_basics` | true |
@@ -294,7 +294,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     and picks in turn, each player taking the top of the Draft Helper's ranking for their current deck.
   - **A rebuild after every session**: a player keeps their commander unless another one's pool quality is 15%
     better, swaps new cards in for their weakest ones while it's an upgrade, and rebuilds from scratch for a new
-    commander, the 75-card decks (Session 10) or singleton (from Session 6).
+    commander, or the 75-card singleton decks (from Session 6).
   - **A trading round every session** against one shared simulated Public Pool, which starts as the Foundations
     starter kit (one of each card) and grows with everyone's trade-ins. Players take turns claiming (who goes first
     rotates each session), up to 3 claims each, best upgrade for their deck first (it must beat their weakest card);
