@@ -392,8 +392,9 @@ pub struct Rules {
     /// pure simulation.
     #[serde(skip)]
     pub data_dir: Option<PathBuf>,
-    /// How much more the opponents weigh our seat when choosing whom to attack, target and
-    /// counter (1 = like any other player). Default 1.5 (SIM 21, "archenemy"): the league
+    /// How much more the opponents weigh our seat (1 = like any other player): `ai::weight`,
+    /// so every opponent-directed choice - whom to attack, target and counter, and how much a
+    /// symmetric effect, an attack tax or a block that stops us is worth to them. Default 1.5 (SIM 21, "archenemy"): the league
     /// table singles out the known strongest player (session 10: Drake held counters for
     /// Brom, Will and Drake aimed their removal at him); 1.5 brings Thanos's simulated win
     /// rate near his real record. `lab focus` raises it to 2.5. Applied by the lab's games

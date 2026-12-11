@@ -1757,7 +1757,8 @@ simulated Will list (5 Equipment, about 3 equips a game, mostly onto Smaug). Tha
 removal takes the equipped creature over the gear about 9 times in 10.
 
 ADOPTED, Brom's "fill in the blanks" (11 Dec): `Rules::focus_us` 1.5 by default (was 1.0;
-`lab focus` still 2.5). It applies wherever our seat is known: `lab::play_all` (card
+`lab focus` still 2.5). It scales our seat in `ai::weight`, so every opponent-directed choice reads it (attacks, targets,
+counters, symmetric effects, attack taxes, blocks). It applies wherever our seat is known: `lab::play_all` (card
 values, the builder, `policy_ab`), `playtest::win_rate` and `examples/baseline --hero`.
 A rules file used to load it as 0 (it is never saved): it now loads the default. Win rates
 (`baseline --hero`, 20,000 games, seed 16, nine league decks): S5 74.97 to 50.41, S6 73.72
