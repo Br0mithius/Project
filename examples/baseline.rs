@@ -3,7 +3,8 @@
 //! `--hero`, that deck plays every game and three of the pool join it.
 //!
 //! `cargo run --release --example baseline -- <data dir> <games> [--seed N] [--threads T]
-//! [--hero <deck file>] [--peer] [<deck file>...]`
+//! [--hero <deck file>] [--focus K] [--peer] [<deck file>...]`
+//! `--focus K`: the table weighs the hero K times (default `Rules::focus_us`, 1.5; 1 = evenly).
 //! `--peer` adds the twelve peer-field decks (`data/peer_field.txt`, compiled in) to the pool.
 //! `--threads T` (default 1): the results do not depend on it, only the time does.
 //!
@@ -69,7 +70,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dir = std::path::PathBuf::from(&args[1]);
     let games: usize = args[2].parse().expect("games");
-    let rules = msh_deckbuilder::league::app_rules(&dir, None);
+    let mut rules = msh_deckbuilder::league::app_rules(&dir, None);
     let (mut seed, mut threads, mut peer) = (20261205u64, 1usize, false);
     let mut hero_file: Option<String> = None;
     let mut hash_file: Option<String> = None;
@@ -85,6 +86,8 @@ fn main() {
             "--hero" => hero_file = Some(args[k + 1].clone()),
             "--log-hash" => hash_file = Some(args[k + 1].clone()),
             "--only" => only = Some(args[k + 1].parse().expect("game number")),
+            // How much the table weighs the hero (`Rules::focus_us`; 1 = like anyone).
+            "--focus" => rules.focus_us = args[k + 1].parse().expect("focus"),
             "--peer" => {
                 peer = true;
                 k += 1;

@@ -1763,3 +1763,10 @@ A rules file used to load it as 0 (it is never saved): it now loads the default.
 (`baseline --hero`, 20,000 games, seed 16, nine league decks): S5 74.97 to 50.41, S6 73.72
 to 50.74 (S6, which carries more protection, now edges S5). Card values measured on the
 old field are stale; the next campaign measures them against this one.
+
+Calibrated on the rebuilt Will and Drake stand-ins (PR 93), `baseline --hero` Thanos S5,
+10,000 games, seed 16, nine league decks, by focus: 1.0 61.7%, 1.15 55.1%, 1.25 50.4%,
+1.35 46.1%, 1.5 39.6%, 1.65 34.7%; S6 1.0 58.2%, 1.5 38.2%. The real record is 3 wins in 8
+(37.5%, a 95% range of about 9-76%): 1.5 lands 1-2 points from it and stays the default.
+At 1.5 Will leads the field (47.9% in these pods) and, in the session 10 pod alone (S5,
+Will, Drake, JD), Will wins 34.6%, Drake 26.7%, Thanos 24.7%, JD 14.0%, as Brom saw it.
