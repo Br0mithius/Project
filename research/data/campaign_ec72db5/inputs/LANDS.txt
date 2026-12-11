@@ -1,0 +1,2 @@
+# deck<TAB>label of its land rows (measure_lands adds " [land vs basic]")
+owner_Thanos_75	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%)
