@@ -632,6 +632,7 @@ impl RecalcInputs {
             cast_probe,
             impulse_cast: _,
             draw_step_first: _,
+            wheel_declined: _,
             last_bounced,
             exiled_for_cost: _,
             paying: _,
@@ -1969,6 +1970,9 @@ pub struct GameExtra {
     /// The next card drawn is the first one of its player's draw step (Bard, King of Dale
     /// leaves that one alone).
     pub draw_step_first: bool,
+    /// "Each player may discard their hand and draw seven cards" (Arc of Fortune): the
+    /// players (bits) who chose not to, so they don't draw either.
+    pub wheel_declined: u32,
     /// Permanents the last bounce effect returned to hand ("for each creature returned to
     /// your hand this way").
     pub last_bounced: i32,

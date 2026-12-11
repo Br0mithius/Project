@@ -8395,6 +8395,22 @@ ABILITIES:
       -> Your Nasty Little Rabbit: 1/2 -> 2/3, +1/+1 counters +1
       if the condition holds -> Your Nasty Little Rabbit: 1/2 -> 2/3, +1/+1 counters +1
 
+Necrodominance | {B}{B}{B} | Legendary Enchantment
+TEXT: Skip your draw step. / At the beginning of your end step, you may pay any amount of life. If you do, draw that many cards. / Your maximum hand size is five. / If a card or token would be put into your graveyard from anywhere, exile it instead.
+On entering:
+      itself: 
+      -> (nothing changes)
+ABILITIES:
+  Static: "skip your draw step."
+      (no effects read)
+  Phase { phase: End, any_player: false, opponents_only: false } [may; may pays LifeAny for effects 0..]: "at the beginning of your end step, you may pay any amount of life. if you do, draw that many cards."
+      -> You: life -3, hand +3, library -3
+      if the cost is paid -> You: hand +3, library -3
+  Static: "your maximum hand size is five."
+      (no effects read)
+  Static: "if a card or token would be put into your graveyard from anywhere, exile it instead."
+      (static: shown under "On entering")
+
 Needletooth Pack | {3}{G}{G} | Creature — Dinosaur | 4/5
 TEXT: Morbid — At the beginning of your end step, if a creature died this turn, put two +1/+1 counters on target creature you control.
 On entering:
@@ -10114,6 +10130,17 @@ On entering:
 ABILITIES:
   Event(Scry, Filter { yours: Some(true), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [once each turn]: "whenever you scry or surveil, create a 1/1 colorless thopter artifact creature token with flying. this ability triggers only once each turn."
       -> You gets 1/1 thopter token 1/1 with flying
+
+Saheeli, Jewel of Avishkar | {2}{U}{R} | Legendary Creature — Human Artificer | 2/4
+TEXT: Thopters you control have haste. / Whenever you cast a noncreature spell, create a 1/1 colorless Thopter artifact creature token with flying.
+On entering:
+      itself: 2/4 
+      -> (nothing changes)
+ABILITIES:
+  Static: "thopters you control have haste."
+      (static: shown under "On entering")
+  Event(Cast, Filter { yours: Some(true), types: 0, not_types: 1, subtype: None, other: false, nontoken: false, token: false, restr: Restr(not creature) }): "whenever you cast a noncreature spell, create a 1/1 colorless thopter artifact creature token with flying."
+      -> You gets 1/1 thopter token 1/1 with flying, haste
 
 Samut, Hazoret's Champion | {1}{R} | Legendary Creature — Human Warrior Cleric | 2/2
 TEXT: Creatures you control have haste.

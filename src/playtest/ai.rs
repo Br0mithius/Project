@@ -3129,6 +3129,7 @@ fn effect_now_with(
             let theirs: f32 = g
                 .opponents(p)
                 .into_iter()
+                .filter(|&o| wheels(g, o, p))
                 .map(|o| 2.5 * refill(o) as f32 * 0.4 * weight(g, p, o))
                 .sum();
             draw_value(g, p, refill(p)) - theirs
@@ -4366,6 +4367,13 @@ pub fn wants_to_pay(g: &Game, ctx: &Ctx, ab: &SimAbility, pc: &PayCost) -> bool 
         Some(Some(price)) => gain > price,
         None => false,
     }
+}
+
+/// "Each player may discard their hand and draw seven cards" (Arc of Fortune): does player
+/// `p` take the new seven? Its caster always does (it chose to cast it); another player when
+/// seven new cards are clearly more than what they hold - four or fewer cards in hand.
+pub fn wheels(g: &Game, p: usize, caster: usize) -> bool {
+    p == caster || g.players[p].hand.len() <= 4
 }
 
 /// "You may pay any amount of life. If you do, draw that many cards" (Necrodominance):

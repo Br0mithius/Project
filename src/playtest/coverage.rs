@@ -323,19 +323,6 @@ pub fn card_coverage(card: &Card) -> CardCoverage {
         });
     }
     for u in &parsed.unparsed {
-        // "If a card or token would be put into your graveyard from anywhere, exile it
-        // instead": compiled into `SimCard::gy_exile` (CR 614.1a).
-        if compile::gy_exile_of(u) != 0 && sim.gy_exile != 0 {
-            parts.push(Part {
-                id: "?".into(),
-                trigger: "replacement".into(),
-                text: u.clone(),
-                parsed_as: "cards going to a graveyard are exiled instead".into(),
-                handling: Handling::Exact,
-                notes: "compiled into the card's static fields".into(),
-            });
-            continue;
-        }
         parts.push(Part {
             id: "?".into(),
             trigger: "unparsed".into(),

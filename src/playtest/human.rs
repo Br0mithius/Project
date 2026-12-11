@@ -2622,6 +2622,24 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// "Each player may discard their hand and draw seven cards": does `p` do it?
+    pub(crate) fn h_wheels(&self, p: usize, caster: usize) -> bool {
+        let ai_pick = ai::wheels(self, p, caster);
+        if !self.is_human(p) {
+            return ai_pick;
+        }
+        match self.ask(
+            Ask::YesNo {
+                prompt: "Discard your hand and draw seven cards?".into(),
+                suggested: ai_pick,
+            },
+            false,
+        ) {
+            Answer::Yes(b) => b,
+            _ => ai_pick,
+        }
+    }
+
     /// "You may pay any amount of life" (Necrodominance): how much.
     pub(crate) fn h_life_amount(&self, p: usize) -> i32 {
         let ai_pick = ai::life_amount(self, p);

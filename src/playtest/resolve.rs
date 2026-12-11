@@ -6069,7 +6069,7 @@ impl<'a> Game<'a> {
                     // "Each player may discard their hand and draw seven cards" (the parser
                     // reads "draw" there as yours).
                     for p in 0..self.players.len() {
-                        if self.players[p].alive {
+                        if self.players[p].alive && self.ext.wheel_declined & (1 << p) == 0 {
                             self.draw(p, n);
                         }
                     }
@@ -10732,13 +10732,29 @@ impl<'a> Game<'a> {
                 }
             }
             "discards your hand" | "each player discards their hand" => {
-                let who: Vec<usize> = if label.starts_with("each") {
+                let mut who: Vec<usize> = if label.starts_with("each") {
                     (0..self.players.len())
                         .filter(|&o| self.players[o].alive)
                         .collect()
                 } else {
                     vec![me]
                 };
+                // "Each player may discard their hand and draw seven cards" (Arc of
+                // Fortune): each chooses, in turn order from the active player (CR 101.4),
+                // then those who chose to discard; the others draw nothing.
+                self.ext.wheel_declined = 0;
+                if text.contains("each player may discard their hand") {
+                    let n = self.players.len();
+                    let order: Vec<usize> = (0..n).map(|k| (self.active + k) % n).collect();
+                    let mut keep = Vec::new();
+                    for o in order {
+                        if who.contains(&o) && !self.h_wheels(o, me) {
+                            self.ext.wheel_declined |= 1 << o;
+                            keep.push(o);
+                        }
+                    }
+                    who.retain(|o| !keep.contains(o));
+                }
                 for o in who {
                     let hand = std::mem::take(&mut self.players[o].hand);
                     if o == me {

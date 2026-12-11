@@ -13338,3 +13338,53 @@ fn necrodominance() {
     g.put_discarded(0, c);
     assert_eq!(g.players[0].exile, vec![2, 2]);
 }
+
+/// Arc of Fortune: "each player may discard their hand and draw seven cards" - a player
+/// holding a full hand keeps it (and draws nothing); the others take seven new cards.
+#[test]
+fn arc_of_fortune_each_player_chooses() {
+    let db = db();
+    let mut d = prep_db(&db, &["Variable Chaser"]);
+    d.cards.push(compile(&Card::basic_land("Island", 'U')));
+    let mut g = Game::new(&[&d, &d, &d], &Rules::default(), Rng::new(7));
+    for p in g.players.iter_mut() {
+        p.library = vec![1; 30];
+        p.command.clear();
+        p.graveyard.clear();
+    }
+    g.active = 0;
+    g.players[0].hand = vec![1; 2];
+    g.players[1].hand = vec![1; 7];
+    g.players[2].hand = vec![1; 1];
+    let id = put(&mut g, 0, 0);
+    lands(&mut g, 0, 3, 'U');
+    assert!(perm(&g, id).prepared);
+    assert!(g.cast(0, Src::Prepared(id), CastOpts::default()));
+    assert_eq!(g.players[0].hand.len(), 7, "the caster wheels");
+    assert_eq!(g.players[1].hand.len(), 7, "a full hand is kept");
+    assert!(g.players[1].graveyard.is_empty(), "... not discarded");
+    assert_eq!(g.players[1].library.len(), 30, "... and draws nothing");
+    assert_eq!(g.players[2].hand.len(), 7);
+    assert_eq!(g.players[2].graveyard.len(), 1);
+}
+
+/// Unsummon chooses its target as it is cast (CR 601.2c) and returns it as it resolves.
+#[test]
+fn unsummon_announces_its_target() {
+    let db = db();
+    let c = compile(db.get("Unsummon").unwrap());
+    assert!(crate::playtest::compile::announce_slots(&c.abilities[0]).is_some());
+    let d0 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Unsummon").unwrap().clone(),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    let giant = put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(giant).is_none());
+    assert_eq!(g.players[1].hand, vec![0], "back in its owner's hand");
+}

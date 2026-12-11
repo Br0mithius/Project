@@ -1701,6 +1701,18 @@ fn exiles_graveyard_card_to_play(text: &str) -> bool {
             .any(|w| body.contains(w))
 }
 
+/// "Return target creature to its owner's hand." and nothing else (Unsummon): one target,
+/// bounced as the spell resolves (CR 608.2b), chosen as it is cast.
+pub fn bounces_one_target(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    matches!(
+        body.trim_end_matches('.'),
+        "return target creature to its owner's hand"
+            | "return target nonland permanent to its owner's hand"
+            | "return target creature an opponent controls to its owner's hand"
+    )
+}
+
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
 /// choice the text describes, a second creature): not announced yet.
 const ANNOUNCE_PUMP_NOT_YET: &[&str] = &[
@@ -1861,7 +1873,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // ("For each opponent, exile up to one target ... that player controls": one target per
     // opponent, `PER_OPPONENT`.)
     let per_opponent = ab.text.contains("for each opponent, ");
-    let returns = returns_graveyard_card(&ab.text) || blinks_one_target(&ab.text);
+    let returns = returns_graveyard_card(&ab.text)
+        || blinks_one_target(&ab.text)
+        || bounces_one_target(&ab.text);
     let one_player = ab.effects.len() == 1 && targets_one_player(&ab.text, &ab.effects[0]);
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         ab.text.contains(*w)
@@ -1984,6 +1998,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::Dig if only && plays_grave_card => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
+            }
+            // "Return target creature to its owner's hand" (Unsummon): a plain pick.
+            Effect::Bounce(t) if only && bounces_one_target(text) => {
+                (t, t.whose != Whose::Yours, SlotKind::Pick)
             }
             Effect::Blink if only && blinks_one_target(text) => {
                 out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
