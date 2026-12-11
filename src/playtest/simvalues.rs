@@ -100,7 +100,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    another target creature" is a target chosen as the trigger goes on the stack (its ward
 //    paid, CR 702.21a); Garruk, Veiled Butcher's +2 and Demolition Field choose their
 //    targets as they are activated.
-pub const SIM_VERSION: u32 = 20;
+// 21: the table treats our seat as its archenemy (`Rules::focus_us` 1.5 by default, was
+//    1.0): every opponent weighs us 1.5x when choosing whom to attack, target and counter
+//    (league session 10). Card values measured against the old, evenly spread field are
+//    stale.
+pub const SIM_VERSION: u32 = 21;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
