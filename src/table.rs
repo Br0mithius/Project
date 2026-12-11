@@ -471,9 +471,13 @@ mod tests {
         let db = db();
         let peers = peer_decks(&db);
         assert!(peers.len() >= 6, "{} peer decks", peers.len());
-        let rules = Rules::default();
+        // The league's current rules: 75-card singleton from Session 6.
+        let mut rules = Rules::default();
+        crate::league::apply_session(&mut rules, 6).unwrap();
         for d in &peers {
             assert_eq!(d.main_count(), d.main_target(&rules), "{}", d.name);
+            let single = |(n, c): (&String, &u32)| *c == 1 || db.get(n).is_some_and(|x| x.is_basic());
+            assert!(d.cards.iter().all(single), "{}", d.name);
         }
     }
 

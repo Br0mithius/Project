@@ -3,7 +3,7 @@
 //! as the peer field: every common and uncommon plus sampled rares and mythics) and the cards
 //! the player is known to have (trade picks), auto-built for the archetype.
 //!
-//! `cargo run --release --example build_standin -- <data dir> "<commander>" <colours> "<archetype>|none" <seed> <out file> [--with "<card>;<card>..."] [--keep "<card>;..."] [--keep-type <Type>:<n>] [--keep-removal <colour>:<n>] [--piper <colour>]`
+//! `cargo run --release --example build_standin -- <data dir> "<commander>" <colours> "<archetype>|none" <seed> <out file> [--with "<card>;<card>..."] [--keep "<card>;..."] [--keep-type <Type>:<n>] [--keep-removal <colour>:<n>] [--piper <colour>] [--own]`
 //!
 //! `--keep-type Elf:16` keeps the 16 best-scoring Elves of the pool, `--keep-removal W:7` the 7
 //! best white removal cards (the player's known plan), and the builder fills the rest.
@@ -45,7 +45,13 @@ fn main() {
         .position(|x| x == "--pool")
         .map(|i| (a[i + 1].parse().expect("pool size"), a[i + 2].parse().expect("rares")))
         .unwrap_or((66, 14));
-    let base = msh_deckbuilder::table::realistic_pool(&pool_cmd, &db, pc, pr, seed);
+    // `--own`: the data folder's own collection (collection.txt) instead of a sampled pool,
+    // e.g. to grow the owner's tested list to a new deck size with `--keep`.
+    let base = if a.iter().any(|x| x == "--own") {
+        msh_deckbuilder::db::Collection::load(&dir.join("collection.txt")).expect("collection.txt")
+    } else {
+        msh_deckbuilder::table::realistic_pool(&pool_cmd, &db, pc, pr, seed)
+    };
     let mut counts = base.counts.clone();
     if let Some(i) = a.iter().position(|x| x == "--with") {
         for name in a[i + 1].split(';').map(str::trim).filter(|s| !s.is_empty()) {

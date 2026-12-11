@@ -41,7 +41,7 @@ pub const SESSIONS: [Session; 13] = [
     Session {
         number: 6,
         date: (2026, 12, 17),
-        label: "Reality Fracture week 2 - singleton starts",
+        label: "Reality Fracture week 2 - 75-card singleton starts",
     },
     Session {
         number: 7,
@@ -61,7 +61,7 @@ pub const SESSIONS: [Session; 13] = [
     Session {
         number: 10,
         date: (2027, 2, 25),
-        label: "Nauctis week 2 - decks become 75 cards",
+        label: "Nauctis week 2",
     },
     Session {
         number: 11,
@@ -90,11 +90,13 @@ impl Session {
         format!("{} {}, {}", MONTHS[(m - 1) as usize], d, y)
     }
 
-    /// Deck size and singleton for this session (§1 Format Progression).
+    /// Deck size and singleton for this session (§1 Format Progression). The league moved
+    /// to 75-card singleton at once on 11 Dec 2026 (the schedule had 60-card singleton for
+    /// Sessions 6-9 and 75 cards from Session 10): from Session 6 every deck is 75 cards,
+    /// commander included, at most one copy of each card except basic lands.
     pub fn deck_rules(&self) -> (u32, bool) {
         match self.number {
             1..=5 => (60, false),
-            6..=9 => (60, true),
             _ => (75, true),
         }
     }
@@ -154,6 +156,8 @@ pub fn app_rules(data_dir: &std::path::Path, session: Option<u32>) -> Rules {
     };
     if let Some(n) = session {
         let _ = apply_session(&mut rules, n);
+    } else {
+        refresh_deck_rules(&mut rules);
     }
     // The league starts at 40 life. Rules files saved before that was set carry the old
     // default of 30.
@@ -165,6 +169,31 @@ pub fn app_rules(data_dir: &std::path::Path, session: Option<u32>) -> Rules {
     rules
 }
 
+/// A rules file saved for a league session keeps that session's deck size and singleton
+/// as the schedule now has them: one saved for Session 6-9 before the league moved to
+/// 75-card singleton (11 Dec 2026) said 60 cards. Custom rules (session 0) are left alone.
+pub fn refresh_deck_rules(rules: &mut Rules) {
+    if let Some(s) = session(rules.session) {
+        let (size, singleton) = s.deck_rules();
+        rules.deck_size = size;
+        rules.singleton = singleton;
+    }
+}
+
+/// The rules the interactive app (window and `msh-cli`) starts with: `app_rules`, moved on
+/// to the next session once the saved one has passed, so a file saved for Session 5 builds
+/// Session 6's 75-card singleton decks after 3 Dec. Research tools keep `app_rules`, which
+/// does not depend on today's date.
+pub fn app_rules_live(data_dir: &std::path::Path) -> Rules {
+    let mut rules = app_rules(data_dir, None);
+    if let Some(s) = session(rules.session) {
+        if days_until(s) < 0 {
+            let _ = apply_session(&mut rules, upcoming_session().number);
+        }
+    }
+    rules
+}
+
 /// `--session N` from a tool's command line.
 pub fn session_arg(args: &[String]) -> Option<u32> {
     let i = args.iter().position(|a| a == "--session")?;
@@ -172,7 +201,7 @@ pub fn session_arg(args: &[String]) -> Option<u32> {
 }
 
 /// Sets deck size / singleton for a session. Everything else (commander counts toward
-/// the 60, unlimited basics, colour identity, pool-only) is the same all season.
+/// the deck size, unlimited basics, colour identity, pool-only) is the same all season.
 pub fn apply_session(rules: &mut Rules, n: u32) -> Result<&'static Session, String> {
     let s = session(n).ok_or_else(|| format!("Sessions are numbered 1-13 (got {}).", n))?;
     let (size, singleton) = s.deck_rules();
@@ -599,9 +628,23 @@ mod tests {
             days_from_civil(2026, 10, 22) - days_from_civil(2026, 10, 8),
             14
         );
-        assert_eq!(session(6).unwrap().deck_rules(), (60, true));
+        assert_eq!(session(5).unwrap().deck_rules(), (60, false));
+        assert_eq!(session(6).unwrap().deck_rules(), (75, true));
         assert_eq!(session(10).unwrap().deck_rules(), (75, true));
         assert_eq!(session(3).unwrap().deck_rules(), (60, false));
+    }
+
+    #[test]
+    fn saved_session_rules_follow_the_schedule() {
+        let mut r = Rules::default();
+        r.session = 7;
+        r.deck_size = 60;
+        refresh_deck_rules(&mut r);
+        assert_eq!((r.deck_size, r.singleton), (75, true));
+        let mut custom = Rules::default();
+        custom.deck_size = 50;
+        refresh_deck_rules(&mut custom);
+        assert_eq!(custom.deck_size, 50);
     }
 
     #[test]
