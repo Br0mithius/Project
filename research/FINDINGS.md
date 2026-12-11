@@ -1789,3 +1789,19 @@ Session 5 -2.61 -> -1.20 ± 0.37 (12,000 games) and Session 6 -3.63 -> -0.15; th
 (-0.10 / -0.05, only the Thanos and Storm builds change). Adopted; variant 4 puts the pooled
 rule back (`research/data/builder_gate_filler_2026-12-11/`).
 
+
+## 11 Dec: SIM 21 card values (+0.86) and why Pet Avengers reads high
+
+- The SIM 21 campaign (campaign_a61a571) pooled with the v18-v15 campaigns beats the pooled v18
+  values by **+0.86 ± 0.07 on ten fresh benchmark seeds (359-419) and +0.55 ± 0.10 on the review's eight (421-461): +0.73 ± 0.07 over 18, ahead on every seed**. Unlike the
+  flat SIM 18 and SIM 20 campaigns, SIM 21 changed the whole table (archenemy focus 1.5 and the
+  rebuilt Will / Drake stand-ins), and the gain sits in the decks that moved most (Doom, Tatyova,
+  Bard); Thanos flat. Lesson: re-measure when the table changes, not at every engine bump.
+- Pet Avengers ({3}{G} 4/4 reach, Brom: "hugely overvalued"): not noise and not pooling. In
+  Thanos S6 it was measured 12 times over five campaigns, about +0.9 on average (range +0.2 to
+  +3.1), and the new pooled value is +1.03. A direct probe (examples/vanilla_probe, 3,000 games)
+  put it at +0.40 ± 0.56 against a vanilla 4/4 at +0.10 and a 5/5 at +0.90: the sim credits it
+  as a solid 4-mana body. The vanilla cost curve the values sit on is itself noisy (6/6 +0.03,
+  7/7 -0.07). With 5 typical real cards of each cost as the baseline instead
+  (`measure_commander --typical 5`), Pet Avengers came out +0.17 ± 0.47 in the same deck
+  (Rapid Rescue +1.66, Red Hulk +0.87). The full typical-card campaign is campaign_07f4923.
