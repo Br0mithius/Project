@@ -636,6 +636,146 @@ pub fn measure_opts(
     out
 }
 
+/// `measure_opts` against typical cards instead of vanilla stand-ins: `typical[m - 1]` holds
+/// a few real cards of mana value m (1..=7) that the deck could play. A deck spell is valued
+/// as (deck - the deck with each typical card of its cost in its place, averaged) plus (the
+/// slot holding a typical card of that cost over one of 3 mana, averaged); an outside card
+/// as the slot holding it over the slot holding a typical 3-drop, averaged. So values read
+/// as win-rate points over an average 3-drop of the deck's colours, and the cost curve is
+/// that of real cards rather than of vanilla bodies. An empty bucket falls back to the
+/// vanilla stand-in of that cost; with every bucket empty this is `measure_opts`. The se is
+/// that of the whole contrast over the shared games (`measure_opts` adds its two terms' as
+/// if independent).
+#[allow(clippy::too_many_arguments)]
+pub fn measure_typical(
+    deck_name: &str,
+    deck: &Prepared,
+    extra: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+    own: &dyn Fn(&str) -> bool,
+    typical: &[Vec<Card>],
+) -> Vec<Measurement> {
+    if typical.iter().all(|b| b.is_empty()) {
+        return measure_opts(
+            deck_name, deck, extra, opponents, rules, games, seed, done, cancel, own,
+        );
+    }
+    let bucket = |mv: u32| -> Vec<Card> {
+        let m = mv.clamp(1, 7) as usize;
+        match typical.get(m - 1) {
+            Some(b) if !b.is_empty() => b.clone(),
+            _ => vec![vanilla(m as u32)],
+        }
+    };
+    let mut spells: Vec<u16> = Vec::new();
+    for i in 0..deck.library_len() {
+        let idx = deck.library_card(i);
+        let c = &deck.cards[idx as usize];
+        if !c.is(T_LAND) && !spells.contains(&idx) {
+            spells.push(idx);
+        }
+    }
+    let Some(&slot) = spells
+        .iter()
+        .min_by_key(|&&i| (deck.cards[i as usize].mv as i32 - 3).abs())
+    else {
+        return Vec::new();
+    };
+    let own_spells: Vec<u16> = spells
+        .iter()
+        .copied()
+        .filter(|&i| own(&deck.cards[i as usize].name))
+        .collect();
+    // Index 0 is the deck; variants follow from 1.
+    let mut variants: Vec<Prepared> = Vec::new();
+    // The slot as each typical card of cost m: needed for m = 3 always, and for the costs
+    // of the own spells measured.
+    let mut costs: Vec<u32> = vec![3];
+    for &i in &own_spells {
+        let m = (deck.cards[i as usize].mv as u32).clamp(1, 7);
+        if !costs.contains(&m) {
+            costs.push(m);
+        }
+    }
+    let mut slot_idx: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+    for &m in &costs {
+        for b in bucket(m) {
+            variants.push(deck.with_swaps(&[(slot, compile(&b))]));
+            slot_idx.entry(m).or_default().push(variants.len());
+        }
+    }
+    let mut own_idx: Vec<Vec<usize>> = Vec::new();
+    for &i in &own_spells {
+        let c = &deck.cards[i as usize];
+        let mut ix = Vec::new();
+        for b in bucket(c.mv as u32).iter().filter(|b| b.name != c.name) {
+            variants.push(deck.with_swaps(&[(i, compile(b))]));
+            ix.push(variants.len());
+        }
+        if ix.is_empty() {
+            variants.push(deck.with_swaps(&[(i, compile(&vanilla(c.mv as u32)))]));
+            ix.push(variants.len());
+        }
+        own_idx.push(ix);
+    }
+    let extra_start = variants.len() + 1;
+    for c in extra {
+        variants.push(deck.with_swaps(&[(slot, compile(c))]));
+    }
+    let mut all: Vec<&Prepared> = vec![deck];
+    all.extend(variants.iter());
+    let o = play_all(&all, opponents, rules, games, seed, done, cancel);
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Vec::new();
+    }
+    let avg = |ix: &[usize], w: f64, terms: &mut Vec<(usize, f64)>| {
+        for &d in ix {
+            terms.push((d, w / ix.len() as f64));
+        }
+    };
+    let date = crate::ratings::today();
+    let mut out = Vec::new();
+    let base3 = &slot_idx[&3];
+    for (k, &i) in own_spells.iter().enumerate() {
+        let c = &deck.cards[i as usize];
+        let m = (c.mv as u32).clamp(1, 7);
+        let mut terms = vec![(0usize, 1.0f64)];
+        avg(&own_idx[k], -1.0, &mut terms);
+        avg(&slot_idx[&m], 1.0, &mut terms);
+        avg(base3, -1.0, &mut terms);
+        let r = o.contrast(&terms);
+        out.push(Measurement {
+            card: c.name.clone(),
+            deck: deck_name.to_string(),
+            value: r.gain * 100.0,
+            se: r.stderr * 100.0,
+            games,
+            sim: SIM_VERSION,
+            date: date.clone(),
+        });
+    }
+    for (k, c) in extra.iter().enumerate() {
+        let mut terms = vec![(extra_start + k, 1.0f64)];
+        avg(base3, -1.0, &mut terms);
+        let r = o.contrast(&terms);
+        out.push(Measurement {
+            card: c.name.clone(),
+            deck: deck_name.to_string(),
+            value: r.gain * 100.0,
+            se: r.stderr * 100.0,
+            games,
+            sim: SIM_VERSION,
+            date: date.clone(),
+        });
+    }
+    out
+}
+
 /// Measures nonbasic lands against a basic: each nonbasic land in `deck` is played against
 /// the deck with its most common basic in that slot, and each of `outside` (lands not in the
 /// deck) in place of one copy of that basic. The value is win-rate points over that basic
@@ -764,6 +904,70 @@ pub fn measure_league(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With one vanilla stand-in per cost as the "typical" cards, `measure_typical` is the
+    /// vanilla measure exactly (same games, same contrasts).
+    #[test]
+    fn typical_baseline_of_vanillas_is_the_vanilla_measure() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+        let rules = Rules::default();
+        let peers = crate::table::peer_field(&db, &rules);
+        let (deck, opps) = (&peers[0], &peers[1..4]);
+        let names: Vec<String> = (0..deck.library_len())
+            .map(|i| &deck.cards[deck.library_card(i) as usize])
+            .filter(|c| !c.is(T_LAND))
+            .map(|c| c.name.clone())
+            .take(3)
+            .collect();
+        let own = |n: &str| names.iter().any(|x| x == n);
+        let extra = db.get("Pet Avengers").unwrap();
+        let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+        let run = |typical: &[Vec<Card>]| {
+            measure_typical(
+                "t",
+                deck,
+                &[extra],
+                opps,
+                &rules,
+                40,
+                5,
+                &done,
+                &cancel,
+                &own,
+                typical,
+            )
+        };
+        let old = measure_opts(
+            "t",
+            deck,
+            &[extra],
+            opps,
+            &rules,
+            40,
+            5,
+            &done,
+            &cancel,
+            &own,
+        );
+        let vanillas: Vec<Vec<Card>> = (1..=7).map(|m| vec![vanilla(m)]).collect();
+        let same = run(&vanillas);
+        assert_eq!(old.len(), 4);
+        for (a, b) in old.iter().zip(&same) {
+            assert_eq!(a.card, b.card);
+            assert!(
+                (a.value - b.value).abs() < 1e-3,
+                "{}: {} vs {}",
+                a.card,
+                a.value,
+                b.value
+            );
+            // The se differs for own spells: `measure_opts` adds its two terms as if they were
+            // independent, the contrast counts their shared games once.
+            assert!(b.se > 0.0);
+        }
+        assert_eq!(run(&vec![Vec::new(); 7]), old);
+    }
 
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {
         Measurement {
