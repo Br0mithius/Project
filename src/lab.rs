@@ -432,7 +432,7 @@ pub fn explore_with(
     // A control deck's bench holds only cards that do a job (see `cohesion`).
     let job_coll;
     let coll = if analysis::cohesive_plan(commander) {
-        job_coll = crate::cohesion::without_filler(coll, db);
+        job_coll = crate::cohesion::without_filler(coll, db, Some(commander.name.as_str()));
         &job_coll
     } else {
         coll

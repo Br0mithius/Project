@@ -2266,7 +2266,9 @@ pub fn suggestions_for_plan<'a>(
         .is_some_and(cohesive_plan);
     suggestions(deck, db, coll, rules)
         .into_iter()
-        .filter(|s| !cohesive || !crate::cohesion::is_filler_for(s.card, db))
+        .filter(|s| {
+            !cohesive || !crate::cohesion::is_filler_for(s.card, db, deck.commander.as_deref())
+        })
         .collect()
 }
 
