@@ -12,3 +12,7 @@ game seeds (61, 62, 63).
 - `s1/` every legal nonland card, 500 games, seed 61; `picks2/`, `s2/` picked cards, 1,500 more,
   seed 62; `picks3/`, `s3/` every card again, 1,500 more, seed 63; `lands/` both Thanos lists'
   lands, 12,000 games per opponent set.
+
+Exported 11 Dec: `export_values.py --commit a61a571 --pool bd64a7a,78a86f0,524a618,b732666 --sim 21`
+(14,110 card rows over 22 decks, 34 land rows). Builder benchmark against the pooled v18
+values: +0.86 ± 0.07 over ten fresh seeds, ahead on all ten (`data/builder_bench_v21/`).

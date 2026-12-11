@@ -69,7 +69,19 @@ each list.
   that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
   BLINK_ATTACKER.
 
-## Card values by commander (7 Dec: pooled across campaigns, SIM_VERSION 18)
+## Card values by commander (11 Dec: pooled across campaigns, SIM_VERSION 21)
+
+- Version 21 campaign (`data/campaign_a61a571/`, main a61a571, seeds 61-63, stages 1-3 and
+  lands; inputs refreshed for PR 93's Will and Drake and PR 94's archenemy table) joined the
+  pool: `export_values.py --commit a61a571 --pool bd64a7a,78a86f0,524a618,b732666 --sim 21`.
+  Against the pooled v18 values on version-21 code: **+0.86 ± 0.07 over ten fresh seeds, ahead
+  on all ten** (`data/builder_bench_v21/`); the gain sits in the decks the new table moved most
+  (Doom, Tatyova, Bard), Thanos flat. Rows stamped 21.
+- Next: `campaign_07f4923` measures the same decks against typical real cards of each cost
+  instead of a vanilla N/N (`measure_commander --typical 5`); it ships only if it beats these.
+
+### Pooled across campaigns (7 Dec, SIM_VERSION 18)
+
 
 - Version 18 campaign (`data/campaign_bd64a7a/`, main bd64a7a, seeds 31-33, stages 1-3 and
   lands) joined the pool: `export_values.py --commit bd64a7a --pool 78a86f0,524a618,b732666
@@ -159,7 +171,7 @@ each list.
 From the repo folder, `git pull` then `cargo run --release --bin msh-deckbuilder`:
 - the simulator and bots above (in the code);
 - `data/peer_field.txt` (twelve tuned field decks, re-tuned 29 Nov);
-- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 18 (7 Dec, pooled over the version 15 to 18 campaigns): every legal
+- `data/sim_card_values_default.tsv`: card values at SIM_VERSION 21 (11 Dec, pooled over the version 15, 16, 17, 18 and 21 campaigns): every legal
   card in each of the 22 campaign decks, one row per card and deck, labelled with the
   commander, and the land-against-a-basic rows of both Thanos lists. When the code's version
   moves on, a card keeps its newest older value and the app says so.
