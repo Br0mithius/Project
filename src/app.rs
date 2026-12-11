@@ -290,7 +290,7 @@ impl App {
         db.attach_ratings(&data_dir);
         let coll = Collection::load(&data_dir.join("collection.txt"))?;
         // rules.json, or on a first run the rules for the next league session.
-        let rules = league::app_rules(&data_dir, None);
+        let rules = league::app_rules_live(&data_dir);
         let current = crate::paths::decks_dir(&data_dir).join("_current.txt");
         let deck = if current.exists() {
             Deck::load(&current, &db).map(|mut d| {
@@ -1707,12 +1707,16 @@ impl App {
                 ))
             );
         }
-        if st.creatures < 14 && st.nonlands > 20 {
+        let per = self.rules.deck_size as f32 / 60.0;
+        if (st.creatures as f32) < 14.0 * per && st.nonlands > 20 {
             println!(
                 "{}",
                 s.warn(&format!(
-                    "{} creatures is low; aim for ~15-18 in 60 cards.",
-                    st.creatures
+                    "{} creatures is low; aim for ~{}-{} in {} cards.",
+                    st.creatures,
+                    (15.0 * per).round(),
+                    (18.0 * per).round(),
+                    self.rules.deck_size
                 ))
             );
         }

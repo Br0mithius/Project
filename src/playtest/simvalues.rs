@@ -104,7 +104,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    1.0): every opponent weighs us 1.5x when choosing whom to attack, target and counter
 //    (league session 10). Card values measured against the old, evenly spread field are
 //    stale.
-pub const SIM_VERSION: u32 = 21;
+// 22: the league moved to 75-card singleton (11 Dec 2026, from Session 6): the league
+//    setup (research/s5_setup, s6_setup), the table's and peer field's decks and the
+//    stand-ins are 75-card singleton lists, so every simulated game is played with 75-card
+//    decks. Card values measured with 60-card decks are stale.
+pub const SIM_VERSION: u32 = 22;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

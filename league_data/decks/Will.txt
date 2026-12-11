@@ -18,14 +18,17 @@ Deck
 1 Dark Fortress
 1 Drakuseth, Maw of Flames
 1 Emrakul, the Exigent Doom
+1 Etali, Primal Storm
 1 Exotic Orchard
 1 Exsanguinate
+1 Extended Absence
 1 Face Yourself
 1 Fireshrieker
 1 Garruk, Veiled Butcher
 1 Goblin Plate Mail
 1 Goblin-town
 1 Goldvein Pick
+1 Gratuitous Violence
 1 Haunted Ridge
 1 Head of the Hunt
 1 Hell's Kitchen
@@ -34,8 +37,10 @@ Deck
 1 Leyline Axe
 1 Lich's Relic
 1 Liliana, Dreadhorde General
+1 Marauding Blight-Priest
+1 Massacre Wurm
 1 Mjölnir, Hammer of Thor
-3 Mountain
+4 Mountain
 1 My Precious
 1 Overwrite the Multiverse
 1 Painful Quandary
@@ -46,12 +51,16 @@ Deck
 1 Ronin, Shadow Stalker
 1 Secluded Courtyard
 1 Sire of Seven Deaths
+1 Sol Ring
 1 Stingerquill Annex
+1 Super-Adaptoid
 1 Surveillance Room
-4 Swamp
+9 Swamp
 1 Swiftfoot Boots
 1 Temple of Malice
 1 The Lonely Mountain
+1 The Vision
+1 Thor, God of Thunder
 1 Twinflame Tyrant
 1 Vibranium Energy Daggers
 1 Villainous Hideout

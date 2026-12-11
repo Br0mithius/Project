@@ -170,7 +170,7 @@ fn main() {
     println!(
         "{}\n{} cards in database, {} cards in your collection. Type `help` to start, `commanders` to see options.\n{}\n",
         app.style
-            .bold("MSH Deckbuilder - 60-card commander from a Marvel Super Heroes pool"),
+            .bold("MSH Deckbuilder - 75-card singleton commander from a Marvel Super Heroes pool"),
         app.db.cards.len(),
         app.coll.total(),
         app.style.dim(&format!(

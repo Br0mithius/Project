@@ -16,29 +16,38 @@ Deck
 1 Castle Doom
 1 Clinquant Skymage
 1 Command Tower
+1 Confiscate
 1 Death to Our Enemies
 1 Dictate of Kruphix
 1 Dragon Mage
+1 Dragonmaster Outcast
 1 Echo, Perceptive Prodigy
 1 Enigma Drake
 1 Exotic Orchard
 1 Feldon's Cane
 1 Fog Bank
+1 Grappling Kraken
 1 Gratuitous Violence
 1 Hawkeye, Young Avenger
 1 Heartfire Immolator
+1 Impact Tremors
 1 Innovative Commons
-11 Island
+9 Island
 1 Izzet Guildgate
 1 Mischievous Mystic
+7 Mountain
 1 Negate
 1 Opt
 1 Path of Ancestry
 1 Photon Blast Barrage
+1 Propaganda
+1 Protege's Awakening
 1 Pym Particles
+1 Quick Study
 1 Refute
 1 Scrawling Crawler
 1 Secluded Courtyard
+1 Self-Reflection
 1 Sol Ring
 1 Sphinx of the Final Word
 1 Stark Industries
@@ -47,8 +56,10 @@ Deck
 1 Surveillance Room
 1 Swiftwater Cliffs
 1 Teach by Example
+1 Temple of Epiphany
 1 The Lonely Mountain
 1 Theorist's Sanctum
 1 Thought Vessel
+1 Twinflame Tyrant
 1 Villainous Hideout
 1 Witness Protection

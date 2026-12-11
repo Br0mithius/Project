@@ -231,7 +231,7 @@ fn decks_are_legal_and_singleton_from_session_6() {
             .map(|p| p.message)
             .collect();
         assert!(errors.is_empty(), "{}: {:?}", o.name, errors);
-        assert_eq!(deck.total_count(&rules), 60);
+        assert_eq!(deck.total_count(&rules), 75);
         let id = deck.identity(db()).unwrap();
         for (n, c) in &deck.cards {
             let card = db().get(n).unwrap();

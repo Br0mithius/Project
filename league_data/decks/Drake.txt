@@ -3,6 +3,7 @@ Commander
 
 Deck
 1 An Offer You Can't Refuse
+1 Attercop
 1 Avengers Tower
 1 Baxter Building
 1 Captain America's Shield
@@ -16,12 +17,15 @@ Deck
 1 Exotic Orchard
 1 Fblthp, Impossibly Lost
 1 Flashfreeze
-6 Forest
+8 Forest
+1 Hexhaven Invigorator
 1 Into the Roil
-3 Island
+7 Island
 1 Kang the Conqueror
 1 Koma, World-Eater
+1 Leyline Axe
 1 Negate
+1 Old Fat Spider
 1 Path of Ancestry
 1 Preposterous Proportions
 1 Primal Might
@@ -37,14 +41,19 @@ Deck
 1 Ruric Thar, Magecrusher
 1 Secluded Courtyard
 1 Secret Invasion
+1 She-Hulk, Jade Defender
 1 Simic Guildgate
+1 Simulacrum Shaper
 1 Sire of Seven Deaths
+1 Sol Ring
 1 Sound the Trumpets
+1 Springbloom Druid
 1 Super-Adaptoid
 1 Surveillance Room
 1 Temple of Mystery
 1 The Theorist, Jace Beleren
 1 Theorist's Sanctum
+1 Thornweald Archer
 1 Thornwood Falls
 1 Thranduil's Company
 1 Transformative Commons
