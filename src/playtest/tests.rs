@@ -13304,7 +13304,8 @@ fn necrodominance() {
     g.take_turn(0, false);
     let paid = 30 - g.players[0].life;
     assert!(paid > 0, "pays life at the end step");
-    assert!(g.players[0].hand.len() <= 5, "maximum hand size five");
+    assert_eq!(g.players[0].hand.len(), 5, "refilled to five");
+    assert!(g.players[0].exile.is_empty(), "no card paid for and discarded");
     assert_eq!(
         20 - g.players[0].library.len() as i32,
         paid,
@@ -13387,4 +13388,28 @@ fn unsummon_announces_its_target() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert!(g.idx(giant).is_none());
     assert_eq!(g.players[1].hand, vec![0], "back in its owner's hand");
+}
+
+/// A creature tapped under Infinite Coursework can't attack or block: the bots value it
+/// like a locked one, so removal goes elsewhere.
+#[test]
+fn a_creature_held_down_by_infinite_coursework_is_worth_little() {
+    let db = db();
+    let d0 = prep(&[
+        Card::basic_land("Island", 'U'),
+        db.get("Infinite Coursework").unwrap().clone(),
+    ]);
+    let d1 = prep(&[card("Giant", "{4}{G}", "Creature — Giant", "", Some(("9", "9")))]);
+    let mut g = game(&[&d0, &d1]);
+    let giant = put(&mut g, 1, 0);
+    let before = ai::perm_value(&g, g.idx(giant).unwrap());
+    let aura = g.enter_card(0, 1, 0, false).unwrap();
+    g.perms[aura].attached = Some(giant);
+    g.run_pending();
+    let i = g.idx(giant).unwrap();
+    g.perms[i].tapped = true;
+    g.recalc();
+    g.tick += 1;
+    let after = ai::perm_value(&g, g.idx(giant).unwrap());
+    assert!(after < before * 0.3, "{} -> {}", before, after);
 }
