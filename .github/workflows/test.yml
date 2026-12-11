@@ -9,9 +9,11 @@ concurrency:
   group: tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Pinned to ubuntu-24.04: the ubuntu-26.04 image of 7 Dec 2026 (20261207) has only
+# the Microsoft package source, so apt can't find the GUI libraries below.
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +32,7 @@ jobs:
   # (Cargo.toml): optimized, with debug assertions and integer overflow checks.
   # The `ci` profile above has both off, as release does.
   checked:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
