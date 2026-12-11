@@ -41,6 +41,20 @@ schedule had 60-card singleton for Sessions 6-9 and 75 cards from Session 10.
   opponent stronger at 75 (JD +9 points) and is no longer used. Will is still built as
   Voltron and keeps all 12 equipment; Drake keeps all 9 counterspells. No deck loses a card
   of its 60. Every deck passes `deck_check` under the new rules.
+  Draws are uniform over every card of a rarity in `cards.json` (other sets included), not
+  by the league's pack schedule: an approximation.
+
+  To rebuild a deck (data dir = `data/*` + `research/s5_setup/*`, the owner's pool as
+  `collection.txt`; the pool sample does not read it), with `<list>` the deck's 60-card
+  nonbasic cards joined by `;` and `<picks>` its player's picks in `table.json`:
+
+      build_standin <dir> "<commander>" <colours> <Voltron for Will, else none> 22 out.txt \
+        --with "<list>;<picks>" --keep "<list>" --spares 70 [--piper <colour>]
+
+  Colours are those of the 60-card list's nonland cards plus its Prismatic Piper colour:
+  Andrew UR (Piper U), Drake UG, JD WUBRG, Javi WUBRG, John UG (Piper G), Spencer WUBRG,
+  Thomas WR, Will BR; peer decks likewise (no picks). The script used is a loop over these
+  (decks taken from main before PR 97).
 - `src/paths.rs`: `LEAGUE_DATA_VERSION` moved on, so the app installs the 75-card opponents
   once (the old table is kept as `table.before-update.json`).
 - `examples/build_standin --own`: builds from the data folder's own collection (used for the
