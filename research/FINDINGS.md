@@ -1734,3 +1734,40 @@ Not adopted on the way (patches in `/mnt/project-files/pilot_ab/`): `BITE_PUMP_A
 (Bite Down's victim picked for the power after Primeval Bounty's counters; flat on seven
 decks, -0.13 at card level) and `HOLDER_VALUE` (sacrifice choices count a holder's cards;
 flat, -0.27 for Celebrate at card level).
+
+## 11 Dec: the table treats our seat as its archenemy (SIM_VERSION 21)
+
+League session 10: Will won both games; Drake held counterspells up for Brom and both Will
+and Drake aimed their removal at him. The simulated field spread its attention evenly: in
+1,000 logged pods of Thanos S5, Will, Drake and JD (seed 7001), Will aimed 32% of its
+removal at Thanos, Drake 37% and JD 39%, about a third each, and Thanos won 68%. The real
+record is 3 wins in 8 games.
+
+`policy_ab`, Thanos S5, 4,000 games, our seat's weight for every opponent multiplied by k
+(table / peer field): k 1.25 -11.2 ± 0.6 (-12.7 / -10.6), k 1.5 -20.0 ± 0.6 (-23.0 /
+-18.8), k 2 -27.9 ± 0.6 (-32.6 / -25.9). In the logged pod at k 1.5 Thanos won 42% (Will
+6.7% to 15.3%, JD 19% to 33%). The removal shares hardly move (27-37%): the drop comes
+mostly from attacks, which read the same weight.
+
+Not kept: leader focus for every seat (the likeliest winner weighed `1 + 2 exp(2 x behind)`
+against `1 + exp(behind)`): the field playing it moved Thanos +1.8 ± 0.6, so the in-game
+leader is not what real tables punish. Gear stacked on evasive carriers for Will (no -1.5
+per piece already worn): +0.11 ± 0.09 and +0.03 ± 0.09 on two seeds, flat on the
+simulated Will list (5 Equipment, about 3 equips a game, mostly onto Smaug). Thanos's
+removal takes the equipped creature over the gear about 9 times in 10.
+
+ADOPTED, Brom's "fill in the blanks" (11 Dec): `Rules::focus_us` 1.5 by default (was 1.0;
+`lab focus` still 2.5). It scales our seat in `ai::weight`, so every opponent-directed choice reads it (attacks, targets,
+counters, symmetric effects, attack taxes, blocks). It applies wherever our seat is known: `lab::play_all` (card
+values, the builder, `policy_ab`), `playtest::win_rate` and `examples/baseline --hero`.
+A rules file used to load it as 0 (it is never saved): it now loads the default. Win rates
+(`baseline --hero`, 20,000 games, seed 16, nine league decks): S5 74.97 to 50.41, S6 73.72
+to 50.74 (S6, which carries more protection, now edges S5). Card values measured on the
+old field are stale; the next campaign measures them against this one.
+
+Calibrated on the rebuilt Will and Drake stand-ins (PR 93), `baseline --hero` Thanos S5,
+10,000 games, seed 16, nine league decks, by focus: 1.0 61.7%, 1.15 55.1%, 1.25 50.4%,
+1.35 46.1%, 1.5 39.6%, 1.65 34.7%; S6 1.0 58.2%, 1.5 38.2%. The real record is 3 wins in 8
+(37.5%, a 95% range of about 9-76%): 1.5 lands 1-2 points from it and stays the default.
+At 1.5 Will leads the field (47.9% in these pods) and, in the session 10 pod alone (S5,
+Will, Drake, JD), Will wins 34.6%, Drake 26.7%, Thanos 24.7%, JD 14.0%, as Brom saw it.

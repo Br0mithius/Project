@@ -4277,7 +4277,11 @@ pub fn win_rate(
         // Rotate our seat so turn order evens out.
         let seat = g as usize % seats;
         table.insert(seat, &me);
-        if play_game(&table, rules, &mut rng) == seat {
+        let mut game = Game::new(&table, rules, Rng::new(rng.next()));
+        if rules.focus_us > 1.0 {
+            game.ext.hated = Some((seat, rules.focus_us));
+        }
+        if play(&mut game) == seat {
             wins += 1;
         }
     }

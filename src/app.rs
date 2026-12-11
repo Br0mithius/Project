@@ -2708,11 +2708,13 @@ impl App {
             );
             return;
         };
-        if rules.focus_us > 1.0 {
+        if rules.focus_us > crate::db::FOCUS_US {
             println!(
                 "{}",
-                self.style
-                    .dim("Focus: every opponent weighs you 2.5x as a target.")
+                self.style.dim(&format!(
+                    "Focus: every opponent weighs you {}x as a target.",
+                    rules.focus_us
+                ))
             );
         }
         if !rules.lab_keep.is_empty() {
