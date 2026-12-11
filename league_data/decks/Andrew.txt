@@ -11,6 +11,7 @@ Deck
 1 Avengers Tower
 1 Balmor, Battlemage Captain
 1 Baxter Building
+1 Bilbo Baggins, Burglar
 1 Blasphemous Act
 1 Burst Lightning
 1 Castle Doom
@@ -20,34 +21,32 @@ Deck
 1 Death to Our Enemies
 1 Dictate of Kruphix
 1 Dragon Mage
-1 Dragonmaster Outcast
 1 Echo, Perceptive Prodigy
 1 Enigma Drake
 1 Exotic Orchard
 1 Feldon's Cane
 1 Fog Bank
-1 Grappling Kraken
+1 Goblin Surprise
 1 Gratuitous Violence
+1 Hawkeye's Bow
 1 Hawkeye, Young Avenger
 1 Heartfire Immolator
-1 Impact Tremors
 1 Innovative Commons
-9 Island
+8 Island
 1 Izzet Guildgate
+1 Jace's Machinations
+1 Lightshell Duo
 1 Mischievous Mystic
-7 Mountain
+8 Mountain
 1 Negate
 1 Opt
 1 Path of Ancestry
 1 Photon Blast Barrage
-1 Propaganda
-1 Protege's Awakening
+1 Plunder the Trollshaws
 1 Pym Particles
-1 Quick Study
 1 Refute
 1 Scrawling Crawler
 1 Secluded Courtyard
-1 Self-Reflection
 1 Sol Ring
 1 Sphinx of the Final Word
 1 Stark Industries
@@ -58,8 +57,9 @@ Deck
 1 Teach by Example
 1 Temple of Epiphany
 1 The Lonely Mountain
+1 The Vision
 1 Theorist's Sanctum
 1 Thought Vessel
-1 Twinflame Tyrant
+1 Twinned Vision
 1 Villainous Hideout
 1 Witness Protection

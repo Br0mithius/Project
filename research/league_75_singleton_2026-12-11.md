@@ -25,19 +25,22 @@ schedule had 60-card singleton for Sessions 6-9 and 75 cards from Session 10.
   files now equal `league_data/table.json` (the research copies still had the older Javi
   and John stand-ins).
 - Opponent decks, all grown from 60 to 75 cards by `examples/build_standin` with every
-  nonbasic card of the 60-card list kept (`--with` and `--keep`), seed 22; the builder adds
-  about 9 spells and 6 lands (26 to 32-33 lands, the league's scaled land goal):
+  nonbasic card of the 60-card list kept (`--with` and `--keep`), seed 22:
   - `league_data/decks/{Andrew,Drake,JD,Javi,John,Spencer,Thomas,Will}.txt`,
   - the eight opponents of `league_data/table.json` (shipped with the app) and the research
     copies,
   - the twelve decks of `data/peer_field.txt`.
-  Will (Smaug Voltron) and Drake (Tatyova counterspells) keep the assumption of PR 93: any
-  league card in their colours (`--pool 400 100`), Will built as Voltron. Every other deck
-  grows from its usual sampled pool (66 commons/uncommons per colour, 14 rares and mythics)
-  plus its own cards. A few decks (JD, Javi, Spencer, Thanos in the field) had weak
-  guildgates and taplands replaced by better lands of their pool, because the builder does not
-  pin lands. Every deck passes `deck_check` under the new rules; Will keeps all 12
-  equipment and Drake all 9 counterspells.
+  **Pool assumption (follow-up to PR 97):** every player opened about the same packs, so an
+  opponent's collection is about as deep as the owner's (129 cards after his Reality Fracture
+  packs, about 70 beyond his 60-card list). Each deck grows from its own 60 cards, its known
+  trade picks, and 70 cards drawn at pack rates (10 common : 3 uncommon : 7/8 rare : 1/8
+  mythic) from every league card, of which only those in its colours are kept
+  (`build_standin --spares 70`; a two-colour deck keeps about half). PR 97 first grew them from
+  every common and uncommon in their colours plus sampled rares (Will and Drake: every
+  league card in their colours), 4-10x the owner's depth: an upper bound that made every
+  opponent stronger at 75 (JD +9 points) and is no longer used. Will is still built as
+  Voltron and keeps all 12 equipment; Drake keeps all 9 counterspells. No deck loses a card
+  of its 60. Every deck passes `deck_check` under the new rules.
 - `src/paths.rs`: `LEAGUE_DATA_VERSION` moved on, so the app installs the 75-card opponents
   once (the old table is kept as `table.before-update.json`).
 - `examples/build_standin --own`: builds from the data folder's own collection (used for the
@@ -50,18 +53,26 @@ schedule had 60-card singleton for Sessions 6-9 and 75 cards from Session 10.
   README's format table. The builder, land range (31-34 at 75, goal 32), curve targets,
   archetype packages, colour packs and the control quotas already scaled with deck size.
 
-## Effect on the owner's table (pod Will / Drake / JD, focus 1.5, 3,000 games, seed 1217)
+## Effect on the owner's table
 
-| Thanos list | opponents at 60 | opponents at 75 |
-|---|---|---|
-| Session 6 singleton, 60 cards (tested) | 23.4% | 19.6% |
-| 75-card build (below) | 16.1% | 12.9% |
+Mixed pods (`baseline`, 6,000 games, the 60- and 75-card version of each deck seated at random
+together): with Brom-sized pools the opponents hold their strength at 75 (Will 29.9 -> 29.6%,
+Drake 24.6 -> 26.6%, JD 14.1 -> 13.8%), while the owner's 75-card Thanos before the Reality
+Fracture cards fell 36.0 -> 25.6%. With PR 97's deep pools the opponents gained (Will +3.9,
+Drake +7.6, JD +9.0). So the drop is in the owner's list: his extra 15 slots come from much
+weaker spares than his tuned 60.
 
-Both effects are as expected for this pool: the opponents' deeper pools fill 15 more slots
-with good cards, while the owner's pool has only about 29 spare cards, so his 15 extra slots
-are weaker than his 60. The Reality Fracture cards he opened on 11 Dec are the next lever.
+Pod Will / Drake / JD, focus 1.5, 6,000 games (seed 5501), Thanos against:
 
-## The 75-card Thanos list (first pass, before the Reality Fracture cards)
+| Thanos list | 60-card opponents | 75, deep pools (PR 97) | 75, Brom-sized pools |
+|---|---|---|---|
+| Session 6 singleton, 60 cards | 23.7% | | |
+| 75-card build before Reality Fracture | 15.8% | 13.2% | 16.3% |
+
+PR 94's archenemy focus (1.5) was calibrated at 60 cards against Brom's real record; it is not
+re-fit here.
+
+## The 75-card Thanos list
 
 `league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`: the tested 60-card
 singleton list kept whole (Quinjet and the Island too, which the builder dropped but tests
