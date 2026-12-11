@@ -1,9 +1,10 @@
 # Control builds judge "filler" by the commander's own card values (11 Dec 2026)
 
 `builder_gate <dir> <tested list> <games> 4`, Brom's pool (`league_data/brom_pool_after_round4.txt`
-as `collection.txt`), SIM 20 code (33d8a56 + no-game-change PRs). Variant 0 = the new default
-in this PR's terms is variant 4 here: these runs were made while the rule was still variant 4
-(variant 0 = the old rule, filler judged by each card's value pooled over all 22 campaign decks).
+as `collection.txt`), SIM 20 code (33d8a56 + no-game-change PRs). These runs were made before the switch, so in the
+raw files "variant 0" is the old rule (filler judged by each card's value pooled over all 22
+campaign decks) and "variant 4" is the new one. After this PR the new rule is the default and
+variant 4 brings back the old one.
 Dirs: data/* + research/s5_setup/* (Session 5) or + research/s6_setup/* (Session 6);
 `v18values` = main's shipped values file, `v20values` = the held PR 91 file.
 
