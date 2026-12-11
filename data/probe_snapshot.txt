@@ -8404,7 +8404,7 @@ ABILITIES:
   Static: "skip your draw step."
       (no effects read)
   Phase { phase: End, any_player: false, opponents_only: false } [may; may pays LifeAny for effects 0..]: "at the beginning of your end step, you may pay any amount of life. if you do, draw that many cards."
-      -> You: life -3, hand +3, library -3
+      -> You: life -2, hand +2, library -2
       if the cost is paid -> You: hand +3, library -3
   Static: "your maximum hand size is five."
       (no effects read)
