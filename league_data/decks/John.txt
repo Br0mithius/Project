@@ -4,18 +4,19 @@ Commander
 # Prismatic Piper colour: G
 
 Deck
+1 Arcane Epiphany
 1 Arcane Signet
-1 Arcanis the Omnipotent
 1 Archive Arbiter
+1 Attercop
 1 Avengers Tower
 1 Baxter Building
 1 Beast Within
+1 Bilbo Baggins, Burglar
 1 Boughside Wanderers
 1 Budding Insurgent
-1 Castle Doom
 1 Command Tower
+1 Confiscate
 1 Cultivator's Caravan
-1 Curator of Destinies
 1 Demolition Field
 1 Elven Passage
 1 Elvenking's Halls
@@ -23,28 +24,28 @@ Deck
 1 Evolving Wilds
 1 Exotic Orchard
 1 Fblthp, Impossibly Lost
-5 Forest
+7 Forest
 1 Futurist Forge
 1 Fynn, the Fangbearer
 1 Ghalta, Primal Hunger
 1 Giant's Boulder
 1 Gilded Lotus
 1 Goblin Firebomb
-1 Greenhouse Propagator
 1 Hobbit Hole
-4 Island
+6 Island
+1 Jace's Machinations
 1 Kang the Conqueror
 1 Koma, World-Eater
-1 Loot, Exuberant Explorer
-1 Lunar Insight
 1 Master's Councillors
 1 Micromancer
 1 Path of Ancestry
 1 Plan for All Outcomes
+1 Plunder the Trollshaws
 1 Pongify
-1 Prime Speaker Zegana
+1 Powerful Broker
 1 Propaganda
 1 Pym Technologies
+1 Rite of Replication
 1 River's Rebuke
 1 Roiling Canopy
 1 Room of Refuge
@@ -57,16 +58,11 @@ Deck
 1 Sol Ring
 1 Super-Adaptoid
 1 Surveillance Room
-1 Tatyova, Benthic Druid
-1 Temple of Mystery
-1 The Ten Rings
-1 Theorist's Sanctum
+1 The Vision
 1 Thornwood Falls
 1 Thought Vessel
 1 Transformative Commons
 1 Treetop Snarespinner
 1 Uncharted Haven
-1 Variable Chaser
 1 Verdant Kraken
-1 Villainous Hideout
 1 Worn Powerstone
