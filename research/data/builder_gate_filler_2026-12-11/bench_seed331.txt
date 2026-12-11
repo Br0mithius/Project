@@ -1,0 +1,4 @@
+card values: 1201 cards use stale values (measured on simulator version 18 or older; the code is at 20): re-measure to refresh them
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 40.43%
+card values: 1201 cards use stale values (measured on simulator version 18 or older; the code is at 20): re-measure to refresh them
+variant 4: -0.05 ± 0.34 win-rate pts mean over the panel (4 of 44 decks changed; best +1.0 Thanos, the Mad Titan #1, worst -1.7 Thanos, the Mad Titan #2)

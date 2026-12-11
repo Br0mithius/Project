@@ -94,6 +94,26 @@ fn main() {
     );
     // Which card values the builds used (`MSH_STRICT_VALUES=1`: current version only).
     println!("card values: {}", db.sim_values.version_note());
+    // `BENCH_DUMP=<file>`: one line per standard deck (name, win rate, stderr, card list),
+    // to compare builds deck for deck across value files on the same seed.
+    if let Ok(path) = std::env::var("BENCH_DUMP") {
+        let mut s = String::new();
+        for i in 0..n {
+            let cards: Vec<String> = base[i]
+                .cards
+                .iter()
+                .map(|(c, k)| format!("{}x{}", k, c))
+                .collect();
+            s.push_str(&format!(
+                "{}\t{:.4}\t{:.4}\t{}\n",
+                base[i].name,
+                res[i].0,
+                res[i].1.stderr,
+                cards.join("|")
+            ));
+        }
+        std::fs::write(&path, s).expect("BENCH_DUMP");
+    }
     for (k, &v) in variants.iter().enumerate() {
         let off = n * (k + 1);
         let mut changed = 0;
