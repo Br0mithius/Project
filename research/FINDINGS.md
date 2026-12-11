@@ -1734,3 +1734,21 @@ Not adopted on the way (patches in `/mnt/project-files/pilot_ab/`): `BITE_PUMP_A
 (Bite Down's victim picked for the power after Primeval Bounty's counters; flat on seven
 decks, -0.13 at card level) and `HOLDER_VALUE` (sacrifice choices count a holder's cards;
 flat, -0.27 for Celebrate at card level).
+
+## 11 Dec: control builds dropped Thanos's good cards as "filler"
+
+The SIM 20 card values (PR 91, held) scored -0.20 ± 0.08 over 18 benchmark seeds. Per deck
+(three seeds): 36 of 44 builds swap 1-5 cards among near-ties; no single card or deck explains
+it, and `--zmax 2` doesn't fix it. An error floor on how far the builder trusts a measured
+value (0.3 / 0.5 points added in quadrature) lost 0.3 to 3 points: trusting values less hurts.
+
+Builder gate on Brom's pool: auto-build was 2.6 to 3.6 points behind the tested Thanos lists.
+Cause: a control build (`cohesion::without_filler`) drops cards that do no job unless measured
+clearly above a vanilla 3-drop, and it read the value pooled over all 22 campaign decks.
+Rapid Rescue (+0.41 ± 0.08 pooled, +1.3 for Thanos), She-Hulk, Jade Defender and Dependable
+Quinjet fell under the floor as campaigns added non-Thanos decks, so they never reached
+Thanos's pool. Judged by the commander's own value (`analysis::measured_power`) the gap is
+Session 5 -2.61 -> -1.20 ± 0.37 (12,000 games) and Session 6 -3.63 -> -0.15; the panel is flat
+(-0.10 / -0.05, only the Thanos and Storm builds change). Adopted; variant 4 puts the pooled
+rule back (`research/data/builder_gate_filler_2026-12-11/`).
+

@@ -399,7 +399,7 @@ fn replace_filler(
         .keys()
         .filter(|n| {
             db.get(n)
-                .is_some_and(|c| crate::cohesion::is_filler_for(c, db))
+                .is_some_and(|c| crate::cohesion::is_filler_for(c, db, d.commander.as_deref()))
         })
         .cloned()
         .collect();
@@ -511,7 +511,7 @@ pub fn optimize(
     let cohesive = crate::analysis::cohesive_plan(cmd);
     let job_coll;
     let coll = if cohesive {
-        job_coll = crate::cohesion::without_filler(coll, db);
+        job_coll = crate::cohesion::without_filler(coll, db, Some(cmd.name.as_str()));
         &job_coll
     } else {
         coll

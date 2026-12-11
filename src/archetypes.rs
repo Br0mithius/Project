@@ -643,7 +643,7 @@ pub fn build_with(
     let job_coll;
     let cohesive = arch.name.to_lowercase().contains("control");
     let coll = if cohesive {
-        job_coll = crate::cohesion::without_filler(coll, db);
+        job_coll = crate::cohesion::without_filler(coll, db, Some(cmd.name.as_str()));
         &job_coll
     } else {
         coll
@@ -1641,7 +1641,7 @@ mod tests {
         assert!(analysis::land_count(&deck, &db) <= analysis::land_cap(&rules));
         let filler: Vec<String> = analysis::resolved(&deck, &db)
             .iter()
-            .filter(|(c, _)| crate::cohesion::is_filler_for(c, &db))
+            .filter(|(c, _)| crate::cohesion::is_filler_for(c, &db, Some(cmd.name.as_str())))
             .map(|(c, _)| c.name.clone())
             .collect();
         assert!(filler.is_empty(), "filler: {:?}", filler);
