@@ -6057,6 +6057,29 @@ fn removal_frees_our_card_from_an_exiling_enchantment() {
 }
 
 #[test]
+fn removal_goes_to_the_archenemy_when_the_table_focuses_it() {
+    // Two opponents with the same Ogre: removal takes the one whose seat the table treats
+    // as its archenemy (`Rules::focus_us`, applied as `GameExtra::hated`).
+    assert_eq!(Rules::default().focus_us, crate::db::FOCUS_US);
+    // A saved rules file (which never stores it) loads with it too.
+    let saved: Rules = serde_json::from_str(&serde_json::to_string(&Rules::default()).unwrap())
+        .unwrap();
+    assert_eq!(saved.focus_us, crate::db::FOCUS_US);
+    assert!(crate::db::FOCUS_US > 1.0);
+    let d = prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))]);
+    for hated in [1, 2] {
+        let mut g = game(&[&d, &d, &d]);
+        let a = put(&mut g, 1, 0);
+        let b = put(&mut g, 2, 0);
+        g.ext.hated = Some((hated, crate::db::FOCUS_US));
+        let cands: Vec<usize> = [a, b].iter().map(|&id| g.idx(id).unwrap()).collect();
+        let pick = ai::choose_victims(&g, 0, &cands, 1);
+        let want = if hated == 1 { a } else { b };
+        assert_eq!(pick, vec![g.idx(want).unwrap()], "archenemy P{hated}");
+    }
+}
+
+#[test]
 fn fellwar_stone_makes_the_colours_of_the_opponents_lands() {
     let db = db();
     let d = deck(&db, &["Fellwar Stone", "Swamp", "Island"]);

@@ -350,6 +350,13 @@ pub const AVOID_FILE: &str = "avoid.txt";
 /// The always-keep list: cards auto-build always includes and nothing ever cuts.
 pub const KEEP_FILE: &str = "keep.txt";
 
+/// `Rules::focus_us` by default: the table treats our seat as its archenemy.
+pub const FOCUS_US: f32 = 1.5;
+
+fn focus_default() -> f32 {
+    FOCUS_US
+}
+
 /// House rules for the format; editable in-app with `rules <key> <value>`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Rules {
@@ -385,9 +392,14 @@ pub struct Rules {
     /// pure simulation.
     #[serde(skip)]
     pub data_dir: Option<PathBuf>,
-    /// Playtest lab only: how much more the opponents weigh our seat when choosing whom to
-    /// attack and target (1 = like any other player; `lab focus`).
-    #[serde(skip)]
+    /// How much more the opponents weigh our seat when choosing whom to attack, target and
+    /// counter (1 = like any other player). Default 1.5 (SIM 21, "archenemy"): the league
+    /// table singles out the known strongest player (session 10: Drake held counters for
+    /// Brom, Will and Drake aimed their removal at him); 1.5 brings Thanos's simulated win
+    /// rate near his real record. `lab focus` raises it to 2.5. Applied by the lab's games
+    /// (`lab::play_all`: card values, the builder, `policy_ab`), `playtest::win_rate` and
+    /// `examples/baseline --hero`. Not saved: a rules file loads with the default.
+    #[serde(skip, default = "focus_default")]
     pub focus_us: f32,
     /// Playtest lab only: a land goal for this run in place of the league's (`lab lands 25`).
     #[serde(skip)]
@@ -430,7 +442,7 @@ impl Default for Rules {
             piper_free: true,
             roster: crate::packs::Roster::default(),
             data_dir: None,
-            focus_us: 1.0,
+            focus_us: FOCUS_US,
             land_goal_override: None,
             lab_keep: Vec::new(),
             avoid: Vec::new(),

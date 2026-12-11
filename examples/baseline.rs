@@ -164,6 +164,10 @@ fn main() {
                         .collect();
                     let game_seed = rng.next();
                     let mut game = Game::new(&table, &rules, Rng::new(game_seed));
+                    // The table treats the hero as its archenemy (`Rules::focus_us`).
+                    if hero.is_some() && rules.focus_us > 1.0 {
+                        game.ext.hated = Some((g % 4, rules.focus_us));
+                    }
                     let logged = hash_file.is_some() || only == Some(g);
                     if logged {
                         game.log = Some(Vec::new());
