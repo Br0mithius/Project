@@ -1,0 +1,16 @@
+
+thread '<unnamed>' (2178) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (2180) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+
+thread '<unnamed>' (2181) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+
+thread '<unnamed>' (2179) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+
+thread 'main' (2174) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked
