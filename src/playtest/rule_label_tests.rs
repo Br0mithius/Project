@@ -482,3 +482,51 @@ fn hand_size_effects_apply_in_timestamp_order() {
     put(&mut g, 0, 0);
     assert_eq!(g.max_hand_size(0), 5, "a later Necrodominance beats an earlier spell's effect too");
 }
+
+/// Echo copies target ability of ours on the stack (CR 707.10), not the last one that
+/// resolved: with the Medic's ability waiting on the stack, the copy gains 3 life, though
+/// the Scribe's draw resolved more recently.
+#[test]
+fn echo_copies_the_ability_on_the_stack() {
+    let db = db();
+    let d = prep(&[
+        db.get("Echo, Perceptive Prodigy").unwrap().clone(),
+        card("Medic", "{W}", "Creature — Human Cleric", "{T}: You gain 3 life.", Some(("1", "1"))),
+        card("Scribe", "{U}", "Creature — Human Wizard", "{T}: Draw a card.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let echo = put(&mut g, 0, 0);
+    let medic = put(&mut g, 0, 1);
+    let scribe = put(&mut g, 0, 2);
+    let draw = ability_of(&g, scribe, |a| a.text.contains("draw a card"));
+    fire(&mut g, scribe, draw);
+    assert!(g.players[0].last_ability.is_some(), "the Scribe's draw resolved");
+    let gain = ability_of(&g, medic, |a| a.text.contains("gain 3 life"));
+    let i = g.idx(medic).unwrap();
+    let waiting = Pending {
+        ctrl: 0,
+        source: Some(medic),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: gain as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    };
+    g.stack.push(StackItem { id: 900, ctrl: 0, kind: StackKind::Ability(waiting) });
+    let life = g.players[0].life;
+    let hand = g.players[0].hand.len();
+    let k = ability_of(&g, echo, |a| a.text.contains("copy target"));
+    fire(&mut g, echo, k);
+    assert_eq!(g.players[0].life, life + 3, "the copy of the Medic's ability");
+    assert_eq!(g.players[0].hand.len(), hand, "not the Scribe's");
+    assert_eq!(g.stack.len(), 1, "the original still waits");
+}

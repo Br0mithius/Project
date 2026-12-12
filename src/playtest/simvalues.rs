@@ -137,7 +137,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    707.10): a counterspell can counter them and they leave no card behind (707.10a).
 // 26: bots adopt CMDR_BLOCK (block a commander about to deal lethal commander damage, even
 //    at high life) and COPY_AURA_HOST (Secret Invasion goes on the cheapest creature).
-pub const SIM_VERSION: u32 = 26;
+// 27: rules batch 4: maximum hand size effects apply in timestamp order (CR 402.2, 613.7:
+//    Necrodominance after a "no maximum hand size" makes it five); Echo, Perceptive Prodigy
+//    and Scientist Supreme of A.I.M. copy target ability of ours on the stack when there is
+//    one (CR 707.10), else the last that resolved this turn.
+pub const SIM_VERSION: u32 = 27;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
