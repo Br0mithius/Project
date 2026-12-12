@@ -1975,3 +1975,51 @@ Conclusion: no online search for the bots. Play-outs stay offline (bot_regret fi
 mistakes, policy_ab judges the fixes). They would fit a hero-only "advise me" mode in the
 app, where about a second per decision is fine; that needs `Rng: Clone` and a search copy
 of `Game` without the human seat.
+
+## 12 Dec: why a 4/4 reach over-performs in the sim (`CHUMP_OPEN`, bit 67)
+
+Brom reports Pet Avengers is badly overrated. The builder thread found the card plays as
+printed and the values pipeline is consistent: the sim's own paired games reward any reach
+4/4 (Magnigoth Sentry, a vanilla 4/4 reach, is ~+0.4 over a vanilla 4/4; data in
+/mnt/project-files/pet_avengers/). Bot side:
+
+- **Echo lead ranked last.** Bots responding to their own abilities on the stack would only
+  touch Echo, Perceptive Prodigy (Andrew's deck); Echo's whole card value at SIM 26 is
+  -0.00 ± 0.09 (measure_commander, 4,000 games, seed 99001). Not built.
+- **The attack hold treated a chump blocker as a real block.** Its "free attack" check and
+  its race check (an attack's damage counts half if blockable) asked only whether the
+  defender *could* block. A lone 4/4 reach kept a 5/5 flier home, though the block planner
+  predicts no block there (a 4/4 dies to it for nothing).
+
+Screens (seed 99101, 6,000 games, one seat): counting a chump-only block as no block in both
+checks loses (-0.08 mean; Thanos 75 -0.43). Only in the race check (`CHUMP_OPEN`): +0.06,
+5 of 6 decks up. The free-attack half was the losing part, so the rule is race-only.
+
+Pre-stated: seeds 99201-99208, 6,000 games, SIM 26 (b4e1a55 + rule), panel mean one-seat
+gain, adopt if the 95% t-interval is above 0; every seat on 99201-99204.
+
+- One seat: **+0.080 ± 0.012** (k=8, CI +0.051..+0.109, range +0.05..+0.16): Drake +0.20,
+  JD +0.13, T75 +0.07, Will +0.06, Spencer +0.02, Andrew 0.00.
+- Every seat (a seat that stops): -0.087 ± 0.003, the rule holds.
+
+Effect on the reach credit (secondary, not a decision; pod_compare 20,000 games, seed
+99102, all seats with the rule vs without; gain over the Dec 17 list with Red Hulk replaced):
+
+| pod | Pet Avengers | Magnigoth Sentry | Ordinary Bear |
+|---|---|---|---|
+| Will/Drake/JD, off | +0.49 | +0.14 | -0.22 |
+| Will/Drake/JD, on | +0.30 | -0.01 | -0.22 |
+| Andrew/Spencer/John, off | +0.71 | +0.48 | -0.09 |
+| Andrew/Spencer/John, on | +0.54 | +0.31 | -0.33 |
+
+Pet's edge over the base list fell by ~0.2 in both pods, but SE of each entry is ~0.15-0.18,
+and the reviewer's replication (Will/Drake/JD pod, seed 99309, 20,000 games) did **not**
+reproduce it: rule off Pet +0.33 ± 0.16, rule on +0.39 ± 0.16 (Magnigoth -0.00/+0.02, Bear
+-0.11/-0.16). So CHUMP_OPEN is a correct attack rule, **not** a fix for the Pet Avengers
+overvaluation, which needs another cause.
+
+Reviewer (PR 127 thread, SIM 27 build): one seat +0.079 ± 0.015 on seeds 99301-99306 (CI
++0.041..+0.118, 6/6 positive; mostly at the table, +0.13 vs peer +0.06); every seat -0.100 ±
+0.030 (99301-99302), so it is also a best response against a field that uses it. Forking
+paths: the race-only/free-attack split (MSH_CHUMP_MODE on seed 99101) was one extra
+comparison; the pre-chosen confirmation seeds and the reviewer's fresh seeds both hold it.
