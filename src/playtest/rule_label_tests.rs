@@ -449,3 +449,84 @@ fn a_blinked_copy_comes_back_as_its_own_card() {
     assert_eq!((back.ctrl, back.p), (1, 0), "as itself, under its owner's control");
     assert!(g.players[1].exile.is_empty());
 }
+
+/// Maximum hand size effects apply in timestamp order (CR 402.2, 613.7): the later one
+/// decides, whichever is larger. Necrodominance after a "no maximum hand size" artifact
+/// makes it five; the artifact after Necrodominance lifts the limit again.
+#[test]
+fn hand_size_effects_apply_in_timestamp_order() {
+    let db = db();
+    let d = prep(&[
+        db.get("Necrodominance").unwrap().clone(),
+        card("Vessel", "{2}", "Artifact", "You have no maximum hand size.", None),
+        card("Ringlet", "{2}", "Artifact", "Your maximum hand size is ten.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    assert_eq!(g.max_hand_size(0), 7);
+    let v = put(&mut g, 0, 1);
+    assert_eq!(g.max_hand_size(0), usize::MAX);
+    let n = put(&mut g, 0, 0);
+    assert_eq!(g.max_hand_size(0), 5, "Necrodominance is later");
+    let t = put(&mut g, 0, 2);
+    assert_eq!(g.max_hand_size(0), 10, "the latest sets ten");
+    for id in [v, n, t] {
+        let i = g.idx(id).unwrap();
+        g.leave(i, Zone::Graveyard, false);
+    }
+    let n = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    assert_eq!(g.max_hand_size(0), usize::MAX, "the artifact is later now");
+    let i = g.idx(n).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.players[0].px.no_max_hand = g.stamp();
+    put(&mut g, 0, 0);
+    assert_eq!(g.max_hand_size(0), 5, "a later Necrodominance beats an earlier spell's effect too");
+}
+
+/// Echo copies target ability of ours on the stack (CR 707.10), not the last one that
+/// resolved: with the Medic's ability waiting on the stack, the copy gains 3 life, though
+/// the Scribe's draw resolved more recently.
+#[test]
+fn echo_copies_the_ability_on_the_stack() {
+    let db = db();
+    let d = prep(&[
+        db.get("Echo, Perceptive Prodigy").unwrap().clone(),
+        card("Medic", "{W}", "Creature — Human Cleric", "{T}: You gain 3 life.", Some(("1", "1"))),
+        card("Scribe", "{U}", "Creature — Human Wizard", "{T}: Draw a card.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let echo = put(&mut g, 0, 0);
+    let medic = put(&mut g, 0, 1);
+    let scribe = put(&mut g, 0, 2);
+    let draw = ability_of(&g, scribe, |a| a.text.contains("draw a card"));
+    fire(&mut g, scribe, draw);
+    assert!(g.players[0].last_ability.is_some(), "the Scribe's draw resolved");
+    let gain = ability_of(&g, medic, |a| a.text.contains("gain 3 life"));
+    let i = g.idx(medic).unwrap();
+    let waiting = Pending {
+        ctrl: 0,
+        source: Some(medic),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: gain as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    };
+    g.stack.push(StackItem { id: 900, ctrl: 0, kind: StackKind::Ability(waiting) });
+    let life = g.players[0].life;
+    let hand = g.players[0].hand.len();
+    let k = ability_of(&g, echo, |a| a.text.contains("copy target"));
+    fire(&mut g, echo, k);
+    assert_eq!(g.players[0].life, life + 3, "the copy of the Medic's ability");
+    assert_eq!(g.players[0].hand.len(), hand, "not the Scribe's");
+    assert_eq!(g.stack.len(), 1, "the original still waits");
+}

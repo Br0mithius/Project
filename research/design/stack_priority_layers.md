@@ -775,6 +775,10 @@ abilities before it collects static grants, which gives the dependency's result 
 until the pool holds a pair that this order gets wrong. What remains in layer 6 is
 timestamp order (L2): a removal against grants older and newer than it.
 
+**Re-scan (12 Dec, 1,279 cards incl. the Reality Fracture packs).** Same result: no card
+changes the types of "each creature" or "creatures you control" (the hits are crew costs and
+pumps), and the same 8 cards take all abilities away. L3 stays deferred.
+
 ### 5.3 What moves
 
 | Today in `recalc` | Layer |

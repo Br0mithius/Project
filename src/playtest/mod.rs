@@ -3977,21 +3977,7 @@ impl<'a> Game<'a> {
     fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
         self.enter_step(Step::Cleanup);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
-        // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
-        // size is ten" (The Ten Rings).
-        let max = if self.players[a].px.no_max_hand
-            || self.controls_static(a, None, |t| has!(t, "no maximum hand size"))
-        {
-            usize::MAX
-        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is ten")) {
-            10
-        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is five")) {
-            // (Necrodominance; a "no maximum hand size" above wins - CR 402.2 lets the
-            // effects apply in timestamp order, simplified to the larger size.)
-            5
-        } else {
-            7
-        };
+        let max = self.max_hand_size(a);
         while self.players[a].alive && self.players[a].hand.len() > max {
             self.discard(a);
         }

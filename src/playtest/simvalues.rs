@@ -137,6 +137,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    707.10): a counterspell can counter them and they leave no card behind (707.10a).
 // 26: bots adopt CMDR_BLOCK (block a commander about to deal lethal commander damage, even
 //    at high life) and COPY_AURA_HOST (Secret Invasion goes on the cheapest creature).
+// (No bump, 12 Dec: maximum hand size effects apply in timestamp order (CR 402.2, 613.7:
+//    Necrodominance after a "no maximum hand size" makes it five); Echo, Perceptive Prodigy
+//    and Scientist Supreme of A.I.M. copy target ability of ours on the stack when there is
+//    one (CR 707.10), else the last that resolved this turn. League and peer games are
+//    identical (log hashes, 10k each, seeds 7001/7002; hero Thanos S5/75 identical). A deck
+//    with Necrodominance and a "no maximum hand size" effect changes in about 1% of games,
+//    win rate flat (reviewer, Thanos 75 with Necrodominance, seed 7103: 28.03 vs 28.07);
+//    fold into the next real bump.)
 pub const SIM_VERSION: u32 = 26;
 
 pub const FILE: &str = "sim_card_values.tsv";

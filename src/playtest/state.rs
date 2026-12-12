@@ -363,7 +363,7 @@ struct RecalcPlayerValues {
     free_next: Option<(u8, u16)>,
     attacked_power: i16,
     attack_bonus: Option<(i16, i16, u32)>,
-    no_max_hand: bool,
+    no_max_hand: u32,
     drew_from_empty: bool,
     noncombat_damaged_turn: bool,
     noncombat_damaged_last_turn: bool,
@@ -2223,8 +2223,9 @@ impl Drop for SourcesScope<'_> {
 /// Per-player facts beyond the core zones and counts.
 #[derive(Debug, Clone, Default)]
 pub struct PlayerExtra {
-    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
-    pub no_max_hand: bool,
+    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation): the
+    /// effect's timestamp (CR 613.7), 0 for none.
+    pub no_max_hand: u32,
     /// How many times each card of the list has been put into this player's graveyard
     /// (`Player::grave_push`): a card that left and came back is a new object (CR 400.7),
     /// no longer a target announced before (`card_subject`).
@@ -7380,6 +7381,43 @@ impl<'a> Game<'a> {
                         && self.cond_holds(&a.cond, p, Some(i))
                 })
         })
+    }
+
+    /// Player `p`'s maximum hand size (CR 402.2): seven, changed by "you have no maximum hand
+    /// size" (Ms. Marvel, Thought Vessel, Finale of Revelation), "your maximum hand size is
+    /// ten" (The Ten Rings) and "... is five" (Necrodominance), applied in timestamp order
+    /// (CR 613.7): the latest effect decides.
+    pub fn max_hand_size(&self, p: usize) -> usize {
+        let mut best: Option<(u32, usize)> = None;
+        let mut take = |ts: u32, size: usize| {
+            if best.is_none_or(|(t, _)| ts >= t) {
+                best = Some((ts, size));
+            }
+        };
+        if self.players[p].px.no_max_hand != 0 {
+            take(self.players[p].px.no_max_hand, usize::MAX);
+        }
+        for (i, x) in self.perms.iter().enumerate() {
+            if x.ctrl as usize != p {
+                continue;
+            }
+            for a in self.abilities_of(x).iter() {
+                if !matches!(a.trig, Trig::Static) || !self.cond_holds(&a.cond, p, Some(i)) {
+                    continue;
+                }
+                let size = if has!(a.text, "no maximum hand size") {
+                    usize::MAX
+                } else if has!(a.text, "maximum hand size is ten") {
+                    10
+                } else if has!(a.text, "maximum hand size is five") {
+                    5
+                } else {
+                    continue;
+                };
+                take(x.timestamp, size);
+            }
+        }
+        best.map_or(7, |(_, s)| s)
     }
 
     /// Turn bookkeeping for `GameExtra` / `PlayerExtra` at the start of a turn.
