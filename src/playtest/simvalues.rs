@@ -135,7 +135,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    thread, PR 116), with the archenemy factor `Rules::focus_us` recalibrated 1.5 -> 1.3
 //    (`db::FOCUS_US`). Copies of instants and sorceries are real spells on the stack (CR
 //    707.10): a counterspell can counter them and they leave no card behind (707.10a).
-pub const SIM_VERSION: u32 = 25;
+// 26: bots adopt CMDR_BLOCK (block a commander about to deal lethal commander damage, even
+//    at high life) and COPY_AURA_HOST (Secret Invasion goes on the cheapest creature).
+pub const SIM_VERSION: u32 = 26;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

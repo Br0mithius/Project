@@ -49,6 +49,33 @@ fn main() {
     };
     let (asks, log, log_at, w) = run(Vec::new(), None);
     println!("actual winner {} (seat {})", w, seat);
+    // Phase `PICK:<text>`: print the actual game around the first choice in that round whose
+    // prompt contains <text> (targets, modes, free casts), then stop.
+    if let Some(text) = phase.strip_prefix("PICK:") {
+        let k = (0..asks.len())
+            .find(|&k| {
+                let r = log
+                    .get(log_at[k].saturating_sub(1))
+                    .and_then(|l| l.split_whitespace().next())
+                    .and_then(|r| r.strip_prefix('R'))
+                    .and_then(|r| r.parse::<u32>().ok())
+                    .unwrap_or(0);
+                r == round && matches!(&asks[k], Ask::Pick { prompt, .. } if prompt.contains(text))
+            })
+            .expect("no such choice");
+        let before: usize = std::env::var("BEFORE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(40);
+        for line in log
+            .iter()
+            .skip(log_at[k].saturating_sub(before))
+            .take(before + 60)
+        {
+            println!("{}", &line[..line.len().min(400)]);
+        }
+        return;
+    }
     let k = (0..asks.len())
         .find(|&k| {
             let r = log
