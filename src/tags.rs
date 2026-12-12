@@ -3,8 +3,9 @@
 //! reading of the rules text: a tag adds a role the reader missed, and counts the card as
 //! an enabler for a commander that needs that kind of card.
 //!
-//! Downloaded on your PC only when you ask (Update ratings), with one Scryfall search per
-//! tag limited to the league's sets, and saved in `data/scryfall_tags.json`.
+//! Downloaded only when you ask (Update ratings), with one Scryfall search per tag limited
+//! to the league's sets, and saved in `data/scryfall_tags.json`. The web version downloads
+//! them on a web worker (`webjobs::tags`), where requests may block.
 
 use crate::card::Role;
 use crate::db::CardDb;
@@ -161,9 +162,35 @@ fn scryfall_site() -> String {
     std::env::var("MSH_SCRYFALL_SITE").unwrap_or_else(|_| "https://scryfall.com".into())
 }
 
-/// Downloads the tags in `TAGS` for every card in the league sets. Returns (cards tagged,
-/// tags downloaded).
+/// Downloads the tags in `TAGS` for every card in the league sets and saves them. Returns
+/// (cards tagged, tags downloaded).
 pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
+    let (file, found_tags) = download(&db.league_sets())?;
+    save(data_dir, &file).map(|n| (n, found_tags))
+}
+
+/// Saves a downloaded tags file; the number of cards tagged.
+pub fn save(data_dir: &Path, file: &TagsFile) -> Result<usize, String> {
+    let json = serde_json::to_string_pretty(file).map_err(|e| e.to_string())?;
+    crate::vfs::write(path(data_dir), json).map_err(|e| e.to_string())?;
+    Ok(file.cards.len())
+}
+
+/// Scryfall asks for 50-100 ms between requests. The web build has no `sleep`; a worker
+/// may wait in place (it blocks only itself).
+fn pause() {
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    {
+        let end = js_sys::Date::now() + 150.0;
+        while js_sys::Date::now() < end {}
+    }
+}
+
+/// The tags of the cards in `sets` (set codes), without saving: the file and the number
+/// of tags found.
+pub fn download(sets: &[String]) -> Result<(TagsFile, usize), String> {
     // Only ask for tags Scryfall lists (one page), so misspelt guesses cost nothing.
     let listed = get(&format!("{}/docs/tagger-tags", scryfall_site()))
         .map(|h| parse_tag_list(&h))
@@ -173,7 +200,6 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
         .map(|(t, _)| *t)
         .filter(|t| listed.is_empty() || listed.iter().any(|l| l == t))
         .collect();
-    let sets = db.league_sets();
     let sets_q = sets
         .iter()
         .map(|s| format!("e%3A{}", s.to_lowercase()))
@@ -194,7 +220,7 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
         ));
         let mut any = false;
         while let Some(u) = url.take() {
-            crate::par::sleep(std::time::Duration::from_millis(150));
+            pause();
             match get(&u) {
                 Ok(body) => {
                     let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) else {
@@ -227,10 +253,7 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
         fetched: crate::ratings::today(),
         cards,
     };
-    let n = file.cards.len();
-    let json = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
-    crate::vfs::write(path(data_dir), json).map_err(|e| e.to_string())?;
-    Ok((n, found_tags))
+    Ok((file, found_tags))
 }
 
 #[cfg(test)]
