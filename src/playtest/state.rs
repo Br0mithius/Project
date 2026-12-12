@@ -1522,6 +1522,9 @@ pub struct SpellOnStack {
     /// when it has left the stack.
     pub outer: (Option<(CardRef, bool)>, Option<i32>),
     pub outer_split: bool,
+    /// A copy of a spell (CR 707.10): it isn't cast and has no card; it ceases to exist
+    /// when it leaves the stack, resolved or countered (707.10a).
+    pub copy: bool,
 }
 
 /// Context for resolving a spell's own abilities.
