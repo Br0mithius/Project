@@ -36,8 +36,8 @@ Every push to `main` builds the app on GitHub for Windows, Linux and macOS and p
 To update, unzip the new build over the old folder: your pool, decks and downloaded data stay.
 
 Numbered versions (the window title shows the version) are on the [Releases page](https://github.com/Br0mithius/Project/releases).
-To make one: raise `version` in `Cargo.toml` in a pull request, then after it merges push the tag
-(`git tag v0.3.0 && git push origin v0.3.0`); the workflow refuses a tag that doesn't match `Cargo.toml`.
+To make one: raise `version` in `Cargo.toml` in a pull request; when it merges, the release workflow
+makes the release and its tag (`v0.3.0`) by itself. A tag pushed by hand must match `Cargo.toml`.
 The builds are not code-signed (that needs paid Windows and Apple certificates), hence the first-run warnings.
 
 ### Build from source

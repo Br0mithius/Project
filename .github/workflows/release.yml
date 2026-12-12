@@ -2,7 +2,8 @@ name: release
 # Builds the app for Windows, Linux and macOS and publishes the zips on the repository's
 # Releases page, so the download is never older than main.
 #   - Every push to main replaces the "latest" pre-release (tag `latest`, moved to that commit).
-#   - A pushed tag `v*` (e.g. v0.2.0) gets its own release that stays.
+#   - A new version in Cargo.toml: the first push to main that carries it also makes the
+#     release v<version> (tag included), which stays. A pushed tag `v*` does the same.
 #   - A pull request that changes the packaging, and "Run workflow" on the Actions page, build
 #     the zips as workflow artifacts only (nothing is published).
 on:
@@ -78,6 +79,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -102,4 +107,10 @@ jobs:
             # Recreate the rolling release at this commit (the old one and its tag go first).
             gh release delete latest --cleanup-tag --yes || true
             gh release create latest out/*.zip --prerelease --target "$GITHUB_SHA" --title "Latest build (main $short)" --notes-file notes.md
+            # The first push to main with a new version in Cargo.toml also makes that
+            # version's release (tag v<version>), which stays.
+            v=v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+            if ! gh release view "$v" > /dev/null 2>&1; then
+              gh release create "$v" out/*.zip --target "$GITHUB_SHA" --title "Commander League Deck Optimizer $v" --generate-notes
+            fi
           fi
