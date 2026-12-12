@@ -1,0 +1,13 @@
+# Real league games, one row per game (research/METHODOLOGY.md section 7; research/tools/calibration.py).
+# pod: the four seats as player=deck file (league_data/decks/); "?" = an unknown seat, drawn from the league field.
+# winner: the winning player, or "other" when only "not this player" is known. hero: the player the row is about.
+# Add a game: append a row (the app's `game won|lost vs ...` log keeps them in your own data folder; copy them here).
+game	date	session	format	pod	winner	hero	source	notes
+1	2026-11	1-4	60	Brom=Brom - Thanos Session 5 (tested).txt;?;?;?	Brom	Brom	league leaderboard 27 Nov (Brom 3-3)	pod and list not recorded; date approximate
+2	2026-11	1-4	60	Brom=Brom - Thanos Session 5 (tested).txt;?;?;?	Brom	Brom	league leaderboard 27 Nov (Brom 3-3)	pod and list not recorded; date approximate
+3	2026-11	1-4	60	Brom=Brom - Thanos Session 5 (tested).txt;?;?;?	Brom	Brom	league leaderboard 27 Nov (Brom 3-3)	pod and list not recorded; date approximate
+4	2026-11	1-4	60	Brom=Brom - Thanos Session 5 (tested).txt;?;?;?	other	Brom	league leaderboard 27 Nov (Brom 3-3)	pod and list not recorded; date approximate
+5	2026-11	1-4	60	Brom=Brom - Thanos Session 5 (tested).txt;?;?;?	other	Brom	league leaderboard 27 Nov (Brom 3-3)	pod and list not recorded; date approximate
+6	2026-11	1-4	60	Brom=Brom - Thanos Session 5 (tested).txt;?;?;?	other	Brom	league leaderboard 27 Nov (Brom 3-3)	pod and list not recorded; date approximate
+7	2026-12-10	5	60	Brom=Brom - Thanos Session 5 (tested).txt;Will=Will.txt;Drake=Drake.txt;JD=JD.txt	Will	Brom	Brom, 11 Dec (league session 10)	Will and Drake aimed removal and counters at Brom; Will stacked equipment. Will/Drake decks are stand-ins
+8	2026-12-10	5	60	Brom=Brom - Thanos Session 5 (tested).txt;Will=Will.txt;Drake=Drake.txt;JD=JD.txt	Will	Brom	Brom, 11 Dec (league session 10)	as game 7

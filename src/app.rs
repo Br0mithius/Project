@@ -150,8 +150,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "game",
-        "won|lost [<turns>] [flooded|fine|short] [vs <player>, ...] | seen <player>: <card>; <card>",
-        "Log a real game (opponents default to your ticked next table); `game seen` adds cards an opponent played",
+        "won|lost [<turns>] [flooded|fine|short] [vs <player>, ...] [winner <player>] | seen <player>: <card>; <card>",
+        "Log a real game (opponents default to your ticked next table; `winner` says who won a lost game); `game seen` adds cards an opponent played",
     ),
     (
         "avoid",
@@ -180,8 +180,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "games",
-        "",
-        "Your real record, by opponent, against what the simulator predicts for your deck",
+        "[tsv]",
+        "Your real record, by opponent, against what the simulator predicts for your deck; `games tsv` writes real_games.tsv rows for the repo's calibration",
     ),
     (
         "claims",
@@ -386,7 +386,7 @@ impl App {
             "colorpacks" | "colourpacks" | "cpacks" => self.colorpacks(rest),
             "mana" => self.mana(rest),
             "avoid" => self.avoid(rest),
-            "games" => self.games(),
+            "games" => self.games(rest),
             "measure" => self.measure(rest),
             "lands" => self.lands(),
             "fill" => self.fill(),
@@ -2184,6 +2184,12 @@ impl App {
             println!("Usage: game won|lost [vs <player>, ...]");
             return;
         };
+        // `... winner <player>`: who won a lost game (for sim-vs-real calibration).
+        let (arg, winner) = match lower.find(" winner ") {
+            Some(i) => (&arg[..i], arg[i + 8..].trim().to_string()),
+            None => (arg, String::new()),
+        };
+        let lower = arg.to_lowercase();
         // Optional notes before "vs": a number = turns the game lasted; flooded / fine / short.
         let head = lower.split(" vs ").next().unwrap_or("");
         let turns: u32 = head
@@ -2222,7 +2228,7 @@ impl App {
             our_commander: self.deck.commander.clone().unwrap_or_default(),
             opponents,
             won,
-            winner: if won { "me".into() } else { String::new() },
+            winner: if won { "me".into() } else { winner },
             notes: String::new(),
             turns,
             mana,
@@ -2501,8 +2507,20 @@ impl App {
         }
     }
 
-    fn games(&mut self) {
+    fn games(&mut self, arg: &str) {
         let log = crate::games::GameLog::load(&self.data_dir);
+        if arg.trim() == "tsv" {
+            let path = self.data_dir.join("real_games.tsv");
+            match std::fs::write(&path, log.to_tsv(self.deck.name.as_str())) {
+                Ok(()) => println!(
+                    "Wrote {} games to {} (rows for league_data/real_games.tsv; fill in the deck files).",
+                    log.games.len(),
+                    path.display()
+                ),
+                Err(e) => println!("Couldn't write {}: {}", path.display(), e),
+            }
+            return;
+        }
         if log.games.is_empty() {
             println!("No games logged yet: `game won` or `game lost` after each game.");
             return;
