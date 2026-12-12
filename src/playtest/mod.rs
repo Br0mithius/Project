@@ -1062,18 +1062,8 @@ impl<'a> Game<'a> {
         let me = self.perms[j].ctrl;
         if let Some(t) = self.idx(tid).filter(|_| steals) {
             if self.perms[t].ctrl != me {
-                let old = self.perms[t].ctrl;
-                self.perms[t].ctrl = me;
-                self.perms[t].sick = true;
-                self.tick += 1;
-                let ts = self.stamp();
                 let src = self.perms[j].id;
-                self.ext.while_on.push(state::WhileOn {
-                    src,
-                    target: tid,
-                    what: state::WhileWhat::Control(old),
-                    ts,
-                });
+                self.gain_control(t, me, ControlEnds::WhileOn(src));
             }
         }
     }
@@ -3970,7 +3960,6 @@ impl<'a> Game<'a> {
                 || x.temp_blank
                 || x.returns_on_death != 0
                 || x.crewed
-                || (x.threaten_from.is_some() && x.ctrl as usize == a)
         };
         if self.perms.iter().any(wears_off) {
             for x in self.perms.iter_mut() {
@@ -3988,14 +3977,11 @@ impl<'a> Game<'a> {
                 x.temp_blank = false;
                 x.returns_on_death = 0;
                 x.crewed = false;
-                if x.threaten_from.is_some() && x.ctrl as usize == a {
-                    if x.threaten_longer {
-                        x.threaten_longer = false;
-                    } else {
-                        x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
-                    }
-                }
             }
+        }
+        // "Until end of turn" control effects end (CR 514.2).
+        if !self.ext.control.is_empty() {
+            self.end_control_at_cleanup(a);
         }
         // Cards that could be played "this turn" / "until the end of your next turn" can't
         // any more.

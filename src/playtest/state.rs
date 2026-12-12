@@ -625,6 +625,7 @@ impl RecalcInputs {
             fetch_gates: _,
             resolving_kicked: _,
             while_on,
+            control: _,
             cast_watch: _,
             cast_target: _,
             entering_cast: _,
@@ -1097,11 +1098,6 @@ pub struct Perm {
     pub crewed: bool,
     pub prepared: bool,
     pub loyalty_used: bool,
-    /// Returns to this player at end of turn (threaten effects).
-    pub threaten_from: Option<u8>,
-    /// The threaten effect lasts "until the end of your next turn" (Evil's Thrall with a
-    /// bigger Villain): it outlasts one end of turn.
-    pub threaten_longer: bool,
     /// Cards exiled "until ~ leaves the battlefield".
     pub holding: Vec<(u8, CardRef)>,
     /// Cards this permanent exiled for a linked ability to find later ("search your
@@ -1676,8 +1672,6 @@ pub struct WhileOn {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WhileWhat {
-    /// Control of the target was taken from this player.
-    Control(u8),
     /// The target gained these keywords.
     Kw(u32),
     /// The target lost all its abilities (The Wondrous Wasp).
@@ -1685,6 +1679,31 @@ pub enum WhileWhat {
     /// The target can't become untapped for as long as this player controls the source
     /// (Spider-Woman, Secret Agent).
     Frozen(u8),
+}
+
+/// When a control-changing effect ends (CR 613.1b, 611.2).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ControlEnds {
+    /// It doesn't (Harmless Offering, exchanges of control).
+    Never,
+    /// At the cleanup step ("until end of turn"); with `player`, only at that player's turn's
+    /// cleanup, and `skip` lets one such cleanup pass ("until the end of your next turn").
+    Cleanup { player: Option<u8>, skip: bool },
+    /// When this permanent leaves the battlefield (Confiscate; "for as long as ~ remains on
+    /// the battlefield").
+    WhileOn(u32),
+}
+
+/// One control-changing effect on a permanent (layer 2, CR 613.1b). The latest still in
+/// effect decides who controls it (CR 613.7); with none left, `base` does - who controlled
+/// it before any of them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ControlFx {
+    pub target: u32,
+    pub ctrl: u8,
+    pub ts: u32,
+    pub ends: ControlEnds,
+    pub base: u8,
 }
 
 /// The spell being cast (see `GameExtra::cast_watch`).
@@ -1957,6 +1976,8 @@ pub struct GameExtra {
     pub resolving_kicked: bool,
     /// "For as long as ~ remains on the battlefield" effects, undone when it leaves.
     pub while_on: Vec<WhileOn>,
+    /// Control-changing effects in force (`Game::gain_control`).
+    pub control: Vec<ControlFx>,
     /// The spell being cast, while its own abilities resolve and choose its targets (for
     /// "whenever you cast a spell that targets ...": `Game::spell_target_chosen`).
     pub cast_watch: Option<CastWatch>,
@@ -4413,6 +4434,13 @@ impl<'a> Game<'a> {
         if !self.ext.while_on.is_empty() {
             self.end_while_on(perm.id);
         }
+        if !self.ext.control.is_empty() {
+            // A new object if it comes back (CR 400.7): its control effects are gone; and
+            // what lasted while it stayed ends.
+            self.ext.control.retain(|f| f.target != perm.id);
+            let id = perm.id;
+            self.end_control(|f| f.ends == ControlEnds::WhileOn(id));
+        }
         // A finality counter, or Garruk ("if a creature an opponent controls would die,
         // exile it instead"): dying exiles it instead (no dies triggers).
         let garruk = perm.is_creature()
@@ -5075,8 +5103,6 @@ impl<'a> Game<'a> {
             crewed: false,
             prepared,
             loyalty_used: false,
-            threaten_from: None,
-            threaten_longer: false,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),
@@ -6232,6 +6258,99 @@ impl<'a> Game<'a> {
         self.pending.extend(add);
     }
 
+    /// A control-changing effect starts (layer 2, CR 613.1b): player `to` controls
+    /// permanent `i` until `ends`. The latest effect wins (CR 613.7); when it ends, the one
+    /// before it, or whoever controlled it before them all, controls it again.
+    pub(crate) fn gain_control(&mut self, i: usize, to: u8, ends: ControlEnds) {
+        let id = self.perms[i].id;
+        let base = self
+            .ext
+            .control
+            .iter()
+            .find(|f| f.target == id)
+            .map_or(self.perms[i].ctrl, |f| f.base);
+        let ts = self.stamp();
+        self.ext.control.push(ControlFx {
+            target: id,
+            ctrl: to,
+            ts,
+            ends,
+            base,
+        });
+        self.apply_control(id, base);
+    }
+
+    /// Ends the control effects `f` picks, and gives their permanents to whoever the rest
+    /// say.
+    pub(crate) fn end_control(&mut self, f: impl Fn(&ControlFx) -> bool) {
+        let ended: Vec<(u32, u8)> = self
+            .ext
+            .control
+            .iter()
+            .filter(|x| f(x))
+            .map(|x| (x.target, x.base))
+            .collect();
+        if ended.is_empty() {
+            return;
+        }
+        self.ext.control.retain(|x| !f(x));
+        for (id, base) in ended {
+            self.apply_control(id, base);
+        }
+    }
+
+    /// The cleanup step of player `a`'s turn: "until end of turn" control ends (CR 514.2).
+    pub(crate) fn end_control_at_cleanup(&mut self, a: usize) {
+        let mut any = false;
+        for x in self.ext.control.iter_mut() {
+            if let ControlEnds::Cleanup { player, skip } = &mut x.ends {
+                if player.is_none_or(|p| p as usize == a) {
+                    if *skip {
+                        *skip = false;
+                    } else {
+                        any = true;
+                    }
+                }
+            }
+        }
+        if any {
+            self.end_control(|x| {
+                matches!(x.ends, ControlEnds::Cleanup { player, skip: false }
+                    if player.is_none_or(|p| p as usize == a))
+            });
+        }
+    }
+
+    /// Who controls permanent `id` now: its latest control effect, else `base` (a player
+    /// who has left the game controls nothing: then its owner, CR 800.4a).
+    fn apply_control(&mut self, id: u32, base: u8) {
+        let Some(i) = self.idx(id) else { return };
+        let to = self
+            .ext
+            .control
+            .iter()
+            .filter(|f| f.target == id)
+            .max_by_key(|f| f.ts)
+            .map_or(base, |f| f.ctrl);
+        let to = if self.players.get(to as usize).is_some_and(|p| p.alive) {
+            to
+        } else {
+            self.perms[i].owner
+        };
+        if self.perms[i].ctrl != to {
+            self.perms[i].ctrl = to;
+            // A change of control: sick again (CR 302.6), out of combat (CR 506.4).
+            self.perms[i].sick = true;
+            self.perms[i].attacking = false;
+            self.perms[i].blocking = false;
+            self.tick += 1;
+            let d = self.log.is_some().then(|| self.perm_desc(&self.perms[i]));
+            if let Some(d) = d {
+                self.note(|| format!("  P{} controls {}", to, d));
+            }
+        }
+    }
+
     /// Permanent `id` left the battlefield: what lasted "for as long as ~ remains on the
     /// battlefield" ends (control goes back, granted keywords are lost).
     fn end_while_on(&mut self, id: u32) {
@@ -6244,18 +6363,6 @@ impl<'a> Game<'a> {
                 continue;
             };
             match w.what {
-                WhileWhat::Control(old) => {
-                    if self.players.get(old as usize).is_some_and(|p| p.alive)
-                        && self.perms[i].ctrl != old
-                    {
-                        self.perms[i].ctrl = old;
-                        self.perms[i].sick = true;
-                        let d = self.log.is_some().then(|| self.perm_desc(&self.perms[i]));
-                        if let Some(d) = d {
-                            self.note(|| format!("  {} goes back to P{}", d, old));
-                        }
-                    }
-                }
                 WhileWhat::Kw(bits) => {
                     let printed = self.perms[i].card.map_or(0, |r| self.card(r).kw);
                     let x = &mut self.perms[i];
@@ -6447,8 +6554,6 @@ impl<'a> Game<'a> {
             crewed: false,
             prepared: false,
             loyalty_used: false,
-            threaten_from: None,
-            threaten_longer: false,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),
@@ -7005,10 +7110,12 @@ impl<'a> Game<'a> {
                     if !self.perms.iter().any(theirs) {
                         // Nothing of another player's to hand back.
                     } else {
+                        let ids: Vec<u32> =
+                            self.perms.iter().filter(|x| theirs(x)).map(|x| x.id).collect();
+                        self.ext.control.retain(|f| !ids.contains(&f.target));
                         for x in self.perms.iter_mut() {
                             if theirs(x) {
                                 x.ctrl = x.owner;
-                                x.threaten_from = None;
                                 x.attacking = false;
                                 x.blocking = false;
                                 changed = true;

@@ -115,6 +115,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    and gains life only for a creature card; Confiscate's control ends when it leaves
 //    (CR 611.3a); Jace's Machinations lets its Jaces act at instant speed (the bots use it
 //    at an opponent's end of turn); "becomes a Bear creature" adds the creature type.
+//    Control-changing effects are a layer 2 system (CR 613.1b, 613.7): the latest effect
+//    in force decides, an ending one hands back to the one before it; a permanent that
+//    changes control leaves combat (CR 506.4).
 pub const SIM_VERSION: u32 = 23;
 
 pub const FILE: &str = "sim_card_values.tsv";

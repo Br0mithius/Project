@@ -236,3 +236,86 @@ fn beorns_hospitality_becomes_a_bear_that_grows_with_lands() {
     assert_eq!(perm(&g, b).p, 5);
 }
 
+
+// ------------------------------------------------------------ layer 2: control effects
+
+/// Resolves the spell at index `idx` of player `p`'s list as `p`'s.
+fn resolve_as(g: &mut Game, p: usize, idx: u16) {
+    g.pending.push(Pending {
+        ctrl: p as u8,
+        source: None,
+        card: (p as u8, idx),
+        back: false,
+        ability: 0,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+}
+
+fn control_deck() -> Prepared {
+    let db = db();
+    prep(&[
+        db.get("Confiscate").unwrap().clone(),
+        ogre(),
+        card(
+            "Act",
+            "{2}{R}",
+            "Sorcery",
+            "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+            None,
+        ),
+    ])
+}
+
+/// The latest control effect wins and the earlier one takes over when it ends (CR 613.7):
+/// P0 Confiscates P1's Ogre, P1 takes it back until end of turn; at the cleanup it is P0's
+/// again, and P1's when Confiscate leaves.
+#[test]
+fn control_effects_apply_in_timestamp_order() {
+    let d = control_deck();
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let ogre = put(&mut g, 1, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    let aura = g.perms[i].id;
+    g.attach_aura(i, ogre);
+    assert_eq!(perm(&g, ogre).ctrl, 0);
+    resolve_as(&mut g, 1, 2);
+    assert_eq!(perm(&g, ogre).ctrl, 1, "the later effect wins");
+    g.cleanup(1);
+    assert_eq!(perm(&g, ogre).ctrl, 0, "until end of turn ended: Confiscate's again");
+    let i = g.idx(aura).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.sba();
+    assert_eq!(perm(&g, ogre).ctrl, 1, "no effect left: its first controller");
+}
+
+/// An earlier effect ending doesn't undo a later one: P0 Confiscates P1's Ogre, P2 takes it
+/// until end of turn, Confiscate leaves - P2 keeps it to the cleanup, then P1 has it.
+#[test]
+fn an_earlier_control_effect_ending_leaves_the_later_one() {
+    let d = control_deck();
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 2;
+    let ogre = put(&mut g, 1, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    let aura = g.perms[i].id;
+    g.attach_aura(i, ogre);
+    resolve_as(&mut g, 2, 2);
+    assert_eq!(perm(&g, ogre).ctrl, 2);
+    let i = g.idx(aura).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.sba();
+    assert_eq!(perm(&g, ogre).ctrl, 2, "the threaten effect still holds");
+    g.cleanup(2);
+    assert_eq!(perm(&g, ogre).ctrl, 1);
+}

@@ -7749,12 +7749,6 @@ impl<'a> Game<'a> {
                 }
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
-                    // (A second "gain control of that creature" in the same text - Evil's
-                    // Thrall - mustn't forget who it goes back to.)
-                    let old = match self.perms[i].threaten_from {
-                        Some(o) if self.perms[i].ctrl as usize == me => o,
-                        _ => self.perms[i].ctrl,
-                    };
                     // "If you control a Villain with greater mana value than that creature,
                     // gain control of that creature until the end of your next turn instead"
                     // (Evil's Thrall).
@@ -7768,25 +7762,26 @@ impl<'a> Game<'a> {
                                     && y.subtypes.iter().any(|s| s == "villain")
                             })
                         };
-                    let ts = self.stamp();
-                    let x = &mut self.perms[i];
-                    x.ctrl = me as u8;
-                    if ctx.until_eot || text.contains("until end of turn") {
-                        x.threaten_from = Some(old);
-                        x.threaten_longer = longer;
+                    // Layer 2 (CR 613.1b): "until end of turn" ends at this turn's cleanup
+                    // ("until the end of your next turn" at the controller's next one); "for as
+                    // long as ~ remains" when the source leaves; otherwise never.
+                    let ends = if ctx.until_eot || text.contains("until end of turn") {
+                        ControlEnds::Cleanup {
+                            player: longer.then_some(me as u8),
+                            skip: longer && self.active == me,
+                        }
+                    } else if let (true, Some(src)) = (while_on, src) {
+                        ControlEnds::WhileOn(src)
+                    } else {
+                        ControlEnds::Never
+                    };
+                    self.gain_control(i, me as u8, ends);
+                    let Some(i) = self.idx(id) else { continue };
+                    if matches!(ends, ControlEnds::Cleanup { .. }) {
+                        let ts = self.stamp();
+                        let x = &mut self.perms[i];
                         x.tapped = false;
                         x.grant_eot(HASTE, ts);
-                    } else {
-                        x.sick = true;
-                    }
-                    if let (true, Some(src)) = (while_on, src) {
-                        let while_ts = self.stamp();
-                        self.ext.while_on.push(WhileOn {
-                            ts: while_ts,
-                            src,
-                            target: id,
-                            what: WhileWhat::Control(old),
-                        });
                     }
                 }
             }
@@ -10390,7 +10385,7 @@ impl<'a> Game<'a> {
                     self.h_sacrifice(me, 0xFFFF & !T_LAND, &Default::default()),
                     self.h_choose_opponent(me, 0, ctx.text.contains("target")),
                 ) {
-                    self.perms[i].ctrl = o as u8;
+                    self.gain_control(i, o as u8, ControlEnds::Never);
                 }
             }
             "sets base power/toughness"
@@ -10486,7 +10481,7 @@ impl<'a> Game<'a> {
                 });
                 let to = self.h_opponent_or(me, to, "Which opponent gains control of it?", false);
                 if let (Some(i), Some(o)) = (self.src_idx(ctx), to) {
-                    self.perms[i].ctrl = o as u8;
+                    self.gain_control(i, o as u8, ControlEnds::Never);
                     self.recalc();
                 }
             }
@@ -11143,18 +11138,8 @@ impl<'a> Game<'a> {
                     .and_then(|id| self.idx(id))
                 {
                     // For as long as the Aura stays (`Game::attach_aura`, CR 611.3a).
-                    if self.perms[a].ctrl != me as u8 {
-                        let (old, target) = (self.perms[a].ctrl, self.perms[a].id);
-                        self.perms[a].ctrl = me as u8;
-                        if let Some(src) = ctx.src {
-                            let ts = self.stamp();
-                            self.ext.while_on.push(WhileOn {
-                                src,
-                                target,
-                                what: WhileWhat::Control(old),
-                                ts,
-                            });
-                        }
+                    if let (true, Some(src)) = (self.perms[a].ctrl != me as u8, ctx.src) {
+                        self.gain_control(a, me as u8, ControlEnds::WhileOn(src));
                     }
                 }
             }
@@ -11264,10 +11249,13 @@ impl<'a> Game<'a> {
                         });
                 }
                 if let Some((_, m, o)) = best {
+                    // Two control effects with one timestamp order (CR 701.12a).
                     let (cm, co) = (self.perms[m].ctrl, self.perms[o].ctrl);
-                    self.perms[m].ctrl = co;
-                    self.perms[o].ctrl = cm;
-                    self.perms[o].sick = true;
+                    let ido = self.perms[o].id;
+                    self.gain_control(m, co, ControlEnds::Never);
+                    if let Some(o) = self.idx(ido) {
+                        self.gain_control(o, cm, ControlEnds::Never);
+                    }
                 }
             }
             // "Exile all but the bottom card of each opponent's library".
