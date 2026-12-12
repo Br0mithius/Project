@@ -112,7 +112,10 @@ fn main() {
             .to_string_lossy()
             .to_string();
         let p = Prepared::new(&d, &db);
-        (format!("{} [{}]", stem, p.commanders_names().join(" + ")), p)
+        (
+            format!("{} [{}]", stem, p.commanders_names().join(" + ")),
+            p,
+        )
     };
     let mut pool: Vec<(String, Prepared)> = files.iter().map(load).collect();
     if peer {
@@ -127,73 +130,80 @@ fn main() {
     let next = AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::with_capacity(games));
     let t = Instant::now();
-    std::thread::scope(|scope| {
-        for _ in 0..threads.clamp(1, games.max(1)) {
-            scope.spawn(|| {
-                let mut mine: Vec<(usize, Rec)> = Vec::new();
-                loop {
-                    let g = next.fetch_add(1, Ordering::Relaxed);
-                    if g >= games {
-                        break;
+    let work = || {
+        let mut mine: Vec<(usize, Rec)> = Vec::new();
+        loop {
+            let g = next.fetch_add(1, Ordering::Relaxed);
+            if g >= games {
+                break;
+            }
+            let mut rng = Rng::new(mix(seed, g as u64));
+            let mut picks: Vec<usize> = (0..pool.len()).collect();
+            rng.shuffle(&mut picks);
+            let mut seats = [0usize; 4];
+            seats[..others].copy_from_slice(&picks[..others]);
+            if hero.is_some() {
+                // The hero's seat rotates so turn order evens out.
+                seats[3] = HERO;
+                seats.swap(3, g % 4);
+            }
+            let table: Vec<&Prepared> = seats
+                .iter()
+                .map(|&i| {
+                    if i == HERO {
+                        &hero.as_ref().unwrap().1
+                    } else {
+                        &pool[i].1
                     }
-                    let mut rng = Rng::new(mix(seed, g as u64));
-                    let mut picks: Vec<usize> = (0..pool.len()).collect();
-                    rng.shuffle(&mut picks);
-                    let mut seats = [0usize; 4];
-                    seats[..others].copy_from_slice(&picks[..others]);
-                    if hero.is_some() {
-                        // The hero's seat rotates so turn order evens out.
-                        seats[3] = HERO;
-                        seats.swap(3, g % 4);
-                    }
-                    let table: Vec<&Prepared> = seats
-                        .iter()
-                        .map(|&i| {
-                            if i == HERO {
-                                &hero.as_ref().unwrap().1
-                            } else {
-                                &pool[i].1
-                            }
-                        })
-                        .collect();
-                    let game_seed = rng.next();
-                    let mut game = Game::new(&table, &rules, Rng::new(game_seed));
-                    // The table treats the hero as its archenemy (`Rules::focus_us`).
-                    if hero.is_some() && rules.focus_us > 1.0 {
-                        game.ext.hated = Some((g % 4, rules.focus_us));
-                    }
-                    let logged = hash_file.is_some() || only == Some(g);
-                    if logged {
-                        game.log = Some(Vec::new());
-                    }
-                    if only.is_some_and(|o| o != g) {
-                        continue;
-                    }
-                    if layer_count {
-                        game.ext.layer_count = Some(Default::default());
-                    }
-                    let winner = playtest::play(&mut game);
-                    let lines = game.log.take().unwrap_or_default();
-                    if only == Some(g) {
-                        for l in &lines {
-                            println!("{}", l);
-                        }
-                    }
-                    mine.push((
-                        g,
-                        Rec {
-                            seats,
-                            winner,
-                            rounds: game.round,
-                            log: (game_seed, if logged { log_hash(&lines) } else { 0 }),
-                            layers: game.ext.layer_count.take(),
-                        },
-                    ));
+                })
+                .collect();
+            let game_seed = rng.next();
+            let mut game = Game::new(&table, &rules, Rng::new(game_seed));
+            // The table treats the hero as its archenemy (`Rules::focus_us`).
+            if hero.is_some() && rules.focus_us > 1.0 {
+                game.ext.hated = Some((g % 4, rules.focus_us));
+            }
+            let logged = hash_file.is_some() || only == Some(g);
+            if logged {
+                game.log = Some(Vec::new());
+            }
+            if only.is_some_and(|o| o != g) {
+                continue;
+            }
+            if layer_count {
+                game.ext.layer_count = Some(Default::default());
+            }
+            let winner = playtest::play(&mut game);
+            let lines = game.log.take().unwrap_or_default();
+            if only == Some(g) {
+                for l in &lines {
+                    println!("{}", l);
                 }
-                results.lock().unwrap().extend(mine);
-            });
+            }
+            mine.push((
+                g,
+                Rec {
+                    seats,
+                    winner,
+                    rounds: game.round,
+                    log: (game_seed, if logged { log_hash(&lines) } else { 0 }),
+                    layers: game.ext.layer_count.take(),
+                },
+            ));
         }
-    });
+        results.lock().unwrap().extend(mine);
+    };
+    // One thread plays on this one (the web build, wasm32-wasip1, has no threads).
+    let threads = threads.clamp(1, games.max(1));
+    if threads == 1 {
+        work();
+    } else {
+        std::thread::scope(|scope| {
+            for _ in 0..threads {
+                scope.spawn(&work);
+            }
+        });
+    }
     let secs = t.elapsed().as_secs_f64();
     let mut recs = results.into_inner().unwrap();
     recs.sort_by_key(|r| r.0);

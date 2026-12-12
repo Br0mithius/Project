@@ -16,16 +16,15 @@ pub const LEAGUE_SETS: [(&str, &str); 5] = [
 ];
 
 fn get_json(url: &str) -> Result<serde_json::Value, String> {
-    let body = ureq::get(url)
-        .header("User-Agent", "MSHDeckbuilder/0.5 (personal deck builder)")
-        .header("Accept", "application/json")
-        .call()
-        .map_err(|e| e.to_string())?
-        .body_mut()
-        .with_config()
-        .limit(64 * 1024 * 1024)
-        .read_to_string()
-        .map_err(|e| e.to_string())?;
+    let body = crate::net::get_text(
+        url,
+        &[
+            ("User-Agent", "MSHDeckbuilder/0.5 (personal deck builder)"),
+            ("Accept", "application/json"),
+        ],
+        64 * 1024 * 1024,
+    )
+    .map_err(|e| e.to_string())?;
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }
 
