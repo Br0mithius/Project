@@ -15,5 +15,8 @@ builder_bench	701	751	optimizer thread exploration	2026-12-12
 builder_bench	801	815	optimizer thread author confirmation (PR 114)	2026-12-12	
 builder_bench	821	849	optimizer PR 114 reviewer	2026-12-12	
 policy_ab	81001	81008	pilot WIN_REFIT confirmation (PR 116)	2026-12-12	
+policy_ab	89001	89008	PR 116 reviewer replication	2026-12-12	
+policy_ab	93001	93009	PR 115 reviewer peer checks	2026-12-12	
+policy_ab	90000	90999	CI rotating seed, 90000+run number (PR 118)	2026-12-12	reserved
 campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
 policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001
