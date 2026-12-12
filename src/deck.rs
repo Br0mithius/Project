@@ -3,7 +3,7 @@
 use crate::card::ColorSet;
 use crate::db::{CardDb, Collection, Rules, normalize, parse_count_line};
 use std::collections::BTreeMap;
-use std::fs;
+use crate::vfs as fs;
 use std::path::Path;
 
 #[derive(Debug, Clone, Default, PartialEq)]

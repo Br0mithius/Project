@@ -21,7 +21,7 @@ const SIM_FINGERPRINT: &str = env!("SIM_FINGERPRINT");
 const CACHE_ENTRIES: usize = 24;
 
 pub fn load_pins(dir: &Path) -> Pins {
-    std::fs::read_to_string(dir.join(PINS_FILE))
+    crate::vfs::read_to_string(dir.join(PINS_FILE))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
@@ -29,7 +29,7 @@ pub fn load_pins(dir: &Path) -> Pins {
 
 pub fn save_pins(dir: &Path, pins: &Pins) -> Result<(), String> {
     let json = serde_json::to_string_pretty(pins).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join(PINS_FILE), json + "\n").map_err(|e| e.to_string())
+    crate::vfs::write(dir.join(PINS_FILE), json + "\n").map_err(|e| e.to_string())
 }
 
 /// The imported Public Pool, if there is one.
@@ -91,7 +91,7 @@ fn remember(key: &str, s: &Arc<Season>) {
 }
 
 fn read_cache(dir: &Path) -> CacheFile {
-    std::fs::read_to_string(dir.join(CACHE_FILE))
+    crate::vfs::read_to_string(dir.join(CACHE_FILE))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
@@ -105,9 +105,9 @@ fn write_cache(dir: &Path, key: &str, s: &Season) {
     file.entries.drain(..excess);
     if let Ok(json) = serde_json::to_string(&file) {
         // Write then rename, so a reader never sees half a file.
-        let tmp = dir.join(format!("{}.tmp{}", CACHE_FILE, std::process::id()));
-        if std::fs::write(&tmp, json).is_ok() {
-            let _ = std::fs::rename(&tmp, dir.join(CACHE_FILE));
+        let tmp = dir.join(format!("{}.tmp{}", CACHE_FILE, crate::par::pid()));
+        if crate::vfs::write(&tmp, json).is_ok() {
+            let _ = crate::vfs::rename(&tmp, dir.join(CACHE_FILE));
         }
     }
 }
@@ -167,7 +167,7 @@ pub fn decks(db: &CardDb, rules: &Rules, seed: u64) -> Vec<Deck> {
 /// Forgets every cached season, so the next playtest simulates again.
 pub fn refresh(dir: &Path) {
     MEMO.lock().unwrap().clear();
-    let _ = std::fs::remove_file(dir.join(CACHE_FILE));
+    let _ = crate::vfs::remove_file(dir.join(CACHE_FILE));
 }
 
 /// Changes when the pinned info or the imported Public Pool changes (modification times),
@@ -179,10 +179,10 @@ pub fn inputs_stamp(rules: &Rules) -> String {
     [PINS_FILE, "public_pool.txt"]
         .iter()
         .map(|f| {
-            std::fs::metadata(dir.join(f))
+            crate::vfs::metadata(dir.join(f))
                 .and_then(|m| m.modified())
                 .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .and_then(|t| t.duration_since(web_time::UNIX_EPOCH).ok())
                 .map(|d| d.as_millis().to_string())
                 .unwrap_or_default()
         })
@@ -438,7 +438,7 @@ pub fn pin_command(db: &CardDb, rules: &Rules, arg: &str) -> String {
     let what = match what.split_once(char::is_whitespace) {
         Some((k, path)) if k.eq_ignore_ascii_case("deck") || k.eq_ignore_ascii_case("decklist") => {
             let path = path.trim().trim_matches('"');
-            match std::fs::read(path) {
+            match crate::vfs::read(path) {
                 Ok(b) => format!("deck {}", crate::league::decode_text(&b)),
                 Err(e) => return format!("Couldn't read {}: {}", path, e),
             }
@@ -462,8 +462,8 @@ mod tests {
         )
         .unwrap();
         let dir = std::env::temp_dir().join(format!("msh-opponents-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+        let _ = crate::vfs::remove_dir_all(&dir);
+        crate::vfs::create_dir_all(&dir).unwrap();
         let mut rules = Rules::default();
         crate::league::apply_session(&mut rules, 1).unwrap();
         rules.data_dir = Some(dir.clone());
@@ -503,6 +503,6 @@ mod tests {
         assert!(load_pins(&dir).players.is_empty());
         refresh(&dir);
         assert!(!dir.join(CACHE_FILE).exists());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 }

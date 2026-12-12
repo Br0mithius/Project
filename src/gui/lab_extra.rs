@@ -49,7 +49,7 @@ pub struct SynJob {
     total: usize,
     cancel: Arc<AtomicBool>,
     rx: std::sync::mpsc::Receiver<Result<Option<PackageReport>, String>>,
-    started: std::time::Instant,
+    started: web_time::Instant,
     against_table: bool,
 }
 
@@ -438,7 +438,7 @@ impl GuiApp {
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let (d, c) = (done.clone(), cancel.clone());
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             let gauntlet = match table {
                 Some(g) => g,
                 None => crate::table::peer_field(&db, &rules),
@@ -453,7 +453,7 @@ impl GuiApp {
             total,
             cancel,
             rx,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
             against_table,
         });
     }

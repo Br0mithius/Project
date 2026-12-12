@@ -1,0 +1,5 @@
+# The web build: `trunk build --release` here writes the page to ../target/web-dist.
+[build]
+target = "index.html"
+dist = "../target/web-dist"
+public_url = "./"
