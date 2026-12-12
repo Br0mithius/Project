@@ -3062,6 +3062,32 @@ impl GuiApp {
         let force_cards = self.force_card_update;
         self.force_card_update = false;
         let (tx, rx) = std::sync::mpsc::channel();
+        // The web version: only Scryfall's tags (its API allows web pages; EDHREC,
+        // Playgroup.gg and the card database download stay desktop-only), on a worker.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            let save_dir = dir.clone();
+            let started = crate::webjobs::tags(&self.coll, &self.rules, self.db.league_sets(), move |r| {
+                let msg = match r.and_then(|(file, tags)| {
+                    crate::tags::save(&save_dir, &file).map(|cards| (cards, tags))
+                }) {
+                    Ok((cards, tags)) => format!(
+                        "Updated - Scryfall tags: {} cards, {} tags (EDHREC and Playgroup.gg ratings update in the desktop app).",
+                        cards, tags
+                    ),
+                    Err(_) => "Scryfall tags unavailable (offline?).".to_string(),
+                };
+                let _ = tx.send(msg);
+            });
+            let _ = (names, force_cards);
+            if started {
+                self.data_job = Some(rx);
+                self.status = "Downloading Scryfall tags in the background...".into();
+            } else {
+                self.status = "Ratings can't be downloaded here (no web workers).".into();
+            }
+        }
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         crate::par::spawn(move || {
             // New league cards from Scryfall (e.g. Nauctis once released) - only on request.
             let mut parts = Vec::new();
@@ -3118,8 +3144,11 @@ impl GuiApp {
             parts.push(d);
             let _ = tx.send(format!("Updated - {}.", parts.join("; ")));
         });
-        self.data_job = Some(rx);
-        self.status = "Downloading card ratings in the background...".into();
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        {
+            self.data_job = Some(rx);
+            self.status = "Downloading card ratings in the background...".into();
+        }
     }
 
     // ------------------------------------------------------------------ playtest lab

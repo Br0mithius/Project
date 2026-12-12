@@ -1,6 +1,7 @@
 //! Blocking HTTP for the downloads (card database, ratings, tags, EDHREC, card images).
-//! Native builds use `ureq`; the web build (wasm32) has no blocking network, so every
-//! request there fails with a message and the callers fall back as they do offline.
+//! Native builds use `ureq`. The web build (wasm32) can block only in a web worker (a
+//! synchronous request, `webjobs`); on the page every request fails with a message and the
+//! callers fall back as they do offline.
 
 /// A failed request: the HTTP status if the server answered with one, and the message.
 #[derive(Debug, Clone)]
@@ -112,6 +113,53 @@ mod imp {
         }
     }
 
+    /// In a web worker a request may block: a synchronous XMLHttpRequest (CORS applies, so
+    /// only sites that allow other pages, like Scryfall's API, answer). On the page itself,
+    /// and outside the browser, there is no blocking network.
+    #[cfg(target_os = "unknown")]
+    pub fn get(url: &str, headers: &[(&str, &str)], limit: u64) -> Result<Vec<u8>, NetError> {
+        use wasm_bindgen::JsCast;
+        if js_sys::global()
+            .dyn_into::<web_sys::DedicatedWorkerGlobalScope>()
+            .is_err()
+        {
+            return Err(none());
+        }
+        let fail = |msg: &str| NetError {
+            status: None,
+            msg: msg.to_string(),
+        };
+        let xhr = web_sys::XmlHttpRequest::new().map_err(|_| fail("no XMLHttpRequest"))?;
+        xhr.open_with_async("GET", url, false)
+            .map_err(|_| fail("bad address"))?;
+        // The browser sets User-Agent itself (a forbidden header); the rest are allowed.
+        for (k, v) in headers {
+            if !k.eq_ignore_ascii_case("user-agent") {
+                let _ = xhr.set_request_header(k, v);
+            }
+        }
+        xhr.set_response_type(web_sys::XmlHttpRequestResponseType::Arraybuffer);
+        xhr.send()
+            .map_err(|_| fail("request failed (offline, or the site doesn't allow web pages)"))?;
+        let status = xhr.status().unwrap_or(0);
+        if status == 0 {
+            return Err(fail("request failed (offline, or the site doesn't allow web pages)"));
+        }
+        if !(200..300).contains(&status) {
+            return Err(NetError {
+                status: Some(status),
+                msg: format!("HTTP {}", status),
+            });
+        }
+        let body = xhr.response().map_err(|_| fail("no answer"))?;
+        let bytes = js_sys::Uint8Array::new(&body).to_vec();
+        if bytes.len() as u64 > limit {
+            return Err(fail("answer too large"));
+        }
+        Ok(bytes)
+    }
+
+    #[cfg(not(target_os = "unknown"))]
     pub fn get(_: &str, _: &[(&str, &str)], _: u64) -> Result<Vec<u8>, NetError> {
         Err(none())
     }
