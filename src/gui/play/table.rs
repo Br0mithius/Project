@@ -617,8 +617,11 @@ impl GuiApp {
         } else {
             (vec2(-160.0, -60.0), f32::INFINITY, 30.0)
         };
-        if narrow {
-            // The menu sheet would sit over it.
+        // The menu sheet would sit over it: closed once when the game ends (it can be
+        // opened again for the log).
+        let end = (self.play.setup.as_ref().map_or(0, |s| s.seed), v.round);
+        if narrow && self.play.sheet_closed_at != Some(end) {
+            self.play.sheet_closed_at = Some(end);
             self.play.side_open = false;
         }
         let mut window = egui::Window::new("Game over")
@@ -631,56 +634,70 @@ impl GuiApp {
         window
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(text).size(title).strong().color(col));
+                    ui.add(egui::Label::new(RichText::new(text).size(title).strong().color(col)).wrap());
                     ui.label(RichText::new(format!("after {} rounds", v.round)).weak());
                 });
                 ui.add_space(6.0);
-                egui::Grid::new("standings").striped(true).show(ui, |ui| {
-                    ui.label(RichText::new("Player").strong());
-                    ui.label(RichText::new("Life").strong());
-                    ui.label(RichText::new("Finish").strong());
-                    ui.end_row();
-                    // Winner first, then the latest to go out.
-                    let mut order: Vec<usize> = (0..v.players.len()).collect();
-                    order.sort_by_key(|&k| {
-                        (
-                            k != w,
-                            std::cmp::Reverse(
-                                self.play
-                                    .out_round
-                                    .get(k)
-                                    .copied()
-                                    .flatten()
-                                    .unwrap_or(u32::MAX),
-                            ),
-                        )
-                    });
-                    for k in order {
+                // Winner first, then the latest to go out.
+                let mut order: Vec<usize> = (0..v.players.len()).collect();
+                order.sort_by_key(|&k| {
+                    (
+                        k != w,
+                        std::cmp::Reverse(
+                            self.play
+                                .out_round
+                                .get(k)
+                                .copied()
+                                .flatten()
+                                .unwrap_or(u32::MAX),
+                        ),
+                    )
+                });
+                let rows: Vec<(String, Color32, String, String)> = order
+                    .into_iter()
+                    .map(|k| {
                         let pl = &v.players[k];
                         let name = if k == v.seat {
                             format!("You - {}", pl.name)
                         } else {
                             format!("P{} {}", k, pl.name)
                         };
-                        ui.label(RichText::new(name).color(if k == w {
-                            col
-                        } else {
-                            Color32::LIGHT_GRAY
-                        }));
-                        ui.label(format!("{}", pl.life));
-                        ui.label(if k == w {
+                        let finish = if k == w {
                             "winner".to_string()
                         } else {
                             match self.play.out_round.get(k).copied().flatten() {
                                 Some(r) => format!("out in round {}", r),
                                 None => "still in".to_string(),
                             }
-                        });
-                        ui.end_row();
+                        };
+                        let c = if k == w { col } else { Color32::LIGHT_GRAY };
+                        (name, c, format!("{}", pl.life), finish)
+                    })
+                    .collect();
+                if narrow {
+                    // A phone: one wrapping line per player instead of a table.
+                    for (name, c, life, finish) in &rows {
+                        ui.add(
+                            egui::Label::new(RichText::new(format!("{} · life {} · {}", name, life, finish)).color(*c))
+                                .wrap(),
+                        );
                     }
-                });
+                } else {
+                    egui::Grid::new("standings").striped(true).show(ui, |ui| {
+                        ui.label(RichText::new("Player").strong());
+                        ui.label(RichText::new("Life").strong());
+                        ui.label(RichText::new("Finish").strong());
+                        ui.end_row();
+                        for (name, c, life, finish) in &rows {
+                            ui.label(RichText::new(name).color(*c));
+                            ui.label(life.as_str());
+                            ui.label(finish.as_str());
+                            ui.end_row();
+                        }
+                    });
+                }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                let buttons = |ui: &mut Ui| {
                     if ui
                         .button(RichText::new("Rematch").strong())
                         .on_hover_text("Same decks, a new shuffle")
@@ -701,7 +718,12 @@ impl GuiApp {
                     if ui.button("Look at the board").clicked() {
                         action = Some(3);
                     }
-                });
+                };
+                if narrow {
+                    ui.horizontal_wrapped(buttons);
+                } else {
+                    ui.horizontal(buttons);
+                }
             });
         match action {
             Some(0) => {
