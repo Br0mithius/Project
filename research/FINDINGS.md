@@ -1805,3 +1805,16 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
   7/7 -0.07). With 5 typical real cards of each cost as the baseline instead
   (`measure_commander --typical 5`), Pet Avengers came out +0.17 ± 0.47 in the same deck
   (Rapid Rescue +1.66, Red Hulk +0.87). The full typical-card campaign is campaign_07f4923.
+
+## 12 Dec: typical-card baseline and the 75-card values
+
+- Measuring each card against the average of 5 real cards of its cost from the deck's colours, instead
+  of a vanilla N/N, beat the vanilla baseline by **+2.23 ± 0.18 builder-bench points** on SIM 21 (one
+  campaign each, same decks, seeds 463-509, 8/8 ahead). The vanilla curve credited raw bodies (Pet
+  Avengers) and its cost adjustment was noisy.
+- On the 75-card format (SIM 22) the typical campaign alone was -0.54 against the stale SIM 21 pool,
+  because one campaign's per-deck zero points move with its 5 sampled baseline cards (King T'Challa
+  -0.9 mean, its builds -8). Pooled with the earlier campaigns it is **+2.09 ± 0.20 (4/4)**.
+- Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
+  most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
+  No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).
