@@ -1,0 +1,92 @@
+refined start in 691 s
+== Storm, Windrider round 1 (1042 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 3.12 with pairs (gamma 0.3, lambda 0.43998145067996264), 3.17 cards only, 7.62 predicting 0, noise floor 4.53
+Proposal (predicted +3.24): out Ajani, Caller of the Pride, Basilisk Collar, Beorn's Hospitality, Elvish Regrower, Fateshaper Aspirant, Surgical Precision | in Ka-Zar of the Savage Land, Day of Judgment, Hedron Archive, Solemn Simulacrum, Attercop, Reclamation Sage
+Confirmed on fresh games: +2.94 ± 0.54 -> kept
+  best bench cards (model): Hedron Archive +0.46; Attercop +0.05; Reclamation Sage -0.14; Ka-Zar of the Savage Land -0.19; Solemn Simulacrum -0.19; Dazzling Angel -0.20
+  weakest deck cards (model): Fateshaper Aspirant -0.67; Surgical Precision -0.60; Elvish Regrower -0.58; Ajani, Caller of the Pride -0.27; Dáin, Lord of the Iron Hills -0.18; Hero in Training -0.17
+  pair +0.13: out Wilderland Scrounger + in Thought Vessel
+  pair +0.12: out Wilderland Scrounger + in Roads Go Ever, Ever On
+  pair +0.12: out Mazemind Tome + in H.E.R.B.I.E. Scout Unit
+  pair -0.11: in Fierce Empath + in Wakandan Drone Flock
+  pair +0.11: out Ancestor Dragon + out Thornweald Archer
+  pair +0.11: out Part in Friendship + in Linden, the Steadfast Queen
+  pair +0.11: out Austere Command + out Part in Friendship
+  pair -0.11: out Scrawling Crawler + in Linden, the Steadfast Queen
+== Storm, Windrider round 2 (1053 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 3.05 with pairs (gamma 0.3, lambda 0.4212452097793557), 3.13 cards only, 7.89 predicting 0, noise floor 4.61
+Proposal (predicted +3.54): out Old Fat Spider, Preposterous Proportions, Ruric Thar, Magecrusher, Treetop Snarespinner, Way of the Mentor, Wilderland Scrounger | in Basilisk Collar, Mirkwood Pathmaker, Generous Revival, Fierce Empath, Doc Samson, Super Psychiatrist, H.E.R.B.I.E. Scout Unit
+Confirmed on fresh games: +0.03 ± 0.54 -> not kept
+  best bench cards (model): Basilisk Collar +0.18; Generous Revival +0.05; Doc Samson, Super Psychiatrist +0.05; Political Triumph +0.03; Roads Go Ever, Ever On -0.06; Mirkwood Pathmaker -0.09
+  weakest deck cards (model): Treetop Snarespinner -0.51; Preposterous Proportions -0.49; Wilderland Scrounger -0.43; Day of Judgment -0.43; Greenhouse Propagator -0.34; Ruric Thar, Magecrusher -0.26
+  pair -0.15: out Preposterous Proportions + out The Mind Stone
+  pair -0.14: out The Mind Stone + in Unflinching Courage
+  pair -0.13: in Ajani, Caller of the Pride + in Surgical Precision
+  pair +0.13: out Way of the Paradox + in Basilisk Collar
+  pair +0.13: out Sol Ring + in Fíli the Pathfinder
+  pair +0.12: in Mirkwood Pathmaker + in Serpent Specialist
+  pair -0.12: out Austere Command + in Basilisk Collar
+  pair +0.12: out Austere Command + in Generous Revival
+optimiser took 2787 s
+optimised vs start on gate games: +3.83 ± 0.48
+final deck (Storm, Windrider):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Attercop
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+9 Forest
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Hedron Archive
+1 Hero in Training
+1 Hexhaven Invigorator
+1 Inspiring Overseer
+1 Ka-Zar of the Savage Land
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Part in Friendship
+1 Path of Ancestry
+1 Pelakka Wurm
+8 Plains
+1 Preposterous Proportions
+1 Quilled Greatwurm
+1 Reclamation Sage
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sol Ring
+1 Solemn Simulacrum
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 Thornweald Archer
+1 Treetop Snarespinner
+1 Valkyrie's Call
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 White Widow, Free Agent
+1 Wilderland Scrounger
+1 Zetalpa, Primal Dawn
+
