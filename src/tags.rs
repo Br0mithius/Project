@@ -142,15 +142,15 @@ pub fn parse_search(v: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
-fn get(url: &str) -> Result<String, ureq::Error> {
-    ureq::get(url)
-        .header("User-Agent", "MSHDeckbuilder/0.5 (personal deck builder)")
-        .header("Accept", "application/json, text/html")
-        .call()?
-        .body_mut()
-        .with_config()
-        .limit(16 * 1024 * 1024)
-        .read_to_string()
+fn get(url: &str) -> Result<String, crate::net::NetError> {
+    crate::net::get_text(
+        url,
+        &[
+            ("User-Agent", "MSHDeckbuilder/0.5 (personal deck builder)"),
+            ("Accept", "application/json, text/html"),
+        ],
+        16 * 1024 * 1024,
+    )
 }
 
 fn scryfall_api() -> String {
@@ -212,7 +212,9 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
                     }
                 }
                 // Scryfall answers 404 when no card in these sets has the tag.
-                Err(ureq::Error::StatusCode(404)) => any = true,
+                Err(crate::net::NetError {
+                    status: Some(404), ..
+                }) => any = true,
                 Err(_) => failures += 1,
             }
         }

@@ -1,4 +1,4 @@
-//! MSH Deckbuilder, command-line edition: the same deck builder as a typed REPL.
+//! Commander League Deck Optimizer, command-line edition: the same deck builder as a typed REPL.
 //! (The windowed app is the main `msh-deckbuilder` binary.)
 
 use msh_deckbuilder::app::{App, COMMANDS};
@@ -170,7 +170,7 @@ fn main() {
     println!(
         "{}\n{} cards in database, {} cards in your collection. Type `help` to start, `commanders` to see options.\n{}\n",
         app.style
-            .bold("MSH Deckbuilder - 75-card singleton commander from a Marvel Super Heroes pool"),
+            .bold(concat!("Commander League Deck Optimizer ", env!("CARGO_PKG_VERSION"), " - 75-card singleton commander from your league pool")),
         app.db.cards.len(),
         app.coll.total(),
         app.style.dim(&format!(

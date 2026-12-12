@@ -1,0 +1,1680 @@
+//! Conformance tests behind the coverage audit (`coverage_audit.rs`): one or more tests per
+//! audited ability that the coverage report calls exact, each checking the card's own
+//! printed text against what the simulator does. Real cards from `data/cards.json`.
+
+#![allow(unused_imports)]
+use super::combat::{Attack, Def};
+use super::tests::*;
+use super::*;
+use crate::card::Card;
+use crate::db::CardDb;
+
+/// Real cards by name; basic land names are basics.
+fn deck(db: &CardDb, names: &[&str]) -> Prepared {
+    let basics = [
+        ("Plains", 'W'),
+        ("Island", 'U'),
+        ("Swamp", 'B'),
+        ("Mountain", 'R'),
+        ("Forest", 'G'),
+    ];
+    let cards: Vec<Card> = names
+        .iter()
+        .map(|n| match basics.iter().find(|b| b.0 == *n) {
+            Some(b) => Card::basic_land(b.0, b.1),
+            None => db
+                .get(n)
+                .unwrap_or_else(|| panic!("{} not in db", n))
+                .clone(),
+        })
+        .collect();
+    prep(&cards)
+}
+
+/// Fires ability `k` of permanent `id` as if it triggered or was activated.
+fn fire(g: &mut Game, id: u32, k: usize) {
+    let i = g.idx(id).expect("on the battlefield");
+    let p = g.perms[i].ctrl;
+    g.pending.push(Pending {
+        ctrl: p,
+        source: Some(id),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+}
+
+fn bear(name: &str, ty: &str) -> Card {
+    card(name, "{1}{G}", ty, "", Some(("2", "2")))
+}
+
+fn hand_cost(g: &Game, p: usize, h: usize) -> u32 {
+    g.cast_cost(p, Src::Hand(h), CastOpts::default())
+        .expect("castable")
+        .total()
+}
+
+// ------------------------------------------------------------ Dig: look at the top N
+
+/// Avengers Tower: the top three, a Hero card among them to hand, the rest to the bottom.
+#[test]
+fn avengers_tower_takes_only_a_hero_from_the_top_three() {
+    let db = db();
+    let d = prep(&[
+        db.get("Avengers Tower").unwrap().clone(),
+        bear("Hero", "Creature — Human Hero"),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 4, 'G');
+    let tower = put(&mut g, 0, 0);
+    // Top (end of the list) three: Dragon, Hero, Dragon; a Forest under them.
+    g.players[0].library = vec![3, 2, 1, 2];
+    let k = ability_of(&g, tower, |a| a.text.contains("look at the top three"));
+    fire(&mut g, tower, k);
+    assert_eq!(
+        g.players[0].hand,
+        vec![1],
+        "the Hero, not the better Dragon"
+    );
+    assert_eq!(g.players[0].library.len(), 3);
+    assert_eq!(
+        *g.players[0].library.last().unwrap(),
+        3,
+        "the rest went under: the Forest is on top now"
+    );
+    // No Hero among the three: nothing to hand.
+    g.players[0].library = vec![1, 2, 3, 2];
+    g.players[0].hand.clear();
+    fire(&mut g, tower, k);
+    assert!(
+        g.players[0].hand.is_empty(),
+        "the Hero was fourth from the top"
+    );
+    assert_eq!(*g.players[0].library.last().unwrap(), 1);
+}
+
+/// Vivien Reid [+1]: a creature or land card from the top four, the rest to the bottom.
+#[test]
+fn vivien_reid_takes_a_creature_or_land_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Vivien Reid").unwrap().clone(),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        card("Relic", "{3}", "Artifact", "", None),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let viv = put(&mut g, 0, 0);
+    g.players[0].library = vec![1, 2, 3, 2];
+    let k = ability_of(&g, viv, |a| a.text.starts_with("[+1]"));
+    fire(&mut g, viv, k);
+    assert_eq!(
+        g.players[0].hand,
+        vec![3],
+        "the land, not the instant or the artifact"
+    );
+    assert_eq!(g.players[0].library.len(), 3);
+}
+
+// ------------------------------------------------------------ attack taxes
+
+/// Dáin, Lord of the Iron Hills: {1} per attacker only while his controller has an
+/// enduring story; Propaganda's {2} always.
+#[test]
+fn dain_taxes_attacks_only_with_an_enduring_story() {
+    let db = db();
+    let d = deck(&db, &["Dáin, Lord of the Iron Hills", "Propaganda"]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    assert_eq!(g.attack_tax(0), 0, "no enduring story yet");
+    g.players[0].enduring_story = true;
+    assert_eq!(g.attack_tax(0), 1);
+    assert_eq!(
+        g.attack_tax(1),
+        0,
+        "attacks on the other player cost nothing"
+    );
+    put(&mut g, 0, 1);
+    assert_eq!(g.attack_tax(0), 3, "Propaganda's {{2}} on top");
+}
+
+// ------------------------------------------------------------ plan counters
+
+/// Political Triumph: each creature entering scries 1 and adds a plan counter; the fourth
+/// sacrifices it, draws a card and puts a +1/+1 counter on each creature you control.
+#[test]
+fn political_triumph_goes_off_on_its_fourth_plan_counter() {
+    let db = db();
+    let d = prep(&[
+        db.get("Political Triumph").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let plan = put(&mut g, 0, 0);
+    let mut bears = Vec::new();
+    for _ in 0..3 {
+        bears.push(put(&mut g, 0, 1));
+    }
+    assert_eq!(perm(&g, plan).other_counters, 3);
+    assert!(g.players[0].hand.is_empty());
+    bears.push(put(&mut g, 0, 1));
+    assert!(g.idx(plan).is_none(), "sacrificed on the fourth");
+    assert_eq!(g.players[0].hand.len(), 1, "drew a card");
+    for b in bears {
+        assert_eq!(perm(&g, b).counters, 1, "a +1/+1 counter on each creature");
+    }
+}
+
+/// Death to Our Enemies: a tapped Treasure and a plan counter per noncreature spell; the
+/// fourth sacrifices it and deals 7 damage divided among one or two targets.
+#[test]
+fn death_to_our_enemies_makes_treasure_and_deals_seven_on_the_fourth() {
+    let db = db();
+    let d = deck(&db, &["Death to Our Enemies", "Mountain"]);
+    let mut g = game(&[&d, &d]);
+    let plan = put(&mut g, 0, 0);
+    let k = ability_of(&g, plan, |a| a.text.contains("treasure"));
+    for _ in 0..3 {
+        fire(&mut g, plan, k);
+    }
+    let treasures: Vec<&Perm> = g.perms.iter().filter(|x| x.is_token()).collect();
+    assert_eq!(treasures.len(), 3);
+    assert!(treasures.iter().all(|x| x.tapped), "tapped Treasures");
+    let life = g.players[1].life;
+    fire(&mut g, plan, k);
+    assert!(g.idx(plan).is_none(), "sacrificed on the fourth");
+    assert_eq!(g.players[1].life, life - 7, "7 damage to the opponent");
+}
+
+/// Doom Reigns Supreme: a Villain entering drains 1 and adds a plan counter; the fifth
+/// sacrifices it, target opponent exiles their top five, and up to two spells are cast free.
+#[test]
+fn doom_reigns_supreme_casts_two_of_the_opponents_top_five() {
+    let db = db();
+    let d = prep(&[
+        db.get("Doom Reigns Supreme").unwrap().clone(),
+        card(
+            "Doombot",
+            "{2}",
+            "Artifact Creature — Robot Villain",
+            "",
+            Some(("2", "2")),
+        ),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let doom = put(&mut g, 0, 0);
+    for _ in 0..4 {
+        put(&mut g, 0, 1);
+    }
+    assert_eq!(perm(&g, doom).other_counters, 4);
+    assert_eq!((g.players[0].life, g.players[1].life), (34, 26));
+    put(&mut g, 0, 2);
+    assert_eq!(perm(&g, doom).other_counters, 4, "a Bear isn't a Villain");
+    g.players[1].library = vec![2, 2, 2, 2, 2, 2];
+    put(&mut g, 0, 1);
+    assert!(g.idx(doom).is_none(), "sacrificed on the fifth");
+    let stolen = g
+        .perms
+        .iter()
+        .filter(|x| x.owner == 1 && x.ctrl == 0)
+        .count();
+    assert_eq!(stolen, 2, "two of the five cast, under our control");
+    assert_eq!(g.players[1].library.len(), 1);
+}
+
+// ------------------------------------------------------------ counters
+
+/// Captain Marvel's power-up: a +1/+1 counter and an indestructible counter.
+#[test]
+fn captain_marvel_power_up_adds_an_indestructible_counter() {
+    let db = db();
+    let d = deck(&db, &["Captain Marvel, Earth's Protector", "Plains"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 7, 'W');
+    let cm = put(&mut g, 0, 0);
+    let k = ability_of(&g, cm, |a| a.text.contains("indestructible counter"));
+    assert!(g.activate(0, cm, k));
+    let x = perm(&g, cm);
+    assert_eq!(x.counters, 1);
+    assert!(x.has(INDESTRUCTIBLE));
+}
+
+/// Captain America, Super-Soldier enters with a shield counter.
+#[test]
+fn captain_america_enters_with_a_shield_counter() {
+    let db = db();
+    let d = deck(&db, &["Captain America, Super-Soldier"]);
+    let mut g = game(&[&d, &d]);
+    let cap = put(&mut g, 0, 0);
+    assert_eq!(perm(&g, cap).shield, 1);
+    assert!(g.player_hexproof(0));
+}
+
+/// Sting, Bilbo's Sword: a hone counter for each creature target opponent controls, and it
+/// attaches to a creature of ours (each hone counter: +1/+0).
+#[test]
+fn sting_hones_for_each_opposing_creature_and_attaches() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sting, Bilbo's Sword").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let b = put(&mut g, 0, 1);
+    for _ in 0..3 {
+        put(&mut g, 1, 1);
+    }
+    let sting = put(&mut g, 0, 0);
+    assert_eq!(perm(&g, sting).hone, 3);
+    assert_eq!(perm(&g, sting).attached, Some(b));
+    assert_eq!(perm(&g, b).p, 5, "2 + three hone counters");
+}
+
+/// Beorn the Fierce: a trample counter on a creature of ours, which becomes a Bear (and
+/// gets Beorn's +2/+2 for other Bears).
+#[test]
+fn beorn_gives_a_trample_counter_and_makes_a_bear() {
+    let db = db();
+    let d = prep(&[
+        db.get("Beorn the Fierce").unwrap().clone(),
+        bear("Elf", "Creature — Elf"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let beorn = put(&mut g, 0, 0);
+    let elf = put(&mut g, 0, 1);
+    let k = ability_of(&g, beorn, |a| a.text.contains("trample counter"));
+    fire(&mut g, beorn, k);
+    let x = perm(&g, elf);
+    assert!(x.has(TRAMPLE), "the counter goes where trample is new");
+    assert!(x.subtypes.iter().any(|s| s == "bear"));
+    assert_eq!(x.p, 4, "another Bear: +2/+2");
+}
+
+/// Hapatra, the Desert Frost: for each opponent, up to one creature tapped with a stun
+/// counter.
+#[test]
+fn hapatra_taps_and_stuns_one_creature_per_opponent() {
+    let db = db();
+    let d = prep(&[
+        db.get("Hapatra, the Desert Frost").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    let a = put(&mut g, 1, 1);
+    let b = put(&mut g, 1, 1);
+    let c = put(&mut g, 2, 1);
+    put(&mut g, 0, 0);
+    let stunned: Vec<u32> = [a, b, c]
+        .into_iter()
+        .filter(|&id| perm(&g, id).tapped && perm(&g, id).stun == 1)
+        .collect();
+    assert_eq!(stunned.len(), 2, "one per opponent");
+    assert!(stunned.contains(&c), "the second opponent's only creature");
+}
+
+/// Chandra, Chill of Compliance [-X]: taps the target and puts X stun counters on it.
+#[test]
+fn chandra_chill_minus_x_taps_and_stuns_x() {
+    let db = db();
+    let d = prep(&[
+        db.get("Chandra, Chill of Compliance").unwrap().clone(),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let ch = put(&mut g, 0, 0);
+    let dragon = put(&mut g, 1, 1);
+    let k = ability_of(&g, ch, |a| a.text.starts_with("[-x]"));
+    let i = g.idx(ch).unwrap();
+    g.perms[i].loyalty = 5;
+    g.pending.push(Pending {
+        ctrl: 0,
+        source: Some(ch),
+        card: (0, 0),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: Some(3),
+        cast: false,
+    });
+    g.run_pending();
+    let x = perm(&g, dragon);
+    assert!(x.tapped);
+    assert_eq!(x.stun, 3);
+}
+
+// ------------------------------------------------------------ characteristic-defining P/T
+
+/// Super-Adaptoid's power is the number of legendary creatures you control (itself too);
+/// Enigma Drake's the instants and sorceries in your graveyard; Mirkwood Pathmaker's power
+/// and toughness the lands you control.
+#[test]
+fn power_set_by_counting() {
+    let db = db();
+    let d = prep(&[
+        db.get("Super-Adaptoid").unwrap().clone(),
+        card(
+            "Hero",
+            "{1}{W}",
+            "Legendary Creature — Human",
+            "",
+            Some(("2", "2")),
+        ),
+        db.get("Enigma Drake").unwrap().clone(),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        db.get("Mirkwood Pathmaker").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        bear("Bear", "Creature — Bear"),
+        card(
+            "Heroine",
+            "{1}{W}",
+            "Legendary Creature — Human",
+            "",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let sa = put(&mut g, 0, 0);
+    assert_eq!(perm(&g, sa).p, 1, "itself");
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 7);
+    put(&mut g, 0, 6);
+    put(&mut g, 1, 1);
+    assert_eq!(
+        perm(&g, sa).p,
+        3,
+        "two more of ours; not the Bear, not theirs"
+    );
+    let drake = put(&mut g, 0, 2);
+    g.players[0].graveyard = vec![3, 3, 6];
+    g.recalc();
+    assert_eq!(perm(&g, drake).p, 2);
+    // (With no lands it would enter as a 0/0 and die.)
+    lands(&mut g, 0, 2, 'G');
+    lands(&mut g, 1, 2, 'G');
+    let path = put(&mut g, 0, 4);
+    lands(&mut g, 0, 1, 'G');
+    let x = perm(&g, path);
+    assert_eq!((x.p, x.t), (3, 3));
+}
+
+// ------------------------------------------------------------ costs
+
+/// The Ghaltas and The Lord of the Eagles cost {X} less: the greatest toughness, the
+/// greatest power, the total power, the total power of fliers among creatures you control.
+#[test]
+fn ghaltas_and_the_lord_of_the_eagles_cost_x_less() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ghalta the Immovable").unwrap().clone(),
+        db.get("Ghalta the Unstoppable").unwrap().clone(),
+        db.get("Ghalta, Primal Hunger").unwrap().clone(),
+        db.get("The Lord of the Eagles").unwrap().clone(),
+        card(
+            "Wall",
+            "{1}{W}",
+            "Creature — Wall",
+            "Defender",
+            Some(("0", "5")),
+        ),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card(
+            "Bird",
+            "{1}{U}",
+            "Creature — Bird",
+            "Flying",
+            Some(("2", "1")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].hand = vec![0, 1, 2, 3];
+    let full: Vec<u32> = (0..4).map(|h| hand_cost(&g, 0, h)).collect();
+    put(&mut g, 0, 4);
+    put(&mut g, 0, 5);
+    put(&mut g, 0, 6);
+    put(&mut g, 1, 5);
+    let now: Vec<u32> = (0..4).map(|h| hand_cost(&g, 0, h)).collect();
+    assert_eq!(full[0] - now[0], 5, "Immovable: the Wall's toughness");
+    assert_eq!(full[1] - now[1], 3, "Unstoppable: the Ogre's power");
+    assert_eq!(full[2] - now[2], 5, "Primal Hunger: 0 + 3 + 2, not theirs");
+    assert_eq!(full[3] - now[3], 2, "Lord of the Eagles: the Bird only");
+}
+
+/// Hulk, Gamma Goliath: other creatures' power-up abilities cost {3} less, not his own.
+#[test]
+fn hulk_reduces_other_creatures_power_up() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Hulk, Gamma Goliath",
+            "Captain Marvel, Earth's Protector",
+            "Plains",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 8, 'W');
+    let cm = put(&mut g, 0, 1);
+    let i = g.idx(cm).unwrap();
+    // (Not the turn she entered: that turn her mana cost comes off too.)
+    g.perms[i].entered_turn = false;
+    let k = ability_of(&g, cm, |a| a.text.contains("indestructible counter"));
+    let before = g.activation_cost(0, i, k).expect("payable").total();
+    let hulk = put(&mut g, 0, 0);
+    let hi = g.idx(hulk).unwrap();
+    g.perms[hi].entered_turn = false;
+    let i = g.idx(cm).unwrap();
+    let after = g.activation_cost(0, i, k).expect("payable").total();
+    assert_eq!(before - after, 3);
+    let hi = g.idx(hulk).unwrap();
+    let hk = ability_of(&g, hulk, |a| a.text.contains("five +1/+1 counters"));
+    let own = g.activation_cost(0, hi, hk).map(|c| c.total());
+    assert!(
+        own.is_none_or(|c| c == 8),
+        "not his own power-up: {:?}",
+        own
+    );
+}
+
+/// Traxos, Academy Guardian costs {2} less once a noncreature spell was cast this turn.
+#[test]
+fn traxos_costs_two_less_after_a_noncreature_spell() {
+    let db = db();
+    let d = deck(&db, &["Traxos, Academy Guardian"]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].hand = vec![0];
+    let full = hand_cost(&g, 0, 0);
+    g.players[0].noncreature_spells_turn = 1;
+    assert_eq!(full - hand_cost(&g, 0, 0), 2);
+}
+
+// ------------------------------------------------------------ rules statics
+
+/// Koma and Ruric Thar can't be countered.
+#[test]
+fn koma_and_ruric_thar_cant_be_countered() {
+    let db = db();
+    let d = deck(
+        &db,
+        &["Koma, World-Eater", "Ruric Thar, Magecrusher", "Swamp"],
+    );
+    let g = game(&[&d, &d]);
+    for k in 0..2 {
+        assert!(g.uncounterable(0, &g.players[0].cards[k], T_CREATURE));
+    }
+}
+
+/// Garruk, Veiled Butcher: an opponent's creature that would die is exiled instead; ours
+/// still die.
+#[test]
+fn garruk_exiles_opponents_dying_creatures() {
+    let db = db();
+    let d = prep(&[
+        db.get("Garruk, Veiled Butcher").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let theirs = put(&mut g, 1, 1);
+    let ours = put(&mut g, 0, 1);
+    for id in [theirs, ours] {
+        let i = g.idx(id).unwrap();
+        g.damage_perm(i, 5, false);
+    }
+    g.sba();
+    assert!(g.idx(theirs).is_none() && g.idx(ours).is_none());
+    assert_eq!(g.players[1].exile, vec![1]);
+    assert!(g.players[1].graveyard.is_empty());
+    assert_eq!(g.players[0].graveyard, vec![1], "ours dies as usual");
+}
+
+/// Captain Mar-Vell: spells at instant speed only once an opponent has cast a spell this
+/// turn.
+#[test]
+fn captain_mar_vell_gives_flash_after_an_opponents_spell() {
+    let db = db();
+    let d = prep(&[
+        db.get("Captain Mar-Vell, Space-Born").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let bear_card = g.players[0].cards[1].clone();
+    assert!(!ai::has_flash(&g, 0, &bear_card));
+    g.players[0].spells_this_turn = 1;
+    assert!(
+        !ai::has_flash(&g, 0, &bear_card),
+        "our own spell doesn't count"
+    );
+    g.players[1].spells_this_turn = 1;
+    assert!(ai::has_flash(&g, 0, &bear_card));
+    assert!(!ai::has_flash(&g, 1, &bear_card), "not for the opponent");
+}
+
+/// Thranduil's Company: an extra land drop only while you control another Elf; Loot,
+/// Exuberant Explorer: always.
+#[test]
+fn extra_land_drops_with_and_without_a_condition() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thranduil's Company").unwrap().clone(),
+        bear("Elf", "Creature — Elf"),
+        db.get("Loot, Exuberant Explorer").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    assert_eq!(g.land_drops(0), 1, "no other Elf");
+    put(&mut g, 0, 1);
+    assert_eq!(g.land_drops(0), 2);
+    put(&mut g, 0, 2);
+    assert_eq!(g.land_drops(0), 3);
+    assert_eq!(g.land_drops(1), 1);
+}
+
+/// Surveillance Phantasm attacks despite defender only once you've scried or surveilled
+/// this turn.
+#[test]
+fn surveillance_phantasm_attacks_after_a_scry() {
+    let db = db();
+    let d = deck(&db, &["Surveillance Phantasm"]);
+    let mut g = game(&[&d, &d]);
+    let ph = put(&mut g, 0, 0);
+    let i = g.idx(ph).unwrap();
+    assert!(!g.can_attack(i));
+    ai::scry(&mut g, 0, 1, false);
+    let i = g.idx(ph).unwrap();
+    assert!(g.can_attack(i));
+}
+
+// ------------------------------------------------------------ damage doublers
+
+/// Mjölnir: the equipped creature's damage is doubled, nobody else's.
+#[test]
+fn mjolnir_doubles_only_the_equipped_creatures_damage() {
+    let db = db();
+    let d = prep(&[
+        db.get("Mjölnir, Hammer of Thor").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 1);
+    let m = put(&mut g, 0, 0);
+    let i = g.idx(m).unwrap();
+    g.perms[i].attached = Some(a);
+    g.recalc();
+    let at = |id: u32| Attack {
+        attacker: id,
+        def: Def::Player(1),
+        blockers: vec![],
+        blocked: false,
+    };
+    g.damage_step(0, &[at(a), at(b)], false);
+    assert_eq!(g.players[1].life, 30 - 4 - 2);
+}
+
+// ------------------------------------------------------------ impulse draws
+
+/// Daredevil: on an attack the top card is exiled, playable this turn; a Hero card gives
+/// him +2/+1.
+#[test]
+fn daredevil_exiles_the_top_card_and_grows_for_a_hero() {
+    let db = db();
+    let d = prep(&[
+        db.get("Daredevil, Man Without Fear").unwrap().clone(),
+        bear("Hero", "Creature — Human Hero"),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let dd = put(&mut g, 0, 0);
+    let k = ability_of(&g, dd, |a| a.text.contains("whenever you attack"));
+    let (p, t) = (perm(&g, dd).p, perm(&g, dd).t);
+    g.players[0].library = vec![2, 1];
+    fire(&mut g, dd, k);
+    assert_eq!(g.players[0].playable.len(), 1);
+    assert_eq!((perm(&g, dd).p, perm(&g, dd).t), (p + 2, t + 1), "a Hero");
+    g.cleanup(0);
+    g.recalc();
+    assert!(g.players[0].playable.is_empty(), "this turn only");
+    fire(&mut g, dd, k);
+    assert_eq!(
+        (perm(&g, dd).p, perm(&g, dd).t),
+        (p, t),
+        "the Bear isn't a Hero"
+    );
+}
+
+/// Thor, God of Thunder: the graveyard card stays playable until the end of our next turn.
+#[test]
+fn thor_card_is_playable_until_the_end_of_the_next_turn() {
+    let db = db();
+    let d = deck(
+        &db,
+        &["Thor, God of Thunder", "Lightning Strike", "Mountain"],
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].graveyard = vec![1];
+    put(&mut g, 0, 0);
+    assert_eq!(g.players[0].playable.len(), 1);
+    g.cleanup(0);
+    assert_eq!(
+        g.players[0].playable.len(),
+        1,
+        "still this round's next turn"
+    );
+    g.active = 1;
+    g.cleanup(1);
+    g.round += 1;
+    g.active = 0;
+    assert_eq!(
+        g.players[0].playable.len(),
+        1,
+        "playable during the next turn"
+    );
+    g.cleanup(0);
+    assert!(g.players[0].playable.is_empty(), "gone after it");
+}
+
+/// Chandra, Flameshaper [+2]: {R}{R}{R}, and one of the top three exiled cards playable
+/// this turn.
+#[test]
+fn chandra_flameshaper_plus_two_makes_one_of_three_playable() {
+    let db = db();
+    let d = deck(
+        &db,
+        &["Chandra, Flameshaper", "Lightning Strike", "Mountain"],
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ch = put(&mut g, 0, 0);
+    g.players[0].library = vec![2, 1, 2, 2];
+    let k = ability_of(&g, ch, |a| a.text.starts_with("[+2]"));
+    fire(&mut g, ch, k);
+    assert_eq!(g.players[0].exile.len(), 3);
+    assert_eq!(g.players[0].playable.len(), 1, "choose one");
+    assert_eq!(g.players[0].pool, 3);
+}
+
+/// Chandra, Torch of Defiance [+1]: the top card is exiled; cast it, or 2 damage to each
+/// opponent.
+#[test]
+fn chandra_torch_casts_the_top_card_or_deals_two() {
+    let db = db();
+    let d = deck(
+        &db,
+        &["Chandra, Torch of Defiance", "Mountain", "Lightning Strike"],
+    );
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    let ch = put(&mut g, 0, 0);
+    let k = ability_of(&g, ch, |a| a.text.starts_with("[+1]: exile"));
+    // A land can't be cast: 2 damage to each opponent.
+    g.players[0].library = vec![1];
+    fire(&mut g, ch, k);
+    assert_eq!((g.players[1].life, g.players[2].life), (28, 28));
+    assert_eq!(g.players[0].exile, vec![1], "the land stays exiled");
+}
+
+// ------------------------------------------------------------ reveal until
+
+/// Spinner of Souls: another nontoken creature of ours dying reveals until a creature card,
+/// which goes to hand, the rest to the bottom.
+#[test]
+fn spinner_of_souls_finds_the_next_creature_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Spinner of Souls").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let b = put(&mut g, 0, 1);
+    g.players[0].library = vec![2, 1, 2, 2];
+    let i = g.idx(b).unwrap();
+    g.damage_perm(i, 5, false);
+    g.sba();
+    g.run_pending();
+    assert_eq!(g.players[0].hand, vec![1]);
+    assert_eq!(
+        g.players[0].library.len(),
+        3,
+        "the two Forests went to the bottom"
+    );
+    assert_eq!(*g.players[0].library.last().unwrap(), 2);
+}
+
+// ------------------------------------------------------------ onto the battlefield
+
+/// Loot, Exuberant Explorer: a creature card from the top six with mana value up to the
+/// lands you control onto the battlefield; the rest to the bottom.
+#[test]
+fn loot_puts_a_creature_no_bigger_than_your_lands_onto_the_battlefield() {
+    let db = db();
+    let d = prep(&[
+        db.get("Loot, Exuberant Explorer").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 6, 'G');
+    let loot = put(&mut g, 0, 0);
+    g.players[0].library = vec![1, 3, 1, 2, 2, 1, 2];
+    let k = ability_of(&g, loot, |a| a.text.contains("top six"));
+    fire(&mut g, loot, k);
+    assert!(
+        g.perms.iter().any(|x| x.card == Some((0, 3))),
+        "the Bear (2 <= 6)"
+    );
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((0, 2))),
+        "not a Dragon (7 > 6)"
+    );
+    assert_eq!(g.players[0].library.len(), 6);
+    assert_eq!(
+        *g.players[0].library.last().unwrap(),
+        1,
+        "the seventh card is on top now"
+    );
+}
+
+/// Part in Friendship: reveal until a creature card; onto the battlefield if its mana value
+/// is at most your lands, otherwise into your hand.
+#[test]
+fn part_in_friendship_puts_the_creature_into_play_or_hand() {
+    let db = db();
+    let d = prep(&[
+        db.get("Part in Friendship").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 2, 'G');
+    let pif = put(&mut g, 0, 0);
+    let k = ability_of(&g, pif, |a| a.text.contains("until you reveal"));
+    g.players[0].library = vec![1, 3, 1];
+    fire(&mut g, pif, k);
+    assert!(
+        g.perms.iter().any(|x| x.card == Some((0, 3))),
+        "the Bear: 2 lands"
+    );
+    assert_eq!(g.players[0].library, vec![1, 1], "the Forest went under");
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 2, 'G');
+    let pif = put(&mut g, 0, 0);
+    g.players[0].library = vec![3, 2, 1];
+    fire(&mut g, pif, k);
+    assert_eq!(g.players[0].hand, vec![2], "the Dragon is too big: to hand");
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((0, 3))),
+        "it stopped at the Dragon"
+    );
+}
+
+/// Cosmic Cube: a spell from the top six with mana value up to the greatest power among
+/// our attackers, cast free; the rest to the bottom.
+#[test]
+fn cosmic_cube_casts_a_spell_no_bigger_than_the_attackers_power() {
+    let db = db();
+    let d = prep(&[
+        db.get("Cosmic Cube").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cube = put(&mut g, 0, 0);
+    let ogre = put(&mut g, 0, 1);
+    let i = g.idx(ogre).unwrap();
+    g.perms[i].attacking = true;
+    g.players[0].library = vec![2, 2, 1, 2];
+    let k = ability_of(&g, cube, |a| a.text.contains("top six"));
+    fire(&mut g, cube, k);
+    let ogres = g.perms.iter().filter(|x| x.card == Some((0, 1))).count();
+    assert_eq!(ogres, 2, "the Ogre (3 <= 3) cast free");
+    assert!(
+        !g.perms.iter().any(|x| x.card == Some((0, 2))),
+        "not a Dragon"
+    );
+    assert_eq!(g.players[0].library.len(), 3, "the rest to the bottom");
+}
+
+// ------------------------------------------------------------ odd statics
+
+/// Leyline Axe: in the opening hand, it starts the game on the battlefield.
+#[test]
+fn leyline_axe_begins_the_game_on_the_battlefield() {
+    let db = db();
+    let mut d = deck(&db, &["Leyline Axe", "Plains"]);
+    d.library = (0..40).map(|k| if k < 20 { 0 } else { 1 }).collect();
+    let rules = Rules {
+        starting_life: 30,
+        ..Rules::default()
+    };
+    for seed in 0..5 {
+        let g = Game::new(&[&d, &d], &rules, Rng::new(seed));
+        for p in 0..2 {
+            let in_hand = g.players[p].hand.iter().filter(|&&c| c == 0).count();
+            let on = g
+                .perms
+                .iter()
+                .filter(|x| x.ctrl as usize == p && x.card == Some((p as u8, 0)))
+                .count();
+            assert_eq!(in_hand, 0, "every Axe in the opening hand starts in play");
+            assert!(
+                on + g.players[p].hand.len() >= 7 - 2,
+                "seed {} p{}",
+                seed,
+                p
+            );
+        }
+    }
+}
+
+/// Kíli the Resourceful: with an enduring story, the first equip each turn costs {0}.
+#[test]
+fn kili_makes_the_first_equip_each_turn_free_with_an_enduring_story() {
+    let db = db();
+    let d = prep(&[
+        db.get("Kíli the Resourceful").unwrap().clone(),
+        card(
+            "Sword",
+            "{2}",
+            "Artifact — Equipment",
+            "Equipped creature gets +2/+0.\nEquip {3}",
+            None,
+        ),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let sword = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 2);
+    let cost = |g: &Game| g.equip_cost(0, sword, b).unwrap().0.total();
+    assert_eq!(cost(&g), 3, "no enduring story");
+    g.players[0].enduring_story = true;
+    assert_eq!(cost(&g), 0);
+    g.players[0].equips_turn = 1;
+    assert_eq!(cost(&g), 3, "only the first equip each turn");
+}
+
+/// Bard, King of Dale: tokens created under your control are doubled, not the opponent's.
+#[test]
+fn bard_doubles_our_tokens_only() {
+    let db = db();
+    let d = deck(&db, &["Bard, King of Dale"]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    assert_eq!(g.tokens_made(0, 3, true), 6);
+    assert_eq!(
+        g.tokens_made(0, 1, false),
+        2,
+        "any token, not only creatures"
+    );
+    assert_eq!(g.tokens_made(1, 3, true), 3);
+}
+
+/// Captain America's Shield: "tap target creature" only taps (no stun, no lock).
+#[test]
+fn captain_americas_shield_only_taps() {
+    let db = db();
+    let d = deck(&db, &["Captain America's Shield", "Ultron Drone"]);
+    let mut g = game(&[&d, &d]);
+    let att = put(&mut g, 0, 1);
+    let shield = put(&mut g, 0, 0);
+    let i = g.idx(shield).unwrap();
+    g.perms[i].attached = Some(att);
+    let def = put(&mut g, 1, 1);
+    let i = g.idx(att).unwrap();
+    g.perms[i].attacking = true;
+    g.ext.attack_def = vec![(att, 1)];
+    let snap = perm(&g, att).clone();
+    g.emit_about(Ev::EachAttacker, 0, &snap);
+    g.run_pending();
+    let x = perm(&g, def);
+    assert!(x.tapped);
+    assert_eq!(x.stun, 0, "a tap, not a stun");
+}
+
+/// Secluded Courtyard: the chosen type's creature spells may use its coloured mana; others
+/// only its {C}.
+#[test]
+fn secluded_courtyard_mana_pays_only_for_the_chosen_type() {
+    let db = db();
+    let d = prep(&[
+        db.get("Secluded Courtyard").unwrap().clone(),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+    ]);
+    let mut d = d;
+    // A deck of Elves: Elf is the type chosen.
+    d.library = vec![1, 1, 1, 1, 2];
+    let rules = Rules {
+        starting_life: 30,
+        ..Rules::default()
+    };
+    let mut g = Game::new(&[&d, &d], &rules, Rng::new(3));
+    for p in g.players.iter_mut() {
+        p.hand.clear();
+    }
+    g.perms.clear();
+    g.round = 3;
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1, 2];
+    assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()), "an Elf");
+    assert!(
+        !g.can_cast(0, Src::Hand(1), CastOpts::default()),
+        "a Rat isn't the chosen type"
+    );
+}
+
+// ------------------------------------------------------------ cards no deck plays yet
+
+/// "~ can't be countered" (Curator of Destinies, Gigantic Big Bear, Sphinx of the Final
+/// Word) and the Sphinx's "instant and sorcery spells you control can't be countered".
+#[test]
+fn more_spells_that_cant_be_countered() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Curator of Destinies",
+            "Gigantic Big Bear",
+            "Sphinx of the Final Word",
+            "Lightning Strike",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    for k in 0..3 {
+        assert!(g.uncounterable(0, &g.players[0].cards[k], T_CREATURE));
+    }
+    let strike = g.players[0].cards[3].clone();
+    assert!(!g.uncounterable(0, &strike, T_INSTANT));
+    put(&mut g, 0, 2);
+    assert!(g.uncounterable(0, &strike, T_INSTANT));
+    assert!(
+        !g.uncounterable(1, &strike, T_INSTANT),
+        "not the opponent's"
+    );
+}
+
+/// Spells of a kind cost {1} less: Archmage of Runes and Mocking Sprite (instants and
+/// sorceries), Geist of Saint Thalia (noncreature), Ballyrush Banneret (Kithkin and
+/// Soldiers), Baron Strucker (Villains), Dragonlord's Servant (Dragons), Shuri (artifacts),
+/// Tam (planeswalkers); Dreaded Bat-Cloud costs {3} less after a creature died this turn.
+#[test]
+fn spells_of_a_kind_cost_one_less() {
+    let db = db();
+    let reducers = [
+        "Archmage of Runes",
+        "Mocking Sprite",
+        "Geist of Saint Thalia",
+        "Ballyrush Banneret",
+        "Baron Strucker, HYDRA Overlord",
+        "Dragonlord's Servant",
+        "Shuri, Wakandan Inventor",
+        "Tam, the Possibility",
+    ];
+    let mut cards: Vec<Card> = reducers
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    let spells = [
+        card(
+            "Bolt",
+            "{2}{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        card("Relic", "{3}", "Artifact", "", None),
+        card(
+            "Soldier",
+            "{2}{W}",
+            "Creature — Human Soldier",
+            "",
+            Some(("2", "2")),
+        ),
+        card(
+            "Villain",
+            "{2}{B}",
+            "Creature — Human Villain",
+            "",
+            Some(("2", "2")),
+        ),
+        card(
+            "Dragon",
+            "{3}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("4", "4")),
+        ),
+        card(
+            "Walker",
+            "{3}{G}",
+            "Legendary Planeswalker — Test",
+            "[+1]: You gain 1 life.",
+            None,
+        ),
+        bear("Bear", "Creature — Bear"),
+    ];
+    cards.extend(spells.iter().cloned());
+    cards.push(db.get("Dreaded Bat-Cloud").unwrap().clone());
+    let d = prep(&cards);
+    let n = reducers.len() as u16;
+    // Which of the spells (Bolt, Relic, Soldier, Villain, Dragon, Walker, Bear) each one
+    // makes cheaper.
+    let expect: [[bool; 7]; 8] = [
+        [true, false, false, false, false, false, false],
+        [true, false, false, false, false, false, false],
+        [true, true, false, false, false, true, false],
+        [false, false, true, false, false, false, false],
+        [false, false, false, true, false, false, false],
+        [false, false, false, false, true, false, false],
+        [false, true, false, false, false, false, false],
+        [false, false, false, false, false, true, false],
+    ];
+    for (r, row) in expect.iter().enumerate() {
+        let mut g = game(&[&d, &d]);
+        g.players[0].hand = (n..n + 7).collect();
+        let full: Vec<u32> = (0..7).map(|h| hand_cost(&g, 0, h)).collect();
+        put(&mut g, 0, r as u16);
+        g.players[0].hand = (n..n + 7).collect();
+        for h in 0..7 {
+            let less = full[h] - hand_cost(&g, 0, h);
+            assert_eq!(less, row[h] as u32, "{} on spell {}", reducers[r], h);
+        }
+    }
+    let mut g = game(&[&d, &d]);
+    g.players[0].hand = vec![n + 7];
+    let full = hand_cost(&g, 0, 0);
+    g.died_this_turn = 1;
+    assert_eq!(full - hand_cost(&g, 0, 0), 3, "Dreaded Bat-Cloud");
+}
+
+/// Power and toughness set by a count: Consuming Aberration (cards in opponents'
+/// graveyards), Esgaroth Garrison (creatures you control), Namor (Merfolk you control),
+/// Fblthp (basic land types among your lands), Tarmogoyf (card types in all graveyards).
+#[test]
+fn more_power_set_by_counting() {
+    let db = db();
+    let d = prep(&[
+        db.get("Consuming Aberration").unwrap().clone(),
+        db.get("Esgaroth Garrison").unwrap().clone(),
+        db.get("Namor the Sub-Mariner").unwrap().clone(),
+        db.get("Fblthp, Knows the Way").unwrap().clone(),
+        db.get("Tarmogoyf").unwrap().clone(),
+        card("Merfolk", "{U}", "Creature — Merfolk", "", Some(("1", "1"))),
+        Card::basic_land("Forest", 'G'),
+        Card::basic_land("Island", 'U'),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        card(
+            "Relic",
+            "{3}",
+            "Artifact Creature — Golem",
+            "",
+            Some(("3", "3")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[1].graveyard = vec![8, 8, 6];
+    g.players[0].graveyard = vec![8, 9];
+    lands(&mut g, 0, 2, 'G');
+    lands(&mut g, 0, 1, 'U');
+    let ab = put(&mut g, 0, 0);
+    assert_eq!(
+        (perm(&g, ab).p, perm(&g, ab).t),
+        (3, 3),
+        "the opponent's three only"
+    );
+    let fb = put(&mut g, 0, 3);
+    assert_eq!(perm(&g, fb).p, 2, "Forest and Island");
+    let goyf = put(&mut g, 0, 4);
+    // Instant, land, artifact, creature.
+    assert_eq!((perm(&g, goyf).p, perm(&g, goyf).t), (4, 5));
+    let namor = put(&mut g, 0, 2);
+    assert_eq!(perm(&g, namor).p, 1, "Namor is a Merfolk himself");
+    put(&mut g, 0, 5);
+    put(&mut g, 1, 5);
+    assert_eq!(perm(&g, namor).p, 2);
+    let eg = put(&mut g, 0, 1);
+    let ours = g
+        .perms
+        .iter()
+        .filter(|x| x.ctrl == 0 && x.is_creature())
+        .count() as i16;
+    assert!(
+        ours >= 6,
+        "itself and five more (and its recruit token, if one was made)"
+    );
+    assert_eq!(perm(&g, eg).p, ours);
+}
+
+/// "Attacks each combat if able": Ares, Flamewake Phoenix, Juggernaut.
+#[test]
+fn creatures_that_attack_each_combat_must_attack() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Ares, God of War",
+            "Flamewake Phoenix",
+            "Juggernaut",
+            "Kree Commandos",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    for k in 0..4 {
+        let id = put(&mut g, 0, k);
+        let i = g.idx(id).unwrap();
+        assert_eq!(g.must_attack(i), k < 3, "card {}", k);
+    }
+}
+
+/// "Doesn't untap during your untap step": Slumbering Cerberus, Traxos, and Bombur unless
+/// you have an enduring story.
+#[test]
+fn creatures_that_dont_untap() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Slumbering Cerberus",
+            "Traxos, Scourge Eternal",
+            "Bombur, Gentle Dreamer",
+            "Kree Commandos",
+        ],
+    );
+    let ids_tapped_after_untap = |story: bool| {
+        let mut g = game(&[&d, &d]);
+        g.players[0].enduring_story = story;
+        let ids: Vec<u32> = (0..4).map(|k| put(&mut g, 0, k)).collect();
+        for &id in &ids {
+            let i = g.idx(id).unwrap();
+            g.perms[i].tapped = true;
+        }
+        g.players[0].library = vec![3; 10];
+        g.take_turn(0, false);
+        ids.iter()
+            .map(|&id| g.idx(id).is_some_and(|i| g.perms[i].tapped))
+            .collect::<Vec<bool>>()
+    };
+    let t = ids_tapped_after_untap(false);
+    assert!(
+        t[0] && t[1] && t[2],
+        "Cerberus, Traxos, Bombur stay tapped: {:?}",
+        t
+    );
+    // (Untapped, Bombur may attack during the turn and be tapped again: asked before.)
+    let mut g = game(&[&d, &d]);
+    g.players[0].enduring_story = true;
+    let bombur = put(&mut g, 0, 2);
+    let i = g.idx(bombur).unwrap();
+    g.perms[i].tapped = true;
+    g.players[0].library = vec![3; 10];
+    g.take_turn(0, false);
+    let x = perm(&g, bombur);
+    assert!(
+        !x.tapped || x.attacked_turn,
+        "Bombur untaps with an enduring story"
+    );
+}
+
+/// Hand sizes: Ms. Marvel and Niv-Mizzet (no maximum), The Ten Rings (ten).
+#[test]
+fn maximum_hand_size_statics() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Ms. Marvel, Kamala Khan",
+            "Niv-Mizzet, Visionary",
+            "The Ten Rings",
+            "Swamp",
+        ],
+    );
+    for (k, keep) in [(0u16, 12usize), (1, 12), (2, 10)] {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, k);
+        g.players[0].hand = vec![3; 12];
+        g.cleanup(0);
+        assert_eq!(g.players[0].hand.len(), keep, "card {}", k);
+    }
+}
+
+/// Look at the top N, a card of the kind named to hand: Dáin's Company (a Dwarf or
+/// Equipment), Squad Rallier (a creature card with power 2 or less), Tony Stark (an
+/// artifact card).
+#[test]
+fn more_looks_at_the_top_four_take_the_kind_named() {
+    let db = db();
+    let d = prep(&[
+        db.get("Dáin's Company").unwrap().clone(),
+        db.get("Squad Rallier").unwrap().clone(),
+        db.get("Tony Stark").unwrap().clone(),
+        card("Dwarf", "{1}{R}", "Creature — Dwarf", "", Some(("2", "2"))),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        card("Relic", "{3}", "Artifact", "", None),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    // Dáin's Company: the Dwarf, not the Dragon or the artifact.
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![6, 4, 5, 3, 4];
+    put(&mut g, 0, 0);
+    assert_eq!(g.players[0].hand, vec![3]);
+    // Squad Rallier: the 2-power Dwarf, not the 8-power Dragon.
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'W');
+    let sr = put(&mut g, 0, 1);
+    g.players[0].library = vec![4, 3, 4, 5];
+    let k = ability_of(&g, sr, |a| a.text.contains("power 2 or less"));
+    fire(&mut g, sr, k);
+    assert_eq!(g.players[0].hand, vec![3]);
+    // Tony Stark: the artifact.
+    let mut g = game(&[&d, &d]);
+    let ts = put(&mut g, 0, 2);
+    g.players[0].library = vec![4, 5, 3, 4];
+    let k = ability_of(&g, ts, |a| a.text.contains("artifact card"));
+    fire(&mut g, ts, k);
+    assert_eq!(g.players[0].hand, vec![5]);
+}
+
+/// Mill N, then a card of the kind named from among them: Cantankerous Keepers (all Elf
+/// cards), Speak Secrets (an instant or sorcery card), Rick Jones (a Hero or enchantment
+/// card), Something Worth Saving (a permanent card), Silvan Rally (up to two land cards).
+#[test]
+fn more_mills_take_the_kind_named() {
+    let db = db();
+    let d = prep(&[
+        db.get("Cantankerous Keepers").unwrap().clone(),
+        db.get("Rick Jones, Destined Sidekick").unwrap().clone(),
+        db.get("Something Worth Saving").unwrap().clone(),
+        card(
+            "Speak Secrets",
+            "{1}{U}",
+            "Sorcery",
+            "Mill four cards, then put an instant or sorcery card from among them into your hand.",
+            None,
+        ),
+        card(
+            "Silvan Rally",
+            "{1}{G}{G}",
+            "Sorcery",
+            "Mill four cards, then put up to two land cards from among them into your hand.",
+            None,
+        ),
+        bear("Elf", "Creature — Elf"),
+        bear("Hero", "Creature — Human Hero"),
+        card(
+            "Bolt",
+            "{R}",
+            "Instant",
+            "Bolt deals 3 damage to any target.",
+            None,
+        ),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let hand_after = |lib: Vec<u16>, idx: u16| {
+        let mut g = game(&[&d, &d]);
+        g.players[0].library = lib;
+        if d.cards[idx as usize].is(T_CREATURE) {
+            let id = put(&mut g, 0, idx);
+            if idx == 1 {
+                let k = ability_of(&g, id, |a| a.text.contains("mill four"));
+                fire(&mut g, id, k);
+            }
+        } else {
+            fire_card(&mut g, idx, 0, None);
+        }
+        let mut h = g.players[0].hand.clone();
+        h.sort();
+        h
+    };
+    assert_eq!(hand_after(vec![6, 5, 7, 5, 8], 0), vec![5, 5], "both Elves");
+    assert_eq!(hand_after(vec![5, 7, 6, 8], 1), vec![6], "the Hero");
+    assert_eq!(
+        hand_after(vec![7, 7, 8, 7], 2),
+        vec![8],
+        "a permanent card: the land"
+    );
+    assert_eq!(hand_after(vec![8, 5, 7, 8], 3), vec![7], "the instant");
+    assert_eq!(
+        hand_after(vec![8, 8, 8, 5], 4),
+        vec![8, 8],
+        "two of the three lands"
+    );
+}
+
+/// Face-down and face-up piles (Riddles in the Dark): the opponent hands over one pile,
+/// the other goes to the graveyard; all four cards are accounted for.
+#[test]
+fn riddles_in_the_dark_splits_four_cards_into_hand_and_graveyard() {
+    let db = db();
+    let d = prep(&[
+        db.get("Riddles in the Dark").unwrap().clone(),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![1; 6];
+    let k = ability(&d, 0, "pile");
+    fire_card(&mut g, 0, k, None);
+    let (h, gy) = (g.players[0].hand.len(), g.players[0].graveyard.len());
+    assert_eq!(h + gy, 4, "hand {} graveyard {}", h, gy);
+    assert!(h >= 1, "a pile of at least one card");
+    assert_eq!(g.players[0].library.len(), 2);
+}
+
+/// Impulse draws: Crimson Operative and Gundabad Opportunist (until the end of your next
+/// turn), Strongbox Raider (two, choose one, only if you attacked).
+#[test]
+fn impulse_draws_play_for_the_time_named() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Crimson Operative",
+            "Gundabad Opportunist",
+            "Strongbox Raider",
+            "Mountain",
+        ],
+    );
+    for k in [0u16, 1] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        put(&mut g, 0, k);
+        assert_eq!(g.players[0].playable.len(), 1);
+        g.cleanup(0);
+        assert_eq!(
+            g.players[0].playable.len(),
+            1,
+            "until the end of the next turn"
+        );
+    }
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 2);
+    assert!(
+        g.players[0].playable.is_empty(),
+        "Strongbox Raider: no attack yet"
+    );
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].attacked_this_turn = true;
+    put(&mut g, 0, 2);
+    assert_eq!(g.players[0].exile.len(), 2);
+    assert_eq!(g.players[0].playable.len(), 1, "choose one of the two");
+}
+
+/// Ka-Zar (lands) and Vizier of the Menagerie (creature spells) play from the top of the
+/// library.
+#[test]
+fn playing_from_the_top_of_the_library() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Ka-Zar of the Savage Land",
+            "Vizier of the Menagerie",
+            "Forest",
+            "Kree Commandos",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    assert!(g.rules[0] & R_LANDS_FROM_TOP != 0);
+    assert!(g.rules[0] & R_CREATURES_FROM_TOP == 0);
+    put(&mut g, 0, 1);
+    assert!(g.rules[0] & R_CREATURES_FROM_TOP != 0);
+    assert!(g.rules[1] & (R_LANDS_FROM_TOP | R_CREATURES_FROM_TOP) == 0);
+}
+
+/// Taps: Quake, Raft Security Officer, Velvetwing Butterflies only tap; Grappling Kraken
+/// and Cryotheory Adept tap and stun; Pacifism stops attacks and blocks.
+#[test]
+fn tap_and_stun_effects() {
+    let db = db();
+    let d = prep(&[
+        db.get("Quake, Agent of S.H.I.E.L.D.").unwrap().clone(),
+        db.get("Grappling Kraken").unwrap().clone(),
+        // (Velvetwing Butterflies' Adventure, Gaze in Wonder.)
+        card(
+            "Gaze in Wonder",
+            "{1}{W}",
+            "Instant",
+            "Tap one or two target creatures.",
+            None,
+        ),
+        card(
+            "Dragon",
+            "{5}{R}{R}",
+            "Creature — Dragon",
+            "Flying",
+            Some(("8", "8")),
+        ),
+        db.get("Pacifism").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let q = put(&mut g, 0, 0);
+    let dragon = put(&mut g, 1, 3);
+    let k = ability_of(&g, q, |a| a.text.contains("tap target creature or land"));
+    fire(&mut g, q, k);
+    assert!(perm(&g, dragon).tapped);
+    assert_eq!(perm(&g, dragon).stun, 0);
+    let mut g = game(&[&d, &d]);
+    let kr = put(&mut g, 0, 1);
+    let dragon = put(&mut g, 1, 3);
+    let k = ability_of(&g, kr, |a| a.text.contains("stun counter"));
+    fire(&mut g, kr, k);
+    assert!(perm(&g, dragon).tapped);
+    assert_eq!(perm(&g, dragon).stun, 1);
+    let mut g = game(&[&d, &d]);
+    let a = put(&mut g, 1, 3);
+    let b = put(&mut g, 1, 3);
+    fire_card(&mut g, 2, 0, None);
+    assert!(perm(&g, a).tapped && perm(&g, b).tapped, "two targets");
+    let mut g = game(&[&d, &d]);
+    let dragon = put(&mut g, 1, 3);
+    let i = g.enter_card(0, 4, 0, false).unwrap();
+    let pac = g.perms[i].id;
+    g.attach_aura(i, dragon);
+    g.run_pending();
+    g.sba();
+    g.recalc();
+    assert_eq!(perm(&g, pac).attached, Some(dragon));
+    let i = g.idx(dragon).unwrap();
+    g.perms[i].sick = false;
+    assert!(!g.can_attack(i));
+    let att = put(&mut g, 0, 3);
+    let (i, a) = (g.idx(dragon).unwrap(), g.idx(att).unwrap());
+    assert!(!g.can_block(i, a));
+}
+
+/// Loyalty counters from triggers: Ajani Resolute (on itself when you gain life), Kaito
+/// (on itself on combat damage), Way of the Mentor / Way of the Necromancer (on each
+/// planeswalker you control).
+#[test]
+fn loyalty_counters_from_triggers() {
+    let db = db();
+    let d = deck(
+        &db,
+        &[
+            "Ajani Resolute",
+            "Kaito, Cunning Infiltrator",
+            "Way of the Mentor",
+            "Way of the Necromancer",
+        ],
+    );
+    let mut g = game(&[&d, &d]);
+    let ajani = put(&mut g, 0, 0);
+    let kaito = put(&mut g, 0, 1);
+    let (a0, k0) = (perm(&g, ajani).loyalty, perm(&g, kaito).loyalty);
+    let k = ability_of(&g, ajani, |a| a.text.starts_with("whenever you gain life"));
+    fire(&mut g, ajani, k);
+    assert_eq!(perm(&g, ajani).loyalty, a0 + 1);
+    assert_eq!(perm(&g, kaito).loyalty, k0, "only on Ajani");
+    let k = ability_of(&g, kaito, |a| a.text.contains("deals combat damage"));
+    fire(&mut g, kaito, k);
+    assert_eq!(perm(&g, kaito).loyalty, k0 + 1);
+    for (idx, what) in [
+        (2u16, "whenever you gain life"),
+        (3, "whenever a creature you control dies"),
+    ] {
+        let w = put(&mut g, 0, idx);
+        let (a1, k1) = (perm(&g, ajani).loyalty, perm(&g, kaito).loyalty);
+        let k = ability_of(&g, w, |a| a.text.starts_with(what));
+        fire(&mut g, w, k);
+        assert_eq!(perm(&g, ajani).loyalty, a1 + 1, "{}", what);
+        assert_eq!(perm(&g, kaito).loyalty, k1 + 1, "{}", what);
+    }
+}
+
+/// Alien Invasion: an Alien token with a +1/+1 counter per invasion counter, then one more
+/// invasion counter.
+#[test]
+fn alien_invasion_tokens_grow_with_its_invasion_counters() {
+    let db = db();
+    let d = deck(&db, &["Alien Invasion"]);
+    let mut g = game(&[&d, &d]);
+    let inv = put(&mut g, 0, 0);
+    let k = ability_of(&g, inv, |a| a.text.contains("invasion counter"));
+    for n in 0..3i16 {
+        fire(&mut g, inv, k);
+        let newest = g.perms.iter().filter(|x| x.is_token()).last().unwrap();
+        assert_eq!(newest.counters, n, "token {}", n);
+        assert!(newest.has(HASTE));
+        assert_eq!(perm(&g, inv).other_counters, n + 1);
+    }
+}
+
+/// Flash from statics: Bard's Company (if you control a Human), High Fae Trickster (all
+/// your spells).
+#[test]
+fn flash_from_statics() {
+    let db = db();
+    let d = prep(&[
+        db.get("Bard's Company").unwrap().clone(),
+        db.get("High Fae Trickster").unwrap().clone(),
+        card("Human", "{W}", "Creature — Human", "", Some(("1", "1"))),
+        bear("Bear", "Creature — Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let bc = g.players[0].cards[0].clone();
+    let b = g.players[0].cards[3].clone();
+    assert!(!ai::has_flash(&g, 0, &bc));
+    put(&mut g, 0, 2);
+    assert!(ai::has_flash(&g, 0, &bc), "a Human");
+    assert!(!ai::has_flash(&g, 0, &b));
+    put(&mut g, 0, 1);
+    assert!(ai::has_flash(&g, 0, &b), "High Fae Trickster");
+    assert!(!ai::has_flash(&g, 1, &b));
+}
+
+/// Doubling Season doubles tokens created under your control.
+#[test]
+fn doubling_season_doubles_tokens() {
+    let db = db();
+    let d = deck(&db, &["Doubling Season", "Bard, King of Dale"]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    assert_eq!(g.tokens_made(0, 2, true), 4);
+    assert_eq!(g.tokens_made(1, 2, true), 2);
+    put(&mut g, 0, 1);
+    assert_eq!(g.tokens_made(0, 2, false), 8, "two doublers: four times");
+}
+
+/// Quicksilver's power-up: a +1/+1 counter and a double strike counter.
+#[test]
+fn quicksilver_power_up_adds_a_double_strike_counter() {
+    let db = db();
+    let d = deck(&db, &["Quicksilver, Brash Blur", "Mountain"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'R');
+    let q = put(&mut g, 0, 0);
+    let k = ability_of(&g, q, |a| a.text.contains("double strike counter"));
+    assert!(g.activate(0, q, k));
+    let x = perm(&g, q);
+    assert_eq!(x.counters, 1);
+    assert!(x.has(DOUBLE_STRIKE));
+}

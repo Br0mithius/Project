@@ -111,7 +111,22 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Reality Fracture packs - Necrodominance played (skip draw, pay life to draw, hand
 //    size five, own graveyard exiled), Arc of Fortune lets each player choose, Unsummon
 //    and Extended Absence choose their targets as they are cast.
-pub const SIM_VERSION: u32 = 22;
+// 23: rules coverage batch (research/rules/coverage-2026-12-12.md): Scavenging Ooze grows
+//    and gains life only for a creature card; Confiscate's control ends when it leaves
+//    (CR 611.3a); Jace's Machinations lets its Jaces act at instant speed (the bots use it
+//    at an opponent's end of turn); "becomes a Bear creature" adds the creature type.
+//    Control-changing effects are a layer 2 system (CR 613.1b, 613.7): the latest effect
+//    in force decides, an ending one hands back to the one before it; a permanent that
+//    changes control leaves combat (CR 506.4).
+//    "Becomes a Dinosaur Hero / an artifact creature ... until end of turn" adds those types
+//    until the cleanup; Boughside Wanderers reveals only a permanent card.
+//    "Becomes a copy" copies every copiable value (CR 707.2, 707.9b exceptions) until it
+//    ends (Secret Invasion, Shuri, Absorbing Man, Taskmaster).
+//    Spell copies keep X, kicker and overload (CR 707.10); Nick Fury may transform the
+//    double-faced Hero he finds.
+//    "Remove all counters" clears stun counters too; "as ~ enters, choose a creature type"
+//    keeps the type it chose (the deck's most common) even with no creature out.
+pub const SIM_VERSION: u32 = 23;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
