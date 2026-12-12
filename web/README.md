@@ -4,6 +4,12 @@ The same egui app, compiled to WebAssembly and served as a static page (GitHub P
 `.github/workflows/pages.yml`). It installs on a phone's home screen ("Add to Home Screen"
 on iPhone, "Install app" on Android) through `manifest.webmanifest`.
 
+Size: about 12.9 MB of WebAssembly, 4.1 MB gzip-compressed over the wire. It is built with
+the `web` profile (release in one codegen unit) and `wasm-opt -Oz`. The service worker
+(`sw.js`) keeps the page and program files on the device after the first visit, so later
+starts are instant and work offline; a new build replaces the old files on the next visit
+while online.
+
 Build locally (stable Rust):
 
 ```bash
