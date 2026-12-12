@@ -1,0 +1,78 @@
+refined start in 1 s
+== Smaug, Wicked Worm round 1 (367 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.34 with pairs (gamma 0, lambda 1.7590416486769969), 5.34 cards only, 6.51 predicting 0, noise floor 4.15
+Proposal (predicted +4.33 ± 1.31): out Dread Summons, Fireshrieker, Lathliss, Dragon Queen, Leyline Axe, Too Evil to Stay Dead, Zombify | in The Ten Rings, Krenko, Mob Boss, Gleaming Barrier, Myojin of Night's Reach, Taurean Mauler, Way of the Pyromancer
+Confirmed on fresh games: +3.33 ± 0.41 -> kept
+  best bench cards (model): Gleaming Barrier +0.41; Way of the Pyromancer +0.30; Myojin of Night's Reach +0.28; The Ten Rings +0.15; Krenko, Mob Boss +0.11; Gundabad Opportunist +0.04
+  weakest deck cards (model): Lathliss, Dragon Queen -0.94; Dread Summons -0.79; Fireshrieker -0.46; Zombify -0.31; Too Evil to Stay Dead -0.30; Leyline Axe -0.26
+== Smaug, Wicked Worm round 2 (296 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.12 with pairs (gamma 0, lambda 1.799456437441439), 5.12 cards only, 7.51 predicting 0, noise floor 4.83
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Down, Down to Goblin-town +0.37; Iron Hills Stalwart +0.37; Bloodtithe Collector +0.21; Zombify +0.03; Worn Powerstone -0.03; Rank Rat -0.03
+  weakest deck cards (model): Gleaming Barrier -0.47; Way of the Pyromancer -0.27; Marauding Blight-Priest -0.27; Nullpriest of Oblivion -0.24; Rewrite Regrets -0.24; Krenko, Mob Boss -0.12
+optimiser took 664 s
+judged [search opponents] optimised vs start: +3.24 ± 0.36 (table +4.14 ± 0.53, league +2.85 ± 0.46; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.20 ± 0.46 (table -, league +3.20 ± 0.46; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.86 ± 0.55 (table -, league +4.86 ± 0.55; 8000 games per set)
+final deck (Smaug, Wicked Worm):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Avengers Tower
+1 Avengers: Under Siege
+1 Basilisk Collar
+1 Baxter Building
+1 Blasphemous Act
+1 Bloodfell Caves
+1 Bojuka Bog
+1 Break Under Pressure
+1 Captain America's Shield
+1 Cast Away Doubt
+1 Chandra, Flameshaper
+1 Command Tower
+1 Craterclaw Colossus
+1 Crux of Fate
+1 Dragonmaster Outcast
+1 Drakuseth, Maw of Flames
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Exsanguinate
+1 Extended Absence
+1 Face Yourself
+1 Gathering of Darkness
+1 Gleaming Barrier
+1 Goblin-town
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Haunted Ridge
+1 Hawkeye, Young Avenger
+1 Head of the Hunt
+1 Hell's Kitchen
+1 High-Society Hunter
+1 Identity Echo
+1 Impact Tremors
+1 Krenko, Mob Boss
+1 Liliana, Dreadhorde General
+1 Marauding Blight-Priest
+6 Mountain
+1 Myojin of Night's Reach
+1 Nullpriest of Oblivion
+1 Painful Quandary
+1 Path of Ancestry
+1 Rakdos Guildgate
+1 Rewrite Regrets
+1 Sanctum Lurker
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Stingerquill Annex
+1 Surveillance Room
+10 Swamp
+1 Taurean Mauler
+1 Temple of Malice
+1 The Ten Rings
+1 Tinybones, Pocket Nuisance
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Vision of Love
+1 Way of the Pyromancer
+

@@ -42,6 +42,8 @@ pub struct OptState {
     pub auto_apply: bool,
     /// The next job is the refine stage (value-nominated swaps first).
     pub refine_next: bool,
+    /// The next job is the card-interaction optimiser (`interact`).
+    pub deep_next: bool,
 }
 
 impl GuiApp {
@@ -100,24 +102,59 @@ impl GuiApp {
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         let refine = self.opt.refine_next;
-        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-        let on_workers = crate::webjobs::opt(
-            &cmd.name, &deck, &coll, &rules, claims, &names, effort, refine, weight, progress.clone(), tx.clone(),
-        );
-        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-        let on_workers = false;
-        if !on_workers {
+        let deep = self.opt.deep_next && !claims;
+        if deep {
+            // The card-interaction optimiser (`interact`): random multi-swap variants of the
+            // deck on paired games, a model of each card's worth in this deck, swaps chosen
+            // on it and kept only on fresh games.
             crate::par::spawn(move || {
                 let opp = Opponents {
                     table,
                     league: crate::table::peer_field(&db, &rules),
                     table_weight: weight,
                 };
-                let r = crate::optimize::run_job(
-                    &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
-                );
+                let r = OptResult::Opt(crate::interact::optimize(
+                    &deck,
+                    &db,
+                    &coll,
+                    &rules,
+                    &opp,
+                    &crate::interact::Plan::default(),
+                    2,
+                    &p,
+                ));
                 let _ = tx.send(r);
             });
+        } else {
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let on_workers = crate::webjobs::opt(
+                &cmd.name,
+                &deck,
+                &coll,
+                &rules,
+                claims,
+                &names,
+                effort,
+                refine,
+                weight,
+                progress.clone(),
+                tx.clone(),
+            );
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let on_workers = false;
+            if !on_workers {
+                crate::par::spawn(move || {
+                    let opp = Opponents {
+                        table,
+                        league: crate::table::peer_field(&db, &rules),
+                        table_weight: weight,
+                    };
+                    let r = crate::optimize::run_job(
+                        &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
+                    );
+                    let _ = tx.send(r);
+                });
+            }
         }
         self.opt.job = Some(OptJob {
             progress,
@@ -232,6 +269,18 @@ impl GuiApp {
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
+                }
+                if ui
+                    .add_enabled(
+                        has_cmd,
+                        egui::Button::new("Deep optimise (card values in this deck, 20-60 min)"),
+                    )
+                    .on_hover_text("Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games")
+                    .clicked()
+                {
+                    self.opt.deep_next = true;
+                    self.start_opt(false, Effort::THOROUGH);
+                    self.opt.deep_next = false;
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new("Test Public Pool claims"))

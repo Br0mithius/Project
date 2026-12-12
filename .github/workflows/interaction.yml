@@ -1,0 +1,123 @@
+name: interaction
+# Card-interaction optimiser runs (examples/interaction_lab.rs) on GitHub runners, one job
+# per row of research/tools/interaction/RUN.tsv. Runs when a push to a work branch changes
+# that file (never on the default branch, never on pull requests); the results are committed
+# back to the branch under research/data/interaction/<run>/.
+#
+# RUN.tsv: a first line `run=<name>`, then one row per job, tab-separated:
+#   label <TAB> commander name or deck file <TAB> rounds <TAB> env assignments (space-separated)
+on:
+  push:
+    branches-ignore: [main]
+    paths: [research/tools/interaction/RUN.tsv]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: interaction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      run: ${{ steps.run.outputs.run }}
+      labels: ${{ steps.run.outputs.labels }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the RUN file
+        id: run
+        run: |
+          f=research/tools/interaction/RUN.tsv
+          grep -E '^run=[A-Za-z0-9_-]+$' "$f" | head -1 >> "$GITHUB_OUTPUT"
+          echo "labels=$(grep -v -e '^run=' -e '^#' -e '^$' "$f" | cut -f1 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+      - name: System libraries for the GUI crate
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Build interaction_lab
+        run: |
+          cargo build --release --locked --example interaction_lab
+          mkdir bin && cp target/release/examples/interaction_lab bin/
+          { echo "commit $(git rev-parse HEAD)"; rustc --version; sha256sum bin/interaction_lab; } > bin/BINARY.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin
+          path: bin/
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # At most 6 jobs at once: the account's 20 runners are shared with every PR's CI.
+      max-parallel: 6
+      matrix:
+        label: ${{ fromJson(needs.build.outputs.labels) }}
+    env:
+      OUT: research/data/interaction/${{ needs.build.outputs.run }}
+      LABEL: ${{ matrix.label }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Run
+        run: |
+          chmod +x bin/interaction_lab
+          mkdir -p "$OUT"
+          d="$RUNNER_TEMP/data" && mkdir -p "$d" && cp data/* "$d/" && cp research/s5_setup/* "$d/"
+          row=$(grep -P "^$LABEL\t" research/tools/interaction/RUN.tsv | head -1)
+          target=$(echo "$row" | cut -f2)
+          rounds=$(echo "$row" | cut -f3)
+          # Only IX_* assignments are taken from the row: anything else is refused.
+          envs=$(echo "$row" | cut -f4)
+          for w in $envs; do echo "$w" | grep -Eq '^IX_[A-Z_]+=[A-Za-z0-9_./,:-]*$' || { echo "refusing '$w'"; exit 1; }; done
+          env $envs IX_OBS="$OUT/$LABEL.obs.tsv" IX_WRITE="$OUT/$LABEL" bin/interaction_lab "$d" "$target" "$rounds" 2>&1 \
+            | grep -v 'use stale values' | tee "$OUT/$LABEL.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.label }}
+          path: |
+            ${{ env.OUT }}/${{ matrix.label }}.txt
+            ${{ env.OUT }}/${{ matrix.label }}.obs.tsv
+            ${{ env.OUT }}/${{ matrix.label }}/
+          if-no-files-found: ignore
+
+  collect:
+    needs: [build, run]
+    if: always() && needs.build.result == 'success' && github.ref_name != github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      OUT: research/data/interaction/${{ needs.build.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: ${{ env.OUT }}
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Commit the results to the branch
+        run: |
+          [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ] || exit 1
+          cp bin/BINARY.txt "$OUT/BINARY.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "Interaction run $OUT (run $GITHUB_RUN_ID)" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 15
+          done
+          exit 1
