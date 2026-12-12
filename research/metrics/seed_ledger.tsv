@@ -32,3 +32,7 @@ builder_bench	619	633	relative filler floor check (619/621/623 run; 625-633 star
 gate	404	606	relative filler floor check (author 404; reviewer PR 128 505; 606 unused)	2026-12-12	
 builder_bench	641	645	PR 128 reviewer (641/643/645)	2026-12-12	next free 647
 policy_ab	97001	97008	PR 127 reviewer replication (CMDR_BLOCK, COPY_AURA_HOST)	2026-12-12	
+policy_ab	99001	99001	pilot Echo card-level check (measure_commander, Andrew)	2026-12-12	
+policy_ab	99101	99102	pilot CHUMP_OPEN screens (99101 panel; 99102 pod_compare Pet/Magnigoth/Bear)	2026-12-12	
+policy_ab	99201	99208	pilot CHUMP_OPEN confirmation	2026-12-12	
+policy_ab	99301	99309	PR 134 reviewer (99301-99306 panel, 99301-99302 every seat, 99309 Pet pod)	2026-12-12	next fresh 99310+
