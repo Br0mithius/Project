@@ -6994,6 +6994,23 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
 // ------------------------------------------------------------ instant speed
 
 /// Casts an instant from hand aimed at `focus` (if any). True if it was cast.
+/// "Change the target of target spell or ability with a single target" (Bolt Bend) for a
+/// harmful spell or ability aimed at player `owner`: cast if it's in hand and castable;
+/// true if it resolved (the caller moves the target).
+pub fn redirect_player(g: &mut Game, owner: usize, caster: usize) -> bool {
+    if g.is_human(owner) || g.ext.split_second || owner == caster {
+        return false;
+    }
+    let Some(h) = hand_find(g, owner, is_redirect) else {
+        return false;
+    };
+    g.ext.redirected = false;
+    if !cast_instant(g, owner, h, None, "redirect the spell or ability aimed at it") {
+        return false;
+    }
+    std::mem::take(&mut g.ext.redirected)
+}
+
 fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str) -> bool {
     if g.log.is_some() {
         let name = g.players[p].cards[g.players[p].hand[h] as usize]

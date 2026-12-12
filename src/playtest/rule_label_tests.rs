@@ -1301,3 +1301,42 @@ fn supper_for_spiders_brings_back_food() {
     assert!(g.idx(food.id).is_none(), "sacrificed");
     assert_eq!(g.players[1].graveyard, vec![1], "to its owner's graveyard");
 }
+
+/// Bolt Bend: "change the target of target spell or ability with a single target" - a spell
+/// aimed at a player can be sent back too: "target player" at its caster, "target opponent"
+/// at another opponent (CR 115.7).
+#[test]
+fn bolt_bend_redirects_a_spell_aimed_at_a_player() {
+    let db = db();
+    let spike = card("Searing Spike", "{R}", "Sorcery", "~ deals 3 damage to target player.", None);
+    let drain = card("Grim Toll", "{B}", "Sorcery", "Target opponent loses 3 life.", None);
+    let d0 = prep(&[Card::basic_land("Mountain", 'R'), spike, drain, Card::basic_land("Swamp", 'B')]);
+    let d1 = prep_db(&db, &["Mountain", "Bolt Bend", "Ghalta, Primal Hunger"]);
+    for (k, three) in [(1usize, false), (2, true)] {
+        let ds: Vec<&Prepared> = if three { vec![&d0, &d1, &d1] } else { vec![&d0, &d1] };
+        let mut g = game(&ds);
+        g.active = 0;
+        lands(&mut g, 0, 1, 'R');
+        lands(&mut g, 0, 1, 'B');
+        for p in 1..ds.len() {
+            lands(&mut g, p, 1, 'R');
+            put(&mut g, p, 2); // Ghalta: power 4 makes Bolt Bend cost {R}
+        }
+        g.players[1].hand.push(1);
+        if three {
+            g.players[1].life = 10; // the drain's choice: the lowest life
+            g.players[2].life = 30;
+        }
+        let lives: Vec<i32> = g.players.iter().map(|p| p.life).collect();
+        g.players[0].hand.push(k as u16);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        assert!(g.players[1].hand.is_empty(), "Bolt Bend was cast");
+        assert_eq!(g.players[1].life, lives[1], "P1 is spared");
+        if three {
+            assert_eq!(g.players[2].life, lives[2] - 3, "another opponent loses instead");
+            assert_eq!(g.players[0].life, lives[0], "not the caster: it must be an opponent");
+        } else {
+            assert_eq!(g.players[0].life, lives[0] - 3, "the caster takes it");
+        }
+    }
+}

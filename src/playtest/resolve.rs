@@ -2058,7 +2058,32 @@ impl<'a> Game<'a> {
                 return now;
             }
         }
-        let pick = choose(self);
+        let mut pick = choose(self);
+        // Bolt Bend in the targeted player's hand: a harmful spell or ability aimed at them
+        // goes to another legal target - another opponent for "target opponent", else its
+        // own controller (CR 115.7).
+        if let Some(o) = pick.filter(|&o| o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o)) {
+            let t = ctx.text;
+            let harmful = ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
+                .iter()
+                .any(|w| t.contains(w));
+            let alt = if t.contains("target opponent") {
+                self.opponents(ctx.ctrl)
+                    .into_iter()
+                    .filter(|&q| q != o && self.players[q].alive && !self.player_hexproof(q))
+                    .max_by_key(|&q| self.players[q].life)
+            } else if t.contains("target player") || t.contains("any target") {
+                Some(ctx.ctrl)
+            } else {
+                None
+            };
+            if let Some(alt) = alt.filter(|_| harmful) {
+                if ai::redirect_player(self, o, ctx.ctrl) {
+                    self.note(|| format!("  -> its target becomes P{}", alt));
+                    pick = Some(alt);
+                }
+            }
+        }
         if self.ext.announcing {
             if let Some(o) = pick {
                 if self.log.is_some() {
