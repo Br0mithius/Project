@@ -20,6 +20,10 @@ policy_ab	93001	93009	PR 115 reviewer peer checks	2026-12-12
 policy_ab	90000	90999	CI rotating seed, 90000+run number (PR 118)	2026-12-12	reserved
 campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
 policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001
+policy_ab	93001	93301	pilot round-2 self-review (bot_regret GAP=8, 60 games each: 93001 Will, 93101 Drake, 93201 JD, 93301 T75)	2026-12-12	overlaps PR 115 reviewer 93001-93009 (different tool)
+policy_ab	94001	94001	pilot HOLD_W sweep screen (dropped)	2026-12-12	
+policy_ab	95001	95102	pilot CMDR_BLOCK / COPY_AURA_HOST screens (95001, 95101-95102)	2026-12-12	
+policy_ab	96001	96008	pilot CMDR_BLOCK and COPY_AURA_HOST confirmation	2026-12-12	
 gate	1	4	PR 109 author builder_gate GATE_SEED (selection 1, held-out 2-4)	2026-12-12	
 gate	101	303	PR 109 reviewer builder_gate GATE_SEED 101/202/303	2026-12-12	
 builder_bench	601	617	PR 109 reviewer final verdict (601-613, 617; 615 skipped)	2026-12-12	next free 619
