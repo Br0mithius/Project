@@ -5,10 +5,11 @@
 //! shut down and replaced.
 //!
 //! Jobs: the commander ranking (split over all the workers, merged and finalized on the
-//! page as `ranking::rank_all` does), a Playtest Lab phase (also split over the
-//! workers, see `lab`), the Home forecast, the
-//! optimiser (and auto-build's refine), measured card power and the synergy test (one
-//! worker each). They run the same functions as the desktop app's threads.
+//! page as `ranking::rank_all` does); a Playtest Lab phase, measured card power and the
+//! synergy test (their games split over all the workers, see `run_farmed`); the Home
+//! forecast and the optimiser (and auto-build's refine), one worker each: the optimiser
+//! replays too much non-game work per round to gain from the split. They run the same
+//! functions as the desktop app's threads.
 //!
 //! Only in the browser build (wasm32-unknown-unknown).
 
@@ -81,19 +82,16 @@ struct Ctx {
 
 /// The jobs a worker runs. Opponent decks (the next table, the peer field) the worker
 /// builds itself from the files, as the page would.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 enum Job {
     /// The commander ranking's options `slice`, `slice + slices`, ...
     Rank { slice: usize, slices: usize },
     /// One Playtest Lab phase: against the next table (`table::gauntlet`) or the league.
     Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool },
-    /// One slice of a Lab phase split over the workers (`playtest::lab::farm`): the
-    /// calls already measured, and which games of the next one this worker plays.
-    LabSlice {
-        commander: String,
-        deck: Deck,
-        effort: crate::lab::Effort,
-        table: bool,
+    /// One slice of a job split over the workers (`playtest::lab::farm`): the games
+    /// already measured, and which games of the next batch this worker plays.
+    Farmed {
+        job: Box<Job>,
         memo: Vec<crate::playtest::lab::Outcomes>,
         slice: usize,
         slices: usize,
@@ -118,10 +116,11 @@ enum Job {
     Synergy { deck: Deck, cards: Vec<String>, games: u32, table: bool, seed: u64 },
 }
 
-/// What a Lab slice answers: the finished report, or its games of the next call.
+/// What a farmed slice answers: the job's finished answer (bincode), or its games of
+/// the next batch.
 #[derive(Serialize, Deserialize)]
-enum LabStep {
-    Done(Option<crate::lab::LabReport>),
+enum FarmStep {
+    Done(Vec<u8>),
     Part(crate::playtest::lab::farm::Part),
 }
 
@@ -219,9 +218,29 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
     let rules = ctx.rules.rules();
     let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
     let coll = Collection::new(dir.join("collection.txt"), ctx.pool);
-    let table = || crate::table::gauntlet(&crate::table::Table::load(&dir), &db);
-    let never = AtomicBool::new(false);
     let out = match job {
+        Job::Farmed { job, memo, slice, slices } => {
+            let (out, part) = crate::playtest::lab::farm::run(memo, slice, slices, || {
+                exec(*job, &db, &rules, &dir, &coll)
+            });
+            ser(&match part {
+                Some(part) => FarmStep::Part(part),
+                None => FarmStep::Done(out),
+            })
+        }
+        job => exec(job, &db, &rules, &dir, &coll),
+    };
+    REPORT.with(|r| *r.borrow_mut() = None);
+    out
+}
+
+/// One job's answer (bincode).
+fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Collection) -> Vec<u8> {
+    let (db, rules, coll) = (db, rules.clone(), coll);
+    let table = || crate::table::gauntlet(&crate::table::Table::load(dir), db);
+    let never = AtomicBool::new(false);
+    match job {
+        Job::Farmed { .. } => Vec::new(),
         Job::Rank { slice, slices } => {
             let options = ranking::candidates(&db, &coll, &rules);
             let bed = TestBed::new(&db, &rules);
@@ -247,20 +266,6 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
                 crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p)
             };
             ser(&report)
-        }
-        Job::LabSlice { commander, deck, effort, table: vs_table, memo, slice, slices } => {
-            let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
-            let p = Arc::new(crate::lab::Progress::new());
-            report_lab(p.clone());
-            let gauntlet = if vs_table { table() } else { crate::table::peer_field(&db, &rules) };
-            let (report, part) = crate::playtest::lab::farm::run(memo, slice, slices, || {
-                crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &gauntlet, &p)
-            });
-            let step = match part {
-                Some(part) => LabStep::Part(part),
-                None => LabStep::Done(report),
-            };
-            ser(&step)
         }
         Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
         Job::Opt { commander, deck, claims, names, effort, refine, weight } => {
@@ -295,9 +300,7 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
                 &deck, &cards, &db, &rules, &gauntlet, games, seed, &d, &never,
             ))
         }
-    };
-    REPORT.with(|r| *r.borrow_mut() = None);
-    out
+    }
 }
 
 // ------------------------------------------------------------------ page side
@@ -611,15 +614,7 @@ fn run<O: DeserializeOwned + 'static>(
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
     let Some(pool) = pool() else { return false };
-    let what = match &job {
-        Job::Rank { .. } => "commander ranking",
-        Job::Lab { .. } | Job::LabSlice { .. } => "Playtest Lab",
-        Job::Forecast { .. } => "forecast",
-        Job::Opt { .. } => "optimiser",
-        Job::Measure { .. } => "card power",
-        Job::Season { .. } => "season simulation",
-        Job::Synergy { .. } => "synergy test",
-    };
+    let what = job_name(&job);
     let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
     pool.borrow_mut().queue.push_back(Task {
         what,
@@ -631,6 +626,169 @@ fn run<O: DeserializeOwned + 'static>(
     // A job started after another was stopped shouldn't wait behind it.
     sweep(&pool);
     true
+}
+
+/// What a job is, for the status line if it fails.
+fn job_name(job: &Job) -> &'static str {
+    match job {
+        Job::Rank { .. } => "commander ranking",
+        Job::Lab { .. } => "Playtest Lab",
+        Job::Farmed { job, .. } => job_name(job),
+        Job::Forecast { .. } => "forecast",
+        Job::Opt { .. } => "optimiser",
+        Job::Measure { .. } => "card power",
+        Job::Season { .. } => "season simulation",
+        Job::Synergy { .. } => "synergy test",
+    }
+}
+
+/// `run`, but with two or more workers the job's games are split across all of them
+/// (`playtest::lab::farm`): every worker replays the games measured so far and plays
+/// its share of the next batch; the page merges the shares and starts the next round,
+/// until the workers return the answer. The answer is the same as from one worker. If
+/// the job is stopped, the workers are shut down and the round's state (with `done`) is
+/// dropped, as with `run`.
+fn run_farmed<O: DeserializeOwned + 'static>(
+    coll: &Collection,
+    rules: &Rules,
+    job: Job,
+    progress: impl Fn(js_sys::Array) + 'static,
+    stopped: impl Fn() -> bool + 'static,
+    done: impl FnOnce(Option<O>) + 'static,
+) -> bool {
+    let slices = workers();
+    if slices < 2 {
+        return run(coll, rules, job, progress, stopped, done);
+    }
+    let st = Rc::new(FarmState {
+        job,
+        coll: coll.clone(),
+        rules: rules.clone(),
+        slices,
+        progress: Rc::new(progress),
+        stopped: Rc::new(stopped),
+        done: RefCell::new(Some(Box::new(move |b: Option<Vec<u8>>| {
+            done(b.and_then(|b| bincode::deserialize(&b).ok()))
+        }))),
+        round: RefCell::new(Round::default()),
+    });
+    farm_round(&st);
+    true
+}
+
+struct FarmState {
+    job: Job,
+    coll: Collection,
+    rules: Rules,
+    slices: usize,
+    progress: OnProgress,
+    stopped: Stopped,
+    done: RefCell<Option<Box<dyn FnOnce(Option<Vec<u8>>)>>>,
+    round: RefCell<Round>,
+}
+
+#[derive(Default)]
+struct Round {
+    memo: Vec<crate::playtest::lab::Outcomes>,
+    /// This round's answers so far (by slice), and slices tried twice.
+    parts: Vec<Option<crate::playtest::lab::farm::Part>>,
+    answered: usize,
+    retried: Vec<usize>,
+}
+
+impl FarmState {
+    fn finish(&self, answer: Option<Vec<u8>>) {
+        let done = self.done.borrow_mut().take();
+        if let Some(done) = done {
+            done(answer);
+        }
+    }
+    fn finished(&self) -> bool {
+        self.done.borrow().is_none()
+    }
+}
+
+fn farm_round(st: &Rc<FarmState>) {
+    {
+        let mut r = st.round.borrow_mut();
+        r.parts = vec![None; st.slices];
+        r.answered = 0;
+        r.retried.clear();
+    }
+    for slice in 0..st.slices {
+        farm_slice(st, slice);
+    }
+}
+
+fn farm_slice(st: &Rc<FarmState>, slice: usize) {
+    let job = Job::Farmed {
+        job: Box::new(st.job.clone()),
+        memo: st.round.borrow().memo.clone(),
+        slice,
+        slices: st.slices,
+    };
+    // Slice 0's progress stands for all of them (each counts every slice's games).
+    let progress = st.progress.clone();
+    let on_progress = move |a: js_sys::Array| {
+        if slice == 0 {
+            progress(a)
+        }
+    };
+    let stopped = st.stopped.clone();
+    let s = st.clone();
+    let queued = run(&st.coll, &st.rules, job, on_progress, move || stopped(), move |step: Option<FarmStep>| {
+        farm_answer(&s, slice, step)
+    });
+    if !queued {
+        farm_answer(st, slice, None);
+    }
+}
+
+fn farm_answer(st: &Rc<FarmState>, slice: usize, step: Option<FarmStep>) {
+    if st.finished() {
+        return;
+    }
+    match step {
+        Some(FarmStep::Done(answer)) => st.finish(Some(answer)),
+        Some(FarmStep::Part(part)) => {
+            let mut r = st.round.borrow_mut();
+            if r.parts[slice].is_none() {
+                r.parts[slice] = Some(part);
+                r.answered += 1;
+            }
+            if r.answered < st.slices {
+                return;
+            }
+            let parts: Vec<_> = r.parts.iter_mut().filter_map(Option::take).collect();
+            match crate::playtest::lab::farm::merge(&parts) {
+                Some(o) => {
+                    r.memo.push(o);
+                    drop(r);
+                    farm_round(st);
+                }
+                None => {
+                    drop(r);
+                    st.finish(None);
+                }
+            }
+        }
+        // The worker failed: its slice is tried once more, then the job fails.
+        None => {
+            let again = {
+                let mut r = st.round.borrow_mut();
+                let again = !r.retried.contains(&slice);
+                if again {
+                    r.retried.push(slice);
+                }
+                again
+            };
+            if again {
+                farm_slice(st, slice);
+            } else {
+                st.finish(None);
+            }
+        }
+    }
 }
 
 fn num(a: &js_sys::Array, i: u32) -> usize {
@@ -782,156 +940,17 @@ pub fn lab(
     progress: Arc<crate::lab::Progress>,
     tx: Sender<(bool, Option<crate::lab::LabReport>)>,
 ) -> bool {
-    let slices = workers();
-    if slices >= 2 {
-        let state = Rc::new(LabState {
-            commander: commander.to_string(),
-            deck: deck.clone(),
-            coll: coll.clone(),
-            rules: rules.clone(),
-            effort,
-            table,
-            progress,
-            tx,
-            slices,
-            round: RefCell::new(Round::default()),
-            started: js_sys::Date::now(),
-        });
-        lab_round(&state);
-        return true;
-    }
     let p = progress.clone();
     let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table };
-    run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
-        let _ = tx.send((table, r.flatten()));
+    // Split over the workers each round times only itself: the report shows the phase's.
+    let started = js_sys::Date::now();
+    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
+        let mut r = r.flatten();
+        if let Some(r) = r.as_mut() {
+            r.seconds = ((js_sys::Date::now() - started) / 1000.0) as f32;
+        }
+        let _ = tx.send((table, r));
     })
-}
-
-/// A Lab phase split over the workers: every worker replays the calls measured so far
-/// and plays its share of the next one (`playtest::lab::farm`); the page merges the
-/// shares and starts the next round, until the workers return the report. The report
-/// is the same as from one worker. If the stop button is pressed, the workers are shut
-/// down and this state (with `tx`) is dropped, so the page sees the phase stopped.
-struct LabState {
-    commander: String,
-    deck: Deck,
-    coll: Collection,
-    rules: Rules,
-    effort: crate::lab::Effort,
-    table: bool,
-    progress: Arc<crate::lab::Progress>,
-    tx: Sender<(bool, Option<crate::lab::LabReport>)>,
-    slices: usize,
-    round: RefCell<Round>,
-    /// When the phase started (each round's report times only that round).
-    started: f64,
-}
-
-#[derive(Default)]
-struct Round {
-    memo: Vec<crate::playtest::lab::Outcomes>,
-    /// This round's answers so far (by slice), and slices tried twice.
-    parts: Vec<Option<crate::playtest::lab::farm::Part>>,
-    answered: usize,
-    retried: Vec<usize>,
-    /// The report, once a worker returns it (the phase is over).
-    finished: bool,
-}
-
-fn lab_round(st: &Rc<LabState>) {
-    {
-        let mut r = st.round.borrow_mut();
-        r.parts = vec![None; st.slices];
-        r.answered = 0;
-        r.retried.clear();
-    }
-    for slice in 0..st.slices {
-        lab_slice(st, slice);
-    }
-}
-
-fn lab_slice(st: &Rc<LabState>, slice: usize) {
-    let memo = st.round.borrow().memo.clone();
-    let job = Job::LabSlice {
-        commander: st.commander.clone(),
-        deck: st.deck.clone(),
-        effort: st.effort,
-        table: st.table,
-        memo,
-        slice,
-        slices: st.slices,
-    };
-    // Slice 0's progress stands for all of them (each counts every slice's games).
-    let progress = st.progress.clone();
-    let on_progress = move |a: js_sys::Array| {
-        if slice == 0 {
-            into_lab(progress.clone())(a)
-        }
-    };
-    let p = st.progress.clone();
-    let s = st.clone();
-    let queued = run(&st.coll, &st.rules, job, on_progress, move || p.cancel.load(Relaxed), move |step: Option<LabStep>| {
-        lab_answer(&s, slice, step)
-    });
-    if !queued {
-        lab_answer(st, slice, None);
-    }
-}
-
-fn lab_answer(st: &Rc<LabState>, slice: usize, step: Option<LabStep>) {
-    if st.round.borrow().finished {
-        return;
-    }
-    match step {
-        Some(LabStep::Done(mut report)) => {
-            st.round.borrow_mut().finished = true;
-            if let Some(r) = report.as_mut() {
-                r.seconds = ((js_sys::Date::now() - st.started) / 1000.0) as f32;
-            }
-            let _ = st.tx.send((st.table, report));
-        }
-        Some(LabStep::Part(part)) => {
-            let mut r = st.round.borrow_mut();
-            if r.parts[slice].is_none() {
-                r.parts[slice] = Some(part);
-                r.answered += 1;
-            }
-            if r.answered < st.slices {
-                return;
-            }
-            let parts: Vec<_> = r.parts.iter_mut().filter_map(Option::take).collect();
-            match crate::playtest::lab::farm::merge(&parts) {
-                Some(o) => {
-                    r.memo.push(o);
-                    drop(r);
-                    lab_round(st);
-                }
-                None => {
-                    r.finished = true;
-                    drop(r);
-                    let _ = st.tx.send((st.table, None));
-                }
-            }
-        }
-        // The worker failed: its slice is tried once more, then the phase fails.
-        None => {
-            let again = {
-                let mut r = st.round.borrow_mut();
-                let again = !r.retried.contains(&slice);
-                if again {
-                    r.retried.push(slice);
-                } else {
-                    r.finished = true;
-                }
-                again
-            };
-            if again {
-                lab_slice(st, slice);
-            } else {
-                let _ = st.tx.send((st.table, None));
-            }
-        }
-    }
 }
 
 /// The Home forecast on a worker: `(rev, forecast)` arrives on `tx`.
@@ -994,7 +1013,7 @@ pub fn measure(
     tx: Sender<Vec<crate::playtest::simvalues::Measurement>>,
 ) -> bool {
     let job = Job::Measure { deck: deck.clone(), games, league };
-    run(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Vec<_>>| {
+    run_farmed(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Vec<_>>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }
@@ -1016,7 +1035,7 @@ pub fn synergy(
     tx: Sender<Result<Option<crate::playtest::synergy::PackageReport>, String>>,
 ) -> bool {
     let job = Job::Synergy { deck: deck.clone(), cards: cards.to_vec(), games, table, seed };
-    run(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Result<_, String>>| {
+    run_farmed(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Result<_, String>>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }

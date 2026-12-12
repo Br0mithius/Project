@@ -298,6 +298,23 @@ mod tests {
         let sum: f32 = r.alone.iter().map(|m| m.gain).sum();
         assert!((r.sum_alone.gain - sum).abs() < 1e-4);
         assert!((r.interaction.gain - (r.package.gain - r.sum_alone.gain)).abs() < 1e-4);
+        // Split over 3 web workers (`lab::farm`): the same report.
+        let farmed = crate::playtest::lab::farm::simulate(3, || {
+            package_synergy(
+                &deck,
+                &pkg,
+                &db,
+                &rules,
+                &opp,
+                games,
+                7,
+                &AtomicUsize::new(0),
+                &AtomicBool::new(false),
+            )
+        })
+        .unwrap()
+        .unwrap();
+        assert_eq!(format!("{:?}", farmed), format!("{:?}", r));
         // Bad input.
         assert!(
             package_synergy(

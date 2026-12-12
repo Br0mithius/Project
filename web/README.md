@@ -35,8 +35,11 @@ native build is unchanged):
   split too (`playtest::lab::farm`): every worker replays the playtests measured so far
   and plays its share of the next one's games; the page merges the shares and starts the
   next round. The report is the same as on one worker (a quick Lab on Thanos in headless
-  Chromium with 4 workers: 424 s against 1,305 s on one). The optimiser, card power, the
-  synergy test, the forecast and the season run on one worker each. Up to 8 workers (4 on phones and
+  Chromium with 4 workers: 424 s against 1,305 s on one). Card power and the synergy test
+  are split the same way (card power on 4 workers: 8% done after 10 minutes against 2% on
+  one). The optimiser stays on one worker: it replays its candidate builds every round,
+  and split over 4 workers auto-build's refine didn't finish in 50 minutes. The forecast
+  and the season run on one worker each. Up to 8 workers (4 on phones and
   low-memory devices). A stopped job's worker is shut down and replaced; a job that
   crashes says so in the status line.
 - Network (`src/net.rs`): off, except card images, which the page fetches from Scryfall

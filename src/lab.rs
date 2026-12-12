@@ -1979,25 +1979,8 @@ mod tests {
         stopped.cancel();
         assert!(explore(&stopped).is_none());
         // Split across 3 "workers" (the web build's farm): the same report.
-        use crate::playtest::lab::farm;
-        let mut memo = Vec::new();
-        let farmed = loop {
-            let mut parts = Vec::new();
-            let mut answer = None;
-            for slice in 0..3 {
-                let (r, part) = farm::run(memo.clone(), slice, 3, || explore(&Progress::new()));
-                match part {
-                    Some(p) => parts.push(p),
-                    None => answer = Some(r),
-                }
-            }
-            if let Some(r) = answer {
-                assert!(parts.is_empty());
-                break r.expect("finished");
-            }
-            memo.push(farm::merge(&parts).expect("parts fit"));
-        };
-        assert!(memo.len() >= 4);
+        let farmed = crate::playtest::lab::farm::simulate(3, || explore(&Progress::new()))
+            .expect("finished");
         assert_eq!(body(&farmed), body(&r));
     }
 }
