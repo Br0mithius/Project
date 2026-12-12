@@ -304,6 +304,14 @@ impl Card {
         self.type_lower().contains("basic")
     }
 
+    /// "A deck can have any number of cards named ~" (Sphinx's Approach, Relentless Rats):
+    /// exempt from singleton and copy limits like a basic land (CR 903.5b, 100.2a).
+    pub fn any_number(&self) -> bool {
+        self.oracle_text
+            .to_lowercase()
+            .contains("a deck can have any number of cards named")
+    }
+
     pub fn is_creature(&self) -> bool {
         self.type_lower().contains("creature")
     }
