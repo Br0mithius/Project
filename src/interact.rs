@@ -66,15 +66,50 @@ pub struct Obs {
     pub se: f32,
 }
 
-/// The features: the deck's removable spells (in at the start) and the bench (out).
+/// The features, in this order: the deck's removable spells (in at the start), the bench
+/// spells (out), then one copy of each basic land type the deck plays (out) and each basic of
+/// the commander's colours (in). Spells swap for spells and basics for basics, so the land
+/// count never moves; a basic swap changes the colour split (the tested Thanos list differs
+/// from the auto-build in its basics by about a point).
 #[derive(Debug, Clone)]
 pub struct Design {
     pub cards: Vec<String>,
-    /// How many of `cards` (the first ones) are in the deck at the start.
+    /// How many of `cards` (the first ones) are deck spells.
     pub n_in: usize,
+    /// Where the basic-land features start (`cards.len()` when there are none).
+    pub basics: usize,
+    /// How many of the basic-land features are basics in the deck (taken out).
+    pub basic_outs: usize,
 }
 
 impl Design {
+    /// A design of spells only.
+    pub fn spells(cards: Vec<String>, n_in: usize) -> Design {
+        let basics = cards.len();
+        Design {
+            cards,
+            n_in,
+            basics,
+            basic_outs: 0,
+        }
+    }
+
+    /// Is feature `i` a card of the deck (switched by taking it out)?
+    pub fn is_out(&self, i: usize) -> bool {
+        i < self.n_in || (i >= self.basics && i < self.basics + self.basic_outs)
+    }
+
+    /// The features a swap pairs: (taken out, put in) for spells, then for basics.
+    fn classes(&self) -> [(std::ops::Range<usize>, std::ops::Range<usize>); 2] {
+        [
+            (0..self.n_in, self.n_in..self.basics),
+            (
+                self.basics..self.basics + self.basic_outs,
+                self.basics + self.basic_outs..self.cards.len(),
+            ),
+        ]
+    }
+
     /// Feature vector of a variant: -1 for a deck card taken out, +1 for a bench card in.
     fn z(&self, out: &[usize], add: &[usize]) -> Vec<f32> {
         let mut z = vec![0.0; self.cards.len()];
@@ -135,7 +170,34 @@ pub fn design_for(
         }
         cards.push(s.card.name.clone());
     }
-    Design { cards, n_in }
+    let basics = cards.len();
+    let id = deck.identity(db).unwrap_or(crate::card::ColorSet(0b11111));
+    let names: Vec<&str> = crate::card::BASIC_FOR_COLOR
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| id.0 & (1 << i) != 0)
+        .map(|(_, n)| *n)
+        .filter(|n| db.get(n).is_some())
+        .collect();
+    let outs: Vec<&str> = names
+        .iter()
+        .copied()
+        .filter(|n| deck.count_of(n) > 0)
+        .collect();
+    // Only when there is a split to change: a basic in, and another type to take out.
+    let basic_outs = if names.len() >= 2 && !outs.is_empty() {
+        cards.extend(outs.iter().map(|n| n.to_string()));
+        cards.extend(names.iter().map(|n| n.to_string()));
+        outs.len()
+    } else {
+        0
+    };
+    Design {
+        cards,
+        n_in,
+        basics,
+        basic_outs,
+    }
 }
 
 /// Random variants: `k` deck cards out, `k` bench cards in, keeping the plan (control
@@ -149,14 +211,14 @@ pub fn variants(
     seed: u64,
 ) -> Vec<(Vec<usize>, Vec<usize>)> {
     let mut rng = Rng::new(seed);
-    let n_out = design.cards.len() - design.n_in;
-    let k = k.min(design.n_in).min(n_out);
+    let [(spell_out, spell_in), (basic_out, basic_in)] = design.classes();
+    let k = k.min(spell_out.len()).min(spell_in.len());
     let mut out = Vec::new();
     let mut tries = 0;
-    while out.len() < count && tries < count * 50 {
+    while out.len() < count && tries < count * 50 && k > 0 {
         tries += 1;
-        let mut ins: Vec<usize> = (0..design.n_in).collect();
-        let mut bench: Vec<usize> = (design.n_in..design.cards.len()).collect();
+        let mut ins: Vec<usize> = spell_out.clone().collect();
+        let mut bench: Vec<usize> = spell_in.clone().collect();
         rng.shuffle(&mut ins);
         rng.shuffle(&mut bench);
         // Radius 1..=k, weighted toward k: small variants pin single cards down, large ones
@@ -164,6 +226,18 @@ pub fn variants(
         let r = 1 + (rng.next() % (k as u64 + 2)).min(k as u64 - 1) as usize;
         let mut o: Vec<usize> = ins[..r].to_vec();
         let mut a: Vec<usize> = bench[..r].to_vec();
+        // Half the variants also move one basic to another type.
+        if !basic_out.is_empty() && rng.next() % 2 == 0 {
+            let x = basic_out.start + (rng.next() % basic_out.len() as u64) as usize;
+            let ys: Vec<usize> = basic_in
+                .clone()
+                .filter(|&y| design.cards[y] != design.cards[x])
+                .collect();
+            if !ys.is_empty() {
+                o.push(x);
+                a.push(ys[(rng.next() % ys.len() as u64) as usize]);
+            }
+        }
         o.sort_unstable();
         a.sort_unstable();
         let d = design.apply(deck, &o, &a);
@@ -405,16 +479,17 @@ impl Model {
         (0..design.cards.len())
             .map(|i| {
                 let mut z = vec![0.0f32; design.cards.len()];
-                z[i] = if i < design.n_in { -1.0 } else { 1.0 };
+                let o = design.is_out(i);
+                z[i] = if o { -1.0 } else { 1.0 };
                 let p = self.predict(&z);
-                if i < design.n_in { -p } else { p }
+                if o { -p } else { p }
             })
             .collect()
     }
 
     /// The pair term of two features switched together: f(both) - f(a) - f(b).
     pub fn pair(&self, design: &Design, a: usize, b: usize) -> f64 {
-        let s = |i: usize| if i < design.n_in { -1.0f32 } else { 1.0 };
+        let s = |i: usize| if design.is_out(i) { -1.0f32 } else { 1.0 };
         let n = design.cards.len();
         let mut za = vec![0.0f32; n];
         za[a] = s(a);
@@ -466,13 +541,18 @@ pub fn search(
                 }
             }
         };
-        if out.len() < max_swaps {
-            for i in 0..design.n_in {
+        // A swap within a class: up to `max_swaps` spell swaps, and up to 2 basic swaps.
+        for (c, (outs, ins)) in design.classes().into_iter().enumerate() {
+            let made = out.iter().filter(|&&i| outs.contains(&i)).count();
+            if made >= if c == 0 { max_swaps } else { 2 } {
+                continue;
+            }
+            for i in outs.clone() {
                 if out.contains(&i) {
                     continue;
                 }
-                for j in design.n_in..design.cards.len() {
-                    if add.contains(&j) {
+                for j in ins.clone() {
+                    if add.contains(&j) || design.cards[i] == design.cards[j] {
                         continue;
                     }
                     let mut o = out.clone();
@@ -483,14 +563,19 @@ pub fn search(
                 }
             }
         }
-        // Undo one swap (any out with any in), or exchange one card of a swap.
-        for x in 0..out.len() {
-            for y in 0..add.len() {
-                let mut o = out.clone();
-                o.remove(x);
-                let mut a = add.clone();
-                a.remove(y);
-                consider(o, a);
+        // Undo one swap (an out and an in of the same class).
+        for (outs, ins) in design.classes() {
+            for x in 0..out.len() {
+                for y in 0..add.len() {
+                    if !outs.contains(&out[x]) || !ins.contains(&add[y]) {
+                        continue;
+                    }
+                    let mut o = out.clone();
+                    o.remove(x);
+                    let mut a = add.clone();
+                    a.remove(y);
+                    consider(o, a);
+                }
             }
         }
         match best {
@@ -527,11 +612,12 @@ impl Round {
     pub fn report(&self) -> String {
         let m = &self.model;
         let mut s = format!(
-            "{} variants, {} features ({} in the deck, {} bench). Held-out error: {:.2} with pairs (gamma {}, lambda {}), {:.2} cards only, {:.2} predicting 0, noise floor {:.2}\n",
+            "{} variants, {} features ({} deck spells, {} bench, {} basic-land). Held-out error: {:.2} with pairs (gamma {}, lambda {}), {:.2} cards only, {:.2} predicting 0, noise floor {:.2}\n",
             self.obs.len(),
             self.design.cards.len(),
             self.design.n_in,
-            self.design.cards.len() - self.design.n_in,
+            self.design.basics - self.design.n_in,
+            self.design.cards.len() - self.design.basics,
             m.cv_mse,
             m.gamma,
             m.lambda,
@@ -658,10 +744,7 @@ mod tests {
     /// Synthetic designs with planted card values (and a planted pair): the fit recovers the
     /// values, uses pairs only when there is one, and the search finds the planted swaps.
     fn planted(pair: f32) -> (Design, Vec<Obs>) {
-        let design = Design {
-            cards: (0..20).map(|i| format!("c{}", i)).collect(),
-            n_in: 10,
-        };
+        let design = Design::spells((0..20).map(|i| format!("c{}", i)).collect(), 10);
         // Deck cards 0 and 1 are weak (-2 when kept = +2 when cut); bench 10 and 11 strong.
         let worth = |i: usize| match i {
             0 | 1 => 2.0,

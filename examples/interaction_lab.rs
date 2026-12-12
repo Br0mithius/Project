@@ -108,7 +108,7 @@ fn main() {
                     .filter(|n| keep(n, &other, &deck))
                     .cloned(),
             );
-            design = msh_deckbuilder::interact::Design { cards, n_in };
+            design = msh_deckbuilder::interact::Design::spells(cards, n_in);
         }
         let obs: Vec<Obs> = match std::env::var("IX_OBS_IN").ok().filter(|_| r == 0) {
             // Observations measured elsewhere (`IX_SHARD` jobs) for this deck's design.
@@ -162,14 +162,14 @@ fn main() {
         let show = |i: usize| format!("{} {:+.2}", res.design.cards[i], singles[i]);
         let bench: Vec<String> = idx
             .iter()
-            .filter(|&&i| i >= res.design.n_in)
+            .filter(|&&i| !res.design.is_out(i))
             .take(6)
             .map(|&i| show(i))
             .collect();
         let weak: Vec<String> = idx
             .iter()
             .rev()
-            .filter(|&&i| i < res.design.n_in)
+            .filter(|&&i| res.design.is_out(i))
             .take(6)
             .map(|&i| show(i))
             .collect();
@@ -188,9 +188,9 @@ fn main() {
                 println!(
                     "  pair {:+.2}: {} {} + {} {}",
                     v,
-                    if *i < res.design.n_in { "out" } else { "in" },
+                    if res.design.is_out(*i) { "out" } else { "in" },
                     res.design.cards[*i],
-                    if *j < res.design.n_in { "out" } else { "in" },
+                    if res.design.is_out(*j) { "out" } else { "in" },
                     res.design.cards[*j]
                 );
             }

@@ -1,5 +1,5 @@
-run=r2_2026-12-12
-# Fresh pools (bench seed 727), gate seed 733: lower-bound search (kappa 2, default) vs plain search (kappa 0), and a cheap plan (240 variants x 200 games)
+run=r2b_2026-12-12
+# Basic-land swaps on. Fresh pools (bench seed 727), gate seed 733: lower-bound search (kappa 2, default) vs plain search (kappa 0), and a cheap plan (240 variants x 200 games)
 tatyova_k2	Tatyova, Benthic Druid	2	IX_REFINE=1 IX_POOL_SEED=727 IX_GATE_SEED=733 IX_GATE_GAMES=8000
 tatyova_k0	Tatyova, Benthic Druid	2	IX_REFINE=1 IX_POOL_SEED=727 IX_GATE_SEED=733 IX_GATE_GAMES=8000 IX_KAPPA=0
 tatyova_cheap	Tatyova, Benthic Druid	2	IX_REFINE=1 IX_POOL_SEED=727 IX_GATE_SEED=733 IX_GATE_GAMES=8000 IX_VARIANTS=240 IX_GAMES=200
