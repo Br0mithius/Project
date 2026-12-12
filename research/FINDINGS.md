@@ -1943,7 +1943,12 @@ Andrew, Spencer). Every seat on 96001-96004 ("a seat that stops": negative = rul
 | COPY_AURA_HOST | Drake +0.72/+0.59, John +0.28/+0.29 (95101-2) | **+0.411 ± 0.026** (Drake +0.55, John +0.27) | +0.350..+0.472 | +0.31..+0.53 | -0.351 ± 0.017 |
 | CMDR_BLOCK | Will +0.10, rest ~0 (95001) | **+0.015 ± 0.001** (Will +0.05, T75 +0.016, Drake +0.014, JD +0.011, Andrew/Spencer 0) | +0.012..+0.018 | +0.01..+0.02 | -0.013 ± 0.001 |
 
-Both pass. `CMDR_BLOCK` is tiny because the situation is rare (a commander one hit from 21
+Reviewer replication (PR 127, seeds 97001-97008, same protocol): COPY_AURA_HOST +0.454 ± 0.031
+(every seed positive), CMDR_BLOCK +0.016 ± 0.002; both every-seat tests hold.
+
+Both pass. `CMDR_BLOCK` is a rules-correctness fix, not a strength gain (1.6 wins per 10,000
+games; its SE is small only because the arms are paired and it rarely fires), so it is not
+counted on the scoreboard. It is tiny because the situation is rare (a commander one hit from 21
 while the defender is healthy), but it never loses and it is the correct play. Adoption:
 add both to `exp::ADOPTED` in the next SIM bump. Neither relies on the Will/Drake stand-ins
 being as strong as they are (one is a rules fact, the other a card any deck can hold).

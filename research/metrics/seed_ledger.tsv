@@ -31,3 +31,4 @@ pod_compare	25101	25203	Thanos 75 SIM 25 swap screen (25101 pod, 25103 field) an
 builder_bench	619	633	relative filler floor check (619/621/623 run; 625-633 started and stopped, builds identical)	2026-12-12	next free 635
 gate	404	606	relative filler floor check (author 404; reviewer PR 128 505; 606 unused)	2026-12-12	
 builder_bench	641	645	PR 128 reviewer (641/643/645)	2026-12-12	next free 647
+policy_ab	97001	97008	PR 127 reviewer replication (CMDR_BLOCK, COPY_AURA_HOST)	2026-12-12	
