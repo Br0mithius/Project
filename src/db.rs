@@ -3,7 +3,7 @@
 use crate::card::{BASIC_FOR_COLOR, COLORS, Card};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::fs;
+use crate::vfs as fs;
 use std::path::{Path, PathBuf};
 
 /// Lower-cases and strips punctuation so "Ka-Zar" matches "kazar" and curly quotes match straight ones.
@@ -225,7 +225,7 @@ pub struct Collection {
 impl Collection {
     pub fn load(path: &Path) -> Result<Collection, String> {
         let mut counts = BTreeMap::new();
-        if path.exists() {
+        if crate::vfs::exists(&path) {
             let text = fs::read_to_string(path)
                 .map_err(|e| format!("could not read {}: {}", path.display(), e))?;
             for line in text.lines() {
@@ -274,7 +274,7 @@ impl Collection {
         counts: BTreeMap<String, u32>,
         header: &str,
     ) -> Result<(), String> {
-        if self.path.exists() {
+        if crate::vfs::exists(&self.path) {
             let _ = fs::copy(
                 &self.path,
                 self.path.with_file_name("collection.backup.txt"),

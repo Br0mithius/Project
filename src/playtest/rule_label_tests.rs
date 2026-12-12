@@ -403,3 +403,49 @@ fn types_a_permanent_becomes_until_end_of_turn_go_at_the_cleanup() {
     assert!(x.subtypes.iter().any(|s| s == "hero"), "printed Hero stays");
     assert!(!perm(&g, grown.unwrap()).is(T_ARTIFACT));
 }
+
+/// A permanent that is a copy of another player's card, exiled "until the next end step",
+/// comes back as its own card (CR 707.2, 400.7): the copied card's reference belongs to
+/// another player's card list, so returning it used to read past the end of its owner's
+/// list (peer-field panic on SIM 23, Wiccan, Rising Magician blinking a copy).
+#[test]
+fn a_blinked_copy_comes_back_as_its_own_card() {
+    let blink = card(
+        "Blink",
+        "{0}",
+        "Sorcery",
+        "Exile up to one target creature you control. If you do, return it to the battlefield under its owner's control at the beginning of the next end step.",
+        None,
+    );
+    let mut cards = vec![blink];
+    for k in 0..5 {
+        cards.push(card(&format!("Filler {k}"), "{G}", "Creature — Elf", "", Some(("1", "1"))));
+    }
+    cards.push(card(
+        "Big Model",
+        "{4}{G}",
+        "Creature — Beast",
+        "When this creature enters, draw a card.",
+        Some(("6", "6")),
+    ));
+    let d0 = prep(&cards);
+    let d1 = prep(&[card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1")))]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let w = put(&mut g, 1, 0);
+    let i = g.idx(w).unwrap();
+    g.become_copy(i, (0, 6), false, CopyEnds::Never, false);
+    g.perms[i].ctrl = 0; // (the bot blinks its own creature)
+    g.recalc();
+    assert_eq!(perm(&g, w).p, 6, "a copy of the 6/6");
+    g.players[0].hand = vec![0];
+    g.players[0].library = vec![1; 10];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(w).is_none(), "exiled");
+    assert!(g.players[1].exile.contains(&0), "its own card is in its owner's exile");
+    g.run_delayed(Phase::End);
+    g.sba();
+    let back = g.perms.iter().find(|x| x.card == Some((1, 0))).expect("Wisp comes back");
+    assert_eq!((back.ctrl, back.p), (1, 0), "as itself, under its owner's control");
+    assert!(g.players[1].exile.is_empty());
+}

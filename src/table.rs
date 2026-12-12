@@ -85,7 +85,7 @@ pub struct Table {
 impl Table {
     /// `dir/table.json`, or an empty table.
     pub fn load(dir: &Path) -> Table {
-        let mut t: Table = std::fs::read_to_string(dir.join(FILE))
+        let mut t: Table = crate::vfs::read_to_string(dir.join(FILE))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
@@ -107,7 +107,7 @@ impl Table {
 
     pub fn save(&self, dir: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(dir.join(FILE), json + "\n").map_err(|e| e.to_string())
+        crate::vfs::write(dir.join(FILE), json + "\n").map_err(|e| e.to_string())
     }
 
     /// The opponents ticked as at the next table.
@@ -355,7 +355,7 @@ pub fn peer_decks(db: &CardDb) -> Vec<Deck> {
     // `MSH_PEER_FIELD=<file>`: another field (for checking a result against a second one).
     let other = std::env::var("MSH_PEER_FIELD")
         .ok()
-        .and_then(|f| std::fs::read_to_string(f).ok());
+        .and_then(|f| crate::vfs::read_to_string(f).ok());
     other
         .as_deref()
         .unwrap_or(include_str!("../data/peer_field.txt"))
@@ -462,7 +462,7 @@ mod tests {
 
     fn scratch(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("msh_table_{}_{}", tag, std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = crate::vfs::create_dir_all(&dir);
         dir
     }
 
@@ -550,11 +550,11 @@ mod tests {
         t.save(&dir).unwrap();
         assert_eq!(Table::load(&dir), t);
         // Missing fields read as defaults.
-        std::fs::write(dir.join(FILE), r#"{"opponents":[{"player":"C"}]}"#).unwrap();
+        crate::vfs::write(dir.join(FILE), r#"{"opponents":[{"player":"C"}]}"#).unwrap();
         let t2 = Table::load(&dir);
         assert_eq!(t2.opponents[0].player, "C");
         assert!(!t2.opponents[0].at_next_table);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 
     #[test]

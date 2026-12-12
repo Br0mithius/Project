@@ -1360,10 +1360,10 @@ mod tests {
         let now = super::snapshot(&db);
         let path = dir.join("probe_snapshot.txt");
         if std::env::var_os("UPDATE_PROBE_SNAPSHOT").is_some() {
-            std::fs::write(&path, &now).unwrap();
+            crate::vfs::write(&path, &now).unwrap();
             return;
         }
-        let old = std::fs::read_to_string(&path).unwrap_or_default();
+        let old = crate::vfs::read_to_string(&path).unwrap_or_default();
         if old == now {
             return;
         }

@@ -22,7 +22,7 @@ pub struct Variant {
 
 /// A paired measurement against the base deck: the average of (variant won - base won)
 /// over the games, as a fraction (0.02 = two win-rate points), and its standard error.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Measure {
     pub gain: f32,
     pub stderr: f32,
@@ -261,7 +261,7 @@ fn one_game(
 }
 
 fn threads() -> usize {
-    std::thread::available_parallelism()
+    crate::par::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
 }
@@ -302,7 +302,7 @@ pub fn play_all_threads(
     }
     let next = AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::with_capacity(games as usize));
-    std::thread::scope(|scope| {
+    crate::par::scope(|scope| {
         for _ in 0..threads.clamp(1, games as usize) {
             scope.spawn(|| {
                 let mut mine = Vec::new();
@@ -316,6 +316,8 @@ pub fn play_all_threads(
                     }
                     mine.push((g, one_game(g as u32, decks, gauntlet, rules, seed)));
                     done.fetch_add(decks.len(), Ordering::Relaxed);
+                    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+                    crate::webjobs::tick();
                 }
                 results.lock().unwrap().extend(mine);
             });
@@ -371,14 +373,7 @@ fn log_games(
             results
         );
     }
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-    {
-        let _ = f.write_all(out.as_bytes());
-    }
+    let _ = crate::vfs::append(&path, out.as_bytes());
 }
 
 /// Measures each variant of `base` against it, every one on the same `games` games

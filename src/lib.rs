@@ -20,6 +20,7 @@ pub mod net;
 pub mod opponents;
 pub mod optimize;
 pub mod packs;
+pub mod par;
 pub mod paths;
 pub mod playtest;
 pub mod ranking;
@@ -31,4 +32,7 @@ pub mod table;
 pub mod tags;
 pub mod ui;
 pub mod upgrades;
+pub mod vfs;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub mod webjobs;
 pub mod value;

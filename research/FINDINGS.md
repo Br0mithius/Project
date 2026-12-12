@@ -1824,3 +1824,51 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
 - Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
   most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
   No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).
+
+## 12 Dec: the bots' win predictor refitted for 75 cards (`WIN_REFIT`, bit 64)
+
+Thread "Strengthen the AI pilot", SIM_VERSION 22 code, 75-card singleton.
+
+**Where the pilot loses at 75 cards.** `bot_regret` on 120 games of the Thanos 75 list
+against Will, Drake and JD (SEED 22101, GAP 8, 114 points confirmed at 160 play-outs) found
+single large mistakes: a tapped dual played on the turn the untapped land would have paid for
+Sol Ring, Thanos and his power-up (+57 points); Captain Marvel or Zetalpa cast after combat
+onto a leading board, then a sweeper or Confiscate + River's Rebuke (+47, +16); a burn
+trigger not aimed at a player in reach. The unbiased averages (every option of every sampled
+point) said passing late in main phase 2 beat the bot's cast by +7.1 ± 3.3 (14 points) and
+another land beat the bot's by +0.75 ± 0.76 (+0.73 ± 0.27 at SIM 18). Built as rules, both
+lost (`policy_ab`, Thanos 75 one seat, SEED 77001, 4,000-6,000 games, game SE):
+
+- OVEREXTEND (a leading board's next creature valued without its body): -0.03 ± 0.22
+  (lead 1.3x), -0.43 (any lead), -2.67 ± 0.36 (double cut); post-combat from round 7 only:
+  -1.99 ± 0.32, from round 9 -1.88, half cut -0.74 ± 0.25. Committing creatures is right
+  far more often than the anecdotes suggest.
+- LAND_PLAN (the land drop also counts a power-up cast, an unused power-up and a Sol Ring's
+  extra mana): -0.25 ± 0.19.
+
+Neither was kept. Lesson: the play-out averages of a single decision kind are not a rule's
+value; only `policy_ab` is.
+
+**Old rules at 75 cards** (screen, one seat, 4,000 games, SEED 55001, game SE). Every
+adopted rule still holds (turning it off: NO_HOLD_MID Thanos -1.83 / Will -0.85 / Drake
+-1.92; RACE_HOLD off -0.63 / -0.31 / -0.91; CMDR_LETHAL off -0.09 / -0.26 / +0.06; MULL_OLD
+-0.22 / -0.98 / -0.01 / JD +0.15). No rule that is off wins across decks: WIPE_LATER Thanos
++0.55 ± 0.26 but Will -0.41 ± 0.15; WIN_SCORE_V2 (60-card fit) Thanos +0.70, Drake +0.78,
+Will -0.07, JD -0.32.
+
+**The win predictor is stale.** `ai::win_score` (life, hand, power, lands, board), which
+sets every table weight - who is attacked, who removal and symmetric effects aim at - was
+fitted at SIM_VERSION 10 with 60-card decks. Refitted with `research/tools/win_fit.py` on
+`examples/win_fit` positions (20,000 games, SEED 2212, table + peer field, no archenemy
+focus, rounds 3-30; disjoint from every evaluation game below), the old fit names the
+held-out winner 43.9% of the time with log-loss 1.453; the refit 44.6%, 1.135. The old fit
+rates a point of life at 0.089 (refit 0.007) and lands at 0.133 (0.054); power now carries a
+negative weight (-0.038: the table already aims at big boards). `WIN_REFIT` (bit 64, off)
+reads the refitted five terms in `weight`. `WIN_SCORE_V2`'s ten terms were refitted the same
+way (held out 45.3%, 1.129); it stays off.
+
+Screening, one seat, 8,000 / 10,000 games (seeds 71001 and 72001, game SE): Thanos 75
++1.05 ± 0.28 / +0.55 ± 0.26, Will +0.33 / +0.33, Drake +0.28 / +0.15, Thomas +0.34 / +0.09,
+John +0.55 / -0.05, JD -0.31 / -0.29, Andrew +0.04 / -0.12, Spencer -0.08 / -0.10; mean
++0.17. Every seat playing it (seed 72001), a seat that stops: Thanos -1.14 ± 0.21, John
+-0.25, Drake -0.18, Will -0.12, JD -0.06, Thomas -0.02, Andrew +0.01, Spencer +0.03.

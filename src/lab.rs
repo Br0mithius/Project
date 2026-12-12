@@ -32,7 +32,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// How hard the lab looks: games per stage. A 4-player game takes ~3 ms of one core.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 pub struct Effort {
     pub name: &'static str,
     /// Games per variant when measuring each card's worth.
@@ -49,6 +49,72 @@ pub struct Effort {
     pub colors: u32,
     /// Most swaps in the combination.
     pub max_swaps: usize,
+}
+
+/// A `&'static str` the web version's workers send back: kept once per distinct text.
+fn static_text(s: String) -> &'static str {
+    static TEXTS: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let mut texts = TEXTS.lock().unwrap();
+    if let Some(t) = texts.iter().find(|t| **t == s) {
+        return t;
+    }
+    let t: &'static str = Box::leak(s.into_boxed_str());
+    texts.push(t);
+    t
+}
+
+#[derive(serde::Deserialize)]
+struct PackageWire {
+    label: String,
+    cards: usize,
+    worth: Measure,
+    protected: bool,
+}
+
+impl<'de> serde::Deserialize<'de> for Package {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Package, D::Error> {
+        let w = <PackageWire as serde::Deserialize>::deserialize(d)?;
+        Ok(Package { label: static_text(w.label), cards: w.cards, worth: w.worth, protected: w.protected })
+    }
+}
+
+/// `Effort` as the web version's workers receive it (its name as an owned string).
+#[derive(serde::Deserialize)]
+struct EffortWire {
+    name: String,
+    screen: u32,
+    additions: u32,
+    bench: usize,
+    cut_slots: usize,
+    confirm: u32,
+    colors: u32,
+    max_swaps: usize,
+}
+
+impl<'de> serde::Deserialize<'de> for Effort {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Effort, D::Error> {
+        <EffortWire as serde::Deserialize>::deserialize(d).map(Effort::from)
+    }
+}
+
+impl From<EffortWire> for Effort {
+    fn from(w: EffortWire) -> Effort {
+        let name = [Effort::QUICK, Effort::REFINE, Effort::THOROUGH]
+            .iter()
+            .map(|e| e.name)
+            .find(|n| *n == w.name)
+            .unwrap_or("custom");
+        Effort {
+            name,
+            screen: w.screen,
+            additions: w.additions,
+            bench: w.bench,
+            cut_slots: w.cut_slots,
+            confirm: w.confirm,
+            colors: w.colors,
+            max_swaps: w.max_swaps,
+        }
+    }
 }
 
 impl Effort {
@@ -165,6 +231,8 @@ impl Progress {
         if let Ok(mut st) = self.stage.lock() {
             *st = s.to_string();
         }
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        crate::webjobs::tick();
     }
 
     pub fn cancel(&self) {
@@ -177,7 +245,7 @@ impl Progress {
 }
 
 /// One card out, one card in.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct Swap {
     pub cut: String,
     pub add: String,
@@ -194,7 +262,7 @@ impl Swap {
 
 /// What a card in the deck is worth: win rate lost when one copy is replaced by
 /// `replacement` (positive = the card earns its slot).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CardWorth {
     pub name: String,
     pub copies: u32,
@@ -208,7 +276,7 @@ pub struct CardWorth {
 }
 
 /// A bench card's best measured place in the deck.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Addition {
     pub add: String,
     pub cut: String,
@@ -218,7 +286,7 @@ pub struct Addition {
 
 /// One land more (+1) or fewer (-1): a check of the land count, measured by turning the
 /// weakest spell into a basic (or a basic into the best bench card).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LandChange {
     pub delta: i32,
     pub lands: u32,
@@ -236,7 +304,7 @@ pub struct LandChange {
 /// measured as a whole: every card of it replaced at once by the best bench cards that do
 /// something else. One card at a time, a package's worth hides in the noise (a removal
 /// spell read 0 ± 1.2 points; the five together +3.6 ± 0.6).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct Package {
     pub label: &'static str,
     pub cards: usize,
@@ -247,7 +315,7 @@ pub struct Package {
 }
 
 /// The deck rebuilt in a colour set.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ColorOption {
     pub colors: ColorSet,
     /// The tested deck is this build.
@@ -261,7 +329,7 @@ pub struct ColorOption {
 }
 
 /// Swaps that were combined and confirmed on fresh games.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Combination {
     /// Each swap with what it adds to the combination (combination minus the
     /// combination without it, on the confirming games).
@@ -274,7 +342,7 @@ pub struct Combination {
     pub deck: Deck,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LabReport {
     pub commander: String,
     pub effort: Effort,
@@ -427,7 +495,7 @@ pub fn explore_with(
     gauntlet: &[Prepared],
     progress: &Progress,
 ) -> Option<LabReport> {
-    let start = std::time::Instant::now();
+    let start = web_time::Instant::now();
     let mut notes = Vec::new();
     // A control deck's bench holds only cards that do a job (see `cohesion`).
     let job_coll;

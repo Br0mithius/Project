@@ -143,6 +143,49 @@ pub fn predict(
 }
 
 impl GameLog {
+    /// The games as rows of `league_data/real_games.tsv` (research/tools/calibration.py): our
+    /// seat as "me" with `deck_file`, each opponent with "<player>.txt", the winner by name.
+    pub fn to_tsv(&self, deck_file: &str) -> String {
+        let mut s = String::from("game\tdate\tsession\tformat\tpod\twinner\thero\tsource\tnotes\n");
+        for (i, g) in self.games.iter().enumerate() {
+            let mut pod = vec![format!("me={}.txt", deck_file)];
+            pod.extend(
+                g.opponents
+                    .iter()
+                    .map(|o| format!("{}={}.txt", o.player, o.player)),
+            );
+            while pod.len() < 4 {
+                pod.push("?".into());
+            }
+            let winner = if g.won {
+                "me".to_string()
+            } else if g.winner.is_empty() {
+                "other".to_string()
+            } else {
+                g.winner.clone()
+            };
+            let notes = format!(
+                "{} {}",
+                g.notes,
+                if g.turns > 0 {
+                    format!("{} turns", g.turns)
+                } else {
+                    String::new()
+                }
+            );
+            s.push_str(&format!(
+                "{}\t{}\t{}\t\t{}\t{}\tme\tapp game log\t{}\n",
+                i + 1,
+                g.date,
+                g.session,
+                pod.join(";"),
+                winner,
+                notes.trim()
+            ));
+        }
+        s
+    }
+
     /// Real games against what the simulator said, in plain lines: win rate against the
     /// predictions stored with each game, game length, and how the mana went.
     pub fn calibration(&self, sim_rounds: Option<f32>) -> Vec<String> {
@@ -216,7 +259,7 @@ impl GameLog {
     }
 
     pub fn load(dir: &Path) -> GameLog {
-        std::fs::read_to_string(dir.join(FILE))
+        crate::vfs::read_to_string(dir.join(FILE))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default()
@@ -224,7 +267,7 @@ impl GameLog {
 
     pub fn save(&self, dir: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(dir.join(FILE), json + "\n").map_err(|e| e.to_string())
+        crate::vfs::write(dir.join(FILE), json + "\n").map_err(|e| e.to_string())
     }
 
     /// The record, overall or with one commander.
@@ -284,9 +327,42 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tsv_rows_name_the_pod_and_the_winner() {
+        let seat = |p: &str| Seat {
+            player: p.into(),
+            ..Default::default()
+        };
+        let log = GameLog {
+            games: vec![
+                GameRecord {
+                    date: "2026-12-10".into(),
+                    session: 5,
+                    opponents: vec![seat("Will"), seat("Drake"), seat("JD")],
+                    won: false,
+                    winner: "Will".into(),
+                    ..Default::default()
+                },
+                GameRecord {
+                    opponents: vec![seat("JD")],
+                    won: true,
+                    ..Default::default()
+                },
+            ],
+        };
+        let t = log.to_tsv("Thanos");
+        let rows: Vec<&str> = t.lines().collect();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(
+            rows[1],
+            "1\t2026-12-10\t5\t\tme=Thanos.txt;Will=Will.txt;Drake=Drake.txt;JD=JD.txt\tWill\tme\tapp game log\t"
+        );
+        assert!(rows[2].contains("me=Thanos.txt;JD=JD.txt;?;?\tme\t"));
+    }
+
+    #[test]
     fn records_seen_cards_and_round_trip() {
         let dir = std::env::temp_dir().join(format!("msh_games_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = crate::vfs::create_dir_all(&dir);
         let mut log = GameLog::default();
         for (won, seen) in [(true, vec!["Opt"]), (false, vec!["Opt", "Refute"])] {
             log.games.push(GameRecord {
@@ -322,6 +398,6 @@ mod tests {
         assert!(lines.contains("clearly less than predicted"), "{}", lines);
         assert!(lines.contains("real games end sooner"), "{}", lines);
         assert!(lines.contains("one land fewer"), "{}", lines);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 }

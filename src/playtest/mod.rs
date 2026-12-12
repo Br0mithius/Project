@@ -1004,7 +1004,7 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p
                     && !x.tapped
                     && ((c.convoke && x.is_creature())
-                        || (improvise && x.is(T_ARTIFACT) && !x.is_creature()))
+                        || (improvise && x.is(T_ARTIFACT)))
                     && x.tok != Tok::Treasure
             })
             .map(|x| x.id)
@@ -2558,6 +2558,14 @@ impl<'a> Game<'a> {
                 if x.powered && has!(ab.text, ": harness ~") {
                     return None;
                 }
+                // "Activate only during your turn" (Snowslope Hunter, M.O.D.O.K.) and "only as
+                // a sorcery" (CR 602.5d, 307.5): never on another player's turn.
+                // Sorcery timing also needs a main phase and an empty stack (CR 307.1).
+                if self.active != p && has!(ab.text, "activate only during your turn")
+                    || has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p)
+                {
+                    return None;
+                }
                 if ab.once_per_turn && k < 32 && x.fired & (1 << k) != 0 {
                     return None;
                 }
@@ -3021,7 +3029,7 @@ impl<'a> Game<'a> {
         if !(extra.from_graveyard || ab.graveyard_only()) {
             return None;
         }
-        if has!(ab.text, "only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
         if *life as i32 >= pl.life || *discard && pl.hand.is_empty() {
@@ -3136,7 +3144,7 @@ impl<'a> Game<'a> {
         if !extra.from_hand || c.cycling.is_some() {
             return None;
         }
-        if has!(ab.text, "only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
         if *life as i32 >= pl.life || *sac_other && self.sac_fodder(p, u32::MAX, &ab.text).is_none()
@@ -4236,6 +4244,11 @@ pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
                 continue;
             }
             g.take_turns(a, skips_first_draw(n, round, a));
+            // A replay that has shown its player what it needed stops here (the browser's
+            // Play tab, `human::ReplayIo`).
+            if g.human.as_ref().is_some_and(|h| h.io.finished()) {
+                return NO_WINNER;
+            }
             // (Everything put on the stack has resolved or been countered by now.)
             debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
             let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();

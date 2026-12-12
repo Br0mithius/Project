@@ -2922,8 +2922,10 @@ fn rule_changing_statics() {
     let i = g.idx(loot).unwrap();
     assert_eq!(g.perms[i].p, -2);
     assert_eq!(g.combat_power(&g.perms[i].clone()), 2);
-    // Sorcerous Spyglass names Bruce Banner: his activated abilities stop.
+    // Sorcerous Spyglass names Bruce Banner: his activated abilities stop. (On his
+    // controller's turn: the transform is activated only as a sorcery.)
     let mut g = game(&[&d, &d]);
+    g.active = 1;
     lands(&mut g, 1, 6, 'U');
     let bruce = put(&mut g, 1, 7);
     let i = g.idx(bruce).unwrap();
