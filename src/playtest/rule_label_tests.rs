@@ -897,3 +897,302 @@ fn base_power_and_toughness_setters_are_layer_7b() {
     g.cleanup(0);
     assert_eq!((perm(&g, o).p, perm(&g, o).t), (3, 3));
 }
+
+/// Sorcerous Spyglass: "activated abilities of sources with the chosen name can't be
+/// activated unless they're mana abilities" - a source anywhere, not only a permanent: a
+/// card with that name can't be cycled from a hand or use its graveyard ability either.
+#[test]
+fn sorcerous_spyglass_stops_the_named_cards_abilities_in_every_zone() {
+    let db = db();
+    let cycler = card("Brightwing", "{3}{U}", "Creature — Bird", "Flying\nCycling {2}", Some(("2", "2")));
+    let ghoul = card(
+        "Gravecrawl Ghoul",
+        "{1}{B}",
+        "Creature — Zombie",
+        "{2}{B}: Return ~ from your graveyard to the battlefield tapped.",
+        Some(("2", "1")),
+    );
+    let d = prep(&[
+        db.get("Sorcerous Spyglass").unwrap().clone(),
+        cycler,
+        ghoul,
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    for named in [1u16, 2] {
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        lands(&mut g, 1, 4, 'B');
+        g.players[1].hand = vec![1];
+        g.players[1].graveyard = vec![2];
+        let k = ability(&d, 2, "{2}{b}: return");
+        assert!(g.graveyard_activation_cost(1, 0, k).is_some(), "before the Spyglass");
+        let glass = put(&mut g, 0, 0);
+        let i = g.idx(glass).unwrap();
+        g.perms[i].named = Some((1, named));
+        g.recalc();
+        if named == 2 {
+            assert!(g.graveyard_activation_cost(1, 0, k).is_none(), "the named card's graveyard ability");
+        } else {
+            assert!(!g.cycle(1, 0), "the named card can't be cycled");
+            assert_eq!(g.players[1].hand, vec![1]);
+            assert!(g.graveyard_activation_cost(1, 0, k).is_some(), "another name still works");
+        }
+    }
+}
+
+/// Construct a Cosmic Cube: the seventh plan counter sacrifices it, and its controller
+/// controls the targeted opponent's next turn (CR 724; the controlling player declines to
+/// attack or spend the opponent's cards, a legal line).
+#[test]
+fn construct_a_cosmic_cube_takes_the_next_turn_at_seven_plans() {
+    let db = db();
+    let d = prep_db(&db, &["Construct a Cosmic Cube", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cube = put(&mut g, 0, 0);
+    let i = g.idx(cube).unwrap();
+    g.perms[i].other_counters = 5;
+    g.draw(0, 2);
+    g.run_pending();
+    g.sba();
+    assert_eq!(perm(&g, cube).other_counters, 6);
+    assert!(!g.players[1].hijacked, "six plans: nothing yet");
+    g.players[0].drawn_this_turn = 0;
+    g.draw(0, 2);
+    g.run_pending();
+    g.sba();
+    assert!(g.idx(cube).is_none(), "sacrificed at the seventh");
+    assert!(g.players[1].hijacked, "we control their next turn");
+}
+
+/// Inside Information: a spell cast from among the exiled cards costs life equal to its
+/// mana value instead of its mana cost.
+#[test]
+fn inside_information_pays_life_instead_of_mana() {
+    let db = db();
+    let d = prep(&[
+        db.get("Inside Information").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    g.players[1].library = vec![2, 2, 2, 2, 2];
+    g.players[0].hand = vec![0];
+    let x1 = CastOpts {
+        x: Some(1),
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x1));
+    let life = g.players[0].life;
+    let untapped = g.perms.iter().filter(|x| x.ctrl == 0 && x.is(T_LAND) && !x.tapped).count();
+    let k = (0..g.players[0].playable.len()).next().expect("an exiled card to play");
+    let _ = k;
+    assert!(g.cast(0, Src::Exile(0), CastOpts::default()), "the Giant, for life");
+    assert_eq!(g.players[0].life, life - 5, "life equal to its mana value");
+    let after = g.perms.iter().filter(|x| x.ctrl == 0 && x.is(T_LAND) && !x.tapped).count();
+    assert_eq!(after, untapped, "no mana spent");
+    assert!(g.perms.iter().any(|x| x.ctrl == 0 && x.p == 5), "the Giant is ours");
+}
+
+/// Quoted triggers a permanent gains (Down in the Valley chapter II, Kellan's {1}{R}) work
+/// only from the moment they are gained.
+#[test]
+fn gained_triggers_start_when_they_are_gained() {
+    let db = db();
+    let d = prep(&[
+        db.get("Down in the Valley").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        db.get("Kellan, Planar Trailblazer").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 5];
+    let v = put(&mut g, 0, 0);
+    let elves = |g: &Game| g.perms.iter().filter(|x| x.tok != Tok::None).count();
+    put(&mut g, 0, 1);
+    assert_eq!(elves(&g), 0, "chapter I: no landfall yet");
+    let i = g.idx(v).unwrap();
+    g.add_other_counters(i, 1);
+    g.run_pending();
+    put(&mut g, 0, 1);
+    assert_eq!(elves(&g), 1, "chapter II: an Elf for each land");
+
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'R');
+    let kellan = put(&mut g, 0, 2);
+    let i = g.idx(kellan).unwrap();
+    let hit = |g: &Game, i: usize| {
+        let trig = g
+            .abilities_of(&g.perms[i])
+            .iter()
+            .find(|a| a.trig == Trig::CombatDamage)
+            .expect("the quoted trigger")
+            .clone();
+        g.cond_holds(&trig.cond, 0, Some(i))
+    };
+    assert!(!hit(&g, i), "a Scout hasn't gained it");
+    let k1 = ability_of(&g, kellan, |a| a.text.contains("if ~ is a scout"));
+    assert!(g.activate(0, kellan, k1));
+    let i = g.idx(kellan).unwrap();
+    assert!(g.perms[i].subtypes.iter().any(|s| s == "detective"));
+    assert!(hit(&g, i), "gained");
+}
+
+/// Paradox Shaper: "{2}: put target card from your graveyard on the bottom of your library".
+#[test]
+fn paradox_shaper_puts_a_graveyard_card_on_the_bottom() {
+    let db = db();
+    let d = prep(&[
+        db.get("Paradox Shaper").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'U');
+    let ps = put(&mut g, 0, 0);
+    g.players[0].library = vec![2, 2];
+    g.players[0].graveyard = vec![1];
+    g.players[1].graveyard = vec![1];
+    let k = ability_of(&g, ps, |a| a.text.starts_with("{2}: put target card"));
+    assert!(g.activate(0, ps, k));
+    assert!(g.players[0].graveyard.is_empty(), "our card left the graveyard");
+    assert_eq!(g.players[0].library.len(), 3);
+    assert_eq!(g.players[0].library, vec![1, 2, 2], "on the bottom (the top is the end)");
+    assert_eq!(g.players[1].graveyard, vec![1], "only our graveyard");
+}
+
+/// Resolves the back face (an Adventure) of card `idx` as player `p`'s spell.
+fn resolve_back_as(g: &mut Game, p: usize, idx: u16) {
+    g.pending.push(Pending {
+        ctrl: p as u8,
+        source: None,
+        card: (p as u8, idx),
+        back: true,
+        ability: 0,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+}
+
+/// Burglar's Plot (Bilbo, Luckwearer's Adventure): "exchange control of two target nonland
+/// permanents that share a card type" - both change hands at once (CR 701.12a), for good.
+#[test]
+fn burglars_plot_exchanges_two_permanents_of_a_shared_type() {
+    let db = db();
+    let giant = card("Giant", "{4}{G}", "Creature — Giant", "", Some(("6", "6")));
+    let d = prep(&[db.get("Bilbo, Luckwearer").unwrap().clone(), ogre(), giant]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let mine = put(&mut g, 0, 1);
+    let theirs = put(&mut g, 1, 2);
+    resolve_back_as(&mut g, 0, 0);
+    assert_eq!(perm(&g, theirs).ctrl, 0, "we take the Giant");
+    assert_eq!(perm(&g, mine).ctrl, 1, "they take the Ogre");
+    g.cleanup(0);
+    assert_eq!((perm(&g, theirs).ctrl, perm(&g, mine).ctrl), (0, 1), "no end to it");
+}
+
+/// Grim Reaper: "whenever ~ attacks, you may pay {3}{B}. When you do, return target creature
+/// card from your graveyard to the battlefield tapped and attacking with a finality counter
+/// on it" - and with that counter it is exiled instead of dying.
+#[test]
+fn grim_reaper_returns_an_attacker_with_a_finality_counter() {
+    let db = db();
+    let d = prep(&[
+        db.get("Grim Reaper, Lethal Legionnaire").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    let gr = put(&mut g, 0, 0);
+    g.players[0].graveyard = vec![1];
+    g.in_combat = true;
+    let i = g.idx(gr).unwrap();
+    g.perms[i].attacking = true;
+    fire(&mut g, gr, ability(&d, 0, "whenever ~ attacks"));
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 1)))
+        .expect("returned");
+    assert!(back.tapped && back.attacking && back.finality, "tapped, attacking, finality: {} {} {}", back.tapped, back.attacking, back.finality);
+    assert!(g.players[0].graveyard.is_empty());
+    let id = back.id;
+    let j = g.idx(id).unwrap();
+    g.destroy(j);
+    g.run_pending();
+    assert!(g.players[0].exile.contains(&1), "exiled instead of dying");
+    assert!(!g.players[0].graveyard.contains(&1));
+}
+
+/// Perfected Theory: "choose one - target creature has base power and toughness 1/1 until
+/// end of turn; or 4/5" - the small mode on an opponent's big creature, the big one on ours.
+#[test]
+fn perfected_theory_sets_either_base() {
+    let db = db();
+    let giant = card("Giant", "{4}{G}", "Creature — Giant", "", Some(("6", "6")));
+    let elf = card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1")));
+    let d = prep(&[db.get("Perfected Theory").unwrap().clone(), giant, elf]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let big = put(&mut g, 1, 1);
+    resolve_as(&mut g, 0, 0);
+    assert_eq!((perm(&g, big).p, perm(&g, big).t), (1, 1), "their Giant becomes 1/1");
+    g.cleanup(0);
+    assert_eq!(perm(&g, big).p, 6);
+    // (Which mode is the bot's choice; the second mode's own text, on its own card.)
+    let grow = card(
+        "Growth Theory",
+        "{U}",
+        "Instant",
+        "Target creature has base power and toughness 4/5 until end of turn.",
+        None,
+    );
+    let elf = card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1")));
+    let d = prep(&[grow, elf]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let small = put(&mut g, 0, 1);
+    let i = g.idx(small).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    resolve_as(&mut g, 0, 0);
+    assert_eq!((perm(&g, small).p, perm(&g, small).t), (5, 6), "our Elf becomes 4/5, plus its counter");
+}
+
+/// The creature Grim Reaper returns "tapped and attacking" is in the combat: it deals its
+/// combat damage (CR 506.3a).
+#[test]
+fn a_creature_returned_attacking_deals_combat_damage() {
+    let db = db();
+    let d = prep(&[
+        db.get("Grim Reaper, Lethal Legionnaire").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    put(&mut g, 0, 0);
+    g.players[0].graveyard = vec![1];
+    let life = g.players[1].life;
+    g.combat(0);
+    assert!(g.players[0].graveyard.is_empty(), "the Ogre came back");
+    assert_eq!(g.players[1].life, life - 6, "Grim Reaper's 3 and the Ogre's 3");
+}

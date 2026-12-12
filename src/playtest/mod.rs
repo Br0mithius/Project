@@ -2815,10 +2815,17 @@ impl<'a> Game<'a> {
         let Some(name) = x.card.map(|r| &self.card(r).name) else {
             return false;
         };
-        self.perms.iter().any(|y| {
-            y.named.is_some_and(|r| self.card(r).name == *name)
-                && self.perm_rules(y) & R_NAMES_CARD != 0
-        })
+        self.name_shut(name)
+    }
+
+    /// Does a Sorcerous Spyglass name this card name? Its abilities stop wherever the
+    /// source is: on the battlefield, in a graveyard, in a hand (cycling).
+    pub fn name_shut(&self, name: &str) -> bool {
+        self.rule_anywhere(R_NAMES_CARD)
+            && self.perms.iter().any(|y| {
+                y.named.is_some_and(|r| self.card(r).name == name)
+                    && self.perm_rules(y) & R_NAMES_CARD != 0
+            })
     }
 
     /// Activates ability `k` of permanent `id` (paying all its costs). False if it couldn't.
@@ -3108,6 +3115,10 @@ impl<'a> Game<'a> {
         if !(extra.from_graveyard || ab.graveyard_only()) {
             return None;
         }
+        // Sorcerous Spyglass naming it ("sources with the chosen name", any zone).
+        if self.name_shut(&c.name) {
+            return None;
+        }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
@@ -3220,7 +3231,7 @@ impl<'a> Game<'a> {
         else {
             return None;
         };
-        if !extra.from_hand || c.cycling.is_some() {
+        if !extra.from_hand || c.cycling.is_some() || self.name_shut(&c.name) {
             return None;
         }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
@@ -3496,7 +3507,7 @@ impl<'a> Game<'a> {
         };
         self.check_may_respond(p);
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
-        if self.combat_lock() || !self.pay(p, &mana) {
+        if self.combat_lock() || self.name_shut(&c.name) || !self.pay(p, &mana) {
             return false;
         }
         let card = self.players[p].hand.remove(h);

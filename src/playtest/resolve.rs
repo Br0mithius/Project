@@ -7428,6 +7428,25 @@ impl<'a> Game<'a> {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
                         }
+                        // "... to the battlefield tapped and attacking" (Grim Reaper): it
+                        // attacks the player its source attacks, without being declared
+                        // (CR 506.3a, 508.4); combat picks it up (`Ext::sneaked`).
+                        if text.contains("tapped and attacking")
+                            && self.in_combat
+                            && self.perms[i].is_creature()
+                        {
+                            let def = ctx
+                                .src
+                                .and_then(|s| self.ext.attack_def.iter().find(|a| a.0 == s))
+                                .map(|a| a.1 as usize)
+                                .or_else(|| self.opponents(me).first().copied());
+                            if let Some(d) = def {
+                                let id = self.perms[i].id;
+                                self.perms[i].attacking = true;
+                                self.ext.sneaked.push((id, super::combat::Def::Player(d)));
+                                self.ext.attack_def.push((id, d as u8));
+                            }
+                        }
                         if let Some(h) = host {
                             self.attach_to(i, h);
                         }
