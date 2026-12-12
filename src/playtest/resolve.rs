@@ -5680,7 +5680,9 @@ impl<'a> Game<'a> {
                             let x = &mut self.perms[i];
                             x.counters = 0;
                             x.other_counters = 0;
+                            x.hone = 0;
                             x.shield = 0;
+                            x.stun = 0;
                         }
                         if !self.perms[i].tapped {
                             self.perms[i].tapped = true;
@@ -5750,10 +5752,13 @@ impl<'a> Game<'a> {
                     }
                     let x = &mut self.perms[i];
                     // "Tap enchanted creature and remove all counters from it".
+                    // (Every kind: stun counters too, CR 122.1d.)
                     if text.contains("remove all counters from it") {
                         x.counters = 0;
                         x.other_counters = 0;
+                        x.hone = 0;
                         x.shield = 0;
+                        x.stun = 0;
                     }
                     if *lasting {
                         x.lock_effect = true;
@@ -9787,10 +9792,21 @@ impl<'a> Game<'a> {
             }
         }
         let tapped = t.contains("battlefield tapped");
+        // "If it's a double-faced card, you may transform it" (Nick Fury): the pool's
+        // transforming Heroes have their bigger, costlier self on the back, so the bot
+        // always does; the player at the table is asked.
+        let may_transform = t.contains("if it's a double-faced card, you may transform it");
         for c in picks {
             if let Some(i) = self.enter_card(me, c, me, false) {
                 if tapped {
                     self.perms[i].tapped = true;
+                }
+                let dfc = self.card((me as u8, c)).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
+                if may_transform && dfc && self.h_yes(me, "Transform it?", true) {
+                    let id = self.perms[i].id;
+                    if let Some(i) = self.idx(id) {
+                        self.transform(i);
+                    }
                 }
             }
         }
@@ -9812,8 +9828,35 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Puts a copy of a spell's effects on the stack (CR 707.10).
+    /// Puts a copy of a spell's effects on the stack (CR 707.10). The copy keeps the
+    /// choices made as the original was cast (707.10: X, kicker and the other additional
+    /// or alternative costs such as overload), read from the original on the stack; a card
+    /// that isn't on the stack (copied from exile) has none (X is 0, CR 107.3).
     pub fn copy_spell(&mut self, me: usize, spell: (CardRef, bool)) {
+        let choices = self
+            .stack
+            .iter()
+            .rev()
+            .find_map(|s| match &s.kind {
+                StackKind::Spell(o)
+                    if (o.list as u8, o.idx) == spell.0 && o.back == spell.1 =>
+                {
+                    Some((o.x, o.kicked, o.overloaded))
+                }
+                _ => None,
+            })
+            .unwrap_or((None, false, false));
+        self.copy_spell_as(me, spell, choices);
+    }
+
+    /// `copy_spell` with the original's X, kicked and overloaded given (a spell copied as
+    /// it resolves, off the stack already: Loki, Pyromancer's Goggles).
+    pub fn copy_spell_as(
+        &mut self,
+        me: usize,
+        spell: (CardRef, bool),
+        (x, kicked, overloaded): (Option<i32>, bool, bool),
+    ) {
         let c = self.card(spell.0);
         let abilities = if spell.1 {
             c.back.as_ref().map(|b| &b.abilities)
@@ -9841,9 +9884,9 @@ impl<'a> Game<'a> {
                     teamwork: false,
                     gift: false,
                     from_graveyard: false,
-                    kicked: false,
-                    overloaded: false,
-                    x: None,
+                    kicked,
+                    overloaded,
+                    x,
                     cast: false,
                 });
             }

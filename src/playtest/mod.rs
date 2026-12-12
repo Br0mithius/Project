@@ -2033,10 +2033,10 @@ impl<'a> Game<'a> {
                     .find(|&k| fits(self, &self.players[p].copy_next[k]));
                 if let Some(k) = pos {
                     self.players[p].copy_next.remove(k);
-                    self.copy_spell(p, ((list as u8, idx), back));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
                 }
                 if goggles.is_some() {
-                    self.copy_spell(p, ((list as u8, idx), back));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
                 }
             }
             for (k, a) in abilities.iter().enumerate() {

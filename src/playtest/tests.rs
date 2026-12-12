@@ -3371,6 +3371,53 @@ fn taskmaster_has_the_copied_abilities_but_keeps_his_name() {
     assert!(g.idx(task).is_none() || g.idx(other).is_none(), "legend rule by his own name");
 }
 
+/// CR 707.10: a copy of a spell copies the choices made as it was cast - its X and whether
+/// it was kicked (Thousand-Year Storm, Fin Fang Foom, Loki, Pyromancer's Goggles).
+#[test]
+fn spell_copies_keep_x_and_kicker() {
+    let db = db();
+    let mut cards: Vec<Card> = ["Thousand-Year Storm", "Burst Lightning", "Mountain"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    cards.push(card("Knight", "{3}{W}", "Creature — Knight", "", Some(("4", "4"))));
+    cards.push(card(
+        "Blaze",
+        "{X}{R}",
+        "Instant",
+        "Blaze deals X damage to target player.",
+        None,
+    ));
+    let d = prep(&cards);
+    // Kicked Burst Lightning, copied once: two 4-damage instances kill both 4/4 Knights.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 5, 'R');
+    let k1 = put(&mut g, 1, 3);
+    let k2 = put(&mut g, 1, 3);
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].hand = vec![1];
+    let kicked = CastOpts {
+        kicker: true,
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), kicked));
+    g.sba();
+    assert!(g.idx(k1).is_none() && g.idx(k2).is_none(), "the copy is kicked too");
+    // Blaze with X = 3, copied once: 6 damage, not 3.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'R');
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].hand = vec![4];
+    let x3 = CastOpts {
+        x: Some(3),
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x3));
+    assert_eq!(g.players[1].life, 24, "the copy's X is 3 too");
+}
+
 #[test]
 fn more_rule_statics_and_turn_cost_changes() {
     let db = db();
@@ -4385,6 +4432,27 @@ fn nick_fury_uses_his_power_up() {
     ai::main_phase(&mut g, 0, true);
     g.run_pending();
     assert_eq!(perm(&g, fury).counters, 2, "powered up");
+}
+
+/// Nick Fury's power-up: "If it's a double-faced card, you may transform it." Bruce Banner
+/// found in the top seven enters as The Incredible Hulk.
+#[test]
+fn nick_fury_transforms_the_double_faced_hero_he_finds() {
+    let db = db();
+    let d = prep_db(&db, &["Nick Fury, Agent of S.H.I.E.L.D.", "Bruce Banner", "Plains"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![2, 2, 2, 1, 2, 2, 2];
+    let fury = put(&mut g, 0, 0);
+    let k = ability(&d, 0, "top seven");
+    fire(&mut g, fury, k);
+    let hulk = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 1)))
+        .expect("Bruce Banner is put onto the battlefield");
+    assert!(hulk.transformed, "he transforms");
+    assert_eq!((hulk.base_p, hulk.base_t), (8, 8));
 }
 
 #[test]

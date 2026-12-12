@@ -5383,7 +5383,15 @@ impl<'a> Game<'a> {
             .any(|a| has!(a.text, "enters, choose a creature type"))
         {
             let id = self.perms[i].id;
-            let bot = self.chosen_type(ctrl, Some(id));
+            // (With no creature out yet, the type its deck has most of: the choice is made
+            // now and kept, CR 614.12, not left to follow later creatures.)
+            let bot = self.chosen_type(ctrl, Some(id)).or_else(|| {
+                self.players[ctrl]
+                    .px
+                    .chosen_type
+                    .as_deref()
+                    .and_then(crate::restrict::subtype_word)
+            });
             self.perms[i].chosen_type = if self.is_human(ctrl) {
                 type_named
                     .or_else(|| self.h_creature_type(ctrl, bot.map(crate::restrict::subtype_name)))

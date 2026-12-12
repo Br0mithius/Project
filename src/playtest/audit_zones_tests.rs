@@ -807,3 +807,58 @@ fn losing_all_abilities_also_ends_what_the_creature_grants_others() {
     assert!(!perm(&g, mammoth).has(TRAMPLE));
     assert!(!perm(&g, bear).has(TRAMPLE), "the grant is gone with the Mammoth's abilities");
 }
+
+/// Enchanted River's Grasp: "remove all counters from it" takes every kind, stun counters
+/// included (CR 122.1d), not only +1/+1, shield and generic ones.
+#[test]
+fn enchanted_rivers_grasp_removes_stun_counters_too() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("Enchanted River's Grasp").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 4, 'U');
+    let giant = put(&mut g, 1, 2);
+    let i = g.idx(giant).unwrap();
+    g.perms[i].counters = 2;
+    g.perms[i].stun = 3;
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let x = perm(&g, giant);
+    assert!(x.tapped && x.attached.is_none());
+    assert_eq!((x.counters, x.stun), (0, 0), "all counters, stun counters too");
+}
+
+/// An Unexpected Party: "As this enchantment enters, choose a creature type." The type is
+/// chosen as it enters and kept (CR 614.12): Elves entering later don't change it, and with
+/// no creature out the bot names its deck's most common type instead of leaving the bonus
+/// to follow whatever arrives later.
+#[test]
+fn an_unexpected_party_keeps_the_type_chosen_as_it_enters() {
+    let db = db();
+    let d = prep(&[
+        db.get("An Unexpected Party").unwrap().clone(),
+        card("Dwarf", "{1}{R}", "Creature — Dwarf", "", Some(("2", "2"))),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+    ]);
+    // A Dwarf out: Dwarf is chosen, and three Elves later don't take the bonus.
+    let mut g = game(&[&d, &d]);
+    let dwarf = put(&mut g, 0, 1);
+    put(&mut g, 0, 0);
+    let elves: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 2)).collect();
+    g.recalc();
+    assert_eq!(perm(&g, dwarf).p, 4);
+    assert!(elves.iter().all(|&e| perm(&g, e).p == 1), "the type was fixed as it entered");
+    // Nothing out: the deck's type (Dwarves in the library) is chosen.
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![1; 10];
+    g.players[0].px.chosen_type = g.most_common_type(0);
+    put(&mut g, 0, 0);
+    let elves: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 2)).collect();
+    let dwarf = put(&mut g, 0, 1);
+    g.recalc();
+    assert_eq!(perm(&g, dwarf).p, 4);
+    assert!(elves.iter().all(|&e| perm(&g, e).p == 1));
+}
