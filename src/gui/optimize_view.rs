@@ -60,7 +60,7 @@ impl GuiApp {
         if self.opt.job.is_some() {
             self.opt.auto_apply = true;
             self.status = format!(
-                "{} Refining it by playtests in the background (a minute or two)...",
+                "{} Refining it by playtests in the background (up to about 10 minutes)...",
                 self.status
             );
         }
@@ -96,10 +96,15 @@ impl GuiApp {
             self.rules.clone(),
             self.deck.clone(),
         );
-        let progress = Arc::new(Progress::new());
+        let refine = self.opt.refine_next;
+        // The app's time budget for the effort (claims tests are short and unbudgeted).
+        let progress = Arc::new(if claims {
+            Progress::new()
+        } else {
+            Progress::for_effort(if refine { Effort::REFINE } else { effort }, 1)
+        });
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
-        let refine = self.opt.refine_next;
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
         let on_workers = crate::webjobs::opt(
             &cmd.name, &deck, &coll, &rules, claims, &names, effort, refine, weight, progress.clone(), tx.clone(),
@@ -222,13 +227,13 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (a few minutes)"))
+                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (up to 3 min)"))
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (longer)"))
+                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (up to 20 min)"))
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);

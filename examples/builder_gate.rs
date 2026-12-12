@@ -58,6 +58,11 @@ fn main() {
     let mut builds = builds;
     if a.iter().any(|x| x == "--refine") {
         let t0 = std::time::Instant::now();
+        // OPT_BUDGET_MIN=<m>: the app's time budget for refine (m minutes of this machine).
+        let progress = Progress::new();
+        if let Some(m) = std::env::var("OPT_BUDGET_MIN").ok().and_then(|v| v.parse().ok()) {
+            progress.set_budget(msh_deckbuilder::lab::budget_games(m));
+        }
         let nominated = msh_deckbuilder::optimize::value_refine(
             &builds[0],
             &db,
@@ -68,7 +73,7 @@ fn main() {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(6000),
-            &Progress::new(),
+            &progress,
         )
         .filter(|r| !r.steps.is_empty());
         if let Some(r) = &nominated {
@@ -88,7 +93,7 @@ fn main() {
                 &referee,
                 msh_deckbuilder::lab::Effort::REFINE,
                 2,
-                &Progress::new(),
+                &progress,
             )
         };
         let refined = match rep {
