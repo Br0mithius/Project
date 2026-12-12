@@ -179,19 +179,19 @@ fn download(job: &Job) -> Result<Vec<u8>, String> {
             Ok(b) => return Ok(b),
             Err(e) => last_err = e,
         }
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        crate::par::sleep(std::time::Duration::from_millis(100));
     }
     Err(last_err)
 }
 
 fn save(path: &Path, bytes: &[u8]) {
     if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
+        let _ = crate::vfs::create_dir_all(dir);
     }
     // Write to a temp file first so a crash never leaves a half image behind.
     let tmp = path.with_extension("part");
-    if std::fs::write(&tmp, bytes).is_ok() {
-        let _ = std::fs::rename(&tmp, path);
+    if crate::vfs::write(&tmp, bytes).is_ok() {
+        let _ = crate::vfs::rename(&tmp, path);
     }
 }
 
@@ -212,11 +212,19 @@ impl ImageCache {
         let (disk, disk_rx) = channel::<Job>();
         let (done_tx, done) = channel::<Done>();
 
+        // The web build has no threads to download and decode on: cards show their drawn
+        // stand-in faces there (images in the browser are a later step).
+        #[cfg(target_arch = "wasm32")]
+        let enabled = {
+            let _ = (net_rx, bulk_rx, disk_rx, &done_tx, enabled);
+            false
+        };
         // One network thread: Scryfall asks for requests one at a time, 50-100 ms apart.
+        #[cfg(not(target_arch = "wasm32"))]
         {
             let done_tx = done_tx.clone();
             let ctx = ctx.clone();
-            std::thread::spawn(move || {
+            crate::par::spawn(move || {
                 loop {
                     let job = match net_rx.try_recv() {
                         Ok(j) => j,
@@ -231,14 +239,14 @@ impl ImageCache {
                             }
                         },
                     };
-                    let result = if job.path.exists() {
-                        std::fs::read(&job.path).map_err(|e| e.to_string())
+                    let result = if crate::vfs::exists(&job.path) {
+                        crate::vfs::read(&job.path).map_err(|e| e.to_string())
                     } else {
                         let r = download(&job);
                         if let Ok(bytes) = &r {
                             save(&job.path, bytes);
                         }
-                        std::thread::sleep(std::time::Duration::from_millis(100));
+                        crate::par::sleep(std::time::Duration::from_millis(100));
                         r
                     };
                     let out = result.and_then(|bytes| match job.want {
@@ -251,12 +259,14 @@ impl ImageCache {
             });
         }
         // A few disk threads: decoding saved images is CPU work, so spread it out.
+        #[cfg(not(target_arch = "wasm32"))]
         let disk_rx = Arc::new(Mutex::new(disk_rx));
+        #[cfg(not(target_arch = "wasm32"))]
         for _ in 0..3 {
             let rx = disk_rx.clone();
             let done_tx = done_tx.clone();
             let ctx = ctx.clone();
-            std::thread::spawn(move || {
+            crate::par::spawn(move || {
                 loop {
                     let job = match rx.lock() {
                         Ok(r) => match r.recv() {
@@ -265,7 +275,7 @@ impl ImageCache {
                         },
                         Err(_) => break,
                     };
-                    let out = std::fs::read(&job.path)
+                    let out = crate::vfs::read(&job.path)
                         .map_err(|e| e.to_string())
                         .and_then(|b| decode(&b, job.want))
                         .map(Some);
@@ -274,7 +284,7 @@ impl ImageCache {
                 }
             });
         }
-        let on_disk = std::fs::read_dir(dir)
+        let on_disk = crate::vfs::read_dir(dir)
             .map(|rd| {
                 rd.filter_map(|e| e.ok())
                     .map(|e| e.file_name().to_string_lossy().to_string())

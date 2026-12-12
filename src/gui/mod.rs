@@ -27,6 +27,31 @@ use images::ImageCache;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+/// The web build: runs the app in the page's `<canvas id="app">`, on the in-memory data
+/// folder (`paths::web_data_dir`).
+#[cfg(target_arch = "wasm32")]
+pub fn start_web() {
+    use wasm_bindgen::JsCast;
+    let canvas = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("app"))
+        .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
+        .expect("the page has a <canvas id=\"app\">");
+    let data_dir = crate::paths::web_data_dir();
+    wasm_bindgen_futures::spawn_local(async move {
+        let started = eframe::WebRunner::new()
+            .start(
+                canvas,
+                eframe::WebOptions::default(),
+                Box::new(move |cc| Ok(Box::new(GuiApp::new(cc, data_dir)))),
+            )
+            .await;
+        if let Err(e) = started {
+            web_sys::console::error_1(&e);
+        }
+    });
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run(data_dir: PathBuf) -> Result<(), String> {
     let options = eframe::NativeOptions {
@@ -281,7 +306,7 @@ struct MeasureJob {
     total: usize,
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     rx: std::sync::mpsc::Receiver<Vec<crate::playtest::simvalues::Measurement>>,
-    started: std::time::Instant,
+    started: web_time::Instant,
 }
 
 struct LabJob {
@@ -292,7 +317,7 @@ struct LabJob {
     /// Reports still to come.
     pending: usize,
     commander: String,
-    started: std::time::Instant,
+    started: web_time::Instant,
 }
 
 impl LabJob {
@@ -448,10 +473,10 @@ fn settings_path(dir: &std::path::Path) -> PathBuf {
 /// images folder under readable names so nothing is downloaded twice.
 fn migrate_old_images(data_dir: &std::path::Path, images_dir: &std::path::Path, db: &CardDb) {
     let old = data_dir.join("images");
-    if !old.is_dir() || old == images_dir {
+    if !crate::vfs::is_dir(&old) || old == images_dir {
         return;
     }
-    let _ = std::fs::create_dir_all(images_dir);
+    let _ = crate::vfs::create_dir_all(images_dir);
     for c in &db.cards {
         let set = if c.set.is_empty() {
             "msh".to_string()
@@ -461,12 +486,12 @@ fn migrate_old_images(data_dir: &std::path::Path, images_dir: &std::path::Path, 
         if let Some(n) = &c.collector_number {
             let from = old.join(format!("{}-{}.jpg", set, n));
             let to = images_dir.join(images::file_name(c));
-            if from.exists() && !to.exists() {
-                let _ = std::fs::rename(&from, &to);
+            if crate::vfs::exists(&from) && !crate::vfs::exists(&to) {
+                let _ = crate::vfs::rename(&from, &to);
             }
         }
     }
-    let _ = std::fs::remove_dir(&old); // only succeeds if now empty
+    let _ = crate::vfs::remove_dir(&old); // only succeeds if now empty
 }
 
 /// The stripe colour for a card's main job.
@@ -544,7 +569,7 @@ impl GuiApp {
                 };
             }
         });
-        let mut settings: Settings = std::fs::read_to_string(settings_path(&data_dir))
+        let mut settings: Settings = crate::vfs::read_to_string(settings_path(&data_dir))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
@@ -656,8 +681,8 @@ impl GuiApp {
         // Ratings are downloaded once, on first launch; after that only when you ask
         // (Settings > Update ratings), so the sites aren't hit repeatedly.
         let stamp = app.data_dir.join("ratings_downloaded.txt");
-        if !stamp.exists() {
-            let _ = std::fs::write(&stamp, crate::ratings::today());
+        if !crate::vfs::exists(&stamp) {
+            let _ = crate::vfs::write(&stamp, crate::ratings::today());
             app.start_data_download();
         }
         if app.settings.real_images {
@@ -676,13 +701,13 @@ impl GuiApp {
 
     fn save_settings(&self) {
         if let Ok(json) = serde_json::to_string_pretty(&self.settings) {
-            let _ = std::fs::write(settings_path(&self.data_dir), json);
+            let _ = crate::vfs::write(settings_path(&self.data_dir), json);
         }
     }
 
     fn refresh_saved_decks(&mut self) {
         let dir = paths::decks_dir(&self.data_dir);
-        self.saved_decks = std::fs::read_dir(dir)
+        self.saved_decks = crate::vfs::read_dir(dir)
             .map(|rd| {
                 rd.filter_map(|e| e.ok())
                     .map(|e| e.file_name().to_string_lossy().to_string())
@@ -1301,6 +1326,14 @@ impl GuiApp {
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Commander League Deck Optimizer").heading().strong().color(Color32::from_rgb(255, 205, 80)));
+            #[cfg(target_arch = "wasm32")]
+            ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
+                .on_hover_text(
+                    "The web version plays on one core: commander rankings and Playtest Lab runs \
+                     pause the page while they work (minutes on a phone). Card images and rating \
+                     downloads are desktop-only for now. Your pool, decks and settings are kept \
+                     in this browser.",
+                );
             ui.separator();
             // Session picker.
             let current = league::session(self.rules.session);
@@ -1400,7 +1433,7 @@ impl GuiApp {
                     ui.label(RichText::new(self.images.folder().display().to_string()).small().weak());
                     if ui.small_button("Open folder").clicked() {
                         let dir = self.images.folder().to_path_buf();
-                        let _ = std::fs::create_dir_all(&dir);
+                        let _ = crate::vfs::create_dir_all(&dir);
                         let opener = if cfg!(windows) {
                             "explorer"
                         } else if cfg!(target_os = "macos") {
@@ -2650,7 +2683,7 @@ impl GuiApp {
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (tx, rx) = std::sync::mpsc::channel();
         let progress = done.clone();
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
             let _ = tx.send(ranks);
         });
@@ -2717,7 +2750,7 @@ impl GuiApp {
         let (tx, rx) = std::sync::mpsc::channel();
         let ps = phases.clone();
         let name = cmd.name.clone();
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             for (is_table, p) in ps {
                 let report = match &table {
                     Some(g) if is_table => {
@@ -2736,7 +2769,7 @@ impl GuiApp {
             phases,
             rx,
             commander: name,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
         });
     }
 
@@ -2761,7 +2794,7 @@ impl GuiApp {
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let (d, c) = (done.clone(), cancel.clone());
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             let ms = job.run(&rules, &d, &c);
             let _ = tx.send(ms);
         });
@@ -2770,7 +2803,7 @@ impl GuiApp {
             total,
             cancel,
             rx,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
         });
     }
 
@@ -2907,7 +2940,7 @@ impl GuiApp {
         let force_cards = self.force_card_update;
         self.force_card_update = false;
         let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             // New league cards from Scryfall (e.g. Nauctis once released) - only on request.
             let mut parts = Vec::new();
             if force_cards {
@@ -5077,10 +5110,22 @@ impl GuiApp {
 impl eframe::App for GuiApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        let frame_start = std::time::Instant::now();
+        let frame_start = web_time::Instant::now();
         self.images.poll(&ctx);
         self.poll_jobs(&ctx);
         self.handle_dropped_files(&ctx);
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            let lost = crate::vfs::take_not_kept();
+            if !lost.is_empty() {
+                let names: Vec<&str> =
+                    lost.iter().map(|p| p.rsplit('/').next().unwrap_or(p)).collect();
+                self.status = format!(
+                    "Not saved in this browser (storage full or file too big): {}. It stays until you close the page.",
+                    names.join(", ")
+                );
+            }
+        }
         // Ctrl + / Ctrl - zoom: remember the size the user picked.
         let zoom = ctx.zoom_factor();
         if (zoom - self.settings.text_scale).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
@@ -5289,6 +5334,19 @@ impl eframe::App for GuiApp {
             Tab::Season => {
                 egui::CentralPanel::default().show(ui, |ui| self.season_tab(ui, &mut acts));
             }
+            // A game by hand needs a second thread waiting for your moves: desktop only for
+            // now (the web version would wait forever).
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            Tab::Play => {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.heading("Play a game");
+                    ui.label(
+                        "Playing a game by hand is in the desktop app only for now. The deck \
+                         builder, commander ranking and the rest work here.",
+                    );
+                });
+            }
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             Tab::Play => self.play_tab(ui),
             Tab::Archetypes => {
                 Panel::right("inspector_a")

@@ -229,8 +229,8 @@ fn private_to_a_bot(line: &str, seat: usize, players: usize) -> bool {
 }
 
 fn now_secs() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
 }
 
@@ -419,8 +419,8 @@ impl GuiApp {
             now_secs() % 1_000_000
         ));
         if let Ok(text) = serde_json::to_string(&rec) {
-            if std::fs::create_dir_all(&dir)
-                .and_then(|_| std::fs::write(&path, text))
+            if crate::vfs::create_dir_all(&dir)
+                .and_then(|_| crate::vfs::write(&path, text))
                 .is_ok()
             {
                 self.status = format!("Game saved for review: {}", path.display());
@@ -446,7 +446,7 @@ impl GuiApp {
             now_secs() % 100_000
         ));
         self.play.report_status =
-            match std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, text)) {
+            match crate::vfs::create_dir_all(&dir).and_then(|_| crate::vfs::write(&path, text)) {
                 Ok(()) => {
                     self.play.report_open = false;
                     self.play.report_note.clear();
@@ -571,7 +571,7 @@ impl GuiApp {
             let (db, rules) = (self.db.clone(), self.rules.clone());
             let table = self.table.clone();
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
+            crate::par::spawn(move || {
                 // Your real table first (the players you meet), then the peer-level decks,
                 // then the simulated league.
                 let mut d: Vec<Deck> = table

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Commander League Deck Optimizer</title>
+  <meta name="theme-color" content="#18191e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link data-trunk rel="copy-file" href="manifest.webmanifest">
+  <link data-trunk rel="copy-file" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link data-trunk rel="rust" href="../Cargo.toml" data-bin="msh-deckbuilder" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #18191e; }
+    canvas#app { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #ffcd50; font: 18px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading the deck optimizer...</div>
+  <canvas id="app"></canvas>
+  <script>
+    // eframe draws into the canvas; hide the loading text once it has.
+    new MutationObserver(() => { document.getElementById('loading')?.remove(); })
+      .observe(document.getElementById('app'), { attributes: true });
+  </script>
+</body>
+</html>

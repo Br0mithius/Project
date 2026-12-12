@@ -427,7 +427,7 @@ pub fn explore_with(
     gauntlet: &[Prepared],
     progress: &Progress,
 ) -> Option<LabReport> {
-    let start = std::time::Instant::now();
+    let start = web_time::Instant::now();
     let mut notes = Vec::new();
     // A control deck's bench holds only cards that do a job (see `cohesion`).
     let job_coll;

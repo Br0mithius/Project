@@ -15,7 +15,7 @@ pub enum OptResult {
 pub struct OptJob {
     progress: Arc<Progress>,
     rx: std::sync::mpsc::Receiver<OptResult>,
-    started: std::time::Instant,
+    started: web_time::Instant,
     what: &'static str,
 }
 
@@ -103,7 +103,7 @@ impl GuiApp {
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         let refine = self.opt.refine_next;
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             let opp = Opponents {
                 table,
                 league: crate::table::peer_field(&db, &rules),
@@ -135,7 +135,7 @@ impl GuiApp {
         self.opt.job = Some(OptJob {
             progress,
             rx,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
             what: if claims {
                 "Testing claims"
             } else {

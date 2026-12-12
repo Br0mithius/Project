@@ -12,7 +12,7 @@ const GOLD: Color32 = Color32::from_rgb(255, 205, 80);
 /// The game log, re-read every couple of seconds (not every frame).
 #[derive(Default)]
 pub struct HomeState {
-    log: Option<(std::time::Instant, crate::games::GameLog)>,
+    log: Option<(web_time::Instant, crate::games::GameLog)>,
     /// The simulator's forecast for the current deck against the next table: the deck
     /// revision it was made for, and (win rate, rounds) once the background run is back.
     forecast: Option<(u64, Option<(f32, f32)>)>,
@@ -45,7 +45,7 @@ impl GuiApp {
             .is_some_and(|(t, _)| t.elapsed().as_secs_f32() < 2.0);
         if !fresh {
             self.home.log = Some((
-                std::time::Instant::now(),
+                web_time::Instant::now(),
                 crate::games::GameLog::load(&self.data_dir),
             ));
         }
@@ -82,7 +82,7 @@ impl GuiApp {
                 self.rev,
             );
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
+            crate::par::spawn(move || {
                 let g = crate::table::gauntlet(&table, &db);
                 let _ = tx.send((rev, crate::games::predict(&deck, &g, &db, &rules, 600)));
             });

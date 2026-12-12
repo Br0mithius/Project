@@ -468,7 +468,7 @@ pub fn review_with(
     }
     let jobs: usize = points.iter().map(|p| p.2.len()).sum();
     prog.total.store(jobs * (1 + playouts as usize), Relaxed);
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let threads = crate::par::available_parallelism().map_or(4, |n| n.get());
     let mut out = Vec::new();
     for (k, kind, opts) in points {
         if prog.cancel.load(Relaxed) {
@@ -500,7 +500,7 @@ pub fn review_with(
         // Fresh luck, the same for every choice.
         let play = |count: u32, salt: u64| -> Vec<Vec<bool>> {
             let next = std::sync::atomic::AtomicUsize::new(0);
-            std::thread::scope(|s| {
+            crate::par::scope(|s| {
                 let hs: Vec<_> = (0..threads)
                     .map(|_| {
                         s.spawn(|| {

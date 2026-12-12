@@ -37,8 +37,8 @@ pub struct CommanderStatsFile {
 /// Deletes 17Lands draft ratings saved by earlier versions (they're no longer used).
 pub fn remove_17lands_data(data_dir: &Path) {
     let old = data_dir.join("ratings_17lands.json");
-    if old.exists() {
-        let _ = std::fs::remove_file(old);
+    if crate::vfs::exists(&old) {
+        let _ = crate::vfs::remove_file(old);
     }
 }
 
@@ -70,8 +70,8 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 }
 
 fn today_days() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64 / 86400)
         .unwrap_or(0)
 }
@@ -120,7 +120,7 @@ fn builtin_commander_stats() -> CommanderStatsFile {
 }
 
 pub fn load_commander_stats(data_dir: &Path) -> CommanderStatsFile {
-    let mut file = std::fs::read_to_string(commander_stats_path(data_dir))
+    let mut file = crate::vfs::read_to_string(commander_stats_path(data_dir))
         .ok()
         .and_then(|t| serde_json::from_str::<CommanderStatsFile>(&t).ok())
         .unwrap_or_default();
@@ -241,7 +241,7 @@ pub fn fetch_playgroup(data_dir: &Path, names: &[String]) -> Result<usize, Strin
             }
         }
     }
-    let mut file = std::fs::read_to_string(commander_stats_path(data_dir))
+    let mut file = crate::vfs::read_to_string(commander_stats_path(data_dir))
         .ok()
         .and_then(|t| serde_json::from_str::<CommanderStatsFile>(&t).ok())
         .unwrap_or_default();
@@ -278,7 +278,7 @@ pub fn fetch_playgroup(data_dir: &Path, names: &[String]) -> Result<usize, Strin
         for pat in patterns {
             let url = pat.replace("{name}", &enc).replace("{slug}", &s);
             // A pause before every request, successful or not.
-            std::thread::sleep(std::time::Duration::from_millis(400));
+            crate::par::sleep(std::time::Duration::from_millis(400));
             let Ok(body) = get_text(&url) else { continue };
             let stats = serde_json::from_str::<serde_json::Value>(&body)
                 .ok()
@@ -307,7 +307,7 @@ pub fn fetch_playgroup(data_dir: &Path, names: &[String]) -> Result<usize, Strin
     }
     file.fetched = today();
     let json = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
-    std::fs::write(commander_stats_path(data_dir), json).map_err(|e| e.to_string())?;
+    crate::vfs::write(commander_stats_path(data_dir), json).map_err(|e| e.to_string())?;
     if found == 0 {
         return Err(
             "Playgroup.gg didn't return commander stats (offline, or its site changed)".into(),
