@@ -53,6 +53,8 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      # Leave runners for CI (shared 20-job limit).
+      max-parallel: 6
       matrix:
         label: ${{ fromJson(needs.build.outputs.labels) }}
     env:
