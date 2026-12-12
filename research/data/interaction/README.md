@@ -7,7 +7,11 @@
 - `r2c_2026-12-12/`: exploration. Fresh pools (743); the search plays the table and the even
   peer half, judging uses the odd half and the built-in test gauntlet (seed 751); kappa 0 vs 2
   and a cheap plan on three commanders; Will's and Drake's stand-in lists as references.
-- `r3_confirm_2026-12-12/`: the pre-registered confirmation (research/interaction/CONFIRM_PLAN.md).
+- `r3_confirm_2026-12-12/`: the first confirmation run, cancelled to free runners (partial, not used).
+- `r3_confirm_b_2026-12-12/`: the restarted confirmation, **invalid**: SIM 23's delayed-exile
+  panic killed the held-out judging in 17 of 40 cells, and the job still showed as passed (see
+  research/interaction/CONFIRM_PLAN.md, Deviations). Kept as a record only.
+- `r3_confirm_c_2026-12-12/`: the confirmation re-run on SIM 27 (all 56 cells): the headline.
 
 Per-variant observation files (`*.obs.tsv`: commander, round, gain, se, cards out, cards in)
 of the exploration runs are kept outside the repository (project files, interaction/); only
