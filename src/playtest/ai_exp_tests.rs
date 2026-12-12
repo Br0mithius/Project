@@ -1543,12 +1543,10 @@ fn cmdr_block_blocks_the_commander_about_to_kill() {
             .iter()
             .any(|b| b.1 == w || b.0 == w)
     };
-    assert!(!run(0, 14), "default: 30 life, the 4/4 eats the 3/3");
-    assert!(
-        run(exp::CMDR_BLOCK, 14),
-        "14 + 8 is lethal commander damage: chump it"
-    );
-    assert!(!run(exp::CMDR_BLOCK, 12), "12 + 8 is not 21");
+    // (Adopted at SIM 26: on by default, its bit turns it off.)
+    assert!(!run(exp::CMDR_BLOCK, 14), "old play: 30 life, the 4/4 eats the 3/3");
+    assert!(run(0, 14), "14 + 8 is lethal commander damage: chump it");
+    assert!(!run(0, 12), "12 + 8 is not 21");
 }
 
 #[test]
@@ -1572,9 +1570,10 @@ fn copy_aura_host_overwrites_the_cheapest_creature() {
         let host = aura_target(&g, 0, (0, 1)).unwrap();
         g.perm_name(&g.perms[host]).to_string()
     };
-    assert_eq!(run(0), "Kraken", "default: the best friend");
+    // (Adopted at SIM 26: on by default, its bit turns it off.)
+    assert_eq!(run(exp::COPY_AURA_HOST), "Kraken", "old play: the best friend");
     assert_eq!(
-        run(exp::COPY_AURA_HOST),
+        run(0),
         "Sprat",
         "the host's body is thrown away"
     );
