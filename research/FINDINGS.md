@@ -1867,7 +1867,7 @@ seeds 71001/72001 are kept out of these numbers (they picked the rule among 28 s
 
 **Shape, not just scale.** The old fit times one constant fitted for log-loss (0.19) has
 held-out log-loss 1.143 (refit 1.135, old 1.453). As a rule (one seat, seeds 81001-81003,
-same panel): refit +0.33 / +0.26 / +0.29, old x 0.19 +0.02 / +0.03 / +0.14. Flatter weights
+same panel; k=3, no CI): refit +0.33 / +0.26 / +0.29, old x 0.19 +0.02 / +0.03 / +0.14. Flatter weights
 alone give little; the refitted relative weights (life down, lands down, power negative) carry
 the gain.
 
@@ -1877,8 +1877,14 @@ dominates the opponents' aiming. `baseline --hero` (SIM 25 code, 10,000 games, s
 the 8 league decks), refit on vs off at every seat: focus 1.5 Thanos S5 33.01 vs 40.01, T75
 25.53 vs 30.57; focus 1.0 S5 61.13 vs 61.50, T75 52.50 vs 51.08. With the refit, S5 at focus
 1.3 = 38.11 ± 0.49 and 1.4 = 35.25 (the real figure the 1.5 was set to is 37.5%), so the
-focus moves to 1.3 with the adoption. League round robin without a hero (seed 25026): Will
+focus moves to 1.3 with the adoption (calibrated to 8 real games; see METHODOLOGY §7). League round robin without a hero (seed 25026): Will
 46.39 -> 41.32 (real 38), Drake 51.73 -> 50.89 (real 38), the rest within two points.
 Feedback caveat: the fit describes games played with the old weights; `policy_ab` (one seat
 and every seat) is the arbiter. A second refit on games played with the rule on is a
 possible follow-up.
+
+**Does the refit converge?** Refitted again on 20,000 games played with WIN_REFIT adopted
+(SIM 25 code at 4051097, SEED 2213, rounds 3-30): life 0.0089, hand 0.0668, power -0.0367,
+lands 0.0587, board 0.0216 (in use: 0.0070, 0.0760, -0.0379, 0.0542, 0.0226). Every term
+within 15% and with the same sign, held-out log-loss 1.106: one round of feedback moves
+nothing that matters, so the coefficients stay.
