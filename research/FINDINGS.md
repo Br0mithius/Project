@@ -1888,3 +1888,59 @@ possible follow-up.
 lands 0.0587, board 0.0216 (in use: 0.0070, 0.0760, -0.0379, 0.0542, 0.0226). Every term
 within 15% and with the same sign, held-out log-loss 1.106: one round of feedback moves
 nothing that matters, so the coefficients stay.
+
+## 12 Dec: round-2 self-review at 75 cards; two blind spots fixed (`CMDR_BLOCK`, `COPY_AURA_HOST`)
+
+Self-review (bot_regret on SIM 25, GAP=8, 60 games each for Will, Drake, JD and Thanos 75,
+seeds 93001/93101/93201/93301) looked for the decisions with the largest regret. Holding up
+instant-speed interaction was already near the best play-out choice. Two cases were
+real blind spots in what the bots score:
+
+- **Blocks ignored commander damage at high life.** The survival plan (chump blocks first)
+  skipped every attacker while life stayed above the danger line. At 89 life Will's Smaug
+  blocked Red Hulk, and Thanos's six unblocked damage made 24 commander damage (game 9,
+  round 13). `CMDR_BLOCK` (bit 65) also takes an attacking commander whose damage would make
+  21 commander damage (CR 903.10a), first, at any life.
+- **Secret Invasion went on the best creature.** "Enchanted creature becomes a copy" throws
+  the host's own body away, but the Aura chose its host like a pump (our best creature):
+  Drake turned a 21/21 Verdant Kraken into a copy of Kang. `COPY_AURA_HOST` (bit 66) puts
+  such an Aura on our least valuable creature.
+
+Pre-stated before the confirming runs: seeds 96001-96008 (ledger), 6,000 games per deck
+and seed, SIM 25, seed as the unit, 95% t-interval; adopt if the interval is above 0.
+`COPY_AURA_HOST`: mean over the decks that hold the card (Drake, John; every other deck is
+unchanged by construction). `CMDR_BLOCK`: mean over the panel (T75, Drake, Will, JD,
+Andrew, Spencer). Every seat on 96001-96004 ("a seat that stops": negative = rule holds).
+
+| rule | screen | one seat (k=8) | 95% CI | range | every seat (k=4) |
+|---|---|---|---|---|---|
+| COPY_AURA_HOST | Drake +0.72/+0.59, John +0.28/+0.29 (95101-2) | **+0.411 ± 0.026** (Drake +0.55, John +0.27) | +0.350..+0.472 | +0.31..+0.53 | -0.351 ± 0.017 |
+| CMDR_BLOCK | Will +0.10, rest ~0 (95001) | **+0.015 ± 0.001** (Will +0.05, T75 +0.016, Drake +0.014, JD +0.011, Andrew/Spencer 0) | +0.012..+0.018 | +0.01..+0.02 | -0.013 ± 0.001 |
+
+Both pass. `CMDR_BLOCK` is tiny because the situation is rare (a commander one hit from 21
+while the defender is healthy), but it never loses and it is the correct play. Adoption:
+add both to `exp::ADOPTED` in the next SIM bump. Neither relies on the Will/Drake stand-ins
+being as strong as they are (one is a rules fact, the other a card any deck can hold).
+
+### Lookahead for the highest-regret decisions: not within the speed floor
+
+The largest regrets were combat (attacks and blocks). Could a bounded lookahead or
+play-outs choose them instead of the hand rules?
+
+- Copying a game is a small change: every field of `Game` can derive `Clone` except the
+  PRNG (`analysis::Rng`, a plain `u64`, can derive it too) and the human seat
+  (`Option<Box<HumanLink>>`, which a search copy would drop).
+- Cost: one play-out to the end costs about one game (~8 ms at 7,100-7,600 games/min/core;
+  bot_regret measured ~10 ms). The floor is 2,000 games/min/core, 30 ms per whole game.
+  A game has ~50 attack/block decisions over four seats with ~3 sensible options each, so
+  one play-out per option is ~150 games per game, and a usable estimate needs 20+ play-outs
+  per option (one play-out's result is a coin flip). Full rollouts are 1,000x or more over
+  the floor; even depth-limited ones are 100x.
+- A one-ply combat lookahead (copy, resolve combat, score) is cheap, but the block planner
+  already computes that outcome analytically (`clash`: damage through, deaths). Both fixes
+  this round were blind spots in what is scored, not a lack of depth.
+
+Conclusion: no online search for the bots. Play-outs stay offline (bot_regret finds the
+mistakes, policy_ab judges the fixes). They would fit a hero-only "advise me" mode in the
+app, where about a second per decision is fine; that needs `Rng: Clone` and a search copy
+of `Game` without the human seat.
