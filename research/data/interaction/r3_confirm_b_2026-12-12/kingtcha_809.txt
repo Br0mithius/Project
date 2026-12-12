@@ -1,0 +1,88 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1400 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.36 with pairs (gamma 0, lambda 0.5490560821969894), 7.36 cards only, 11.77 predicting 0, noise floor 4.17
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.14, cards-only model 7.14, builder's scores 16.39 (rescaled 9.10), predicting 0 12.41. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.96 [95% -3.90, +0.01]
+Proposal (predicted +11.28 ± 1.33): out Mazemind Tome, Murmuring Volume, Plunder the Trollshaws, Quick Study, The Mind Stone, The Ten Rings, Island | in Archive Arbiter, Bard the Bowman, Ms. Marvel, Kamala Khan, Dazzling Angel, Ancestor Dragon, Spectral Sailor, Plains
+Confirmed on fresh games: +7.63 ± 0.51 -> kept
+  best bench cards (model): Bard the Bowman +1.10; Ancestor Dragon +0.81; Spectral Sailor +0.56; Dazzling Angel +0.48; Archive Arbiter +0.46; Ms. Marvel, Kamala Khan +0.42
+  weakest deck cards (model): The Ten Rings -1.98; Mazemind Tome -1.70; Murmuring Volume -0.97; Quick Study -0.95; Plunder the Trollshaws -0.92; Futurist Forge -0.89
+== King T'Challa round 2 (1340 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.09 with pairs (gamma 0.3, lambda 0.7603928499376981), 6.14 cards only, 11.40 predicting 0, noise floor 4.92
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.13, cards-only model 6.13, builder's scores 7.54 (rescaled 7.64), predicting 0 24.71. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.51 [95% -3.36, +0.13]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Murdock's Crusade +0.25; H.E.R.B.I.E. Scout Unit +0.14; Island +0.10; Generous Revival +0.03; Traxos, Academy Guardian -0.00; Surgical Precision -0.08
+  weakest deck cards (model): Sphinx of False Conclusions -0.52; Archive Arbiter -0.40; Way of the Mentor -0.25; Master's Councillors -0.25; Ravenhill Flock -0.24; Self-Reflection -0.22
+  pair -0.13: out Propaganda + in Prayer of Binding
+  pair -0.11: out Ancestor Dragon + in Thought Vessel
+  pair -0.11: out Archive Arbiter + out Island
+  pair -0.11: out Archive Arbiter + in Plains
+  pair -0.10: out Felidar Retreat + in Sphinx's Approach
+  pair +0.10: in Generous Revival + out Island
+  pair +0.10: in Generous Revival + in Plains
+  pair -0.10: out Sol Ring + in Heraldic Banner
+optimiser took 4541 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +8.15 ± 0.51 (table +9.93 ± 0.73, league +7.38 ± 0.66; 6000 games per set)
+judged [held-out peer half] optimised vs start: +6.25 ± 0.64 (table -, league +6.25 ± 0.64; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +12.77 ± 0.75 (table -, league +12.77 ± 0.75; 6000 games per set)
+final deck (King T'Challa):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Bard the Bowman
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+8 Island
+1 Kaito, Cunning Infiltrator
+1 Lake-town
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mind Stone
+1 Ms. Marvel, Kamala Khan
+1 Origin of the Avengers
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 Ravenhill Flock
+1 Rite of Replication
+1 Secluded Courtyard
+1 Self-Reflection
+1 Shipwreck Dowser
+1 Sol Ring
+1 Spectral Sailor
+1 Sphinx of False Conclusions
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Lord of the Eagles
+1 The Theorist, Jace Beleren
+1 Theorist's Sanctum
+1 Tranquil Cove
+1 Villainous Hideout
+1 Way of the Mentor
+1 White Widow, Free Agent
+

@@ -1,0 +1,43 @@
+refine stage: 612 s, changed the auto-build
+== Storm, Windrider round 1 (1157 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.90 with pairs (gamma 0, lambda 2.453133059865516), 4.90 cards only, 7.08 predicting 0, noise floor 5.03
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.71, cards-only model 3.71, builder's scores 8.12 (rescaled 5.79), predicting 0 12.19. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.09 [95% -3.84, -0.69]
+Proposal (predicted +2.35 ± 0.82): out Beorn's Hospitality, Inspiring Overseer, Ruric Thar, Magecrusher, White Widow, Free Agent, Wilderland Scrounger | in Hexhaven Invigorator, Mind Stone, Worn Powerstone, Hedron Archive, Thought Vessel
+Confirmed on fresh games: +1.59 ± 0.55 -> kept
+  best bench cards (model): Hedron Archive +0.21; Hexhaven Invigorator +0.20; Mind Stone +0.14; Thought Vessel +0.13; Worn Powerstone +0.12; Thornweald Archer +0.09
+  weakest deck cards (model): Ruric Thar, Magecrusher -0.61; White Widow, Free Agent -0.45; Inspiring Overseer -0.20; Beorn's Hospitality -0.17; Wilderland Scrounger -0.14; Old Fat Spider -0.03
+== Storm, Windrider round 2 (1163 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.98 with pairs (gamma 0.3, lambda 3.200899194486138), 6.99 cards only, 10.03 predicting 0, noise floor 5.18
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.36, cards-only model 6.36, builder's scores 7.16 (rescaled 6.44), predicting 0 14.27. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.07 [95% -1.19, +1.04]
+Proposal (predicted +3.80 ± 1.28): out Basilisk Collar, Greenhouse Propagator, Kindred Judgment, Loot, Exuberant Explorer, Preposterous Proportions, Plains | in Regal Caracal, Hero in Training, Thornweald Archer, Fierce Empath, H.E.R.B.I.E. Scout Unit, Forest
+Confirmed on fresh games: +1.60 ± 0.57 -> kept
+  best bench cards (model): Fierce Empath +0.42; Regal Caracal +0.29; Thornweald Archer +0.08; Hero in Training +0.08; Forest +0.07; H.E.R.B.I.E. Scout Unit +0.01
+  weakest deck cards (model): Greenhouse Propagator -0.63; Kindred Judgment -0.51; Basilisk Collar -0.41; Loot, Exuberant Explorer -0.38; Worn Powerstone -0.16; Preposterous Proportions -0.10
+  pair -0.05: in Beorn's Hospitality + in Darksteel Colossus
+  pair -0.05: out Super-Adaptoid + in Lyra, Archangel of Dawn
+  pair -0.04: out Garruk, Curse Breaker + in Attercop
+  pair -0.04: out Archive Arbiter + in Dazzling Angel
+  pair -0.04: out Scrawling Crawler + in Wakandan Drone Flock
+  pair -0.04: in Darksteel Colossus + in Doc Samson, Super Psychiatrist
+  pair -0.04: out Mind Stone + out Sire of Seven Deaths
+  pair -0.04: out Garruk, Curse Breaker + out Sire of Seven Deaths
+optimiser took 2932 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +4.54 ± 0.61 (table +5.65 ± 0.77, league +4.07 ± 0.81; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.07 ± 0.35 (table -1.70 ± 0.40, league -0.80 ± 0.46; 6000 games per set)
+
+thread '<unnamed>' (3446) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 66
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (3447) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+
+thread '<unnamed>' (3444) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+
+thread '<unnamed>' (3445) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 66
+
+thread 'main' (2197) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

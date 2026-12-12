@@ -1,0 +1,86 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1055 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.03 with pairs (gamma 0, lambda 0.6071904952498208), 4.03 cards only, 9.23 predicting 0, noise floor 3.49
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.60, cards-only model 4.39, builder's scores 7.75 (rescaled 5.05), predicting 0 15.02. Pairs - cards +0.21 [95% +0.02, +0.42]; cards - builder -0.67 [95% -2.05, +0.70]
+Proposal (predicted +5.40 ± 0.97): out Generous Revival, Nullpriest of Oblivion, Phyrexian Arena, Reverent Howl, Visions of Villainy, White Widow, Free Agent | in Tinybones, Pocket Nuisance, Sanctum Lurker, Charming Prince, Blasphemous Edict, Basilisk Collar, Ancestor Dragon
+Confirmed on fresh games: +2.26 ± 0.46 -> kept
+  best bench cards (model): Sanctum Lurker +0.35; Blasphemous Edict +0.29; Basilisk Collar +0.25; Ancestor Dragon +0.12; Charming Prince +0.09; Tinybones, Pocket Nuisance +0.04
+  weakest deck cards (model): Visions of Villainy -0.96; White Widow, Free Agent -0.78; Generous Revival -0.72; Reverent Howl -0.62; Nullpriest of Oblivion -0.62; Hedron Archive -0.59
+== Black Widow, Double Agent round 2 (962 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.91 with pairs (gamma 0.3, lambda 0.5029962310681855), 5.95 cards only, 11.41 predicting 0, noise floor 3.82
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.17, cards-only model 4.17, builder's scores 4.71 (rescaled 4.74), predicting 0 18.58. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.57 [95% -1.57, +0.36]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Generous Revival +0.43; Dáin, Lord of the Iron Hills +0.34; Cloak and Dagger, Entwined +0.29; Vampire Nighthawk +0.11; H.E.R.B.I.E. Scout Unit +0.07; Break Under Pressure +0.05
+  weakest deck cards (model): Ancestor Dragon -1.04; Long-Bodied Grey Dog -0.73; Cast Away Doubt -0.68; Exemplar of Light -0.56; Way of the Mentor -0.51; Solemn Simulacrum -0.35
+  pair -0.20: in Phyrexian Arena + in Bloodtithe Collector
+  pair -0.15: out Bloodthirsty Conqueror + out Tinybones, Pocket Nuisance
+  pair -0.14: out Sanguine Indulgence + in Stone by Sunlight
+  pair -0.14: out Exemplar of Light + in Gathering of Darkness
+  pair -0.13: out Austere Command + in Gathering of Darkness
+  pair -0.12: in Cloak and Dagger, Entwined + in Fíli the Pathfinder
+  pair +0.12: out Exemplar of Light + out Plains
+  pair +0.12: out Exemplar of Light + in Swamp
+optimiser took 3818 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +2.40 ± 0.46 (table +2.05 ± 0.62, league +2.55 ± 0.61; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.88 ± 0.59 (table -, league +0.88 ± 0.59; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.97 ± 0.71 (table -, league +4.97 ± 0.71; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Ancestor Dragon
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Blasphemous Edict
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Celebrate the Mountain-king
+1 Charming Prince
+1 Command Tower
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Fisk Tower
+1 Fumigate
+1 Garruk, Veiled Butcher
+1 Ghalta the Immovable
+1 Head of the Hunt
+1 Hedron Archive
+1 Hero in Training
+1 High-Society Hunter
+1 Inspiring Overseer
+1 Long-Bodied Grey Dog
+1 Marauding Blight-Priest
+1 Massacre Wurm
+1 Mazemind Tome
+1 Meticulous Commons
+1 Mind Stone
+1 Origin of the Avengers
+1 Orzhov Guildgate
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Rewrite Regrets
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Stony-Voiced Goblins
+1 Surveillance Room
+10 Swamp
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Tinybones, Pocket Nuisance
+1 Too Evil to Stay Dead
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

@@ -1,0 +1,25 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1011 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.53 with pairs (gamma 0, lambda 0.6369066646780666), 4.53 cards only, 8.19 predicting 0, noise floor 3.19
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.65, cards-only model 3.64, builder's scores 11.59 (rescaled 5.23), predicting 0 14.91. Pairs - cards +0.01 [95% -0.06, +0.08]; cards - builder -1.59 [95% -3.08, -0.36]
+Proposal (predicted +6.13 ± 1.03): out Cast Away Doubt, Doctor Doom, Ghalta the Immovable, Inside Information, Marauding Blight-Priest, White Widow, Free Agent | in Crystal Barricade, Dáin, Lord of the Iron Hills, Vampire Nighthawk, H.E.R.B.I.E. Scout Unit, Arcane Signet, Swords to Plowshares
+Confirmed on fresh games: +6.07 ± 0.48 -> kept
+  best bench cards (model): Vampire Nighthawk +1.01; Dáin, Lord of the Iron Hills +0.54; H.E.R.B.I.E. Scout Unit +0.22; Swords to Plowshares +0.13; Crystal Barricade +0.11; Arcane Signet +0.04
+  weakest deck cards (model): White Widow, Free Agent -1.04; Doctor Doom -0.83; Marauding Blight-Priest -0.62; Inside Information -0.62; Cast Away Doubt -0.50; Ghalta the Immovable -0.47
+== Black Widow, Double Agent round 2 (1044 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.89 with pairs (gamma 0, lambda 0.5726701520742232), 4.89 cards only, 11.16 predicting 0, noise floor 4.06
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.01, cards-only model 4.98, builder's scores 10.22 (rescaled 10.19), predicting 0 34.07. Pairs - cards +0.02 [95% -0.16, +0.20]; cards - builder -5.21 [95% -7.87, -2.51]
+Proposal (predicted +3.36 ± 1.11): out Arcane Signet, Celebrate the Mountain-king, Generous Revival, Myojin of Night's Reach, Sanguine Indulgence, Solemn Simulacrum | in Ghalta the Immovable, Gilded Lotus, The Master of Lake-town, Rank Rat, Soul-Guide Lantern, Banishing Light
+Confirmed on fresh games: -1.03 ± 0.49 -> not kept
+  best bench cards (model): Rank Rat +0.49; Gilded Lotus +0.19; The Master of Lake-town +0.07; Ghalta the Immovable +0.02; Soul-Guide Lantern -0.00; Plains -0.09
+  weakest deck cards (model): Celebrate the Mountain-king -0.80; Generous Revival -0.67; Sanguine Indulgence -0.62; Myojin of Night's Reach -0.33; Solemn Simulacrum -0.25; Arcane Signet -0.16
+optimiser took 3856 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +6.30 ± 0.47 (table +3.95 ± 0.60, league +7.30 ± 0.62; 6000 games per set)
+
+thread '<unnamed>' (3705) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2166) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

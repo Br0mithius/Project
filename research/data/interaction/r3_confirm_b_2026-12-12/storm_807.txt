@@ -1,0 +1,34 @@
+refine stage: 914 s, changed the auto-build
+== Storm, Windrider round 1 (1736 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.40 with pairs (gamma 0.3, lambda 1.2020429333315261), 6.44 cards only, 8.56 predicting 0, noise floor 4.67
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.94, cards-only model 7.01, builder's scores 13.72 (rescaled 7.68), predicting 0 10.91. Pairs - cards -0.07 [95% -0.24, +0.08]; cards - builder -0.67 [95% -2.52, +1.11]
+Proposal (predicted +7.02 ± 1.89): out Call Damage Control, Inspiring Overseer, Loot, Exuberant Explorer, Preposterous Proportions, Way of the Mentor, White Widow, Free Agent | in Thornweald Archer, Political Triumph, Ka-Zar of the Savage Land, Roads Go Ever, Ever On, Hexhaven Invigorator, Attercop
+Confirmed on fresh games: +2.16 ± 0.54 -> kept
+  best bench cards (model): Hexhaven Invigorator +0.82; Political Triumph +0.65; Ka-Zar of the Savage Land +0.49; Thornweald Archer +0.48; Attercop +0.43; Mirkwood Pathmaker +0.43
+  weakest deck cards (model): Preposterous Proportions -0.98; Call Damage Control -0.60; Celebrate the Mountain-king -0.54; Way of the Mentor -0.47; Loot, Exuberant Explorer -0.46; White Widow, Free Agent -0.43
+  pair +0.10: in Mirkwood Pathmaker + in Generous Revival
+  pair +0.09: out Lull + out Plains
+  pair +0.09: out Lull + in Forest
+  pair +0.09: out Origin of the Avengers + out Sylvan Scavenging
+  pair +0.09: out Way of the Mentor + in Ka-Zar of the Savage Land
+  pair -0.08: out Herald of Eternal Dawn + out Forest
+  pair -0.08: out Herald of Eternal Dawn + in Plains
+  pair +0.08: out Solarium Sentry + in Political Triumph
+== Storm, Windrider round 2 (1772 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.33 with pairs (gamma 0, lambda 2.425185402528049), 5.33 cards only, 7.30 predicting 0, noise floor 5.17
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.74, cards-only model 5.74, builder's scores 6.60 (rescaled 6.37), predicting 0 16.59. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.63 [95% -1.94, +0.61]
+Proposal (predicted +2.34 ± 0.91): out Austere Command, Lull, Surgical Precision, Way of the Paradox, Wilderland Scrounger | in Way of the Mentor, Hero in Training, Mirkwood Pathmaker, Fierce Empath, Hedron Archive
+Confirmed on fresh games: +2.22 ± 0.54 -> kept
+  best bench cards (model): Fierce Empath +0.26; Way of the Mentor +0.18; Mirkwood Pathmaker +0.14; Hedron Archive +0.12; Hero in Training +0.10; Generous Revival +0.02
+  weakest deck cards (model): Surgical Precision -0.58; Wilderland Scrounger -0.39; Austere Command -0.32; Thalia, the Survivor -0.18; Way of the Paradox -0.15; Attercop -0.10
+optimiser took 4422 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +4.93 ± 0.59 (table +6.32 ± 0.73, league +4.33 ± 0.78; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.97 ± 0.43 (table -2.20 ± 0.49, league -1.87 ± 0.57; 6000 games per set)
+
+thread '<unnamed>' (4588) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2371) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked
