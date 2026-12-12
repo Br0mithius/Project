@@ -115,7 +115,7 @@ With few seeds the t row is the honest one.
 - `python3 research/tools/calibration.py [--record]` (builds `baseline` itself) plays each logged
   pod in the simulator and reports:
   - the hero's record vs expected wins (exact Poisson-binomial p, Wilson interval):
-    `calibration_thanos_abs_pts`, target <= 5 pts;
+    `calibration_thanos_abs_pts`, target <= 5 pts (in-sample: the focus was picked to make it small, so it shows FIT-CHECK);
   - log-loss per logged game minus the 25% base rate, bootstrap over games:
     `calibration_league_logloss`;
   - the leaderboard players whose commander is unchanged, against today's deck files, with a

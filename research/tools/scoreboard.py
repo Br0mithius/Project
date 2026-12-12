@@ -37,8 +37,8 @@ METRICS = {
 # MET only when the whole 95% interval is at or below the target (the simulator beats chance on
 # held-out games). The upper end is read from the note's "95% lo..hi" (bootstraps are asymmetric).
 CI_TARGET = {"calibration_heldout_logloss"}
-# In-sample checks (parameters were fitted to these games): shown, never MET.
-FIT_ONLY = {"calibration_league_logloss", "calibration_all_logloss"}
+# In-sample checks (parameters were fitted to these games; focus_us to the Thanos record itself): shown, never MET.
+FIT_ONLY = {"calibration_thanos_abs_pts", "calibration_league_logloss", "calibration_all_logloss"}
 
 
 def sim_version():
