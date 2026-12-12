@@ -50,11 +50,16 @@ pub fn data_dir(args: &[String]) -> PathBuf {
     target
 }
 
+/// The owner's pool as an earlier version shipped it (before his Reality Fracture packs):
+/// a data folder holding exactly this is brought up to date.
+const EARLIER_COLLECTIONS: [&str; 1] =
+    [include_str!("../league_data/brom_pool_before_reality_fracture.txt")];
+
 /// Writes the shipped pool (the owner's league pool, with its how-to header) if there isn't
-/// one yet, and brings an older copy of it up to date: a pool that holds nothing the
-/// shipped one lacks (the empty starter, or the owner's pool before his newest cards) is
-/// replaced, the old file kept as `collection.before-update.txt`. A pool with any card or
-/// copy the shipped one doesn't have is the user's own and is never touched.
+/// one yet, and replaces only a pool that is the empty starter (no card lines) or exactly an
+/// earlier shipped pool. Any other pool is the user's own and is never touched. The old file
+/// is kept first as `collection.before-update.txt` (`...-2.txt` and on if that exists), and
+/// nothing is written unless that copy succeeded.
 fn ensure_collection(dir: &Path) {
     let path = dir.join("collection.txt");
     let Ok(text) = std::fs::read_to_string(&path) else {
@@ -68,10 +73,24 @@ fn ensure_collection(dir: &Path) {
         }
         m
     };
-    let (have, shipped) = (counts(&text), counts(DEFAULT_COLLECTION));
-    if have != shipped && have.iter().all(|(k, n)| shipped.get(k).is_some_and(|s| s >= n)) {
-        let _ = std::fs::copy(&path, dir.join("collection.before-update.txt"));
-        let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+    let have = counts(&text);
+    let replace = have.is_empty() || EARLIER_COLLECTIONS.iter().any(|e| counts(e) == have);
+    if !replace || have == counts(DEFAULT_COLLECTION) {
+        return;
+    }
+    let backup = (1..1000)
+        .map(|k| {
+            dir.join(if k == 1 {
+                "collection.before-update.txt".to_string()
+            } else {
+                format!("collection.before-update-{k}.txt")
+            })
+        })
+        .find(|p| !p.exists());
+    if let Some(b) = backup {
+        if std::fs::copy(&path, &b).is_ok() {
+            let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+        }
     }
 }
 
@@ -145,8 +164,8 @@ pub fn seed_league_data(dir: &Path) -> bool {
 mod league_data_tests {
     use super::*;
 
-    /// The shipped pool is the owner's (league_data's copy), and an older subset of it is
-    /// brought up to date while a pool of the user's own is left alone.
+    /// The shipped pool is the owner's (league_data's copy); only the empty starter or an
+    /// earlier shipped pool is replaced.
     #[test]
     fn shipped_pool_is_the_owners_and_updates_older_copies() {
         let lines = |t: &str| {
@@ -161,13 +180,19 @@ mod league_data_tests {
         let dir = std::env::temp_dir().join(format!("msh_pool_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("collection.txt");
-        std::fs::write(&path, "1 Sol Ring\n1 Doctor Doom\n").unwrap();
+        // The empty starter and the owner's earlier shipped pool are updated, with a backup.
+        std::fs::write(&path, "# my pool\n").unwrap();
         ensure_collection(&dir);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
         assert!(dir.join("collection.before-update.txt").exists());
-        std::fs::write(&path, "1 Sol Ring\n1 Black Lotus Of Nowhere\n").unwrap();
+        std::fs::write(&path, EARLIER_COLLECTIONS[0]).unwrap();
         ensure_collection(&dir);
-        assert!(std::fs::read_to_string(&path).unwrap().contains("Black Lotus"));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
+        assert!(dir.join("collection.before-update-2.txt").exists());
+        // Anyone else's pool, even one made only of the owner's cards, is left alone.
+        std::fs::write(&path, "1 Sol Ring\n1 Doctor Doom\n").unwrap();
+        ensure_collection(&dir);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "1 Sol Ring\n1 Doctor Doom\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
