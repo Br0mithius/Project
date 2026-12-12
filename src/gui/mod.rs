@@ -27,6 +27,7 @@ use images::ImageCache;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run(data_dir: PathBuf) -> Result<(), String> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -5046,7 +5047,7 @@ impl GuiApp {
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| f.path().display().to_string());
-            match f.bytes() {
+            match dropped_bytes(f.as_ref()) {
                 Ok(b) => {
                     text += &league::decode_text(&b);
                     text.push('\n');
@@ -5321,4 +5322,15 @@ impl eframe::App for GuiApp {
         self.autosave();
         self.save_settings();
     }
+}
+
+/// A dropped file's contents. The web build gets them only asynchronously (not yet read).
+#[cfg(not(target_arch = "wasm32"))]
+fn dropped_bytes(f: &(dyn egui::DroppedFile + Send + Sync)) -> Result<Vec<u8>, String> {
+    f.bytes()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn dropped_bytes(_: &(dyn egui::DroppedFile + Send + Sync)) -> Result<Vec<u8>, String> {
+    Err("dropping files isn't supported in the web version yet; paste the list instead".into())
 }
