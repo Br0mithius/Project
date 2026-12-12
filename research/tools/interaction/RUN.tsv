@@ -1,0 +1,16 @@
+run=r1_2026-12-12
+# Thanos from the owner's pool, judged against the tested 75-card list (gate games, fresh seed 701)
+thanos_refine	league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt	2	IX_REFINE=1 IX_GATE_SEED=701 IX_GATE_GAMES=12000
+thanos_refine_big	league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt	2	IX_REFINE=1 IX_VARIANTS=960 IX_SEED=29 IX_GATE_SEED=701 IX_GATE_GAMES=12000
+thanos_plain	league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt	2	IX_GATE_SEED=701 IX_GATE_GAMES=12000
+# Panel commanders from a realistic pool (builder_bench's first pool, fresh bench seed 701): optimised vs the refined auto-build
+tatyova	Tatyova, Benthic Druid	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+smaug	Smaug, Wicked Worm	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+nick	Nick Fury, Agent of S.H.I.E.L.D.	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+doctor	Doctor Doom	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+elenda	Elenda, Saint of Dusk	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+black	Black Panther, Vanguard	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+kykar	Kykar, Zephyr Awakener	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+ghalta	Ghalta the Immovable	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+storm	Storm, Windrider	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
+zetalpa	Zetalpa, Primal Dawn	2	IX_REFINE=1 IX_POOL_SEED=701 IX_GATE_SEED=709 IX_GATE_GAMES=8000
