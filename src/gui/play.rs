@@ -25,6 +25,8 @@ const MANA: [Color32; 6] = [
 
 #[derive(Default)]
 pub(super) struct PlayState {
+    /// On a phone-width window: the side panel (buttons, log) shown as a sheet.
+    side_open: bool,
     handle: Option<PlayHandle>,
     setup: Option<Setup>,
     /// The pending question, and whether manual tapping and edits are allowed now.
@@ -486,7 +488,7 @@ impl GuiApp {
         let ctx = ui.ctx().clone();
         self.play_poll(&ctx);
         if self.play.handle.is_none() {
-            egui::CentralPanel::default().show(ui, |ui| self.play_setup(ui));
+            self.central(ui, "play_setup", |this, ui| this.play_setup(ui));
             return;
         }
         if self.play.classic {
