@@ -556,3 +556,78 @@ pub fn round(
         deck: best,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn solve_matches_a_known_system() {
+        let k = vec![vec![4.0, 1.0], vec![1.0, 3.0]];
+        let x = solve(&k, 0.0, &[1.0, 2.0]);
+        assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-9);
+        assert!((x[0] + 3.0 * x[1] - 2.0).abs() < 1e-9);
+    }
+
+    /// Synthetic designs with planted card values (and a planted pair): the fit recovers the
+    /// values, uses pairs only when there is one, and the search finds the planted swaps.
+    fn planted(pair: f32) -> (Design, Vec<Obs>) {
+        let design = Design {
+            cards: (0..20).map(|i| format!("c{}", i)).collect(),
+            n_in: 10,
+        };
+        // Deck cards 0 and 1 are weak (-2 when kept = +2 when cut); bench 10 and 11 strong.
+        let worth = |i: usize| match i {
+            0 | 1 => 2.0,
+            10 => 3.0,
+            11 => 2.5,
+            _ => 0.0,
+        };
+        let mut rng = Rng::new(7);
+        let mut obs = Vec::new();
+        for _ in 0..400 {
+            let mut ins: Vec<usize> = (0..10).collect();
+            let mut bench: Vec<usize> = (10..20).collect();
+            rng.shuffle(&mut ins);
+            rng.shuffle(&mut bench);
+            let r = 1 + (rng.next() % 4) as usize;
+            let (o, a) = (ins[..r].to_vec(), bench[..r].to_vec());
+            let mut g: f32 = o.iter().chain(&a).map(|&i| worth(i)).sum();
+            if a.contains(&12) && a.contains(&13) {
+                g += pair;
+            }
+            // Noise of about 1 point.
+            let u = (rng.next() % 1000) as f32 / 1000.0 - 0.5;
+            let v = (rng.next() % 1000) as f32 / 1000.0 - 0.5;
+            g += 1.7 * (u + v);
+            obs.push(Obs {
+                out: o,
+                add: a,
+                gain: g,
+                se: 1.0,
+            });
+        }
+        (design, obs)
+    }
+
+    #[test]
+    fn recovers_planted_values_without_pairs() {
+        let (design, obs) = planted(0.0);
+        let m = Model::fit(&design, &obs, 5);
+        let s = m.singles(&design);
+        assert!(s[10] > 2.0 && s[11] > 1.6, "{:?}", s);
+        assert!(s[0] < -1.3 && s[1] < -1.3, "{:?}", s);
+        assert!(s[5].abs() < 0.7 && s[15].abs() < 0.7, "{:?}", s);
+        assert!(m.cv_mse < 0.5 * m.var);
+    }
+
+    #[test]
+    fn a_planted_pair_is_used() {
+        let (design, obs) = planted(8.0);
+        let m = Model::fit(&design, &obs, 5);
+        assert!(m.gamma > 0.0, "pairs not chosen");
+        assert!(m.cv_mse < m.cv_mse_cards);
+        let p = m.pair(&design, 12, 13);
+        assert!(p > 2.0, "pair {}", p);
+    }
+}
