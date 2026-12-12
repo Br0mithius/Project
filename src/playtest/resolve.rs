@@ -10642,6 +10642,9 @@ impl<'a> Game<'a> {
                     x.temp_base = Some(pt);
                     x.temp_base_ts = ts;
                     x.grant_eot(kw, ts);
+                    // "Becomes a 0/0 Elemental creature until end of turn" (Crawling Barrens).
+                    let (types, subs) = becomes_types(text);
+                    x.add_types_eot(types & !T_CREATURE, &subs);
                 } else {
                     x.types |= T_CREATURE;
                     x.base_p = pt.0;
@@ -11477,6 +11480,40 @@ pub fn free_from_top_of(text: &str) -> Option<FreeTop> {
 }
 
 /// "Has base power and toughness 4/5", "base power and toughness become 6/6".
+/// The card types and creature types a "becomes" names: "becomes a 0/0 Elemental creature",
+/// "becomes an artifact creature with base power ...", "becomes a Dinosaur Hero with base
+/// power ..." (CR 205.1b: in addition to its other types).
+fn becomes_types(text: &str) -> (u16, Vec<String>) {
+    let Some(rest) = text.split(" become").nth(1) else {
+        return (0, Vec::new());
+    };
+    let rest = rest.trim_start_matches('s').trim_start();
+    let rest = rest
+        .strip_prefix("an ")
+        .or_else(|| rest.strip_prefix("a "))
+        .unwrap_or("");
+    let mut types = 0u16;
+    let mut subs = Vec::new();
+    for w in rest.split_whitespace() {
+        let w = w.trim_end_matches([',', '.']);
+        if matches!(w, "with" | "until" | "and" | "in" | "that" | "named") {
+            break;
+        }
+        match w {
+            "artifact" => types |= T_ARTIFACT,
+            "creature" => types |= T_CREATURE,
+            "enchantment" => types |= T_ENCHANTMENT,
+            "legendary" | "white" | "blue" | "black" | "red" | "green" | "colorless" => {}
+            w if w.contains('/') => {}
+            w => subs.push(w.to_string()),
+        }
+        if w.ends_with([',', '.']) {
+            break;
+        }
+    }
+    (types, subs)
+}
+
 fn base_pt_of(text: &str) -> Option<(i16, i16)> {
     let rest = text.split("base power and toughness ").nth(1)?;
     let rest = rest
@@ -11995,6 +12032,9 @@ impl<'a> Game<'a> {
                 x.temp_base = Some(pt);
                 x.temp_base_ts = ts;
                 x.grant_eot(gains, ts);
+                // "Becomes a Dinosaur Hero" (Reptil), "an artifact creature" (I Am Iron Man).
+                let (types, subs) = becomes_types(text);
+                x.add_types_eot(types, &subs);
             } else {
                 x.base_p = pt.0;
                 x.base_t = pt.1;

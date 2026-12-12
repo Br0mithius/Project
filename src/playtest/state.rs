@@ -1178,6 +1178,10 @@ pub struct Perm {
     /// A creature until end of turn ("this land becomes a 0/0 Elemental creature until end of
     /// turn").
     pub temp_creature: bool,
+    /// Card types (`T_*`) it has until end of turn only ("becomes an artifact creature").
+    pub temp_types: u16,
+    /// Creature types it has until end of turn only ("becomes a Dinosaur Hero").
+    pub temp_subtypes: Vec<String>,
     /// Lost all its abilities until end of turn (Flourishing Grapple).
     pub temp_blank: bool,
     /// The timestamp of the effect that set `temp_blank`.
@@ -1250,6 +1254,20 @@ impl Perm {
 
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
+    }
+
+    /// Card types and creature types it has until end of turn (only those it lacks; they go
+    /// at the cleanup step).
+    pub fn add_types_eot(&mut self, types: u16, subtypes: &[String]) {
+        let new = types & !self.types;
+        self.types |= new;
+        self.temp_types |= new;
+        for s in subtypes {
+            if !self.subtypes.iter().any(|t| t == s) {
+                self.subtypes.push(s.clone());
+                self.temp_subtypes.push(s.clone());
+            }
+        }
     }
 
     pub fn is_creature(&self) -> bool {
@@ -5143,6 +5161,8 @@ impl<'a> Game<'a> {
             blank: false,
             animated: false,
             temp_creature: false,
+            temp_types: 0,
+            temp_subtypes: Vec::new(),
             temp_blank: false,
             temp_base: None,
             returns_on_death: 0,
@@ -6594,6 +6614,8 @@ impl<'a> Game<'a> {
             blank: false,
             animated: false,
             temp_creature: false,
+            temp_types: 0,
+            temp_subtypes: Vec::new(),
             temp_blank: false,
             temp_base: None,
             returns_on_death: 0,

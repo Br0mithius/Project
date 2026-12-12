@@ -3955,6 +3955,8 @@ impl<'a> Game<'a> {
                 || x.temp_kw != 0
                 || x.temp_base.is_some()
                 || x.temp_creature
+                || x.temp_types != 0
+                || !x.temp_subtypes.is_empty()
                 || x.temp_blank
                 || x.returns_on_death != 0
                 || x.crewed
@@ -3972,6 +3974,11 @@ impl<'a> Game<'a> {
                 x.temp_grants.clear();
                 x.temp_base = None;
                 x.temp_creature = false;
+                // "Becomes a Dinosaur Hero ... until end of turn": the types it gained go.
+                x.types &= !std::mem::take(&mut x.temp_types);
+                for s in std::mem::take(&mut x.temp_subtypes) {
+                    x.subtypes.retain(|t| *t != s);
+                }
                 x.temp_blank = false;
                 x.returns_on_death = 0;
                 x.crewed = false;

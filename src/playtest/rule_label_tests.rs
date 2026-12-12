@@ -372,3 +372,34 @@ fn hard_to_block_wordings_keep_the_right_blockers_out() {
     assert!(!can(&g, tok, hunter), "a token can't block Duskwatch Hunter");
     assert!(can(&g, ogre_, hunter));
 }
+
+/// "Until end of turn, ~ becomes a Dinosaur Hero with base power and toughness 3/5"
+/// (Reptil): the types last until the cleanup too (CR 205.1b, 514.2).
+#[test]
+fn types_a_permanent_becomes_until_end_of_turn_go_at_the_cleanup() {
+    let db = db();
+    let d = prep(&[
+        db.get("Reptil, Dinomorpher").unwrap().clone(),
+        db.get("I Am Iron Man").unwrap().clone(),
+        ogre(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let reptil = put(&mut g, 0, 0);
+    fire(&mut g, reptil, ability(&d, 0, "3/5"));
+    let x = perm(&g, reptil);
+    assert_eq!((x.p, x.t), (3, 5));
+    assert!(x.subtypes.iter().any(|s| s == "dinosaur") && x.subtypes.iter().any(|s| s == "hero"));
+    let ogre_ = put(&mut g, 0, 2);
+    fire_card(&mut g, 1, ability(&d, 1, "artifact creature"), None);
+    let grown = [reptil, ogre_].into_iter().find(|&id| perm(&g, id).is(T_ARTIFACT));
+    assert!(grown.is_some(), "an artifact creature until end of turn");
+    g.recalc();
+    assert!(grown.is_some_and(|id| perm(&g, id).is(T_ARTIFACT)), "still after a recalc");
+    g.cleanup(0);
+    let x = perm(&g, reptil);
+    assert_eq!((x.p, x.t), (1, 2));
+    assert!(!x.subtypes.iter().any(|s| s == "dinosaur"), "{:?}", x.subtypes);
+    assert!(x.subtypes.iter().any(|s| s == "hero"), "printed Hero stays");
+    assert!(!perm(&g, grown.unwrap()).is(T_ARTIFACT));
+}

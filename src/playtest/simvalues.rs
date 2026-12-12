@@ -118,6 +118,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Control-changing effects are a layer 2 system (CR 613.1b, 613.7): the latest effect
 //    in force decides, an ending one hands back to the one before it; a permanent that
 //    changes control leaves combat (CR 506.4).
+//    "Becomes a Dinosaur Hero / an artifact creature ... until end of turn" adds those types
+//    until the cleanup; Boughside Wanderers reveals only a permanent card.
 pub const SIM_VERSION: u32 = 23;
 
 pub const FILE: &str = "sim_card_values.tsv";
