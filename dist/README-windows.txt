@@ -11,9 +11,10 @@ MSH DECKBUILDER (Windows)
    never downloaded again, so it works offline. Images for your pool start downloading
    as soon as the app opens; before a draft, use Settings > "Download images for the
    whole set".
-4. Your pool starts empty. Drag your Mana Mixer export file onto the app window (or
-   paste it into the My Pool tab's import box with Ctrl+V), then press "Add to my pool"
-   (or "Replace my pool").
+4. The app starts with the owner's league pool (Mana Mixer pool plus his Reality Fracture
+   cards). To use your own, drag your Mana Mixer export file onto the app window (or
+   paste it into the My Pool tab's import box with Ctrl+V), then press "Replace my pool"
+   (or "Add to my pool"). A pool you changed is never overwritten by an update.
 5. Rest the mouse on any card to see a big, readable copy of it (Settings lets you
    change the zoom size or turn it off).
 
@@ -21,6 +22,9 @@ TABS
   Deck Builder     Your pool on the left (click = inspect, double-click = add,
                    right-click = more), the deck in the middle, card details on the right.
                    Auto-build, basic land +/- buttons, suggestions along the bottom.
+  Playtest Lab     Playtests every card in the deck, the best additions from your pool
+                   and land counts, then offers the best set of swaps ("Apply", undoable).
+  Play             Play your deck by hand against three simulated league opponents.
   Commanders       Every legendary creature you own, ranked 0-100 by the deck your pool
                    gives it, including simulated 4-player games. Also shows where each
                    one lands once singleton starts. Sliders set how much each part
@@ -40,8 +44,8 @@ TABS
                    opens Marvel or Hobbit packs (used for pack odds and playtests).
   My Pool          Import from Mana Mixer; add or remove cards; copy your pool for Mana Mixer.
 
-The session picker at the top sets the rules (60 cards, singleton from Session 6,
-75 cards from Session 10). Export copies a deck list for Moxfield/Archidekt or Mana Mixer.
+The session picker at the top sets the rules (75-card singleton from Session 6, the
+commander included; 60 cards through Session 5). Export copies a deck list for Moxfield/Archidekt or Mana Mixer.
 
 ONLINE DATA (downloaded once, then only when you ask)
   Commander win rates from Playgroup.gg, EDHREC ranks and
@@ -52,6 +56,11 @@ ONLINE DATA (downloaded once, then only when you ask)
   Nauctis: The Sunken Realms when it comes out) are added with Settings > "Update card
   database". Sets covered: Marvel Super Heroes, The Hobbit, Reality Fracture,
   Foundations, plus the league staples and Shop cards.
+
+UPDATING
+  The newest build is always on the repository's Releases page ("Latest build"):
+  https://github.com/Br0mithius/Project/releases/tag/latest
+  Unzip it over your old folder: your pool, decks and downloaded data are kept.
 
 YOUR FILES (keep these when you update the program)
   data\collection.txt   your league pool ("count name" per line).
