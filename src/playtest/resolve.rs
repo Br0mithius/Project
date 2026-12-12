@@ -9872,6 +9872,53 @@ impl<'a> Game<'a> {
             Some(&c.abilities)
         };
         self.note(|| format!("  P{} copies {}", me, c.name));
+        // An instant or sorcery's copy is a spell on the stack (CR 707.10): put it there
+        // above the original and let it be answered and resolve (`drive_copy`).
+        let types = match (spell.1, c.back.as_ref()) {
+            (true, Some(b)) if b.kind != BackKind::Transform => b.types,
+            (true, _) => 0,
+            (false, _) => c.types,
+        };
+        if types & (T_INSTANT | T_SORCERY) != 0 {
+            let id = self.next_stack_id;
+            self.next_stack_id += 1;
+            let outer = (self.casting, self.cur_x);
+            let outer_split = self.ext.split_second;
+            self.stack.push(StackItem {
+                id,
+                ctrl: me as u8,
+                kind: StackKind::Spell(Box::new(SpellOnStack {
+                    ctrl: me,
+                    list: spell.0 .0 as usize,
+                    idx: spell.0 .1,
+                    back: spell.1,
+                    src: super::Src::Hand(0),
+                    offspring: false,
+                    x,
+                    x_paid: x,
+                    kicked,
+                    overloaded,
+                    teamwork: false,
+                    gift: false,
+                    from_graveyard: false,
+                    commander_slot: 0,
+                    hasty: false,
+                    sneak: None,
+                    goggles: None,
+                    must_target: 0,
+                    watch: None,
+                    targets: None,
+                    spell_types: types & (T_INSTANT | T_SORCERY),
+                    outer,
+                    outer_split,
+                    copy: true,
+                })),
+            });
+            self.casting = Some(spell);
+            self.cur_x = x;
+            self.drive_copy(id);
+            return;
+        }
         for (ai, a) in abilities.into_iter().flatten().enumerate() {
             // (A copy isn't cast: "when you cast this spell" doesn't trigger again. The
             // text reads "when you cast ~" once compiled: Photon Blast Barrage's copies each

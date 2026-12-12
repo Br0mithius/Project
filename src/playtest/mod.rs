@@ -1533,6 +1533,7 @@ impl<'a> Game<'a> {
                 spell_types,
                 outer,
                 outer_split,
+                copy: false,
             })),
         });
         self.announce_spell(on_stack);
@@ -1768,6 +1769,44 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// A copy of a spell (CR 707.10), just put on top of the stack by `copy_spell_as`: it
+    /// may choose new targets (announced like a cast spell's), then the players may answer
+    /// it like any spell - a counterspell counters it - and it resolves. It isn't cast, so
+    /// nothing "whenever you cast" sees it.
+    pub(crate) fn drive_copy(&mut self, id: u32) {
+        self.announce_spell(id);
+        self.run_pending();
+        self.sba();
+        if self.countered_by_ward(id) {
+            return;
+        }
+        let Some(k) = self.stack.iter().rposition(|x| x.id == id) else {
+            return;
+        };
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let (p, card, back, types) = (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.spell_types);
+        let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
+        if !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
+            if let Some(sp) = self.take_spell(id) {
+                self.ext.unresolved.push(id);
+                self.spell_countered(sp);
+            }
+            return;
+        }
+        match self.take_spell(id) {
+            Some(sp) => {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                self.resolve_spell(sp);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(id);
+                }
+            }
+            None => self.ext.unresolved.push(id),
+        }
+    }
+
     /// The spell `id`, back on top of the stack, was countered by an unpaid ward
     /// (`Game::resolve_ward`), or has left the stack: it leaves as a countered spell. True if
     /// it is no longer there to resolve.
@@ -1814,9 +1853,20 @@ impl<'a> Game<'a> {
             spell_types,
             outer,
             outer_split,
+            copy: sp_copy,
             ..
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        if sp_copy {
+            // A copy leaves no card behind (CR 707.10a).
+            self.note(|| format!("  the copy of {} is countered (it ceases to exist)", c.name));
+            self.ext.counter_how = None;
+            self.run_pending();
+            self.ext.countered_caster = None;
+            (self.casting, self.cur_x) = outer;
+            self.ext.split_second = outer_split;
+            return;
+        }
         {
             let to = if commander_slot > 0 {
                 "command zone"
@@ -1905,6 +1955,7 @@ impl<'a> Game<'a> {
             spell_types,
             outer,
             outer_split,
+            copy,
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         self.ext.countered_caster = None;
@@ -2014,7 +2065,7 @@ impl<'a> Game<'a> {
             };
             // "When you next cast an instant or sorcery spell this turn, copy that spell"
             // (Loki: mana value up to his power) and Pyromancer's Goggles.
-            if spell_types & (T_INSTANT | T_SORCERY) != 0 {
+            if spell_types & (T_INSTANT | T_SORCERY) != 0 && !copy {
                 let mv = if back {
                     c.back.as_ref().map_or(c.mv, |b| b.cost.total() as u8)
                 } else {
@@ -2040,6 +2091,15 @@ impl<'a> Game<'a> {
                 }
             }
             for (k, a) in abilities.iter().enumerate() {
+                // (A copy isn't cast: "when you cast ~" doesn't trigger for it, and its own
+                // "copy it X times" isn't copied again: Photon Blast Barrage.)
+                if copy
+                    && (a.effects.contains(&crate::abilities::Effect::Copy)
+                        || a.text.starts_with("when you cast this spell")
+                        || a.text.starts_with("when you cast ~"))
+                {
+                    continue;
+                }
                 if matches!(a.trig, Trig::Spell)
                     || (back
                         && !matches!(a.trig, Trig::Static)
@@ -2071,12 +2131,13 @@ impl<'a> Game<'a> {
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
-            if c.is(T_INSTANT | T_SORCERY) || back {
+            if (c.is(T_INSTANT | T_SORCERY) || back) && !copy {
                 self.players[p].last_spell = Some(((list as u8, idx), back));
             }
-            // Where the card goes.
+            // Where the card goes. (A copy has none: it ceases to exist, CR 707.10a.)
             let kind = c.back.as_ref().map(|b| b.kind);
             match src {
+                _ if copy => {}
                 Src::Prepared(_) => {}
                 Src::Hand(_) if back && kind == Some(BackKind::Adventure) => {
                     self.players[p].adventure.push(idx)

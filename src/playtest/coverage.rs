@@ -154,47 +154,13 @@ pub fn keyword_base(k: &str) -> Option<&'static str> {
 /// a static the parser leaves without effects can still be played this way.
 pub fn sim_literals() -> &'static [String] {
     static LITS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    // Extracted from the simulator's sources at build time (build.rs), sorted and unique.
     LITS.get_or_init(|| {
-        let srcs = [
-            include_str!("combat.rs"),
-            include_str!("state.rs"),
-            include_str!("mod.rs"),
-            include_str!("ai.rs"),
-            include_str!("resolve.rs"),
-            include_str!("compile.rs"),
-            include_str!("targets.rs"),
-            include_str!("../restrict.rs"),
-        ];
-        let mut out = Vec::new();
-        for s in srcs {
-            for pat in [
-                "contains(\"",
-                "starts_with(\"",
-                "split(\"",
-                "find(\"",
-                "strip_prefix(\"",
-            ] {
-                for part in s.split(pat).skip(1) {
-                    if let Some(lit) = part.split('"').next() {
-                        // Short words ("flying", "draw") would match anything.
-                        if lit.len() >= 12 && !lit.contains('\\') {
-                            out.push(lit.to_string());
-                        }
-                    }
-                }
-            }
-            // `has!(t, "phrase")`: a phrase read from the text's precomputed facts.
-            for part in s.split("has!(").skip(1) {
-                if let Some(lit) = part.split('"').nth(1) {
-                    if lit.len() >= 12 && !lit.contains('\\') {
-                        out.push(lit.to_string());
-                    }
-                }
-            }
-        }
-        out.sort();
-        out.dedup();
-        out
+        include_str!(concat!(env!("OUT_DIR"), "/sim_literals.txt"))
+            .split('\0')
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect()
     })
 }
 

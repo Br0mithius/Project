@@ -33,7 +33,57 @@ fn main() {
             h = h.wrapping_mul(0x100000001b3);
         }
     }
+    sim_literals();
     // Any change under src (new files too) re-runs this.
     println!("cargo:rerun-if-changed=src");
     println!("cargo:rustc-env=SIM_FINGERPRINT={:016x}", h);
+}
+
+/// The text literals the simulator reads off abilities (`playtest::coverage::sim_literals`),
+/// extracted here so the program carries the list instead of its own source files (the web
+/// build is downloaded: about 1.8 MB smaller).
+fn sim_literals() {
+    let srcs = [
+        "src/playtest/combat.rs",
+        "src/playtest/state.rs",
+        "src/playtest/mod.rs",
+        "src/playtest/ai.rs",
+        "src/playtest/resolve.rs",
+        "src/playtest/compile.rs",
+        "src/playtest/targets.rs",
+        "src/restrict.rs",
+    ];
+    let mut out: Vec<String> = Vec::new();
+    for f in srcs {
+        let s = std::fs::read_to_string(f).unwrap_or_default();
+        for pat in [
+            "contains(\"",
+            "starts_with(\"",
+            "split(\"",
+            "find(\"",
+            "strip_prefix(\"",
+        ] {
+            for part in s.split(pat).skip(1) {
+                if let Some(lit) = part.split('"').next() {
+                    // Short words ("flying", "draw") would match anything.
+                    if lit.len() >= 12 && !lit.contains('\\') {
+                        out.push(lit.to_string());
+                    }
+                }
+            }
+        }
+        // `has!(t, "phrase")`: a phrase read from the text's precomputed facts.
+        for part in s.split("has!(").skip(1) {
+            if let Some(lit) = part.split('"').nth(1) {
+                if lit.len() >= 12 && !lit.contains('\\') {
+                    out.push(lit.to_string());
+                }
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    let dir = std::env::var("OUT_DIR").expect("OUT_DIR");
+    // Separated by NUL: a source literal can span lines, never hold a NUL.
+    std::fs::write(Path::new(&dir).join("sim_literals.txt"), out.join("\0")).expect("write");
 }
