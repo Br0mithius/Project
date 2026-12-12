@@ -132,7 +132,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    from a graveyard or hand); improvise taps artifact creatures (CR 702.126a); "remove all
 //    counters" also takes keyword and finality counters.
 // 25: bots adopt WIN_REFIT (table weights read the win_score refitted at SIM 22; pilot
-//    thread, PR 116). Copies of instants and sorceries are real spells on the stack (CR
+//    thread, PR 116), with the archenemy factor `Rules::focus_us` recalibrated 1.5 -> 1.3
+//    (`db::FOCUS_US`). Copies of instants and sorceries are real spells on the stack (CR
 //    707.10): a counterspell can counter them and they leave no card behind (707.10a).
 pub const SIM_VERSION: u32 = 25;
 
