@@ -158,7 +158,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    stops the named card's abilities in graveyards and hands too (cycling); a creature put
 //    onto the battlefield "tapped and attacking" (Grim Reaper) attacks and can be blocked;
 //    Fishing Pole's granted bait ability works (the creature's {T}); Supper for Spiders'
-//    cards enter as Food artifacts with the Food ability; sneak counts as exact.
+//    cards enter as Food artifacts with the Food ability; sneak counts as exact. Bots adopt
+//    CHUMP_OPEN (pilot, PR 134: a chump-only block doesn't halve the race, +0.080 +- 0.012),
+//    which does change league and peer games.
 pub const SIM_VERSION: u32 = 28;
 
 pub const FILE: &str = "sim_card_values.tsv";
