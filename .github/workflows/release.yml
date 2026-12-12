@@ -21,10 +21,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to main replaces a release build still running for an older one.
+# Release runs for main queue up rather than cancel each other: a cancelled run could stop
+# between deleting and recreating the "latest" release. Pull request runs are replaced.
 concurrency:
   group: release-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -96,7 +97,7 @@ jobs:
               echo
               echo "- Windows: unzip, double-click \"MSH Deckbuilder.exe\" (\"More info\" > \"Run anyway\" if Windows warns: the program is not code-signed)."
               echo "- Linux: unzip, run ./msh-deckbuilder (needs glibc 2.39+, e.g. Ubuntu 24.04)."
-              echo "- macOS (Apple silicon): unzip, run \`xattr -dr com.apple.quarantine MSH-Deckbuilder\` once in Terminal, then ./msh-deckbuilder."
+              echo "- macOS (Apple silicon): unzip, in Terminal inside the folder run \`xattr -dr com.apple.quarantine .\` once, then ./msh-deckbuilder."
             } > notes.md
             # Recreate the rolling release at this commit (the old one and its tag go first).
             gh release delete latest --cleanup-tag --yes || true
