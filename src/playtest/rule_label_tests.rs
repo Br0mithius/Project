@@ -449,3 +449,36 @@ fn a_blinked_copy_comes_back_as_its_own_card() {
     assert_eq!((back.ctrl, back.p), (1, 0), "as itself, under its owner's control");
     assert!(g.players[1].exile.is_empty());
 }
+
+/// Maximum hand size effects apply in timestamp order (CR 402.2, 613.7): the later one
+/// decides, whichever is larger. Necrodominance after a "no maximum hand size" artifact
+/// makes it five; the artifact after Necrodominance lifts the limit again.
+#[test]
+fn hand_size_effects_apply_in_timestamp_order() {
+    let db = db();
+    let d = prep(&[
+        db.get("Necrodominance").unwrap().clone(),
+        card("Vessel", "{2}", "Artifact", "You have no maximum hand size.", None),
+        card("Ringlet", "{2}", "Artifact", "Your maximum hand size is ten.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    assert_eq!(g.max_hand_size(0), 7);
+    let v = put(&mut g, 0, 1);
+    assert_eq!(g.max_hand_size(0), usize::MAX);
+    let n = put(&mut g, 0, 0);
+    assert_eq!(g.max_hand_size(0), 5, "Necrodominance is later");
+    let t = put(&mut g, 0, 2);
+    assert_eq!(g.max_hand_size(0), 10, "the latest sets ten");
+    for id in [v, n, t] {
+        let i = g.idx(id).unwrap();
+        g.leave(i, Zone::Graveyard, false);
+    }
+    let n = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    assert_eq!(g.max_hand_size(0), usize::MAX, "the artifact is later now");
+    let i = g.idx(n).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.players[0].px.no_max_hand = g.stamp();
+    put(&mut g, 0, 0);
+    assert_eq!(g.max_hand_size(0), 5, "a later Necrodominance beats an earlier spell's effect too");
+}

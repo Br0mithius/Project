@@ -6037,7 +6037,7 @@ impl<'a> Game<'a> {
                     self.apply_rule(ctx, "reshuffles the graveyard");
                 }
                 if text.contains("you have no maximum hand size for the rest of the game") {
-                    self.players[me].px.no_max_hand = true;
+                    self.players[me].px.no_max_hand = self.stamp();
                 }
                 let n = self.x_value(ctx, amount).max(0) as u32;
                 self.last_drawn = n as i32;
