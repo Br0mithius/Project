@@ -1,0 +1,89 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1129 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.81 with pairs (gamma 0.1, lambda 0.7834068257188816), 3.81 cards only, 6.94 predicting 0, noise floor 3.05
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.90, cards-only model 4.90, builder's scores 13.53 (rescaled 6.61), predicting 0 14.52. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.71 [95% -3.55, +0.06]
+Proposal (predicted +6.60 ± 1.24): out Generous Revival, Marauding Blight-Priest, Reverent Howl, Rewrite Regrets, Sanguine Indulgence, Too Evil to Stay Dead | in Archive Arbiter, Vampire Nighthawk, Basilisk Collar, H.E.R.B.I.E. Scout Unit, Tinybones, Bauble Burglar, Surgical Precision
+Confirmed on fresh games: +5.04 ± 0.45 -> kept
+  best bench cards (model): Basilisk Collar +0.54; Vampire Nighthawk +0.51; Surgical Precision +0.24; Archive Arbiter +0.23; H.E.R.B.I.E. Scout Unit +0.21; Tinybones, Bauble Burglar +0.21
+  weakest deck cards (model): Sanguine Indulgence -1.15; Marauding Blight-Priest -0.73; Rewrite Regrets -0.70; Too Evil to Stay Dead -0.70; Reverent Howl -0.64; Generous Revival -0.53
+  pair +0.03: out Ghalta the Immovable + in Lich's Relic
+  pair -0.03: out Scrawling Crawler + in Valorous Stance
+  pair -0.03: out Rise of the Dark Realms + in Arcane Signet
+  pair +0.03: out Celebrate the Mountain-king + out Sanguine Indulgence
+  pair -0.03: in Robot Domination + out Swamp
+  pair -0.03: in Robot Domination + in Plains
+  pair -0.03: out Long-Bodied Grey Dog + out Super-Adaptoid
+  pair +0.03: in Murdock's Crusade + out Swamp
+== Black Widow, Double Agent round 2 (1149 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.52 with pairs (gamma 0, lambda 0.6673300616964738), 4.52 cards only, 9.10 predicting 0, noise floor 3.64
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.62, cards-only model 3.62, builder's scores 5.80 (rescaled 5.82), predicting 0 23.26. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.20 [95% -3.64, -0.75]
+Proposal (predicted +2.35 ± 0.89): out Cast Away Doubt, Long-Bodied Grey Dog, Scrawling Crawler, White Widow, Free Agent, Plains | in Dáin, Lord of the Iron Hills, Helpful Hunter, Banishing Light, Exsanguinate, Swamp
+Confirmed on fresh games: +1.00 ± 0.46 -> kept
+  best bench cards (model): Helpful Hunter +0.12; Dáin, Lord of the Iron Hills +0.08; Swamp +0.04; Exsanguinate -0.00; Banishing Light -0.10; Break Under Pressure -0.13
+  weakest deck cards (model): Cast Away Doubt -0.88; Scrawling Crawler -0.53; Solemn Simulacrum -0.44; Long-Bodied Grey Dog -0.41; White Widow, Free Agent -0.35; Hedron Archive -0.31
+optimiser took 4080 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +5.27 ± 0.49 (table +5.75 ± 0.62, league +5.07 ± 0.65; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.97 ± 0.66 (table -, league +2.97 ± 0.66; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.80 ± 0.78 (table -, league +4.80 ± 0.78; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Banishing Light
+1 Basilisk Collar
+1 Baxter Building
+1 Bojuka Bog
+1 Burglar Rat
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Exsanguinate
+1 Fisk Tower
+1 Fumigate
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Meticulous Commons
+1 Mind Stone
+1 Myojin of Night's Reach
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+1 Phyrexian Arena
+7 Plains
+1 Political Triumph
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Scoured Barrens
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+10 Swamp
+1 Temple of Silence
+1 The Kingpin of Crime
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Tinybones, Bauble Burglar
+1 Tinybones, Pocket Nuisance
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+
