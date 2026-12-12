@@ -30,14 +30,14 @@ use std::path::PathBuf;
 pub fn run(data_dir: PathBuf) -> Result<(), String> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("MSH Deckbuilder")
+            .with_title(concat!("Commander League Deck Optimizer ", env!("CARGO_PKG_VERSION")))
             .with_inner_size([1500.0, 920.0])
             .with_min_inner_size([1000.0, 640.0])
             .with_drag_and_drop(true),
         ..Default::default()
     };
     eframe::run_native(
-        "MSH Deckbuilder",
+        "Commander League Deck Optimizer",
         options,
         Box::new(move |cc| Ok(Box::new(GuiApp::new(cc, data_dir)))),
     )
@@ -1299,7 +1299,7 @@ impl GuiApp {
     fn top_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("MSH Deckbuilder").heading().strong().color(Color32::from_rgb(255, 205, 80)));
+            ui.label(RichText::new("Commander League Deck Optimizer").heading().strong().color(Color32::from_rgb(255, 205, 80)));
             ui.separator();
             // Session picker.
             let current = league::session(self.rules.session);

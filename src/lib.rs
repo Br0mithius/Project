@@ -1,4 +1,4 @@
-//! MSH Deckbuilder: build a league commander deck from a Marvel Super Heroes pool.
+//! Commander League Deck Optimizer: build a league commander deck from your league pool.
 //! The windowed app (`msh-deckbuilder`) and the command-line app (`msh-cli`) share this library.
 
 pub mod abilities;
