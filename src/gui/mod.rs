@@ -205,6 +205,9 @@ impl LabTarget {
     }
 }
 
+/// The browser build (web preview).
+const WEB: bool = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 enum LabAuto {
     Off,
@@ -224,6 +227,9 @@ impl LabAuto {
     fn label(self) -> &'static str {
         match self {
             LabAuto::Off => "nothing (run it by hand)",
+            // The browser runs a Lab phase on one worker: far slower than the desktop app.
+            LabAuto::Quick if WEB => "a quick lab",
+            LabAuto::Thorough if WEB => "a thorough lab",
             LabAuto::Quick => "a quick lab (about 1 minute)",
             LabAuto::Thorough => "a thorough lab (about 5 minutes)",
         }
@@ -239,7 +245,8 @@ impl Default for Settings {
             hover_zoom: true,
             zoom_width: 400.0,
             weights: crate::ranking::Weights::default(),
-            lab_auto: LabAuto::Thorough,
+            // In the browser a Lab runs on one core: start it by hand there.
+            lab_auto: if WEB { LabAuto::Off } else { LabAuto::Thorough },
             lab_target: LabTarget::League,
             text_scale: 1.0,
             high_contrast: false,
@@ -2683,10 +2690,17 @@ impl GuiApp {
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (tx, rx) = std::sync::mpsc::channel();
         let progress = done.clone();
-        crate::par::spawn(move || {
-            let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
-            let _ = tx.send(ranks);
-        });
+        // The web version ranks on its workers (several cores, the page stays live).
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::rank(&coll, &rules, weights, done.clone(), tx.clone());
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
+                let _ = tx.send(ranks);
+            });
+        }
         self.rank_job = Some(RankJob {
             done,
             total,
@@ -2750,20 +2764,29 @@ impl GuiApp {
         let (tx, rx) = std::sync::mpsc::channel();
         let ps = phases.clone();
         let name = cmd.name.clone();
-        crate::par::spawn(move || {
-            for (is_table, p) in ps {
-                let report = match &table {
-                    Some(g) if is_table => {
-                        crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, g, &p)
-                    }
-                    _ => crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p),
-                };
-                let stopped = report.is_none();
-                if tx.send((is_table, report)).is_err() || stopped {
-                    return;
-                }
-            }
+        // The web version runs each phase on a worker of its own (the page stays live).
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = phases.iter().all(|(is_table, p)| {
+            crate::webjobs::lab(&cmd.name, &deck, &coll, &rules, effort, *is_table, p.clone(), tx.clone())
         });
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                for (is_table, p) in ps {
+                    let report = match &table {
+                        Some(g) if is_table => {
+                            crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, g, &p)
+                        }
+                        _ => crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p),
+                    };
+                    let stopped = report.is_none();
+                    if tx.send((is_table, report)).is_err() || stopped {
+                        return;
+                    }
+                }
+            });
+        }
         self.lab_job = Some(LabJob {
             pending: phases.len(),
             phases,
@@ -2794,10 +2817,16 @@ impl GuiApp {
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let (d, c) = (done.clone(), cancel.clone());
-        crate::par::spawn(move || {
-            let ms = job.run(&rules, &d, &c);
-            let _ = tx.send(ms);
-        });
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::measure(&deck, &coll, &rules, 8000, league, done.clone(), cancel.clone(), tx.clone());
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let ms = job.run(&rules, &d, &c);
+                let _ = tx.send(ms);
+            });
+        }
         self.measure_job = Some(MeasureJob {
             done,
             total,
@@ -3103,13 +3132,13 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Run quick lab (about 1 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run quick lab" } else { "Run quick lab (about 1 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::QUICK));
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Run thorough lab (about 5 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (about 5 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::THOROUGH));

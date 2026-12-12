@@ -124,7 +124,7 @@ impl Opponents {
 }
 
 /// A deck's measured gain over the base deck: weighted, and against each opponent set.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct Gain {
     pub score: Measure,
     pub table: Option<Measure>,
@@ -236,14 +236,14 @@ fn canon(d: &Deck) -> Vec<(String, u32)> {
 }
 
 /// One accepted change on the way to the optimised deck.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Step {
     pub what: String,
     /// Its gain, measured on games that didn't choose it.
     pub gain: Measure,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct OptReport {
     pub start: Deck,
     pub best: Deck,
@@ -684,7 +684,7 @@ pub fn optimize(
 }
 
 /// A card you could claim, measured in your deck.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Claim {
     pub card: String,
     /// VP to claim it (twice its trade-in value; 0 = a shop or Skill Tree card, whose price
@@ -698,7 +698,47 @@ pub struct Claim {
     pub confirmed: Option<Measure>,
 }
 
-#[derive(Debug, Clone)]
+/// What an optimiser run found (`run_job`).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub enum JobResult {
+    Opt(Option<OptReport>),
+    Claims(Option<ClaimReport>),
+}
+
+/// The optimiser as the app runs it: the claims test (`claims`, over `names`); or, with
+/// `refine` (auto-build's second stage), the swaps the precise card values nominate, each
+/// on enough games to see, and the swap search only when no value nominates anything (a
+/// pool that isn't measured yet); or the swap search.
+#[allow(clippy::too_many_arguments)]
+pub fn run_job(
+    cmd: &Card,
+    deck: &Deck,
+    db: &CardDb,
+    coll: &Collection,
+    rules: &Rules,
+    opp: &Opponents,
+    claims: bool,
+    names: &[String],
+    effort: Effort,
+    refine: bool,
+    p: &Progress,
+) -> JobResult {
+    let nominated = if refine && !claims {
+        value_refine(deck, db, coll, rules, opp, 6000, p).filter(|r| !r.steps.is_empty())
+    } else {
+        None
+    };
+    if let Some(rep) = nominated {
+        JobResult::Opt(Some(rep))
+    } else if claims {
+        JobResult::Claims(test_claims(deck, names, db, rules, opp, 800, 8, p))
+    } else {
+        let rounds = if effort == Effort::THOROUGH { 4 } else { 2 };
+        JobResult::Opt(optimize(cmd, deck, db, coll, rules, opp, effort, rounds, p))
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ClaimReport {
     pub claims: Vec<Claim>,
     pub tested: usize,

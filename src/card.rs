@@ -47,7 +47,7 @@ pub struct Card {
 }
 
 /// A set of colours stored as a bitmask in WUBRG order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash, Serialize, Deserialize)]
 pub struct ColorSet(pub u8);
 
 impl ColorSet {

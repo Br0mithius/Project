@@ -50,11 +50,22 @@ impl GuiApp {
                     result: Arc::new(Mutex::new(None)),
                 };
                 let (db, rules, out) = (self.db.clone(), self.rules.clone(), j.result.clone());
-                crate::par::spawn(move || {
-                    let s =
-                        crate::opponents::season(&db, &rules, crate::ranking::GAUNTLET_SEEDS[0]);
-                    *out.lock().unwrap() = Some(s);
-                });
+                #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+                let on_workers = {
+                    let out = out.clone();
+                    crate::webjobs::season(&db, &self.coll, &rules, crate::ranking::GAUNTLET_SEEDS[0], move |s| {
+                        *out.lock().unwrap() = Some(s);
+                    })
+                };
+                #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+                let on_workers = false;
+                if !on_workers {
+                    crate::par::spawn(move || {
+                        let s =
+                            crate::opponents::season(&db, &rules, crate::ranking::GAUNTLET_SEEDS[0]);
+                        *out.lock().unwrap() = Some(s);
+                    });
+                }
                 ui.data_mut(|d| d.insert_temp(id, j.clone()));
                 j
             }

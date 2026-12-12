@@ -22,7 +22,7 @@ pub struct Variant {
 
 /// A paired measurement against the base deck: the average of (variant won - base won)
 /// over the games, as a fraction (0.02 = two win-rate points), and its standard error.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Measure {
     pub gain: f32,
     pub stderr: f32,
@@ -316,6 +316,8 @@ pub fn play_all_threads(
                     }
                     mine.push((g, one_game(g as u32, decks, gauntlet, rules, seed)));
                     done.fetch_add(decks.len(), Ordering::Relaxed);
+                    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+                    crate::webjobs::tick();
                 }
                 results.lock().unwrap().extend(mine);
             });

@@ -124,7 +124,7 @@ impl Weights {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Parts {
     pub cards: f32,
     pub curve: f32,
@@ -170,7 +170,7 @@ impl Parts {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Evaluation {
     pub commander: String,
     /// Colour The Prismatic Piper adds, if this option uses it.

@@ -1,0 +1,669 @@
+//! The web version's background work: plain web workers, each running its own copy of this
+//! program (no shared memory, stable Rust), so long jobs don't freeze the page and run on
+//! several cores. The page sends a job (its inputs encoded with bincode) to a worker; the
+//! worker runs it, reports progress, and sends the result back. A stopped job's worker is
+//! shut down and replaced.
+//!
+//! Jobs: the commander ranking (split over all the workers, merged and finalized on the
+//! page as `ranking::rank_all` does), a Playtest Lab phase, the Home forecast, the
+//! optimiser (and auto-build's refine), measured card power and the synergy test (one
+//! worker each). They run the same functions as the desktop app's threads.
+//!
+//! Only in the browser build (wasm32-unknown-unknown).
+
+use crate::db::{CardDb, Collection, Rules};
+use crate::deck::Deck;
+use crate::ranking::{self, Evaluation, TestBed};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::atomic::{AtomicBool, AtomicUsize};
+use std::sync::mpsc::Sender;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::*;
+
+// ------------------------------------------------------------------ what a worker gets
+
+/// The data folder's small files (pool, rules, table, opponents...), so a worker sees
+/// what the page sees. The big compiled-in files a worker installs itself.
+#[derive(Serialize, Deserialize)]
+struct Files(Vec<(String, Vec<u8>)>);
+
+/// `Rules` with the fields its saved form leaves out.
+#[derive(Serialize, Deserialize)]
+struct RulesWire {
+    json: String,
+    data_dir: Option<PathBuf>,
+    focus_us: f32,
+    land_goal_override: Option<u32>,
+    lab_keep: Vec<String>,
+    avoid: Vec<String>,
+    keep: Vec<String>,
+}
+
+impl RulesWire {
+    fn from(r: &Rules) -> RulesWire {
+        RulesWire {
+            json: serde_json::to_string(r).unwrap_or_default(),
+            data_dir: r.data_dir.clone(),
+            focus_us: r.focus_us,
+            land_goal_override: r.land_goal_override,
+            lab_keep: r.lab_keep.clone(),
+            avoid: r.avoid.clone(),
+            keep: r.keep.clone(),
+        }
+    }
+    fn rules(self) -> Rules {
+        let mut r: Rules = serde_json::from_str(&self.json).unwrap_or_default();
+        r.data_dir = self.data_dir;
+        r.focus_us = self.focus_us;
+        r.land_goal_override = self.land_goal_override;
+        r.lab_keep = self.lab_keep;
+        r.avoid = self.avoid;
+        r.keep = self.keep;
+        r
+    }
+}
+
+/// What every job gets: the data folder's small files, the pool and the rules.
+#[derive(Serialize, Deserialize)]
+struct Ctx {
+    files: Files,
+    pool: BTreeMap<String, u32>,
+    rules: RulesWire,
+}
+
+/// The jobs a worker runs. Opponent decks (the next table, the peer field) the worker
+/// builds itself from the files, as the page would.
+#[derive(Serialize, Deserialize)]
+enum Job {
+    /// The commander ranking's options `slice`, `slice + slices`, ...
+    Rank { slice: usize, slices: usize },
+    /// One Playtest Lab phase: against the next table (`table::gauntlet`) or the league.
+    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool },
+    /// The Home tab's forecast against the next table.
+    Forecast { deck: Deck, games: u32 },
+    /// The optimiser (and auto-build's refine stage), or the claims test.
+    Opt {
+        commander: String,
+        deck: Deck,
+        claims: bool,
+        names: Vec<String>,
+        effort: crate::lab::Effort,
+        refine: bool,
+        weight: f32,
+    },
+    /// Measured card power in the deck (and every league deck with `league`).
+    Measure { deck: Deck, games: u32, league: bool },
+    /// The simulated season (`opponents::season`), as JSON (its cache's form).
+    Season { seed: u64 },
+    /// The card synergy (package) test.
+    Synergy { deck: Deck, cards: Vec<String>, games: u32, table: bool, seed: u64 },
+}
+
+#[derive(Serialize, Deserialize)]
+struct Input {
+    ctx: Ctx,
+    job: Job,
+}
+
+// ------------------------------------------------------------------ worker side
+
+type Reporter = Box<dyn Fn() -> JsValue>;
+
+thread_local! {
+    /// How the running job reports progress, and when it last did.
+    static REPORT: RefCell<Option<(Reporter, f64)>> = const { RefCell::new(None) };
+}
+
+fn post(key: &str, v: &JsValue) {
+    if let Ok(scope) = js_sys::global().dyn_into::<web_sys::DedicatedWorkerGlobalScope>() {
+        let msg = js_sys::Object::new();
+        let _ = js_sys::Reflect::set(&msg, &key.into(), v);
+        let _ = scope.post_message(&msg);
+    }
+}
+
+/// Called as games finish and Lab stages change (in a worker): sends the page the job's
+/// progress, at most every 200 ms.
+pub fn tick() {
+    REPORT.with(|r| {
+        let mut r = r.borrow_mut();
+        let Some((report, last)) = r.as_mut() else { return };
+        let now = js_sys::Date::now();
+        if now - *last < 200.0 {
+            return;
+        }
+        *last = now;
+        post("progress", &report());
+    });
+}
+
+fn report_with(f: impl Fn() -> JsValue + 'static) {
+    REPORT.with(|r| *r.borrow_mut() = Some((Box::new(f), 0.0)));
+}
+
+/// Progress as `[done, total, stage]`.
+fn report_lab(p: Arc<crate::lab::Progress>) {
+    report_with(move || {
+        js_sys::Array::of3(
+            &(p.done.load(Relaxed) as f64).into(),
+            &(p.total.load(Relaxed) as f64).into(),
+            &p.stage().into(),
+        )
+        .into()
+    });
+}
+
+/// Progress as `[done]`.
+fn report_count(d: Arc<AtomicUsize>) {
+    report_with(move || js_sys::Array::of1(&(d.load(Relaxed) as f64).into()).into());
+}
+
+thread_local! {
+    static DB: RefCell<Option<Rc<CardDb>>> = const { RefCell::new(None) };
+}
+
+fn worker_db() -> Rc<CardDb> {
+    DB.with(|d| {
+        d.borrow_mut()
+            .get_or_insert_with(|| {
+                let dir = crate::paths::web_data_dir();
+                let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
+                db.attach_ratings(&dir);
+                Rc::new(db)
+            })
+            .clone()
+    })
+}
+
+fn ser<T: Serialize>(t: &T) -> Vec<u8> {
+    bincode::serialize(t).unwrap_or_default()
+}
+
+/// Runs one job in a worker (called by the worker script): `input` and the answer are
+/// bincode. An empty answer means the job couldn't run.
+#[wasm_bindgen]
+pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
+    let Ok(Input { ctx, job }) = bincode::deserialize::<Input>(input) else {
+        return Vec::new();
+    };
+    for (path, bytes) in ctx.files.0 {
+        let _ = crate::vfs::write(path, bytes);
+    }
+    let db = worker_db();
+    let rules = ctx.rules.rules();
+    let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
+    let coll = Collection::new(dir.join("collection.txt"), ctx.pool);
+    let table = || crate::table::gauntlet(&crate::table::Table::load(&dir), &db);
+    let never = AtomicBool::new(false);
+    let out = match job {
+        Job::Rank { slice, slices } => {
+            let options = ranking::candidates(&db, &coll, &rules);
+            let bed = TestBed::new(&db, &rules);
+            let mut out: Vec<(usize, Evaluation)> = Vec::new();
+            for (i, (name, piper)) in options.iter().enumerate() {
+                if i % slices != slice {
+                    continue;
+                }
+                if let Some(cmd) = db.get(name) {
+                    out.push((i, ranking::evaluate(cmd, *piper, &db, &coll, &rules, &bed)));
+                }
+                post("progress", &js_sys::Array::of1(&1.into()).into());
+            }
+            ser(&out)
+        }
+        Job::Lab { commander, deck, effort, table: vs_table } => {
+            let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
+            let p = Arc::new(crate::lab::Progress::new());
+            report_lab(p.clone());
+            let report = if vs_table {
+                crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &table(), &p)
+            } else {
+                crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p)
+            };
+            ser(&report)
+        }
+        Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
+        Job::Opt { commander, deck, claims, names, effort, refine, weight } => {
+            let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
+            let p = Arc::new(crate::lab::Progress::new());
+            report_lab(p.clone());
+            let opp = crate::optimize::Opponents {
+                table: table(),
+                league: crate::table::peer_field(&db, &rules),
+                table_weight: weight,
+            };
+            let out = crate::optimize::run_job(
+                &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
+            );
+            ser(&out)
+        }
+        Job::Measure { deck, games, league } => {
+            let d = Arc::new(AtomicUsize::new(0));
+            report_count(d.clone());
+            let job = crate::playtest::simvalues::PoolJob::new(&deck, &db, &coll, &rules, games, league);
+            ser(&job.run(&rules, &d, &never))
+        }
+        Job::Season { seed } => {
+            let s = crate::opponents::season(&db, &rules, seed);
+            ser(&serde_json::to_string(&*s).unwrap_or_default())
+        }
+        Job::Synergy { deck, cards, games, table: vs_table, seed } => {
+            let d = Arc::new(AtomicUsize::new(0));
+            report_count(d.clone());
+            let gauntlet = if vs_table { table() } else { crate::table::peer_field(&db, &rules) };
+            ser(&crate::playtest::synergy::package_synergy(
+                &deck, &cards, &db, &rules, &gauntlet, games, seed, &d, &never,
+            ))
+        }
+    };
+    REPORT.with(|r| *r.borrow_mut() = None);
+    out
+}
+
+// ------------------------------------------------------------------ page side
+
+#[wasm_bindgen]
+extern "C" {
+    /// The URL of this program's JavaScript module (the workers import it too).
+    #[wasm_bindgen(thread_local_v2, js_namespace = ["import", "meta"], js_name = url)]
+    static MODULE_URL: js_sys::JsString;
+}
+
+const WORKER_JS: &str = r#"
+import init, { clo_run_job } from "MODULE_URL";
+let ready = null;
+self.onmessage = async (e) => {
+  if (e.data.module) { ready = init({ module_or_path: e.data.module }); return; }
+  await ready;
+  const out = clo_run_job(e.data.input);
+  self.postMessage({ done: out }, [out.buffer]);
+};
+"#;
+
+type Done = Box<dyn FnOnce(Vec<u8>)>;
+type OnProgress = Rc<dyn Fn(js_sys::Array)>;
+type Stopped = Rc<dyn Fn() -> bool>;
+
+struct Task {
+    input: Vec<u8>,
+    progress: OnProgress,
+    stopped: Stopped,
+    done: Done,
+}
+
+struct Pool {
+    url: String,
+    workers: Vec<web_sys::Worker>,
+    idle: Vec<usize>,
+    queue: VecDeque<Task>,
+    /// What each busy worker is doing (its task without the input).
+    running: Vec<Option<(OnProgress, Stopped, Done)>>,
+}
+
+thread_local! {
+    static POOL: RefCell<Option<Rc<RefCell<Pool>>>> = const { RefCell::new(None) };
+}
+
+/// How many workers: the browser's cores, at most 8; 0 if workers can't start here.
+pub fn workers() -> usize {
+    pool().map_or(0, |p| p.borrow().workers.len())
+}
+
+fn pool() -> Option<Rc<RefCell<Pool>>> {
+    POOL.with(|cell| {
+        if let Some(p) = cell.borrow().as_ref() {
+            return Some(p.clone());
+        }
+        let p = start_pool()?;
+        *cell.borrow_mut() = Some(p.clone());
+        Some(p)
+    })
+}
+
+fn start_pool() -> Option<Rc<RefCell<Pool>>> {
+    let window = web_sys::window()?;
+    let n = (window.navigator().hardware_concurrency() as usize).clamp(1, 8);
+    let script = WORKER_JS.replace("MODULE_URL", &String::from(MODULE_URL.with(Clone::clone)));
+    let parts = js_sys::Array::of1(&script.into());
+    let opts = web_sys::BlobPropertyBag::new();
+    opts.set_type("text/javascript");
+    let blob = web_sys::Blob::new_with_str_sequence_and_options(&parts, &opts).ok()?;
+    let url = web_sys::Url::create_object_url_with_blob(&blob).ok()?;
+    let pool = Rc::new(RefCell::new(Pool {
+        url,
+        workers: Vec::new(),
+        idle: Vec::new(),
+        queue: VecDeque::new(),
+        running: Vec::new(),
+    }));
+    for i in 0..n {
+        let Some(w) = new_worker(&pool, i) else { break };
+        let mut p = pool.borrow_mut();
+        p.workers.push(w);
+        p.idle.push(i);
+        p.running.push(None);
+    }
+    if pool.borrow().workers.is_empty() {
+        return None;
+    }
+    Some(pool)
+}
+
+/// Starts worker `i` (it compiles nothing: it gets this page's compiled module).
+fn new_worker(pool: &Rc<RefCell<Pool>>, i: usize) -> Option<web_sys::Worker> {
+    let wopts = web_sys::WorkerOptions::new();
+    wopts.set_type(web_sys::WorkerType::Module);
+    let url = pool.borrow().url.clone();
+    let w = web_sys::Worker::new_with_options(&url, &wopts).ok()?;
+    let start = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&start, &"module".into(), &wasm_bindgen::module());
+    w.post_message(&start).ok()?;
+    let weak = Rc::downgrade(pool);
+    let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
+        let Some(pool) = weak.upgrade() else { return };
+        let data = e.data();
+        if let Ok(p) = js_sys::Reflect::get(&data, &"progress".into()) {
+            if !p.is_undefined() {
+                let cb = pool.borrow().running[i].as_ref().map(|(p, _, _)| p.clone());
+                if let Some(cb) = cb {
+                    cb(js_sys::Array::from(&p));
+                }
+                sweep(&pool);
+                return;
+            }
+        }
+        let out = js_sys::Reflect::get(&data, &"done".into())
+            .ok()
+            .map(|v| js_sys::Uint8Array::new(&v).to_vec())
+            .unwrap_or_default();
+        let finished = pool.borrow_mut().running[i].take();
+        pool.borrow_mut().idle.push(i);
+        if let Some((_, _, done)) = finished {
+            done(out);
+        }
+        dispatch(&pool);
+    });
+    w.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
+    on_message.forget();
+    Some(w)
+}
+
+/// Shuts down the workers whose jobs were stopped and starts fresh ones in their place.
+fn sweep(pool: &Rc<RefCell<Pool>>) {
+    let stopped: Vec<usize> = {
+        let p = pool.borrow();
+        (0..p.running.len())
+            .filter(|&i| p.running[i].as_ref().is_some_and(|(_, s, _)| s()))
+            .collect()
+    };
+    for i in stopped {
+        pool.borrow().workers[i].terminate();
+        // Its result is dropped, so the job's channel closes (the page sees it stopped).
+        pool.borrow_mut().running[i] = None;
+        if let Some(w) = new_worker(pool, i) {
+            let mut p = pool.borrow_mut();
+            p.workers[i] = w;
+            p.idle.push(i);
+        }
+    }
+    dispatch(pool);
+}
+
+fn dispatch(pool: &Rc<RefCell<Pool>>) {
+    loop {
+        let mut p = pool.borrow_mut();
+        // Jobs stopped before they started are dropped.
+        p.queue.retain(|t| !(t.stopped)());
+        if p.idle.is_empty() || p.queue.is_empty() {
+            return;
+        }
+        let i = p.idle.pop().unwrap();
+        let t = p.queue.pop_front().unwrap();
+        let msg = js_sys::Object::new();
+        let bytes = js_sys::Uint8Array::from(t.input.as_slice());
+        let _ = js_sys::Reflect::set(&msg, &"input".into(), &bytes);
+        p.running[i] = Some((t.progress, t.stopped, t.done));
+        let _ = p.workers[i].post_message(&msg);
+    }
+}
+
+fn data_files(dir: &std::path::Path) -> Files {
+    // The compiled-in files every worker installs itself (`paths::web_data_dir`).
+    let skip = ["cards.json", crate::playtest::simvalues::DEFAULT_FILE];
+    Files(
+        crate::vfs::files_under(dir)
+            .into_iter()
+            .filter(|(p, _)| !skip.iter().any(|s| p.ends_with(s)))
+            .collect(),
+    )
+}
+
+fn ctx(coll: &Collection, rules: &Rules) -> Ctx {
+    let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
+    Ctx {
+        files: data_files(&dir),
+        pool: coll.counts.clone(),
+        rules: RulesWire::from(rules),
+    }
+}
+
+/// Queues `job`; `done` gets its answer (None if the worker couldn't run it). Never
+/// called for a job that `stopped` says was stopped. False if no worker could start (the
+/// caller then runs the job on the page).
+fn run<O: DeserializeOwned + 'static>(
+    coll: &Collection,
+    rules: &Rules,
+    job: Job,
+    progress: impl Fn(js_sys::Array) + 'static,
+    stopped: impl Fn() -> bool + 'static,
+    done: impl FnOnce(Option<O>) + 'static,
+) -> bool {
+    let Some(pool) = pool() else { return false };
+    let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
+    pool.borrow_mut().queue.push_back(Task {
+        input,
+        progress: Rc::new(progress),
+        stopped: Rc::new(stopped),
+        done: Box::new(move |out| done(bincode::deserialize(&out).ok())),
+    });
+    // A job started after another was stopped shouldn't wait behind it.
+    sweep(&pool);
+    true
+}
+
+fn num(a: &js_sys::Array, i: u32) -> usize {
+    a.get(i).as_f64().unwrap_or(0.0) as usize
+}
+
+/// Copies `[done, total, stage]` into a Lab progress.
+fn into_lab(p: Arc<crate::lab::Progress>) -> impl Fn(js_sys::Array) {
+    move |a| {
+        p.done.store(num(&a, 0), Relaxed);
+        p.total.store(num(&a, 1), Relaxed);
+        if let Some(stage) = a.get(2).as_string() {
+            p.set_stage(&stage);
+        }
+    }
+}
+
+/// Copies `[done]` into a counter.
+fn into_count(d: Arc<AtomicUsize>) -> impl Fn(js_sys::Array) {
+    move |a| d.store(num(&a, 0), Relaxed)
+}
+
+/// The commander ranking on the workers (`ranking::rank_with_preview` without the
+/// singleton preview, which the league no longer needs: it is singleton from Session 6).
+/// `done` counts finished options; the rankings arrive on `tx`.
+pub fn rank(
+    coll: &Collection,
+    rules: &Rules,
+    weights: ranking::Weights,
+    done: Arc<AtomicUsize>,
+    tx: Sender<ranking::Rankings>,
+) -> bool {
+    let slices = workers();
+    if slices == 0 {
+        return false;
+    }
+    let results: Rc<RefCell<(usize, Vec<(usize, Evaluation)>)>> = Rc::new(RefCell::new((0, Vec::new())));
+    for slice in 0..slices {
+        let d = done.clone();
+        let (results, tx, weights) = (results.clone(), tx.clone(), weights.clone());
+        run(
+            coll,
+            rules,
+            Job::Rank { slice, slices },
+            move |a| {
+                d.fetch_add(num(&a, 0), Relaxed);
+            },
+            || false,
+            move |part: Option<Vec<(usize, Evaluation)>>| {
+                let mut r = results.borrow_mut();
+                r.0 += 1;
+                r.1.extend(part.unwrap_or_default());
+                if r.0 == slices {
+                    let mut all = std::mem::take(&mut r.1);
+                    // The same order and finishing as `rank_all`.
+                    all.sort_by_key(|(i, _)| *i);
+                    let mut now: Vec<Evaluation> = all.into_iter().map(|(_, e)| e).collect();
+                    ranking::finalize(&mut now, &weights);
+                    let _ = tx.send(ranking::Rankings { now, singleton: None });
+                }
+            },
+        );
+    }
+    true
+}
+
+/// One Playtest Lab phase on a worker; its progress is copied into `progress`, the report
+/// arrives on `tx` as `(table, report)`.
+#[allow(clippy::too_many_arguments)]
+pub fn lab(
+    commander: &str,
+    deck: &Deck,
+    coll: &Collection,
+    rules: &Rules,
+    effort: crate::lab::Effort,
+    table: bool,
+    progress: Arc<crate::lab::Progress>,
+    tx: Sender<(bool, Option<crate::lab::LabReport>)>,
+) -> bool {
+    let p = progress.clone();
+    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table };
+    run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
+        let _ = tx.send((table, r.flatten()));
+    })
+}
+
+/// The Home forecast on a worker: `(rev, forecast)` arrives on `tx`.
+pub fn forecast(
+    deck: &Deck,
+    coll: &Collection,
+    rules: &Rules,
+    games: u32,
+    rev: u64,
+    tx: Sender<(u64, Option<(f32, f32)>)>,
+) -> bool {
+    let job = Job::Forecast { deck: deck.clone(), games };
+    run(coll, rules, job, |_| {}, || false, move |r: Option<Option<(f32, f32)>>| {
+        let _ = tx.send((rev, r.flatten()));
+    })
+}
+
+/// The optimiser on a worker (`optimize::run_job`).
+#[allow(clippy::too_many_arguments)]
+pub fn opt(
+    commander: &str,
+    deck: &Deck,
+    coll: &Collection,
+    rules: &Rules,
+    claims: bool,
+    names: &[String],
+    effort: crate::lab::Effort,
+    refine: bool,
+    weight: f32,
+    progress: Arc<crate::lab::Progress>,
+    tx: Sender<crate::optimize::JobResult>,
+) -> bool {
+    let p = progress.clone();
+    let job = Job::Opt {
+        commander: commander.to_string(),
+        deck: deck.clone(),
+        claims,
+        names: names.to_vec(),
+        effort,
+        refine,
+        weight,
+    };
+    run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
+        if let Some(r) = r {
+            let _ = tx.send(r);
+        }
+    })
+}
+
+/// Measured card power on a worker (`simvalues::PoolJob::run`).
+#[allow(clippy::too_many_arguments)]
+pub fn measure(
+    deck: &Deck,
+    coll: &Collection,
+    rules: &Rules,
+    games: u32,
+    league: bool,
+    done: Arc<AtomicUsize>,
+    cancel: Arc<AtomicBool>,
+    tx: Sender<Vec<crate::playtest::simvalues::Measurement>>,
+) -> bool {
+    let job = Job::Measure { deck: deck.clone(), games, league };
+    run(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Vec<_>>| {
+        if let Some(r) = r {
+            let _ = tx.send(r);
+        }
+    })
+}
+
+/// The synergy test on a worker (`synergy::package_synergy`).
+#[allow(clippy::too_many_arguments)]
+pub fn synergy(
+    deck: &Deck,
+    cards: &[String],
+    coll: &Collection,
+    rules: &Rules,
+    games: u32,
+    table: bool,
+    seed: u64,
+    done: Arc<AtomicUsize>,
+    cancel: Arc<AtomicBool>,
+    tx: Sender<Result<Option<crate::playtest::synergy::PackageReport>, String>>,
+) -> bool {
+    let job = Job::Synergy { deck: deck.clone(), cards: cards.to_vec(), games, table, seed };
+    run(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Result<_, String>>| {
+        if let Some(r) = r {
+            let _ = tx.send(r);
+        }
+    })
+}
+
+/// The season simulation on a worker; `done` gets it, remembered and cached on the page
+/// (`opponents::adopt`).
+pub fn season(
+    db: &CardDb,
+    coll: &Collection,
+    rules: &Rules,
+    seed: u64,
+    done: impl FnOnce(Arc<crate::season::Season>) + 'static,
+) -> bool {
+    let (db, r) = (db.clone(), rules.clone());
+    run(coll, rules, Job::Season { seed }, |_| {}, || false, move |s: Option<String>| {
+        let s: crate::season::Season =
+            s.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
+        done(crate::opponents::adopt(&db, &r, seed, s));
+    })
+}
