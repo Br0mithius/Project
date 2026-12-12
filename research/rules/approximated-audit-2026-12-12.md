@@ -75,6 +75,21 @@ Ranked by where the card is played: the Thanos 75-card list, then the league dec
 4. **Nick Fury, Agent of S.H.I.E.L.D.** (JD): a double-faced Hero put onto the battlefield isn't offered the transform.
 5. Smaller: Enchanted River's Grasp's "remove all counters" leaves stun and keyword counters; Necrodominance's hand size of five against a "no maximum hand size" effect takes the larger, not the later timestamp; An Unexpected Party's chosen type isn't fixed as it enters; Echo and Scientist Supreme copy the last resolved ability rather than one on the stack.
 
+## Second pass (12 Dec): untested entries checked
+
+The first pass left 51 abilities approximated, many of them only because no test checked them. A test now checks 26 of those against the card text, and all 26 hold. They are relabelled exact, each naming its test in `conformance_tests.rs`:
+
+Cryotheory Adept (graveyard activation), Crystal Barricade, Diamond Mare, Divining Duelist, Giant-Sized Flying Ant, Elven Raft-Steerer, Dwarven Mauler, Warrior's Blades, Earth's Mightiest Heroes, Faebloom Trick, Genesis Wave, Getaway Barrel, Giada, Grim Repriser, Proctor of Potential, Moonstone, Ravenous Amulet, Redcap Gutter-Dweller, Robot Domination, Sanctum Lurker, Shang-Chi, Starlight Snare (both abilities), The Great Goblin, Through the Forest Gate and Construct a Cosmic Cube (the second-draw trigger).
+
+The tests found two new gaps. Both now carry GAP notes, and their fixes go to the SIM 23 batch:
+
+- **Snowslope Hunter** (and M.O.D.O.K., Rescue Girl, Wishclaw Talisman, Scientist Supreme): "Activate only during your turn" isn't enforced for abilities of permanents. "Only as a sorcery" is checked only for graveyard and hand activations.
+- **Ironheart, Clever Champion**: improvise taps only noncreature artifacts. CR 702.126a allows any untapped artifact, so Ironheart herself should count.
+
+Inside Information is still approximated: the exile and play part is checked, but paying life instead of mana isn't. An Unexpected Party's note now names the remaining gap: with no creature out, no type is fixed. The SIM 23 batch fixes it.
+
+After this pass there are **25 approximated** abilities. Four copy-effect lines in decks (Secret Invasion, Fin Fang Foom, Nick Fury, Boughside Wanderers) and the copy cards with no deck all have SIM 23 patches in `/mnt/project-files/design/`, so they get relabelled once that batch is on main. Still open: Baron Helmut Zemo and Uldaros Theorix (copies cast from exile or the graveyard), Grim Reaper, Inside Information's life payment, Necrodominance's timestamp order, and Echo and Scientist Supreme (copying an ability on the stack).
+
 ## Builder note
 
 Hare Apparent's "a deck can have any number of cards named ~" has no effect in a game, but the deck checker still treats it as singleton.
