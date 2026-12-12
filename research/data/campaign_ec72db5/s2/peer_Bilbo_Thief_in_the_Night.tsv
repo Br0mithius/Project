@@ -1,0 +1,72 @@
+# measure_commander: Bilbo, Thief in the Night - deck research/data/campaign_ec72db5/inputs/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 22
+# baseline: average of 5 typical cards of each cost (seed 1): Goblin Firebomb | Super Intelligence | Expedition Map | Aegis Turtle | Most Decrepit Old Bird || Hydraulic Helper | Loki, God of Mischief | A.I.M. Synthoids | Living Library | Ravenous Amulet || Rune-Sealed Wall | Ultron, Artificial Malevolence | The Black Arrow | Burnished Hart | Enchanted River's Grasp || High Fae Trickster | Solemn Simulacrum | Homunculus Horde | Juggernaut | Bigfin Bouncer || Jace, Reality Sculptor | Gandalf, Wandering Wizard | Voracious Greatshark | Yargle, Goliath of Otaria | Archmage of Runes || Time Stop | Lake-town Mariners | Self-Reflection | Archive Arbiter | Curator of Destinies || Emrakul, the Exigent Doom | Atlantis Attacks | The Ten Rings | Tolarian Terror | Multiversal Incursion
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arcanis the Omnipotent	own	1.778	1.038	450	1.752	0.734	1050	1.760	0.601	22	82	2026-12-12
+Basilisk Collar	own	2.400	1.137	450	1.581	0.660	1050	1.827	0.575	22	82	2026-12-12
+Burrog Befuddler	own	2.000	1.079	450	-0.248	0.581	1050	0.427	0.520	22	82	2026-12-12
+Captain America's Shield	own	2.667	1.186	450	0.857	0.682	1050	1.400	0.595	22	82	2026-12-12
+Confiscate	own	2.356	1.191	450	1.410	0.734	1050	1.693	0.626	22	82	2026-12-12
+Cosmic Cube	own	1.822	1.132	450	0.286	0.679	1050	0.747	0.584	22	82	2026-12-12
+Extravagant Replication	own	1.156	1.061	450	1.200	0.602	1050	1.187	0.528	22	82	2026-12-12
+Lightshell Duo	own	0.133	1.076	450	0.686	0.642	1050	0.520	0.553	22	82	2026-12-12
+Master's Councillors	own	0.044	1.214	450	0.419	0.631	1050	0.307	0.572	22	82	2026-12-12
+Negate	own	0.578	1.019	450	0.400	0.628	1050	0.453	0.535	22	82	2026-12-12
+Propaganda	own	5.689	1.168	450	3.829	0.713	1050	4.387	0.610	22	82	2026-12-12
+River's Rebuke	own	1.111	1.150	450	2.381	0.707	1050	2.000	0.603	22	82	2026-12-12
+Shipwreck Dowser	own	-0.311	1.251	450	-0.076	0.623	1050	-0.147	0.576	22	82	2026-12-12
+Sire of Seven Deaths	own	4.400	1.258	450	2.190	0.731	1050	2.853	0.636	22	82	2026-12-12
+Sol Ring	own	5.067	1.333	450	1.352	0.702	1050	2.467	0.633	22	82	2026-12-12
+Super-Adaptoid	own	3.689	1.163	450	1.314	0.597	1050	2.027	0.545	22	82	2026-12-12
+A.I.M. Synthoids	outside	1.111	0.976	450	-0.267	0.469	1050	0.147	0.440	22	82	2026-12-12
+Aegis Turtle	outside	2.222	1.083	450	0.210	0.486	1050	0.813	0.471	22	82	2026-12-12
+An Offer You Can't Refuse	outside	0.222	0.988	450	0.590	0.552	1050	0.480	0.487	22	82	2026-12-12
+Arc Reactor	outside	-0.444	0.876	450	1.067	0.576	1050	0.613	0.481	22	82	2026-12-12
+Attuma, Atlantean Warlord	outside	0.889	1.060	450	-0.743	0.578	1050	-0.253	0.514	22	82	2026-12-12
+Bigfin Bouncer	outside	0.444	1.132	450	0.114	0.577	1050	0.213	0.528	22	82	2026-12-12
+Brineborn Cutthroat	outside	0.667	0.925	450	0.590	0.447	1050	0.613	0.418	22	82	2026-12-12
+Chandra, Chill of Compliance	outside	1.778	0.927	450	-0.171	0.490	1050	0.413	0.442	22	82	2026-12-12
+Clinquant Skymage	outside	0.000	0.818	450	0.495	0.527	1050	0.347	0.443	22	82	2026-12-12
+Commander's Sphere	outside	0.889	1.060	450	0.019	0.578	1050	0.280	0.515	22	82	2026-12-12
+Curator of Destinies	outside	2.000	1.070	450	0.210	0.612	1050	0.747	0.535	22	82	2026-12-12
+Dependable Quinjet	outside	1.111	1.006	450	0.971	0.602	1050	1.013	0.518	22	82	2026-12-12
+Dictate of Kruphix	outside	0.222	0.871	450	-0.648	0.506	1050	-0.387	0.440	22	82	2026-12-12
+Elven Raft-Steerer	outside	0.222	0.859	450	-0.267	0.449	1050	-0.120	0.407	22	82	2026-12-12
+Emrakul, the Exigent Doom	outside	3.333	1.081	450	2.210	0.664	1050	2.547	0.567	22	82	2026-12-12
+Eye of Jace	outside	-0.444	0.962	450	0.495	0.551	1050	0.213	0.482	22	82	2026-12-12
+Fateful Discovery	outside	-0.444	0.755	450	-0.076	0.567	1050	-0.187	0.457	22	82	2026-12-12
+Fellwar Stone	outside	1.556	1.108	450	1.257	0.579	1050	1.347	0.524	22	82	2026-12-12
+Flashfreeze	outside	2.000	1.023	450	0.305	0.495	1050	0.813	0.463	22	82	2026-12-12
+Frozen in Ice	outside	0.444	0.853	450	0.019	0.463	1050	0.147	0.413	22	82	2026-12-12
+Gilded Lotus	outside	1.556	0.868	450	0.876	0.579	1050	1.080	0.482	22	82	2026-12-12
+Heraldic Banner	outside	1.333	1.086	450	1.162	0.623	1050	1.213	0.544	22	82	2026-12-12
+Imprisoned in the Moon	outside	0.667	0.870	450	0.210	0.505	1050	0.347	0.439	22	82	2026-12-12
+Into the Roil	outside	1.111	0.956	450	0.114	0.631	1050	0.413	0.527	22	82	2026-12-12
+Iron Man Armor	outside	-0.667	0.957	450	-1.410	0.504	1050	-1.187	0.455	22	82	2026-12-12
+Juggernaut	outside	-0.667	0.915	450	-0.933	0.514	1050	-0.853	0.453	22	82	2026-12-12
+Kaito, Cunning Infiltrator	outside	1.556	0.944	450	0.495	0.547	1050	0.813	0.477	22	82	2026-12-12
+Kang the Conqueror	outside	2.889	1.047	450	0.971	0.637	1050	1.547	0.546	22	82	2026-12-12
+Keeper of the Quiet Hour	outside	2.000	0.910	450	-0.362	0.455	1050	0.347	0.420	22	82	2026-12-12
+Key to the Side-Door	outside	-0.889	0.817	450	0.210	0.539	1050	-0.120	0.450	22	82	2026-12-12
+Kid Loki	outside	-0.444	0.952	450	0.686	0.509	1050	0.347	0.457	22	82	2026-12-12
+Kitesail Corsair	outside	0.667	0.904	450	0.114	0.407	1050	0.280	0.393	22	82	2026-12-12
+Living Library	outside	-0.222	0.936	450	-0.457	0.520	1050	-0.387	0.460	22	82	2026-12-12
+Lunar Insight	outside	1.111	1.016	450	0.876	0.619	1050	0.947	0.530	22	82	2026-12-12
+Lyra, Tolarian Archangel	outside	-0.667	0.915	450	-0.552	0.587	1050	-0.587	0.494	22	82	2026-12-12
+Mazemind Tome	outside	0.222	1.008	450	0.781	0.584	1050	0.613	0.508	22	82	2026-12-12
+Micromancer	outside	1.778	1.066	450	0.590	0.606	1050	0.947	0.531	22	82	2026-12-12
+Mischievous Mystic	outside	-0.222	0.859	450	0.305	0.527	1050	0.147	0.450	22	82	2026-12-12
+Mister Fantastic, Reed Richards	outside	0.222	0.947	450	-0.267	0.538	1050	-0.120	0.472	22	82	2026-12-12
+Ms. Marvel, Kamala Khan	outside	0.667	0.835	450	-0.267	0.481	1050	0.013	0.419	22	82	2026-12-12
+Multiversal Incursion	outside	2.889	0.999	450	1.638	0.635	1050	2.013	0.536	22	82	2026-12-12
+Precise Redaction	outside	-1.111	0.869	450	0.495	0.554	1050	0.013	0.467	22	82	2026-12-12
+Protege's Awakening	outside	0.889	0.992	450	1.543	0.631	1050	1.347	0.532	22	82	2026-12-12
+Quick-Draw Katana	outside	-1.333	0.828	450	-0.457	0.477	1050	-0.720	0.416	22	82	2026-12-12
+S.H.I.E.L.D. Deployment Drone	outside	2.444	0.929	450	-0.076	0.461	1050	0.680	0.427	22	82	2026-12-12
+Scrawling Crawler	outside	2.889	1.093	450	1.257	0.652	1050	1.747	0.562	22	82	2026-12-12
+Self-Reflection	outside	2.000	1.042	450	0.971	0.629	1050	1.280	0.540	22	82	2026-12-12
+Super Suit	outside	1.333	0.981	450	-0.362	0.515	1050	0.147	0.465	22	82	2026-12-12
+The Ten Rings	outside	1.778	1.103	450	1.352	0.667	1050	1.480	0.572	22	82	2026-12-12
+The Theorist, Jace Beleren	outside	3.556	1.238	450	1.829	0.717	1050	2.347	0.625	22	82	2026-12-12
+Theorist's Proxy	outside	1.333	1.077	450	0.114	0.570	1050	0.480	0.514	22	82	2026-12-12
+Well-Worn Spatula	outside	0.222	0.915	450	0.686	0.580	1050	0.547	0.490	22	82	2026-12-12
+Worn Powerstone	outside	2.667	1.108	450	1.162	0.577	1050	1.613	0.523	22	82	2026-12-12
