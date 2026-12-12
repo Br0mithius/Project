@@ -613,7 +613,8 @@ impl GuiApp {
         // On a phone the window is centred and no wider than the screen.
         let narrow = ctx.content_rect().width() < super::super::NARROW_WIDTH;
         let (offset, max_w, title) = if narrow {
-            (vec2(0.0, -40.0), ctx.content_rect().width() - 24.0, 22.0)
+            // A little low, so the Menu & log bar above the table stays free.
+            (vec2(0.0, 40.0), ctx.content_rect().width() - 24.0, 22.0)
         } else {
             (vec2(-160.0, -60.0), f32::INFINITY, 30.0)
         };
