@@ -1,0 +1,92 @@
+refined start in 1 s
+== Smaug, Wicked Worm round 1 (994 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 1.63 with pairs (gamma 0.3, lambda 0.11046192384427288), 1.69 cards only, 5.41 predicting 0, noise floor 2.84
+Proposal (predicted +7.77): out Desecration Demon, Draconic Visitor, Dread Summons, Lathliss, Dragon Queen, Rune-Scarred Demon, Terror of Mount Velus | in Gilded Lotus, Rank Rat, Vampire Spawn, Hedron Archive, Mind Stone, Firespitter Whelp
+Confirmed on fresh games: +6.08 ± 0.46 -> kept
+  best bench cards (model): Rank Rat +0.39; Firespitter Whelp +0.21; Hedron Archive +0.19; Tinybones, Bauble Burglar +0.18; Gilded Lotus +0.14; Blasphemous Edict +0.13
+  weakest deck cards (model): Lathliss, Dragon Queen -1.23; Dread Summons -1.19; Desecration Demon -1.09; Terror of Mount Velus -1.00; Rune-Scarred Demon -0.64; Fireshrieker -0.61
+  pair -0.19: out Gathering of Darkness + out Terror of Mount Velus
+  pair -0.19: out Terror of Mount Velus + in Red Hulk
+  pair +0.19: out Terror of Mount Velus + in Mind Stone
+  pair +0.19: out Hawkeye, Young Avenger + in Hawkeye, Master Marksman
+  pair +0.19: out Mazemind Tome + in Visions of Villainy
+  pair +0.18: out Draconic Visitor + in Gilded Lotus
+  pair +0.17: out Super-Adaptoid + in Burglar Rat
+  pair +0.17: out Dread Summons + in Hawkeye, Master Marksman
+== Smaug, Wicked Worm round 2 (961 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 2.35 with pairs (gamma 0.3, lambda 0.4293398481704554), 2.36 cards only, 11.01 predicting 0, noise floor 3.31
+Proposal (predicted +3.06): out Crux of Fate, Down, Down to Goblin-town, Fireshrieker, Firespitter Whelp, Gathering of Darkness, Nullpriest of Oblivion | in Rune-Scarred Demon, Burglar Rat, Myojin of Night's Reach, Mabel, Bitter Recluse, Way of the Pyromancer, Visions of Villainy
+Confirmed on fresh games: +2.88 ± 0.47 -> kept
+  best bench cards (model): Rune-Scarred Demon +0.41; Way of the Pyromancer +0.17; Myojin of Night's Reach +0.16; Burglar Rat +0.01; Visions of Villainy -0.22; Mabel, Bitter Recluse -0.23
+  weakest deck cards (model): Gathering of Darkness -0.59; Crux of Fate -0.37; Nullpriest of Oblivion -0.32; Fireshrieker -0.29; Firespitter Whelp -0.23; Break Under Pressure -0.19
+  pair -0.12: out Electroduplicate + in Rune-Scarred Demon
+  pair -0.12: out Vampire Nighthawk + in Myojin of Night's Reach
+  pair -0.12: out Vampire Nighthawk + in Long-Bodied Grey Dog
+  pair +0.12: out Electroduplicate + out Extended Absence
+  pair +0.11: out Rank Rat + in Lathliss, Dragon Queen
+  pair +0.11: out Hawkeye, Young Avenger + out Tinybones, Pocket Nuisance
+  pair -0.11: in Rune-Scarred Demon + in Myojin of Night's Reach
+  pair +0.11: out Zombify + in Tinybones, Bauble Burglar
+optimiser took 1957 s
+optimised vs start on gate games: +6.71 ± 0.43
+final deck (Smaug, Wicked Worm):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Avengers Tower
+1 Avengers: Under Siege
+1 Baxter Building
+1 Blasphemous Act
+1 Bloodfell Caves
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Break Under Pressure
+1 Burglar Rat
+1 Cast Away Doubt
+1 Castle Doom
+1 Command Tower
+1 Doctor Doom
+1 Dragonmaster Outcast
+1 Electroduplicate
+1 Exotic Orchard
+1 Exsanguinate
+1 Extended Absence
+1 Gilded Lotus
+1 Goblin-town
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hawkeye, Young Avenger
+1 Hedron Archive
+1 Hell's Kitchen
+1 Impact Tremors
+1 Mabel, Bitter Recluse
+1 Marauding Blight-Priest
+1 Massacre Wurm
+1 Mazemind Tome
+1 Mind Stone
+7 Mountain
+1 Myojin of Night's Reach
+1 Overwrite the Multiverse
+1 Path of Ancestry
+1 Rakdos Guildgate
+1 Rank Rat
+1 Rewrite Regrets
+1 Rune-Scarred Demon
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Stingerquill Annex
+1 Super-Adaptoid
+1 Surveillance Room
+10 Swamp
+1 The Ten Rings
+1 The Vision
+1 Tinybones, Pocket Nuisance
+1 Too Evil to Stay Dead
+1 Vampire Nighthawk
+1 Vampire Spawn
+1 Villainous Hideout
+1 Vision of Love
+1 Visions of Villainy
+1 Way of the Pyromancer
+1 Zombify
+
