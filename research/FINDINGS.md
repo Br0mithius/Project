@@ -1821,6 +1821,9 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
   on independent baselines. Chosen on selection seeds, then **+1.99 ± 0.14 on 8 held-out seeds (8/8)**
   and Thanos gate +0.5 over main on 3 held-out gate seeds. Lesson: a per-deck zero shift alone moves
   builds, because the filler floor is an absolute level.
+  The centring was chosen after the first gate failed (forking paths); the guard is the held-out runs:
+  author seeds 571-593 and gate seeds 2-4, reviewer seeds 601-617 (+2.05 ± 0.08, 8/8) and SIM 25 gate
+  seeds 101/202/303 (+0.26 ± 0.34 over main). Follow-up: make the filler floor relative to the baseline.
 - Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
   most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
   No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).
