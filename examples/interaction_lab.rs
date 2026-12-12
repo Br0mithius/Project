@@ -30,7 +30,32 @@ fn main() {
     db.attach_ratings(&dir);
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
     let mut coll = Collection::load(&dir.join("collection.txt")).expect("collection");
-    let opp = Opponents::standard(&dir, &db, &rules);
+    let standard = Opponents::standard(&dir, &db, &rules);
+    // `IX_HOLDOUT=1`: the search plays the table and half the peer field (even decks); the
+    // other half, and the built-in test gauntlet, are kept for judging the result only.
+    let holdout = std::env::var_os("IX_HOLDOUT").is_some();
+    let half = |odd: usize| -> Vec<msh_deckbuilder::playtest::Prepared> {
+        standard
+            .league
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i % 2 == odd)
+            .map(|(_, p)| p.with_swaps(&[]))
+            .collect()
+    };
+    let opp = if holdout {
+        Opponents {
+            table: standard.table.iter().map(|p| p.with_swaps(&[])).collect(),
+            league: half(0),
+            table_weight: standard.table_weight,
+        }
+    } else {
+        Opponents {
+            table: standard.table.iter().map(|p| p.with_swaps(&[])).collect(),
+            league: standard.league.iter().map(|p| p.with_swaps(&[])).collect(),
+            table_weight: standard.table_weight,
+        }
+    };
     let path = std::path::Path::new(&a[1]);
     let golden = path
         .is_file()
@@ -206,42 +231,91 @@ fn main() {
         }
     }
     println!("optimiser took {:.0} s", t0.elapsed().as_secs_f32());
+    // Judging, on games of their own (`IX_GATE_SEED`): the optimised deck, the tested deck
+    // and any `IX_REF` decks (comma-separated files: hand-built lists to measure against),
+    // each against the start, paired where they differ by swaps. 95% intervals are ±1.96 se
+    // of the per-game paired difference.
     let gate_games: u32 = env("IX_GATE_GAMES", 8000);
-    if let Some(g) = golden {
+    let gate_seed: u64 = env("IX_GATE_SEED", 0x6A7Eu64);
+    let mut judged: Vec<(String, Deck)> = vec![("optimised".into(), deck.clone())];
+    if built.cards != start.cards {
+        judged.push(("auto-build".into(), built.clone()));
+    }
+    if let Some(g) = &golden {
+        judged.push(("tested deck".into(), g.clone()));
+    }
+    if let Ok(refs) = std::env::var("IX_REF") {
+        for f in refs.split(',') {
+            let d = Deck::load(std::path::Path::new(f), &db).expect("IX_REF deck");
+            judged.push((format!("reference {}", f), d));
+        }
+    }
+    let decks: Vec<Deck> = judged.iter().map(|(_, d)| d.clone()).collect();
+    let none = Vec::new;
+    let mut sets: Vec<(&str, Opponents)> = vec![(
+        "search opponents",
+        Opponents {
+            table: opp.table.iter().map(|p| p.with_swaps(&[])).collect(),
+            league: opp.league.iter().map(|p| p.with_swaps(&[])).collect(),
+            table_weight: opp.table_weight,
+        },
+    )];
+    if holdout {
+        sets.push((
+            "held-out peer half",
+            Opponents {
+                table: none(),
+                league: half(1),
+                table_weight: 0.0,
+            },
+        ));
+        sets.push((
+            "built-in test gauntlet",
+            Opponents {
+                table: none(),
+                league: msh_deckbuilder::ranking::TestBed::new(&db, &rules).gauntlet,
+                table_weight: 0.0,
+            },
+        ));
+    }
+    for (label, o) in &sets {
         let gains = compare(
-            &g,
-            &[built.clone(), start.clone(), deck.clone()],
+            &start,
+            &decks,
             &db,
-            &opp,
+            o,
             &rules,
             gate_games,
-            env("IX_GATE_SEED", 0x6A7Eu64),
+            gate_seed,
             &Progress::new(),
         );
-        for (label, x) in ["auto-build", "start", "optimised"].iter().zip(&gains) {
+        for ((name, _), x) in judged.iter().zip(&gains) {
+            let part = |m: Option<msh_deckbuilder::playtest::lab::Measure>| {
+                m.map_or("-".to_string(), |m| {
+                    format!("{:+.2} ± {:.2}", m.gain * 100.0, m.stderr * 100.0)
+                })
+            };
             println!(
-                "gap to the tested deck, {}: {:+.2} ± {:.2}",
+                "judged [{}] {} vs start: {:+.2} ± {:.2} (table {}, league {}; {} games per set)",
                 label,
+                name,
                 x.score.gain * 100.0,
-                x.score.stderr * 100.0
+                x.score.stderr * 100.0,
+                part(x.table),
+                part(x.league),
+                gate_games
             );
         }
-    } else if deck.cards != start.cards {
-        let x = compare(
-            &start,
-            std::slice::from_ref(&deck),
-            &db,
-            &opp,
-            &rules,
-            gate_games,
-            env("IX_GATE_SEED", 0x6A7Eu64),
-            &Progress::new(),
-        )[0];
-        println!(
-            "optimised vs start on gate games: {:+.2} ± {:.2}",
-            x.score.gain * 100.0,
-            x.score.stderr * 100.0
-        );
+    }
+    if let Ok(dirw) = std::env::var("IX_WRITE") {
+        let _ = std::fs::create_dir_all(&dirw);
+        for (tag, d) in [("start", &start), ("optimised", &deck)] {
+            let mut text = format!("Commander\n1 {}\n\nDeck\n", cmd.name);
+            for (n, k) in &d.cards {
+                text += &format!("{} {}\n", k, n);
+            }
+            let _ = std::fs::write(format!("{}/{}.txt", dirw, tag), text);
+        }
     }
     let mut out = String::new();
     for (n, k) in &deck.cards {
