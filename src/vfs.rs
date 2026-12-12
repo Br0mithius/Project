@@ -88,15 +88,33 @@ mod web {
         })
     }
 
+    thread_local! {
+        /// Files the browser refused to keep (storage full), for the app to warn about.
+        static NOT_KEPT: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Takes the files written since the last call that won't be there next visit:
+    /// larger than the browser storage takes per file, or refused because it is full.
+    pub fn take_not_kept() -> Vec<String> {
+        NOT_KEPT.with(|n| std::mem::take(&mut *n.borrow_mut()))
+    }
+
     fn keep(k: &str, bytes: &[u8]) {
         let Some(s) = storage() else { return };
         let item = format!("{}{}", PREFIX, k);
-        match std::str::from_utf8(bytes) {
-            Ok(text) if bytes.len() <= KEEP_MAX => {
-                let _ = s.set_item(&item, text);
-            }
-            _ => {
-                let _ = s.remove_item(&item);
+        let kept = match std::str::from_utf8(bytes) {
+            Ok(text) if bytes.len() <= KEEP_MAX => s.set_item(&item, text).is_ok(),
+            _ => false,
+        };
+        if !kept {
+            // Never leave an older copy to come back next visit.
+            let _ = s.remove_item(&item);
+            // (The compiled-in files come back by themselves; the opponents' cache is rebuilt.)
+            let user_file = !["cards.json", "sim_card_values_default.tsv", "gauntlet_cache"]
+                .iter()
+                .any(|f| k.contains(f));
+            if user_file {
+                NOT_KEPT.with(|n| n.borrow_mut().push(k.to_string()));
             }
         }
     }

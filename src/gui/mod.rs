@@ -5114,6 +5114,18 @@ impl eframe::App for GuiApp {
         self.images.poll(&ctx);
         self.poll_jobs(&ctx);
         self.handle_dropped_files(&ctx);
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            let lost = crate::vfs::take_not_kept();
+            if !lost.is_empty() {
+                let names: Vec<&str> =
+                    lost.iter().map(|p| p.rsplit('/').next().unwrap_or(p)).collect();
+                self.status = format!(
+                    "Not saved in this browser (storage full or file too big): {}. It stays until you close the page.",
+                    names.join(", ")
+                );
+            }
+        }
         // Ctrl + / Ctrl - zoom: remember the size the user picked.
         let zoom = ctx.zoom_factor();
         if (zoom - self.settings.text_scale).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
@@ -5322,6 +5334,19 @@ impl eframe::App for GuiApp {
             Tab::Season => {
                 egui::CentralPanel::default().show(ui, |ui| self.season_tab(ui, &mut acts));
             }
+            // A game by hand needs a second thread waiting for your moves: desktop only for
+            // now (the web version would wait forever).
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            Tab::Play => {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.heading("Play a game");
+                    ui.label(
+                        "Playing a game by hand is in the desktop app only for now. The deck \
+                         builder, commander ranking and the rest work here.",
+                    );
+                });
+            }
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             Tab::Play => self.play_tab(ui),
             Tab::Archetypes => {
                 Panel::right("inspector_a")
