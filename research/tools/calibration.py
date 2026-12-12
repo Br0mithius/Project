@@ -30,6 +30,9 @@ BOARD = os.path.join(ROOT, "research", "metrics", "scoreboard.tsv")
 FIELD = ["Andrew.txt", "Drake.txt", "JD.txt", "Javi.txt", "John.txt", "Spencer.txt", "Thomas.txt", "Will.txt"]
 # Leaderboard player -> deck file today (the decks they play now; Brom's is the hero list).
 PLAYER_DECK = {p: p + ".txt" for p in ["Andrew", "Drake", "JD", "Javi", "John", "Spencer", "Thomas", "Will"]}
+# Players whose leaderboard record was with another commander than today's deck file.
+CHANGED = {"JD": "Titania then, Nick Fury now", "Spencer": "Smaug then, Ramos now",
+           "Javi": "Thranduil then, Super-Skrull now", "John": "The Great Goblin then, Elrond now"}
 
 
 def example(name):
@@ -173,17 +176,21 @@ def main():
         res = run_baseline(d, games, [PLAYER_DECK[p] for p, _, _ in lb])
         print(f"\nLeaderboard (league_data/real_results.md) vs today's deck files in random pods of the {len(lb)} "
               f"decks (no focus; the decks have changed since):")
-        ll_s = ll_b = 0.0
-        tot = 0
+        acc = {True: [0.0, 0.0, 0], False: [0.0, 0.0, 0]}  # same commander?: [sim, base, games]
         for p, g, w in lb:
             q = next(v for (lab, h), v in res.items() if lab == p)
-            ll_s += -(w * math.log(max(q, 1e-3)) + (g - w) * math.log(max(1 - q, 1e-3)))
-            ll_b += -(w * math.log(0.25) + (g - w) * math.log(0.75))
-            tot += g
+            same = p not in CHANGED
+            acc[same][0] += -(w * math.log(max(q, 1e-3)) + (g - w) * math.log(max(1 - q, 1e-3)))
+            acc[same][1] += -(w * math.log(0.25) + (g - w) * math.log(0.75))
+            acc[same][2] += g
             l2, h2 = wilson(w, g)
-            print(f"  {p:<8} real {w}-{g - w} ({w / g:.0%}, 95% {l2:.0%}-{h2:.0%})   sim {q:.0%}")
-        print(f"  log-loss per player-game: simulator {ll_s / tot:.3f}, base rate {ll_b / tot:.3f} "
-              f"({tot} player-games)")
+            print(f"  {p:<8} real {w}-{g - w} ({w / g:.0%}, 95% {l2:.0%}-{h2:.0%})   sim {q:.0%}"
+                  + ("" if same else f"   (commander changed: {CHANGED[p]})"))
+        s_, b_, n_ = acc[True]
+        print(f"  log-loss per player-game, same commanders only: simulator {s_ / n_:.3f}, base rate {b_ / n_:.3f} ({n_} player-games)")
+        s2, b2, n2 = s_ + acc[False][0], b_ + acc[False][1], n_ + acc[False][2]
+        print(f"  all players: simulator {s2 / n2:.3f}, base rate {b2 / n2:.3f} ({n2} player-games). A point check:"
+              f" player-games in one pod share one winner, so no interval is given.")
     shutil.rmtree(d, ignore_errors=True)
 
     if "--record" in a:

@@ -2185,7 +2185,8 @@ impl App {
             return;
         };
         // `... winner <player>`: who won a lost game (for sim-vs-real calibration).
-        let (arg, winner) = match lower.find(" winner ") {
+        // (ASCII lowercase keeps byte offsets, so the index is valid in `arg`.)
+        let (arg, winner) = match arg.to_ascii_lowercase().find(" winner ") {
             Some(i) => (&arg[..i], arg[i + 8..].trim().to_string()),
             None => (arg, String::new()),
         };
