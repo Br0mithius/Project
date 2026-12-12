@@ -1,4 +1,9 @@
-//! The card-interaction optimiser (roadmap D3/D4, research/ML_RESEARCH.md section 3).
+//! The card-interaction optimiser (roadmap D3/D4, research/ML_RESEARCH.md section 3). In
+//! practice it is an in-deck card-value optimiser: on every commander measured so far (12 Dec,
+//! research/data/interaction/) the pairs model predicted held-out variants no better than the
+//! cards-only model (within 0-3%), so its gains come from measuring each card's worth inside
+//! this deck, not from card pairs. The pairs stay in the model because cross-validation turns
+//! them off when they don't help.
 //!
 //! Single-card values measure each card on its own against a vanilla stand-in, so they can't
 //! see that two cards are worth more (or less) together, and their noise floor stops the
@@ -17,7 +22,9 @@
 //! 3. **Search**: greedy swaps on the fitted model, at most as many as the design's radius
 //!    (outside it the model knows nothing), keeping the deck's plan.
 //! 4. **Confirm**: the proposal against the deck on fresh games; kept only at two standard
-//!    errors.
+//!    errors. The model is noisy at the single-card level (one Tatyova run added Gilded Lotus
+//!    and Thought Vessel in round 1 and proposed cutting both in round 2): the fresh-game gate,
+//!    not the model, is what keeps a change.
 use crate::analysis::Rng;
 use crate::db::{CardDb, Collection, Rules};
 use crate::deck::Deck;

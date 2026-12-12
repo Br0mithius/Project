@@ -125,8 +125,8 @@ impl GuiApp {
                 OptResult::Opt(Some(rep))
             } else if deep && !claims {
                 // Random multi-swap variants of the deck on paired games, a model of each
-                // card's worth in this deck (pairs where they predict better), swaps chosen
-                // on it and kept only on fresh games (`interact`).
+                // card's worth in this deck, swaps chosen on it and kept only on fresh games
+                // (`interact`).
                 OptResult::Opt(crate::interact::optimize(
                     &deck,
                     &db,

@@ -287,7 +287,18 @@ fn main() {
     // rounds) from the same start, judged alongside as the method to beat.
     if std::env::var_os("IX_THOROUGH").is_some() {
         let t = std::time::Instant::now();
-        if let Some(r) = msh_deckbuilder::optimize::optimize(
+        // Capped like the refine stage (`IX_THOROUGH_SECS`, default 2,400 s): a run that hits
+        // the cap is reported, not dropped.
+        let tp = std::sync::Arc::new(Progress::new());
+        let limit: u64 = env("IX_THOROUGH_SECS", 2400);
+        let watch = tp.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(limit));
+            watch
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+        let res = msh_deckbuilder::optimize::optimize(
             &cmd,
             &start,
             &db,
@@ -296,8 +307,15 @@ fn main() {
             &opp,
             msh_deckbuilder::lab::Effort::THOROUGH,
             4,
-            &Progress::new(),
-        ) {
+            &tp,
+        );
+        if res.is_none() {
+            println!(
+                "thorough swap search: stopped at the time limit ({} s)",
+                limit
+            );
+        }
+        if let Some(r) = res {
             let kept = r.final_gain.is_some_and(|g| g.score.z() >= 2.0);
             println!(
                 "thorough swap search: {:.0} s, {}",
