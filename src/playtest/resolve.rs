@@ -115,6 +115,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "gives an opponent a token",
     "commander to hand",
     "loyalty abilities at instant speed",
+    "the next spell can't be countered",
     // and "you lose N life" (see `rule_modelled`)
 ];
 
@@ -179,6 +180,7 @@ const RULES_EXACT: &[&str] = &[
     "mountains make an extra red mana",
     "fetches a card from outside the game",
     "loyalty abilities at instant speed",
+    "the next spell can't be countered",
     "becomes a creature",
     "attacks change until your next turn",
     // (Icy Reception's "target creature gets -5/-0": one creature.)
@@ -1501,7 +1503,7 @@ impl<'a> Game<'a> {
         let Some(k) = self.stack.iter().rposition(|s| s.id == sid) else { return };
         if let StackKind::Spell(sp) = &self.stack[k].kind {
             let c = &self.players[sp.list].cards[sp.idx as usize];
-            if self.uncounterable(sp.ctrl, c, sp.spell_types) {
+            if sp.protected || self.uncounterable(sp.ctrl, c, sp.spell_types) {
                 self.note(|| format!("  (P{} doesn't pay the ward, but the spell can't be countered)", payer));
                 return;
             }
@@ -9927,6 +9929,7 @@ impl<'a> Game<'a> {
                     outer,
                     outer_split,
                     copy: true,
+                    protected: false,
                 })),
             });
             self.casting = Some(spell);
@@ -11349,6 +11352,10 @@ impl<'a> Game<'a> {
             // use it at the end of an opponent's turn (`ai::end_of_turn`).
             "loyalty abilities at instant speed" => {
                 self.players[me].px.jace_instant = self.ext.turn_no;
+            }
+            // "The next spell you cast this turn can't be countered" (Theorist's Proxy).
+            "the next spell can't be countered" => {
+                self.players[me].px.next_uncounterable = self.ext.turn_no + 1;
             }
             "mountains make an extra red mana" => {
                 self.players[me].px.mountain_bonus = self.ext.turn_no;

@@ -530,3 +530,97 @@ fn echo_copies_the_ability_on_the_stack() {
     assert_eq!(g.players[0].hand.len(), hand, "not the Scribe's");
     assert_eq!(g.stack.len(), 1, "the original still waits");
 }
+
+/// 'Planeswalkers you control have "[-2]: ..."' (Way of the Deathbringer, Way of the
+/// Wildspeaker): a planeswalker of ours activates the granted loyalty
+/// ability, paying its own loyalty, once each turn like its other loyalty abilities
+/// (CR 606.3, 613.1f).
+#[test]
+fn granted_loyalty_abilities_are_paid_by_a_planeswalker() {
+    let db = db();
+    for (way, cost, what) in [
+        ("Way of the Deathbringer", 2, "Beast"),
+        ("Way of the Wildspeaker", 4, "Beast"),
+    ] {
+        let wisp = card("Wisp", "{W}", "Creature — Spirit", "", Some(("1", "1")));
+        let d = prep(&[db.get(way).unwrap().clone(), wisp]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let w = put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        let jace = g
+            .perms
+            .iter()
+            .find(|x| x.is(T_PLANESWALKER))
+            .map(|x| x.id)
+            .expect("empower made a Jace");
+        let before = perm(&g, jace).loyalty;
+        let k = ability_of(&g, w, |a| matches!(a.trig, Trig::Loyalty(_)));
+        assert!(g.activate(0, w, k), "{way}");
+        assert_eq!(perm(&g, jace).loyalty, before - cost, "{way}: the Jace pays");
+        assert!(
+            g.perms.iter().any(|x| x.ctrl == 0 && g.perm_name(x).contains(what)),
+            "{way}: its token: {:?}", g.perms.iter().map(|x| g.perm_name(x).to_string()).collect::<Vec<_>>()
+        );
+        assert!(g.activation_plan(0, g.idx(w).unwrap(), k).is_none(), "{way}: the Jace has used its loyalty this turn");
+    }
+}
+
+/// Theorist's Proxy: "{U}, sacrifice ~: the next spell you cast this turn can't be
+/// countered" - the opponent's Counterspell can't counter that spell, and can counter the
+/// one after it.
+#[test]
+fn theorists_proxy_protects_the_next_spell() {
+    let db = db();
+    let d = prep(&[
+        db.get("Theorist's Proxy").unwrap().clone(),
+        db.get("Counterspell").unwrap().clone(),
+        card("Kraken", "{4}{U}{U}", "Creature — Kraken", "", Some(("9", "9"))),
+        db.get("Island").unwrap().clone(),
+    ]);
+    let krakens = |g: &Game| g.perms.iter().filter(|x| g.perm_name(x) == "Kraken").count();
+    let setup = |proxy: bool| {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 13, 'U');
+        lands(&mut g, 1, 2, 'U');
+        g.players[1].hand = vec![1];
+        if proxy {
+            let p = put(&mut g, 0, 0);
+            let k = ability_of(&g, p, |a| a.text.contains("can't be countered"));
+            assert!(g.activate(0, p, k));
+            assert!(g.idx(p).is_none(), "sacrificed");
+        }
+        g.players[0].hand = vec![2, 2];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g
+    };
+    let g = setup(false);
+    assert!(g.players[1].hand.is_empty() && krakens(&g) == 0, "without the Proxy the Kraken is countered");
+    let mut g = setup(true);
+    assert_eq!(g.players[1].hand, vec![1], "no Counterspell on the protected Kraken");
+    assert_eq!(krakens(&g), 1);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.players[1].hand.is_empty() && krakens(&g) == 1, "the next one can be countered again");
+
+}
+
+/// Old Fat Spider Can't See Me, chapter II: "prevent all damage that would be dealt by up
+/// to one target creature for as long as ~ remains on the battlefield" - the opponent's
+/// creature deals no damage until the Saga leaves (CR 615.1, 611.2b).
+#[test]
+fn old_fat_spider_stops_a_creatures_damage_while_it_stays() {
+    let db = db();
+    let d = prep(&[db.get("Old Fat Spider Can't See Me").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let saga = put(&mut g, 0, 0);
+    let brute = put(&mut g, 1, 1);
+    let k = ability_of(&g, saga, |a| a.text.starts_with("ii"));
+    fire(&mut g, saga, k);
+    assert!(perm(&g, brute).has(NO_DAMAGE_BY), "its damage is prevented");
+    let i = g.idx(saga).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.recalc();
+    assert!(!perm(&g, brute).has(NO_DAMAGE_BY), "until the Saga leaves");
+}

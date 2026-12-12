@@ -370,6 +370,7 @@ struct RecalcPlayerValues {
     milled_turn: u16,
     mountain_bonus: u32,
     jace_instant: u32,
+    next_uncounterable: u32,
     identity: u8,
 }
 
@@ -800,6 +801,7 @@ impl RecalcInputs {
                 gy_start,
                 mountain_bonus,
                 jace_instant,
+                next_uncounterable,
                 identity,
                 grave_in: _,
             } = px;
@@ -956,6 +958,10 @@ impl RecalcInputs {
             piece!(
                 to.values.jace_instant != *jace_instant,
                 to.values.jace_instant = *jace_instant
+            );
+            piece!(
+                to.values.next_uncounterable != *next_uncounterable,
+                to.values.next_uncounterable = *next_uncounterable
             );
             piece!(
                 to.values.identity != *identity,
@@ -1525,6 +1531,9 @@ pub struct SpellOnStack {
     /// A copy of a spell (CR 707.10): it isn't cast and has no card; it ceases to exist
     /// when it leaves the stack, resolved or countered (707.10a).
     pub copy: bool,
+    /// This spell can't be countered ("the next spell you cast this turn can't be
+    /// countered": Theorist's Proxy).
+    pub protected: bool,
 }
 
 /// Context for resolving a spell's own abilities.
@@ -2258,6 +2267,9 @@ pub struct PlayerExtra {
     /// The turn Jace's Machinations lets its Jaces' loyalty abilities be activated any time
     /// an instant could be cast.
     pub jace_instant: u32,
+    /// "The next spell you cast this turn can't be countered" (Theorist's Proxy): the turn
+    /// it lasts plus one, 0 for none.
+    pub next_uncounterable: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
 }

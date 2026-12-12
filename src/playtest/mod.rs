@@ -1504,6 +1504,11 @@ impl<'a> Game<'a> {
         // kept with it. Cast triggers go on the stack above the spell and resolve first,
         // every player's (APNAP) - before the spell resolves or the permanent enters
         // (CR 603.3).
+        // "The next spell you cast this turn can't be countered" (Theorist's Proxy).
+        let protected = self.players[p].px.next_uncounterable == self.ext.turn_no + 1;
+        if protected {
+            self.players[p].px.next_uncounterable = 0;
+        }
         let on_stack = self.next_stack_id;
         self.next_stack_id += 1;
         self.stack.push(StackItem {
@@ -1534,6 +1539,7 @@ impl<'a> Game<'a> {
                 outer,
                 outer_split,
                 copy: false,
+                protected,
             })),
         });
         self.announce_spell(on_stack);
@@ -1554,7 +1560,7 @@ impl<'a> Game<'a> {
         }
         // Opponents may counter it.
         // (Sphinx of the Final Word, Samut: instants and sorceries can't be countered.)
-        let uncounterable = self.uncounterable(p, c, spell_types);
+        let uncounterable = protected || self.uncounterable(p, c, spell_types);
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
                 self.ext.unresolved.push(on_stack);
@@ -1787,8 +1793,9 @@ impl<'a> Game<'a> {
             return;
         };
         let (p, card, back, types) = (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.spell_types);
+        let protected = sp.protected;
         let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
-        if !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
+        if !protected && !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
             if let Some(sp) = self.take_spell(id) {
                 self.ext.unresolved.push(id);
                 self.spell_countered(sp);
@@ -1956,6 +1963,7 @@ impl<'a> Game<'a> {
             outer,
             outer_split,
             copy,
+            protected: _,
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         self.ext.countered_caster = None;
