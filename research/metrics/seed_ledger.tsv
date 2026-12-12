@@ -7,5 +7,7 @@ builder_bench	317	353	PR 92 reviewer panel	2026-12-11
 builder_bench	359	461	PR 96 author (359-419) and reviewer (421-461)	2026-12-11	
 builder_bench	463	509	typical vs vanilla method bench	2026-12-11	
 builder_bench	521	555	PR 109 author	2026-12-12	PR says next free is 557
+builder_bench	557	571	PR 109 reviewer (557/563/569/571, stopped early)	2026-12-12	reviewer's final PR 109 runs use 601+
+builder_gate	101	202	PR 109 reviewer gate seeds (GATE_SEED patch)	2026-12-12	
 campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
 policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001

@@ -42,6 +42,8 @@ from -1.86 to -3.07 on the same games), so a values or builder change needs both
   *campaign* as its unit: with one campaign per arm, the seed SE leaves out campaign-to-campaign
   variation (two vanilla campaigns differed by 0.5-1.5 bench points on 7 Dec). Use two
   campaigns per arm, or state the result as "this campaign vs that campaign".
+- A single gate run (`builder_gate`, one fixed seed) has only the in-run game SE: label it
+  "game SE, one gate seed"; it leaves out pool and seed variation.
 - **Every ± carries k, the seeds' range, the SIM version and the date.**
 - Win-rate points are always paired (same pools, games, seats) unless stated.
 
@@ -52,7 +54,10 @@ Smallest gain detected 80% of the time at two-sided 5%: 2.8 × 0.4 / √k.
 
 | seeds k | 4 | 6 | 8 | 10 | 18 | 25 |
 |---|---|---|---|---|---|---|
-| detectable gain (pts) | 0.56 | 0.46 | 0.40 | 0.35 | 0.26 | 0.22 |
+| detectable gain (pts), normal approx. | 0.56 | 0.46 | 0.40 | 0.35 | 0.26 | 0.22 |
+| detectable gain (pts), t-test (t₀.₉₇₅ + t₀.₈₀, k-1 df)·0.4/√k | 0.83 | 0.57 | 0.46 | 0.40 | 0.28 | 0.23 |
+
+With few seeds the t row is the honest one.
 
 - **Ship ("at least even")**: ≥ 8 seeds in total, at least 4 of them the reviewer's fresh ones;
   mean ≥ 0 and the one-sided 95% lower bound ≥ -0.25.
@@ -74,7 +79,8 @@ Smallest gain detected 80% of the time at two-sided 5%: 2.8 × 0.4 / √k.
 
 - A value row records its SIM version, format (60/75) and baseline (vanilla/typical). Rows
   from older SIM versions or formats are *biased* estimates of the current value, not just
-  noisy ones. Measured between campaigns (12 Dec, `research/metrics/README.md`): same-format
+  noisy ones. Every pair of campaigns, even same-format ones, also shifts per-deck zero points
+  (deck SD 0.18-0.24 with τ ≈ 0). Measured between campaigns (12 Dec, `research/metrics/README.md`): same-format
   campaigns agree within noise (excess SD τ ≈ 0-0.2), but 75-card vs 60-card disagree with
   τ ≈ 0.2-0.34 and per-deck offsets of SD 0.3-0.5, against a median card SE of 0.4.
 - Inverse-variance pooling assumes τ = 0, so a pooled 75-card value is mostly 60-card data

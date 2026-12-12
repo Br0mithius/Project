@@ -157,7 +157,7 @@ def main():
                 for r in new:
                     w.writerow({k: r.get(k, "") for k in rows[0].keys()})
     last = latest(rows)
-    print(f"Scoreboard at {commit}, SIM_VERSION {cur}  (± = SE; CI = 95%; k = seeds)\n")
+    print(f"Scoreboard at {commit}, SIM_VERSION {cur}  (± = SE over k seeds; with k = 1 the in-run game SE of one seed; CI = 95%)\n")
     print(f"{'metric':<34} {'value':>9} {'± SE':>6} {'95% CI':>17} {'k':>3} {'sim':>4}  {'target':>9}  status")
     for name, (desc, unit, target, higher, _) in METRICS.items():
         r = last.get(name)
