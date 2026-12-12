@@ -1468,9 +1468,11 @@ fn thranduil_borrows_elf_abilities_from_the_graveyard() {
     g.players[0].graveyard = vec![2];
     assert!(source(&g));
     assert_eq!(borrowed(&g), 0, "a mana ability isn't listed with the others");
+    assert!(!g.may_respond(0), "no option yet");
     // Guardian of the Halls: "{5}{G}{G}: Put three +1/+1 counters on this creature."
     g.players[0].graveyard = vec![1];
     assert_eq!(borrowed(&g), 1);
+    assert!(g.may_respond(0), "a borrowed ability is an instant-speed option");
     lands(&mut g, 0, 7, 'G');
     let before = g.perms[i].counters;
     assert!(g.activate(0, th, BORROW_BASE));

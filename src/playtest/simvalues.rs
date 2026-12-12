@@ -161,7 +161,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    cards enter as Food artifacts with the Food ability; sneak counts as exact. Bots adopt
 //    CHUMP_OPEN (pilot, PR 134: a chump-only block doesn't halve the race, +0.080 +- 0.012),
 //    which does change league and peer games.
-pub const SIM_VERSION: u32 = 28;
+// 29: rules batch 7: cards outside the league and peer decks (their values move; league and
+//    peer games are identical to 28 by log hashes, 10k each, seeds 7001/7002, and so is the
+//    Thanos 75 hero run). Free casts (`cast_foreign`) go on the stack as real spells: Baron
+//    Helmut Zemo and Uldaros Theorix cast their copies (cast triggers, counterable), and a
+//    permanent copy resolves into a token; boast needs Zemo himself to have attacked; an
+//    artifact creature fills one Uldaros type slot. Bolt Bend redirects a spell aimed at a
+//    player. Thranduil, the Elvenking has the activated (and mana) abilities of Elf cards in
+//    its controller's graveyard. Coverage 1,266 exact / 2 approximate (Echo, Scientist
+//    Supreme: bots don't respond to their own stack items) / 0 no effect, of 1,268.
+pub const SIM_VERSION: u32 = 29;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
