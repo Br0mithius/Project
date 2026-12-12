@@ -1,0 +1,3 @@
+# Listed in the trade pool but not claimable (e.g. taken as Shop purchases). One per line.
+Propaganda
+Chromatic Lantern

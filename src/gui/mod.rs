@@ -384,7 +384,12 @@ struct Memo {
     best_arch: Option<Option<(usize, f32, usize)>>,
 }
 
+/// Below this width (in points) the layout switches to one column (phones).
+const NARROW_WIDTH: f32 = 760.0;
+
 pub struct GuiApp {
+    /// Narrow screens: the builder shows the pool (true) or the deck.
+    build_show_pool: bool,
     data_dir: PathBuf,
     db: CardDb,
     coll: Collection,
@@ -618,6 +623,7 @@ impl GuiApp {
         migrate_old_images(&data_dir, &images_dir, &db);
         let images = ImageCache::new(&images_dir, ctx, settings.real_images);
         let mut app = GuiApp {
+            build_show_pool: false,
             data_dir,
             db,
             coll,
@@ -1336,10 +1342,10 @@ impl GuiApp {
             #[cfg(target_arch = "wasm32")]
             ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
                 .on_hover_text(
-                    "The web version plays on one core: commander rankings and Playtest Lab runs \
-                     pause the page while they work (minutes on a phone). Card images and rating \
-                     downloads are desktop-only for now. Your pool, decks and settings are kept \
-                     in this browser.",
+                    "The web version runs long jobs on background workers; a Playtest Lab is \
+                     much slower than on the desktop (one core per Lab). Card images come from \
+                     Scryfall and are kept in this browser; rating downloads are desktop-only. \
+                     Your pool, decks and settings are kept in this browser.",
                 );
             ui.separator();
             // Session picker.
@@ -2644,7 +2650,73 @@ impl GuiApp {
         });
     }
 
+    /// A phone-sized screen (or a very narrow window): side panels don't fit, so the card
+    /// inspector opens as a sheet over the page and the builder shows the pool or the deck.
+    pub(super) fn narrow(ui: &Ui) -> bool {
+        ui.ctx().content_rect().width() < NARROW_WIDTH
+    }
+
+    /// The card inspector beside a tab: a right-hand panel, or on a narrow screen a sheet at
+    /// the bottom while a card is selected.
+    /// The tab's main area. On a phone-width window, a tab wider than the
+    /// screen scrolls sideways instead of being cut off.
+    fn central(&mut self, ui: &mut Ui, id: &'static str, f: impl FnOnce(&mut Self, &mut Ui)) {
+        egui::CentralPanel::default().show(ui, |ui| {
+            if Self::narrow(ui) {
+                ScrollArea::horizontal().id_salt(("narrow_x", id)).auto_shrink([false, false]).show(ui, |ui| f(self, ui));
+            } else {
+                f(self, ui);
+            }
+        });
+    }
+
+    fn side_inspector(&mut self, ui: &mut Ui, acts: &mut Vec<Action>, id: &'static str) {
+        if !Self::narrow(ui) {
+            Panel::right(id)
+                .resizable(true)
+                .default_size(330.0)
+                .show(ui, |ui| self.inspector(ui, acts));
+            return;
+        }
+        if self.selected.is_none() {
+            return;
+        }
+        let screen = ui.ctx().content_rect();
+        let mut open = true;
+        egui::Window::new("Card")
+            .id(egui::Id::unique(("sheet", id)))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .title_bar(true)
+            .fixed_pos(egui::pos2(screen.left() + 4.0, screen.top() + screen.height() * 0.3))
+            .fixed_size(egui::vec2(screen.width() - 8.0 - 12.0, screen.height() * 0.62))
+            .show(ui.ctx(), |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui, acts));
+            });
+        if !open {
+            self.selected = None;
+        }
+    }
+
     fn build_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        if Self::narrow(ui) {
+            // One column: the pool or the deck, switched at the top.
+            egui::CentralPanel::default().show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut self.build_show_pool, false, RichText::new("Deck").strong());
+                    ui.selectable_value(&mut self.build_show_pool, true, RichText::new("Your pool").strong());
+                });
+                ui.separator();
+                if self.build_show_pool {
+                    self.pool_panel(ui, acts);
+                } else {
+                    self.deck_panel(ui, acts);
+                }
+            });
+            self.side_inspector(ui, acts, "inspector");
+            return;
+        }
         // Sized from the window, so the deck in the middle always keeps room: with a small
         // window or large text the three panels used to overlap.
         let total = ui.ctx().content_rect().width();
@@ -5345,64 +5417,44 @@ impl eframe::App for GuiApp {
         }
         match self.tab {
             Tab::Home => {
+                // Home lays itself out in one column when narrow (no sideways scroll).
                 egui::CentralPanel::default().show(ui, |ui| self.home_tab(ui, &mut acts));
             }
             Tab::Build => self.build_tab(ui, &mut acts),
             Tab::Lab => {
-                Panel::right("inspector_l")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.lab_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_l");
+                self.central(ui, "lab_tab", |this, ui| this.lab_tab(ui, &mut acts));
             }
             Tab::Commanders => {
-                Panel::right("inspector_c")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.commanders_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_c");
+                self.central(ui, "commanders_tab", |this, ui| this.commanders_tab(ui, &mut acts));
             }
             Tab::Draft => {
-                Panel::right("inspector_d")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.draft_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_d");
+                self.central(ui, "draft_tab", |this, ui| this.draft_tab(ui, &mut acts));
             }
             Tab::Trade => {
-                Panel::right("inspector_t")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.trade_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_t");
+                self.central(ui, "trade_tab", |this, ui| this.trade_tab(ui, &mut acts));
             }
             Tab::Upgrades => {
-                Panel::right("inspector_u")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.upgrades_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_u");
+                self.central(ui, "upgrades_tab", |this, ui| this.upgrades_tab(ui, &mut acts));
             }
             Tab::Stats => {
-                egui::CentralPanel::default().show(ui, |ui| self.stats_tab(ui, &mut acts));
+                self.central(ui, "stats_tab", |this, ui| this.stats_tab(ui, &mut acts));
             }
             Tab::Season => {
-                egui::CentralPanel::default().show(ui, |ui| self.season_tab(ui, &mut acts));
+                self.central(ui, "season_tab", |this, ui| this.season_tab(ui, &mut acts));
             }
             Tab::Play => self.play_tab(ui),
             Tab::Archetypes => {
-                Panel::right("inspector_a")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.archetypes_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_a");
+                self.central(ui, "archetypes_tab", |this, ui| this.archetypes_tab(ui, &mut acts));
             }
             Tab::Collection => {
-                Panel::right("inspector_p")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.collection_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_p");
+                self.central(ui, "collection_tab", |this, ui| this.collection_tab(ui, &mut acts));
             }
         }
         if !acts.is_empty() {

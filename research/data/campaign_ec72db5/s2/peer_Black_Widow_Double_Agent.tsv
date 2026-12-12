@@ -1,0 +1,105 @@
+# measure_commander: Black Widow, Double Agent - deck research/data/campaign_ec72db5/inputs/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 22
+# baseline: average of 5 typical cards of each cost (seed 1): Vampiric Rites | Helicarrier Strike | Diregraf Ghoul | Project Deathlok Soldier | Giant's Boulder || Afterthought Sentry | Bilbo's Gambit | Gleaming Barrier | The Sackville-Bagginses | Three Tree Mascot || Twinblade Blessing | Rescue Girl, First Responder | Germinate Recruits | Theoretical Necromancer | Arnim Zola, Bio-Fanatic || Billowing Shriekmass | Settle the Wreckage | Robot Domination | Vanguard Seraph | Exemplar of Light || Regal Caracal | Avengers Assemble! | The Arkenstone | Blasphemous Edict | Garruk, Veiled Butcher || Great Ugly-Looking Goblin | Doctor Doom | The Masters of Evil | Guarded Heir | Austere Command || Gate Colossus | Emrakul, the Exigent Doom | Ghalta the Immovable | Myojin of Night's Reach | Darksteel Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Bloodthirsty Conqueror	own	2.311	1.070	450	1.467	0.630	1050	1.720	0.545	22	82	2026-12-12
+Bloodtithe Collector	own	-1.600	1.111	450	0.571	0.597	1050	-0.080	0.534	22	82	2026-12-12
+Captain America's Shield	own	-0.356	1.297	450	0.971	0.688	1050	0.573	0.619	22	82	2026-12-12
+Celebrate the Mountain-king	own	0.044	1.149	450	0.914	0.642	1050	0.653	0.567	22	82	2026-12-12
+Cloak and Dagger, Entwined	own	-1.111	0.894	450	0.114	0.569	1050	-0.253	0.480	22	82	2026-12-12
+Decoy Ploy	own	1.111	1.090	450	1.162	0.555	1050	1.147	0.508	22	82	2026-12-12
+Exsanguinate	own	-0.844	1.235	450	1.486	0.640	1050	0.787	0.581	22	82	2026-12-12
+Felidar Retreat	own	1.067	1.040	450	0.705	0.567	1050	0.813	0.505	22	82	2026-12-12
+Front Porch Sentries	own	-1.156	0.881	450	0.800	0.484	1050	0.213	0.430	22	82	2026-12-12
+Herald of Eternal Dawn	own	0.711	1.000	450	1.276	0.578	1050	1.107	0.504	22	82	2026-12-12
+High-Society Hunter	own	-0.533	1.146	450	2.114	0.632	1050	1.320	0.561	22	82	2026-12-12
+Inspiring Overseer	own	0.978	0.877	450	1.086	0.507	1050	1.053	0.442	22	82	2026-12-12
+Overwrite the Multiverse	own	1.867	1.285	450	1.848	0.654	1050	1.853	0.599	22	82	2026-12-12
+Rune-Scarred Demon	own	0.356	1.233	450	2.152	0.599	1050	1.613	0.559	22	82	2026-12-12
+Sire of Seven Deaths	own	-0.622	1.266	450	1.619	0.688	1050	0.947	0.613	22	82	2026-12-12
+Sol Ring	own	0.356	1.053	450	-0.019	0.586	1050	0.093	0.518	22	82	2026-12-12
+Super-Adaptoid	own	1.067	1.144	450	2.495	0.646	1050	2.067	0.568	22	82	2026-12-12
+The Mind Stone	own	1.067	1.270	450	2.114	0.681	1050	1.800	0.610	22	82	2026-12-12
+Zetalpa, Primal Dawn	own	2.844	1.052	450	3.067	0.637	1050	3.000	0.546	22	82	2026-12-12
+A.I.M. Synthoids	outside	-0.533	1.022	450	0.686	0.453	1050	0.320	0.441	22	82	2026-12-12
+An Unexpected Party	outside	-1.422	1.368	450	-1.029	0.711	1050	-1.147	0.645	22	82	2026-12-12
+Apex Witchstalker	outside	-0.311	1.046	450	-0.267	0.429	1050	-0.280	0.434	22	82	2026-12-12
+Arc Reactor	outside	0.133	0.947	450	-0.171	0.386	1050	-0.080	0.392	22	82	2026-12-12
+Archway Angel	outside	1.022	0.935	450	0.305	0.445	1050	0.520	0.419	22	82	2026-12-12
+Austere Command	outside	1.022	1.136	450	1.924	0.597	1050	1.653	0.539	22	82	2026-12-12
+Baron Helmut Zemo	outside	-1.644	0.944	450	-0.076	0.429	1050	-0.547	0.413	22	82	2026-12-12
+Basilisk Collar	outside	0.356	0.983	450	0.971	0.493	1050	0.787	0.454	22	82	2026-12-12
+Billowing Shriekmass	outside	-0.533	1.032	450	0.114	0.437	1050	-0.080	0.435	22	82	2026-12-12
+Black Widow, Super Spy	outside	-0.089	0.854	450	0.114	0.402	1050	0.053	0.381	22	82	2026-12-12
+Cast Away Doubt	outside	-0.311	1.008	450	1.257	0.588	1050	0.787	0.511	22	82	2026-12-12
+Cemetery Recruitment	outside	0.356	1.003	450	1.352	0.499	1050	1.053	0.461	22	82	2026-12-12
+Charming Prince	outside	0.356	0.993	450	0.686	0.491	1050	0.587	0.455	22	82	2026-12-12
+Cosmic Cube	outside	2.356	0.972	450	2.400	0.600	1050	2.387	0.511	22	82	2026-12-12
+Crossway Troublemakers	outside	-2.089	1.348	450	-0.838	0.678	1050	-1.213	0.623	22	82	2026-12-12
+Crowd of True Believers	outside	0.356	0.842	450	0.019	0.391	1050	0.120	0.372	22	82	2026-12-12
+Crude Bent Blade	outside	-0.311	1.110	450	0.781	0.552	1050	0.453	0.510	22	82	2026-12-12
+Deathmark	outside	0.578	1.036	450	0.971	0.504	1050	0.853	0.470	22	82	2026-12-12
+Demonic Pact	outside	-0.533	0.876	450	-0.171	0.357	1050	-0.280	0.363	22	82	2026-12-12
+Disenchant	outside	1.467	1.015	450	0.210	0.512	1050	0.587	0.470	22	82	2026-12-12
+Doctor Doom	outside	0.578	1.457	450	0.305	0.819	1050	0.387	0.721	22	82	2026-12-12
+Doom Reigns Supreme	outside	0.133	0.848	450	0.590	0.435	1050	0.453	0.397	22	82	2026-12-12
+Down, Down to Goblin-town	outside	1.022	0.956	450	0.876	0.444	1050	0.920	0.423	22	82	2026-12-12
+Eagle of the Great Shelf	outside	0.578	1.017	450	0.686	0.491	1050	0.653	0.460	22	82	2026-12-12
+Emrakul, the Exigent Doom	outside	2.800	1.451	450	2.590	0.843	1050	2.653	0.734	22	82	2026-12-12
+Exemplar of Light	outside	1.022	1.118	450	0.495	0.449	1050	0.653	0.460	22	82	2026-12-12
+Eye of Jace	outside	-0.089	0.993	450	1.352	0.527	1050	0.920	0.474	22	82	2026-12-12
+Fellwar Stone	outside	0.356	1.060	450	0.019	0.418	1050	0.120	0.432	22	82	2026-12-12
+Flickering Hound	outside	-0.089	0.830	450	0.876	0.449	1050	0.587	0.401	22	82	2026-12-12
+Garruk, Veiled Butcher	outside	-0.089	1.420	450	1.829	0.808	1050	1.253	0.708	22	82	2026-12-12
+Generous Revival	outside	1.022	0.881	450	1.257	0.505	1050	1.187	0.441	22	82	2026-12-12
+Ghalta the Immovable	outside	1.911	0.953	450	1.067	0.456	1050	1.320	0.429	22	82	2026-12-12
+Gleaming Splendor	outside	1.022	1.026	450	0.495	0.484	1050	0.653	0.458	22	82	2026-12-12
+Gollum, Riddle Master	outside	0.133	1.046	450	0.971	0.489	1050	0.720	0.464	22	82	2026-12-12
+Grim Reaper, Lethal Legionnaire	outside	-0.756	1.027	450	0.210	0.475	1050	-0.080	0.453	22	82	2026-12-12
+Healer's Hawk	outside	0.578	0.904	450	-0.171	0.372	1050	0.053	0.376	22	82	2026-12-12
+Heraldic Banner	outside	1.467	1.081	450	0.305	0.484	1050	0.653	0.469	22	82	2026-12-12
+Hinterland Sanctifier	outside	-0.311	0.848	450	0.019	0.391	1050	-0.080	0.374	22	82	2026-12-12
+Inside Information	outside	0.800	1.060	450	1.733	0.573	1050	1.453	0.512	22	82	2026-12-12
+Iron Man Armor	outside	-1.644	1.152	450	-0.362	0.431	1050	-0.747	0.459	22	82	2026-12-12
+Juggernaut	outside	-1.644	0.933	450	0.400	0.443	1050	-0.213	0.418	22	82	2026-12-12
+Keeper of the Quiet Hour	outside	0.133	0.848	450	-0.171	0.357	1050	-0.080	0.357	22	82	2026-12-12
+Key to the Side-Door	outside	-0.089	0.963	450	-0.171	0.431	1050	-0.147	0.417	22	82	2026-12-12
+Kindred Judgment	outside	-0.533	1.012	450	1.257	0.540	1050	0.720	0.485	22	82	2026-12-12
+Kíli the Resourceful	outside	-0.089	0.993	450	-0.552	0.362	1050	-0.413	0.391	22	82	2026-12-12
+Lake-town Toymaker	outside	-0.978	0.864	450	0.400	0.400	1050	-0.013	0.382	22	82	2026-12-12
+Liliana, Dreadhorde General	outside	2.578	1.393	450	3.543	0.896	1050	3.253	0.754	22	82	2026-12-12
+Living Library	outside	2.356	1.224	450	-0.076	0.469	1050	0.653	0.493	22	82	2026-12-12
+Loyal Tutor	outside	0.133	0.871	450	0.210	0.367	1050	0.187	0.366	22	82	2026-12-12
+Mazemind Tome	outside	1.689	1.039	450	0.971	0.470	1050	1.187	0.453	22	82	2026-12-12
+Necrodominance	outside	-1.644	1.134	450	0.876	0.645	1050	0.120	0.565	22	82	2026-12-12
+Night Nurse, Healer of Heroes	outside	-0.978	0.898	450	0.210	0.512	1050	-0.147	0.448	22	82	2026-12-12
+Pacifism	outside	-0.311	0.978	450	0.495	0.492	1050	0.253	0.452	22	82	2026-12-12
+Painful Quandary	outside	1.244	0.991	450	2.590	0.525	1050	2.187	0.473	22	82	2026-12-12
+Prophesied End	outside	-1.867	1.019	450	0.495	0.517	1050	-0.213	0.474	22	82	2026-12-12
+Quake, Agent of S.H.I.E.L.D.	outside	-1.200	0.719	450	-1.029	0.415	1050	-1.080	0.362	22	82	2026-12-12
+Quick-Draw Katana	outside	0.356	0.931	450	0.305	0.384	1050	0.320	0.388	22	82	2026-12-12
+Raft Security Officer	outside	-2.533	0.918	450	-0.552	0.372	1050	-1.147	0.379	22	82	2026-12-12
+Ravening Warg	outside	-0.978	0.829	450	-0.076	0.389	1050	-0.347	0.369	22	82	2026-12-12
+Repurposed Enforcer	outside	0.578	0.915	450	0.114	0.465	1050	0.253	0.426	22	82	2026-12-12
+Return to the Light Realms	outside	3.244	1.073	450	3.733	0.638	1050	3.587	0.550	22	82	2026-12-12
+Rewrite Regrets	outside	1.689	1.019	450	2.019	0.583	1050	1.920	0.510	22	82	2026-12-12
+Rise of the Dark Realms	outside	3.689	1.079	450	6.305	0.783	1050	5.520	0.636	22	82	2026-12-12
+Robot Domination	outside	-0.089	0.806	450	0.876	0.444	1050	0.587	0.394	22	82	2026-12-12
+Roxxon Brutes	outside	1.022	1.016	450	-0.457	0.424	1050	-0.013	0.426	22	82	2026-12-12
+Swords to Plowshares	outside	1.022	1.118	450	0.876	0.520	1050	0.920	0.495	22	82	2026-12-12
+Swordsman, Sharp Scoundrel	outside	0.800	1.123	450	-1.029	0.505	1050	-0.480	0.489	22	82	2026-12-12
+Syr Alin, the Lion's Claw	outside	-0.311	0.904	450	0.495	0.484	1050	0.253	0.434	22	82	2026-12-12
+The Arkenstone	outside	3.022	1.079	450	1.829	0.577	1050	2.187	0.518	22	82	2026-12-12
+The Kingpin of Crime	outside	3.022	1.003	450	0.686	0.465	1050	1.387	0.443	22	82	2026-12-12
+The Sentry, Golden Guardian	outside	3.022	1.192	450	0.781	0.565	1050	1.453	0.533	22	82	2026-12-12
+The Ten Rings	outside	3.467	1.019	450	3.067	0.656	1050	3.187	0.552	22	82	2026-12-12
+Tinybones, Bauble Burglar	outside	0.133	0.988	450	0.781	0.497	1050	0.587	0.457	22	82	2026-12-12
+Vanguard Seraph	outside	-0.533	0.962	450	0.400	0.426	1050	0.120	0.415	22	82	2026-12-12
+Velvetwing Butterflies	outside	-0.311	0.957	450	0.686	0.488	1050	0.387	0.446	22	82	2026-12-12
+Visions of Villainy	outside	1.911	1.052	450	0.971	0.532	1050	1.253	0.488	22	82	2026-12-12
+Way of the Mentor	outside	0.800	0.941	450	0.971	0.489	1050	0.920	0.444	22	82	2026-12-12
+Well-Worn Spatula	outside	-0.089	0.942	450	0.590	0.471	1050	0.387	0.434	22	82	2026-12-12
+Widow's Bite	outside	0.356	0.920	450	0.305	0.433	1050	0.320	0.410	22	82	2026-12-12
+Winter, Tormented Loner	outside	-1.200	0.798	450	-0.267	0.433	1050	-0.547	0.386	22	82	2026-12-12
+Worn Powerstone	outside	0.800	0.941	450	0.019	0.400	1050	0.253	0.398	22	82	2026-12-12
+Your Fate Ends Here	outside	-1.200	1.035	450	0.495	0.503	1050	-0.013	0.469	22	82	2026-12-12
+Zombify	outside	1.911	1.004	450	2.495	0.604	1050	2.320	0.519	22	82	2026-12-12
