@@ -2515,7 +2515,7 @@ impl App {
             let path = self.data_dir.join("real_games.tsv");
             match std::fs::write(&path, log.to_tsv(self.deck.name.as_str())) {
                 Ok(()) => println!(
-                    "Wrote {} games to {} (rows for league_data/real_games.tsv; fill in the deck files).",
+                    "Wrote {} games to {}. In the repo: python3 research/tools/calibration.py --import <that file> --as <you> --deck <your deck file in league_data/decks/>",
                     log.games.len(),
                     path.display()
                 ),
