@@ -230,8 +230,8 @@ impl LabAuto {
             // The browser's workers are slower than the desktop app's threads: no time given.
             LabAuto::Quick if WEB => "a quick lab",
             LabAuto::Thorough if WEB => "a thorough lab",
-            LabAuto::Quick => "a quick lab (about 1 minute)",
-            LabAuto::Thorough => "a thorough lab (about 5 minutes)",
+            LabAuto::Quick => "a quick lab (up to about 3 minutes)",
+            LabAuto::Thorough => "a thorough lab (up to about 20 minutes)",
         }
     }
 }
@@ -2827,11 +2827,13 @@ impl GuiApp {
             self.deck.clone(),
         );
         let mut phases = Vec::new();
+        // The effort's time budget, shared by the phases.
+        let parts = target.league() as usize + table.is_some() as usize;
         if target.league() {
-            phases.push((false, std::sync::Arc::new(crate::lab::Progress::new())));
+            phases.push((false, std::sync::Arc::new(crate::lab::Progress::for_effort(effort, parts))));
         }
         if table.is_some() {
-            phases.push((true, std::sync::Arc::new(crate::lab::Progress::new())));
+            phases.push((true, std::sync::Arc::new(crate::lab::Progress::for_effort(effort, parts))));
         }
         let (tx, rx) = std::sync::mpsc::channel();
         let ps = phases.clone();
@@ -3225,7 +3227,7 @@ impl GuiApp {
                     acts.push(Action::RunLab(crate::lab::Effort::QUICK));
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (about 5 min)" }))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (up to 20 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::THOROUGH));
@@ -3290,7 +3292,7 @@ impl GuiApp {
             ui.label("");
             if ui
                 .checkbox(&mut self.settings.refine_auto, "After auto-build, refine the deck by playtests and apply what clearly wins")
-                .on_hover_text("Auto-build drafts a deck from card values in an instant; then a playtest search (a minute or two, in the background) tries swaps from your pool and applies the ones that win on fresh games. Undo goes back to the draft.")
+                .on_hover_text("Auto-build drafts a deck from card values in an instant; then a playtest search (up to about 10 minutes, in the background) tries swaps from your pool and applies the ones that win on fresh games. Undo goes back to the draft.")
                 .changed()
             {
                 self.save_settings();
