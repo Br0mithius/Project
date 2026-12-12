@@ -159,10 +159,43 @@ impl GuiApp {
             self.play.hover_shown = Some(h);
         }
 
-        Panel::right("table_side")
-            .resizable(true)
-            .default_size(330.0)
-            .show(ui, |ui| self.table_side(ui, &v));
+        if Self::narrow(ui) {
+            // A phone: the side panel would leave the table no room, so it opens as a
+            // sheet from a thin bar above the table.
+            Panel::top("table_side_bar").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let label = if self.play.side_open { "Close menu & log" } else { "Menu & log" };
+                    if ui.selectable_label(self.play.side_open, label).clicked() {
+                        self.play.side_open = !self.play.side_open;
+                    }
+                });
+            });
+            if self.play.side_open {
+                let screen = ctx.content_rect();
+                let mut open = true;
+                egui::Window::new("Menu & log")
+                    .id(egui::Id::unique("table_side_sheet"))
+                    .open(&mut open)
+                    .collapsible(false)
+                    .resizable(false)
+                    .fixed_pos(screen.min + vec2(8.0, screen.height() * 0.12))
+                    .fixed_size(vec2(screen.width() - 32.0, screen.height() * 0.62))
+                    .show(&ctx, |ui| {
+                        ScrollArea::vertical()
+                            .id_salt("table_side_sheet_scroll")
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| self.table_side(ui, &v));
+                    });
+                if !open {
+                    self.play.side_open = false;
+                }
+            }
+        } else {
+            Panel::right("table_side")
+                .resizable(true)
+                .default_size(330.0)
+                .show(ui, |ui| self.table_side(ui, &v));
+        }
         Panel::bottom("table_hand")
             .resizable(false)
             .exact_size(225.0)
