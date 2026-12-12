@@ -10,3 +10,4 @@ optimizer_heldout_logloss_gain	2026-12-12	-	22	0	0	0	0	unmeasured	-	card-interac
 calibration_league_logloss	2026-12-12	-	22	0	0	0	0	unmeasured	league_data/real_games.tsv (to create)	all real games, all seats, vs 25% base rate (METHODOLOGY 7)
 calibration_thanos_abs_pts	2026-12-12	3545fad	23	1.4	0	0	8	confirmed	research/tools/calibration.py --games 4000	real 3/8 (Wilson 14%-69%) vs sim 36.1%; exact p=1.00
 calibration_league_logloss	2026-12-12	3545fad	23	-0.161	0.103	0	8	confirmed	research/tools/calibration.py --games 4000	sim minus base-rate log-loss over 8 logged games; bootstrap 95% -0.355..+0.048
+pilot_vs_ref_pts	2026-12-12	02a41da	28	0.357	0.038	8	288000	author	policy_ab one seat with REF=bits 64-67 off (SIM 22 pilot), panel T75/Drake/Will/JD/Andrew/Spencer, seeds 99310-99317, 6000 games (/mnt/project-files/pilot_ab/release_sim28)	current minus reference pilot; 95% CI +0.267..+0.448; T75 +0.92, Drake +1.04, Will +0.15, JD/Andrew/Spencer ~0. METHODOLOGY 1a

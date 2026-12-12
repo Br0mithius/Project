@@ -20,6 +20,7 @@ Why: author benches have run ahead of the reviewer's fresh seeds on every values
 |---|---|---|
 | Card values, builder logic | `builder_bench` panel: mean paired difference vs main, win-rate points, per seed | §3, plus `builder_gate` on the current Thanos list not worse beyond its CI |
 | Bot / pilot rule | `policy_ab` one-seat gain, mean over the fixed 7-deck panel (S5/S6 or current Thanos, Drake, Will, JD, Andrew, Spencer), then every seat | §3 on the panel mean; a deck-only rule needs §4 |
+| Pilot release (scoreboard) | `pilot_vs_ref_pts`: one seat with the current pilot vs one seat with the frozen reference pilot (§1a), panel mean, 8 fresh seeds | reported each SIM bump that changes the pilot; no gate |
 | Deck list advice (swaps, slot scans, packages) | paired `slot_test` gain of the confirmed swap | screen, then confirm on fresh seeds (§4) |
 | Engine/rules change meant to be neutral | identical checksum and `--log-hash` vs main | exact equality |
 | Engine/rules change that changes play | tests per rule (CR number), exact-coverage count | no win-rate claim needed; SIM bump |
@@ -30,6 +31,24 @@ Why: author benches have run ahead of the reviewer's fresh seeds on every values
 realistic pools); `builder_gate` asks "does Brom's deck do better" (Thanos, his real pool).
 They can disagree (12 Dec: PR 109's values +2.09 on the bench, but the Thanos 75 gate went
 from -1.86 to -3.07 on the same games), so a values or builder change needs both.
+
+### 1a. Pilot release metric (`pilot_vs_ref_pts`)
+
+How much better the bots play than a fixed reference, in win-rate points for one seat.
+The reference pilot is the bots' decision rules at SIM_VERSION 22 (start of 75-card play,
+11 Dec): today's `exp::ADOPTED` minus every rule adopted since (WIN_REFIT, CMDR_BLOCK,
+COPY_AURA_HOST, CHUMP_OPEN as of SIM 28). Engine and card changes apply to both arms, so the
+number isolates pilot decisions.
+
+- Run: `MSH_AI_EXP` unset, `policy_ab <data dir> <deck> 6000 <REF>` with `REF` = the OR of the
+  bits adopted since SIM 22 (one seat turns them off: the reference). The metric is minus the
+  printed gain (current minus reference). Panel: current Thanos list, Drake, Will, JD,
+  Andrew, Spencer; data dir = data/* + research/s5_setup/*. 8 fresh ledger seeds; seed is the
+  unit; mean ± SE and 95% t-interval.
+- Each pilot rule adopted later adds its bit to `REF`. A rule that can't be switched off by a
+  bit (a rewrite) needs a frozen reference binary instead; say so in its PR.
+- It is a one-seat measure against a field that plays the current pilot: it tells whether the
+  release plays better, not how strong the bots are in absolute terms (that is calibration, §7).
 
 ## 2. Units, intervals and labels
 
