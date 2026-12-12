@@ -170,7 +170,6 @@ const RULES_EXACT: &[&str] = &[
     "moves its counters",
     "removes counters",
     "gives a permanent away",
-    "exchanges control",
     "gives itself to an opponent",
     "returns when it dies",
     "exiles opponents' libraries",
@@ -9176,12 +9175,17 @@ impl<'a> Game<'a> {
                 let lib_before = self.players[me].library.len();
                 // "You may reveal a Dwarf or Equipment card from among them and put it into
                 // your hand": only such a card.
-                let reveal = text
+                let mut reveal = text
                     .split("you may reveal ")
                     .nth(1)
                     .and_then(|r| r.split(" from among").next())
                     .map(restrict::Restr::read)
                     .unwrap_or_default();
+                // "You may reveal a permanent card from among them" (Boughside Wanderers):
+                // not an instant or sorcery card (CR 110.4a). (`Restr` has no "permanent".)
+                if text.contains("you may reveal a permanent card") {
+                    reveal.not_types |= T_INSTANT | T_SORCERY;
+                }
                 // (The player at the table picks the card.)
                 if self.is_human(me) {
                     let may = text.contains("you may reveal");
@@ -11143,7 +11147,6 @@ impl<'a> Game<'a> {
                     }
                 }
             }
-            // A wish: close enough to drawing the right card.
             // "Reveal exactly two cards you own from outside the game" (Extrapolate the
             // Impossible): there is no sideboard, so nothing is found.
             "fetches a card from outside the game" => {}

@@ -2137,7 +2137,7 @@ impl<'a> Game<'a> {
                 let x = &self.perms[i];
                 x.ctrl as usize == p
                     && x.is(T_PLANESWALKER)
-                    && !x.loyalty_used
+                    && x.loyalty_turn != self.ext.turn_no + 1
                     && x.loyalty + n as i16 >= 0
             })
             .max_by_key(|&i| self.perms[i].loyalty)
@@ -2706,7 +2706,7 @@ impl<'a> Game<'a> {
                 Some((Mana::default(), None))
             }
             Trig::Loyalty(n) => {
-                if x.loyalty_used || x.loyalty + (*n as i16) < 0 {
+                if x.loyalty_turn == self.ext.turn_no + 1 || x.loyalty + (*n as i16) < 0 {
                     return None;
                 }
                 // "[0]: ... Activate only if there are twenty-five or more loyalty counters
@@ -2937,7 +2937,7 @@ impl<'a> Game<'a> {
                                 let x = &self.perms[i];
                                 x.ctrl as usize == p
                                     && x.is(T_PLANESWALKER)
-                                    && !x.loyalty_used
+                                    && x.loyalty_turn != self.ext.turn_no + 1
                                     && x.loyalty + *n as i16 >= 0
                             })
                             .collect();
@@ -2959,7 +2959,7 @@ impl<'a> Game<'a> {
                     (h, self.perms[h].id)
                 };
                 self.perms[i].loyalty = stat_add(self.perms[i].loyalty, *n as i32);
-                self.perms[i].loyalty_used = true;
+                self.perms[i].loyalty_turn = self.ext.turn_no + 1;
                 self.players[p].loyalty_turn = true;
                 self.ext.last_loyalty_cost = (-*n).max(0) as u8;
                 self.emit(Ev::LoyaltyActivated, p, Some(id));
@@ -3670,7 +3670,6 @@ impl<'a> Game<'a> {
         for x in self.perms.iter_mut().filter(|x| x.ctrl as usize == a) {
             if stays.contains(&x.id) {
                 x.sick = false;
-                x.loyalty_used = false;
                 x.activations = 0;
                 continue;
             }
@@ -3680,7 +3679,6 @@ impl<'a> Game<'a> {
                 x.tapped = false;
             }
             x.sick = false;
-            x.loyalty_used = false;
             x.activations = 0;
         }
         self.recalc();

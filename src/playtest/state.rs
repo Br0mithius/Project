@@ -1097,7 +1097,9 @@ pub struct Perm {
     pub lock_effect: bool,
     pub crewed: bool,
     pub prepared: bool,
-    pub loyalty_used: bool,
+    /// One more than the turn (`GameExtra::turn_no`) a loyalty ability of it was last activated: once
+    /// each turn (CR 606.3), whoever's turn it is. 0: never.
+    pub loyalty_turn: u32,
     /// Cards exiled "until ~ leaves the battlefield".
     pub holding: Vec<(u8, CardRef)>,
     /// Cards this permanent exiled for a linked ability to find later ("search your
@@ -5102,7 +5104,7 @@ impl<'a> Game<'a> {
             lock_effect: false,
             crewed: false,
             prepared,
-            loyalty_used: false,
+            loyalty_turn: 0,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),
@@ -6553,7 +6555,7 @@ impl<'a> Game<'a> {
             lock_effect: false,
             crewed: false,
             prepared: false,
-            loyalty_used: false,
+            loyalty_turn: 0,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),

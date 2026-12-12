@@ -10628,7 +10628,7 @@ fn chandra_chill_of_compliance_takes_the_surveilled_spell() {
     assert!(g.players[0].graveyard.is_empty());
     // A land on top: an ordinary surveil.
     let i = g.idx(chandra).unwrap();
-    g.perms[i].loyalty_used = false;
+    g.perms[i].loyalty_turn = 0;
     assert!(g.activate(0, chandra, k));
     assert_eq!(g.players[0].hand, vec![1], "a land is not taken");
 }
@@ -10776,7 +10776,7 @@ fn way_of_the_wildspeaker_grants_its_loyalty_ability() {
     assert!(!g.activate(0, way, k), "one loyalty ability a turn");
     // Next turn Jace has 3 loyalty: -4 can't be paid.
     let i = g.idx(jace).unwrap();
-    g.perms[i].loyalty_used = false;
+    g.perms[i].loyalty_turn = 0;
     assert!(!g.activate(0, way, k));
     // The bot uses it when a planeswalker can pay.
     g.perms[i].loyalty = 9;
@@ -11911,7 +11911,7 @@ fn granted_loyalty_abilities_of_the_other_ways() {
         "nothing to sacrifice: no Beast"
     );
     let i = g.idx(j).unwrap();
-    g.perms[i].loyalty_used = false;
+    g.perms[i].loyalty_turn = 0;
     let bear = token(&mut g, 0, 1);
     assert!(g.activate(0, way, k));
     assert!(g.idx(bear).is_none(), "the 1/1 token was sacrificed");
@@ -13412,4 +13412,22 @@ fn a_creature_held_down_by_infinite_coursework_is_worth_little() {
     g.tick += 1;
     let after = ai::perm_value(&g, g.idx(giant).unwrap());
     assert!(after < before * 0.3, "{} -> {}", before, after);
+}
+
+/// Boughside Wanderers: "you may reveal a permanent card from among them" - the artifact,
+/// not one of the instants (fails before the SIM 23 fix: any card was taken).
+#[test]
+fn boughside_wanderers_takes_only_a_permanent_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Boughside Wanderers").unwrap().clone(),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Relic", "{3}", "Artifact", "", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![3, 1, 1, 2, 1];
+    put(&mut g, 0, 0);
+    assert_eq!(g.players[0].hand, vec![2], "the artifact: the only permanent card");
+    assert_eq!(*g.players[0].library.last().unwrap(), 3, "the Bear was fifth");
 }

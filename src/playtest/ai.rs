@@ -7799,7 +7799,7 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
             let jace_now = g.players[p].px.jace_instant == g.ext.turn_no
                 && x.is(T_PLANESWALKER)
                 && x.subtypes.iter().any(|s| s == "jace")
-                && !x.loyalty_used;
+                && x.loyalty_turn != g.ext.turn_no + 1;
             for (k, a) in g.abilities_of(&x).iter().enumerate() {
                 if let (true, Trig::Loyalty(n)) = (jace_now, &a.trig) {
                     if g.activation_cost(p, i, k).is_none() {

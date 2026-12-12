@@ -277,6 +277,12 @@ impl<'a> Game<'a> {
                 || x.card.is_some_and(|r| self.card(r).crew.is_some())
                 || self.abilities_of(x).iter().any(|a| {
                     matches!(a.trig, Trig::Activated { sorcery: false, .. }) && !ai::mana_only(a)
+                        // Jace's Machinations: its Jaces' loyalty abilities this turn.
+                        || matches!(a.trig, Trig::Loyalty(_))
+                            && pl.px.jace_instant == self.ext.turn_no
+                            && x.is(T_PLANESWALKER)
+                            && x.subtypes.iter().any(|s| s == "jace")
+                            && x.loyalty_turn != self.ext.turn_no + 1
                 })
         })
     }

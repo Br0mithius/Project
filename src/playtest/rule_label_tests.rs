@@ -205,7 +205,7 @@ fn jaces_machinations_lets_the_jace_act_at_instant_speed() {
     let library = g.players[0].library.len();
     ai::end_of_turn(&mut g, 0, true);
     let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
-    assert!(jace.loyalty_used, "activated on the opponent's turn");
+    assert_eq!(jace.loyalty_turn, g.ext.turn_no + 1, "activated on the opponent's turn");
     assert!(jace.loyalty < 8, "a minus ability: loyalty {}", jace.loyalty);
     assert!(
         g.players[0].library.len() < library || !g.players[0].graveyard.is_empty(),
@@ -318,4 +318,26 @@ fn an_earlier_control_effect_ending_leaves_the_later_one() {
     assert_eq!(perm(&g, ogre).ctrl, 2, "the threaten effect still holds");
     g.cleanup(2);
     assert_eq!(perm(&g, ogre).ctrl, 1);
+}
+
+/// Once each turn, whoever's turn it is (CR 606.3): a Jace used on our turn can act again
+/// on the next opponent's turn with Jace's Machinations.
+#[test]
+fn a_loyalty_ability_is_once_each_turn_not_once_per_own_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Jace's Machinations").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    lands(&mut g, 0, 3, 'U');
+    g.players[0].hand = vec![0];
+    ai::end_of_turn(&mut g, 0, true);
+    let jace = g.perms.iter().position(|x| x.tok == Tok::Jace).expect("Jace");
+    let k = g.abilities_of(&g.perms[jace]).iter().position(|a| matches!(a.trig, Trig::Loyalty(_))).unwrap();
+    assert!(g.activation_cost(0, jace, k).is_none(), "used this turn");
+    g.begin_turn_extra();
+    assert!(g.activation_cost(0, jace, k).is_some(), "a new turn, not ours");
+    assert!(g.may_respond(0) || g.players[0].px.jace_instant != g.ext.turn_no);
 }
