@@ -1,0 +1,84 @@
+refine stage: 370 s, changed the auto-build
+== Storm, Windrider round 1 (1083 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.21 with pairs (gamma 0, lambda 1.0712638222093154), 5.21 cards only, 8.97 predicting 0, noise floor 4.64
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.32, cards-only model 4.32, builder's scores 10.14 (rescaled 4.30), predicting 0 10.10. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.03 [95% -1.05, +1.21]
+Proposal (predicted +4.21 ± 1.03): out Ancestor Dragon, Beorn's Hospitality, Preposterous Proportions, Restore with Empathy, White Widow, Free Agent, Wilderland Scrounger, Forest | in Ka-Zar of the Savage Land, Roads Go Ever, Ever On, Hedron Archive, Serpent Specialist, Exemplar of Light, Solemn Simulacrum, Plains
+Confirmed on fresh games: +4.07 ± 0.57 -> kept
+  best bench cards (model): Ka-Zar of the Savage Land +0.44; Roads Go Ever, Ever On +0.38; Serpent Specialist +0.23; Hedron Archive +0.22; Exemplar of Light +0.22; Solemn Simulacrum +0.22
+  weakest deck cards (model): Wilderland Scrounger -0.70; Ancestor Dragon -0.51; Beorn's Hospitality -0.36; Preposterous Proportions -0.30; Restore with Empathy -0.28; White Widow, Free Agent -0.26
+== Storm, Windrider round 2 (1146 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.81 with pairs (gamma 0, lambda 1.2376294229093292), 4.81 cards only, 9.31 predicting 0, noise floor 5.15
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.92, cards-only model 4.92, builder's scores 7.33 (rescaled 5.86), predicting 0 16.97. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.94 [95% -2.53, +0.60]
+Proposal (predicted +3.41 ± 1.01): out Ghalta the Immovable, Loot, Exuberant Explorer, Lyra Dawnbringer, Pelakka Wurm, Serpent Specialist, Solemn Simulacrum, Plains | in Political Triumph, Generous Revival, Simulacrum Shaper, Fierce Empath, Doc Samson, Super Psychiatrist, Fynn, the Fangbearer, Forest
+Confirmed on fresh games: +1.77 ± 0.57 -> kept
+  best bench cards (model): Political Triumph +0.54; Doc Samson, Super Psychiatrist +0.48; Forest +0.12; Simulacrum Shaper +0.12; Generous Revival +0.04; Fierce Empath +0.03
+  weakest deck cards (model): Lyra Dawnbringer -0.57; Pelakka Wurm -0.43; Solemn Simulacrum -0.32; Serpent Specialist -0.26; Ghalta the Immovable -0.19; Loot, Exuberant Explorer -0.16
+optimiser took 2599 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +6.69 ± 0.59 (table +6.73 ± 0.74, league +6.67 ± 0.78; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.37 ± 0.32 (table -2.35 ± 0.38, league -2.38 ± 0.43; 6000 games per set)
+judged [held-out peer half] optimised vs start: +6.87 ± 0.74 (table -, league +6.87 ± 0.74; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.02 ± 0.41 (table -, league -1.02 ± 0.41; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.10 ± 0.75 (table -, league +6.10 ± 0.75; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.27 ± 0.38 (table -, league -1.27 ± 0.38; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ajani, Caller of the Pride
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Doc Samson, Super Psychiatrist
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+8 Forest
+1 Fumigate
+1 Fynn, the Fangbearer
+1 Gathering Place
+1 Generous Revival
+1 Greenhouse Propagator
+1 Hedron Archive
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Ka-Zar of the Savage Land
+1 Kindred Judgment
+1 Lull
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Primeval Bounty
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 Treetop Snarespinner
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 Zetalpa, Primal Dawn
+

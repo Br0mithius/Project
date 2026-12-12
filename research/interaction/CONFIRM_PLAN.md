@@ -31,3 +31,25 @@ after merging main 59424cb (SIM 23).
 - **Model (section 6):** held-out test per round: every fifth variant set aside before any
   fitting; mean squared error of pairs model vs cards-only model vs the builder's own scores,
   bootstrap 95% CI over held-out variants.
+
+## Deviations
+
+- 12 Dec 07:40 UTC: the first r3 run (48937727939) was cancelled before any job finished, to
+  free runners for other PRs' CI; it is restarted as `r3_confirm_b` with the same rows and
+  seeds, at most 6 jobs at once, on 488b379: still SIM 23, plus main's web port (#113, no game
+  change) and the review fixes (the thorough arm capped at 2,400 s, reported if capped). No
+  result was seen before the restart.
+- 12 Dec 20:40 UTC: `r3_confirm_b` (binary 488b379, SIM 23) is **invalid as a confirmation**.
+  The SIM 23 delayed-exile-return bug (resolve.rs:3984, fixed on main by PR 115) panicked in
+  the held-out peer-half judging in 17 of the 40 cells that finished. The workflow piped the
+  lab into `tee` without `pipefail`, so those jobs showed as successful with no held-out lines.
+  A panel missing the cells whose decks meet the crashing deck is biased, so none of r3b's
+  numbers go into the headline. Run 48947580786 was cancelled with 9 cells not yet run.
+  Changes for the re-run, `r3_confirm_c`: **every one of the 56 cells is re-run** (same rows,
+  seeds and decision rule) on one binary, this branch merged with main at SIM 27 (which has
+  PR 115's fix). The workflow now fails a job on a crash (`set -o pipefail`), and the lab
+  writes the start and optimised decks before judging, so a crash can be re-judged
+  (`IX_JUDGE`). The **thorough arm is dropped**: it hit its 2,400 s cap in every r3b cell
+  that reached it (26 of 26), so it measured nothing and cost 40 minutes a job. The secondary
+  comparison with the existing optimiser is reported as "did not finish in 40 minutes on a
+  4-vCPU runner" from r3b's logs. The primary metric and decision rule are unchanged.

@@ -12,7 +12,7 @@ const GOLD: Color32 = Color32::from_rgb(255, 205, 80);
 /// The game log, re-read every couple of seconds (not every frame).
 #[derive(Default)]
 pub struct HomeState {
-    log: Option<(std::time::Instant, crate::games::GameLog)>,
+    log: Option<(web_time::Instant, crate::games::GameLog)>,
     /// The simulator's forecast for the current deck against the next table: the deck
     /// revision it was made for, and (win rate, rounds) once the background run is back.
     forecast: Option<(u64, Option<(f32, f32)>)>,
@@ -45,7 +45,7 @@ impl GuiApp {
             .is_some_and(|(t, _)| t.elapsed().as_secs_f32() < 2.0);
         if !fresh {
             self.home.log = Some((
-                std::time::Instant::now(),
+                web_time::Instant::now(),
                 crate::games::GameLog::load(&self.data_dir),
             ));
         }
@@ -82,10 +82,16 @@ impl GuiApp {
                 self.rev,
             );
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
-                let g = crate::table::gauntlet(&table, &db);
-                let _ = tx.send((rev, crate::games::predict(&deck, &g, &db, &rules, 600)));
-            });
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let on_workers = crate::webjobs::forecast(&deck, &self.coll, &rules, 600, rev, tx.clone());
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let on_workers = false;
+            if !on_workers {
+                crate::par::spawn(move || {
+                    let g = crate::table::gauntlet(&table, &db);
+                    let _ = tx.send((rev, crate::games::predict(&deck, &g, &db, &rules, 600)));
+                });
+            }
             self.home.forecast_rx = Some(rx);
         }
         self.home
@@ -165,21 +171,24 @@ impl GuiApp {
             ));
         }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(1100.0);
+            // Never wider than the window: the cards size themselves from the width left,
+            // and a scroll area grows to fit last frame's content.
+            let window = ui.ctx().content_rect().width() - 16.0;
+            ui.set_max_width(1100.0f32.min(window).max(200.0));
             ui.add_space(6.0);
-            ui.columns(2, |cols| {
-                // ---------------------------------------------------- the deck
-                card(&mut cols[0], "Your deck", |ui| match self.deck.commander.clone() {
+            // Two columns, or one on a phone.
+            let left = |this: &mut GuiApp, ui: &mut Ui| {
+                card(ui, "Your deck", |ui| match this.deck.commander.clone() {
                     None => {
                         ui.label("No deck yet.");
                         if ui.button("Choose a commander").clicked() {
-                            self.tab = Tab::Commanders;
+                            this.tab = Tab::Commanders;
                         }
                     }
                     Some(cmd) => {
                         ui.label(RichText::new(&cmd).size(18.0).strong());
-                        let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
-                        ui.label(format!("{} · {} of {} cards · {} lands", plan.archetype.label(), total, size, analysis::land_count(&self.deck, &self.db)));
+                        let plan = analysis::deck_plan(&this.deck, &this.db, &this.rules);
+                        ui.label(format!("{} · {} of {} cards · {} lands", plan.archetype.label(), total, size, analysis::land_count(&this.deck, &this.db)));
                         ui.label(
                             RichText::new(format!(
                                 "Castable on curve {:.0}% · {}",
@@ -210,20 +219,20 @@ impl GuiApp {
                         ui.add_space(4.0);
                         ui.horizontal_wrapped(|ui| {
                             if ui.button("Edit deck").clicked() {
-                                self.tab = Tab::Build;
+                                this.tab = Tab::Build;
                             }
                             if ui.button("Stats and mana").clicked() {
-                                self.tab = Tab::Stats;
+                                this.tab = Tab::Stats;
                             }
                             if ui.button("Optimise").on_hover_text("Search for a stronger version by playtests").clicked() {
-                                self.tab = Tab::Lab;
-                                self.lab_view = super::lab_extra::LabView::Optimise;
+                                this.tab = Tab::Lab;
+                                this.lab_view = super::lab_extra::LabView::Optimise;
                             }
                         });
                     }
                 });
-                cols[0].add_space(10.0);
-                card(&mut cols[0], "To do", |ui| {
+                ui.add_space(10.0);
+                card(ui, "To do", |ui| {
                     if todo.is_empty() {
                         ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
                     }
@@ -231,14 +240,16 @@ impl GuiApp {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new("•").color(WARN));
                             if ui.link(text.as_str()).clicked() {
-                                self.tab = *tab;
+                                this.tab = *tab;
                             }
                         });
                     }
                 });
+            };
+            let right = |this: &mut GuiApp, ui: &mut Ui| {
                 // ---------------------------------------------------- the league
-                card(&mut cols[1], "Next session", |ui| {
-                    let s = crate::league::session(self.rules.session)
+                card(ui, "Next session", |ui| {
+                    let s = crate::league::session(this.rules.session)
                         .unwrap_or_else(crate::league::upcoming_session);
                     let (cards, single) = s.deck_rules();
                     ui.label(RichText::new(format!("Session {} · {}", s.number, s.date_label())).size(18.0).strong());
@@ -257,21 +268,21 @@ impl GuiApp {
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Plan trades").clicked() {
-                            self.tab = Tab::Trade;
+                            this.tab = Tab::Trade;
                         }
                         if ui.button("Upgrades").clicked() {
-                            self.tab = Tab::Upgrades;
+                            this.tab = Tab::Upgrades;
                         }
                         if ui.button("Draft helper").clicked() {
-                            self.tab = Tab::Draft;
+                            this.tab = Tab::Draft;
                         }
                         if ui.button("Schedule").clicked() {
-                            self.tab = Tab::Season;
+                            this.tab = Tab::Season;
                         }
                     });
                 });
-                cols[1].add_space(10.0);
-                card(&mut cols[1], "Real games", |ui| {
+                ui.add_space(10.0);
+                card(ui, "Real games", |ui| {
                     let r = log.record(None);
                     if r.played == 0 {
                         ui.label("No games logged yet. Logging results shows whether the simulator can be trusted.");
@@ -286,16 +297,27 @@ impl GuiApp {
                         RichText::new(if at_table == 0 {
                             "No next table set.".to_string()
                         } else {
-                            format!("Next table: {}", self.table.next_names(&self.db).join(", "))
+                            format!("Next table: {}", this.table.next_names(&this.db).join(", "))
                         })
                         .small(),
                     );
                     ui.add_space(4.0);
                     if ui.button("Log a game / my table").clicked() {
-                        self.tab = Tab::Season;
+                        this.tab = Tab::Season;
                     }
                 });
-            });
+            };
+            if GuiApp::narrow(ui) {
+                left(self, ui);
+                ui.add_space(10.0);
+                right(self, ui);
+            } else {
+                ui.columns(2, |cols| {
+                    let (a, b) = cols.split_at_mut(1);
+                    left(self, &mut a[0]);
+                    right(self, &mut b[0]);
+                });
+            }
         });
     }
 }

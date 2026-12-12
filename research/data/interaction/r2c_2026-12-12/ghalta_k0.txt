@@ -1,0 +1,79 @@
+refined start in 1 s
+== Ghalta the Immovable round 1 (1529 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 3.74 with pairs (gamma 0, lambda 0.5395221864964437), 3.74 cards only, 10.16 predicting 0, noise floor 3.56
+Proposal (predicted +4.00 ± 0.93): out Ancestor Dragon, Fateshaper Aspirant, Fellwar Stone, Fíli the Pathfinder, Super-Soldier Serum, The Prismatic Piper | in Monologue Tax, Roads Go Ever, Ever On, Archive Arbiter, Solemn Simulacrum, Thalia, the Survivor, Karn, Argent Defender
+Confirmed on fresh games: +4.00 ± 0.49 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.17; Solemn Simulacrum +0.02; Monologue Tax -0.03; Archive Arbiter -0.05; Thalia, the Survivor -0.10; Karn, Argent Defender -0.13
+  weakest deck cards (model): The Prismatic Piper -1.26; Fateshaper Aspirant -0.73; Super-Soldier Serum -0.67; Fellwar Stone -0.55; Fíli the Pathfinder -0.47; Ancestor Dragon -0.43
+== Ghalta the Immovable round 2 (1515 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.85 with pairs (gamma 0.1, lambda 0.9033415818936856), 5.85 cards only, 16.85 predicting 0, noise floor 3.90
+Proposal (predicted +2.30 ± 1.59): out Archive Arbiter, Gilded Lotus, Kindred Judgment, Leyline Axe, Monologue Tax, Solemn Simulacrum | in Long-Bodied Grey Dog, White Widow, Free Agent, Enlightened Confidant, Felidar Savior, Healer's Hawk, Mind Stone
+Confirmed on fresh games: -1.75 ± 0.50 -> not kept
+  best bench cards (model): White Widow, Free Agent +0.26; Long-Bodied Grey Dog +0.10; Healer's Hawk +0.01; Felidar Savior -0.11; Enlightened Confidant -0.14; Swords to Plowshares -0.17
+  weakest deck cards (model): Solemn Simulacrum -0.65; Archive Arbiter -0.52; Leyline Axe -0.50; Monologue Tax -0.42; Kindred Judgment -0.29; Gilded Lotus -0.22
+  pair -0.06: in Super-Soldier Serum + in Charming Prince
+  pair -0.05: out The Vision + in Soul-Guide Lantern
+  pair -0.04: out Sol Ring + in Fellwar Stone
+  pair -0.04: out The Arkenstone + in Stone by Sunlight
+  pair -0.04: in Web Up + in Valorous Stance
+  pair -0.04: out Zetalpa, Primal Dawn + in Super-Soldier Serum
+  pair -0.04: in Felidar Savior + in Healer's Hawk
+  pair -0.04: out The Sentry, Golden Guardian + in Hinterland Sanctifier
+optimiser took 3045 s
+judged [search opponents] optimised vs start: +2.85 ± 0.43 (table +1.70 ± 0.59, league +3.34 ± 0.55; 8000 games per set)
+judged [held-out peer half] optimised vs start: +4.43 ± 0.56 (table -, league +4.43 ± 0.56; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.69 ± 0.62 (table -, league +3.69 ± 0.62; 8000 games per set)
+final deck (Ghalta the Immovable):
+1 Ajani, Caller of the Pride
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Generous Revival
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Karn, Argent Defender
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Monologue Tax
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

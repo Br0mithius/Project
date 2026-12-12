@@ -27,6 +27,31 @@ use images::ImageCache;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+/// The web build: runs the app in the page's `<canvas id="app">`, on the in-memory data
+/// folder (`paths::web_data_dir`).
+#[cfg(target_arch = "wasm32")]
+pub fn start_web() {
+    use wasm_bindgen::JsCast;
+    let canvas = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("app"))
+        .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
+        .expect("the page has a <canvas id=\"app\">");
+    let data_dir = crate::paths::web_data_dir();
+    wasm_bindgen_futures::spawn_local(async move {
+        let started = eframe::WebRunner::new()
+            .start(
+                canvas,
+                eframe::WebOptions::default(),
+                Box::new(move |cc| Ok(Box::new(GuiApp::new(cc, data_dir)))),
+            )
+            .await;
+        if let Err(e) = started {
+            web_sys::console::error_1(&e);
+        }
+    });
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run(data_dir: PathBuf) -> Result<(), String> {
     let options = eframe::NativeOptions {
@@ -180,6 +205,9 @@ impl LabTarget {
     }
 }
 
+/// The browser build (web preview).
+const WEB: bool = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 enum LabAuto {
     Off,
@@ -199,6 +227,9 @@ impl LabAuto {
     fn label(self) -> &'static str {
         match self {
             LabAuto::Off => "nothing (run it by hand)",
+            // The browser's workers are slower than the desktop app's threads: no time given.
+            LabAuto::Quick if WEB => "a quick lab",
+            LabAuto::Thorough if WEB => "a thorough lab",
             LabAuto::Quick => "a quick lab (about 1 minute)",
             LabAuto::Thorough => "a thorough lab (about 5 minutes)",
         }
@@ -214,7 +245,8 @@ impl Default for Settings {
             hover_zoom: true,
             zoom_width: 400.0,
             weights: crate::ranking::Weights::default(),
-            lab_auto: LabAuto::Thorough,
+            // In the browser a Lab runs on one core: start it by hand there.
+            lab_auto: if WEB { LabAuto::Off } else { LabAuto::Thorough },
             lab_target: LabTarget::League,
             text_scale: 1.0,
             high_contrast: false,
@@ -281,7 +313,7 @@ struct MeasureJob {
     total: usize,
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     rx: std::sync::mpsc::Receiver<Vec<crate::playtest::simvalues::Measurement>>,
-    started: std::time::Instant,
+    started: web_time::Instant,
 }
 
 struct LabJob {
@@ -292,7 +324,7 @@ struct LabJob {
     /// Reports still to come.
     pending: usize,
     commander: String,
-    started: std::time::Instant,
+    started: web_time::Instant,
 }
 
 impl LabJob {
@@ -352,7 +384,12 @@ struct Memo {
     best_arch: Option<Option<(usize, f32, usize)>>,
 }
 
+/// Below this width (in points) the layout switches to one column (phones).
+const NARROW_WIDTH: f32 = 760.0;
+
 pub struct GuiApp {
+    /// Narrow screens: the builder shows the pool (true) or the deck.
+    build_show_pool: bool,
     data_dir: PathBuf,
     db: CardDb,
     coll: Collection,
@@ -448,10 +485,10 @@ fn settings_path(dir: &std::path::Path) -> PathBuf {
 /// images folder under readable names so nothing is downloaded twice.
 fn migrate_old_images(data_dir: &std::path::Path, images_dir: &std::path::Path, db: &CardDb) {
     let old = data_dir.join("images");
-    if !old.is_dir() || old == images_dir {
+    if !crate::vfs::is_dir(&old) || old == images_dir {
         return;
     }
-    let _ = std::fs::create_dir_all(images_dir);
+    let _ = crate::vfs::create_dir_all(images_dir);
     for c in &db.cards {
         let set = if c.set.is_empty() {
             "msh".to_string()
@@ -461,12 +498,12 @@ fn migrate_old_images(data_dir: &std::path::Path, images_dir: &std::path::Path, 
         if let Some(n) = &c.collector_number {
             let from = old.join(format!("{}-{}.jpg", set, n));
             let to = images_dir.join(images::file_name(c));
-            if from.exists() && !to.exists() {
-                let _ = std::fs::rename(&from, &to);
+            if crate::vfs::exists(&from) && !crate::vfs::exists(&to) {
+                let _ = crate::vfs::rename(&from, &to);
             }
         }
     }
-    let _ = std::fs::remove_dir(&old); // only succeeds if now empty
+    let _ = crate::vfs::remove_dir(&old); // only succeeds if now empty
 }
 
 /// The stripe colour for a card's main job.
@@ -544,7 +581,7 @@ impl GuiApp {
                 };
             }
         });
-        let mut settings: Settings = std::fs::read_to_string(settings_path(&data_dir))
+        let mut settings: Settings = crate::vfs::read_to_string(settings_path(&data_dir))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
@@ -586,6 +623,7 @@ impl GuiApp {
         migrate_old_images(&data_dir, &images_dir, &db);
         let images = ImageCache::new(&images_dir, ctx, settings.real_images);
         let mut app = GuiApp {
+            build_show_pool: false,
             data_dir,
             db,
             coll,
@@ -656,8 +694,8 @@ impl GuiApp {
         // Ratings are downloaded once, on first launch; after that only when you ask
         // (Settings > Update ratings), so the sites aren't hit repeatedly.
         let stamp = app.data_dir.join("ratings_downloaded.txt");
-        if !stamp.exists() {
-            let _ = std::fs::write(&stamp, crate::ratings::today());
+        if !crate::vfs::exists(&stamp) {
+            let _ = crate::vfs::write(&stamp, crate::ratings::today());
             app.start_data_download();
         }
         if app.settings.real_images {
@@ -676,13 +714,13 @@ impl GuiApp {
 
     fn save_settings(&self) {
         if let Ok(json) = serde_json::to_string_pretty(&self.settings) {
-            let _ = std::fs::write(settings_path(&self.data_dir), json);
+            let _ = crate::vfs::write(settings_path(&self.data_dir), json);
         }
     }
 
     fn refresh_saved_decks(&mut self) {
         let dir = paths::decks_dir(&self.data_dir);
-        self.saved_decks = std::fs::read_dir(dir)
+        self.saved_decks = crate::vfs::read_dir(dir)
             .map(|rd| {
                 rd.filter_map(|e| e.ok())
                     .map(|e| e.file_name().to_string_lossy().to_string())
@@ -1301,6 +1339,14 @@ impl GuiApp {
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Commander League Deck Optimizer").heading().strong().color(Color32::from_rgb(255, 205, 80)));
+            #[cfg(target_arch = "wasm32")]
+            ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
+                .on_hover_text(
+                    "The web version runs long jobs on background workers; a Playtest Lab is \
+                     much slower than on the desktop (one core per Lab). Card images come from \
+                     Scryfall and are kept in this browser; rating downloads are desktop-only. \
+                     Your pool, decks and settings are kept in this browser.",
+                );
             ui.separator();
             // Session picker.
             let current = league::session(self.rules.session);
@@ -1338,6 +1384,10 @@ impl GuiApp {
                     }
                 });
             ui.separator();
+            // On a phone the deck name starts a new line (the bar would cut it off).
+            if Self::narrow(ui) {
+                ui.end_row();
+            }
             ui.label("Deck:");
             ui.add(egui::TextEdit::singleline(&mut self.deck_name).desired_width(140.0));
             if ui.button("Save").on_hover_text("Save to the decks folder").clicked() {
@@ -1400,7 +1450,7 @@ impl GuiApp {
                     ui.label(RichText::new(self.images.folder().display().to_string()).small().weak());
                     if ui.small_button("Open folder").clicked() {
                         let dir = self.images.folder().to_path_buf();
-                        let _ = std::fs::create_dir_all(&dir);
+                        let _ = crate::vfs::create_dir_all(&dir);
                         let opener = if cfg!(windows) {
                             "explorer"
                         } else if cfg!(target_os = "macos") {
@@ -2604,7 +2654,73 @@ impl GuiApp {
         });
     }
 
+    /// A phone-sized screen (or a very narrow window): side panels don't fit, so the card
+    /// inspector opens as a sheet over the page and the builder shows the pool or the deck.
+    pub(super) fn narrow(ui: &Ui) -> bool {
+        ui.ctx().content_rect().width() < NARROW_WIDTH
+    }
+
+    /// The card inspector beside a tab: a right-hand panel, or on a narrow screen a sheet at
+    /// the bottom while a card is selected.
+    /// The tab's main area. On a phone-width window, a tab wider than the
+    /// screen scrolls sideways instead of being cut off.
+    fn central(&mut self, ui: &mut Ui, id: &'static str, f: impl FnOnce(&mut Self, &mut Ui)) {
+        egui::CentralPanel::default().show(ui, |ui| {
+            if Self::narrow(ui) {
+                ScrollArea::horizontal().id_salt(("narrow_x", id)).auto_shrink([false, false]).show(ui, |ui| f(self, ui));
+            } else {
+                f(self, ui);
+            }
+        });
+    }
+
+    fn side_inspector(&mut self, ui: &mut Ui, acts: &mut Vec<Action>, id: &'static str) {
+        if !Self::narrow(ui) {
+            Panel::right(id)
+                .resizable(true)
+                .default_size(330.0)
+                .show(ui, |ui| self.inspector(ui, acts));
+            return;
+        }
+        if self.selected.is_none() {
+            return;
+        }
+        let screen = ui.ctx().content_rect();
+        let mut open = true;
+        egui::Window::new("Card")
+            .id(egui::Id::unique(("sheet", id)))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .title_bar(true)
+            .fixed_pos(egui::pos2(screen.left() + 4.0, screen.top() + screen.height() * 0.3))
+            .fixed_size(egui::vec2(screen.width() - 8.0 - 12.0, screen.height() * 0.62))
+            .show(ui.ctx(), |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui, acts));
+            });
+        if !open {
+            self.selected = None;
+        }
+    }
+
     fn build_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        if Self::narrow(ui) {
+            // One column: the pool or the deck, switched at the top.
+            egui::CentralPanel::default().show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut self.build_show_pool, false, RichText::new("Deck").strong());
+                    ui.selectable_value(&mut self.build_show_pool, true, RichText::new("Your pool").strong());
+                });
+                ui.separator();
+                if self.build_show_pool {
+                    self.pool_panel(ui, acts);
+                } else {
+                    self.deck_panel(ui, acts);
+                }
+            });
+            self.side_inspector(ui, acts, "inspector");
+            return;
+        }
         // Sized from the window, so the deck in the middle always keeps room: with a small
         // window or large text the three panels used to overlap.
         let total = ui.ctx().content_rect().width();
@@ -2650,10 +2766,17 @@ impl GuiApp {
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (tx, rx) = std::sync::mpsc::channel();
         let progress = done.clone();
-        std::thread::spawn(move || {
-            let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
-            let _ = tx.send(ranks);
-        });
+        // The web version ranks on its workers (several cores, the page stays live).
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::rank(&db, &coll, &rules, weights, done.clone(), tx.clone());
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
+                let _ = tx.send(ranks);
+            });
+        }
         self.rank_job = Some(RankJob {
             done,
             total,
@@ -2717,26 +2840,42 @@ impl GuiApp {
         let (tx, rx) = std::sync::mpsc::channel();
         let ps = phases.clone();
         let name = cmd.name.clone();
-        std::thread::spawn(move || {
-            for (is_table, p) in ps {
-                let report = match &table {
-                    Some(g) if is_table => {
-                        crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, g, &p)
+        // The web version runs each phase on a worker of its own (the page stays live).
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::workers() > 0 && {
+            // Every phase is queued (the pool queues all it gets once it has started).
+            let queued: Vec<bool> = phases
+                .iter()
+                .map(|(is_table, p)| {
+                    crate::webjobs::lab(&cmd.name, &deck, &coll, &rules, effort, *is_table, p.clone(), tx.clone())
+                })
+                .collect();
+            queued.iter().all(|&q| q)
+        };
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                for (is_table, p) in ps {
+                    let report = match &table {
+                        Some(g) if is_table => {
+                            crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, g, &p)
+                        }
+                        _ => crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p),
+                    };
+                    let stopped = report.is_none();
+                    if tx.send((is_table, report)).is_err() || stopped {
+                        return;
                     }
-                    _ => crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p),
-                };
-                let stopped = report.is_none();
-                if tx.send((is_table, report)).is_err() || stopped {
-                    return;
                 }
-            }
-        });
+            });
+        }
         self.lab_job = Some(LabJob {
             pending: phases.len(),
             phases,
             rx,
             commander: name,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
         });
     }
 
@@ -2761,16 +2900,22 @@ impl GuiApp {
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let (d, c) = (done.clone(), cancel.clone());
-        std::thread::spawn(move || {
-            let ms = job.run(&rules, &d, &c);
-            let _ = tx.send(ms);
-        });
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::measure(&deck, &coll, &rules, 8000, league, done.clone(), cancel.clone(), tx.clone());
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let ms = job.run(&rules, &d, &c);
+                let _ = tx.send(ms);
+            });
+        }
         self.measure_job = Some(MeasureJob {
             done,
             total,
             cancel,
             rx,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
         });
     }
 
@@ -2854,6 +2999,14 @@ impl GuiApp {
         self.poll_measure(ctx);
         self.poll_synergy(ctx);
         self.poll_opt(ctx);
+        // A job that crashed on a web worker ends like a stopped one: say it failed.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        if let Some(what) = crate::webjobs::take_failure() {
+            self.status = format!(
+                "A background job failed ({}): it was not stopped by you. Its result is missing; the browser console has the error.",
+                what
+            );
+        }
         if let Some(job) = &self.rank_job {
             match job.rx.try_recv() {
                 Ok(ranks) => {
@@ -2907,7 +3060,7 @@ impl GuiApp {
         let force_cards = self.force_card_update;
         self.force_card_update = false;
         let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
+        crate::par::spawn(move || {
             // New league cards from Scryfall (e.g. Nauctis once released) - only on request.
             let mut parts = Vec::new();
             if force_cards {
@@ -3070,13 +3223,13 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Run quick lab (about 1 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run quick lab" } else { "Run quick lab (about 1 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::QUICK));
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Run thorough lab (about 5 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (about 5 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::THOROUGH));
@@ -3538,6 +3691,17 @@ impl GuiApp {
             ui.label("Working out the rankings...");
             return;
         };
+        if !ranks.missing.is_empty() {
+            ui.label(
+                RichText::new(format!(
+                    "Incomplete: {} commander{} weren't ranked (a background job failed): {}. Reload the page to rank again.",
+                    ranks.missing.len(),
+                    if ranks.missing.len() == 1 { "" } else { "s" },
+                    ranks.missing.join(", ")
+                ))
+                .color(egui::Color32::from_rgb(255, 120, 100)),
+            );
+        }
         if ranks.singleton.is_some() {
             ui.label(
                 RichText::new(
@@ -3907,38 +4071,38 @@ impl GuiApp {
 
     fn trade_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.heading("Trades & Value Points");
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
+        // Two columns, or one under the other on a phone.
+        let left = |this: &mut GuiApp, ui: &mut Ui, acts: &mut Vec<Action>| {
             ui.label(RichText::new("Trade-in plan for this round").strong().size(16.0));
             ui.label("Each round you must trade in at least 10 VP; any shortfall becomes debt. Only spare copies are suggested - cards in your deck are kept.");
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("Target VP");
-                ui.add(egui::DragValue::new(&mut self.trade_target).range(1..=60));
+                ui.add(egui::DragValue::new(&mut this.trade_target).range(1..=60));
                 ui.label("Planning to claim:");
-                ui.selectable_value(&mut self.trade_need, 0, "nothing rare");
-                ui.selectable_value(&mut self.trade_need, 1, "a rare");
-                ui.selectable_value(&mut self.trade_need, 2, "a mythic");
+                ui.selectable_value(&mut this.trade_need, 0, "nothing rare");
+                ui.selectable_value(&mut this.trade_need, 1, "a rare");
+                ui.selectable_value(&mut this.trade_need, 2, "a mythic");
             });
-            let need = match self.trade_need {
+            let need = match this.trade_need {
                 1 => Some("rare"),
                 2 => Some("mythic"),
                 _ => None,
             };
-            let key = (self.trade_target, self.trade_need);
-            if self.memo.trade.as_ref().is_none_or(|(k, _)| *k != key) {
-                let plan = league::plan_trade_in(&self.deck, &self.db, &self.coll, &self.rules, self.trade_target, need)
+            let key = (this.trade_target, this.trade_need);
+            if this.memo.trade.as_ref().is_none_or(|(k, _)| *k != key) {
+                let plan = league::plan_trade_in(&this.deck, &this.db, &this.coll, &this.rules, this.trade_target, need)
                     .into_iter()
                     .map(|t| (t.card.clone(), t.copies, t.vp, t.why))
                     .collect();
-                self.memo.trade = Some((key, plan));
+                this.memo.trade = Some((key, plan));
             }
             let plan: Vec<(Card, u32, u32, String)> =
-                self.memo.trade.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
+                this.memo.trade.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
             let total: u32 = plan.iter().map(|p| p.2).sum();
             ui.label(
                 RichText::new(format!("Plan: {} VP", total))
                     .strong()
-                    .color(if total >= self.trade_target { Color32::from_rgb(130, 220, 130) } else { Color32::from_rgb(255, 150, 110) }),
+                    .color(if total >= this.trade_target { Color32::from_rgb(130, 220, 130) } else { Color32::from_rgb(255, 150, 110) }),
             );
             if need.is_some() {
                 ui.label(RichText::new("Rarity floor: claiming a rare needs a rare traded in; a mythic needs a mythic or two rares.").small());
@@ -3947,21 +4111,21 @@ impl GuiApp {
             home::card(ui, "This round's budget", |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.label("Games won since last round");
-                    ui.add(egui::DragValue::new(&mut self.trade_wins).range(0..=10))
+                    ui.add(egui::DragValue::new(&mut this.trade_wins).range(0..=10))
                         .on_hover_text("Each win is worth 5 VP this round");
                 });
-                let bonus = self.trade_wins * 5;
+                let bonus = this.trade_wins * 5;
                 let mut cost = 0u32;
                 let mut remove = None;
                 let rares_in = plan.iter().filter(|p| p.0.rarity.eq_ignore_ascii_case("rare")).map(|p| p.1).sum::<u32>();
                 let mythics_in = plan.iter().filter(|p| p.0.rarity.eq_ignore_ascii_case("mythic")).map(|p| p.1).sum::<u32>();
                 let mut floor_note = None;
                 ui.label(RichText::new("Claims").strong());
-                if self.trade_claims.is_empty() {
+                if this.trade_claims.is_empty() {
                     ui.label(RichText::new("None yet - add cards below.").weak());
                 }
-                for (i, name) in self.trade_claims.iter().enumerate() {
-                    let Some(c) = self.db.get(name) else { continue };
+                for (i, name) in this.trade_claims.iter().enumerate() {
+                    let Some(c) = this.db.get(name) else { continue };
                     let vp = league::vp_value(c) * 2;
                     cost += vp;
                     ui.horizontal(|ui| {
@@ -3980,17 +4144,17 @@ impl GuiApp {
                     }
                 }
                 if let Some(i) = remove {
-                    self.trade_claims.remove(i);
+                    this.trade_claims.remove(i);
                 }
                 ui.add(
-                    egui::TextEdit::singleline(&mut self.trade_claim_query)
+                    egui::TextEdit::singleline(&mut this.trade_claim_query)
                         .hint_text("Add a claim: type a card name...")
                         .desired_width(260.0),
                 );
-                let q = crate::db::normalize(&self.trade_claim_query);
+                let q = crate::db::normalize(&this.trade_claim_query);
                 if q.len() >= 2 {
-                    let gone = crate::upgrades::unavailable(&self.data_dir);
-                    let matches: Vec<String> = self
+                    let gone = crate::upgrades::unavailable(&this.data_dir);
+                    let matches: Vec<String> = this
                         .db
                         .cards
                         .iter()
@@ -4002,8 +4166,8 @@ impl GuiApp {
                     ui.horizontal_wrapped(|ui| {
                         for m in matches {
                             if ui.small_button(&m).clicked() {
-                                self.trade_claims.push(m);
-                                self.trade_claim_query.clear();
+                                this.trade_claims.push(m);
+                                this.trade_claim_query.clear();
                             }
                         }
                     });
@@ -4045,7 +4209,7 @@ impl GuiApp {
                         for (card, copies, vp, why) in row {
                             ui.allocate_ui_with_layout(vec2(cell, 0.0), Layout::top_down(Align::Min), |ui| {
                                 ui.set_width(cell);
-                                let resp = self.show_card(
+                                let resp = this.show_card(
                                     ui,
                                     CardLook { card, width: 130.0, image: None, badge: Some(format!("{} VP", vp)), dimmed: false, selected: false },
                                 );
@@ -4063,12 +4227,13 @@ impl GuiApp {
                 }
             });
 
-            let ui = &mut cols[1];
-            let total_vp: u32 = self
+        };
+        let right = |this: &mut GuiApp, ui: &mut Ui| {
+            let total_vp: u32 = this
                 .coll
                 .counts
                 .iter()
-                .filter_map(|(n, c)| self.db.get(n).map(|x| league::vp_value(x) * c))
+                .filter_map(|(n, c)| this.db.get(n).map(|x| league::vp_value(x) * c))
                 .sum();
             ui.label(RichText::new("Values").strong().size(16.0));
             ui.label(format!("Your whole pool is worth {} VP if traded in.", total_vp));
@@ -4102,7 +4267,7 @@ impl GuiApp {
             });
             ui.add_space(8.0);
             ui.label(RichText::new("Shop (30 VP each, one purchase per session)").strong());
-            let id = self.deck.identity(&self.db).unwrap_or(ColorSet(0b11111));
+            let id = this.deck.identity(&this.db).unwrap_or(ColorSet(0b11111));
             for (colour, items) in league::SHOP {
                 let relevant = match colour {
                     "Land" | "Colorless" => true,
@@ -4114,7 +4279,20 @@ impl GuiApp {
                         .color(if relevant { Color32::from_rgb(200, 230, 200) } else { Color32::from_gray(120) }),
                 );
             }
-        });
+        };
+        if Self::narrow(ui) {
+            ScrollArea::vertical().id_salt("trade_narrow").auto_shrink([false, false]).show(ui, |ui| {
+                left(self, ui, acts);
+                ui.add_space(12.0);
+                right(self, ui);
+            });
+        } else {
+            ui.columns(2, |cols| {
+                let (a, b) = cols.split_at_mut(1);
+                left(self, &mut a[0], acts);
+                right(self, &mut b[0]);
+            });
+        }
     }
 
     // ------------------------------------------------------------------ upgrades
@@ -5077,10 +5255,22 @@ impl GuiApp {
 impl eframe::App for GuiApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        let frame_start = std::time::Instant::now();
+        let frame_start = web_time::Instant::now();
         self.images.poll(&ctx);
         self.poll_jobs(&ctx);
         self.handle_dropped_files(&ctx);
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            let lost = crate::vfs::take_not_kept();
+            if !lost.is_empty() {
+                let names: Vec<&str> =
+                    lost.iter().map(|p| p.rsplit('/').next().unwrap_or(p)).collect();
+                self.status = format!(
+                    "Not saved in this browser (storage full or file too big): {}. It stays until you close the page.",
+                    names.join(", ")
+                );
+            }
+        }
         // Ctrl + / Ctrl - zoom: remember the size the user picked.
         let zoom = ctx.zoom_factor();
         if (zoom - self.settings.text_scale).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
@@ -5245,64 +5435,45 @@ impl eframe::App for GuiApp {
         }
         match self.tab {
             Tab::Home => {
+                // Home lays itself out in one column when narrow (no sideways scroll).
                 egui::CentralPanel::default().show(ui, |ui| self.home_tab(ui, &mut acts));
             }
             Tab::Build => self.build_tab(ui, &mut acts),
             Tab::Lab => {
-                Panel::right("inspector_l")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.lab_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_l");
+                self.central(ui, "lab_tab", |this, ui| this.lab_tab(ui, &mut acts));
             }
             Tab::Commanders => {
-                Panel::right("inspector_c")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.commanders_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_c");
+                self.central(ui, "commanders_tab", |this, ui| this.commanders_tab(ui, &mut acts));
             }
             Tab::Draft => {
-                Panel::right("inspector_d")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.draft_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_d");
+                self.central(ui, "draft_tab", |this, ui| this.draft_tab(ui, &mut acts));
             }
             Tab::Trade => {
-                Panel::right("inspector_t")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_t");
+                // One column when narrow (no sideways scroll).
                 egui::CentralPanel::default().show(ui, |ui| self.trade_tab(ui, &mut acts));
             }
             Tab::Upgrades => {
-                Panel::right("inspector_u")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.upgrades_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_u");
+                self.central(ui, "upgrades_tab", |this, ui| this.upgrades_tab(ui, &mut acts));
             }
             Tab::Stats => {
-                egui::CentralPanel::default().show(ui, |ui| self.stats_tab(ui, &mut acts));
+                self.central(ui, "stats_tab", |this, ui| this.stats_tab(ui, &mut acts));
             }
             Tab::Season => {
-                egui::CentralPanel::default().show(ui, |ui| self.season_tab(ui, &mut acts));
+                self.central(ui, "season_tab", |this, ui| this.season_tab(ui, &mut acts));
             }
             Tab::Play => self.play_tab(ui),
             Tab::Archetypes => {
-                Panel::right("inspector_a")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.archetypes_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_a");
+                self.central(ui, "archetypes_tab", |this, ui| this.archetypes_tab(ui, &mut acts));
             }
             Tab::Collection => {
-                Panel::right("inspector_p")
-                    .resizable(true)
-                    .default_size(330.0)
-                    .show(ui, |ui| self.inspector(ui, &mut acts));
-                egui::CentralPanel::default().show(ui, |ui| self.collection_tab(ui, &mut acts));
+                self.side_inspector(ui, &mut acts, "inspector_p");
+                self.central(ui, "collection_tab", |this, ui| this.collection_tab(ui, &mut acts));
             }
         }
         if !acts.is_empty() {

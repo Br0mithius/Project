@@ -159,10 +159,48 @@ impl GuiApp {
             self.play.hover_shown = Some(h);
         }
 
-        Panel::right("table_side")
-            .resizable(true)
-            .default_size(330.0)
-            .show(ui, |ui| self.table_side(ui, &v));
+        if Self::narrow(ui) {
+            // A phone: the side panel would leave the table no room, so it opens as a
+            // sheet from a thin bar above the table.
+            let bar = Panel::top("table_side_bar").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let label = if self.play.side_open { "Close menu & log" } else { "Menu & log" };
+                    if ui.selectable_label(self.play.side_open, label).clicked() {
+                        self.play.side_open = !self.play.side_open;
+                    }
+                });
+            });
+            let below_bar = bar.response.rect.bottom() + 4.0;
+            if self.play.side_open {
+                let screen = ctx.content_rect();
+                let mut open = true;
+                egui::Window::new("Menu & log")
+                    .id(egui::Id::unique("table_side_sheet"))
+                    .open(&mut open)
+                    .collapsible(false)
+                    .resizable(false)
+                    // Below its bar, so the bar's button still closes it.
+                    .fixed_pos(pos2(screen.min.x + 8.0, below_bar))
+                    .fixed_size(vec2(
+                        screen.width() - 32.0,
+                        (screen.max.y - below_bar - 60.0).clamp(160.0, screen.height() * 0.62),
+                    ))
+                    .show(&ctx, |ui| {
+                        ScrollArea::vertical()
+                            .id_salt("table_side_sheet_scroll")
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| self.table_side(ui, &v));
+                    });
+                if !open {
+                    self.play.side_open = false;
+                }
+            }
+        } else {
+            Panel::right("table_side")
+                .resizable(true)
+                .default_size(330.0)
+                .show(ui, |ui| self.table_side(ui, &v));
+        }
         Panel::bottom("table_hand")
             .resizable(false)
             .exact_size(225.0)
@@ -572,62 +610,94 @@ impl GuiApp {
             (format!("P{} wins - {}", w, who), WARN)
         };
         let mut action = None;
-        egui::Window::new("Game over")
+        // On a phone the window is centred and no wider than the screen.
+        let narrow = ctx.content_rect().width() < super::super::NARROW_WIDTH;
+        let (offset, max_w, title) = if narrow {
+            (vec2(0.0, -40.0), ctx.content_rect().width() - 24.0, 22.0)
+        } else {
+            (vec2(-160.0, -60.0), f32::INFINITY, 30.0)
+        };
+        // The menu sheet would sit over it: closed once when the game ends (it can be
+        // opened again for the log).
+        let end = (self.play.setup.as_ref().map_or(0, |s| s.seed), v.round);
+        if narrow && self.play.sheet_closed_at != Some(end) {
+            self.play.sheet_closed_at = Some(end);
+            self.play.side_open = false;
+        }
+        let mut window = egui::Window::new("Game over")
             .collapsible(false)
             .resizable(false)
-            .anchor(Align2::CENTER_CENTER, vec2(-160.0, -60.0))
+            .anchor(Align2::CENTER_CENTER, offset);
+        if narrow {
+            window = window.max_width(max_w);
+        }
+        window
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(text).size(30.0).strong().color(col));
+                    ui.add(egui::Label::new(RichText::new(text).size(title).strong().color(col)).wrap());
                     ui.label(RichText::new(format!("after {} rounds", v.round)).weak());
                 });
                 ui.add_space(6.0);
-                egui::Grid::new("standings").striped(true).show(ui, |ui| {
-                    ui.label(RichText::new("Player").strong());
-                    ui.label(RichText::new("Life").strong());
-                    ui.label(RichText::new("Finish").strong());
-                    ui.end_row();
-                    // Winner first, then the latest to go out.
-                    let mut order: Vec<usize> = (0..v.players.len()).collect();
-                    order.sort_by_key(|&k| {
-                        (
-                            k != w,
-                            std::cmp::Reverse(
-                                self.play
-                                    .out_round
-                                    .get(k)
-                                    .copied()
-                                    .flatten()
-                                    .unwrap_or(u32::MAX),
-                            ),
-                        )
-                    });
-                    for k in order {
+                // Winner first, then the latest to go out.
+                let mut order: Vec<usize> = (0..v.players.len()).collect();
+                order.sort_by_key(|&k| {
+                    (
+                        k != w,
+                        std::cmp::Reverse(
+                            self.play
+                                .out_round
+                                .get(k)
+                                .copied()
+                                .flatten()
+                                .unwrap_or(u32::MAX),
+                        ),
+                    )
+                });
+                let rows: Vec<(String, Color32, String, String)> = order
+                    .into_iter()
+                    .map(|k| {
                         let pl = &v.players[k];
                         let name = if k == v.seat {
                             format!("You - {}", pl.name)
                         } else {
                             format!("P{} {}", k, pl.name)
                         };
-                        ui.label(RichText::new(name).color(if k == w {
-                            col
-                        } else {
-                            Color32::LIGHT_GRAY
-                        }));
-                        ui.label(format!("{}", pl.life));
-                        ui.label(if k == w {
+                        let finish = if k == w {
                             "winner".to_string()
                         } else {
                             match self.play.out_round.get(k).copied().flatten() {
                                 Some(r) => format!("out in round {}", r),
                                 None => "still in".to_string(),
                             }
-                        });
-                        ui.end_row();
+                        };
+                        let c = if k == w { col } else { Color32::LIGHT_GRAY };
+                        (name, c, format!("{}", pl.life), finish)
+                    })
+                    .collect();
+                if narrow {
+                    // A phone: one wrapping line per player instead of a table.
+                    for (name, c, life, finish) in &rows {
+                        ui.add(
+                            egui::Label::new(RichText::new(format!("{} · life {} · {}", name, life, finish)).color(*c))
+                                .wrap(),
+                        );
                     }
-                });
+                } else {
+                    egui::Grid::new("standings").striped(true).show(ui, |ui| {
+                        ui.label(RichText::new("Player").strong());
+                        ui.label(RichText::new("Life").strong());
+                        ui.label(RichText::new("Finish").strong());
+                        ui.end_row();
+                        for (name, c, life, finish) in &rows {
+                            ui.label(RichText::new(name).color(*c));
+                            ui.label(life.as_str());
+                            ui.label(finish.as_str());
+                            ui.end_row();
+                        }
+                    });
+                }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                let buttons = |ui: &mut Ui| {
                     if ui
                         .button(RichText::new("Rematch").strong())
                         .on_hover_text("Same decks, a new shuffle")
@@ -648,7 +718,12 @@ impl GuiApp {
                     if ui.button("Look at the board").clicked() {
                         action = Some(3);
                     }
-                });
+                };
+                if narrow {
+                    ui.horizontal_wrapped(buttons);
+                } else {
+                    ui.horizontal(buttons);
+                }
             });
         match action {
             Some(0) => {

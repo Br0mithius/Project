@@ -60,7 +60,7 @@ pub const UNAVAILABLE_FILE: &str = "unavailable.txt";
 
 /// The names in `data/unavailable.txt`.
 pub fn unavailable(data_dir: &std::path::Path) -> Vec<String> {
-    std::fs::read_to_string(data_dir.join(UNAVAILABLE_FILE))
+    crate::vfs::read_to_string(data_dir.join(UNAVAILABLE_FILE))
         .unwrap_or_default()
         .lines()
         .map(|l| l.trim())
@@ -86,7 +86,7 @@ pub fn mark_unavailable(data_dir: &std::path::Path, name: &str) -> std::io::Resu
         out += &n;
         out.push('\n');
     }
-    std::fs::write(data_dir.join(UNAVAILABLE_FILE), out)
+    crate::vfs::write(data_dir.join(UNAVAILABLE_FILE), out)
 }
 
 /// The Public Pool list saved from Mana Mixer (`data/public_pool.txt`), without the cards
@@ -110,7 +110,7 @@ pub fn save_public_pool(data_dir: &std::path::Path, text: &str) -> Result<usize,
     for l in &lines {
         out += &format!("{} {}\n", l.count, l.name);
     }
-    std::fs::write(data_dir.join("public_pool.txt"), out).map_err(|e| e.to_string())?;
+    crate::vfs::write(data_dir.join("public_pool.txt"), out).map_err(|e| e.to_string())?;
     Ok(lines.len())
 }
 
@@ -328,8 +328,8 @@ mod unavailable_tests {
     #[test]
     fn marked_cards_leave_the_public_pool() {
         let dir = std::env::temp_dir().join(format!("msh_unavail_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
-        std::fs::write(dir.join("public_pool.txt"), "1 Propaganda\n1 Opt\n").unwrap();
+        let _ = crate::vfs::create_dir_all(&dir);
+        crate::vfs::write(dir.join("public_pool.txt"), "1 Propaganda\n1 Opt\n").unwrap();
         mark_unavailable(&dir, "Propaganda").unwrap();
         mark_unavailable(&dir, "propaganda").unwrap(); // no duplicate
         assert_eq!(unavailable(&dir), ["Propaganda"]);
@@ -337,6 +337,6 @@ mod unavailable_tests {
         assert!(pool.counts.contains_key("Opt"));
         assert!(!pool.counts.contains_key("Propaganda"));
         assert_eq!(pool.owned("Propaganda"), 0);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 }

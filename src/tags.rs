@@ -75,7 +75,7 @@ pub fn path(data_dir: &Path) -> PathBuf {
 }
 
 pub fn load_file(data_dir: &Path) -> TagsFile {
-    std::fs::read_to_string(path(data_dir))
+    crate::vfs::read_to_string(path(data_dir))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
@@ -194,7 +194,7 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
         ));
         let mut any = false;
         while let Some(u) = url.take() {
-            std::thread::sleep(std::time::Duration::from_millis(150));
+            crate::par::sleep(std::time::Duration::from_millis(150));
             match get(&u) {
                 Ok(body) => {
                     let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) else {
@@ -229,7 +229,7 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
     };
     let n = file.cards.len();
     let json = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
-    std::fs::write(path(data_dir), json).map_err(|e| e.to_string())?;
+    crate::vfs::write(path(data_dir), json).map_err(|e| e.to_string())?;
     Ok((n, found_tags))
 }
 

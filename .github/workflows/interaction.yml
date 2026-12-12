@@ -53,7 +53,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # Leave runners for CI (shared 20-job limit).
+      # At most 6 jobs at once: the account's 20 runners are shared with every PR's CI.
       max-parallel: 6
       matrix:
         label: ${{ fromJson(needs.build.outputs.labels) }}
@@ -68,13 +68,17 @@ jobs:
           path: bin
       - name: Run
         run: |
+          # A crash in the lab fails the job (without this the pipe into tee hid panics).
+          set -o pipefail
           chmod +x bin/interaction_lab
           mkdir -p "$OUT"
           d="$RUNNER_TEMP/data" && mkdir -p "$d" && cp data/* "$d/" && cp research/s5_setup/* "$d/"
           row=$(grep -P "^$LABEL\t" research/tools/interaction/RUN.tsv | head -1)
           target=$(echo "$row" | cut -f2)
           rounds=$(echo "$row" | cut -f3)
+          # Only IX_* assignments are taken from the row: anything else is refused.
           envs=$(echo "$row" | cut -f4)
+          for w in $envs; do echo "$w" | grep -Eq '^IX_[A-Z_]+=[A-Za-z0-9_./,:-]*$' || { echo "refusing '$w'"; exit 1; }; done
           env $envs IX_OBS="$OUT/$LABEL.obs.tsv" IX_WRITE="$OUT/$LABEL" bin/interaction_lab "$d" "$target" "$rounds" 2>&1 \
             | grep -v 'use stale values' | tee "$OUT/$LABEL.txt"
       - uses: actions/upload-artifact@v4

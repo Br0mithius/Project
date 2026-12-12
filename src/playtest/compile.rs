@@ -1004,6 +1004,7 @@ pub const FACTS: &[&str] = &[
     ": harness ~",
     ": until end of turn, whenever ~ deals combat damage to a player, ",
     "a player or permanent becomes",
+    "activate only during your turn",
     "activate only if",
     "all other damage already dealt to him is healed",
     "an opponent controls",

@@ -154,6 +154,13 @@ fn main() {
     }
     let progress = Progress::new();
     let mut deck = start.clone();
+    // `IX_JUDGE=<deck file>` (with `IX_DECK=<start file>`): judge that deck against the start
+    // without searching (to re-judge saved decks).
+    let judge_only = std::env::var("IX_JUDGE").ok();
+    if let Some(f) = &judge_only {
+        deck = Deck::load(std::path::Path::new(f), &db).expect("IX_JUDGE deck");
+    }
+    let rounds = if judge_only.is_some() { 0 } else { rounds };
     for r in 0..rounds {
         let t = std::time::Instant::now();
         let mut design = design_for(&deck, &db, &coll, &rules, plan.bench);
@@ -276,6 +283,18 @@ fn main() {
         }
     }
     println!("optimiser took {:.0} s", t0.elapsed().as_secs_f32());
+    // The decks are written before judging, so a crash while judging leaves them to
+    // judge again.
+    if let Ok(dirw) = std::env::var("IX_WRITE") {
+        let _ = std::fs::create_dir_all(&dirw);
+        for (tag, d) in [("start", &start), ("optimised", &deck)] {
+            let mut text = format!("Commander\n1 {}\n\nDeck\n", cmd.name);
+            for (n, k) in &d.cards {
+                text += &format!("{} {}\n", k, n);
+            }
+            let _ = std::fs::write(format!("{}/{}.txt", dirw, tag), text);
+        }
+    }
     // Judging, on games of their own (`IX_GATE_SEED`): the optimised deck, the tested deck
     // and any `IX_REF` decks (comma-separated files: hand-built lists to measure against),
     // each against the start, paired where they differ by swaps. 95% intervals are ±1.96 se
@@ -287,7 +306,18 @@ fn main() {
     // rounds) from the same start, judged alongside as the method to beat.
     if std::env::var_os("IX_THOROUGH").is_some() {
         let t = std::time::Instant::now();
-        if let Some(r) = msh_deckbuilder::optimize::optimize(
+        // Capped like the refine stage (`IX_THOROUGH_SECS`, default 2,400 s): a run that hits
+        // the cap is reported, not dropped.
+        let tp = std::sync::Arc::new(Progress::new());
+        let limit: u64 = env("IX_THOROUGH_SECS", 2400);
+        let watch = tp.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(limit));
+            watch
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+        let res = msh_deckbuilder::optimize::optimize(
             &cmd,
             &start,
             &db,
@@ -296,8 +326,15 @@ fn main() {
             &opp,
             msh_deckbuilder::lab::Effort::THOROUGH,
             4,
-            &Progress::new(),
-        ) {
+            &tp,
+        );
+        if res.is_none() {
+            println!(
+                "thorough swap search: stopped at the time limit ({} s)",
+                limit
+            );
+        }
+        if let Some(r) = res {
             let kept = r.final_gain.is_some_and(|g| g.score.z() >= 2.0);
             println!(
                 "thorough swap search: {:.0} s, {}",
@@ -313,7 +350,7 @@ fn main() {
             }
         }
     }
-    if built.cards != start.cards {
+    if built.cards != start.cards && std::env::var_os("IX_DECK").is_none() {
         judged.push(("auto-build".into(), built.clone()));
     }
     if let Some(g) = &golden {
@@ -380,16 +417,6 @@ fn main() {
                 part(x.league),
                 gate_games
             );
-        }
-    }
-    if let Ok(dirw) = std::env::var("IX_WRITE") {
-        let _ = std::fs::create_dir_all(&dirw);
-        for (tag, d) in [("start", &start), ("optimised", &deck)] {
-            let mut text = format!("Commander\n1 {}\n\nDeck\n", cmd.name);
-            for (n, k) in &d.cards {
-                text += &format!("{} {}\n", k, n);
-            }
-            let _ = std::fs::write(format!("{}/{}.txt", dirw, tag), text);
         }
     }
     let mut out = String::new();

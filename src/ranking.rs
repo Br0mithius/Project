@@ -124,7 +124,7 @@ impl Weights {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Parts {
     pub cards: f32,
     pub curve: f32,
@@ -170,7 +170,7 @@ impl Parts {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Evaluation {
     pub commander: String,
     /// Colour The Prismatic Piper adds, if this option uses it.
@@ -521,8 +521,9 @@ impl TestBed {
                 .flat_map(|&seed| crate::playtest::gauntlet(db, rules, seed))
                 .collect(),
             // 600 full games per option: noise ~0.017 against a spread of ~0.08 between
-            // options, and a full ranking in under a minute on 4 cores.
-            games: 600,
+            // options, and a full ranking in under a minute on 4 cores. The web version
+            // plays on one core, so it plays 100 (noise ~0.04).
+            games: if cfg!(target_arch = "wasm32") { 100 } else { 600 },
         }
     }
 
@@ -685,13 +686,13 @@ pub fn rank_all(
     }
     let bed = TestBed::new(db, rules);
     // Options are independent, so build and playtest them on every CPU core.
-    let threads = std::thread::available_parallelism()
+    let threads = crate::par::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
         .clamp(1, options.len());
     let next = AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::new());
-    std::thread::scope(|scope| {
+    crate::par::scope(|scope| {
         for _ in 0..threads {
             scope.spawn(|| {
                 loop {
@@ -733,6 +734,8 @@ pub fn singleton_rules(rules: &Rules) -> Option<Rules> {
 pub struct Rankings {
     pub now: Vec<Evaluation>,
     pub singleton: Option<Vec<Evaluation>>,
+    /// Commanders left out because a background job failed (the web version's workers).
+    pub missing: Vec<String>,
 }
 
 impl Rankings {
@@ -764,7 +767,11 @@ pub fn rank_with_preview(
 ) -> Rankings {
     let now = rank_all(db, coll, rules, weights, done);
     let singleton = singleton_rules(rules).map(|r| rank_all(db, coll, &r, weights, done));
-    Rankings { now, singleton }
+    Rankings {
+        now,
+        singleton,
+        missing: Vec::new(),
+    }
 }
 
 /// How many builds `rank_with_preview` will make (for a progress bar).

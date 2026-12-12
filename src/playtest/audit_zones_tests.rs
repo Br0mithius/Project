@@ -862,3 +862,172 @@ fn an_unexpected_party_keeps_the_type_chosen_as_it_enters() {
     assert_eq!(perm(&g, dwarf).p, 4);
     assert!(elves.iter().all(|&e| perm(&g, e).p == 1));
 }
+
+/// "Activate only during your turn" (Snowslope Hunter) and "activate only as a sorcery"
+/// (Shuri) on a permanent: not on another player's turn (CR 602.5d).
+#[test]
+fn turn_limited_activations_wait_for_their_controllers_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Snowslope Hunter").unwrap().clone(),
+        card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let h = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let k = ability_of(&g, h, |a| a.text.contains("exile the top card"));
+    assert!(!g.activate(0, h, k), "not on the opponent's turn");
+    g.active = 0;
+    assert!(g.activate(0, h, k));
+}
+
+/// Improvise (CR 702.126a) taps any untapped artifact, artifact creatures included:
+/// Ironheart helps pay for a noncreature spell.
+#[test]
+fn improvise_taps_artifact_creatures_too() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ironheart, Clever Champion").unwrap().clone(),
+        card("Bauble", "{1}", "Artifact", "", None),
+        card("Tome", "{3}", "Sorcery", "Draw two cards.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let iron = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    let tap = CastOpts {
+        convoke: true,
+        ..Default::default()
+    };
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), tap), "two Baubles and Ironheart pay {{3}}");
+    assert!(perm(&g, iron).tapped);
+}
+
+/// "Remove all counters" also takes keyword counters (CR 122.1b) and a finality counter:
+/// once Enchanted River's Grasp is gone, the creature doesn't have its counter's double
+/// strike back, and it dies normally.
+#[test]
+fn remove_all_counters_takes_keyword_and_finality_counters() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("Enchanted River's Grasp").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "Trample", Some(("5", "5"))),
+        db.get("Quicksilver, Brash Blur").unwrap().clone(),
+        db.get("Mountain").unwrap().clone(),
+    ]);
+    // A keyword counter is recorded as one (Quicksilver's power-up).
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'R');
+    let q = put(&mut g, 0, 3);
+    let k = ability_of(&g, q, |a| a.text.contains("double strike counter"));
+    assert!(g.activate(0, q, k));
+    assert_eq!(perm(&g, q).kw_counters & DOUBLE_STRIKE, DOUBLE_STRIKE);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 4, 'U');
+    let giant = put(&mut g, 1, 2);
+    let i = g.idx(giant).unwrap();
+    g.perms[i].kw |= DOUBLE_STRIKE;
+    g.perms[i].kw_counters |= DOUBLE_STRIKE;
+    g.perms[i].finality = true;
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let aura = g.perms.iter().position(|p| p.subtypes.iter().any(|s| s == "aura")).unwrap();
+    g.leave(aura, Zone::Graveyard, false);
+    g.recalc();
+    let x = perm(&g, giant);
+    assert!(!x.has(DOUBLE_STRIKE), "the double strike counter is gone");
+    assert!(x.has(TRAMPLE), "its printed keyword stays");
+    assert!(!x.finality, "and the finality counter");
+}
+
+/// "Activate only as a sorcery" needs its controller's main phase and an empty stack
+/// (CR 307.1, 602.5d), not just their turn: no activating in their own combat.
+#[test]
+fn sorcery_speed_activations_wait_for_a_main_phase() {
+    use super::priority::Step;
+    let d = prep(&[
+        card(
+            "Drill",
+            "{1}",
+            "Artifact",
+            "{T}: Draw a card. Activate only as a sorcery.",
+            None,
+        ),
+        card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let t = put(&mut g, 0, 0);
+    let k = ability_of(&g, t, |a| a.text.contains("draw a card"));
+    // (`activation_plan`, not `activate`: an instant-speed activation the bot isn't
+    // allowed to make trips the R2 debug check before it is refused.)
+    let i = g.perms.iter().position(|x| x.id == t).unwrap();
+    g.ext.step = Step::DeclareAttackers;
+    assert!(g.activation_plan(0, i, k).is_none(), "not in combat");
+    g.ext.step = Step::Main2;
+    assert!(g.activation_plan(0, i, k).is_some());
+    assert!(g.activate(0, t, k), "in a main phase with an empty stack");
+}
+
+/// CR 707.10: a copy of a spell is a spell on the stack, so a counterspell can counter it,
+/// and a countered copy leaves no card behind (707.10a). Thousand-Year Storm copies a
+/// big sorcery; the opponent's one Counterspell meets the copy first (it is on top).
+#[test]
+fn a_spell_copy_is_a_spell_a_counterspell_can_counter() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thousand-Year Storm").unwrap().clone(),
+        db.get("Counterspell").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Tide", "{3}{U}", "Sorcery", "Draw four cards.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'U');
+    lands(&mut g, 1, 2, 'U');
+    g.players[1].hand = vec![1];
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].hand = vec![3];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(
+        log.iter().any(|l| l.contains("copy of Tide is countered")),
+        "the copy is countered: {log:#?}"
+    );
+    assert_eq!(g.players[0].hand.len(), 4, "the original resolves");
+    assert_eq!(g.players[0].graveyard, vec![3], "one Tide card, no card for the copy");
+}
+
+/// A copy that resolves does what it says and then ceases to exist (CR 707.10a): no card
+/// moves for it, not the copier's first card in hand, and the original goes to the
+/// graveyard as usual.
+#[test]
+fn a_resolved_spell_copy_moves_no_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thousand-Year Storm").unwrap().clone(),
+        db.get("Counterspell").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Tide", "{3}{U}", "Sorcery", "Draw four cards.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'U');
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].library = vec![2; 20];
+    g.players[0].hand = vec![3, 1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].graveyard, vec![3], "only the original Tide");
+    assert_eq!(g.players[0].hand.len(), 1 + 8, "the Counterspell kept, four cards twice");
+    assert_eq!(g.players[0].hand[0], 1, "the first card in hand stays");
+}

@@ -3,7 +3,7 @@
 use crate::card::{BASIC_FOR_COLOR, COLORS, Card};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::fs;
+use crate::vfs as fs;
 use std::path::{Path, PathBuf};
 
 /// Lower-cases and strips punctuation so "Ka-Zar" matches "kazar" and curly quotes match straight ones.
@@ -225,7 +225,7 @@ pub struct Collection {
 impl Collection {
     pub fn load(path: &Path) -> Result<Collection, String> {
         let mut counts = BTreeMap::new();
-        if path.exists() {
+        if crate::vfs::exists(&path) {
             let text = fs::read_to_string(path)
                 .map_err(|e| format!("could not read {}: {}", path.display(), e))?;
             for line in text.lines() {
@@ -274,7 +274,7 @@ impl Collection {
         counts: BTreeMap<String, u32>,
         header: &str,
     ) -> Result<(), String> {
-        if self.path.exists() {
+        if crate::vfs::exists(&self.path) {
             let _ = fs::copy(
                 &self.path,
                 self.path.with_file_name("collection.backup.txt"),
@@ -351,7 +351,12 @@ pub const AVOID_FILE: &str = "avoid.txt";
 pub const KEEP_FILE: &str = "keep.txt";
 
 /// `Rules::focus_us` by default: the table treats our seat as its archenemy.
-pub const FOCUS_US: f32 = 1.5;
+/// 1.3 since SIM_VERSION 25 (12 Dec; was 1.5 from SIM 21): the refitted win predictor
+/// (`ai::exp::WIN_REFIT`) scores about 5x flatter, so the same factor focused far harder.
+/// Hero Thanos S5 vs the league under the refit (10k, seeds 25025/25026): 1.3 = 38.11 +- 0.49,
+/// 1.4 = 35.25, 1.5 = 33.01; real 37.5%. League round robin: Will 46.39 -> 41.32 (real 38),
+/// Drake 51.73 -> 50.89 (real 38). A rules.json saved with an explicit focus_us keeps it.
+pub const FOCUS_US: f32 = 1.3;
 
 fn focus_default() -> f32 {
     FOCUS_US

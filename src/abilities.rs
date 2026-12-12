@@ -2092,6 +2092,10 @@ pub const RULES: &[(&str, &str)] = &[
         "activate loyalty abilities",
         "loyalty abilities at instant speed",
     ),
+    (
+        "the next spell you cast this turn can't be countered",
+        "the next spell can't be countered",
+    ),
     ("remove up to", "removes counters"),
     (
         "put target card from your graveyard on the bottom",

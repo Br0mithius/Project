@@ -1,0 +1,98 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (1089 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.92 with pairs (gamma 0.1, lambda 0.3749924867552224), 2.93 cards only, 6.60 predicting 0, noise floor 3.66
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.21, cards-only model 2.21, builder's scores 3.79 (rescaled 3.70), predicting 0 11.56. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.50 [95% -2.34, -0.66]
+Proposal (predicted +5.17 ± 1.36): out Fellwar Stone, Ghalta, Primal Hunger, Grappling Kraken, Preposterous Proportions, The Lord of the Eagles, Thornweald Archer | in Wood Elves, Infinite Coursework, Ka-Zar of the Savage Land, Restorative Technique, Elvish Regrower, Tam's Resistance
+Confirmed on fresh games: +4.43 ± 0.50 -> kept
+  best bench cards (model): Wood Elves +0.36; Restorative Technique +0.20; Tam's Resistance +0.20; Elvish Regrower +0.18; Ka-Zar of the Savage Land +0.07; Pelakka Wurm +0.07
+  weakest deck cards (model): Grappling Kraken -1.42; The Lord of the Eagles -0.91; Ghalta, Primal Hunger -0.81; Preposterous Proportions -0.71; Thornweald Archer -0.46; Fellwar Stone -0.32
+  pair -0.08: out The Theorist, Jace Beleren + out Island
+  pair -0.08: out The Theorist, Jace Beleren + in Forest
+  pair +0.06: out Ms. Marvel, Kamala Khan + out Island
+  pair +0.06: out Ms. Marvel, Kamala Khan + in Forest
+  pair -0.06: out Fynn, the Fangbearer + in Infinite Coursework
+  pair -0.06: in Infinite Coursework + out Island
+  pair -0.06: in Infinite Coursework + in Forest
+  pair +0.05: out Grow from the Ashes + in Restorative Technique
+== Tatyova, Benthic Druid round 2 (1158 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.73 with pairs (gamma 0.3, lambda 0.6958078494125396), 4.76 cards only, 10.17 predicting 0, noise floor 4.17
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.60, cards-only model 6.72, builder's scores 13.37 (rescaled 8.93), predicting 0 31.23. Pairs - cards -0.12 [95% -0.30, +0.05]; cards - builder -2.21 [95% -4.79, +0.39]
+Proposal (predicted +2.57 ± 1.01): out Koma, World-Eater, Ravenhill Flock, Island | in Thornweald Archer, Pym Particles, Forest
+Confirmed on fresh games: +2.31 ± 0.45 -> kept
+  best bench cards (model): Pym Particles +0.91; Thornweald Archer +0.42; Forest +0.07; Island +0.03; Shipwreck Dowser -0.04; Preposterous Proportions -0.17
+  weakest deck cards (model): Secret Invasion -0.76; Captain America's Shield -0.48; Ravenhill Flock -0.41; Koma, World-Eater -0.34; Ka-Zar of the Savage Land -0.30; Fynn, the Fangbearer -0.23
+  pair -0.12: in Falcon, Winged Wonder + in Rampaging Baloths
+  pair -0.10: out H.E.R.B.I.E. Scout Unit + in Worn Powerstone
+  pair -0.09: out Super-Adaptoid + out Forest
+  pair -0.09: out Super-Adaptoid + in Island
+  pair -0.09: out She-Hulk, Jade Defender + out The Theorist, Jace Beleren
+  pair -0.08: out Surveillance Phantasm + in Shipwreck Dowser
+  pair -0.08: out Super-Adaptoid + in Skyship Buccaneer
+  pair -0.08: out The Theorist, Jace Beleren + in Theorist's Proxy
+optimiser took 4049 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +5.28 ± 0.53 (table +5.43 ± 0.74, league +5.22 ± 0.68; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.32 ± 0.67 (table -, league +4.32 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.12 ± 0.76 (table -, league +4.12 ± 0.76; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Elvish Regrower
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+7 Forest
+1 Fynn, the Fangbearer
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Infinite Coursework
+9 Island
+1 Ka-Zar of the Savage Land
+1 Kaito, Cunning Infiltrator
+1 Ms. Marvel, Kamala Khan
+1 Old Fat Spider
+1 Path of Ancestry
+1 Primeval Bounty
+1 Propaganda
+1 Pym Particles
+1 Pym Technologies
+1 Restorative Technique
+1 Rite of Replication
+1 River's Rebuke
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 She-Hulk, Jade Defender
+1 Simic Guildgate
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Tam's Resistance
+1 The Theorist, Jace Beleren
+1 The Wondrous Wasp
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thranduil's Company
+1 Titanbones, Towering Heart
+1 Transformative Commons
+1 Traxos, Academy Guardian
+1 Treetop Snarespinner
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wood Elves
+

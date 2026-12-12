@@ -114,8 +114,8 @@ fn days_from_civil(y: i32, m: u32, d: u32) -> i64 {
 }
 
 fn today_days() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64 / 86400)
         .unwrap_or(0)
 }
@@ -147,7 +147,7 @@ pub const LEAGUE_LIFE: u32 = 40;
 /// overrides the session number.
 pub fn app_rules(data_dir: &std::path::Path, session: Option<u32>) -> Rules {
     let rules_path = data_dir.join("rules.json");
-    let mut rules = if rules_path.exists() {
+    let mut rules = if crate::vfs::exists(&rules_path) {
         Rules::load(&rules_path)
     } else {
         let mut r = Rules::default();
@@ -680,7 +680,7 @@ mod tests {
             r.missing,
             vec![("Red Hulk".to_string(), 1), ("Thor Odinson".to_string(), 1)]
         );
-        let _ = std::fs::remove_file(file);
+        let _ = crate::vfs::remove_file(file);
     }
 
     #[test]

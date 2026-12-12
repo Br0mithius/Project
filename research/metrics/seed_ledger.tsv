@@ -1,0 +1,34 @@
+purpose	first	last	used_by	date	note
+builder_bench	97	137	v17/v16 pooling (PR 82)	2026-12-07	
+builder_bench	149	197	PR 82/83 author and reviewer	2026-12-07	
+builder_bench	199	269	PR 91 author	2026-12-11	263/269 killed
+builder_bench	271	313	PR 91 reviewer	2026-12-11	
+builder_bench	317	353	PR 92 reviewer panel	2026-12-11	
+builder_bench	359	461	PR 96 author (359-419) and reviewer (421-461)	2026-12-11	
+builder_bench	463	509	typical vs vanilla method bench	2026-12-11	
+builder_bench	521	555	PR 109 author	2026-12-12	PR says next free is 557
+builder_bench	557	599	PR 109 author (selection 557-569, held-out 571+); reviewer exploration runs on 557/563	2026-12-12	reviewer final PR 109 verdict uses 601+
+builder_bench	601	649	PR 109 reviewer final verdict (reserved)	2026-12-12	
+builder_gate	1	4	PR 109 author gate seeds (GATE_SEED patch)	2026-12-12	
+builder_gate	101	110	PR 109 reviewer gate seeds	2026-12-12	reserved
+builder_bench	701	751	optimizer thread exploration	2026-12-12	
+builder_bench	801	815	optimizer thread author confirmation (PR 114)	2026-12-12	
+builder_bench	821	849	optimizer PR 114 reviewer	2026-12-12	
+policy_ab	81001	81008	pilot WIN_REFIT confirmation (PR 116)	2026-12-12	
+policy_ab	89001	89008	PR 116 reviewer replication	2026-12-12	
+policy_ab	93001	93009	PR 115 reviewer peer checks	2026-12-12	
+policy_ab	90000	90999	CI rotating seed, 90000+run number (PR 118)	2026-12-12	reserved
+campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
+policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001
+policy_ab	93001	93301	pilot round-2 self-review (bot_regret GAP=8, 60 games each: 93001 Will, 93101 Drake, 93201 JD, 93301 T75)	2026-12-12	overlaps PR 115 reviewer 93001-93009 (different tool)
+policy_ab	94001	94001	pilot HOLD_W sweep screen (dropped)	2026-12-12	
+policy_ab	95001	95102	pilot CMDR_BLOCK / COPY_AURA_HOST screens (95001, 95101-95102)	2026-12-12	
+policy_ab	96001	96008	pilot CMDR_BLOCK and COPY_AURA_HOST confirmation	2026-12-12	
+gate	1	4	PR 109 author builder_gate GATE_SEED (selection 1, held-out 2-4)	2026-12-12	
+gate	101	303	PR 109 reviewer builder_gate GATE_SEED 101/202/303	2026-12-12	
+builder_bench	601	617	PR 109 reviewer final verdict (601-613, 617; 615 skipped)	2026-12-12	next free 619
+pod_compare	25101	25203	Thanos 75 SIM 25 swap screen (25101 pod, 25103 field) and confirm (25201 pod, 25203 field)	2026-12-12	
+builder_bench	619	633	relative filler floor check (619/621/623 run; 625-633 started and stopped, builds identical)	2026-12-12	next free 635
+gate	404	606	relative filler floor check (author 404; reviewer PR 128 505; 606 unused)	2026-12-12	
+builder_bench	641	645	PR 128 reviewer (641/643/645)	2026-12-12	next free 647
+policy_ab	97001	97008	PR 127 reviewer replication (CMDR_BLOCK, COPY_AURA_HOST)	2026-12-12	

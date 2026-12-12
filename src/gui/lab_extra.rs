@@ -49,7 +49,7 @@ pub struct SynJob {
     total: usize,
     cancel: Arc<AtomicBool>,
     rx: std::sync::mpsc::Receiver<Result<Option<PackageReport>, String>>,
-    started: std::time::Instant,
+    started: web_time::Instant,
     against_table: bool,
 }
 
@@ -438,22 +438,30 @@ impl GuiApp {
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let (d, c) = (done.clone(), cancel.clone());
-        std::thread::spawn(move || {
-            let gauntlet = match table {
-                Some(g) => g,
-                None => crate::table::peer_field(&db, &rules),
-            };
-            let r = crate::playtest::synergy::package_synergy(
-                &deck, &cards, &db, &rules, &gauntlet, games, 20261029, &d, &c,
-            );
-            let _ = tx.send(r);
-        });
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::synergy(
+            &deck, &cards, &self.coll, &rules, games, against_table, 20261029, done.clone(), cancel.clone(), tx.clone(),
+        );
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let gauntlet = match table {
+                    Some(g) => g,
+                    None => crate::table::peer_field(&db, &rules),
+                };
+                let r = crate::playtest::synergy::package_synergy(
+                    &deck, &cards, &db, &rules, &gauntlet, games, 20261029, &d, &c,
+                );
+                let _ = tx.send(r);
+            });
+        }
         self.extra.syn_job = Some(SynJob {
             done,
             total,
             cancel,
             rx,
-            started: std::time::Instant::now(),
+            started: web_time::Instant::now(),
             against_table,
         });
     }

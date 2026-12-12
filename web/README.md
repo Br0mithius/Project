@@ -1,0 +1,53 @@
+# The web version
+
+The same egui app, compiled to WebAssembly and served as a static page (GitHub Pages,
+`.github/workflows/pages.yml`). It installs on a phone's home screen ("Add to Home Screen"
+on iPhone, "Install app" on Android) through `manifest.webmanifest`.
+
+Size: about 12.9 MB of WebAssembly, 4.1 MB gzip-compressed over the wire. It is built with
+the `web` profile (release in one codegen unit) and `wasm-opt -Oz`. The service worker
+(`sw.js`) keeps the page and program files on the device after the first visit, so later
+starts are instant and work offline; a new build replaces the old files on the next visit
+while online.
+
+Build locally (stable Rust):
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install trunk          # or download a release binary
+cd web && trunk build --release   # page in target/web-dist
+trunk serve --release             # or serve it at http://127.0.0.1:8080
+```
+
+How it differs from the desktop app (all of it behind `cfg(target_arch = "wasm32")`; the
+native build is unchanged):
+
+- Files (`src/vfs.rs`): in memory. The card database, the shipped pool, the league table
+  and the card values are compiled in and installed each time the page opens; the small
+  text files the user makes (pool, decks, rules, settings) are kept in the browser's
+  localStorage. A file over 256 KB (for example a large set of your own Lab measurements),
+  or any file once the browser's storage is full, lasts only until the page closes; the
+  status bar says so when it happens.
+- Threads: the page has none (`src/par.rs` runs a job at once). Long jobs run on a pool of
+  web workers instead (`src/webjobs.rs`): each worker is its own copy of the program, gets
+  its inputs as bincode and posts progress and the result back. The commander ranking is
+  split over all workers (100 games per option instead of 600). A Playtest Lab phase is
+  split too (`playtest::lab::farm`): every worker replays the playtests measured so far
+  and plays its share of the next one's games; the page merges the shares and starts the
+  next round. The report is the same as on one worker (a quick Lab on Thanos in headless
+  Chromium with 4 workers: 424 s against 1,305 s on one). The optimiser, card power, the
+  synergy test, the forecast and the season run on one worker each. Up to 8 workers (4 on phones and
+  low-memory devices). A stopped job's worker is shut down and replaced; a job that
+  crashes says so in the status line.
+- Network (`src/net.rs`): off, except card images, which the page fetches from Scryfall
+  and keeps in the browser (drawn stand-ins while offline). Rating updates are
+  desktop-only.
+- Time: `web-time` (the browser clock) instead of `std::time`.
+- Dropped files can't be read yet; paste a list instead.
+- Playing a game by hand (Play tab): the desktop engine waits on a second thread for your
+  moves, which a page can't do. In the browser the game is replayed from its seed and
+  every answer so far each time you answer (`playtest::human::WebGame`); a replay takes
+  milliseconds and shows only what comes after your last answer.
+
+`research/tools/wasm_games.sh` (CI job `wasm`) proves the engine compiled to wasm plays the
+same games as the native build.

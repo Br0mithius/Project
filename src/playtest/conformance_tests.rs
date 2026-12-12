@@ -1678,3 +1678,622 @@ fn quicksilver_power_up_adds_a_double_strike_counter() {
     assert_eq!(x.counters, 1);
     assert!(x.has(DOUBLE_STRIKE));
 }
+
+// ---- Approximated entries checked after the first audit (12 Dec, second pass) ----
+
+/// Cryotheory Adept: "{3}{U}, Exile this card from your graveyard: Tap target creature and
+/// put a stun counter on it. Activate only as a sorcery."
+#[test]
+fn cryotheory_adept_taps_and_stuns_from_the_graveyard() {
+    let db = db();
+    let d = prep(&[
+        db.get("Cryotheory Adept").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'U');
+    let giant = put(&mut g, 1, 2);
+    g.players[0].graveyard = vec![0];
+    let k = d.cards[0]
+        .abilities
+        .iter()
+        .position(|a| a.text.contains("exile ~ from your graveyard"))
+        .unwrap();
+    assert!(g.activate_from_graveyard(0, 0, k));
+    let x = perm(&g, giant);
+    assert!(x.tapped && x.stun == 1);
+    assert!(g.players[0].graveyard.is_empty() && g.players[0].exile == vec![0]);
+    // Only as a sorcery: not on the opponent's turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    lands(&mut g, 0, 4, 'U');
+    put(&mut g, 1, 2);
+    g.players[0].graveyard = vec![0];
+    assert!(g.graveyard_activation_cost(0, 0, k).is_none());
+}
+
+/// Grim Repriser and Proctor of Potential: back from the graveyard with a finality counter,
+/// only once their condition holds.
+#[test]
+fn finality_returns_need_their_condition() {
+    let db = db();
+    let d = prep(&[
+        db.get("Grim Repriser").unwrap().clone(),
+        db.get("Proctor of Potential").unwrap().clone(),
+        db.get("Plains").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        db.get("Mountain").unwrap().clone(),
+    ]);
+    let ret = |c: u16| {
+        d.cards[c as usize]
+            .abilities
+            .iter()
+            .position(|a| a.text.contains("return ~ from your graveyard"))
+            .unwrap()
+    };
+    // Grim Repriser: an opponent dealt noncombat damage this turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'B');
+    lands(&mut g, 0, 1, 'R');
+    g.players[0].graveyard = vec![0];
+    assert!(g.graveyard_activation_cost(0, 0, ret(0)).is_none(), "no noncombat damage yet");
+    g.players[1].px.noncombat_damaged_turn = true;
+    assert!(g.activate_from_graveyard(0, 0, ret(0)));
+    let x = g.perms.iter().find(|x| x.card == Some((0, 0))).unwrap();
+    assert!(x.finality);
+    // Proctor of Potential: once you've scried or surveilled this turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'W');
+    lands(&mut g, 0, 1, 'U');
+    g.players[0].graveyard = vec![1];
+    assert!(g.graveyard_activation_cost(0, 0, ret(1)).is_none(), "no surveil yet");
+    g.players[0].scried_turn = true;
+    assert!(g.activate_from_graveyard(0, 0, ret(1)));
+    let x = g.perms.iter().find(|x| x.card == Some((0, 1))).unwrap();
+    assert!(x.finality);
+}
+
+/// Crystal Barricade: noncombat damage to our other creatures is prevented; to the
+/// Barricade itself and to the opponent's creatures it isn't.
+#[test]
+fn crystal_barricade_prevents_noncombat_damage_to_our_other_creatures() {
+    let db = db();
+    let d = prep(&[
+        db.get("Crystal Barricade").unwrap().clone(),
+        card("Sweep", "{1}{R}", "Sorcery", "Sweep deals 2 damage to each creature.", None),
+        db.get("Mountain").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let wall = put(&mut g, 0, 0);
+    let ours = put(&mut g, 0, 3);
+    let theirs = put(&mut g, 1, 3);
+    lands(&mut g, 1, 2, 'R');
+    g.players[1].hand = vec![1];
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    g.sba();
+    assert!(g.idx(theirs).is_none(), "the opponent's Bear isn't protected");
+    assert!(g.idx(ours).is_some_and(|i| g.perms[i].damage == 0), "ours is");
+    assert_eq!(perm(&g, wall).damage, 2, "only other creatures");
+}
+
+/// Diamond Mare: the colour is chosen as it enters; a spell of that colour gains 1 life,
+/// another colour doesn't.
+#[test]
+fn diamond_mare_gains_life_for_the_chosen_colour() {
+    let db = db();
+    let d = prep(&[
+        db.get("Diamond Mare").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Imp", "{1}{B}", "Creature — Imp", "", Some(("2", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![3; 20];
+    let mare = put(&mut g, 0, 0);
+    assert_eq!(perm(&g, mare).chosen_color, 1 << 4, "green: what its deck casts");
+    lands(&mut g, 0, 2, 'G');
+    lands(&mut g, 0, 2, 'B');
+    let life = g.players[0].life;
+    g.players[0].hand = vec![4];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].life, life, "a black spell: nothing");
+    g.players[0].hand = vec![3];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].life, life + 1, "a green spell: 1 life");
+}
+
+/// Dwarven Mauler: an equip that targets it costs {2} less; Warrior's Blades: equip {3},
+/// {1} less for each +1/+1 counter on the creature it targets.
+#[test]
+fn equip_discounts_by_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Dwarven Mauler").unwrap().clone(),
+        db.get("Warrior's Blades").unwrap().clone(),
+        card("Sword", "{2}", "Artifact — Equipment", "Equipped creature gets +2/+0.\nEquip {3}", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let mauler = put(&mut g, 0, 0);
+    let blades = put(&mut g, 0, 1);
+    let sword = put(&mut g, 0, 2);
+    let bear = put(&mut g, 0, 3);
+    let cost = |g: &Game, e: u32, t: u32| g.equip_cost(0, e, t).unwrap().0.total();
+    assert_eq!(cost(&g, sword, mauler), 1, "{{3}} less {{2}}");
+    assert_eq!(cost(&g, sword, bear), 3);
+    assert_eq!(cost(&g, blades, bear), 3);
+    let i = g.idx(bear).unwrap();
+    g.perms[i].counters = 2;
+    assert_eq!(cost(&g, blades, bear), 1, "{{1}} less for each +1/+1 counter");
+}
+
+/// Giada, Font of Hope: each other Angel enters with an extra +1/+1 counter for each Angel
+/// we already control.
+#[test]
+fn giada_counts_the_angels_already_here() {
+    let db = db();
+    let d = prep(&[
+        db.get("Giada, Font of Hope").unwrap().clone(),
+        card("Angel", "{3}{W}", "Creature — Angel", "Flying", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let a1 = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, a1).counters, 1, "Giada: one Angel");
+    let a2 = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, a2).counters, 2, "Giada and the first Angel");
+    let theirs = put(&mut g, 1, 1);
+    assert_eq!(perm(&g, theirs).counters, 0, "only ours");
+}
+
+/// Genesis Wave with X = 3: permanent cards with mana value 3 or less onto the battlefield,
+/// everything else revealed into the graveyard.
+#[test]
+fn genesis_wave_puts_small_permanents_down_and_bins_the_rest() {
+    let db = db();
+    let d = prep(&[
+        db.get("Genesis Wave").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Wurm", "{5}{G}", "Creature — Wurm", "", Some(("6", "6"))),
+        card("Growth", "{G}", "Instant", "Target creature gets +1/+1 until end of turn.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'G');
+    // Top three (the end of the Vec): Bear, Wurm, Growth; a Forest under them.
+    g.players[0].library = vec![1, 4, 3, 2];
+    g.players[0].hand = vec![0];
+    let x3 = CastOpts {
+        x: Some(3),
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x3));
+    let mine = |c: u16| g.perms.iter().any(|x| x.card == Some((0, c)) && x.ctrl == 0);
+    assert!(mine(2), "the Bear (mana value 2)");
+    assert!(!mine(3), "not the Wurm (6)");
+    assert!(g.players[0].graveyard.contains(&3) && g.players[0].graveyard.contains(&4));
+    assert_eq!(g.players[0].library, vec![1], "only the top three");
+}
+
+/// Through the Forest Gate: every land card of the top twenty onto the battlefield tapped,
+/// then shuffle, and 8 life.
+#[test]
+fn through_the_forest_gate_puts_down_every_land_tapped() {
+    let db = db();
+    let d = prep(&[
+        db.get("Through the Forest Gate").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 8, 'G');
+    let before = g.perms.len();
+    g.players[0].library = vec![2, 2, 2, 2, 2, 1, 2, 1, 2, 1];
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let new: Vec<&Perm> = g.perms[before..].iter().collect();
+    assert_eq!(new.len(), 3);
+    assert!(new.iter().all(|x| x.is(T_LAND) && x.tapped));
+    assert_eq!(g.players[0].library.len(), 7);
+    assert_eq!(g.players[0].life, 38);
+}
+
+/// Earth's Mightiest Heroes: one creature card of the top eight onto the battlefield, the
+/// rest into the graveyard.
+#[test]
+fn earths_mightiest_heroes_puts_one_creature_down() {
+    let db = db();
+    let d = prep(&[
+        db.get("Earth's Mightiest Heroes").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'G');
+    let before = g.perms.len();
+    g.players[0].library = vec![1, 1, 2, 1, 2, 1, 2, 1, 1, 1];
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let new = g.perms[before..].iter().filter(|x| x.card == Some((0, 2))).count();
+    assert_eq!(new, 1, "one creature without teamwork");
+    assert_eq!(g.players[0].library.len(), 2);
+    assert_eq!(g.players[0].graveyard.iter().filter(|&&c| c != 0).count(), 7);
+}
+
+/// Getaway Barrel: when it goes to the graveyard, a creature card of the top thirteen onto
+/// the battlefield, the rest on the bottom.
+#[test]
+fn getaway_barrel_finds_a_creature_when_it_dies() {
+    let db = db();
+    let d = prep(&[
+        db.get("Getaway Barrel").unwrap().clone(),
+        db.get("Mountain").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let barrel = put(&mut g, 0, 0);
+    let mut lib = vec![1u16; 20];
+    lib[15] = 2;
+    g.players[0].library = lib;
+    let i = g.idx(barrel).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    assert!(g.perms.iter().any(|x| x.card == Some((0, 2))), "the Bear among the top thirteen");
+    assert_eq!(g.players[0].library.len(), 19);
+}
+
+/// Sanctum Lurker: our planeswalkers at 0 loyalty stay on the battlefield.
+#[test]
+fn sanctum_lurker_keeps_our_planeswalkers_at_zero() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sanctum Lurker").unwrap().clone(),
+        card("Walker", "{3}", "Legendary Planeswalker — Test", "[+1]: You gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    let w = put(&mut g, 0, 1);
+    let theirs = put(&mut g, 1, 1);
+    for id in [w, theirs] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].loyalty = 0;
+    }
+    g.sba();
+    assert!(g.idx(w).is_some(), "ours stays");
+    assert!(g.idx(theirs).is_none(), "theirs doesn't");
+}
+
+/// Starlight Snare: taps the enchanted creature as it enters, and it doesn't untap.
+#[test]
+fn starlight_snare_taps_and_holds_down() {
+    let db = db();
+    let d = prep(&[
+        db.get("Starlight Snare").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'U');
+    let giant = put(&mut g, 1, 2);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(perm(&g, giant).tapped);
+    g.take_turn(1, false);
+    assert!(perm(&g, giant).tapped, "doesn't untap in its controller's untap step");
+}
+
+/// Faebloom Trick: two 1/1 flying Faeries, and when we do, tap an opponent's creature.
+#[test]
+fn faebloom_trick_makes_faeries_then_taps() {
+    let db = db();
+    let d = prep(&[
+        db.get("Faebloom Trick").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    lands(&mut g, 0, 3, 'U');
+    let giant = put(&mut g, 1, 2);
+    let ours = put(&mut g, 0, 2);
+    g.players[0].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let faeries = g
+        .perms
+        .iter()
+        .filter(|x| x.ctrl == 0 && x.is_token() && x.has(FLYING) && (x.p, x.t) == (1, 1))
+        .count();
+    assert_eq!(faeries, 2);
+    assert!(perm(&g, giant).tapped && !perm(&g, ours).tapped);
+}
+
+/// The modal tap/untap creatures (Divining Duelist, Giant-Sized Flying Ant, Elven
+/// Raft-Steerer): on the opponent's turn the bot taps the opponent's attacker-to-be.
+#[test]
+fn modal_tappers_tap_an_opponents_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Divining Duelist").unwrap().clone(),
+        db.get("Giant-Sized Flying Ant").unwrap().clone(),
+        db.get("Elven Raft-Steerer").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    for c in [0u16, 1] {
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        let giant = put(&mut g, 1, 4);
+        put(&mut g, 0, c);
+        g.run_pending();
+        assert!(perm(&g, giant).tapped, "card {c}");
+    }
+    // Raft-Steerer: landfall.
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let giant = put(&mut g, 1, 4);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 3);
+    g.run_pending();
+    assert!(perm(&g, giant).tapped);
+}
+
+/// Shang-Chi: creatures we control activate their {T} abilities as though they had haste.
+#[test]
+fn shang_chi_lets_new_creatures_tap() {
+    let db = db();
+    let d = prep(&[
+        db.get("Shang-Chi, Master of Kung Fu").unwrap().clone(),
+        card("Elf", "{G}", "Creature — Elf", "{T}: You gain 2 life.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let elf = put(&mut g, 0, 1);
+    let i = g.idx(elf).unwrap();
+    g.perms[i].sick = true;
+    let k = ability_of(&g, elf, |a| a.text.contains("gain 2 life"));
+    assert!(!g.activate(0, elf, k), "summoning sick");
+    put(&mut g, 0, 0);
+    assert!(g.activate(0, elf, k), "with Shang-Chi");
+    assert_eq!(g.players[0].life, 32);
+}
+
+/// Ravenous Amulet: sacrifice a creature to draw and add a soul counter (sorcery speed);
+/// sacrifice the Amulet: each opponent loses a life for each soul counter.
+#[test]
+fn ravenous_amulet_counts_souls() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ravenous Amulet").unwrap().clone(),
+        db.get("Plains").unwrap().clone(),
+        card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1"))),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 6, 'W');
+    let amulet = put(&mut g, 0, 0);
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 2);
+    let sac = ability_of(&g, amulet, |a| a.text.contains("sacrifice a creature"));
+    let boom = ability_of(&g, amulet, |a| a.text.contains("sacrifice ~"));
+    let hand = g.players[0].hand.len();
+    assert!(g.activate(0, amulet, sac));
+    assert_eq!(g.players[0].hand.len(), hand + 1);
+    assert_eq!(perm(&g, amulet).other_counters, 1);
+    let i = g.idx(amulet).unwrap();
+    g.perms[i].tapped = false;
+    g.perms[i].other_counters = 3;
+    assert!(g.activate(0, amulet, boom));
+    assert_eq!((g.players[1].life, g.players[2].life), (27, 27));
+}
+
+/// Robot Domination: creature cards put into our graveyard draw a card, cost 1 life and add
+/// a plan counter; at the third, three 2/2 Robots.
+#[test]
+fn robot_domination_plans_on_creature_cards_in_the_graveyard() {
+    let db = db();
+    let d = prep(&[
+        db.get("Robot Domination").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let rd = put(&mut g, 0, 0);
+    for k in 1..=3 {
+        let b = put(&mut g, 0, 1);
+        let i = g.idx(b).unwrap();
+        g.leave(i, Zone::Graveyard, false);
+        g.run_pending();
+        g.sba();
+        if k < 3 {
+            assert_eq!(perm(&g, rd).other_counters, k);
+        }
+    }
+    assert_eq!(g.players[0].life, 27);
+    assert!(g.idx(rd).is_none(), "sacrificed at the third");
+    let robots = g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0 && (x.p, x.t) == (2, 2)).count();
+    assert_eq!(robots, 3);
+}
+
+/// The Great Goblin: another Goblin of ours dies, the top card is exiled and playable until
+/// the end of our next turn.
+#[test]
+fn the_great_goblin_impulses_on_a_goblins_death() {
+    let db = db();
+    let d = prep(&[
+        db.get("The Great Goblin").unwrap().clone(),
+        card("Grunt", "{R}", "Creature — Goblin", "", Some(("1", "1"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 2);
+    let i = g.idx(bear).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    assert!(g.players[0].playable.is_empty(), "not a Goblin");
+    let grunt = put(&mut g, 0, 1);
+    let i = g.idx(grunt).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    assert_eq!(g.players[0].playable.len(), 1);
+    g.cleanup(0);
+    assert_eq!(g.players[0].playable.len(), 1, "until the end of the next turn");
+}
+
+/// Snowslope Hunter: sacrifice another creature or artifact to exile the top card, playable
+/// until the end of our next turn; once each turn. ("Only during your turn" is the SIM 23
+/// patch's.)
+#[test]
+fn snowslope_hunter_impulses_once_on_our_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Snowslope Hunter").unwrap().clone(),
+        card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let h = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    let k = ability_of(&g, h, |a| a.text.contains("exile the top card"));
+    assert!(g.activate(0, h, k));
+    assert_eq!(g.players[0].playable.len(), 1);
+    assert!(!g.activate(0, h, k), "once each turn");
+}
+
+/// Construct a Cosmic Cube: the second card drawn each turn makes a 2/1 menace Villain and
+/// adds a plan counter; the first and third don't.
+#[test]
+fn construct_a_cosmic_cube_triggers_on_the_second_draw() {
+    let db = db();
+    let d = deck(&db, &["Construct a Cosmic Cube", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cube = put(&mut g, 0, 0);
+    let tokens = |g: &Game| g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!(tokens(&g), 0);
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!(tokens(&g), 1);
+    let t = g.perms.iter().find(|x| x.is_token() && x.ctrl == 0).unwrap();
+    assert!((t.p, t.t) == (2, 1) && t.has(MENACE));
+    assert_eq!(perm(&g, cube).other_counters, 1);
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!(tokens(&g), 1, "only the second card");
+}
+
+/// Moonstone: a discarded card may be exiled and played until the end of our next turn.
+#[test]
+fn moonstone_replays_a_discarded_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Moonstone, Harsh Mistress").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    g.players[0].hand = vec![1];
+    g.discard_slot(0, 0);
+    g.run_pending();
+    assert_eq!(g.players[0].exile, vec![1]);
+    assert_eq!(g.players[0].playable.len(), 1);
+    g.cleanup(0);
+    assert_eq!(g.players[0].playable.len(), 1, "until the end of the next turn");
+}
+
+/// Redcap Gutter-Dweller: at upkeep it may sacrifice another creature (a Rat) for a +1/+1
+/// counter and the top card, playable this turn.
+#[test]
+fn redcap_gutter_dweller_eats_a_rat_at_upkeep() {
+    let db = db();
+    let d = deck(&db, &["Redcap Gutter-Dweller", "Mountain"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let r = put(&mut g, 0, 0);
+    g.run_pending();
+    let rats = |g: &Game| g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
+    assert_eq!(rats(&g), 2);
+    g.phase_triggers(0, Phase::Upkeep);
+    g.run_pending();
+    assert_eq!(rats(&g), 1, "a Rat sacrificed");
+    assert_eq!(perm(&g, r).counters, 1);
+    assert_eq!(g.players[0].playable.len(), 1);
+    g.cleanup(0);
+    assert!(g.players[0].playable.is_empty(), "this turn only");
+}
+
+/// Inside Information: the opponent's top X cards exiled; we may play them this turn,
+/// paying life equal to a spell's mana value instead of its mana cost.
+#[test]
+fn inside_information_plays_the_opponents_cards_for_life() {
+    let db = db();
+    let d = prep(&[
+        db.get("Inside Information").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    g.players[1].library = vec![2, 2, 2, 2, 2];
+    g.players[0].hand = vec![0];
+    let x2 = CastOpts {
+        x: Some(2),
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x2));
+    assert_eq!(g.players[1].library.len(), 3);
+    assert_eq!(g.players[1].exile.len(), 2);
+    assert_eq!(g.players[0].playable.len(), 2);
+}
+
+/// Ironheart: our noncreature spells have improvise - each artifact tapped pays {1}.
+#[test]
+fn ironheart_gives_noncreature_spells_improvise() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ironheart, Clever Champion").unwrap().clone(),
+        card("Bauble", "{1}", "Artifact", "", None),
+        card("Tome", "{3}", "Sorcery", "Draw two cards.", None),
+        card("Ox", "{3}", "Creature — Ox", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    put(&mut g, 0, 0);
+    for _ in 0..3 {
+        put(&mut g, 0, 1);
+    }
+    // Three artifacts pay the Tome's {3}.
+    let tap = CastOpts {
+        convoke: true,
+        ..Default::default()
+    };
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), tap), "improvise pays it");
+    assert_eq!(g.players[0].hand.len(), 2);
+    // A creature spell has no improvise.
+    for x in g.perms.iter_mut() {
+        x.tapped = false;
+    }
+    g.players[0].hand = vec![3];
+    assert!(!g.cast(0, Src::Hand(0), tap), "the Ox can't be improvised");
+}

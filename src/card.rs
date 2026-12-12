@@ -47,7 +47,7 @@ pub struct Card {
 }
 
 /// A set of colours stored as a bitmask in WUBRG order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash, Serialize, Deserialize)]
 pub struct ColorSet(pub u8);
 
 impl ColorSet {
@@ -302,6 +302,14 @@ impl Card {
 
     pub fn is_basic(&self) -> bool {
         self.type_lower().contains("basic")
+    }
+
+    /// "A deck can have any number of cards named ~" (Sphinx's Approach, Relentless Rats):
+    /// exempt from singleton and copy limits like a basic land (CR 903.5b, 100.2a).
+    pub fn any_number(&self) -> bool {
+        self.oracle_text
+            .to_lowercase()
+            .contains("a deck can have any number of cards named")
     }
 
     pub fn is_creature(&self) -> bool {

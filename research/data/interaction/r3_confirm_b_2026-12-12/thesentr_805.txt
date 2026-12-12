@@ -1,0 +1,81 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== The Sentry, Golden Guardian round 1 (1464 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.25 with pairs (gamma 0.3, lambda 0.5571413275702704), 4.34 cards only, 11.27 predicting 0, noise floor 4.03
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.83, cards-only model 3.93, builder's scores 10.27 (rescaled 7.19), predicting 0 29.08. Pairs - cards -0.10 [95% -0.27, +0.06]; cards - builder -3.26 [95% -5.68, -1.18]
+Proposal (predicted +4.86 ± 1.85): out Captain America's Shield, Fateshaper Aspirant, Fíli the Pathfinder, Super-Soldier Serum, Take Up the Shield | in Captain America, Super-Soldier, Archive Arbiter, Crusader of Odric, Thalia, the Survivor, Karn, Argent Defender
+Confirmed on fresh games: +5.70 ± 0.53 -> kept
+  best bench cards (model): Captain America, Super-Soldier +0.70; Archive Arbiter +0.49; Karn, Argent Defender -0.00; Roads Go Ever, Ever On -0.12; Crusader of Odric -0.19; Solemn Simulacrum -0.20
+  weakest deck cards (model): Captain America's Shield -0.99; Fateshaper Aspirant -0.73; Super-Soldier Serum -0.66; Fíli the Pathfinder -0.59; Crystal Barricade -0.56; Take Up the Shield -0.48
+  pair -0.14: in Prayer of Binding + in Worn Powerstone
+  pair -0.14: out Zetalpa, Primal Dawn + in Divine Resilience
+  pair -0.13: in White Widow, Free Agent + in Stasis Snare
+  pair +0.13: out Hero in Training + in Arcane Signet
+  pair -0.13: out Super-Adaptoid + in Exemplar of Light
+  pair +0.13: out Take Up the Shield + in Prayer of Binding
+  pair +0.12: out Basilisk Collar + in White Widow, Free Agent
+  pair -0.12: out Super-Adaptoid + in Thalia, the Survivor
+== The Sentry, Golden Guardian round 2 (1357 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.41 with pairs (gamma 0, lambda 1.318025305789424), 5.41 cards only, 14.73 predicting 0, noise floor 4.50
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.76, cards-only model 4.76, builder's scores 16.84 (rescaled 8.89), predicting 0 44.36. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -4.13 [95% -6.74, -1.66]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Exemplar of Light +0.02; Murdock's Crusade +0.02; Prayer of Binding -0.01; Soul-Guide Lantern -0.23; White Widow, Free Agent -0.25; Web Up -0.29
+  weakest deck cards (model): Crystal Barricade -0.49; Ancestor Dragon -0.48; Fellwar Stone -0.37; Crusader of Odric -0.35; Karn, Argent Defender -0.32; Thalia, the Survivor -0.28
+optimiser took 4622 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +5.51 ± 0.52 (table +4.42 ± 0.69, league +5.98 ± 0.69; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.83 ± 0.64 (table -, league +4.83 ± 0.64; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.58 ± 0.67 (table -, league +6.58 ± 0.67; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crusader of Odric
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Karn, Argent Defender
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Mind Stone
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

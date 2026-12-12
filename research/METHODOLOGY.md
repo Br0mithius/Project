@@ -1,0 +1,125 @@
+# Measurement standard (12 Dec 2026)
+
+How a claim in this project is measured, reported and accepted. It adds to "Rules that keep it
+consistent" in `ROADMAP.md`. The current numbers live in `research/metrics/scoreboard.tsv`;
+`python3 research/tools/scoreboard.py` prints them against their targets.
+
+## 1. State the test before running it
+
+Every PR that claims a gain writes, **before** the confirming games are played, in its
+description: the change type and primary metric (table below), the seeds (taken from
+`research/metrics/seed_ledger.tsv`), games per seed, and the decision rule. Anything chosen
+after seeing results (a z-threshold, a pool, which export, which variant) is exploration:
+its seeds can't carry the headline number. The headline is the estimate on seeds played
+after the last choice was made, normally the independent reviewer's.
+
+Why: author benches have run ahead of the reviewer's fresh seeds on every values PR checked
+(PR 83 +0.26 vs -0.18, PR 91 -0.14 vs -0.27, PR 96 +0.86 vs +0.55; about +0.3 on average).
+
+| Change type | Primary metric (one) | Gate |
+|---|---|---|
+| Card values, builder logic | `builder_bench` panel: mean paired difference vs main, win-rate points, per seed | §3, plus `builder_gate` on the current Thanos list not worse beyond its CI |
+| Bot / pilot rule | `policy_ab` one-seat gain, mean over the fixed 7-deck panel (S5/S6 or current Thanos, Drake, Will, JD, Andrew, Spencer), then every seat | §3 on the panel mean; a deck-only rule needs §4 |
+| Deck list advice (swaps, slot scans, packages) | paired `slot_test` gain of the confirmed swap | screen, then confirm on fresh seeds (§4) |
+| Engine/rules change meant to be neutral | identical checksum and `--log-hash` vs main | exact equality |
+| Engine/rules change that changes play | tests per rule (CR number), exact-coverage count | no win-rate claim needed; SIM bump |
+| Speed | `speed_gate.sh` medians, same runner, alternating order | ≤5% slower, ≥2,000 games/min |
+| Model (card-interaction optimizer, any ML) | held-out score vs the additive-values model (§6), then `builder_bench` | both |
+
+`builder_bench` asks "does the builder do better in general" (22 commanders, random
+realistic pools); `builder_gate` asks "does Brom's deck do better" (Thanos, his real pool).
+They can disagree (12 Dec: PR 109's values +2.09 on the bench, but the Thanos 75 gate went
+from -1.86 to -3.07 on the same games), so a values or builder change needs both.
+
+## 2. Units, intervals and labels
+
+- **The seed is the unit.** A bench seed changes pools and games; seeds are independent given
+  the value files. Report `mean ± SE` where SE = SD of per-seed paired differences / √k, and
+  say so ("± is SE over k seeds"). The 95% CI is mean ± t(k-1)·SE (t = 3.18 for k=4, 2.36 for
+  8, 2.26 for 10). Never pool the within-run game stderr across seeds as if it were the SE.
+- **A file comparison is not a method comparison.** Seeds measure "this values file vs that
+  file". A claim about a *method* (typical vs vanilla baseline, pooling, z-rule) has the
+  *campaign* as its unit: with one campaign per arm, the seed SE leaves out campaign-to-campaign
+  variation (two vanilla campaigns differed by 0.5-1.5 bench points on 7 Dec). Use two
+  campaigns per arm, or state the result as "this campaign vs that campaign".
+- A single gate run (`builder_gate`, one fixed seed) has only the in-run game SE: label it
+  "game SE, one gate seed"; it leaves out pool and seed variation.
+- **Every ± carries k, the seeds' range, the SIM version and the date.**
+- Win-rate points are always paired (same pools, games, seats) unless stated.
+
+## 3. How many seeds (power)
+
+The bench's seed-to-seed SD of a paired difference is about **0.4 points** (PRs 83-109).
+Smallest gain detected 80% of the time at two-sided 5%: 2.8 × 0.4 / √k.
+
+| seeds k | 4 | 6 | 8 | 10 | 18 | 25 |
+|---|---|---|---|---|---|---|
+| detectable gain (pts), normal approx. | 0.56 | 0.46 | 0.40 | 0.35 | 0.26 | 0.22 |
+| detectable gain (pts), t-test (t₀.₉₇₅ + t₀.₈₀, k-1 df)·0.4/√k | 0.83 | 0.57 | 0.46 | 0.40 | 0.28 | 0.23 |
+
+With few seeds the t row is the honest one.
+
+- **Ship ("at least even")**: ≥ 8 seeds in total, at least 4 of them the reviewer's fresh ones;
+  mean ≥ 0 and the one-sided 95% lower bound ≥ -0.25.
+- **Claim a gain**: the two-sided 95% CI excludes 0 on the confirming seeds alone.
+- Below 8 seeds a result is "preliminary". `policy_ab` uses the same rule with its own SD
+  (measure it on 3 seeds first, then size k from the formula).
+
+## 4. Screening many candidates (winner's curse, multiple comparisons)
+
+- A screen (slot scan, 66 spares, 60+ bot flags, deck-profile adoption over 7 decks) only
+  nominates. The best of N noisy estimates is biased upward by about SD·√(2 ln N).
+- Nominees are re-measured on **fresh seeds**; only that estimate is reported and used.
+- With m nominees confirmed at once, each must clear z ≥ Φ⁻¹(1 - 0.05/m) on the confirming
+  games (Bonferroni; m=5 → z ≥ 2.58), or be replicated a second time.
+- Deck-specific bot profiles (rule on for one deck only): the per-deck bar (≥ +0.3, ≥ 2 SE,
+  3 seeds, no negative seed) applies on fresh seeds after the deck was picked.
+
+## 5. Card values: pooling and SIM versions
+
+- A value row records its SIM version, format (60/75) and baseline (vanilla/typical). Rows
+  from older SIM versions or formats are *biased* estimates of the current value, not just
+  noisy ones. Every pair of campaigns, even same-format ones, also shifts per-deck zero points
+  (deck SD 0.18-0.24 with τ ≈ 0). Measured between campaigns (12 Dec, `research/metrics/README.md`): same-format
+  campaigns agree within noise (excess SD τ ≈ 0-0.2), but 75-card vs 60-card disagree with
+  τ ≈ 0.2-0.34 and per-deck offsets of SD 0.3-0.5, against a median card SE of 0.4.
+- Inverse-variance pooling assumes τ = 0, so a pooled 75-card value is mostly 60-card data
+  and its SE is too small. Preferred: add τ² (estimated per older campaign on the common
+  cards) to each older row's variance before pooling, and remove each (campaign, deck)
+  offset relative to the newest campaign. Adopt it like any values change (§3).
+- The |z| > 3 drop rule is a per-card heterogeneity test. Report how many rows it dropped
+  against the ~0.27% expected by chance.
+- A metric measured at an older SIM version is **stale**: the scoreboard says so, and it is
+  re-measured or labelled as such wherever it is quoted.
+
+## 6. Models (card-interaction optimizer, any fitted model)
+
+- Split by **deck** (and by campaign seed), never by game: games of one deck share its cards.
+  Hold out ≥ 20% of decks before any fitting or feature choice; touch them once.
+- Primary held-out metric: log-loss (or Brier) of predicted game outcomes, compared with the
+  additive card-values model on the same held-out decks. Report the paired difference with a
+  bootstrap CI over decks.
+- Then `builder_bench` (§3): a model that predicts better but builds no better isn't shipped.
+
+## 7. Real-world calibration
+
+- The real record is small: 3 Thanos wins in 8 is consistent with any rate from 14% to 69%
+  (95% Wilson). One deck's record can't fit a parameter: the archenemy focus 1.5 was tuned
+  to it, yet 1.0 (sim 62%) and 1.25 (50%) are equally compatible. Treat focus 1.5 as an
+  assumption, not a measurement.
+- Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
+  `game won|lost vs <players> [winner <player>]` after each game, `games tsv` to export rows.
+  `python3 research/tools/calibration.py [--record]` plays each logged pod in the simulator and
+  reports the hero's record vs the expected wins (exact Poisson-binomial p, Wilson interval) and
+  the log-loss per game against the 25% base rate, with a bootstrap interval over games; it also
+  checks the league leaderboard against today's deck files.
+- Stand-ins built from assumptions (Will, Drake) are not evidence about real strength;
+  any parameter tuned against a stand-in inherits its uncertainty.
+
+## 8. Checklist for a PR that claims a number
+
+1. Change type, primary metric and decision rule stated before confirming runs.
+2. Seeds taken from the ledger and recorded there.
+3. `mean ± SE (k seeds, range, SIM, date)`, with the 95% CI.
+4. Screens reported separately from confirmations.
+5. Scoreboard row added or updated (`research/metrics/scoreboard.tsv`).

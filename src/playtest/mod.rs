@@ -102,7 +102,17 @@ impl Prepared {
         let mut commanders = Vec::new();
         for (slot, name) in [(1u8, &deck.commander), (2u8, &deck.partner)] {
             if let Some(c) = name.as_ref().and_then(|n| db.get(n)) {
-                cards.push(compile(c));
+                let mut sim = compile(c);
+                // "If The Prismatic Piper is your commander, choose a color before the game
+                // begins. It is the chosen color" (CR 903.3d): the deck's chosen colour.
+                if c.name == crate::deck::PIPER {
+                    if let Some(col) = deck.piper_color {
+                        let bit = crate::card::ColorSet::from_char(col).0 & 0b11111;
+                        sim.colors = bit;
+                        sim.identity = bit;
+                    }
+                }
+                cards.push(sim);
                 commanders.push(((cards.len() - 1) as u16, slot));
             }
         }
@@ -1004,7 +1014,7 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p
                     && !x.tapped
                     && ((c.convoke && x.is_creature())
-                        || (improvise && x.is(T_ARTIFACT) && !x.is_creature()))
+                        || (improvise && x.is(T_ARTIFACT)))
                     && x.tok != Tok::Treasure
             })
             .map(|x| x.id)
@@ -1504,6 +1514,11 @@ impl<'a> Game<'a> {
         // kept with it. Cast triggers go on the stack above the spell and resolve first,
         // every player's (APNAP) - before the spell resolves or the permanent enters
         // (CR 603.3).
+        // "The next spell you cast this turn can't be countered" (Theorist's Proxy).
+        let protected = self.players[p].px.next_uncounterable == self.ext.turn_no + 1;
+        if protected {
+            self.players[p].px.next_uncounterable = 0;
+        }
         let on_stack = self.next_stack_id;
         self.next_stack_id += 1;
         self.stack.push(StackItem {
@@ -1533,6 +1548,8 @@ impl<'a> Game<'a> {
                 spell_types,
                 outer,
                 outer_split,
+                copy: false,
+                protected,
             })),
         });
         self.announce_spell(on_stack);
@@ -1553,7 +1570,7 @@ impl<'a> Game<'a> {
         }
         // Opponents may counter it.
         // (Sphinx of the Final Word, Samut: instants and sorceries can't be countered.)
-        let uncounterable = self.uncounterable(p, c, spell_types);
+        let uncounterable = protected || self.uncounterable(p, c, spell_types);
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
                 self.ext.unresolved.push(on_stack);
@@ -1768,6 +1785,45 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// A copy of a spell (CR 707.10), just put on top of the stack by `copy_spell_as`: it
+    /// may choose new targets (announced like a cast spell's), then the players may answer
+    /// it like any spell - a counterspell counters it - and it resolves. It isn't cast, so
+    /// nothing "whenever you cast" sees it.
+    pub(crate) fn drive_copy(&mut self, id: u32) {
+        self.announce_spell(id);
+        self.run_pending();
+        self.sba();
+        if self.countered_by_ward(id) {
+            return;
+        }
+        let Some(k) = self.stack.iter().rposition(|x| x.id == id) else {
+            return;
+        };
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let (p, card, back, types) = (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.spell_types);
+        let protected = sp.protected;
+        let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
+        if !protected && !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
+            if let Some(sp) = self.take_spell(id) {
+                self.ext.unresolved.push(id);
+                self.spell_countered(sp);
+            }
+            return;
+        }
+        match self.take_spell(id) {
+            Some(sp) => {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                self.resolve_spell(sp);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(id);
+                }
+            }
+            None => self.ext.unresolved.push(id),
+        }
+    }
+
     /// The spell `id`, back on top of the stack, was countered by an unpaid ward
     /// (`Game::resolve_ward`), or has left the stack: it leaves as a countered spell. True if
     /// it is no longer there to resolve.
@@ -1814,9 +1870,20 @@ impl<'a> Game<'a> {
             spell_types,
             outer,
             outer_split,
+            copy: sp_copy,
             ..
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        if sp_copy {
+            // A copy leaves no card behind (CR 707.10a).
+            self.note(|| format!("  the copy of {} is countered (it ceases to exist)", c.name));
+            self.ext.counter_how = None;
+            self.run_pending();
+            self.ext.countered_caster = None;
+            (self.casting, self.cur_x) = outer;
+            self.ext.split_second = outer_split;
+            return;
+        }
         {
             let to = if commander_slot > 0 {
                 "command zone"
@@ -1905,6 +1972,8 @@ impl<'a> Game<'a> {
             spell_types,
             outer,
             outer_split,
+            copy,
+            protected: _,
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         self.ext.countered_caster = None;
@@ -2014,7 +2083,7 @@ impl<'a> Game<'a> {
             };
             // "When you next cast an instant or sorcery spell this turn, copy that spell"
             // (Loki: mana value up to his power) and Pyromancer's Goggles.
-            if spell_types & (T_INSTANT | T_SORCERY) != 0 {
+            if spell_types & (T_INSTANT | T_SORCERY) != 0 && !copy {
                 let mv = if back {
                     c.back.as_ref().map_or(c.mv, |b| b.cost.total() as u8)
                 } else {
@@ -2040,6 +2109,15 @@ impl<'a> Game<'a> {
                 }
             }
             for (k, a) in abilities.iter().enumerate() {
+                // (A copy isn't cast: "when you cast ~" doesn't trigger for it, and its own
+                // "copy it X times" isn't copied again: Photon Blast Barrage.)
+                if copy
+                    && (a.effects.contains(&crate::abilities::Effect::Copy)
+                        || a.text.starts_with("when you cast this spell")
+                        || a.text.starts_with("when you cast ~"))
+                {
+                    continue;
+                }
                 if matches!(a.trig, Trig::Spell)
                     || (back
                         && !matches!(a.trig, Trig::Static)
@@ -2071,12 +2149,13 @@ impl<'a> Game<'a> {
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
-            if c.is(T_INSTANT | T_SORCERY) || back {
+            if (c.is(T_INSTANT | T_SORCERY) || back) && !copy {
                 self.players[p].last_spell = Some(((list as u8, idx), back));
             }
-            // Where the card goes.
+            // Where the card goes. (A copy has none: it ceases to exist, CR 707.10a.)
             let kind = c.back.as_ref().map(|b| b.kind);
             match src {
+                _ if copy => {}
                 Src::Prepared(_) => {}
                 Src::Hand(_) if back && kind == Some(BackKind::Adventure) => {
                     self.players[p].adventure.push(idx)
@@ -2558,6 +2637,14 @@ impl<'a> Game<'a> {
                 if x.powered && has!(ab.text, ": harness ~") {
                     return None;
                 }
+                // "Activate only during your turn" (Snowslope Hunter, M.O.D.O.K.) and "only as
+                // a sorcery" (CR 602.5d, 307.5): never on another player's turn.
+                // Sorcery timing also needs a main phase and an empty stack (CR 307.1).
+                if self.active != p && has!(ab.text, "activate only during your turn")
+                    || has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p)
+                {
+                    return None;
+                }
                 if ab.once_per_turn && k < 32 && x.fired & (1 << k) != 0 {
                     return None;
                 }
@@ -3021,7 +3108,7 @@ impl<'a> Game<'a> {
         if !(extra.from_graveyard || ab.graveyard_only()) {
             return None;
         }
-        if has!(ab.text, "only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
         if *life as i32 >= pl.life || *discard && pl.hand.is_empty() {
@@ -3136,7 +3223,7 @@ impl<'a> Game<'a> {
         if !extra.from_hand || c.cycling.is_some() {
             return None;
         }
-        if has!(ab.text, "only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
         if *life as i32 >= pl.life || *sac_other && self.sac_fodder(p, u32::MAX, &ab.text).is_none()
@@ -3908,21 +3995,7 @@ impl<'a> Game<'a> {
     fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
         self.enter_step(Step::Cleanup);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
-        // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
-        // size is ten" (The Ten Rings).
-        let max = if self.players[a].px.no_max_hand
-            || self.controls_static(a, None, |t| has!(t, "no maximum hand size"))
-        {
-            usize::MAX
-        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is ten")) {
-            10
-        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is five")) {
-            // (Necrodominance; a "no maximum hand size" above wins - CR 402.2 lets the
-            // effects apply in timestamp order, simplified to the larger size.)
-            5
-        } else {
-            7
-        };
+        let max = self.max_hand_size(a);
         while self.players[a].alive && self.players[a].hand.len() > max {
             self.discard(a);
         }
@@ -4236,6 +4309,11 @@ pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
                 continue;
             }
             g.take_turns(a, skips_first_draw(n, round, a));
+            // A replay that has shown its player what it needed stops here (the browser's
+            // Play tab, `human::ReplayIo`).
+            if g.human.as_ref().is_some_and(|h| h.io.finished()) {
+                return NO_WINNER;
+            }
             // (Everything put on the stack has resolved or been countered by now.)
             debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
             let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();

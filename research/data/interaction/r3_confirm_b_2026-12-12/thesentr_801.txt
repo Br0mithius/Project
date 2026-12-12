@@ -1,0 +1,89 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== The Sentry, Golden Guardian round 1 (1549 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.28 with pairs (gamma 0.1, lambda 0.5222481144111952), 5.29 cards only, 12.03 predicting 0, noise floor 4.13
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.10, cards-only model 5.25, builder's scores 8.01 (rescaled 8.28), predicting 0 19.92. Pairs - cards -0.15 [95% -0.44, +0.13]; cards - builder -3.03 [95% -5.26, -1.22]
+Proposal (predicted +9.09 ± 1.65): out Ancestor Dragon, Captain America's Shield, Fateshaper Aspirant, Fíli the Pathfinder, Super-Soldier Serum, Take Up the Shield | in Arcane Signet, White Widow, Free Agent, Memory Trap, The Ten Rings, Healer's Hawk, Liliana the Faultless
+Confirmed on fresh games: +5.45 ± 0.54 -> kept
+  best bench cards (model): The Ten Rings +2.17; Healer's Hawk +0.44; Mind Stone -0.04; White Widow, Free Agent -0.05; Arcane Signet -0.10; Archive Arbiter -0.12
+  weakest deck cards (model): Captain America's Shield -1.67; Super-Soldier Serum -1.36; Fateshaper Aspirant -1.26; Take Up the Shield -0.86; Ancestor Dragon -0.81; Crystal Barricade -0.60
+  pair -0.08: out H.E.R.B.I.E. Scout Unit + in Memory Trap
+  pair -0.07: out Sire of Seven Deaths + in Exemplar of Light
+  pair -0.07: out Helpful Hunter + in Archive Arbiter
+  pair +0.06: out Valkyrie's Call + in Worn Powerstone
+  pair -0.06: out Zetalpa, Primal Dawn + in Healer's Hawk
+  pair -0.06: out Basilisk Collar + in Web Up
+  pair +0.06: out Gleaming Splendor + out Hero in Training
+  pair -0.06: out Super-Adaptoid + in Felidar Savior
+== The Sentry, Golden Guardian round 2 (1449 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.52 with pairs (gamma 0.3, lambda 0.5713438766243056), 5.54 cards only, 12.69 predicting 0, noise floor 4.62
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.82, cards-only model 6.82, builder's scores 15.82 (rescaled 9.41), predicting 0 37.50. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.59 [95% -5.86, -0.11]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Archive Arbiter +0.31; Fíli the Pathfinder -0.07; Worn Powerstone -0.09; Crusader of Odric -0.10; Dazzling Angel -0.11; Thalia, the Survivor -0.14
+  weakest deck cards (model): Arcane Signet -0.50; Fellwar Stone -0.41; Political Triumph -0.40; Gilded Lotus -0.39; The Mind Stone -0.37; Liliana the Faultless -0.35
+  pair +0.16: out Political Triumph + in Moment of Glory
+  pair -0.14: out Inspiring Overseer + in Ancestor Dragon
+  pair +0.14: out Helpful Hunter + in Solemn Simulacrum
+  pair -0.14: in Solemn Simulacrum + in Hinterland Sanctifier
+  pair -0.13: out Cosmic Cube + out Return to the Light Realms
+  pair +0.13: out Crystal Barricade + out Political Triumph
+  pair -0.13: out Super-Adaptoid + in Hinterland Sanctifier
+  pair -0.13: out Kindred Judgment + in Fateshaper Aspirant
+optimiser took 4800 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +5.24 ± 0.53 (table +4.33 ± 0.71, league +5.63 ± 0.70; 6000 games per set)
+judged [held-out peer half] optimised vs start: +5.77 ± 0.66 (table -, league +5.77 ± 0.66; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.68 ± 0.68 (table -, league +2.68 ± 0.68; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Healer's Hawk
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Liliana the Faultless
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Memory Trap
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Arkenstone
+1 The Mind Stone
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 White Widow, Free Agent
+1 Zetalpa, Primal Dawn
+

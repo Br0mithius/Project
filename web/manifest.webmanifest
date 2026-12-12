@@ -1,0 +1,9 @@
+{
+  "name": "Commander League Deck Optimizer",
+  "short_name": "Deck Optimizer",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#18191e",
+  "theme_color": "#18191e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

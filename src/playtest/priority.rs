@@ -293,6 +293,14 @@ impl<'a> Game<'a> {
         p == self.active && self.ext.step == Step::DeclareBlockers && !self.ext.unblocked.is_empty()
     }
 
+    /// Could `p` cast a sorcery now (CR 307.1): their own main phase with an empty stack.
+    /// Games set up by hand in tests (`Step::Setup`) count only the active player.
+    pub fn sorcery_timing(&self, p: usize) -> bool {
+        p == self.active
+            && (self.ext.step == Step::Setup
+                || matches!(self.ext.step, Step::Main1 | Step::Main2) && self.stack.is_empty())
+    }
+
     /// Debug check of `may_respond` (R2) as player `p` is about to cast or activate: at
     /// instant speed (anything but the active player's main phase with an empty stack), a
     /// player who acts must not have been ruled out. Casts made while something resolves

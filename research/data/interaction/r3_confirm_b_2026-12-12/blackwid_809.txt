@@ -1,0 +1,81 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1045 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.85 with pairs (gamma 0, lambda 0.5276660528541569), 3.85 cards only, 8.97 predicting 0, noise floor 3.10
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.35, cards-only model 3.33, builder's scores 12.17 (rescaled 4.87), predicting 0 13.79. Pairs - cards +0.02 [95% -0.08, +0.13]; cards - builder -1.54 [95% -3.03, -0.09]
+Proposal (predicted +5.85 ± 1.15): out Generous Revival, Lich's Relic, Massacre Wurm, Mind Stone, Sanguine Indulgence, Zombify, Swamp | in Dáin, Lord of the Iron Hills, Gilded Lotus, Vampire Nighthawk, H.E.R.B.I.E. Scout Unit, Arcane Signet, Desecration Demon, Plains
+Confirmed on fresh games: +1.62 ± 0.47 -> kept
+  best bench cards (model): Dáin, Lord of the Iron Hills +0.76; Vampire Nighthawk +0.61; H.E.R.B.I.E. Scout Unit +0.26; Plains +0.14; Desecration Demon +0.00; Swamp -0.00
+  weakest deck cards (model): Mind Stone -1.18; Generous Revival -0.70; Lich's Relic -0.65; Sanguine Indulgence -0.63; Massacre Wurm -0.61; Zombify -0.59
+== Black Widow, Double Agent round 2 (1099 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.95 with pairs (gamma 0, lambda 0.6640120225395454), 3.95 cards only, 8.67 predicting 0, noise floor 3.46
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.21, cards-only model 4.09, builder's scores 6.05 (rescaled 5.40), predicting 0 19.88. Pairs - cards +0.12 [95% -0.03, +0.29]; cards - builder -1.31 [95% -2.59, -0.09]
+Proposal (predicted +2.84 ± 0.90): out Along the Crooked Way, Desecration Demon, Ghalta the Immovable, Long-Bodied Grey Dog, Nullpriest of Oblivion | in Generous Revival, Captain America's Shield, Archive Arbiter, Roads Go Ever, Ever On, Soul-Guide Lantern
+Confirmed on fresh games: +1.04 ± 0.45 -> kept
+  best bench cards (model): Captain America's Shield +0.22; Roads Go Ever, Ever On +0.05; Generous Revival +0.03; Soul-Guide Lantern -0.01; Archive Arbiter -0.04; Swamp -0.07
+  weakest deck cards (model): Along the Crooked Way -0.86; Nullpriest of Oblivion -0.46; Desecration Demon -0.45; Long-Bodied Grey Dog -0.42; Ghalta the Immovable -0.40; Inside Information -0.19
+optimiser took 3945 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +4.05 ± 0.50 (table +4.27 ± 0.66, league +3.95 ± 0.66; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.32 ± 0.67 (table -, league +2.32 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.13 ± 0.79 (table -, league +3.13 ± 0.79; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Generous Revival
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Head of the Hunt
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inside Information
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Marauding Blight-Priest
+1 Meticulous Commons
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+8 Plains
+1 Political Triumph
+1 Reverent Howl
+1 Rewrite Regrets
+1 Rise of the Dark Realms
+1 Roads Go Ever, Ever On
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Kingpin of Crime
+1 The Mind Stone
+1 Too Evil to Stay Dead
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

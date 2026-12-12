@@ -126,7 +126,33 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    double-faced Hero he finds.
 //    "Remove all counters" clears stun counters too; "as ~ enters, choose a creature type"
 //    keeps the type it chose (the deck's most common) even with no creature out.
-pub const SIM_VERSION: u32 = 23;
+// 24: rules batch 2: "activate only during your turn" waits for its controller's turn and
+//    "activate only as a sorcery" for their main phase with an empty stack (CR 307.1,
+//    602.5d), on the battlefield too (it was only checked for the active player, and only
+//    from a graveyard or hand); improvise taps artifact creatures (CR 702.126a); "remove all
+//    counters" also takes keyword and finality counters.
+// 25: bots adopt WIN_REFIT (table weights read the win_score refitted at SIM 22; pilot
+//    thread, PR 116), with the archenemy factor `Rules::focus_us` recalibrated 1.5 -> 1.3
+//    (`db::FOCUS_US`). Copies of instants and sorceries are real spells on the stack (CR
+//    707.10): a counterspell can counter them and they leave no card behind (707.10a).
+// 26: bots adopt CMDR_BLOCK (block a commander about to deal lethal commander damage, even
+//    at high life) and COPY_AURA_HOST (Secret Invasion goes on the cheapest creature).
+// (No bump, 12 Dec: maximum hand size effects apply in timestamp order (CR 402.2, 613.7:
+//    Necrodominance after a "no maximum hand size" makes it five); Echo, Perceptive Prodigy
+//    and Scientist Supreme of A.I.M. copy target ability of ours on the stack when there is
+//    one (CR 707.10), else the last that resolved this turn. League and peer games are
+//    identical (log hashes, 10k each, seeds 7001/7002; hero Thanos S5/75 identical). A deck
+//    with Necrodominance and a "no maximum hand size" effect changes in about 1% of games,
+//    win rate flat (reviewer, Thanos 75 with Necrodominance, seed 7103: 28.03 vs 28.07);
+//    fold into the next real bump.)
+// 27: rules batch 5, folds in the timestamp-order hand size above. The Prismatic Piper
+//    is the colour chosen for its deck, as its own text says (Andrew, John),
+//    no longer colourless. Theorist's Proxy makes the next spell its controller casts this
+//    turn uncounterable (ward too). "A deck can have any number of cards named ~"
+//    (Sphinx's Approach) is exempt from singleton (the card overrides CR 903.5b, CR 101.1). League log hashes change in
+//    about 39% of games, peer 36%; hero Thanos S5 31.91 -> 31.74, Thanos 75 26.52 -> 26.35
+//    (20k, seed 16, both within one standard error); Andrew 3.9 -> 4.4.
+pub const SIM_VERSION: u32 = 27;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -135,7 +161,7 @@ pub const FILE: &str = "sim_card_values.tsv";
 pub const DEFAULT_FILE: &str = "sim_card_values_default.tsv";
 
 /// One card measured in one deck.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Measurement {
     pub card: String,
     /// Which deck it was measured in ("Thanos, the Mad Titan", "league: Bifur, Melodic Rider").
@@ -183,6 +209,8 @@ pub struct SimValues {
     lands: BTreeMap<String, Vec<Measurement>>,
     /// Only current-version rows count (`set_strict`).
     strict: bool,
+    /// Each deck's current spell measurements: (sum of values, count), for `level`.
+    deck_level: BTreeMap<String, (f64, u32)>,
     /// Kept by `recompute` (`stale`, `stale_note`).
     stale: Option<(usize, u32)>,
     stale_note: Option<String>,
@@ -223,7 +251,7 @@ impl SimValues {
 }
 
 fn read_rows(path: &Path) -> Vec<Measurement> {
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let text = crate::vfs::read_to_string(path).unwrap_or_default();
     text.lines()
         .filter(|l| !l.starts_with('#') && !l.starts_with("card\t") && !l.trim().is_empty())
         .filter_map(|l| {
@@ -257,7 +285,7 @@ impl SimValues {
                 m.card, m.deck, m.value, m.se, m.games, m.sim, m.date
             );
         }
-        std::fs::write(dir.join(FILE), out)
+        crate::vfs::write(dir.join(FILE), out)
     }
 
     /// Adds measurements, replacing any earlier one of the same card in the same deck.
@@ -388,6 +416,13 @@ impl SimValues {
             map.entry(m.card.clone()).or_default().push(m.clone());
         }
         self.lands = lands;
+        let mut lv: BTreeMap<String, (f64, u32)> = BTreeMap::new();
+        for m in by.values().flatten() {
+            let e = lv.entry(m.deck.clone()).or_default();
+            e.0 += m.value as f64;
+            e.1 += 1;
+        }
+        self.deck_level = lv;
         self.power = by
             .iter()
             .map(|(card, ms)| {
@@ -396,6 +431,23 @@ impl SimValues {
             })
             .collect();
         self.by_card = by;
+    }
+
+    /// The zero point a deck's values sit at: the mean measured value of every spell in the
+    /// decks led by `commander` (every deck with None, or when the commander has none). A
+    /// campaign's baseline sets it (a vanilla 3-drop, or the average of a few typical cards),
+    /// so a level a card must clear is meant above this, not above zero (12 Dec, PR 109
+    /// review: the 75-card campaign's Thanos values sat 0.25 lower than the older ones).
+    pub fn level(&self, commander: Option<&str>) -> f32 {
+        let pick = |own: bool| {
+            let (s, n) = self
+                .deck_level
+                .iter()
+                .filter(|(d, _)| !own || commander.is_some_and(|c| d.contains(c)))
+                .fold((0.0, 0), |(s, n), (_, (ds, dn))| (s + ds, n + dn));
+            (n > 0).then(|| (s / n as f64) as f32)
+        };
+        pick(true).or_else(|| pick(false)).unwrap_or(0.0)
     }
 
     /// A land's measured worth over a basic (`measure_lands`) for a deck led by `commander`:
@@ -658,6 +710,146 @@ pub fn measure_opts(
     out
 }
 
+/// `measure_opts` against typical cards instead of vanilla stand-ins: `typical[m - 1]` holds
+/// a few real cards of mana value m (1..=7) that the deck could play. A deck spell is valued
+/// as (deck - the deck with each typical card of its cost in its place, averaged) plus (the
+/// slot holding a typical card of that cost over one of 3 mana, averaged); an outside card
+/// as the slot holding it over the slot holding a typical 3-drop, averaged. So values read
+/// as win-rate points over an average 3-drop of the deck's colours, and the cost curve is
+/// that of real cards rather than of vanilla bodies. An empty bucket falls back to the
+/// vanilla stand-in of that cost; with every bucket empty this is `measure_opts`. The se is
+/// that of the whole contrast over the shared games (`measure_opts` adds its two terms' as
+/// if independent).
+#[allow(clippy::too_many_arguments)]
+pub fn measure_typical(
+    deck_name: &str,
+    deck: &Prepared,
+    extra: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+    own: &dyn Fn(&str) -> bool,
+    typical: &[Vec<Card>],
+) -> Vec<Measurement> {
+    if typical.iter().all(|b| b.is_empty()) {
+        return measure_opts(
+            deck_name, deck, extra, opponents, rules, games, seed, done, cancel, own,
+        );
+    }
+    let bucket = |mv: u32| -> Vec<Card> {
+        let m = mv.clamp(1, 7) as usize;
+        match typical.get(m - 1) {
+            Some(b) if !b.is_empty() => b.clone(),
+            _ => vec![vanilla(m as u32)],
+        }
+    };
+    let mut spells: Vec<u16> = Vec::new();
+    for i in 0..deck.library_len() {
+        let idx = deck.library_card(i);
+        let c = &deck.cards[idx as usize];
+        if !c.is(T_LAND) && !spells.contains(&idx) {
+            spells.push(idx);
+        }
+    }
+    let Some(&slot) = spells
+        .iter()
+        .min_by_key(|&&i| (deck.cards[i as usize].mv as i32 - 3).abs())
+    else {
+        return Vec::new();
+    };
+    let own_spells: Vec<u16> = spells
+        .iter()
+        .copied()
+        .filter(|&i| own(&deck.cards[i as usize].name))
+        .collect();
+    // Index 0 is the deck; variants follow from 1.
+    let mut variants: Vec<Prepared> = Vec::new();
+    // The slot as each typical card of cost m: needed for m = 3 always, and for the costs
+    // of the own spells measured.
+    let mut costs: Vec<u32> = vec![3];
+    for &i in &own_spells {
+        let m = (deck.cards[i as usize].mv as u32).clamp(1, 7);
+        if !costs.contains(&m) {
+            costs.push(m);
+        }
+    }
+    let mut slot_idx: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+    for &m in &costs {
+        for b in bucket(m) {
+            variants.push(deck.with_swaps(&[(slot, compile(&b))]));
+            slot_idx.entry(m).or_default().push(variants.len());
+        }
+    }
+    let mut own_idx: Vec<Vec<usize>> = Vec::new();
+    for &i in &own_spells {
+        let c = &deck.cards[i as usize];
+        let mut ix = Vec::new();
+        for b in bucket(c.mv as u32).iter().filter(|b| b.name != c.name) {
+            variants.push(deck.with_swaps(&[(i, compile(b))]));
+            ix.push(variants.len());
+        }
+        if ix.is_empty() {
+            variants.push(deck.with_swaps(&[(i, compile(&vanilla(c.mv as u32)))]));
+            ix.push(variants.len());
+        }
+        own_idx.push(ix);
+    }
+    let extra_start = variants.len() + 1;
+    for c in extra {
+        variants.push(deck.with_swaps(&[(slot, compile(c))]));
+    }
+    let mut all: Vec<&Prepared> = vec![deck];
+    all.extend(variants.iter());
+    let o = play_all(&all, opponents, rules, games, seed, done, cancel);
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Vec::new();
+    }
+    let avg = |ix: &[usize], w: f64, terms: &mut Vec<(usize, f64)>| {
+        for &d in ix {
+            terms.push((d, w / ix.len() as f64));
+        }
+    };
+    let date = crate::ratings::today();
+    let mut out = Vec::new();
+    let base3 = &slot_idx[&3];
+    for (k, &i) in own_spells.iter().enumerate() {
+        let c = &deck.cards[i as usize];
+        let m = (c.mv as u32).clamp(1, 7);
+        let mut terms = vec![(0usize, 1.0f64)];
+        avg(&own_idx[k], -1.0, &mut terms);
+        avg(&slot_idx[&m], 1.0, &mut terms);
+        avg(base3, -1.0, &mut terms);
+        let r = o.contrast(&terms);
+        out.push(Measurement {
+            card: c.name.clone(),
+            deck: deck_name.to_string(),
+            value: r.gain * 100.0,
+            se: r.stderr * 100.0,
+            games,
+            sim: SIM_VERSION,
+            date: date.clone(),
+        });
+    }
+    for (k, c) in extra.iter().enumerate() {
+        let mut terms = vec![(extra_start + k, 1.0f64)];
+        avg(base3, -1.0, &mut terms);
+        let r = o.contrast(&terms);
+        out.push(Measurement {
+            card: c.name.clone(),
+            deck: deck_name.to_string(),
+            value: r.gain * 100.0,
+            se: r.stderr * 100.0,
+            games,
+            sim: SIM_VERSION,
+            date: date.clone(),
+        });
+    }
+    out
+}
+
 /// Measures nonbasic lands against a basic: each nonbasic land in `deck` is played against
 /// the deck with its most common basic in that slot, and each of `outside` (lands not in the
 /// deck) in place of one copy of that basic. The value is win-rate points over that basic
@@ -787,6 +979,70 @@ pub fn measure_league(
 mod tests {
     use super::*;
 
+    /// With one vanilla stand-in per cost as the "typical" cards, `measure_typical` is the
+    /// vanilla measure exactly (same games, same contrasts).
+    #[test]
+    fn typical_baseline_of_vanillas_is_the_vanilla_measure() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+        let rules = Rules::default();
+        let peers = crate::table::peer_field(&db, &rules);
+        let (deck, opps) = (&peers[0], &peers[1..4]);
+        let names: Vec<String> = (0..deck.library_len())
+            .map(|i| &deck.cards[deck.library_card(i) as usize])
+            .filter(|c| !c.is(T_LAND))
+            .map(|c| c.name.clone())
+            .take(3)
+            .collect();
+        let own = |n: &str| names.iter().any(|x| x == n);
+        let extra = db.get("Pet Avengers").unwrap();
+        let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+        let run = |typical: &[Vec<Card>]| {
+            measure_typical(
+                "t",
+                deck,
+                &[extra],
+                opps,
+                &rules,
+                40,
+                5,
+                &done,
+                &cancel,
+                &own,
+                typical,
+            )
+        };
+        let old = measure_opts(
+            "t",
+            deck,
+            &[extra],
+            opps,
+            &rules,
+            40,
+            5,
+            &done,
+            &cancel,
+            &own,
+        );
+        let vanillas: Vec<Vec<Card>> = (1..=7).map(|m| vec![vanilla(m)]).collect();
+        let same = run(&vanillas);
+        assert_eq!(old.len(), 4);
+        for (a, b) in old.iter().zip(&same) {
+            assert_eq!(a.card, b.card);
+            assert!(
+                (a.value - b.value).abs() < 1e-3,
+                "{}: {} vs {}",
+                a.card,
+                a.value,
+                b.value
+            );
+            // The se differs for own spells: `measure_opts` adds its two terms as if they were
+            // independent, the contrast counts their shared games once.
+            assert!(b.se > 0.0);
+        }
+        assert_eq!(run(&vec![Vec::new(); 7]), old);
+    }
+
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {
         Measurement {
             card: card.into(),
@@ -864,7 +1120,7 @@ mod tests {
     #[test]
     fn values_survive_a_save_and_load() {
         let dir = std::env::temp_dir().join(format!("simvalues-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        crate::vfs::create_dir_all(&dir).unwrap();
         let mut v = SimValues::default();
         v.add(vec![
             m("Sol Ring", "a", 5.0, 0.5),
@@ -874,7 +1130,7 @@ mod tests {
         let back = SimValues::load(&dir);
         assert_eq!(back.rows.len(), 2);
         assert_eq!(back.power("Sol Ring"), v.power("Sol Ring"));
-        std::fs::remove_dir_all(&dir).ok();
+        crate::vfs::remove_dir_all(&dir).ok();
     }
 }
 
@@ -1018,9 +1274,9 @@ mod shipped_tests {
     #[test]
     fn own_measurements_replace_shipped_ones_and_only_own_are_saved() {
         let dir = std::env::temp_dir().join(format!("msh_simvalues_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = crate::vfs::create_dir_all(&dir);
         let head = "card\tdeck\tvalue\tse\tgames\tsim\tdate\n";
-        std::fs::write(
+        crate::vfs::write(
             dir.join(DEFAULT_FILE),
             format!(
                 "{}{}{}",
@@ -1030,7 +1286,7 @@ mod shipped_tests {
             ),
         )
         .unwrap();
-        std::fs::write(
+        crate::vfs::write(
             dir.join(FILE),
             format!("{}{}", head, row("Sol Ring", "A", 2.0)),
         )
@@ -1040,9 +1296,9 @@ mod shipped_tests {
         assert!((v.power("Sol Ring").unwrap().value - 2.0).abs() < 1e-3);
         assert!((v.power("Opt").unwrap().value - 1.0).abs() < 1e-3);
         v.save(&dir).unwrap();
-        let own = std::fs::read_to_string(dir.join(FILE)).unwrap();
+        let own = crate::vfs::read_to_string(dir.join(FILE)).unwrap();
         assert!(own.contains("Sol Ring") && !own.contains("Opt"));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 
     #[test]

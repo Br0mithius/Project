@@ -22,7 +22,7 @@ pub fn data_dir(args: &[String]) -> PathBuf {
         }
     }
     let local = PathBuf::from("data");
-    if local.join("cards.json").exists() {
+    if crate::vfs::exists(local.join("cards.json")) {
         ensure_collection(&local);
         seed_league_data(&local);
         return local;
@@ -31,7 +31,7 @@ pub fn data_dir(args: &[String]) -> PathBuf {
         .ok()
         .and_then(|p| p.parent().map(|d| d.join("data")));
     if let Some(d) = &beside_exe {
-        if d.join("cards.json").exists() {
+        if crate::vfs::exists(d.join("cards.json")) {
             refresh_card_database(d);
             ensure_collection(d);
             seed_league_data(d);
@@ -44,10 +44,30 @@ pub fn data_dir(args: &[String]) -> PathBuf {
         return source;
     }
     let target = beside_exe.unwrap_or(local);
-    let _ = std::fs::create_dir_all(&target);
-    let _ = std::fs::write(target.join("cards.json"), DEFAULT_CARDS);
+    let _ = crate::vfs::create_dir_all(&target);
+    let _ = crate::vfs::write(target.join("cards.json"), DEFAULT_CARDS);
     ensure_collection(&target);
     target
+}
+
+/// The web build's data folder: in memory (`vfs`), filled from the copies compiled into the
+/// program each time the page opens. The user's own small files (pool, decks, rules,
+/// settings) come back from the browser's storage; a large file (the league table) that
+/// the storage can't hold is installed again.
+#[cfg(target_arch = "wasm32")]
+pub fn web_data_dir() -> PathBuf {
+    let dir = PathBuf::from("/app/data");
+    let _ = crate::vfs::write(dir.join("cards.json"), DEFAULT_CARDS);
+    let _ = crate::vfs::write(
+        dir.join(crate::playtest::simvalues::DEFAULT_FILE),
+        include_str!("../data/sim_card_values_default.tsv"),
+    );
+    ensure_collection(&dir);
+    if !crate::vfs::exists(dir.join("table.json")) {
+        let _ = crate::vfs::remove_file(dir.join(".league_data_version"));
+    }
+    seed_league_data(&dir);
+    dir
 }
 
 /// The owner's pool as an earlier version shipped it (before his Reality Fracture packs):
@@ -62,8 +82,8 @@ const EARLIER_COLLECTIONS: [&str; 1] =
 /// nothing is written unless that copy succeeded.
 fn ensure_collection(dir: &Path) {
     let path = dir.join("collection.txt");
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+    let Ok(text) = crate::vfs::read_to_string(&path) else {
+        let _ = crate::vfs::write(&path, DEFAULT_COLLECTION);
         return;
     };
     let counts = |t: &str| {
@@ -86,10 +106,10 @@ fn ensure_collection(dir: &Path) {
                 format!("collection.before-update-{k}.txt")
             })
         })
-        .find(|p| !p.exists());
+        .find(|p| !crate::vfs::exists(p));
     if let Some(b) = backup {
-        if std::fs::copy(&path, &b).is_ok() {
-            let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+        if crate::vfs::copy(&path, &b).is_ok() {
+            let _ = crate::vfs::write(&path, DEFAULT_COLLECTION);
         }
     }
 }
@@ -98,7 +118,7 @@ fn ensure_collection(dir: &Path) {
 /// without touching cards the user typed in.
 fn refresh_card_database(dir: &Path) {
     let path = dir.join("cards.json");
-    let Ok(text) = std::fs::read_to_string(&path) else {
+    let Ok(text) = crate::vfs::read_to_string(&path) else {
         return;
     };
     let Ok(mut on_disk) = serde_json::from_str::<Vec<serde_json::Value>>(&text) else {
@@ -119,7 +139,7 @@ fn refresh_card_database(dir: &Path) {
     );
     if on_disk.len() > before {
         if let Ok(json) = serde_json::to_string_pretty(&on_disk) {
-            let _ = std::fs::write(&path, json + "\n");
+            let _ = crate::vfs::write(&path, json + "\n");
         }
     }
 }
@@ -146,17 +166,17 @@ pub fn images_dir(data_dir: &Path) -> PathBuf {
 /// kept as `table.before-update.json`. Returns true when it installed them.
 pub fn seed_league_data(dir: &Path) -> bool {
     let stamp = dir.join(".league_data_version");
-    if std::fs::read_to_string(&stamp).is_ok_and(|v| v.trim() == LEAGUE_DATA_VERSION) {
+    if crate::vfs::read_to_string(&stamp).is_ok_and(|v| v.trim() == LEAGUE_DATA_VERSION) {
         return false;
     }
     let table = dir.join("table.json");
-    if table.exists() {
-        let _ = std::fs::copy(&table, dir.join("table.before-update.json"));
+    if crate::vfs::exists(&table) {
+        let _ = crate::vfs::copy(&table, dir.join("table.before-update.json"));
     }
-    if std::fs::write(&table, LEAGUE_TABLE).is_err() {
+    if crate::vfs::write(&table, LEAGUE_TABLE).is_err() {
         return false;
     }
-    let _ = std::fs::write(&stamp, LEAGUE_DATA_VERSION);
+    let _ = crate::vfs::write(&stamp, LEAGUE_DATA_VERSION);
     true
 }
 
@@ -178,33 +198,33 @@ mod league_data_tests {
         assert_eq!(lines(DEFAULT_COLLECTION), lines(league));
         assert!(lines(DEFAULT_COLLECTION).iter().any(|(_, n)| n == "Saheeli, Jewel of Avishkar"));
         let dir = std::env::temp_dir().join(format!("msh_pool_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = crate::vfs::create_dir_all(&dir);
         let path = dir.join("collection.txt");
         // The empty starter and the owner's earlier shipped pool are updated, with a backup.
-        std::fs::write(&path, "# my pool\n").unwrap();
+        crate::vfs::write(&path, "# my pool\n").unwrap();
         ensure_collection(&dir);
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
+        assert_eq!(crate::vfs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
         assert!(dir.join("collection.before-update.txt").exists());
-        std::fs::write(&path, EARLIER_COLLECTIONS[0]).unwrap();
+        crate::vfs::write(&path, EARLIER_COLLECTIONS[0]).unwrap();
         ensure_collection(&dir);
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
+        assert_eq!(crate::vfs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
         assert!(dir.join("collection.before-update-2.txt").exists());
         // Anyone else's pool, even one made only of the owner's cards, is left alone.
-        std::fs::write(&path, "1 Sol Ring\n1 Doctor Doom\n").unwrap();
+        crate::vfs::write(&path, "1 Sol Ring\n1 Doctor Doom\n").unwrap();
         ensure_collection(&dir);
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "1 Sol Ring\n1 Doctor Doom\n");
-        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(crate::vfs::read_to_string(&path).unwrap(), "1 Sol Ring\n1 Doctor Doom\n");
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 
     #[test]
     fn league_table_installs_once_and_keeps_a_backup() {
         let dir = std::env::temp_dir().join(format!("msh_league_seed_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("table.json"), "{\"opponents\":[]}").unwrap();
+        let _ = crate::vfs::remove_dir_all(&dir);
+        crate::vfs::create_dir_all(&dir).unwrap();
+        crate::vfs::write(dir.join("table.json"), "{\"opponents\":[]}").unwrap();
         assert!(seed_league_data(&dir));
         let t: crate::table::Table =
-            serde_json::from_str(&std::fs::read_to_string(dir.join("table.json")).unwrap())
+            serde_json::from_str(&crate::vfs::read_to_string(dir.join("table.json")).unwrap())
                 .unwrap();
         assert!(
             t.opponents.len() >= 8,
@@ -212,8 +232,8 @@ mod league_data_tests {
         );
         assert!(dir.join("table.before-update.json").exists());
         // A second start leaves the user's edits alone.
-        std::fs::write(dir.join("table.json"), "{\"opponents\":[]}").unwrap();
+        crate::vfs::write(dir.join("table.json"), "{\"opponents\":[]}").unwrap();
         assert!(!seed_league_data(&dir));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 }

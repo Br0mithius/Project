@@ -24,7 +24,7 @@ pub fn stand_in(card: &Card) -> SimCard {
 }
 
 /// Results of a package test (win-rate fractions; 0.02 = two points).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PackageReport {
     /// The package's cards, as in the deck.
     pub cards: Vec<String>,

@@ -456,13 +456,13 @@ pub fn simulate(
 
 /// `f` over `items` on every CPU core, results in order.
 fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = std::thread::available_parallelism()
+    let threads = crate::par::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
         .clamp(1, items.len().max(1));
     let chunk = items.len().div_ceil(threads).max(1);
     let f = &f;
-    std::thread::scope(|s| {
+    crate::par::scope(|s| {
         let parts: Vec<_> = items
             .chunks(chunk)
             .map(|part| s.spawn(move || part.iter().map(f).collect::<Vec<R>>()))
@@ -473,12 +473,12 @@ fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> 
 
 /// Every player rebuilds after the session's packs; independent, so on all cores.
 fn rebuild_all(players: &mut [Player], db: &CardDb, rules: &Rules, k: u32) {
-    let threads = std::thread::available_parallelism()
+    let threads = crate::par::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
         .clamp(1, players.len().max(1));
     let chunk = players.len().div_ceil(threads).max(1);
-    std::thread::scope(|s| {
+    crate::par::scope(|s| {
         for part in players.chunks_mut(chunk) {
             s.spawn(move || {
                 for p in part {

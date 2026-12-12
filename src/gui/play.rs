@@ -25,6 +25,10 @@ const MANA: [Color32; 6] = [
 
 #[derive(Default)]
 pub(super) struct PlayState {
+    /// On a phone-width window: the side panel (buttons, log) shown as a sheet.
+    side_open: bool,
+    /// The game end (seed, round) at which the sheet was last closed for Game over.
+    sheet_closed_at: Option<(u64, u32)>,
     handle: Option<PlayHandle>,
     setup: Option<Setup>,
     /// The pending question, and whether manual tapping and edits are allowed now.
@@ -229,8 +233,8 @@ fn private_to_a_bot(line: &str, seat: usize, players: usize) -> bool {
 }
 
 fn now_secs() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
 }
 
@@ -273,6 +277,7 @@ impl GuiApp {
         }
         let mut msgs = Vec::new();
         if let Some(h) = &self.play.handle {
+            h.pump();
             while let Ok(m) = h.rx.try_recv() {
                 msgs.push(m);
             }
@@ -419,8 +424,8 @@ impl GuiApp {
             now_secs() % 1_000_000
         ));
         if let Ok(text) = serde_json::to_string(&rec) {
-            if std::fs::create_dir_all(&dir)
-                .and_then(|_| std::fs::write(&path, text))
+            if crate::vfs::create_dir_all(&dir)
+                .and_then(|_| crate::vfs::write(&path, text))
                 .is_ok()
             {
                 self.status = format!("Game saved for review: {}", path.display());
@@ -446,7 +451,7 @@ impl GuiApp {
             now_secs() % 100_000
         ));
         self.play.report_status =
-            match std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, text)) {
+            match crate::vfs::create_dir_all(&dir).and_then(|_| crate::vfs::write(&path, text)) {
                 Ok(()) => {
                     self.play.report_open = false;
                     self.play.report_note.clear();
@@ -485,7 +490,7 @@ impl GuiApp {
         let ctx = ui.ctx().clone();
         self.play_poll(&ctx);
         if self.play.handle.is_none() {
-            egui::CentralPanel::default().show(ui, |ui| self.play_setup(ui));
+            self.central(ui, "play_setup", |this, ui| this.play_setup(ui));
             return;
         }
         if self.play.classic {
@@ -571,7 +576,7 @@ impl GuiApp {
             let (db, rules) = (self.db.clone(), self.rules.clone());
             let table = self.table.clone();
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || {
+            let list = move || {
                 // Your real table first (the players you meet), then the peer-level decks,
                 // then the simulated league.
                 let mut d: Vec<Deck> = table
@@ -592,7 +597,22 @@ impl GuiApp {
                     crate::ranking::GAUNTLET_SEEDS[0],
                 ));
                 let _ = tx.send(d);
-            });
+            };
+            // In the browser the season is simulated on a worker first (the list then
+            // finds it cached); elsewhere it is all one background job.
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let list = if crate::webjobs::workers() > 0 {
+                let seed = crate::ranking::GAUNTLET_SEEDS[0];
+                crate::webjobs::season(&self.db, &self.coll, &self.rules, seed, move |_| list());
+                None
+            } else {
+                Some(list)
+            };
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let list = Some(list);
+            if let Some(list) = list {
+                crate::par::spawn(list);
+            }
             self.play.opps_job = Some(rx);
         }
         let ctx = ui.ctx().clone();
