@@ -624,3 +624,79 @@ fn old_fat_spider_stops_a_creatures_damage_while_it_stays() {
     g.recalc();
     assert!(!perm(&g, brute).has(NO_DAMAGE_BY), "until the Saga leaves");
 }
+
+/// The Prismatic Piper as a commander is the colour its deck chose (CR 903.3d): Andrew's
+/// Gandalf deck picks blue, so the Piper is blue and adds blue to the commanders' colour
+/// identity (Command Tower).
+#[test]
+fn the_prismatic_piper_is_its_chosen_colour() {
+    let db = db();
+    let mut deck = crate::deck::Deck::new("Piper");
+    deck.commander = Some("Gandalf, Goblins' Bane".into());
+    deck.partner = Some(crate::deck::PIPER.into());
+    deck.piper_color = Some('U');
+    deck.cards.insert("Island".into(), 30);
+    let d = Prepared::new(&deck, &db);
+    let blue = crate::card::ColorSet::from_char('U').0;
+    let piper = d.cards.iter().find(|c| c.name == crate::deck::PIPER).unwrap();
+    assert_eq!((piper.colors, piper.identity), (blue, blue));
+    let g = game(&[&d, &d]);
+    assert_ne!(g.players[0].px.identity & blue, 0, "blue is in the identity");
+}
+
+/// Sphinx's Approach: "a deck can have any number of cards named ~" - the singleton and
+/// copy limits don't apply to it, as for basic lands (CR 903.5b, 100.2a).
+#[test]
+fn any_number_cards_are_exempt_from_singleton() {
+    let db = db();
+    let rules = crate::db::Rules { enforce_collection: false, ..crate::db::Rules::default() };
+    assert!(rules.singleton);
+    let coll = crate::db::Collection::new(std::path::PathBuf::new(), Default::default());
+    let mut deck = crate::deck::Deck::new("Sphinx");
+    deck.commander = Some("Thanos, the Mad Titan".into());
+    deck.add("Sphinx's Approach", 4);
+    deck.add("Counterspell", 2);
+    let msgs: Vec<String> = deck.validate(&db, &coll, &rules).into_iter().map(|p| p.message).collect();
+    assert!(!msgs.iter().any(|m| m.contains("Sphinx's Approach") && m.contains("singleton")), "{msgs:?}");
+    assert!(msgs.iter().any(|m| m.contains("Counterspell") && m.contains("singleton")), "{msgs:?}");
+}
+
+/// Blasphemous Edict: "you may pay {B} rather than pay this spell's mana cost if there are
+/// thirteen or more creatures on the battlefield" (an alternative cost, CR 118.9) - one
+/// Swamp casts it with thirteen creatures out, not with twelve.
+#[test]
+fn blasphemous_edict_costs_b_with_thirteen_creatures() {
+    let db = db();
+    let d = prep(&[db.get("Blasphemous Edict").unwrap().clone(), ogre(), db.get("Swamp").unwrap().clone()]);
+    for (n, castable) in [(12, false), (13, true)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 1, 'B');
+        for k in 0..n {
+            put(&mut g, k % 2, 1);
+        }
+        g.players[0].hand = vec![0];
+        assert_eq!(g.can_cast(0, Src::Hand(0), CastOpts::default()), castable, "{n} creatures");
+    }
+}
+
+/// Yuriko, Blade of the Mighty: "during combat, players can't cast spells or activate
+/// abilities that aren't mana abilities" - nobody casts during combat, everyone can after.
+#[test]
+fn yuriko_stops_spells_during_combat() {
+    let db = db();
+    let d = prep(&[
+        db.get("Yuriko, Blade of the Mighty").unwrap().clone(),
+        db.get("Giant Growth").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 1, 1, 'G');
+    g.players[1].hand = vec![1];
+    g.in_combat = true;
+    assert!(!g.can_cast(1, Src::Hand(0), CastOpts::default()), "not during combat");
+    g.in_combat = false;
+    assert!(g.can_cast(1, Src::Hand(0), CastOpts::default()), "after combat");
+}

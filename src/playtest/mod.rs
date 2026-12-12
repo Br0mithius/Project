@@ -102,7 +102,17 @@ impl Prepared {
         let mut commanders = Vec::new();
         for (slot, name) in [(1u8, &deck.commander), (2u8, &deck.partner)] {
             if let Some(c) = name.as_ref().and_then(|n| db.get(n)) {
-                cards.push(compile(c));
+                let mut sim = compile(c);
+                // "If The Prismatic Piper is your commander, choose a color before the game
+                // begins. It is the chosen color" (CR 903.3d): the deck's chosen colour.
+                if c.name == crate::deck::PIPER {
+                    if let Some(col) = deck.piper_color {
+                        let bit = crate::card::ColorSet::from_char(col).0 & 0b11111;
+                        sim.colors = bit;
+                        sim.identity = bit;
+                    }
+                }
+                cards.push(sim);
                 commanders.push(((cards.len() - 1) as u16, slot));
             }
         }
