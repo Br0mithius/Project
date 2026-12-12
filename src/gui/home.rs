@@ -171,7 +171,10 @@ impl GuiApp {
             ));
         }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(1100.0);
+            // Never wider than the window: the cards size themselves from the width left,
+            // and a scroll area grows to fit last frame's content.
+            let window = ui.ctx().content_rect().width() - 16.0;
+            ui.set_max_width(1100.0f32.min(window).max(200.0));
             ui.add_space(6.0);
             // Two columns, or one on a phone.
             let left = |this: &mut GuiApp, ui: &mut Ui| {
@@ -304,7 +307,7 @@ impl GuiApp {
                     }
                 });
             };
-            if ui.available_width() < 600.0 {
+            if GuiApp::narrow(ui) {
                 left(self, ui);
                 ui.add_space(10.0);
                 right(self, ui);

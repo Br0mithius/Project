@@ -2652,7 +2652,7 @@ impl GuiApp {
 
     /// A phone-sized screen (or a very narrow window): side panels don't fit, so the card
     /// inspector opens as a sheet over the page and the builder shows the pool or the deck.
-    fn narrow(ui: &Ui) -> bool {
+    pub(super) fn narrow(ui: &Ui) -> bool {
         ui.ctx().content_rect().width() < NARROW_WIDTH
     }
 
@@ -5417,7 +5417,8 @@ impl eframe::App for GuiApp {
         }
         match self.tab {
             Tab::Home => {
-                self.central(ui, "home_tab", |this, ui| this.home_tab(ui, &mut acts));
+                // Home lays itself out in one column when narrow (no sideways scroll).
+                egui::CentralPanel::default().show(ui, |ui| self.home_tab(ui, &mut acts));
             }
             Tab::Build => self.build_tab(ui, &mut acts),
             Tab::Lab => {
