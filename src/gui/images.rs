@@ -166,18 +166,15 @@ fn round_corners(img: &mut image::RgbaImage) {
 fn download(job: &Job) -> Result<Vec<u8>, String> {
     let mut last_err = String::from("no image address");
     for url in &job.urls {
-        let attempt = ureq::get(url)
-            .header("User-Agent", "MSHDeckbuilder/0.4 (personal deck builder)")
-            .header("Accept", "image/*")
-            .call()
-            .map_err(|e| e.to_string())
-            .and_then(|mut resp| {
-                resp.body_mut()
-                    .with_config()
-                    .limit(12 * 1024 * 1024)
-                    .read_to_vec()
-                    .map_err(|e| e.to_string())
-            });
+        let attempt = crate::net::get(
+            url,
+            &[
+                ("User-Agent", "MSHDeckbuilder/0.4 (personal deck builder)"),
+                ("Accept", "image/*"),
+            ],
+            12 * 1024 * 1024,
+        )
+        .map_err(|e| e.to_string());
         match attempt {
             Ok(b) => return Ok(b),
             Err(e) => last_err = e,

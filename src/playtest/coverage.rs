@@ -285,6 +285,12 @@ pub fn card_coverage(card: &Card) -> CardCoverage {
             how = Handling::None;
             notes.push("no parsed effect".into());
         }
+        // The coverage audit's verdict for this very ability, where it has one, in place of
+        // the category default (`coverage_audit`).
+        if let Some(v) = super::coverage_audit::audited(&card.name, &a.text) {
+            how = v.how;
+            notes = vec![format!("audited: {}", v.note)];
+        }
         let parsed_as = a
             .effects
             .iter()

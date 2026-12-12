@@ -1,0 +1,105 @@
+name: release
+# Builds the app for Windows, Linux and macOS and publishes the zips on the repository's
+# Releases page, so the download is never older than main.
+#   - Every push to main replaces the "latest" pre-release (tag `latest`, moved to that commit).
+#   - A pushed tag `v*` (e.g. v0.2.0) gets its own release that stays.
+#   - A pull request that changes the packaging, and "Run workflow" on the Actions page, build
+#     the zips as workflow artifacts only (nothing is published).
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/package_release.py
+      - dist/README-*.txt
+      - Cargo.toml
+      - Cargo.lock
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Release runs for main queue up rather than cancel each other: a cancelled run could stop
+# between deleting and recreating the "latest" release. Pull request runs are replaced.
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows
+            os: windows-latest
+          # Pinned like the test workflow: the ubuntu-26.04 image of 7 Dec 2026 can't install
+          # the GUI libraries. Built on 24.04, the binary needs glibc 2.39 or newer.
+          - system: linux
+            os: ubuntu-24.04
+          # Apple silicon (M1 and later).
+          - system: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # A release tag names the version in Cargo.toml (tag v0.2.0 = version "0.2.0"), which the
+      # window title and the command line show.
+      - name: Tag matches the Cargo.toml version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "tag $GITHUB_REF_NAME but Cargo.toml says $v"; exit 1; }
+      - name: System libraries for the GUI crate
+        if: matrix.system == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # The release profile (LTO, stripped): the same binary a local `cargo build --release` makes.
+      - name: Build the app and the CLI
+        run: cargo build --release --locked --bins
+      - name: Package
+        shell: bash
+        run: python3 tools/package_release.py ${{ matrix.system }} target/release "out/MSH-Deckbuilder-${{ matrix.system }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MSH-Deckbuilder-${{ matrix.system }}
+          path: out/MSH-Deckbuilder-${{ matrix.system }}.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l out
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            gh release create "$GITHUB_REF_NAME" out/*.zip --verify-tag --title "Commander League Deck Optimizer $GITHUB_REF_NAME" --generate-notes
+          else
+            short=${GITHUB_SHA::7}
+            {
+              echo "Built from main at $short on $(date -u '+%Y-%m-%d %H:%M UTC'). Replaced by every push to main."
+              echo
+              echo "- Windows: unzip, double-click \"MSH Deckbuilder.exe\" (\"More info\" > \"Run anyway\" if Windows warns: the program is not code-signed)."
+              echo "- Linux: unzip, run ./msh-deckbuilder (needs glibc 2.39+, e.g. Ubuntu 24.04)."
+              echo "- macOS (Apple silicon): unzip, in Terminal inside the folder run \`xattr -dr com.apple.quarantine .\` once, then ./msh-deckbuilder."
+            } > notes.md
+            # Recreate the rolling release at this commit (the old one and its tag go first).
+            gh release delete latest --cleanup-tag --yes || true
+            gh release create latest out/*.zip --prerelease --target "$GITHUB_SHA" --title "Latest build (main $short)" --notes-file notes.md
+          fi

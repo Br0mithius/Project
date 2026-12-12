@@ -133,15 +133,12 @@ pub fn load_commander_stats(data_dir: &Path) -> CommanderStatsFile {
 // ---------------------------------------------------------------- downloads
 
 fn get_text(url: &str) -> Result<String, String> {
-    ureq::get(url)
-        .header("User-Agent", "MSHDeckbuilder/0.5 (personal deck builder)")
-        .call()
-        .map_err(|e| e.to_string())?
-        .body_mut()
-        .with_config()
-        .limit(32 * 1024 * 1024)
-        .read_to_string()
-        .map_err(|e| e.to_string())
+    crate::net::get_text(
+        url,
+        &[("User-Agent", "MSHDeckbuilder/0.5 (personal deck builder)")],
+        32 * 1024 * 1024,
+    )
+    .map_err(|e| e.to_string())
 }
 
 // ---------------------------------------------------------------- Playgroup.gg

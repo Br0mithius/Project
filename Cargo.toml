@@ -1,6 +1,6 @@
 [package]
 name = "msh-deckbuilder"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 default-run = "msh-deckbuilder"
 
@@ -10,10 +10,8 @@ smallvec = "1"
 eframe = { version = "0.37.0", default-features = false, features = ["clipboard", "default_fonts", "glow", "wayland", "x11"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 regex = "1"
-rustyline = "19.0.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-ureq = "3.4.2"
 
 [features]
 # Checks every precomputed answer about an ability's text (`playtest::compile::FACTS`)
@@ -26,6 +24,11 @@ verify-recalc = []
 # Tallies `Game::recalc` runs and skips and the code that touched the battlefield before each
 # run (`playtest::state::recalc_trace`); `baseline` prints it.
 recalc-trace = []
+
+# Native only: the web build (wasm32) has no blocking network (src/net.rs) and no terminal.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rustyline = "19.0.0"
+ureq = "3.4.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }

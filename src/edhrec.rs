@@ -399,17 +399,6 @@ fn agent() -> &'static str {
     "MSHDeckbuilder/0.5 (personal deck builder)"
 }
 
-fn read_body(
-    resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
-) -> Result<String, String> {
-    resp.map_err(|e| e.to_string())?
-        .body_mut()
-        .with_config()
-        .limit(32 * 1024 * 1024)
-        .read_to_string()
-        .map_err(|e| e.to_string())
-}
-
 /// EDHREC ranks for every card in the database, via Scryfall's card collection lookup
 /// (75 names per request). Returns name -> rank.
 pub fn fetch_ranks(db: &CardDb) -> Result<BTreeMap<String, u32>, String> {
@@ -427,12 +416,18 @@ pub fn fetch_ranks(db: &CardDb) -> Result<BTreeMap<String, u32>, String> {
             .map(|n| serde_json::json!({ "name": n }))
             .collect();
         let body = serde_json::json!({ "identifiers": ids }).to_string();
-        let resp = ureq::post(&format!("{}/cards/collection", scryfall_api()))
-            .header("User-Agent", agent())
-            .header("Accept", "application/json")
-            .header("Content-Type", "application/json")
-            .send(body.as_str());
-        match read_body(resp)
+        let resp = crate::net::post_text(
+            &format!("{}/cards/collection", scryfall_api()),
+            &[
+                ("User-Agent", agent()),
+                ("Accept", "application/json"),
+                ("Content-Type", "application/json"),
+            ],
+            body.as_str(),
+            32 * 1024 * 1024,
+        );
+        match resp
+            .map_err(|e| e.to_string())
             .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string()))
         {
             Ok(v) => ranks.extend(parse_scryfall_ranks(&v)),
@@ -487,13 +482,15 @@ enum PageResult {
 
 /// One GET; Ok(body) or Err((HTTP status if any, message)).
 fn get(url: &str, accept: &str, own_agent: bool) -> Result<String, (Option<u16>, String)> {
-    let mut req = ureq::get(url).header("Accept", accept);
+    let mut headers = vec![("Accept", accept)];
     if own_agent {
-        req = req.header("User-Agent", agent());
+        headers.push(("User-Agent", agent()));
     }
-    match req.call() {
-        Err(ureq::Error::StatusCode(code)) => Err((Some(code), format!("HTTP {}", code))),
-        other => read_body(other).map_err(|e| (None, e)),
+    match crate::net::get_text(url, &headers, 32 * 1024 * 1024) {
+        Err(crate::net::NetError {
+            status: Some(code), ..
+        }) => Err((Some(code), format!("HTTP {}", code))),
+        other => other.map_err(|e| (None, e.msg)),
     }
 }
 

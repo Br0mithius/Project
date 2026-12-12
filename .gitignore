@@ -21,3 +21,4 @@ data/unavailable.txt
 data/avoid.txt
 __pycache__/
 data/collection.before-update*.txt
+/dist/*.zip

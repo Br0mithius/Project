@@ -1,0 +1,41 @@
+name: speed
+# Speed gate (roadmap C4): a pull request into main may not make the engine more than 5%
+# slower than its base, or slower than 2,000 games a minute (research/tools/speed_gate.sh).
+# A change that is slower for a good reason (a rules fix that does more work) gets the
+# label "slower-ok": the gate then reports the numbers without failing.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  speed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - name: System libraries for the GUI crate
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: head -> ../target
+      - name: Base against head, same runner
+        env:
+          SPEED_REPORT_ONLY: ${{ contains(github.event.pull_request.labels.*.name, 'slower-ok') && '1' || '' }}
+        run: head/research/tools/speed_gate.sh base head

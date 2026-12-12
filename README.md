@@ -1,4 +1,8 @@
-# MSH Deckbuilder
+# Commander League Deck Optimizer
+
+(Formerly "MSH Deckbuilder". The program files keep their old names, `MSH Deckbuilder.exe`, `msh-deckbuilder`,
+`msh-cli` and the `MSH-Deckbuilder` folder in the zips, so existing installs, shortcuts and scripts keep working when
+you unzip a new build over them.)
 
 A deck builder for the **Mulligans Island Commander League (Season 2)**: build a commander deck from your
 league pool, with official card images, league rules, a draft helper and trade planning. The card database covers
@@ -7,16 +11,49 @@ Public Pool starter kit - the booster set plus its Starter Collection / Beginner
 "product-only" so pack odds ignore them), the league staples and Shop cards, and **Nauctis: The Sunken Realms** once it is released
 (Settings > "Update card database").
 
-The repository ships with an **empty pool**. Import yours from Mana Mixer: drag the export file onto the app window, or paste it into the
-My Pool tab's import box with Ctrl+V, then press "Add to my pool" or "Replace my pool", or with `import <file> [replace]` in the command-line app. Lines like
+The app ships with the owner's league pool (his Mana Mixer pool plus his Reality Fracture cards); a pool you have
+changed is never overwritten by an update. To use your own, import it from Mana Mixer: drag the export file onto the app window, or paste it into the
+My Pool tab's import box with Ctrl+V, then press "Replace my pool" or "Add to my pool", or with `import <file> [replace]` in the command-line app. Lines like
 `1 Red Hulk (MSH) 149`, `2x Web Up`, two-faced names like `Bilbo Baggins, Burglar // Take a Glance`, and CSV files
 with Name and Quantity columns are understood (exports use the same Mana Mixer format, "Front // Back" names included); "replace" keeps a
 copy of the old pool in `data/collection.backup.txt`.
 
-## Windows
+## Install
 
-Download `dist/MSH-Deckbuilder-windows.zip`, unzip it, and double-click **MSH Deckbuilder.exe**.
-See `dist/README-windows.txt` for a tour. To rebuild the zip from Linux: `tools/build-windows.sh`.
+### Download a build (easiest)
+
+Every push to `main` builds the app on GitHub for Windows, Linux and macOS and puts the zips on the
+[**Latest build** release](https://github.com/Br0mithius/Project/releases/tag/latest)
+(workflow: `.github/workflows/release.yml`), so the download is always current.
+
+- **Windows:** download `MSH-Deckbuilder-windows.zip`, unzip it, double-click **MSH Deckbuilder.exe**. If Windows shows
+  "Windows protected your PC", click "More info" then "Run anyway" (the program isn't code-signed). Tour: `dist/README-windows.txt`.
+- **Linux:** download `MSH-Deckbuilder-linux.zip`, unzip, run `./msh-deckbuilder`. Needs glibc 2.39 or newer (Ubuntu 24.04+);
+  on older systems build from source.
+- **macOS (Apple silicon):** download `MSH-Deckbuilder-macos.zip`, unzip, then in Terminal inside the folder run
+  `xattr -dr com.apple.quarantine .` once (the program isn't signed) and `./msh-deckbuilder`.
+
+To update, unzip the new build over the old folder: your pool, decks and downloaded data stay.
+
+Numbered versions (the window title shows the version) are on the [Releases page](https://github.com/Br0mithius/Project/releases).
+To make one: raise `version` in `Cargo.toml` in a pull request, then after it merges push the tag
+(`git tag v0.3.0 && git push origin v0.3.0`); the workflow refuses a tag that doesn't match `Cargo.toml`.
+The builds are not code-signed (that needs paid Windows and Apple certificates), hence the first-run warnings.
+
+### Build from source
+
+1. Install Rust with [rustup](https://rustup.rs) (Windows: run `rustup-init.exe` and accept the defaults; it also offers
+   the Visual Studio C++ build tools it needs).
+2. Get the code: `git clone https://github.com/Br0mithius/Project.git` (Windows: from [Git Bash](https://git-scm.com/download/win)), then `cd Project`.
+3. Linux only, the GUI libraries: `sudo apt install libxkbcommon-dev libwayland-dev libgtk-3-dev` (Debian/Ubuntu).
+4. Run it:
+
+```bash
+cargo run --release                 # the windowed app (first build takes several minutes)
+cargo run --release --bin msh-cli   # the same tools as a typed command line
+```
+
+To update later: `git pull` and the same `cargo run --release`. To build the Windows zip from Linux: `tools/build-windows.sh`.
 
 ## The app
 
@@ -51,14 +88,9 @@ smooth. If an image can't be fetched, the app draws a stand-in card face.
 Everything downloaded is saved in `data/` (`commander_stats.json`, `edhrec.json`,
 `scryfall_tags.json`), so the app never asks the sites for the same data twice unless you press a button.
 
-## Running from source
+## Command line and research tools
 
-```bash
-cargo run --release                 # the windowed app
-cargo run --release --bin msh-cli   # the same tools as a typed command line
-```
-
-Command-line examples: `commanders`, `auto madame hydra`, `lab` / `lab thorough` (then `lab apply`), `season 6`, `draft red hulk; web up; truck toss`,
+Command-line examples (`cargo run --release --bin msh-cli`): `commanders`, `auto madame hydra`, `lab` / `lab thorough` (then `lab apply`), `season 6`, `draft red hulk; web up; truck toss`,
 `trade 10 rare`, `export mixer`, `import pool.txt`, `ratings`, `update-cards`, `why red hulk`, `upgrades`,
 `publicpool pool.txt`, `roster`, `opponents`, `opponent 3 commander Gandalf, Wandering Wizard`, `help`.
 `cargo run --release --example testbed_timing -- data` times building the simulated opponents (fresh and cached) and
@@ -79,7 +111,7 @@ see whether a card plays the way its text says. Add `COMPARE_GAMES=4800` before 
 | File | What it is |
 | --- | --- |
 | `data/cards.json` | Card database (cost, type, rules text, P/T, rarity, colour identity). |
-| `data/collection.txt` | The cards you own, one `count name` per line (empty until you import). Edit by hand or with `own` / `unown`. |
+| `data/collection.txt` | The cards you own, one `count name` per line (the shipped pool until you import yours). Edit by hand or with `own` / `unown`. |
 | `data/commander_stats.json` | Saved Playgroup.gg data. |
 | `data/edhrec.json`, `data/scryfall_tags.json` | Saved EDHREC ranks and commander pages, and Scryfall Tagger tags. `data/edhrec_log.txt` lists every EDHREC request of the last update and how it went. |
 | `data/public_pool.txt` | The league's Public Pool, pasted from Mana Mixer (Upgrades tab or `publicpool <file>`). |
