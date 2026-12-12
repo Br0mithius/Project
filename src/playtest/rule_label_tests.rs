@@ -1434,3 +1434,49 @@ fn uldaros_counts_an_artifact_creature_once() {
     let tokens = g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
     assert_eq!(tokens, 2, "the Cub as the creature, the Golem as the artifact");
 }
+
+/// Thranduil, the Elvenking: "has all activated abilities of all Elf cards in your
+/// graveyard" - only Elf cards, only its controller's graveyard, mana abilities included
+/// (as a mana source), and the borrowed ability acts on Thranduil itself.
+#[test]
+fn thranduil_borrows_elf_abilities_from_the_graveyard() {
+    let db = db();
+    let d = prep_db(
+        &db,
+        &["Thranduil, the Elvenking", "Guardian of the Halls", "Llanowar Elves", "Forest"],
+    );
+    let mut d = d;
+    d.cards.push(compile(&ogre()));
+    let ogre_idx = (d.cards.len() - 1) as u16;
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let th = put(&mut g, 0, 0);
+    let i = g.idx(th).unwrap();
+    let borrowed = |g: &Game| {
+        let x = &g.perms[g.idx(th).unwrap()];
+        g.activatable(x).filter(|(k, _)| *k >= BORROW_BASE).count()
+    };
+    let source = |g: &Game| g.sources(0).iter().any(|s| s.0 == g.idx(th).unwrap());
+    assert_eq!(borrowed(&g), 0);
+    assert!(!source(&g));
+    // Not an Elf card; an Elf in another player's graveyard.
+    g.players[0].graveyard = vec![ogre_idx];
+    g.players[1].graveyard = vec![1, 2];
+    assert_eq!(borrowed(&g), 0);
+    assert!(!source(&g), "the opponent's Llanowar Elves lends nothing");
+    // Llanowar Elves in its own graveyard: "{T}: Add {G}" makes Thranduil a source.
+    g.players[0].graveyard = vec![2];
+    assert!(source(&g));
+    assert_eq!(borrowed(&g), 0, "a mana ability isn't listed with the others");
+    // Guardian of the Halls: "{5}{G}{G}: Put three +1/+1 counters on this creature."
+    g.players[0].graveyard = vec![1];
+    assert_eq!(borrowed(&g), 1);
+    lands(&mut g, 0, 7, 'G');
+    let before = g.perms[i].counters;
+    assert!(g.activate(0, th, BORROW_BASE));
+    assert_eq!(perm(&g, th).counters, before + 3, "the counters go on Thranduil");
+    // Without Thranduil's abilities, nothing is borrowed.
+    let i = g.idx(th).unwrap();
+    g.perms[i].no_abilities = true;
+    assert_eq!(borrowed(&g), 0);
+}

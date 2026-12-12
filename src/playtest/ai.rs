@@ -5701,10 +5701,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 }
             }
         }
-        let abilities = g.abilities_of(x);
         // Planeswalkers: one loyalty ability, the best that keeps it alive.
         let mut best_loyalty: Option<(f32, usize)> = None;
-        for (k, a) in abilities.iter().enumerate() {
+        for (k, a) in g.activatable(x) {
             // Mana abilities are paid from when something needs the mana, never done for
             // their own sake (Ramos' counters would be thrown away).
             if mana_only(a) {
@@ -7883,7 +7882,7 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
                 && x.is(T_PLANESWALKER)
                 && x.subtypes.iter().any(|s| s == "jace")
                 && x.loyalty_turn != g.ext.turn_no + 1;
-            for (k, a) in g.abilities_of(&x).iter().enumerate() {
+            for (k, a) in g.activatable(&x) {
                 if let (true, Trig::Loyalty(n)) = (jace_now, &a.trig) {
                     if g.activation_cost(p, i, k).is_none() {
                         continue;

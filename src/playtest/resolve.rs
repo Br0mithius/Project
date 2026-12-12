@@ -191,6 +191,11 @@ const RULES_EXACT: &[&str] = &[
 /// casting, compiled statics) rather than when the ability resolves: (label, exact?, how).
 pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
     (
+        "copies abilities from the graveyard",
+        true,
+        "Thranduil, the Elvenking: the activated abilities of Elf cards in its controller's graveyard, listed after its own (`Game::borrowed`, `Game::activatable`); their mana abilities make it a mana source (CR 113.6, 113.7a)",
+    ),
+    (
         "can't stay in a graveyard",
         true,
         "a replacement: shuffled into its owner's library instead of the graveyard (`Game::shuffle_away_from_graveyard`)",
@@ -279,10 +284,6 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
 
 /// Labels the parser can name that nothing in the simulator plays, and why that's fine.
 pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
-    (
-        "copies abilities from the graveyard",
-        "Thranduil, the Elvenking only: Elf activated abilities from the graveyard",
-    ),
     (
         "gets an emblem",
         "an emblem's quoted ability (see \"you get an emblem\")",
