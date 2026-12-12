@@ -8,3 +8,5 @@ calibration_thanos_abs_pts	2026-12-11	a61a571	21	2.1	0	0	8	assumption	sim baseli
 pilot_regret_pct	2026-12-10	0454c8b	18	0	0	0	450	unmeasured	bot_regret S5 450 games GAP=0 SCREEN=30 (/mnt/project-files/pilot_ab/self_review_sim18)	no big mistakes found; metric not yet defined numerically, pilot thread to set it
 optimizer_heldout_logloss_gain	2026-12-12	-	22	0	0	0	0	unmeasured	-	card-interaction optimizer: held-out decks vs additive values (METHODOLOGY 6)
 calibration_league_logloss	2026-12-12	-	22	0	0	0	0	unmeasured	league_data/real_games.tsv (to create)	all real games, all seats, vs 25% base rate (METHODOLOGY 7)
+calibration_thanos_abs_pts	2026-12-12	3545fad	23	1.4	0	0	8	confirmed	research/tools/calibration.py --games 4000	real 3/8 (Wilson 14%-69%) vs sim 36.1%; exact p=1.00
+calibration_league_logloss	2026-12-12	3545fad	23	-0.161	0.103	0	8	confirmed	research/tools/calibration.py --games 4000	sim minus base-rate log-loss over 8 logged games; bootstrap 95% -0.355..+0.048

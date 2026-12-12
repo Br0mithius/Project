@@ -126,7 +126,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    double-faced Hero he finds.
 //    "Remove all counters" clears stun counters too; "as ~ enters, choose a creature type"
 //    keeps the type it chose (the deck's most common) even with no creature out.
-pub const SIM_VERSION: u32 = 23;
+// 24: rules batch 2: "activate only during your turn" waits for its controller's turn and
+//    "activate only as a sorcery" for their main phase with an empty stack (CR 307.1,
+//    602.5d), on the battlefield too (it was only checked for the active player, and only
+//    from a graveyard or hand); improvise taps artifact creatures (CR 702.126a); "remove all
+//    counters" also takes keyword and finality counters.
+pub const SIM_VERSION: u32 = 24;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -135,7 +140,7 @@ pub const FILE: &str = "sim_card_values.tsv";
 pub const DEFAULT_FILE: &str = "sim_card_values_default.tsv";
 
 /// One card measured in one deck.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Measurement {
     pub card: String,
     /// Which deck it was measured in ("Thanos, the Mad Titan", "league: Bifur, Melodic Rider").

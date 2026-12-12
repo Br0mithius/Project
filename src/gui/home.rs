@@ -82,10 +82,16 @@ impl GuiApp {
                 self.rev,
             );
             let (tx, rx) = std::sync::mpsc::channel();
-            crate::par::spawn(move || {
-                let g = crate::table::gauntlet(&table, &db);
-                let _ = tx.send((rev, crate::games::predict(&deck, &g, &db, &rules, 600)));
-            });
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let on_workers = crate::webjobs::forecast(&deck, &self.coll, &rules, 600, rev, tx.clone());
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let on_workers = false;
+            if !on_workers {
+                crate::par::spawn(move || {
+                    let g = crate::table::gauntlet(&table, &db);
+                    let _ = tx.send((rev, crate::games::predict(&deck, &g, &db, &rules, 600)));
+                });
+            }
             self.home.forecast_rx = Some(rx);
         }
         self.home

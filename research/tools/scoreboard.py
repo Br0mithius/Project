@@ -10,7 +10,7 @@
 Values come from research/metrics/scoreboard.tsv (one row per measurement; the newest row of
 a metric counts). A row is flagged STALE when it was measured on an older SIM_VERSION than the
 code's and the metric depends on game play, PRELIM when its evidence is the author's seeds only
-or k < 8 seeds, and UNMEASURED when nobody has measured it yet. Run from the repo root.
+or k < 8 seeds (or a calibration on fewer than 30 real games), and UNMEASURED when nobody has measured it yet. Run from the repo root.
 """
 import csv, datetime, math, os, re, shutil, subprocess, sys, tempfile
 
@@ -79,7 +79,8 @@ def status(r, cur_sim):
         flags.append("MET" if (v >= target if higher else v <= target) else "BELOW" if higher else "ABOVE")
     if playdep and r["sim"].isdigit() and int(r["sim"]) < cur_sim:
         flags.append("STALE")
-    if r["evidence"] in ("author", "assumption") or (0 < int(r["k"] or 0) < 8):
+    few_real = name.startswith("calibration") and 0 < int(r["games"] or 0) < 30
+    if r["evidence"] in ("author", "assumption") or (0 < int(r["k"] or 0) < 8) or few_real:
         flags.append("PRELIM")
     return " ".join(flags)
 

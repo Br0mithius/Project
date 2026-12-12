@@ -1077,6 +1077,9 @@ pub struct Perm {
     pub shield: u8,
     pub stun: u8,
     pub kw: u32,
+    /// The keywords in `kw` that came from keyword counters (CR 122.1b): "remove all
+    /// counters" takes them away.
+    pub kw_counters: u32,
     pub temp_kw: u32,
     pub tapped: bool,
     pub sick: bool,
@@ -1233,6 +1236,13 @@ pub fn stat_add(a: i16, b: i32) -> i16 {
 }
 
 impl Perm {
+    /// The card this permanent is (where it goes when it leaves, what comes back from
+    /// exile), not the card it is copying (CR 707.2): `card` is the copied card while it's
+    /// a copy.
+    pub fn own_card(&self) -> Option<CardRef> {
+        self.copy_back.as_ref().map_or(self.card, |b| b.card)
+    }
+
     /// The power and toughness its "until your next turn" effects add, all players' together.
     pub fn till_pt(&self) -> (i16, i16) {
         self.till.iter().fold((0, 0), |(p, t), e| {
@@ -5218,6 +5228,7 @@ impl<'a> Game<'a> {
             loss_ts: 0,
             temp_grants: Vec::new(),
             copy_back: None,
+            kw_counters: 0,
         };
         match tok {
             Tok::Jace => {
@@ -6680,6 +6691,7 @@ impl<'a> Game<'a> {
             loss_ts: 0,
             temp_grants: Vec::new(),
             copy_back: None,
+            kw_counters: 0,
         }
     }
 

@@ -1,3 +1,7 @@
+#![cfg_attr(
+    all(target_arch = "wasm32", target_os = "unknown"),
+    allow(dead_code, unused_imports, unused_variables)
+)]
 //! Official card images (full art) from Scryfall, the standard Magic card database.
 //!
 //! * Each image is downloaded once (high-resolution "large" scan) and saved in the

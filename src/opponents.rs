@@ -137,6 +137,21 @@ pub fn season(db: &CardDb, rules: &Rules, seed: u64) -> Arc<Season> {
     s
 }
 
+/// Takes a season simulated elsewhere (by a web worker) for `season(db, rules, seed)`:
+/// remembers and caches it as if simulated here.
+pub fn adopt(db: &CardDb, rules: &Rules, seed: u64, s: Season) -> Arc<Season> {
+    let dir = rules.data_dir.as_deref();
+    let pins = dir.map(load_pins).unwrap_or_default();
+    let pool = dir.and_then(real_pool);
+    let key = cache_key(db, rules, seed, &pins, pool.as_ref());
+    let s = Arc::new(s);
+    remember(&key, &s);
+    if let Some(dir) = dir {
+        write_cache(dir, &key, &s);
+    }
+    s
+}
+
 /// One line saying which league a tool is measuring: session, seed, imported pool, pins and
 /// the season's cache key.
 pub fn league_header(db: &CardDb, rules: &Rules, seed: u64) -> String {

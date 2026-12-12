@@ -41,8 +41,50 @@ pub enum Archetype {
     Named(&'static str, Base),
 }
 
+/// Sent between the web version's page and its workers as (kind, catalogue name, base).
+/// A catalogue name comes back as the catalogue's own `&'static str` when it is one, else
+/// as a kept copy (each distinct name once).
+impl serde::Serialize for Archetype {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let (kind, name, base) = match *self {
+            Archetype::Aggro => (0u8, "", Base::Aggro),
+            Archetype::Midrange => (1, "", Base::Midrange),
+            Archetype::Big => (2, "", Base::Big),
+            Archetype::Spells => (3, "", Base::Spells),
+            Archetype::Control => (4, "", Base::Control),
+            Archetype::Named(n, b) => (5, n, b),
+        };
+        serde::Serialize::serialize(&(kind, name, base), s)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Archetype {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let (kind, name, base): (u8, String, Base) = serde::Deserialize::deserialize(d)?;
+        Ok(match kind {
+            0 => Archetype::Aggro,
+            1 => Archetype::Midrange,
+            2 => Archetype::Big,
+            3 => Archetype::Spells,
+            4 => Archetype::Control,
+            _ => Archetype::Named(static_name(&name), base),
+        })
+    }
+}
+
+fn static_name(name: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let mut names = NAMES.lock().unwrap();
+    if let Some(n) = names.iter().find(|n| **n == name) {
+        return n;
+    }
+    let n: &'static str = Box::leak(name.to_string().into_boxed_str());
+    names.push(n);
+    n
+}
+
 /// The plain kind behind a catalogue archetype (its curve and count targets).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Base {
     Aggro,
     Midrange,

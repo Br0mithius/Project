@@ -124,7 +124,7 @@ impl Weights {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Parts {
     pub cards: f32,
     pub curve: f32,
@@ -170,7 +170,7 @@ impl Parts {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Evaluation {
     pub commander: String,
     /// Colour The Prismatic Piper adds, if this option uses it.
@@ -734,6 +734,8 @@ pub fn singleton_rules(rules: &Rules) -> Option<Rules> {
 pub struct Rankings {
     pub now: Vec<Evaluation>,
     pub singleton: Option<Vec<Evaluation>>,
+    /// Commanders left out because a background job failed (the web version's workers).
+    pub missing: Vec<String>,
 }
 
 impl Rankings {
@@ -765,7 +767,11 @@ pub fn rank_with_preview(
 ) -> Rankings {
     let now = rank_all(db, coll, rules, weights, done);
     let singleton = singleton_rules(rules).map(|r| rank_all(db, coll, &r, weights, done));
-    Rankings { now, singleton }
+    Rankings {
+        now,
+        singleton,
+        missing: Vec::new(),
+    }
 }
 
 /// How many builds `rank_with_preview` will make (for a progress bar).
