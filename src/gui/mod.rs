@@ -205,6 +205,9 @@ impl LabTarget {
     }
 }
 
+/// The browser build (web preview).
+const WEB: bool = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 enum LabAuto {
     Off,
@@ -224,6 +227,9 @@ impl LabAuto {
     fn label(self) -> &'static str {
         match self {
             LabAuto::Off => "nothing (run it by hand)",
+            // The browser runs a Lab phase on one worker: far slower than the desktop app.
+            LabAuto::Quick if WEB => "a quick lab",
+            LabAuto::Thorough if WEB => "a thorough lab",
             LabAuto::Quick => "a quick lab (about 1 minute)",
             LabAuto::Thorough => "a thorough lab (about 5 minutes)",
         }
@@ -239,7 +245,8 @@ impl Default for Settings {
             hover_zoom: true,
             zoom_width: 400.0,
             weights: crate::ranking::Weights::default(),
-            lab_auto: LabAuto::Thorough,
+            // In the browser a Lab runs on one core: start it by hand there.
+            lab_auto: if WEB { LabAuto::Off } else { LabAuto::Thorough },
             lab_target: LabTarget::League,
             text_scale: 1.0,
             high_contrast: false,
@@ -2683,10 +2690,17 @@ impl GuiApp {
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (tx, rx) = std::sync::mpsc::channel();
         let progress = done.clone();
-        crate::par::spawn(move || {
-            let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
-            let _ = tx.send(ranks);
-        });
+        // The web version ranks on its workers (several cores, the page stays live).
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::rank(&db, &coll, &rules, weights, done.clone(), tx.clone());
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let ranks = crate::ranking::rank_with_preview(&db, &coll, &rules, &weights, &progress);
+                let _ = tx.send(ranks);
+            });
+        }
         self.rank_job = Some(RankJob {
             done,
             total,
@@ -2750,20 +2764,36 @@ impl GuiApp {
         let (tx, rx) = std::sync::mpsc::channel();
         let ps = phases.clone();
         let name = cmd.name.clone();
-        crate::par::spawn(move || {
-            for (is_table, p) in ps {
-                let report = match &table {
-                    Some(g) if is_table => {
-                        crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, g, &p)
+        // The web version runs each phase on a worker of its own (the page stays live).
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::workers() > 0 && {
+            // Every phase is queued (the pool queues all it gets once it has started).
+            let queued: Vec<bool> = phases
+                .iter()
+                .map(|(is_table, p)| {
+                    crate::webjobs::lab(&cmd.name, &deck, &coll, &rules, effort, *is_table, p.clone(), tx.clone())
+                })
+                .collect();
+            queued.iter().all(|&q| q)
+        };
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                for (is_table, p) in ps {
+                    let report = match &table {
+                        Some(g) if is_table => {
+                            crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, g, &p)
+                        }
+                        _ => crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p),
+                    };
+                    let stopped = report.is_none();
+                    if tx.send((is_table, report)).is_err() || stopped {
+                        return;
                     }
-                    _ => crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p),
-                };
-                let stopped = report.is_none();
-                if tx.send((is_table, report)).is_err() || stopped {
-                    return;
                 }
-            }
-        });
+            });
+        }
         self.lab_job = Some(LabJob {
             pending: phases.len(),
             phases,
@@ -2794,10 +2824,16 @@ impl GuiApp {
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (tx, rx) = std::sync::mpsc::channel();
         let (d, c) = (done.clone(), cancel.clone());
-        crate::par::spawn(move || {
-            let ms = job.run(&rules, &d, &c);
-            let _ = tx.send(ms);
-        });
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let on_workers = crate::webjobs::measure(&deck, &coll, &rules, 8000, league, done.clone(), cancel.clone(), tx.clone());
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let on_workers = false;
+        if !on_workers {
+            crate::par::spawn(move || {
+                let ms = job.run(&rules, &d, &c);
+                let _ = tx.send(ms);
+            });
+        }
         self.measure_job = Some(MeasureJob {
             done,
             total,
@@ -2887,6 +2923,14 @@ impl GuiApp {
         self.poll_measure(ctx);
         self.poll_synergy(ctx);
         self.poll_opt(ctx);
+        // A job that crashed on a web worker ends like a stopped one: say it failed.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        if let Some(what) = crate::webjobs::take_failure() {
+            self.status = format!(
+                "A background job failed ({}): it was not stopped by you. Its result is missing; the browser console has the error.",
+                what
+            );
+        }
         if let Some(job) = &self.rank_job {
             match job.rx.try_recv() {
                 Ok(ranks) => {
@@ -3103,13 +3147,13 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Run quick lab (about 1 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run quick lab" } else { "Run quick lab (about 1 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::QUICK));
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Run thorough lab (about 5 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (about 5 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::THOROUGH));
@@ -3571,6 +3615,17 @@ impl GuiApp {
             ui.label("Working out the rankings...");
             return;
         };
+        if !ranks.missing.is_empty() {
+            ui.label(
+                RichText::new(format!(
+                    "Incomplete: {} commander{} weren't ranked (a background job failed): {}. Reload the page to rank again.",
+                    ranks.missing.len(),
+                    if ranks.missing.len() == 1 { "" } else { "s" },
+                    ranks.missing.join(", ")
+                ))
+                .color(egui::Color32::from_rgb(255, 120, 100)),
+            );
+        }
         if ranks.singleton.is_some() {
             ui.label(
                 RichText::new(
@@ -5334,19 +5389,6 @@ impl eframe::App for GuiApp {
             Tab::Season => {
                 egui::CentralPanel::default().show(ui, |ui| self.season_tab(ui, &mut acts));
             }
-            // A game by hand needs a second thread waiting for your moves: desktop only for
-            // now (the web version would wait forever).
-            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-            Tab::Play => {
-                egui::CentralPanel::default().show(ui, |ui| {
-                    ui.heading("Play a game");
-                    ui.label(
-                        "Playing a game by hand is in the desktop app only for now. The deck \
-                         builder, commander ranking and the rest work here.",
-                    );
-                });
-            }
-            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             Tab::Play => self.play_tab(ui),
             Tab::Archetypes => {
                 Panel::right("inspector_a")

@@ -144,7 +144,7 @@ pub const FILE: &str = "sim_card_values.tsv";
 pub const DEFAULT_FILE: &str = "sim_card_values_default.tsv";
 
 /// One card measured in one deck.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Measurement {
     pub card: String,
     /// Which deck it was measured in ("Thanos, the Mad Titan", "league: Bifur, Melodic Rider").

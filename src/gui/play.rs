@@ -273,6 +273,7 @@ impl GuiApp {
         }
         let mut msgs = Vec::new();
         if let Some(h) = &self.play.handle {
+            h.pump();
             while let Ok(m) = h.rx.try_recv() {
                 msgs.push(m);
             }
@@ -571,7 +572,7 @@ impl GuiApp {
             let (db, rules) = (self.db.clone(), self.rules.clone());
             let table = self.table.clone();
             let (tx, rx) = std::sync::mpsc::channel();
-            crate::par::spawn(move || {
+            let list = move || {
                 // Your real table first (the players you meet), then the peer-level decks,
                 // then the simulated league.
                 let mut d: Vec<Deck> = table
@@ -592,7 +593,22 @@ impl GuiApp {
                     crate::ranking::GAUNTLET_SEEDS[0],
                 ));
                 let _ = tx.send(d);
-            });
+            };
+            // In the browser the season is simulated on a worker first (the list then
+            // finds it cached); elsewhere it is all one background job.
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let list = if crate::webjobs::workers() > 0 {
+                let seed = crate::ranking::GAUNTLET_SEEDS[0];
+                crate::webjobs::season(&self.db, &self.coll, &self.rules, seed, move |_| list());
+                None
+            } else {
+                Some(list)
+            };
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let list = Some(list);
+            if let Some(list) = list {
+                crate::par::spawn(list);
+            }
             self.play.opps_job = Some(rx);
         }
         let ctx = ui.ctx().clone();
