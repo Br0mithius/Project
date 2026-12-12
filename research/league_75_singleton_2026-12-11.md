@@ -112,3 +112,20 @@ Checks on main 2d9adfa (SIM 22), pod Will / Drake / JD (PR 99's), focus 1.5:
   (seed 9202). Nothing held (best Vigorbloom Vanguard +0.34 ± 0.29, Serpent Specialist +0.14
   ± 0.27), so the list stays as is. (A full `slot_scan` against table plus peer field ran
   more than 2 h without finishing and was stopped.)
+
+## The owner's pool ships with the app (12 Dec)
+
+Owner: "bake in my updated card pool into the app". `data/collection.txt` (compiled in as the
+default collection) now holds his pool: the Mana Mixer collection (102 cards, checked against
+the live collection on 12 Dec: nothing there is missing) plus the 41 Reality Fracture cards,
+the same as `league_data/brom_pool_after_round4.txt` (a test keeps the two equal). A new data
+folder starts with it. An existing folder's pool is replaced only if it is the empty starter
+(no card lines) or exactly the pool shipped before (`league_data/brom_pool_before_reality_fracture.txt`),
+after a backup to `collection.before-update.txt` (`-2`, `-3`... if taken); anyone else's pool is
+never touched. Running from the repo, `data/collection.txt` is tracked: a friend who imported
+their own pool into it gets a `git pull` conflict on that file (not a silent overwrite).
+Research tools that read `collection.txt` from a plain `data/` folder now see this pool instead of
+an empty one; `sim_bench` then benches the first owned commander's build instead of the first
+peer deck, so its speed reference (82.4M instructions a game) needs re-recording.
+No simulated game changes (research data folders already used this pool), so no SIM bump.
+
