@@ -31,6 +31,12 @@ The referee (`optimize::Opponents::standard`): the real next table 30%, the peer
 
 ## Findings
 
+- **CHUMP_OPEN at SIM 28 (12 Dec).** Adopting the pilot's "a chump-only block doesn't halve
+  the race" lowers Thanos as hero by about 0.6-0.9 points (20k: S5 31.74 -> 31.14, 75 26.35
+  -> 25.70 on seed 16; reviewer seed 9301 30.59 -> 29.72) because every opponent seat plays
+  the stronger rule too; Thanos's own one-seat gain is +0.07 (seeds 99201-99208) and a seat
+  that drops the rule loses about 0.10. Builder gate flat (seed 910: -0.16 -> -0.13).
+
 - **Removal timing.** Holding instant removal for attackers or end of turn: −0.24 ± 0.14
   (−0.68 vs the table). Killing a creature in response to an Aura/equip/trick: 0.00 ± 0.01;
   in 421 windows over 200 games the seat never had removal and mana together. Both off.
