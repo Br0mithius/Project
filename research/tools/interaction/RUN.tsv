@@ -1,4 +1,4 @@
-run=r2c_2026-12-12
+run=r2d_2026-12-12
 # Hard checks: the search plays the table + even half of the peer field; judged on fresh games (seed 751) against the search opponents, the held-out odd half, and the built-in test gauntlet.
 # Fresh realistic pools (bench seed 743). Basic-land swaps on. Smaug/Tatyova also judged against Will's and Drake's stand-in lists.
 thanos	league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt	2	IX_REFINE=1 IX_HOLDOUT=1 IX_GATE_SEED=751 IX_GATE_GAMES=8000

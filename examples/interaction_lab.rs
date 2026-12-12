@@ -92,20 +92,45 @@ fn main() {
     if let Ok(f) = std::env::var("IX_DECK") {
         start = Deck::load(std::path::Path::new(&f), &db).expect("IX_DECK");
     } else if std::env::var_os("IX_REFINE").is_some() {
-        if let Some(r) = msh_deckbuilder::optimize::value_refine(
-            &built,
-            &db,
-            &coll,
-            &rules,
-            &opp,
-            6000,
-            &Progress::new(),
-        ) {
+        // The app's refine stage, stopped after `IX_REFINE_SECS` (default 3,600 s): on some
+        // realistic pools it runs for hours (Kykar and Black Panther, bench seed 701).
+        let rp = std::sync::Arc::new(Progress::new());
+        let limit: u64 = env("IX_REFINE_SECS", 3600);
+        let watch = rp.clone();
+        std::thread::spawn(move || {
+            let t = std::time::Instant::now();
+            let mut last = 0;
+            while t.elapsed().as_secs() < limit {
+                std::thread::sleep(std::time::Duration::from_secs(10));
+                let d = watch.done.load(std::sync::atomic::Ordering::Relaxed);
+                if std::env::var_os("IX_VERBOSE").is_some() {
+                    eprintln!("refine: {} deck-games ({} in 10 s)", d, d - last);
+                }
+                last = d;
+            }
+            watch
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+        if let Some(r) =
+            msh_deckbuilder::optimize::value_refine(&built, &db, &coll, &rules, &opp, 6000, &rp)
+        {
             if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) {
                 start = r.best;
             }
         }
-        eprintln!("refined start in {:.0} s", t0.elapsed().as_secs_f32());
+        let stopped = rp.cancel.load(std::sync::atomic::Ordering::Relaxed);
+        println!(
+            "refine stage: {:.0} s, {}",
+            t0.elapsed().as_secs_f32(),
+            if stopped {
+                "stopped at the time limit (start = the plain auto-build)"
+            } else if start.cards != built.cards {
+                "changed the auto-build"
+            } else {
+                "no change"
+            }
+        );
     }
     let progress = Progress::new();
     let mut deck = start.clone();

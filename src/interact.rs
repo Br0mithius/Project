@@ -388,6 +388,11 @@ impl Model {
 
     /// Fits the model, choosing λ and γ by `folds`-fold cross-validation.
     pub fn fit(design: &Design, obs: &[Obs], folds: usize) -> Model {
+        Model::fit_with(design, obs, folds, true)
+    }
+
+    /// `fit`, with pairs allowed or not (`pairs = false`: cards only, γ = 0).
+    pub fn fit_with(design: &Design, obs: &[Obs], folds: usize, pairs: bool) -> Model {
         let zs: Vec<Vec<f32>> = obs.iter().map(|o| design.z(&o.out, &o.add)).collect();
         let y: Vec<f64> = obs.iter().map(|o| o.gain as f64).collect();
         let n = y.len();
@@ -435,7 +440,9 @@ impl Model {
             &[0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0]
         };
         let lambdas: Vec<f64> = grid.iter().map(|c| c * ratio).collect();
-        let gammas: &[f64] = if big {
+        let gammas: &[f64] = if !pairs {
+            &[0.0]
+        } else if big {
             &[0.0, 0.3]
         } else {
             &[0.0, 0.1, 0.3, 1.0, 3.0]
@@ -506,6 +513,124 @@ impl Model {
 /// runs proposed +4.5 that measured -0.05 ± 0.39 on fresh games); judging each deck at
 /// `mean - KAPPA * stderr` keeps the search on swaps the data pins down.
 pub const KAPPA: f64 = 2.0;
+
+/// The held-out test of the model (research/METHODOLOGY.md section 6): every fifth variant
+/// is set aside before any fitting or choice of λ and γ; the rest fits the pairs model and the
+/// cards-only model, and the builder's own additive scores predict too. Errors are squared
+/// errors of a variant's paired gain (win-rate points²), averaged over the held-out variants.
+#[derive(Debug, Clone)]
+pub struct Check {
+    pub held_out: usize,
+    pub pairs: f64,
+    pub cards: f64,
+    /// The builder's scores as they are (gain = Σ score in - Σ score out, in points) and
+    /// rescaled by the least-squares factor on the fitting variants.
+    pub builder: f64,
+    pub builder_scaled: f64,
+    pub zero: f64,
+    /// 95% bootstrap intervals (over held-out variants) of pairs - cards and of
+    /// cards - builder_scaled (negative = the first is better).
+    pub pairs_vs_cards: (f64, f64, f64),
+    pub cards_vs_builder: (f64, f64, f64),
+}
+
+/// Runs `Check` on `obs`, with `builder[i]` the builder's predicted gain of variant `i`.
+pub fn check(design: &Design, obs: &[Obs], builder: &[f64], seed: u64) -> Check {
+    let test: Vec<usize> = (0..obs.len()).filter(|i| i % 5 == 4).collect();
+    let train: Vec<usize> = (0..obs.len()).filter(|i| i % 5 != 4).collect();
+    let tr: Vec<Obs> = train.iter().map(|&i| obs[i].clone()).collect();
+    let mp = Model::fit_with(design, &tr, 5, true);
+    let mc = Model::fit_with(design, &tr, 5, false);
+    let y = |i: usize| obs[i].gain as f64;
+    // Least-squares scale of the builder's prediction on the fitting variants.
+    let (sxy, sxx) = train.iter().fold((0.0, 0.0), |(a, b), &i| {
+        (a + builder[i] * y(i), b + builder[i] * builder[i])
+    });
+    let c = if sxx > 0.0 { sxy / sxx } else { 0.0 };
+    let err = |f: &dyn Fn(usize) -> f64| -> Vec<f64> {
+        test.iter().map(|&i| (y(i) - f(i)).powi(2)).collect()
+    };
+    let ep = err(&|i| mp.predict(&design.z(&obs[i].out, &obs[i].add)));
+    let ec = err(&|i| mc.predict(&design.z(&obs[i].out, &obs[i].add)));
+    let eb = err(&|i| builder[i]);
+    let es = err(&|i| c * builder[i]);
+    let ez = err(&|_| 0.0);
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
+    let boot = |a: &[f64], b: &[f64]| -> (f64, f64, f64) {
+        let d: Vec<f64> = a.iter().zip(b).map(|(x, y)| x - y).collect();
+        let mut rng = Rng::new(seed);
+        let mut ms: Vec<f64> = (0..2000)
+            .map(|_| {
+                (0..d.len())
+                    .map(|_| d[(rng.next() % d.len() as u64) as usize])
+                    .sum::<f64>()
+                    / d.len() as f64
+            })
+            .collect();
+        ms.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        (mean(&d), ms[50], ms[1949])
+    };
+    Check {
+        held_out: test.len(),
+        pairs: mean(&ep),
+        cards: mean(&ec),
+        builder: mean(&eb),
+        builder_scaled: mean(&es),
+        zero: mean(&ez),
+        pairs_vs_cards: boot(&ep, &ec),
+        cards_vs_builder: boot(&ec, &es),
+    }
+}
+
+impl Check {
+    pub fn report(&self) -> String {
+        format!(
+            "Held-out test ({} variants set aside before fitting; mean squared error of the paired gain): pairs model {:.2}, cards-only model {:.2}, builder's scores {:.2} (rescaled {:.2}), predicting 0 {:.2}. Pairs - cards {:+.2} [95% {:+.2}, {:+.2}]; cards - builder {:+.2} [95% {:+.2}, {:+.2}]\n",
+            self.held_out,
+            self.pairs,
+            self.cards,
+            self.builder,
+            self.builder_scaled,
+            self.zero,
+            self.pairs_vs_cards.0,
+            self.pairs_vs_cards.1,
+            self.pairs_vs_cards.2,
+            self.cards_vs_builder.0,
+            self.cards_vs_builder.1,
+            self.cards_vs_builder.2
+        )
+    }
+}
+
+/// The builder's own prediction of each variant's gain: the sum of its scores for the cards
+/// put in less those taken out, in win-rate points (`analysis::SIM_BASE`/`SIM_SCALE`; basic
+/// lands count 0).
+pub fn builder_predictions(
+    design: &Design,
+    deck: &Deck,
+    obs: &[Obs],
+    db: &CardDb,
+    rules: &Rules,
+) -> Vec<f64> {
+    let pts: Vec<f64> = design
+        .cards
+        .iter()
+        .map(|n| match db.get(n) {
+            Some(c) if !c.is_land() => {
+                let mut without = deck.clone();
+                without.remove(n, 1);
+                let (sc, _) = crate::analysis::score_card(c, &without, db, rules);
+                ((sc - crate::analysis::SIM_BASE) / crate::analysis::SIM_SCALE) as f64
+            }
+            _ => 0.0,
+        })
+        .collect();
+    obs.iter()
+        .map(|o| {
+            o.add.iter().map(|&j| pts[j]).sum::<f64>() - o.out.iter().map(|&i| pts[i]).sum::<f64>()
+        })
+        .collect()
+}
 
 /// Greedy search on the model: up to `max_swaps` swaps (each one deck card out for one bench
 /// card in), each the best improvement of the lower bound `predict - KAPPA * stderr` that
@@ -603,6 +728,7 @@ pub struct Round {
     pub add: Vec<usize>,
     pub predicted: f64,
     pub predicted_se: f64,
+    pub check: Option<Check>,
     /// The proposal against the deck on fresh games (None when nothing was proposed).
     pub confirmed: Option<Gain>,
     pub deck: Deck,
@@ -625,6 +751,9 @@ impl Round {
             m.var,
             m.noise
         );
+        if let Some(c) = &self.check {
+            s += &c.report();
+        }
         let names = |v: &[usize]| {
             v.iter()
                 .map(|&i| self.design.cards[i].clone())
@@ -694,6 +823,10 @@ pub fn finish(
     plan: &Plan,
     progress: &Progress,
 ) -> Round {
+    let check = (obs.len() >= 50).then(|| {
+        let b = builder_predictions(&design, deck, &obs, db, rules);
+        check(&design, &obs, &b, plan.seed ^ 0xB007)
+    });
     let model = Model::fit(&design, &obs, 5);
     let (out, add, predicted) = search(&model, &design, deck, db, plan.swaps, plan.kappa);
     let predicted_se = model.stderr(&design.z(&out, &add));
@@ -724,6 +857,7 @@ pub fn finish(
         add,
         predicted,
         predicted_se,
+        check,
         confirmed,
         deck: best,
     }
