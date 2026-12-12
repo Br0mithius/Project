@@ -192,6 +192,8 @@ pub struct SimValues {
     lands: BTreeMap<String, Vec<Measurement>>,
     /// Only current-version rows count (`set_strict`).
     strict: bool,
+    /// Each deck's current spell measurements: (sum of values, count), for `level`.
+    deck_level: BTreeMap<String, (f64, u32)>,
     /// Kept by `recompute` (`stale`, `stale_note`).
     stale: Option<(usize, u32)>,
     stale_note: Option<String>,
@@ -397,6 +399,13 @@ impl SimValues {
             map.entry(m.card.clone()).or_default().push(m.clone());
         }
         self.lands = lands;
+        let mut lv: BTreeMap<String, (f64, u32)> = BTreeMap::new();
+        for m in by.values().flatten() {
+            let e = lv.entry(m.deck.clone()).or_default();
+            e.0 += m.value as f64;
+            e.1 += 1;
+        }
+        self.deck_level = lv;
         self.power = by
             .iter()
             .map(|(card, ms)| {
@@ -405,6 +414,23 @@ impl SimValues {
             })
             .collect();
         self.by_card = by;
+    }
+
+    /// The zero point a deck's values sit at: the mean measured value of every spell in the
+    /// decks led by `commander` (every deck with None, or when the commander has none). A
+    /// campaign's baseline sets it (a vanilla 3-drop, or the average of a few typical cards),
+    /// so a level a card must clear is meant above this, not above zero (12 Dec, PR 109
+    /// review: the 75-card campaign's Thanos values sat 0.25 lower than the older ones).
+    pub fn level(&self, commander: Option<&str>) -> f32 {
+        let pick = |own: bool| {
+            let (s, n) = self
+                .deck_level
+                .iter()
+                .filter(|(d, _)| !own || commander.is_some_and(|c| d.contains(c)))
+                .fold((0.0, 0), |(s, n), (_, (ds, dn))| (s + ds, n + dn));
+            (n > 0).then(|| (s / n as f64) as f32)
+        };
+        pick(true).or_else(|| pick(false)).unwrap_or(0.0)
     }
 
     /// A land's measured worth over a basic (`measure_lands`) for a deck led by `commander`:
