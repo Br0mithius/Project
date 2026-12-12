@@ -394,8 +394,8 @@ pub fn is_filler(card: &Card) -> bool {
 
 /// Win-rate points above the deck's level (`SimValues::level`: the mean measured value of the
 /// commander's decks), less one standard error, at which a measured card counts as doing a
-/// job. Was 0.5 over the baseline itself, set on values whose level was about 0.27 (11 Dec);
-/// relative since 12 Dec, so a campaign's zero point (its baseline cards) doesn't move cards
+/// job. Was 0.5 over the baseline itself (since 4 Dec); 0.23 keeps behaviour identical on the
+/// 11 Dec shipped values, whose level was 0.27 (0.28 for Thanos). Relative since 12 Dec, so a campaign's zero point (its baseline cards) doesn't move cards
 /// in or out of the pool. Variant 1024 puts the absolute 0.5 back.
 pub const MEASURED_JOB_FLOOR: f32 = 0.23;
 const MEASURED_JOB_FLOOR_ABS: f32 = 0.5;
