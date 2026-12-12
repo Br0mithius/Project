@@ -115,6 +115,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "gives an opponent a token",
     "commander to hand",
     "loyalty abilities at instant speed",
+    "the next spell can't be countered",
     // and "you lose N life" (see `rule_modelled`)
 ];
 
@@ -179,6 +180,7 @@ const RULES_EXACT: &[&str] = &[
     "mountains make an extra red mana",
     "fetches a card from outside the game",
     "loyalty abilities at instant speed",
+    "the next spell can't be countered",
     "becomes a creature",
     "attacks change until your next turn",
     // (Icy Reception's "target creature gets -5/-0": one creature.)
@@ -1501,7 +1503,7 @@ impl<'a> Game<'a> {
         let Some(k) = self.stack.iter().rposition(|s| s.id == sid) else { return };
         if let StackKind::Spell(sp) = &self.stack[k].kind {
             let c = &self.players[sp.list].cards[sp.idx as usize];
-            if self.uncounterable(sp.ctrl, c, sp.spell_types) {
+            if sp.protected || self.uncounterable(sp.ctrl, c, sp.spell_types) {
                 self.note(|| format!("  (P{} doesn't pay the ward, but the spell can't be countered)", payer));
                 return;
             }
@@ -6037,7 +6039,7 @@ impl<'a> Game<'a> {
                     self.apply_rule(ctx, "reshuffles the graveyard");
                 }
                 if text.contains("you have no maximum hand size for the rest of the game") {
-                    self.players[me].px.no_max_hand = true;
+                    self.players[me].px.no_max_hand = self.stamp();
                 }
                 let n = self.x_value(ctx, amount).max(0) as u32;
                 self.last_drawn = n as i32;
@@ -8085,13 +8087,28 @@ impl<'a> Game<'a> {
                 } else if text.contains("when that mana is spent") {
                     // Pyromancer's Goggles: copies when its mana casts a red spell (`cast`).
                 } else if text.contains("activated or triggered ability") {
-                    // Echo: copy the last ability of a creature of ours.
-                    // ("From an artifact source": the last ability of an artifact of ours.)
-                    let last = if text.contains("from an artifact source") {
-                        self.players[me].last_artifact_ability.clone()
-                    } else {
-                        self.players[me].last_ability.clone()
+                    // Echo: copy target ability of ours from a creature source on the stack
+                    // (CR 707.10); ("from an artifact source": Scientist Supreme of A.I.M.).
+                    // With none on the stack (the bots activate it after their ability has
+                    // resolved), the last one that resolved this turn.
+                    let artifact = text.contains("from an artifact source");
+                    let fits = |g: &Game, q: &Pending| {
+                        q.snapshot
+                            .as_ref()
+                            .or(q.source.and_then(|id| g.idx(id)).map(|i| &g.perms[i]))
+                            .is_some_and(|x| if artifact { x.is(T_ARTIFACT) } else { x.is_creature() })
                     };
+                    let on_stack = self.stack.iter().rev().find_map(|it| match &it.kind {
+                        StackKind::Ability(q) if q.ctrl as usize == me && fits(self, q) => Some(q.clone()),
+                        _ => None,
+                    });
+                    let last = on_stack.or_else(|| {
+                        if artifact {
+                            self.players[me].last_artifact_ability.clone()
+                        } else {
+                            self.players[me].last_ability.clone()
+                        }
+                    });
                     if let Some(last) = last {
                         self.pending.push(Pending {
                             ctrl: me as u8,
@@ -9912,6 +9929,7 @@ impl<'a> Game<'a> {
                     outer,
                     outer_split,
                     copy: true,
+                    protected: false,
                 })),
             });
             self.casting = Some(spell);
@@ -11334,6 +11352,10 @@ impl<'a> Game<'a> {
             // use it at the end of an opponent's turn (`ai::end_of_turn`).
             "loyalty abilities at instant speed" => {
                 self.players[me].px.jace_instant = self.ext.turn_no;
+            }
+            // "The next spell you cast this turn can't be countered" (Theorist's Proxy).
+            "the next spell can't be countered" => {
+                self.players[me].px.next_uncounterable = self.ext.turn_no + 1;
             }
             "mountains make an extra red mana" => {
                 self.players[me].px.mountain_bonus = self.ext.turn_no;

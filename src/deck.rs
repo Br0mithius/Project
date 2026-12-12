@@ -287,13 +287,13 @@ impl Deck {
                     ));
                 }
             }
-            if rules.singleton && !card.is_basic() && used > 1 {
+            if rules.singleton && !card.is_basic() && !card.any_number() && used > 1 {
                 err(format!(
                     "{}: {} copies, but singleton is in effect (one of each card except basic lands).",
                     name, used
                 ));
             }
-            if rules.max_copies > 0 && !card.is_basic() && used > rules.max_copies {
+            if rules.max_copies > 0 && !card.is_basic() && !card.any_number() && used > rules.max_copies {
                 err(format!(
                     "{}: {} copies is over the limit of {}.",
                     name, used, rules.max_copies

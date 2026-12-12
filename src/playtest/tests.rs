@@ -10912,7 +10912,7 @@ fn finale_of_revelation_exiles_itself_and_does_everything_at_ten() {
     assert_eq!(g.players[0].hand.len(), 3, "X = 3");
     assert!(g.players[0].exile.contains(&0), "exiled");
     assert!(!g.players[0].graveyard.contains(&0));
-    assert!(!g.players[0].px.no_max_hand);
+    assert_eq!(g.players[0].px.no_max_hand, 0);
     // X = 10.
     let mut g = game(&[&d, &d]);
     g.active = 0;
@@ -10933,7 +10933,7 @@ fn finale_of_revelation_exiles_itself_and_does_everything_at_ten() {
         5,
         "five lands untapped"
     );
-    assert!(g.players[0].px.no_max_hand);
+    assert_ne!(g.players[0].px.no_max_hand, 0);
     g.cleanup(0);
     assert_eq!(g.players[0].hand.len(), 10, "no maximum hand size");
 }

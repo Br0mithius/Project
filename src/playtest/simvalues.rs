@@ -137,7 +137,22 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    707.10): a counterspell can counter them and they leave no card behind (707.10a).
 // 26: bots adopt CMDR_BLOCK (block a commander about to deal lethal commander damage, even
 //    at high life) and COPY_AURA_HOST (Secret Invasion goes on the cheapest creature).
-pub const SIM_VERSION: u32 = 26;
+// (No bump, 12 Dec: maximum hand size effects apply in timestamp order (CR 402.2, 613.7:
+//    Necrodominance after a "no maximum hand size" makes it five); Echo, Perceptive Prodigy
+//    and Scientist Supreme of A.I.M. copy target ability of ours on the stack when there is
+//    one (CR 707.10), else the last that resolved this turn. League and peer games are
+//    identical (log hashes, 10k each, seeds 7001/7002; hero Thanos S5/75 identical). A deck
+//    with Necrodominance and a "no maximum hand size" effect changes in about 1% of games,
+//    win rate flat (reviewer, Thanos 75 with Necrodominance, seed 7103: 28.03 vs 28.07);
+//    fold into the next real bump.)
+// 27: rules batch 5, folds in the timestamp-order hand size above. The Prismatic Piper
+//    is the colour chosen for its deck, as its own text says (Andrew, John),
+//    no longer colourless. Theorist's Proxy makes the next spell its controller casts this
+//    turn uncounterable (ward too). "A deck can have any number of cards named ~"
+//    (Sphinx's Approach) is exempt from singleton (the card overrides CR 903.5b, CR 101.1). League log hashes change in
+//    about 39% of games, peer 36%; hero Thanos S5 31.91 -> 31.74, Thanos 75 26.52 -> 26.35
+//    (20k, seed 16, both within one standard error); Andrew 3.9 -> 4.4.
+pub const SIM_VERSION: u32 = 27;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
