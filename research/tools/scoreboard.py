@@ -105,7 +105,10 @@ def data_dir():
 
 
 def example(name):
-    for prof in ("ci", "release"):
+    # Build it first: a binary left from an older commit measures the wrong engine (the
+    # 12 Dec re-audit's first --live run read 88.6% exact from a stale sim_coverage).
+    subprocess.run(["cargo", "build", "--profile", "ci", "--example", name], cwd=ROOT, check=True)
+    for prof in ("ci",):
         p = os.path.join(os.environ.get("CARGO_TARGET_DIR", os.path.join(ROOT, "target")), prof, "examples", name)
         if os.path.exists(p):
             return p

@@ -10,3 +10,5 @@ optimizer_heldout_logloss_gain	2026-12-12	-	22	0	0	0	0	unmeasured	-	card-interac
 calibration_league_logloss	2026-12-12	-	22	0	0	0	0	unmeasured	league_data/real_games.tsv (to create)	all real games, all seats, vs 25% base rate (METHODOLOGY 7)
 calibration_thanos_abs_pts	2026-12-12	3545fad	23	1.4	0	0	8	confirmed	research/tools/calibration.py --games 4000	real 3/8 (Wilson 14%-69%) vs sim 36.1%; exact p=1.00
 calibration_league_logloss	2026-12-12	3545fad	23	-0.161	0.103	0	8	confirmed	research/tools/calibration.py --games 4000	sim minus base-rate log-loss over 8 logged games; bootstrap 95% -0.355..+0.048
+rules_exact_pct	2026-12-12	02a41da	28	99.53	0	0	0	confirmed	sim_coverage data+s5_setup --tsv (cards by worst handling)	1278 exact, 5 approximate, 1 not played of 1284 cards
+speed_games_min_core	2026-12-12	02a41da	28	8133	0	0	2000	confirmed	baseline, league field of speed_gate.sh, 1 thread, seed 20261212, median of 3	runs [8091, 8133, 8148]; 4 cores; speed_gate.sh is the gate
