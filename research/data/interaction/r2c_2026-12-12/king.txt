@@ -1,0 +1,92 @@
+refined start in 1 s
+== King T'Challa round 1 (1276 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.54 with pairs (gamma 0.1, lambda 0.20021220156048178), 4.62 cards only, 11.55 predicting 0, noise floor 4.62
+Proposal (predicted +9.10 ± 2.22): out Extravagant Replication, Kindred Judgment, Mazemind Tome, Quick Study, The Ten Rings, White Widow, Free Agent, Plains | in Kykar, Zephyr Awakener, Secret Invasion, Bard the Bowman, Surveillance Phantasm, Dazzling Angel, Generous Revival, Island
+Confirmed on fresh games: +5.84 ± 0.55 -> kept
+  best bench cards (model): Bard the Bowman +1.25; Dazzling Angel +0.42; Traxos, Academy Guardian +0.37; Surveillance Phantasm +0.37; Kykar, Zephyr Awakener +0.34; Secret Invasion +0.27
+  weakest deck cards (model): Extravagant Replication -1.07; Mazemind Tome -1.00; White Widow, Free Agent -0.93; Quick Study -0.91; The Ten Rings -0.80; Plunder the Trollshaws -0.74
+  pair -0.12: out Zetalpa, Primal Dawn + in Arcane Signet
+  pair -0.12: out Zetalpa, Primal Dawn + in Mister Fantastic, Reed Richards
+  pair +0.11: out Crystal Barricade + in The Lord of the Eagles
+  pair -0.11: out Inspiring Overseer + in Mister Fantastic, Reed Richards
+  pair -0.11: in Sphinx of False Conclusions + out Island
+  pair -0.11: in Sphinx of False Conclusions + in Plains
+  pair -0.10: out Fellwar Stone + in Empyrean Eagle
+  pair +0.10: out Fumigate + in Secret Invasion
+== King T'Challa round 2 (1216 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.79 with pairs (gamma 0.1, lambda 0.6369790134799613), 6.79 cards only, 13.58 predicting 0, noise floor 5.28
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Sphinx of False Conclusions +0.23; H.E.R.B.I.E. Scout Unit +0.23; Traxos, Academy Guardian +0.06; Way of the Mentor +0.05; The Lord of the Eagles -0.03; The Ten Rings -0.07
+  weakest deck cards (model): Murmuring Volume -1.00; Mind Stone -0.83; Kykar, Zephyr Awakener -0.81; Hedron Archive -0.79; Bilbo Baggins, Burglar -0.48; Pym Particles -0.45
+  pair -0.06: out Zetalpa, Primal Dawn + in Murdock's Crusade
+  pair +0.05: out Surveillance Phantasm + in Mystic Archaeologist
+  pair -0.05: out Fellwar Stone + in Ancestor Dragon
+  pair -0.05: out Shipwreck Dowser + in Mystic Archaeologist
+  pair -0.05: out Fblthp, Impossibly Lost + in Murdock's Crusade
+  pair -0.05: out Surveillance Phantasm + in Cephalid Inkmage
+  pair -0.05: out Zetalpa, Primal Dawn + in Sphinx of False Conclusions
+  pair -0.05: in Kindred Judgment + out Island
+optimiser took 2494 s
+judged [search opponents] optimised vs start: +6.06 ± 0.47 (table +5.20 ± 0.64, league +6.43 ± 0.61; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.58 ± 0.58 (table -, league +5.58 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.95 ± 0.66 (table -, league +3.95 ± 0.66; 8000 games per set)
+final deck (King T'Challa):
+1 Ajani, Caller of the Pride
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Bard the Bowman
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Crystal Barricade
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Fumigate
+1 Futurist Forge
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Hedron Archive
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+9 Island
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mind Stone
+1 Murmuring Volume
+1 Origin of the Avengers
+1 Path of Ancestry
+9 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 Ravenhill Flock
+1 Rite of Replication
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 Shipwreck Dowser
+1 Sol Ring
+1 Surveillance Phantasm
+1 Surveillance Room
+1 The Vision
+1 Tranquil Cove
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn
+

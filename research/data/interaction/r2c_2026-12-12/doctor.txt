@@ -1,0 +1,72 @@
+refined start in 1 s
+== Doctor Doom round 1 (1016 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.05 with pairs (gamma 0, lambda 0.6698442910965446), 4.05 cards only, 7.60 predicting 0, noise floor 3.05
+Proposal (predicted +8.89 ± 0.91): out Darksteel Colossus, High-Society Hunter, Madame Masque, Robot Domination, Rune-Scarred Demon, The Master of Lake-town | in Gilded Lotus, Break Under Pressure, Blasphemous Edict, Thought Vessel, Mabel, Bitter Recluse, Mind Stone
+Confirmed on fresh games: +7.65 ± 0.48 -> kept
+  best bench cards (model): Break Under Pressure +0.90; Blasphemous Edict +0.89; Gilded Lotus +0.60; Thought Vessel +0.59; Mind Stone +0.50; Mabel, Bitter Recluse +0.40
+  weakest deck cards (model): The Master of Lake-town -0.96; Darksteel Colossus -0.91; Robot Domination -0.90; High-Society Hunter -0.81; Rune-Scarred Demon -0.76; Madame Masque -0.68
+== Doctor Doom round 2 (1013 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.10 with pairs (gamma 0, lambda 0.41692011332467394), 4.10 cards only, 12.12 predicting 0, noise floor 3.57
+Proposal (predicted +6.40 ± 1.03): out Basilisk Collar, Decoy Ploy, Head of the Hunt, Mabel, Bitter Recluse, Mazemind Tome, Ninja of the Hand | in Rune-Scarred Demon, Fellwar Stone, Arcane Signet, Extended Absence, Crux of Fate, Gideon the Oathless
+Confirmed on fresh games: +3.14 ± 0.51 -> kept
+  best bench cards (model): Rune-Scarred Demon +0.45; Fellwar Stone +0.41; Crux of Fate +0.39; Extended Absence +0.32; Gideon the Oathless +0.08; Arcane Signet +0.08
+  weakest deck cards (model): Head of the Hunt -1.04; Ninja of the Hand -0.91; Decoy Ploy -0.83; Mabel, Bitter Recluse -0.76; Basilisk Collar -0.62; Mazemind Tome -0.50
+optimiser took 2030 s
+judged [search opponents] optimised vs start: +12.37 ± 0.46 (table +8.36 ± 0.63, league +14.09 ± 0.59; 8000 games per set)
+judged [held-out peer half] optimised vs start: +14.09 ± 0.65 (table -, league +14.09 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +12.65 ± 0.68 (table -, league +12.65 ± 0.68; 8000 games per set)
+final deck (Doctor Doom):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Avengers Tower
+1 Baxter Building
+1 Blasphemous Edict
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Break Under Pressure
+1 Captain America's Shield
+1 Castle Doom
+1 Command Tower
+1 Construct a Cosmic Cube
+1 Crux of Fate
+1 Desecration Demon
+1 Doom Reigns Supreme
+1 Exotic Orchard
+1 Exsanguinate
+1 Extended Absence
+1 Fellwar Stone
+1 Garruk, Veiled Butcher
+1 Gideon the Oathless
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Inside Information
+1 Liliana, Dreadhorde General
+1 Long-Bodied Grey Dog
+1 Massacre Wurm
+1 Mind Stone
+1 Myojin of Night's Reach
+1 Painful Quandary
+1 Path of Ancestry
+1 Rank Rat
+1 Rewrite Regrets
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Stony-Voiced Goblins
+1 Super-Adaptoid
+1 Surveillance Room
+22 Swamp
+1 The Vision
+1 Thought Vessel
+1 Tinybones, Bauble Burglar
+1 Tinybones, Pocket Nuisance
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Zombify
+

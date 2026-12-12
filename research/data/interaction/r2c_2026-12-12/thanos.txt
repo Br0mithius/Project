@@ -1,0 +1,88 @@
+refined start in 1 s
+== Thanos, the Mad Titan round 1 (1055 s)
+480 variants, 79 features (42 deck spells, 29 bench, 8 basic-land). Held-out error: 3.71 with pairs (gamma 1, lambda 0.5579730843499571), 3.78 cards only, 6.98 predicting 0, noise floor 2.50
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Forest +0.38; Plains +0.28; Ravening Warg +0.22; Thor Odinson +0.15; Variable Chaser +0.06; Moonstone, Harsh Mistress -0.04
+  weakest deck cards (model): Warrior's Blades -0.55; Web Up -0.54; Lich's Relic -0.49; Plains -0.39; Extended Absence -0.32; Attercop -0.31
+  pair -0.25: out Beorn's Hospitality + in Traxos, Scourge Eternal
+  pair -0.24: out Protege's Awakening + out Swamp
+  pair -0.23: out Vampire Nighthawk + in Vow to Erebor
+  pair -0.22: out Vampire Nighthawk + in Mortify
+  pair -0.22: out Protege's Awakening + in Undercover Skrull
+  pair +0.20: out Protege's Awakening + in Hero's Downfall
+  pair -0.20: out Storm, Windrider + out Swamp
+  pair -0.20: out Captain Marvel, Earth's Protector + in Undercover Skrull
+optimiser took 1056 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] tested deck vs start: +1.48 ± 0.36 (table +1.20 ± 0.50, league +1.60 ± 0.47; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] tested deck vs start: +1.15 ± 0.44 (table -, league +1.15 ± 0.44; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] tested deck vs start: +2.91 ± 0.59 (table -, league +2.91 ± 0.59; 8000 games per set)
+final deck (Thanos, the Mad Titan):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Artifist Acumen
+1 Attercop
+1 Avengers Tower
+1 Avengers: Under Siege
+1 Baxter Building
+1 Beorn's Hospitality
+1 Bloodfell Caves
+1 Blossoming Sands
+1 Captain Marvel, Earth's Protector
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Dedicated Commons
+1 Dismal Backwater
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Extended Absence
+1 Fumigate
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 HULK SMASH!
+1 Hexhaven Dueling Arena
+1 Infinite Coursework
+1 Jungle Hollow
+1 Lich's Relic
+1 Massacre Wurm
+1 Mountain
+1 Murdock's Crusade
+1 Ninja of the Hand
+1 Panther Pounce
+1 Pet Avengers
+6 Plains
+1 Political Triumph
+1 Protege's Awakening
+1 Pym Technologies
+1 Rage into the Valley
+1 Rapid Rescue
+1 Rugged Highlands
+1 Saheeli, Jewel of Avishkar
+1 Scoured Barrens
+1 She-Hulk, Jade Defender
+1 Sol Ring
+1 Stasis Snare
+1 Stony-Voiced Goblins
+1 Storm, Windrider
+1 Surveillance Room
+5 Swamp
+1 Swiftwater Cliffs
+1 The Mind Stone
+1 Theorix Annex
+1 Thor, God of Thunder
+1 Thought Vessel
+1 Training Compound
+1 Tranquil Cove
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Vindictive Triumph
+1 Visions of Villainy
+1 Warrior's Blades
+1 Web Up
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+
