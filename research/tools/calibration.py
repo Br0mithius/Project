@@ -3,7 +3,13 @@
 
     python3 research/tools/calibration.py [--games N] [--focus K] [--record]
 
-Needs the `baseline` example (`cargo build --profile ci --example baseline`). Run from the repo root.
+Builds the `baseline` example (ci profile) first. Run from anywhere in the repo.
+
+    python3 research/tools/calibration.py --import <app export> --as <player> [--deck <file>] [--format 75]
+
+adds the rows of the app's `games tsv` export (real_games.tsv in your data folder) to
+league_data/real_games.tsv: "me" becomes the player, the deck becomes --deck (a file in
+league_data/decks/), an opponent without a deck file becomes "?", and rows already there are skipped.
 
 1. Logged games (`league_data/real_games.tsv`). For each distinct pod the simulator plays N games
    (`baseline --hero <hero deck> <the other three>`, the table weighing the hero by the default focus,
@@ -18,7 +24,16 @@ Needs the `baseline` example (`cargo build --profile ci --example baseline`). Ru
    the league-wide win rate of their current deck file in random pods (no hero). The decks have
    changed since, so this is a rough check of the table's ordering, not of today's lists.
 
-`--record` appends the two scoreboard rows (calibration_thanos_abs_pts, calibration_league_logloss).
+3. All real outcomes (the headline metric, calibration_all_logloss): the logged games' log-loss
+   differences and the leaderboard's same-commander players pooled, as nats per player-game,
+   with a bootstrap 95% interval that resamples whole units (a logged game, or a player's whole
+   leaderboard record, since one player's games share pods and a deck). The leaderboard has no
+   pods, so it can overlap logged games 1-6: the units are different predictions about the same
+   nights, which the interval treats as independent. Decision rule: the simulator predicts real
+   games better than chance only when the interval's upper end is below 0.
+
+`--record` appends the scoreboard rows (calibration_thanos_abs_pts, calibration_league_logloss,
+calibration_all_logloss).
 """
 import csv, datetime, math, os, random, re, subprocess, sys, tempfile, shutil
 
@@ -36,11 +51,10 @@ CHANGED = {"JD": "Titania then, Nick Fury now", "Spencer": "Smaug then, Ramos no
 
 
 def example(name):
-    for prof in ("ci", "release"):
-        p = os.path.join(os.environ.get("CARGO_TARGET_DIR", os.path.join(ROOT, "target")), prof, "examples", name)
-        if os.path.exists(p):
-            return p
-    sys.exit(f"build it first: cargo build --profile ci --example {name}")
+    """Build the example first (a stale binary from an older commit gives old numbers)."""
+    tgt = os.environ.get("CARGO_TARGET_DIR", os.path.join(ROOT, "target"))
+    subprocess.run(["cargo", "build", "--quiet", "--profile", "ci", "--example", name], cwd=ROOT, check=True)
+    return os.path.join(tgt, "ci", "examples", name)
 
 
 def data_dir():
@@ -117,8 +131,71 @@ def bootstrap_ci(xs, reps=10000, seed=1):
     return means[int(0.025 * reps)], means[int(0.975 * reps) - 1]
 
 
+def ratio_bootstrap(units, reps=10000, seed=2):
+    """95% interval of sum(diff)/sum(n), resampling whole (diff, n) units."""
+    rnd = random.Random(seed)
+    k = len(units)
+    vals = []
+    for _ in range(reps):
+        pick = [rnd.choice(units) for _ in range(k)]
+        vals.append(sum(d for d, _ in pick) / sum(n for _, n in pick))
+    vals.sort()
+    return vals[int(0.025 * reps)], vals[int(0.975 * reps) - 1]
+
+
+def import_games(a):
+    src = a[a.index("--import") + 1]
+    if "--as" not in a:
+        sys.exit("--import needs --as <player> (who \"me\" is)")
+    player = a[a.index("--as") + 1]
+    deck = a[a.index("--deck") + 1] if "--deck" in a else None
+    fmt = a[a.index("--format") + 1] if "--format" in a else "75"
+    if deck and not os.path.exists(os.path.join(DECKS, deck)):
+        sys.exit(f"no deck file {deck} in league_data/decks/")
+    head = [l for l in open(GAMES_TSV) if l.startswith("#")]
+    have = read_games()
+    cols = ["game", "date", "session", "format", "pod", "winner", "hero", "source", "notes"]
+    seen = {(r["date"], r["session"], r["pod"], r["winner"], r["notes"]) for r in have}
+    nxt = max((int(r["game"]) for r in have), default=0) + 1
+    added = []
+    with open(src, newline="") as f:
+        for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"):
+            seats = []
+            for s_ in r["pod"].split(";"):
+                s_ = s_.strip()
+                if s_ == "?" or "=" not in s_:
+                    seats.append("?")
+                    continue
+                p, dk = s_.split("=", 1)
+                if p == "me":
+                    p, dk = player, deck or dk
+                if not os.path.exists(os.path.join(DECKS, dk)):
+                    print(f"  note: no deck file {dk!r} for {p}; that seat becomes \"?\"")
+                    seats.append("?")
+                    continue
+                seats.append(f"{p}={dk}")
+            if not any(x.startswith(player + "=") for x in seats):
+                sys.exit(f"row {r['game']}: {player}'s deck file not found; pass --deck <file in league_data/decks/>")
+            winner = player if r["winner"] == "me" else r["winner"]
+            row = {"game": "", "date": r["date"], "session": r["session"], "format": r["format"] or fmt,
+                   "pod": ";".join(seats), "winner": winner, "hero": player,
+                   "source": r["source"] or "app game log", "notes": r["notes"]}
+            if (row["date"], row["session"], row["pod"], row["winner"], row["notes"]) in seen:
+                continue
+            row["game"] = str(nxt)
+            nxt += 1
+            added.append(row)
+    if added:
+        with open(GAMES_TSV, "a", newline="") as f:
+            for row in added:
+                f.write("\t".join(row[c] for c in cols) + "\n")
+    print(f"Added {len(added)} games to {GAMES_TSV}" + ("" if added else " (all already there)"))
+
+
 def main():
     a = sys.argv[1:]
+    if "--import" in a:
+        return import_games(a)
     games = int(a[a.index("--games") + 1]) if "--games" in a else 4000
     focus = float(a[a.index("--focus") + 1]) if "--focus" in a else None
     d = data_dir()
@@ -167,6 +244,7 @@ def main():
           f"difference {sum(diff) / n:+.3f} nats (95% bootstrap {dlo:+.3f} to {dhi:+.3f}; negative = better than chance)")
 
     # 2. Leaderboard records against league-wide win rates of today's deck files.
+    lb_units = []
     lb = []
     for line in open(LEADERBOARD):
         m = re.match(r"\|\s*(\w+)\s*\|[^|]*\|[^|]*\|\s*(\d+)\s*\|\s*(\d+)-(\d+)", line)
@@ -183,14 +261,35 @@ def main():
             acc[same][0] += -(w * math.log(max(q, 1e-3)) + (g - w) * math.log(max(1 - q, 1e-3)))
             acc[same][1] += -(w * math.log(0.25) + (g - w) * math.log(0.75))
             acc[same][2] += g
+            if same:
+                lb_units.append((-(w * math.log(max(q, 1e-3)) + (g - w) * math.log(max(1 - q, 1e-3)))
+                                 + (w * math.log(0.25) + (g - w) * math.log(0.75)), g))
             l2, h2 = wilson(w, g)
             print(f"  {p:<8} real {w}-{g - w} ({w / g:.0%}, 95% {l2:.0%}-{h2:.0%})   sim {q:.0%}"
                   + ("" if same else f"   (commander changed: {CHANGED[p]})"))
         s_, b_, n_ = acc[True]
-        print(f"  log-loss per player-game, same commanders only: simulator {s_ / n_:.3f}, base rate {b_ / n_:.3f} ({n_} player-games)")
+        llo, lhi = ratio_bootstrap(lb_units)
+        print(f"  log-loss per player-game, same commanders only: simulator {s_ / n_:.3f}, base rate {b_ / n_:.3f}, "
+              f"difference {(s_ - b_) / n_:+.3f} (95% bootstrap over players {llo:+.3f} to {lhi:+.3f}; {n_} player-games)")
         s2, b2, n2 = s_ + acc[False][0], b_ + acc[False][1], n_ + acc[False][2]
         print(f"  all players: simulator {s2 / n2:.3f}, base rate {b2 / n2:.3f} ({n2} player-games). A point check:"
-              f" player-games in one pod share one winner, so no interval is given.")
+              f" commanders have changed since, so these players are left out of the metrics.")
+
+    # 3. Everything pooled: logged games plus same-commander leaderboard players, resampled as units.
+    units = [(x, 1) for x in diff] + lb_units
+    all_n = sum(n_ for _, n_ in units)
+    all_mean = sum(x for x, _ in units) / all_n
+    alo, ahi = ratio_bootstrap(units)
+    unit_sd = math.sqrt(sum((x - all_mean * n_) ** 2 for x, n_ in units) / max(1, len(units) - 1))
+    per_unit = all_n / len(units)
+    need = ((1.96 * unit_sd / per_unit) / all_mean) ** 2 if all_mean < 0 else float("inf")
+    verdict = ("better than chance" if ahi < 0 else "worse than chance" if alo > 0 else "not distinguishable from chance")
+    print(f"\nAll real outcomes: {len(diff)} logged games + {len(lb_units)} leaderboard players ({all_n} predictions): "
+          f"simulator minus base rate {all_mean:+.3f} nats per prediction (95% bootstrap over units {alo:+.3f} to {ahi:+.3f}) "
+          f"-> {verdict}.")
+    if all_mean < 0 and ahi >= 0:
+        print(f"  If this effect is real, roughly {math.ceil(need)} units in all (now {len(units)}; each logged game "
+              f"adds one) would put the interval below 0.")
     shutil.rmtree(d, ignore_errors=True)
 
     if "--record" in a:
@@ -207,6 +306,10 @@ def main():
             f.write(f"calibration_league_logloss\t{today}\t{commit}\t{sim}\t{sum(diff) / n:.3f}\t{se_ll:.3f}\t0\t{n}\t"
                     f"confirmed\tresearch/tools/calibration.py --games {games}\tsim minus base-rate log-loss over {n} "
                     f"logged games; bootstrap 95% {dlo:+.3f}..{dhi:+.3f}\n")
+            f.write(f"calibration_all_logloss\t{today}\t{commit}\t{sim}\t{all_mean:.3f}\t{(ahi - alo) / (2 * 1.96):.3f}\t0\t"
+                    f"{len(units)}\tconfirmed\tresearch/tools/calibration.py --games {games}\t{len(diff)} logged games + "
+                    f"{len(lb_units)} leaderboard players ({all_n} predictions); unit bootstrap 95% {alo:+.3f}..{ahi:+.3f}; "
+                    f"{verdict}\n")
         print("\nRecorded in research/metrics/scoreboard.tsv")
 
 
