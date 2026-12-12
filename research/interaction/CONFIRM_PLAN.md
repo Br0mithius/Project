@@ -31,3 +31,9 @@ after merging main 59424cb (SIM 23).
 - **Model (section 6):** held-out test per round: every fifth variant set aside before any
   fitting; mean squared error of pairs model vs cards-only model vs the builder's own scores,
   bootstrap 95% CI over held-out variants.
+
+## Deviations
+
+- 12 Dec 07:40 UTC: the first r3 run (48937727939) was cancelled before any job finished, to
+  free runners for other PRs' CI; it is restarted unchanged (same rows, seeds, code) as
+  `r3_confirm_b` with at most 6 jobs at once. No result was seen before the restart.

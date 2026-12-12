@@ -53,6 +53,8 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      # At most 6 jobs at once: the account's 20 runners are shared with every PR's CI.
+      max-parallel: 6
       matrix:
         label: ${{ fromJson(needs.build.outputs.labels) }}
     env:
