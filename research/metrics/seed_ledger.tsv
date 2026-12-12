@@ -24,3 +24,5 @@ gate	1	4	PR 109 author builder_gate GATE_SEED (selection 1, held-out 2-4)	2026-1
 gate	101	303	PR 109 reviewer builder_gate GATE_SEED 101/202/303	2026-12-12	
 builder_bench	601	617	PR 109 reviewer final verdict (601-613, 617; 615 skipped)	2026-12-12	next free 619
 pod_compare	25101	25203	Thanos 75 SIM 25 swap screen (25101 pod, 25103 field) and confirm (25201 pod, 25203 field)	2026-12-12	
+builder_bench	619	633	relative filler floor check (619/621/623 run; 625-633 started and stopped, builds identical)	2026-12-12	next free 635
+gate	404	606	relative filler floor check (404 run; 505/606 stopped)	2026-12-12	

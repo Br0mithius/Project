@@ -392,11 +392,15 @@ pub fn is_filler(card: &Card) -> bool {
     !card.is_land() && jobs(card).is_empty()
 }
 
-/// Win-rate points over a vanilla 3-drop (less one standard error) at which a measured card
-/// counts as doing a job.
-pub const MEASURED_JOB_FLOOR: f32 = 0.5;
+/// Win-rate points above the deck's level (`SimValues::level`: the mean measured value of the
+/// commander's decks), less one standard error, at which a measured card counts as doing a
+/// job. Was 0.5 over the baseline itself, set on values whose level was about 0.27 (11 Dec);
+/// relative since 12 Dec, so a campaign's zero point (its baseline cards) doesn't move cards
+/// in or out of the pool. Variant 1024 puts the absolute 0.5 back.
+pub const MEASURED_JOB_FLOOR: f32 = 0.23;
+const MEASURED_JOB_FLOOR_ABS: f32 = 0.5;
 
-/// Filler for a cohesive build: no job, and not measured clearly above a vanilla 3-drop,
+/// Filler for a cohesive build: no job, and not measured clearly above the deck's level,
 /// as measured for the deck's commander (`analysis::measured_power`), not pooled over every
 /// deck. Pooled over the 22 campaign decks Rapid Rescue (+0.41 ± 0.08), She-Hulk, Jade
 /// Defender and Dependable Quinjet fell under the floor and left Thanos's pool, though the
@@ -409,7 +413,12 @@ pub fn is_filler_for(card: &Card, db: &crate::db::CardDb, commander: Option<&str
     } else {
         crate::analysis::measured_power(db, &card.name, commander)
     };
-    is_filler(card) && !p.is_some_and(|p| p.value - p.se >= MEASURED_JOB_FLOOR)
+    let floor = if crate::analysis::variant_on(1024) {
+        MEASURED_JOB_FLOOR_ABS
+    } else {
+        db.sim_values.level(commander) + MEASURED_JOB_FLOOR
+    };
+    is_filler(card) && !p.is_some_and(|p| p.value - p.se >= floor)
 }
 
 /// `coll` without filler: the pool a cohesive build may draw from (lands kept).
@@ -446,8 +455,8 @@ mod tests {
         // the shape of 11 Dec - low in most decks, high and precise in the Thanos lists.
         use crate::playtest::simvalues::{Measurement, SimValues, SIM_VERSION};
         let mut db = db();
-        let m = |deck: &str, value: f32, se: f32| Measurement {
-            card: "Rapid Rescue".into(),
+        let mm = |card: &str, deck: &str, value: f32, se: f32| Measurement {
+            card: card.into(),
             deck: deck.into(),
             value,
             se,
@@ -455,22 +464,79 @@ mod tests {
             sim: SIM_VERSION,
             date: "2026-12-11".into(),
         };
+        let rows = |thanos_shift: f32| {
+            let decks = [
+                ("Tatyova, Benthic Druid (league_Drake)", 0.2, 0.15),
+                ("Ramos, Dragon Engine (league_Spencer)", 0.05, 0.06),
+                ("Super-Skrull (league_Javi)", 0.4, 0.12),
+                ("Kwia Vigorbloom (peer_Kwia_Vigorbloom)", -0.1, 0.2),
+                ("Thanos, the Mad Titan (owner_Thanos)", 1.3, 0.3),
+                (
+                    "Thanos, the Mad Titan (peer_Thanos_the_Mad_Titan)",
+                    1.1,
+                    0.25,
+                ),
+            ];
+            let mut out = Vec::new();
+            for (d, v, se) in decks {
+                let shift = if d.starts_with("Thanos") {
+                    thanos_shift
+                } else {
+                    0.0
+                };
+                out.push(mm("Rapid Rescue", d, v + shift, se));
+                // The rest of the deck sits at its zero point (the deck's level).
+                for i in 0..20 {
+                    out.push(mm(&format!("Other card {i}"), d, shift, 0.3));
+                }
+            }
+            out
+        };
+        for shift in [0.0, -0.7, 0.6] {
+            let mut v = SimValues::default();
+            v.add(rows(shift));
+            db.sim_values = v;
+            let c = db.get("Rapid Rescue").unwrap().clone();
+            assert!(is_filler(&c));
+            // Pooled over every deck it sits under the floor; the Thanos lists measure it
+            // well above, so it stays in Thanos's pool, wherever the Thanos campaign's zero
+            // point lies.
+            if shift == 0.0 {
+                assert!(is_filler_for(&c, &db, None));
+            }
+            assert!(
+                !is_filler_for(&c, &db, Some("Thanos, the Mad Titan")),
+                "shift {shift}"
+            );
+        }
+    }
+
+    #[test]
+    fn deck_level_is_the_commanders_mean() {
+        use crate::playtest::simvalues::{Measurement, SimValues, SIM_VERSION};
+        let m = |card: &str, deck: &str, value: f32| Measurement {
+            card: card.into(),
+            deck: deck.into(),
+            value,
+            se: 0.3,
+            games: 1500,
+            sim: SIM_VERSION,
+            date: "2026-12-12".into(),
+        };
         let mut v = SimValues::default();
         v.add(vec![
-            m("Tatyova, Benthic Druid (league_Drake)", 0.2, 0.15),
-            m("Ramos, Dragon Engine (league_Spencer)", 0.05, 0.06),
-            m("Super-Skrull (league_Javi)", 0.4, 0.12),
-            m("Kwia Vigorbloom (peer_Kwia_Vigorbloom)", -0.1, 0.2),
-            m("Thanos, the Mad Titan (owner_Thanos)", 1.3, 0.3),
-            m("Thanos, the Mad Titan (peer_Thanos_the_Mad_Titan)", 1.1, 0.25),
+            m("A", "Thanos, the Mad Titan (x)", 1.0),
+            m("B", "Thanos, the Mad Titan (x)", 0.0),
+            m("A", "Super-Skrull (y)", -1.0),
+            m("Command Tower", "Super-Skrull (y) [land vs basic]", 9.0),
         ]);
-        db.sim_values = v;
-        let c = db.get("Rapid Rescue").unwrap().clone();
-        assert!(is_filler(&c));
-        // Pooled over every deck it sits under the floor; the Thanos lists measure it well
-        // above, so it stays in Thanos's pool.
-        assert!(is_filler_for(&c, &db, None));
-        assert!(!is_filler_for(&c, &db, Some("Thanos, the Mad Titan")));
+        assert!((v.level(Some("Thanos, the Mad Titan")) - 0.5).abs() < 1e-6);
+        assert!((v.level(Some("Super-Skrull")) + 1.0).abs() < 1e-6);
+        assert!((v.level(None) - 0.0).abs() < 1e-6, "lands left out");
+        assert!(
+            (v.level(Some("Nobody")) - 0.0).abs() < 1e-6,
+            "falls back to every deck"
+        );
     }
 
     #[test]
