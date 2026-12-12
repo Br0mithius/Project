@@ -11602,8 +11602,8 @@ fn becomes_types(text: &str) -> (u16, Vec<String>) {
         .unwrap_or("");
     let mut types = 0u16;
     let mut subs = Vec::new();
-    for w in rest.split_whitespace() {
-        let w = w.trim_end_matches([',', '.']);
+    for raw in rest.split_whitespace() {
+        let w = raw.trim_end_matches([',', '.']);
         if matches!(w, "with" | "until" | "and" | "in" | "that" | "named") {
             break;
         }
@@ -11615,7 +11615,7 @@ fn becomes_types(text: &str) -> (u16, Vec<String>) {
             w if w.contains('/') => {}
             w => subs.push(w.to_string()),
         }
-        if w.ends_with([',', '.']) {
+        if raw.ends_with([',', '.']) {
             break;
         }
     }
