@@ -795,6 +795,7 @@ pub fn lab(
             tx,
             slices,
             round: RefCell::new(Round::default()),
+            started: js_sys::Date::now(),
         });
         lab_round(&state);
         return true;
@@ -822,6 +823,8 @@ struct LabState {
     tx: Sender<(bool, Option<crate::lab::LabReport>)>,
     slices: usize,
     round: RefCell<Round>,
+    /// When the phase started (each round's report times only that round).
+    started: f64,
 }
 
 #[derive(Default)]
@@ -880,8 +883,11 @@ fn lab_answer(st: &Rc<LabState>, slice: usize, step: Option<LabStep>) {
         return;
     }
     match step {
-        Some(LabStep::Done(report)) => {
+        Some(LabStep::Done(mut report)) => {
             st.round.borrow_mut().finished = true;
+            if let Some(r) = report.as_mut() {
+                r.seconds = ((js_sys::Date::now() - st.started) / 1000.0) as f32;
+            }
             let _ = st.tx.send((st.table, report));
         }
         Some(LabStep::Part(part)) => {

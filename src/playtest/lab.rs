@@ -407,7 +407,9 @@ pub mod farm {
             return Some(Outcomes { games, wins: vec![vec![false; games as usize]; decks] });
         }
         if let Some(o) = memo {
-            debug_assert!(o.games == games && o.wins.len() == decks, "farm replay diverged");
+            // A replay that doesn't match the memo is a bug: stop (in a worker the page then
+            // retries the slice once and fails the phase) rather than use wrong outcomes.
+            assert!(o.games == games && o.wins.len() == decks, "farm replay diverged");
             done.fetch_add(decks * games as usize, Ordering::Relaxed);
             return Some(o);
         }

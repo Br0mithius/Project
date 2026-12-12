@@ -1384,6 +1384,10 @@ impl GuiApp {
                     }
                 });
             ui.separator();
+            // On a phone the deck name starts a new line (the bar would cut it off).
+            if Self::narrow(ui) {
+                ui.end_row();
+            }
             ui.label("Deck:");
             ui.add(egui::TextEdit::singleline(&mut self.deck_name).desired_width(140.0));
             if ui.button("Save").on_hover_text("Save to the decks folder").clicked() {
@@ -4067,38 +4071,38 @@ impl GuiApp {
 
     fn trade_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.heading("Trades & Value Points");
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
+        // Two columns, or one under the other on a phone.
+        let left = |this: &mut GuiApp, ui: &mut Ui, acts: &mut Vec<Action>| {
             ui.label(RichText::new("Trade-in plan for this round").strong().size(16.0));
             ui.label("Each round you must trade in at least 10 VP; any shortfall becomes debt. Only spare copies are suggested - cards in your deck are kept.");
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("Target VP");
-                ui.add(egui::DragValue::new(&mut self.trade_target).range(1..=60));
+                ui.add(egui::DragValue::new(&mut this.trade_target).range(1..=60));
                 ui.label("Planning to claim:");
-                ui.selectable_value(&mut self.trade_need, 0, "nothing rare");
-                ui.selectable_value(&mut self.trade_need, 1, "a rare");
-                ui.selectable_value(&mut self.trade_need, 2, "a mythic");
+                ui.selectable_value(&mut this.trade_need, 0, "nothing rare");
+                ui.selectable_value(&mut this.trade_need, 1, "a rare");
+                ui.selectable_value(&mut this.trade_need, 2, "a mythic");
             });
-            let need = match self.trade_need {
+            let need = match this.trade_need {
                 1 => Some("rare"),
                 2 => Some("mythic"),
                 _ => None,
             };
-            let key = (self.trade_target, self.trade_need);
-            if self.memo.trade.as_ref().is_none_or(|(k, _)| *k != key) {
-                let plan = league::plan_trade_in(&self.deck, &self.db, &self.coll, &self.rules, self.trade_target, need)
+            let key = (this.trade_target, this.trade_need);
+            if this.memo.trade.as_ref().is_none_or(|(k, _)| *k != key) {
+                let plan = league::plan_trade_in(&this.deck, &this.db, &this.coll, &this.rules, this.trade_target, need)
                     .into_iter()
                     .map(|t| (t.card.clone(), t.copies, t.vp, t.why))
                     .collect();
-                self.memo.trade = Some((key, plan));
+                this.memo.trade = Some((key, plan));
             }
             let plan: Vec<(Card, u32, u32, String)> =
-                self.memo.trade.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
+                this.memo.trade.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
             let total: u32 = plan.iter().map(|p| p.2).sum();
             ui.label(
                 RichText::new(format!("Plan: {} VP", total))
                     .strong()
-                    .color(if total >= self.trade_target { Color32::from_rgb(130, 220, 130) } else { Color32::from_rgb(255, 150, 110) }),
+                    .color(if total >= this.trade_target { Color32::from_rgb(130, 220, 130) } else { Color32::from_rgb(255, 150, 110) }),
             );
             if need.is_some() {
                 ui.label(RichText::new("Rarity floor: claiming a rare needs a rare traded in; a mythic needs a mythic or two rares.").small());
@@ -4107,21 +4111,21 @@ impl GuiApp {
             home::card(ui, "This round's budget", |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.label("Games won since last round");
-                    ui.add(egui::DragValue::new(&mut self.trade_wins).range(0..=10))
+                    ui.add(egui::DragValue::new(&mut this.trade_wins).range(0..=10))
                         .on_hover_text("Each win is worth 5 VP this round");
                 });
-                let bonus = self.trade_wins * 5;
+                let bonus = this.trade_wins * 5;
                 let mut cost = 0u32;
                 let mut remove = None;
                 let rares_in = plan.iter().filter(|p| p.0.rarity.eq_ignore_ascii_case("rare")).map(|p| p.1).sum::<u32>();
                 let mythics_in = plan.iter().filter(|p| p.0.rarity.eq_ignore_ascii_case("mythic")).map(|p| p.1).sum::<u32>();
                 let mut floor_note = None;
                 ui.label(RichText::new("Claims").strong());
-                if self.trade_claims.is_empty() {
+                if this.trade_claims.is_empty() {
                     ui.label(RichText::new("None yet - add cards below.").weak());
                 }
-                for (i, name) in self.trade_claims.iter().enumerate() {
-                    let Some(c) = self.db.get(name) else { continue };
+                for (i, name) in this.trade_claims.iter().enumerate() {
+                    let Some(c) = this.db.get(name) else { continue };
                     let vp = league::vp_value(c) * 2;
                     cost += vp;
                     ui.horizontal(|ui| {
@@ -4140,17 +4144,17 @@ impl GuiApp {
                     }
                 }
                 if let Some(i) = remove {
-                    self.trade_claims.remove(i);
+                    this.trade_claims.remove(i);
                 }
                 ui.add(
-                    egui::TextEdit::singleline(&mut self.trade_claim_query)
+                    egui::TextEdit::singleline(&mut this.trade_claim_query)
                         .hint_text("Add a claim: type a card name...")
                         .desired_width(260.0),
                 );
-                let q = crate::db::normalize(&self.trade_claim_query);
+                let q = crate::db::normalize(&this.trade_claim_query);
                 if q.len() >= 2 {
-                    let gone = crate::upgrades::unavailable(&self.data_dir);
-                    let matches: Vec<String> = self
+                    let gone = crate::upgrades::unavailable(&this.data_dir);
+                    let matches: Vec<String> = this
                         .db
                         .cards
                         .iter()
@@ -4162,8 +4166,8 @@ impl GuiApp {
                     ui.horizontal_wrapped(|ui| {
                         for m in matches {
                             if ui.small_button(&m).clicked() {
-                                self.trade_claims.push(m);
-                                self.trade_claim_query.clear();
+                                this.trade_claims.push(m);
+                                this.trade_claim_query.clear();
                             }
                         }
                     });
@@ -4205,7 +4209,7 @@ impl GuiApp {
                         for (card, copies, vp, why) in row {
                             ui.allocate_ui_with_layout(vec2(cell, 0.0), Layout::top_down(Align::Min), |ui| {
                                 ui.set_width(cell);
-                                let resp = self.show_card(
+                                let resp = this.show_card(
                                     ui,
                                     CardLook { card, width: 130.0, image: None, badge: Some(format!("{} VP", vp)), dimmed: false, selected: false },
                                 );
@@ -4223,12 +4227,13 @@ impl GuiApp {
                 }
             });
 
-            let ui = &mut cols[1];
-            let total_vp: u32 = self
+        };
+        let right = |this: &mut GuiApp, ui: &mut Ui| {
+            let total_vp: u32 = this
                 .coll
                 .counts
                 .iter()
-                .filter_map(|(n, c)| self.db.get(n).map(|x| league::vp_value(x) * c))
+                .filter_map(|(n, c)| this.db.get(n).map(|x| league::vp_value(x) * c))
                 .sum();
             ui.label(RichText::new("Values").strong().size(16.0));
             ui.label(format!("Your whole pool is worth {} VP if traded in.", total_vp));
@@ -4262,7 +4267,7 @@ impl GuiApp {
             });
             ui.add_space(8.0);
             ui.label(RichText::new("Shop (30 VP each, one purchase per session)").strong());
-            let id = self.deck.identity(&self.db).unwrap_or(ColorSet(0b11111));
+            let id = this.deck.identity(&this.db).unwrap_or(ColorSet(0b11111));
             for (colour, items) in league::SHOP {
                 let relevant = match colour {
                     "Land" | "Colorless" => true,
@@ -4274,7 +4279,20 @@ impl GuiApp {
                         .color(if relevant { Color32::from_rgb(200, 230, 200) } else { Color32::from_gray(120) }),
                 );
             }
-        });
+        };
+        if Self::narrow(ui) {
+            ScrollArea::vertical().id_salt("trade_narrow").auto_shrink([false, false]).show(ui, |ui| {
+                left(self, ui, acts);
+                ui.add_space(12.0);
+                right(self, ui);
+            });
+        } else {
+            ui.columns(2, |cols| {
+                let (a, b) = cols.split_at_mut(1);
+                left(self, &mut a[0], acts);
+                right(self, &mut b[0]);
+            });
+        }
     }
 
     // ------------------------------------------------------------------ upgrades
@@ -5435,7 +5453,8 @@ impl eframe::App for GuiApp {
             }
             Tab::Trade => {
                 self.side_inspector(ui, &mut acts, "inspector_t");
-                self.central(ui, "trade_tab", |this, ui| this.trade_tab(ui, &mut acts));
+                // One column when narrow (no sideways scroll).
+                egui::CentralPanel::default().show(ui, |ui| self.trade_tab(ui, &mut acts));
             }
             Tab::Upgrades => {
                 self.side_inspector(ui, &mut acts, "inspector_u");
