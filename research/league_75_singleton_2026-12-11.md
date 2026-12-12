@@ -20,6 +20,12 @@ schedule had 60-card singleton for Sessions 6-9 and 75 cards from Session 10.
   and `msh-cli` move a saved session that has passed on to the next one
   (`app_rules_live`): a file saved for Session 5 builds Session 6's 75-card decks. Research
   tools keep `app_rules`, which does not depend on today's date.
+- `src/db.rs` (12 Dec, owner: "make sure you change the app to default to 75 card
+  singleton now"): the built-in rules, used for a new data folder before a session is set
+  and whenever a rules.json can't be read, are 75 cards, singleton, Session 6 (were 60
+  cards, duplicates, custom). 60 cards with duplicates stays available as custom rules
+  (`rules deck_size 60`, `rules singleton false`, or the window's custom size). The real
+  opponents' trade picks are merged under these rules too; their decks come out identical.
 - `research/s5_setup/rules.json` and `s6_setup/rules.json`: 75 cards, singleton, session 6.
   `s5_setup` keeps its name (tools, campaigns and notes point to it). Both `table.json`
   files now equal `league_data/table.json` (the research copies still had the older Javi
