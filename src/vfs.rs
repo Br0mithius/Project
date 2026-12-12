@@ -223,6 +223,12 @@ mod web {
         }
     }
 
+    /// Every file under `dir` (any depth), with its path.
+    pub fn files_under(dir: impl AsRef<Path>) -> Vec<(String, Vec<u8>)> {
+        let d = format!("{}/", key(dir.as_ref()).trim_end_matches('/'));
+        with(|m| m.iter().filter(|(k, _)| k.starts_with(&d)).map(|(k, v)| (k.clone(), v.clone())).collect())
+    }
+
     /// The files and folders directly in `p`.
     pub fn read_dir(p: impl AsRef<Path>) -> Result<std::vec::IntoIter<Result<DirEntry>>> {
         let dir = format!("{}/", key(p.as_ref()).trim_end_matches('/'));

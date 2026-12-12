@@ -1,3 +1,4 @@
+#![cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), allow(dead_code, unused_imports, unused_variables))]
 //! The Play tab: you play the Deck Builder's deck by hand against three simulated league
 //! opponents, with the simulator's own rules engine (`playtest::human`). Mana is tapped by
 //! hand; "Report bug" saves everything needed to replay the game to that moment.
