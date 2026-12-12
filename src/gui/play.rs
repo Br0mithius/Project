@@ -27,6 +27,8 @@ const MANA: [Color32; 6] = [
 pub(super) struct PlayState {
     /// On a phone-width window: the side panel (buttons, log) shown as a sheet.
     side_open: bool,
+    /// The game end (seed, round) at which the sheet was last closed for Game over.
+    sheet_closed_at: Option<(u64, u32)>,
     handle: Option<PlayHandle>,
     setup: Option<Setup>,
     /// The pending question, and whether manual tapping and edits are allowed now.
