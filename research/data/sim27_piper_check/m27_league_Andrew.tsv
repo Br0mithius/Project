@@ -1,0 +1,11 @@
+# measure_commander: Gandalf, Goblins' Bane + The Prismatic Piper - deck /tmp/wopt/research/data/campaign_ec72db5/inputs/decks/league_Andrew.txt - SIM_VERSION 27
+# baseline: average of 5 typical cards of each cost (seed 1): Dwarven Mauler | Most Decrepit Old Bird | Marwyn, the Clearcutter | Diviner of Victory | Key to the Side-Door || Fblthp, Impossibly Lost | Precise Redaction | Firebrand Archer | Eardrum Rattler | Bulk Up || Goblin Smuggler | Chaos Warp | Cancel | Avengers Disassembled | Command the Stage || Krenko, Mob Boss | Uneasy Partings | Sower of Chaos | Sphinx of Forgotten Lore | Micromancer || Ironheart, Clever Champion | Icewind Elemental | Awaken the Inferno | Incinerating Blast | Shipwreck Dowser || Niv-Mizzet, Visionary | Extravagant Replication | Etali, Primal Storm | Lake-town Mariners | Kiora of Fire and Ashes || Multiversal Incursion | Smaug, the Great Calamity | Drakuseth, Maw of Flames | Meteor Golem | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Abrade	own	-0.133	0.283	600	-0.171	0.229	1400	-0.160	0.181	27	27101	2026-12-12
+Confiscate	own	-0.200	0.334	600	-0.214	0.197	1400	-0.210	0.171	27	27101	2026-12-12
+Hawkeye, Young Avenger	own	-0.400	0.305	600	-0.043	0.138	1400	-0.150	0.133	27	27101	2026-12-12
+Mischievous Mystic	own	-0.100	0.273	600	-0.314	0.129	1400	-0.250	0.122	27	27101	2026-12-12
+Negate	own	-0.233	0.243	600	-0.371	0.127	1400	-0.330	0.115	27	27101	2026-12-12
+Opt	own	-0.233	0.307	600	-0.014	0.194	1400	-0.080	0.164	27	27101	2026-12-12
+Scrawling Crawler	own	0.200	0.320	600	0.114	0.157	1400	0.140	0.146	27	27101	2026-12-12
+Thought Vessel	own	-0.133	0.323	600	-0.157	0.193	1400	-0.150	0.166	27	27101	2026-12-12

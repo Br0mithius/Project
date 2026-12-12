@@ -1899,8 +1899,8 @@ impl App {
             "{}",
             self.style.dim(
                 "The builder picks cards by score. To check it with playtests - what each card is worth, \
-                 better additions from your pool, other colour sets - run `lab` (about a minute) or \
-                 `lab thorough` (about five)."
+                 better additions from your pool, other colour sets - run `lab` (up to about 3 minutes) or \
+                 `lab thorough` (up to about 20)."
             )
         );
     }
@@ -2084,7 +2084,7 @@ impl App {
         println!(
             "{}",
             self.style.dim(&format!(
-                "Optimising {} against {} ({}; a few minutes quick, longer thorough)...",
+                "Optimising {} against {} ({}; up to about {:.0} minutes)...",
                 cmd.name,
                 if opp.table.is_empty() {
                     "a peer field (decks about as strong as yours)".to_string()
@@ -2094,10 +2094,11 @@ impl App {
                         opp.table.len()
                     )
                 },
-                effort.name
+                effort.name,
+                effort.budget_minutes()
             ))
         );
-        let progress = crate::lab::Progress::new();
+        let progress = crate::lab::Progress::for_effort(effort, 1);
         let rounds = if effort == crate::lab::Effort::THOROUGH {
             4
         } else {
@@ -2766,17 +2767,13 @@ impl App {
         println!(
             "{}",
             self.style.dim(&format!(
-                "Playtesting {} ({}, about {} on 4 cores)...",
+                "Playtesting {} ({}, up to about {:.0} minutes)...",
                 cmd.name,
                 effort.name,
-                if effort == crate::lab::Effort::THOROUGH {
-                    "five minutes"
-                } else {
-                    "a minute"
-                }
+                effort.budget_minutes()
             ))
         );
-        let progress = crate::lab::Progress::new();
+        let progress = crate::lab::Progress::for_effort(effort, 1);
         let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
         let report = crate::par::scope(|s| {
             let job = s.spawn(|| {

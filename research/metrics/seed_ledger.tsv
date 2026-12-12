@@ -36,3 +36,9 @@ policy_ab	99001	99001	pilot Echo card-level check (measure_commander, Andrew)	20
 policy_ab	99101	99102	pilot CHUMP_OPEN screens (99101 panel; 99102 pod_compare Pet/Magnigoth/Bear)	2026-12-12	
 policy_ab	99201	99208	pilot CHUMP_OPEN confirmation	2026-12-12	
 policy_ab	99301	99309	PR 134 reviewer (99301-99306 panel, 99301-99302 every seat, 99309 Pet pod)	2026-12-12	next fresh 99310+
+deck_compare	647	649	optimiser time budget quality check (King T'Challa, The Sentry builds at seed 801; 20k games each)	2026-12-12	next free bench seed 651
+gate	808	808	optimiser time budget: builder_gate --refine with OPT_BUDGET_MIN=10	2026-12-12	
+measure	27101	27101	SIM 27 Piper drift check (measure_commander, Andrew + John, 8 cards each, SIM 26 vs 27)	2026-12-12	
+deck_compare	651	665	PR 135 reviewer (odd seeds; budgeted vs unbudgeted refine, King T'Challa)	2026-12-12	next free bench seed 669
+opt_time	667	667	PR 135 reviewer timing (Thanos refine 10 min)	2026-12-12	
+gate	909	909	PR 135 reviewer builder_gate --refine budgeted	2026-12-12	

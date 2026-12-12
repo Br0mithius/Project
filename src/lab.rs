@@ -118,7 +118,7 @@ impl From<EffortWire> for Effort {
 }
 
 impl Effort {
-    /// About a minute on 4 cores.
+    /// Up to about 3 minutes in the app (`budget_minutes`).
     pub const QUICK: Effort = Effort {
         name: "quick",
         screen: 800,
@@ -142,7 +142,8 @@ impl Effort {
         colors: 2000,
         max_swaps: 3,
     };
-    /// About five minutes on 4 cores.
+    /// Up to about 20 minutes in the app (`budget_minutes`); a full search at 75 cards takes
+    /// well over 40 minutes on 4 cores.
     pub const THOROUGH: Effort = Effort {
         name: "thorough",
         screen: 3000,
@@ -153,6 +154,51 @@ impl Effort {
         colors: 6000,
         max_swaps: 6,
     };
+
+    /// The same search on fewer games: every stage's games times `f` (at most 1), down to
+    /// floors that still tell a few-point swap from noise (screens 400, additions 600,
+    /// confirmations 2,000).
+    pub fn scaled(self, f: f32) -> Effort {
+        if f >= 1.0 {
+            return self;
+        }
+        let sc = |g: u32, floor: u32| ((g as f32 * f) as u32).max(floor.min(g));
+        Effort {
+            name: self.name,
+            screen: sc(self.screen, 400),
+            additions: sc(self.additions, 600),
+            bench: self.bench,
+            cut_slots: self.cut_slots,
+            confirm: sc(self.confirm, 2000),
+            colors: sc(self.colors, 600),
+            max_swaps: self.max_swaps,
+        }
+    }
+
+    /// Deck-games one lab round plays at this effort (an estimate: the land and package
+    /// checks and re-confirmations vary), for a deck of `spells` spells with `bench` bench
+    /// cards and `colour_sets` other colour sets (0 when only one).
+    pub fn round_games(&self, spells: usize, bench: usize, colour_sets: usize) -> usize {
+        let a = spells + 3 + 4;
+        let b = self.cut_slots * (self.bench.min(bench) + 1) + 1;
+        let c = 2 * self.max_swaps.min(4) + 2;
+        let d = if colour_sets > 1 { colour_sets + 1 } else { 0 };
+        a * self.screen as usize
+            + b * self.additions as usize
+            + c * self.confirm as usize
+            + d * self.colors as usize
+    }
+
+    /// The time budget the app gives this effort, in minutes on the reference machine
+    /// (4 cores): quick 3, the optimiser's refine 10, thorough 20. At 75 cards a full
+    /// thorough search took over 40 minutes and refine's swap search over 30 (12 Dec).
+    pub fn budget_minutes(&self) -> f32 {
+        match self.name {
+            "quick" => 3.0,
+            "refine" => 10.0,
+            _ => 20.0,
+        }
+    }
 
     pub fn parse(s: &str) -> Option<Effort> {
         match s.trim().to_lowercase().as_str() {
@@ -170,6 +216,20 @@ impl Effort {
 fn halving() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("MSH_HALVING").is_ok_and(|v| v != "0"))
+}
+
+/// Deck-games one core plays a second in 75-card games against the league's table (about
+/// 65 measured on the 4-core cloud runner, 12 Dec: 260 a second in all, King T'Challa's
+/// optimiser run).
+pub const DECK_GAMES_PER_CORE_SECOND: f32 = 65.0;
+
+/// The deck-games `minutes` of this machine's cores play (`Progress::set_budget`). The budget
+/// scales with the core count, not core speed: a machine with slower or busy cores plays the
+/// same games and takes longer (about 50% over on a loaded 4-core box). Cutoffs fall on game
+/// counts, so a seed gives the same deck on any machine with the same core count.
+pub fn budget_games(minutes: f32) -> usize {
+    let cores = crate::par::available_parallelism().map_or(1, |n| n.get()) as f32;
+    (minutes * 60.0 * DECK_GAMES_PER_CORE_SECOND * cores) as usize
 }
 
 /// Seeds for each stage: every stage plays different games, so a change picked because it
@@ -211,6 +271,13 @@ pub struct Progress {
     pub total: AtomicUsize,
     pub cancel: AtomicBool,
     stage: Mutex<String>,
+    /// The most deck-games the job may play (0: no limit). The app sets it from a time
+    /// budget (`budget_games`); stages scale their games down to fit, and the optimiser
+    /// stops starting rounds once a round no longer fits.
+    pub budget: AtomicUsize,
+    /// Deck-games kept back for a later stage (the optimiser's final check): a lab round
+    /// sizes itself to the budget less this.
+    pub reserve: AtomicUsize,
 }
 
 impl Progress {
@@ -231,8 +298,36 @@ impl Progress {
         if let Ok(mut st) = self.stage.lock() {
             *st = s.to_string();
         }
+        if std::env::var("MSH_STAGE_LOG").is_ok() {
+            static T0: std::sync::OnceLock<web_time::Instant> = std::sync::OnceLock::new();
+            let t = T0.get_or_init(web_time::Instant::now).elapsed().as_secs_f32();
+            eprintln!("[stage {t:7.1}s, {} games] {s}", self.done.load(Ordering::Relaxed));
+        }
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
         crate::webjobs::tick();
+    }
+
+    /// A new job's progress with the app's time budget for `effort` (`Effort::budget_minutes`
+    /// of this machine's cores), split over `parts` jobs run one after another.
+    pub fn for_effort(effort: Effort, parts: usize) -> Progress {
+        let p = Progress::new();
+        p.set_budget(budget_games(effort.budget_minutes() / parts.max(1) as f32));
+        p
+    }
+
+    /// Caps the job at `games` deck-games (see `budget`).
+    pub fn set_budget(&self, games: usize) {
+        self.budget.store(games, Ordering::Relaxed);
+    }
+
+    /// Deck-games left in the budget for the current stage (the reserve kept back), or None
+    /// without a budget.
+    pub fn left(&self) -> Option<usize> {
+        let b = self.budget.load(Ordering::Relaxed);
+        (b > 0).then(|| {
+            b.saturating_sub(self.done.load(Ordering::Relaxed))
+                .saturating_sub(self.reserve.load(Ordering::Relaxed))
+        })
     }
 
     pub fn cancel(&self) {
@@ -591,6 +686,25 @@ pub fn explore_with(
         .filter(|(c, _)| !c.is_land())
         .collect();
     let colour_sets = color_options(commander, piper, db, coll, rules);
+    // With a budget (`Progress::budget`), every stage plays proportionally fewer games so
+    // the round fits in what's left.
+    let mut effort = effort;
+    if let Some(left) = progress.left() {
+        let sets = if effort.colors > 0 { colour_sets.len() } else { 0 };
+        let full = effort.round_games(spells.len(), bench.len(), sets);
+        if left < full {
+            effort = effort.scaled(left as f32 / full as f32);
+            notes.push(format!(
+                "Played on fewer games to fit the time budget ({:.0}% of the planned games).",
+                100.0 * effort.round_games(spells.len(), bench.len(), sets) as f32 / full as f32
+            ));
+        }
+    }
+    let colour_sets = if effort.colors > 0 {
+        colour_sets
+    } else {
+        Vec::new()
+    };
 
     // Rough plan of the work, refined as stages are planned.
     let stage_a = spells.len() + 3 + 4;
@@ -1556,6 +1670,30 @@ impl LabReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn budget_scales_effort_and_counts_what_is_left() {
+        let e = Effort::THOROUGH;
+        assert_eq!(e.scaled(1.0), e);
+        let h = e.scaled(0.5);
+        assert_eq!((h.screen, h.additions, h.confirm), (1500, 1200, 5000));
+        assert_eq!((h.bench, h.cut_slots, h.max_swaps), (e.bench, e.cut_slots, e.max_swaps));
+        // Floors: never below a few-point resolution.
+        let t = e.scaled(0.01);
+        assert_eq!((t.screen, t.additions, t.confirm), (400, 600, 2000));
+        assert!(h.round_games(40, 30, 0) * 2 <= e.round_games(40, 30, 0) + 10);
+        assert!(e.round_games(40, 30, 3) > e.round_games(40, 30, 0), "colour sets cost games");
+        let p = Progress::new();
+        assert_eq!(p.left(), None, "no budget, no limit");
+        p.set_budget(1000);
+        p.done.store(300, Ordering::Relaxed);
+        p.reserve.store(200, Ordering::Relaxed);
+        assert_eq!(p.left(), Some(500));
+        p.done.store(1500, Ordering::Relaxed);
+        assert_eq!(p.left(), Some(0));
+        assert!(Progress::for_effort(Effort::THOROUGH, 1).budget.load(Ordering::Relaxed)
+            > Progress::for_effort(Effort::QUICK, 1).budget.load(Ordering::Relaxed));
+    }
     use crate::card::COLORS;
     use crate::playtest::lab::{paired, play_all_threads};
     use std::collections::BTreeMap;
