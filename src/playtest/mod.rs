@@ -4244,6 +4244,11 @@ pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
                 continue;
             }
             g.take_turns(a, skips_first_draw(n, round, a));
+            // A replay that has shown its player what it needed stops here (the browser's
+            // Play tab, `human::ReplayIo`).
+            if g.human.as_ref().is_some_and(|h| h.io.finished()) {
+                return NO_WINNER;
+            }
             // (Everything put on the stack has resolved or been countered by now.)
             debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
             let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();

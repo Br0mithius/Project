@@ -307,6 +307,11 @@ pub trait HumanIo {
     fn send(&self, msg: FromEngine);
     /// The next message; never returns if the player is gone (unwinds with `Quit`).
     fn recv(&self) -> ToEngine;
+    /// True once the rest of the game no longer matters (the browser's replays): the game
+    /// stops at the end of the current turn.
+    fn finished(&self) -> bool {
+        false
+    }
 }
 
 /// Unwinds the engine thread when the GUI closed the game (caught in `start`).
@@ -3806,8 +3811,8 @@ impl WebGame {
 }
 
 /// `WebGame`'s player: answers from the queue; once it is empty, the GUI hears the game
-/// up to its next question, and the rest of the game (played out by the bot, as the
-/// browser can't stop a game midway) is not shown. (Used by the browser build; the
+/// up to its next question; the rest of that turn is played by the bot (the browser can't
+/// unwind a game midway), not shown, and the game stops at the turn's end (`finished`). (Used by the browser build; the
 /// desktop build has it for its test.)
 #[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), allow(dead_code))]
 pub(crate) struct ReplayIo {
@@ -3821,10 +3826,15 @@ impl HumanIo for ReplayIo {
         if !self.queue.borrow().is_empty() || self.asked.get() {
             return;
         }
-        if matches!(msg, FromEngine::Ask { .. }) {
+        // The GUI waits for a question, or for the state dump it asked for (the dump is
+        // sent while a question is open: going on would auto-answer that question).
+        if matches!(msg, FromEngine::Ask { .. } | FromEngine::Dump { .. }) {
             self.asked.set(true);
         }
         let _ = self.out.send(msg);
+    }
+    fn finished(&self) -> bool {
+        self.asked.get()
     }
     fn recv(&self) -> ToEngine {
         self.queue

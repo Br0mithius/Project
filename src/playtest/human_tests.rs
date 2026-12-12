@@ -3622,3 +3622,31 @@ fn a_replay_with_some_answers_shows_the_next_question_only() {
         assert_eq!(view.new_log, log[from..log_at[k]].to_vec());
     }
 }
+
+#[test]
+fn a_replay_ending_in_a_dump_request_shows_only_the_dump() {
+    // "Report bug" sends a dump request while a question is open: the replay must answer
+    // with the dump and not go on to auto-answer that question.
+    let db = db();
+    let setup = test_setup(&db, 29);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    for k in [0, 5, answers.len() / 2] {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut queue: std::collections::VecDeque<ToEngine> =
+            answers[..k].iter().cloned().map(ToEngine::Answer).collect();
+        queue.push_back(ToEngine::Dump);
+        let r = ReplayIo {
+            queue: RefCell::new(queue),
+            out: tx,
+            asked: Cell::new(false),
+        };
+        play_with(&setup, &db, Box::new(r));
+        let got: Vec<FromEngine> = rx.try_iter().collect();
+        assert_eq!(got.len(), 1, "only the dump after {} answers", k);
+        let FromEngine::Dump { answers: used, .. } = &got[0] else {
+            panic!("a dump after {} answers", k)
+        };
+        assert_eq!(used.len(), k);
+    }
+}
