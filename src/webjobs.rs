@@ -668,39 +668,54 @@ struct RankState {
 
 fn rank_slice(state: &Rc<RankState>, slice: usize, retry: bool) {
     let d = state.done.clone();
+    // This attempt's finished options, taken back off the bar if it fails.
+    let counted = Rc::new(std::cell::Cell::new(0usize));
+    let c = counted.clone();
     let st = state.clone();
-    run(
+    let queued = run(
         &state.coll,
         &state.rules,
         Job::Rank { slice, slices: state.slices },
         move |a| {
-            d.fetch_add(num(&a, 0), Relaxed);
+            let n = num(&a, 0);
+            c.set(c.get() + n);
+            d.fetch_add(n, Relaxed);
         },
         || false,
-        move |part: Option<Vec<(usize, Evaluation)>>| {
-            let Some(part) = part else {
-                if !retry {
-                    rank_slice(&st, slice, true);
-                    return;
-                }
+        move |part: Option<Vec<(usize, Evaluation)>>| match part {
+            Some(part) => {
                 let mut r = st.results.borrow_mut();
                 r.0 += 1;
-                r.2.extend(
-                    (slice..st.options.len())
-                        .step_by(st.slices)
-                        .map(|i| st.options[i].0.clone()),
-                );
+                r.1.extend(part);
                 drop(r);
                 finish_rank(&st);
-                return;
-            };
-            let mut r = st.results.borrow_mut();
-            r.0 += 1;
-            r.1.extend(part);
-            drop(r);
-            finish_rank(&st);
+            }
+            None => {
+                st.done.fetch_sub(counted.get(), Relaxed);
+                if retry {
+                    slice_missing(&st, slice);
+                } else {
+                    rank_slice(&st, slice, true);
+                }
+            }
         },
     );
+    // No worker left to take it (the pool gave up): its commanders are missing.
+    if !queued {
+        slice_missing(state, slice);
+    }
+}
+
+fn slice_missing(st: &RankState, slice: usize) {
+    let mut r = st.results.borrow_mut();
+    r.0 += 1;
+    r.2.extend(
+        (slice..st.options.len())
+            .step_by(st.slices)
+            .map(|i| st.options[i].0.clone()),
+    );
+    drop(r);
+    finish_rank(st);
 }
 
 fn finish_rank(st: &RankState) {

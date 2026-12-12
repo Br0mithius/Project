@@ -3618,7 +3618,7 @@ impl GuiApp {
         if !ranks.missing.is_empty() {
             ui.label(
                 RichText::new(format!(
-                    "Incomplete: {} commander{} weren't ranked (a background job failed): {}. Change the pool or weights, or reload the page, to rank again.",
+                    "Incomplete: {} commander{} weren't ranked (a background job failed): {}. Reload the page to rank again.",
                     ranks.missing.len(),
                     if ranks.missing.len() == 1 { "" } else { "s" },
                     ranks.missing.join(", ")
