@@ -1077,6 +1077,9 @@ pub struct Perm {
     pub shield: u8,
     pub stun: u8,
     pub kw: u32,
+    /// The keywords in `kw` that came from keyword counters (CR 122.1b): "remove all
+    /// counters" takes them away.
+    pub kw_counters: u32,
     pub temp_kw: u32,
     pub tapped: bool,
     pub sick: bool,
@@ -5218,6 +5221,7 @@ impl<'a> Game<'a> {
             loss_ts: 0,
             temp_grants: Vec::new(),
             copy_back: None,
+            kw_counters: 0,
         };
         match tok {
             Tok::Jace => {
@@ -6680,6 +6684,7 @@ impl<'a> Game<'a> {
             loss_ts: 0,
             temp_grants: Vec::new(),
             copy_back: None,
+            kw_counters: 0,
         }
     }
 

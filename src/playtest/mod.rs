@@ -1004,7 +1004,7 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p
                     && !x.tapped
                     && ((c.convoke && x.is_creature())
-                        || (improvise && x.is(T_ARTIFACT) && !x.is_creature()))
+                        || (improvise && x.is(T_ARTIFACT)))
                     && x.tok != Tok::Treasure
             })
             .map(|x| x.id)
@@ -2558,6 +2558,14 @@ impl<'a> Game<'a> {
                 if x.powered && has!(ab.text, ": harness ~") {
                     return None;
                 }
+                // "Activate only during your turn" (Snowslope Hunter, M.O.D.O.K.) and "only as
+                // a sorcery" (CR 602.5d, 307.5): never on another player's turn.
+                // Sorcery timing also needs a main phase and an empty stack (CR 307.1).
+                if self.active != p && has!(ab.text, "activate only during your turn")
+                    || has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p)
+                {
+                    return None;
+                }
                 if ab.once_per_turn && k < 32 && x.fired & (1 << k) != 0 {
                     return None;
                 }
@@ -3021,7 +3029,7 @@ impl<'a> Game<'a> {
         if !(extra.from_graveyard || ab.graveyard_only()) {
             return None;
         }
-        if has!(ab.text, "only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
         if *life as i32 >= pl.life || *discard && pl.hand.is_empty() {
@@ -3136,7 +3144,7 @@ impl<'a> Game<'a> {
         if !extra.from_hand || c.cycling.is_some() {
             return None;
         }
-        if has!(ab.text, "only as a sorcery") && self.active != p {
+        if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
         if *life as i32 >= pl.life || *sac_other && self.sac_fodder(p, u32::MAX, &ab.text).is_none()

@@ -5683,6 +5683,9 @@ impl<'a> Game<'a> {
                             x.hone = 0;
                             x.shield = 0;
                             x.stun = 0;
+                            x.finality = false;
+                            x.kw &= !x.kw_counters;
+                            x.kw_counters = 0;
                         }
                         if !self.perms[i].tapped {
                             self.perms[i].tapped = true;
@@ -5759,6 +5762,9 @@ impl<'a> Game<'a> {
                         x.hone = 0;
                         x.shield = 0;
                         x.stun = 0;
+                        x.finality = false;
+                        x.kw &= !x.kw_counters;
+                        x.kw_counters = 0;
                     }
                     if *lasting {
                         x.lock_effect = true;
@@ -9415,7 +9421,9 @@ impl<'a> Game<'a> {
                         "shield" => self.perms[i].shield += amt as u8,
                         "stun" => self.perms[i].stun += amt as u8,
                         k if KEYWORDS.iter().any(|(w, _)| *w == k) => {
-                            self.perms[i].kw |= keyword_bits(&[k.to_string()]);
+                            let bits = keyword_bits(&[k.to_string()]);
+                            self.perms[i].kw_counters |= bits & !self.perms[i].kw;
+                            self.perms[i].kw |= bits;
                         }
                         "hone" if amt > 0 => {
                             let before = self.perms[i].other_counters;
