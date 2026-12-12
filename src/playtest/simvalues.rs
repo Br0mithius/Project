@@ -152,7 +152,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (Sphinx's Approach) is exempt from singleton (the card overrides CR 903.5b, CR 101.1). League log hashes change in
 //    about 39% of games, peer 36%; hero Thanos S5 31.91 -> 31.74, Thanos 75 26.52 -> 26.35
 //    (20k, seed 16, both within one standard error); Andrew 3.9 -> 4.4.
-pub const SIM_VERSION: u32 = 27;
+// 28: rules batch 6: cards outside the league and peer decks (their values move; league and
+//    peer games are identical to 27 by log hashes, 10k each, seeds 7001/7002). I Am Iron Man
+//    can target a noncreature artifact; Puppet Crafting adds Construct; Sorcerous Spyglass
+//    stops the named card's abilities in graveyards and hands too (cycling); a creature put
+//    onto the battlefield "tapped and attacking" (Grim Reaper) attacks and can be blocked;
+//    Fishing Pole's granted bait ability works (the creature's {T}); Supper for Spiders'
+//    cards enter as Food artifacts with the Food ability; sneak counts as exact. Bots adopt
+//    CHUMP_OPEN (pilot, PR 134: a chump-only block doesn't halve the race, +0.080 +- 0.012),
+//    which does change league and peer games.
+pub const SIM_VERSION: u32 = 28;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

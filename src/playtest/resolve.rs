@@ -2471,6 +2471,9 @@ impl<'a> Game<'a> {
                     (Some(i), _) if self.perms[i].card.is_none() => {
                         self.abilities_of(&self.perms[i].clone())
                     }
+                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
+                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
+                    (None, Some(s)) if s.food => self.abilities_of(s),
                     _ => &c.abilities,
                 }
             }
@@ -3499,7 +3502,12 @@ impl<'a> Game<'a> {
             .is_some_and(|x| x.transformed && x.card == Some(pend.card));
         match (&c.back, pend.back || transformed) {
             (Some(b), true) => b.abilities.get(pend.ability as usize),
-            _ => c.abilities.get(pend.ability as usize),
+            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
+            _ => c.abilities.get(pend.ability as usize).or_else(|| {
+                c.food_abilities
+                    .get()
+                    .and_then(|v| v.get(pend.ability as usize))
+            }),
         }
     }
 
@@ -7313,13 +7321,10 @@ impl<'a> Game<'a> {
                     }
                     self.players[o].graveyard.remove(k);
                     self.emit(Ev::LeavesGraveyard, o, None);
-                    if let Some(i) = self.enter_card(o, c, me, false) {
-                        if text.contains("food artifacts") {
-                            let x = &mut self.perms[i];
-                            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
-                            x.subtypes = vec!["food".into()];
-                        }
-                    }
+                    // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
+                    self.ext.enter_as_food = text.contains("food artifacts");
+                    self.enter_card(o, c, me, false);
+                    self.ext.enter_as_food = false;
                 }
                 self.recalc();
             }
@@ -7427,6 +7432,25 @@ impl<'a> Game<'a> {
                     if let Some(i) = self.enter_card(o, c, me, false) {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
+                        }
+                        // "... to the battlefield tapped and attacking" (Grim Reaper): it
+                        // attacks the player its source attacks, without being declared
+                        // (CR 506.3a, 508.4); combat picks it up (`Ext::sneaked`).
+                        if text.contains("tapped and attacking")
+                            && self.in_combat
+                            && self.perms[i].is_creature()
+                        {
+                            let def = ctx
+                                .src
+                                .and_then(|s| self.ext.attack_def.iter().find(|a| a.0 == s))
+                                .map(|a| a.1 as usize)
+                                .or_else(|| self.opponents(me).first().copied());
+                            if let Some(d) = def {
+                                let id = self.perms[i].id;
+                                self.perms[i].attacking = true;
+                                self.ext.sneaked.push((id, super::combat::Def::Player(d)));
+                                self.ext.attack_def.push((id, d as u8));
+                            }
                         }
                         if let Some(h) = host {
                             self.attach_to(i, h);
@@ -12183,7 +12207,20 @@ impl<'a> Game<'a> {
                         let new_kw = (gains & !(x.eff_kw | x.temp_kw)).count_ones() as i16;
                         (pt.0 + pt.1) - (bp + bt) + 2 * new_kw
                     };
-                    let all = self.candidates(ctx, &t, false);
+                    let mut all = self.candidates(ctx, &t, false);
+                    // "Target artifact or creature" (I Am Iron Man): a noncreature artifact
+                    // is a legal target too, and becomes the creature.
+                    if text.contains("target artifact or creature") {
+                        let arts = Target {
+                            kind: Kind::Artifact,
+                            ..t.clone()
+                        };
+                        for i in self.candidates(ctx, &arts, false) {
+                            if !all.contains(&i) {
+                                all.push(i);
+                            }
+                        }
+                    }
                     let best = all
                         .iter()
                         .copied()

@@ -2117,7 +2117,10 @@ pub mod exp {
         | FREE_HELD
         | WIN_REFIT
         | CMDR_BLOCK
-        | COPY_AURA_HOST;
+        | COPY_AURA_HOST
+        | CHUMP_OPEN;
+    // CHUMP_OPEN adopted at SIM_VERSION 28 (12 Dec; pilot, PR 134): a chump-only block
+    // doesn't halve the race, +0.080 +- 0.012 on 8 fresh seeds (reviewer confirmed).
     // CMDR_BLOCK and COPY_AURA_HOST adopted at SIM_VERSION 26 (12 Dec; pilot, PR 127, seeds
     // 96001-96008): COPY_AURA_HOST +0.41 (author, 96001-96008) / +0.45 (reviewer,
     // 97001-97008) one seat over Drake and John, the decks with Secret Invasion; CMDR_BLOCK a
@@ -5840,7 +5843,8 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                         };
                     }
                     // Tapping helpers and spending counters aren't free either.
-                    v -= 0.3 * extra.tap_others as f32 + 0.2 * extra.remove as f32;
+                    v -= 0.3 * (extra.tap_others + extra.tap_host as u8) as f32
+                        + 0.2 * extra.remove as f32;
                 }
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.

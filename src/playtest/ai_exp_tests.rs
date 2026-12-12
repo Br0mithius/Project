@@ -1600,7 +1600,8 @@ fn chump_open_races_past_a_chump_blocker() {
         declare_attacks(&g, 0).len()
     };
     // We're at 60, they're at 12: the race counts the 5 as half (2.5 of 12) by default.
-    assert_eq!(run(0, 12), 0, "default: half its damage, it stays home");
-    assert_eq!(run(exp::CHUMP_OPEN, 12), 1, "a chump blocker doesn't halve the race");
-    assert_eq!(run(exp::CHUMP_OPEN, 30), 0, "5 of 30 still loses the race");
+    // (Adopted at SIM 28: the bit now turns the rule off.)
+    assert_eq!(run(0, 12), 1, "a chump blocker doesn't halve the race");
+    assert_eq!(run(exp::CHUMP_OPEN, 12), 0, "off: half its damage, it stays home");
+    assert_eq!(run(0, 30), 0, "5 of 30 still loses the race");
 }

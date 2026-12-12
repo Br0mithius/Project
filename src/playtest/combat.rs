@@ -540,6 +540,18 @@ impl<'a> Game<'a> {
         }
         self.run_pending();
         self.sba();
+        // Creatures put onto the battlefield attacking by the attack triggers (Grim Reaper)
+        // are attacking from now on and can be blocked (CR 506.3a).
+        for (id, def) in std::mem::take(&mut self.ext.sneaked) {
+            if self.idx(id).is_some() {
+                attacks.push(Attack {
+                    attacker: id,
+                    def,
+                    blockers: Vec::new(),
+                    blocked: false,
+                });
+            }
+        }
         attacks.retain(|at| self.idx(at.attacker).is_some());
         // Defenders: instant-speed answers before blocks (removal, flash blockers, Fog).
         let mut defenders: Vec<usize> = attacks
