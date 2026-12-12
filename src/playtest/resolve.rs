@@ -7814,11 +7814,33 @@ impl<'a> Game<'a> {
                 };
                 let Some(s) = copier else { return };
                 let s_id = self.perms[s].id;
-                // What it copies: the creature just exiled ("a copy of that creature"), our
-                // best other artifact ("a second target artifact you control"), or the best
-                // creature it may copy.
-                let model: Option<Perm> = if text.contains("copy of that creature") {
-                    self.last_left.clone()
+                // "Until your next turn, ~ becomes a copy of ..." (Absorbing Man, Taskmaster,
+                // at each of their controller's first main phases): a copy still in effect
+                // has ended by then (`CopyEnds::NextTurn`); if not, it ends now.
+                let until_next = text.contains("until your next turn, ~ becomes a copy");
+                if until_next && self.perms[s].copy_back.is_some() {
+                    self.end_copy(s);
+                }
+                // What it copies, as the card whose copiable values it takes (CR 707.2; a
+                // copy of a copy takes what that one copies, CR 707.3 - its `card`), or a
+                // card-less token to copy field by field.
+                enum Model {
+                    Card(CardRef, bool),
+                    Token(Perm),
+                }
+                let of_perm = |x: &Perm| match x.card {
+                    Some(r) => Model::Card(r, x.transformed),
+                    None => Model::Token(x.clone()),
+                };
+                let what = text
+                    .split("becomes a copy of ")
+                    .nth(1)
+                    .and_then(|r| r.split(", except").next())
+                    .unwrap_or("")
+                    .to_string();
+                let model: Option<Model> = if text.contains("copy of that creature") {
+                    // The creature just exiled (Secret Invasion).
+                    self.last_left.as_ref().map(of_perm)
                 } else if text.contains("second target artifact you control") {
                     let cands: Vec<usize> = (0..self.perms.len())
                         .filter(|&i| {
@@ -7832,26 +7854,97 @@ impl<'a> Game<'a> {
                             .unwrap()
                     });
                     self.h_pick(me, &cands, "It becomes a copy of which artifact?", bot, false)
-                        .map(|i| self.perms[i].clone())
-                } else if text
-                    .split("becomes a copy of ")
-                    .nth(1)
-                    .and_then(|r| r.split(", except").next())
-                    .is_some_and(|what| what.contains("target") && !what.contains("creature"))
-                {
-                    // "Becomes a copy of up to one target artifact, non-Aura enchantment, or
-                    // land, except ... he's a legendary 4/4 Human Villain creature" (Absorbing
-                    // Man): never a creature's body. Only size and keywords are copied here,
-                    // so nothing changes.
-                    None
+                        .map(|i| of_perm(&self.perms[i]))
+                } else if what.contains("target") && !what.contains("creature") {
+                    // "Up to one target artifact, non-Aura enchantment, or land" (Absorbing
+                    // Man): the most valuable such permanent; he stays a 4/4 creature.
+                    let cands: Vec<usize> = (0..self.perms.len())
+                        .filter(|&i| {
+                            let x = &self.perms[i];
+                            i != s
+                                && (x.is(T_ARTIFACT)
+                                    || x.is(T_LAND)
+                                    || x.is(T_ENCHANTMENT) && !x.subtypes.iter().any(|t| t == "aura"))
+                        })
+                        .collect();
+                    let bot = cands.iter().copied().max_by(|&a, &b| {
+                        ai::perm_value(self, a)
+                            .partial_cmp(&ai::perm_value(self, b))
+                            .unwrap()
+                    });
+                    self.h_pick(me, &cands, "Becomes a copy of which permanent? (or none)", bot, true)
+                        .map(|i| of_perm(&self.perms[i]))
+                } else if until_next {
+                    // "Up to one target creature on the battlefield or creature card in a
+                    // graveyard" (Taskmaster): the biggest other body, if bigger than his own.
+                    let own = self.perms[s].base_p + self.perms[s].base_t;
+                    let on = (0..self.perms.len())
+                        .filter(|&i| i != s && self.perms[i].is_creature())
+                        .max_by_key(|&i| self.perms[i].base_p + self.perms[i].base_t)
+                        .filter(|&i| self.perms[i].base_p + self.perms[i].base_t > own);
+                    let mut size = on.map_or(own, |i| self.perms[i].base_p + self.perms[i].base_t);
+                    let mut model = on.map(|i| of_perm(&self.perms[i]));
+                    if text.contains("or creature card in a graveyard") {
+                        for (o, pl) in self.players.iter().enumerate() {
+                            for &c in &pl.graveyard {
+                                let card = &pl.cards[c as usize];
+                                if card.is(T_CREATURE) && card.power + card.toughness > size {
+                                    size = card.power + card.toughness;
+                                    model = Some(Model::Card((o as u8, c), false));
+                                }
+                            }
+                        }
+                    }
+                    // The player at the table picks any creature, any creature card in a
+                    // graveyard, or nothing.
+                    if self.is_human(me) {
+                        let on: Vec<usize> = (0..self.perms.len())
+                            .filter(|&i| i != s && self.perms[i].is_creature())
+                            .collect();
+                        let mut cards: Vec<CardRef> = Vec::new();
+                        if text.contains("or creature card in a graveyard") {
+                            for (o, pl) in self.players.iter().enumerate() {
+                                for &c in &pl.graveyard {
+                                    if pl.cards[c as usize].is(T_CREATURE) {
+                                        cards.push((o as u8, c));
+                                    }
+                                }
+                            }
+                        }
+                        let bot = match &model {
+                            Some(Model::Card(r, _)) => on
+                                .iter()
+                                .position(|&i| self.perms[i].card == Some(*r))
+                                .or_else(|| cards.iter().position(|c| c == r).map(|k| k + on.len())),
+                            Some(Model::Token(m)) => on.iter().position(|&i| self.perms[i].id == m.id),
+                            None => None,
+                        };
+                        let choice = self.h_choose(
+                            me,
+                            "Become a copy of which creature until your next turn? (or none)",
+                            || {
+                                on.iter()
+                                    .map(|&i| self.perm_desc(&self.perms[i]))
+                                    .chain(cards.iter().map(|&r| {
+                                        let c = self.card(r);
+                                        format!("{} {}/{} (in a graveyard)", c.name, c.power, c.toughness)
+                                    }))
+                                    .collect()
+                            },
+                            bot,
+                            true,
+                        );
+                        model = match choice {
+                            Some(k) if k < on.len() => Some(of_perm(&self.perms[on[k]])),
+                            Some(k) => cards.get(k - on.len()).map(|&r| Model::Card(r, false)),
+                            None => None,
+                        };
+                    }
+                    model
                 } else {
                     let any = !text.contains("you control");
                     let bot = ai::best_to_copy(self, me, any).filter(|&t| t != s);
-                    // (Taskmaster's player is asked below, with the graveyards too.)
-                    let taskmaster = text.contains(
-                        "until your next turn, ~ becomes a copy of up to one target creature",
-                    );
-                    let pick = if self.is_human(me) && !taskmaster {
+                    let pick = if self.is_human(me) {
                         // The player at the table says which creature.
                         let cands: Vec<usize> = (0..self.perms.len())
                             .filter(|&i| {
@@ -7863,131 +7956,103 @@ impl<'a> Game<'a> {
                             })
                             .collect();
                         let optional = text.contains("up to one") || text.contains("you may");
-                        self.h_pick(
-                            me,
-                            &cands,
-                            "Becomes a copy of which creature?",
-                            bot,
-                            optional,
-                        )
+                        self.h_pick(me, &cands, "Becomes a copy of which creature?", bot, optional)
                     } else {
                         bot
                     };
-                    pick.map(|t| self.perms[t].clone())
+                    pick.map(|t| of_perm(&self.perms[t]))
                 };
-                // "Until your next turn, ~ becomes a copy of up to one target creature on the
-                // battlefield or creature card in a graveyard" (Taskmaster, Mercenary Mimic,
-                // at each of his controller's first main phases): the last copy has ended -
-                // he is his printed self again - and the new one may be a creature card in a
-                // graveyard with a bigger body than anything on the battlefield.
-                let until_next = text.contains(
-                    "until your next turn, ~ becomes a copy of up to one target creature",
-                );
-                let mut model = model;
-                if until_next {
-                    if let Some(c) = self.perms[s].card.map(|r| self.card(r)) {
-                        let (p, t, kw) = (c.power, c.toughness, c.kw);
-                        let x = &mut self.perms[s];
-                        (x.base_p, x.base_t, x.kw) = (p, t, kw);
-                    }
-                    // "Up to one": the biggest other body, if bigger than his own.
-                    let own = self.perms[s].base_p + self.perms[s].base_t;
-                    model = (0..self.perms.len())
-                        .filter(|&i| i != s && self.perms[i].is_creature())
-                        .max_by_key(|&i| self.perms[i].base_p + self.perms[i].base_t)
-                        .map(|i| self.perms[i].clone())
-                        .filter(|m| m.base_p + m.base_t > own);
-                    if text.contains("or creature card in a graveyard") {
-                        let size = model.as_ref().map_or(own, |m| m.base_p + m.base_t);
-                        let best = self
-                            .players
-                            .iter()
-                            .flat_map(|pl| pl.graveyard.iter().map(|&c| &pl.cards[c as usize]))
-                            .filter(|c| c.is(T_CREATURE))
-                            .max_by_key(|c| c.power + c.toughness);
-                        if let Some(c) = best.filter(|c| c.power + c.toughness > size) {
-                            let mut m = self.perms[s].clone();
-                            (m.base_p, m.base_t, m.kw) = (c.power, c.toughness, c.kw);
-                            model = Some(m);
-                        }
-                    }
-                    // The player at the table picks any creature, any creature card in a
-                    // graveyard, or nothing.
-                    if self.is_human(me) {
-                        let on: Vec<usize> = (0..self.perms.len())
-                            .filter(|&i| i != s && self.perms[i].is_creature())
-                            .collect();
-                        let mut cards: Vec<&SimCard> = Vec::new();
-                        if text.contains("or creature card in a graveyard") {
-                            cards.extend(
-                                self.players
-                                    .iter()
-                                    .flat_map(|pl| pl.graveyard.iter().map(|&c| &pl.cards[c as usize]))
-                                    .filter(|c| c.is(T_CREATURE)),
-                            );
-                        }
-                        let sid = self.perms[s].id;
-                        let bot = model.as_ref().and_then(|m| {
-                            if m.id != sid {
-                                on.iter().position(|&i| self.perms[i].id == m.id)
-                            } else {
-                                cards
-                                    .iter()
-                                    .position(|c| {
-                                        (c.power, c.toughness, c.kw) == (m.base_p, m.base_t, m.kw)
-                                    })
-                                    .map(|k| k + on.len())
-                            }
-                        });
-                        let choice = self.h_choose(
-                            me,
-                            "Become a copy of which creature until your next turn? (or none)",
-                            || {
-                                on.iter()
-                                    .map(|&i| self.perm_desc(&self.perms[i]))
-                                    .chain(cards.iter().map(|c| {
-                                        format!(
-                                            "{} {}/{} (in a graveyard)",
-                                            c.name, c.power, c.toughness
-                                        )
-                                    }))
-                                    .collect()
-                            },
-                            bot,
-                            true,
-                        );
-                        model = match choice {
-                            Some(k) if k < on.len() => Some(self.perms[on[k]].clone()),
-                            Some(k) => cards.get(k - on.len()).map(|c| {
-                                let mut m = self.perms[s].clone();
-                                (m.base_p, m.base_t, m.kw) = (c.power, c.toughness, c.kw);
-                                m
-                            }),
-                            None => None,
-                        };
-                    }
-                    self.recalc();
-                }
-                let Some(m) = model else { return };
-                let eot = text.contains("until end of turn");
-                let ts = self.stamp();
-                let x = &mut self.perms[s];
-                if until_next {
-                    x.base_p = m.base_p;
-                    x.base_t = m.base_t;
-                    x.kw = m.kw;
-                } else if eot {
-                    x.temp_base = Some((m.base_p, m.base_t));
-                    x.temp_base_ts = ts;
-                    x.grant_eot(m.kw, ts);
-                    if m.is_creature() {
-                        x.temp_creature = true;
+                let Some(model) = model else { return };
+                // How long it lasts.
+                let ends = if text.contains("until end of turn") {
+                    CopyEnds::Cleanup
+                } else if until_next {
+                    CopyEnds::NextTurn(me as u8)
+                } else if text.contains("until ~ leaves the battlefield") {
+                    match ctx.src.filter(|&id| self.idx(id).is_some()) {
+                        Some(src) => CopyEnds::WhileOn(src),
+                        // (The source already gone: the effect never starts.)
+                        None => return,
                     }
                 } else {
-                    x.base_p = m.base_p;
-                    x.base_t = m.base_t;
-                    x.kw |= m.kw;
-                    x.types |= m.types & (T_CREATURE | T_ARTIFACT);
+                    CopyEnds::Never
+                };
+                let keep_name = text.contains("except his name is ~")
+                    || text.contains("except its name is ~");
+                match model {
+                    Model::Card(r, back) => self.become_copy(s, r, back, ends, keep_name),
+                    Model::Token(m) => {
+                        // A token that copies no card: its own values (CR 707.2, 111.4).
+                        let i = s;
+                        if self.perms[i].copy_back.is_none() {
+                            let x = &self.perms[i];
+                            let b = CopyBack {
+                                card: x.card,
+                                types: x.types,
+                                subtypes: x.subtypes.clone(),
+                                colors: x.colors,
+                                base_p: x.base_p,
+                                base_t: x.base_t,
+                                kw: x.kw,
+                                mv: x.mv,
+                                transformed: x.transformed,
+                                keep_name: true,
+                                ends,
+                            };
+                            self.perms[i].copy_back = Some(Box::new(b));
+                        }
+                        let x = &mut self.perms[i];
+                        x.types = m.types & !T_TOKEN | x.types & T_TOKEN;
+                        x.subtypes = m.subtypes.clone();
+                        x.colors = m.colors;
+                        x.base_p = m.base_p;
+                        x.base_t = m.base_t;
+                        x.kw = m.kw;
+                        x.mv = m.mv;
+                    }
+                }
+                // The exceptions, part of the copy (CR 707.9b).
+                let s = match self.idx(s_id) {
+                    Some(s) => s,
+                    None => return,
+                };
+                let except = text.split(", except ").nth(1).unwrap_or("").to_string();
+                let x = &mut self.perms[s];
+                if except.contains("isn't legendary") {
+                    x.types &= !T_LEGENDARY;
+                }
+                if except.contains("legendary") && !except.contains("isn't legendary") {
+                    x.types |= T_LEGENDARY;
+                }
+                // "He's a legendary 4/4 Human Villain creature in addition to his other
+                // types" (Absorbing Man); "he's a legendary Human Mercenary Villain
+                // creature" (Taskmaster: those creature types instead).
+                if let Some(desc) = except
+                    .split("he's a legendary ")
+                    .nth(1)
+                    .and_then(|r| r.split(" creature").next())
+                {
+                    let mut words: Vec<&str> = desc.split_whitespace().collect();
+                    if let Some((p, t)) = words.first().and_then(|w| w.split_once('/')) {
+                        if let (Ok(p), Ok(t)) = (p.parse::<i16>(), t.parse::<i16>()) {
+                            x.base_p = p;
+                            x.base_t = t;
+                            words.remove(0);
+                        }
+                    }
+                    let in_addition = except.contains("in addition to his other types");
+                    if !in_addition {
+                        x.subtypes.clear();
+                    }
+                    for w in words {
+                        if !x.subtypes.iter().any(|s| s == w) {
+                            x.subtypes.push(w.to_string());
+                        }
+                    }
+                    x.types |= T_CREATURE;
+                }
+                if except.contains("he has vigilance") {
+                    x.kw |= VIGILANCE;
                 }
                 self.recalc();
             }

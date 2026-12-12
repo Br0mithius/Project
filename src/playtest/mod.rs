@@ -3630,6 +3630,11 @@ impl<'a> Game<'a> {
             x.attacked_turn = false;
             x.entered_turn = false;
         }
+        // "Until your next turn" copy effects end as the turn begins (CR 611.2b).
+        if self.perms.iter().any(|x| x.copy_back.is_some()) {
+            let me = a as u8;
+            self.end_copies(|e| e == CopyEnds::NextTurn(me));
+        }
         // Untap.
         self.enter_step(Step::Untap);
         // "~ doesn't untap during your untap step" (Bombur: unless an enduring story).
@@ -3983,6 +3988,10 @@ impl<'a> Game<'a> {
                 x.returns_on_death = 0;
                 x.crewed = false;
             }
+        }
+        // "Until end of turn" copy effects end (CR 514.2).
+        if self.perms.iter().any(|x| x.copy_back.is_some()) {
+            self.end_copies(|e| e == CopyEnds::Cleanup);
         }
         // "Until end of turn" control effects end (CR 514.2).
         if !self.ext.control.is_empty() {

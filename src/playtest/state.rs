@@ -1189,6 +1189,10 @@ pub struct Perm {
     /// The keyword abilities in `temp_kw` with the timestamps of the effects that granted
     /// them (`Perm::grant_eot`), for layer 6 in timestamp order.
     pub temp_grants: Vec<(u32, u32)>,
+    /// What it was before it became a copy of something (CR 707.2): its own card and
+    /// copiable values, to go back to when the copy effect ends (`Game::end_copy`). While
+    /// it's a copy, `card` is the card it copies.
+    pub copy_back: Option<Box<CopyBack>>,
     /// The latest timestamp among the effects that take all its abilities away, 0 if none:
     /// worked out by `recalc` (keyword grants older than it don't apply).
     pub loss_ts: u32,
@@ -1699,6 +1703,36 @@ pub enum WhileWhat {
     /// The target can't become untapped for as long as this player controls the source
     /// (Spider-Woman, Secret Agent).
     Frozen(u8),
+}
+
+/// A permanent's own values while it's a copy of something else (`Perm::copy_back`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CopyBack {
+    /// The card it is (it goes to its owner's zones when it leaves).
+    pub card: Option<CardRef>,
+    pub types: u16,
+    pub subtypes: Vec<String>,
+    pub colors: u8,
+    pub base_p: i16,
+    pub base_t: i16,
+    pub kw: u32,
+    pub mv: u8,
+    pub transformed: bool,
+    /// "Except his name is ~" (Absorbing Man, Taskmaster): it keeps its own name.
+    pub keep_name: bool,
+    pub ends: CopyEnds,
+}
+
+/// When a "becomes a copy" effect ends.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CopyEnds {
+    Never,
+    /// At the cleanup step ("until end of turn").
+    Cleanup,
+    /// As this player's next turn begins ("until your next turn").
+    NextTurn(u8),
+    /// When this permanent leaves the battlefield ("until ~ leaves the battlefield").
+    WhileOn(u32),
 }
 
 /// When a control-changing effect ends (CR 613.1b, 611.2).
@@ -4451,6 +4485,15 @@ impl<'a> Game<'a> {
         let announced = std::mem::take(&mut self.ext.deaths_announced);
         let perm = self.perms.remove(i);
         self.last_left = Some(perm.clone());
+        // Copies of it whose effect lasts while it stays end now ("until ~ leaves the
+        // battlefield": Secret Invasion).
+        if self.perms.iter().any(|x| x.copy_back.is_some()) {
+            let id = perm.id;
+            self.end_copies(|e| e == CopyEnds::WhileOn(id));
+        }
+        // The card it is goes to its zones, not the card it was a copy of (CR 707.2); its
+        // leaves triggers are the copy's (last known information).
+        let own_card = perm.copy_back.as_ref().map_or(perm.card, |b| b.card);
         if !self.ext.while_on.is_empty() {
             self.end_while_on(perm.id);
         }
@@ -4616,7 +4659,7 @@ impl<'a> Game<'a> {
         }
         // The card goes to its zone.
         let mut in_graveyard = None;
-        if let (Some(r), Tok::None) = (perm.card, perm.tok) {
+        if let (Some(r), Tok::None) = (own_card, perm.tok) {
             let owner = perm.owner as usize;
             if r.0 as usize == owner {
                 let pl = &mut self.players[owner];
@@ -4691,7 +4734,7 @@ impl<'a> Game<'a> {
         if let (true, true, Some(r), Tok::None) = (
             perm.returns_on_death != 0,
             creature && to_gy,
-            perm.card,
+            own_card,
             perm.tok,
         ) {
             let owner = perm.owner as usize;
@@ -5174,6 +5217,7 @@ impl<'a> Game<'a> {
             temp_blank_ts: 0,
             loss_ts: 0,
             temp_grants: Vec::new(),
+            copy_back: None,
         };
         match tok {
             Tok::Jace => {
@@ -6627,6 +6671,7 @@ impl<'a> Game<'a> {
             temp_blank_ts: 0,
             loss_ts: 0,
             temp_grants: Vec::new(),
+            copy_back: None,
         }
     }
 
@@ -6754,7 +6799,7 @@ impl<'a> Game<'a> {
         if !x.is(T_LEGENDARY) {
             return None;
         }
-        match (x.tok, x.card) {
+        match (x.tok, Self::name_card(x)) {
             (Tok::None | Tok::Creature | Tok::Other, Some(r)) => {
                 let c = self.card(r);
                 Some(match (&c.back, x.transformed) {
@@ -6777,7 +6822,7 @@ impl<'a> Game<'a> {
     /// card it doesn't copy.
     pub fn same_name(&self, a: &Perm, b: &Perm) -> bool {
         let face = |x: &Perm| {
-            x.card.map(|r| {
+            Self::name_card(x).map(|r| {
                 let c = self.card(r);
                 match (&c.back, x.transformed) {
                     (Some(back), true) => back.name.as_str(),
@@ -6789,6 +6834,96 @@ impl<'a> Game<'a> {
             (Some(x), Some(y)) => x == y,
             (None, None) => a.tok == b.tok && a.subtypes == b.subtypes,
             _ => false,
+        }
+    }
+
+    /// The card whose name a permanent has: the card it copies, unless the copy keeps its
+    /// own name ("except his name is ~").
+    pub(crate) fn name_card(x: &Perm) -> Option<CardRef> {
+        match &x.copy_back {
+            Some(b) if b.keep_name => b.card,
+            _ => x.card,
+        }
+    }
+
+    /// Permanent `i` becomes a copy of card `model` (its front face, or its back face if
+    /// `back`): the copiable values of CR 707.2 - name, mana value, colours, types and
+    /// subtypes, printed power and toughness, keywords and abilities - not its counters or
+    /// other effects on it. A copy of a copy copies what that one copies (CR 707.3): pass
+    /// its `card`. Exceptions ("except it isn't legendary") are the caller's, made after
+    /// this. `ends` says when it goes back to its own values (`end_copy`).
+    pub fn become_copy(&mut self, i: usize, model: CardRef, back: bool, ends: CopyEnds, keep_name: bool) {
+        let c = self.card(model);
+        let back = back && c.back.is_some();
+        let subtypes = if c.changeling {
+            CHANGELING_TYPES.iter().map(|s| s.to_string()).collect()
+        } else {
+            c.subtypes.clone()
+        };
+        let (types, colors, p, t, kw, mv) = (c.types, c.colors, c.power, c.toughness, c.kw, c.mv);
+        let x = &mut self.perms[i];
+        if x.copy_back.is_none() {
+            x.copy_back = Some(Box::new(CopyBack {
+                card: x.card,
+                types: x.types,
+                subtypes: x.subtypes.clone(),
+                colors: x.colors,
+                base_p: x.base_p,
+                base_t: x.base_t,
+                kw: x.kw,
+                mv: x.mv,
+                transformed: x.transformed,
+                keep_name,
+                ends,
+            }));
+        } else if let Some(b) = x.copy_back.as_mut() {
+            // A newer copy effect replaces the older one (CR 613.7: the later timestamp).
+            b.keep_name = keep_name;
+            b.ends = ends;
+        }
+        x.card = Some(model);
+        x.transformed = back;
+        // (A token keeps being a token.)
+        x.types = types | (x.types & T_TOKEN);
+        x.subtypes = subtypes;
+        x.colors = colors;
+        x.base_p = p;
+        x.base_t = t;
+        x.kw = kw;
+        x.mv = mv;
+        self.recalc();
+    }
+
+    /// Permanent `i`'s copy effect ends: it is its own card again.
+    pub fn end_copy(&mut self, i: usize) {
+        let Some(b) = self.perms[i].copy_back.take() else {
+            return;
+        };
+        let x = &mut self.perms[i];
+        x.card = b.card;
+        x.types = b.types;
+        x.subtypes = b.subtypes;
+        x.colors = b.colors;
+        x.base_p = b.base_p;
+        x.base_t = b.base_t;
+        x.kw = b.kw;
+        x.mv = b.mv;
+        x.transformed = b.transformed;
+        self.recalc();
+    }
+
+    /// Ends the copy effects whose end `f` picks.
+    pub fn end_copies(&mut self, f: impl Fn(CopyEnds) -> bool) {
+        let ids: Vec<u32> = self
+            .perms
+            .iter()
+            .filter(|x| x.copy_back.as_ref().is_some_and(|b| f(b.ends)))
+            .map(|x| x.id)
+            .collect();
+        for id in ids {
+            if let Some(i) = self.idx(id) {
+                self.end_copy(i);
+            }
         }
     }
 

@@ -120,6 +120,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    changes control leaves combat (CR 506.4).
 //    "Becomes a Dinosaur Hero / an artifact creature ... until end of turn" adds those types
 //    until the cleanup; Boughside Wanderers reveals only a permanent card.
+//    "Becomes a copy" copies every copiable value (CR 707.2, 707.9b exceptions) until it
+//    ends (Secret Invasion, Shuri, Absorbing Man, Taskmaster).
 pub const SIM_VERSION: u32 = 23;
 
 pub const FILE: &str = "sim_card_values.tsv";
