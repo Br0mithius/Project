@@ -86,11 +86,23 @@ Pod Will / Drake / JD, focus 1.5, 6,000 games (seed 5501), Thanos against:
 PR 94's archenemy focus (1.5) was calibrated at 60 cards against Brom's real record; it is not
 re-fit here.
 
-## The 75-card Thanos list
+## The 75-card Thanos list (with the Reality Fracture cards)
 
-`league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`: the tested 60-card
-singleton list kept whole (Quinjet and the Island too, which the builder dropped but tests
-favoured), plus what auto-build adds from the pool (Alien Invasion, Kree Commandos,
-Moonstone, Mortify, Ninja of the Hand, Pet Avengers, Serpent Specialist, She-Hulk, Thor
-Odinson) and 33 lands. Land count, 8,000 paired games (seed 4401): 33 lands best, 32 -0.34 ±
-0.26, 34 +0.19 ± 0.27 (even), pure auto-build -0.80 ± 0.39.
+`league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt` (also
+`/mnt/project-files/decks/Thanos - 75-card singleton for Dec 17.txt`). It keeps the whole tested
+60-card singleton list, and the 15 slots added go to what auto-build takes from the owner's
+129-card pool (PR 98's Reality Fracture cards included): Artifist Acumen, Dedicated Commons,
+Extended Absence, Ghalta the Immovable, Hexhaven Dueling Arena, Lich's Relic, Ninja of the
+Hand, Protege's Awakening, Saheeli, Jewel of Avishkar, She-Hulk and Theorix Annex. Dependable
+Quinjet, the Island and the Mountain stay in (the builder dropped them, but tests favour
+them). 33 lands.
+
+Checks on main 2d9adfa (SIM 22), pod Will / Drake / JD (PR 99's), focus 1.5:
+- Against the build before Reality Fracture (8,000 paired games, seed 9303): +1.42 ± 0.53
+  (18.25% vs 16.82%). Against pure auto-build: +0.3 to +1.2 in earlier rounds.
+- Lands: 33 beat 32 (+0.64 ± 0.30, seed 7701).
+- Swap screen: every spare card (66) in place of Ninja of the Hand, 2,000 games each (seed 9101).
+  The top six plus Serpent Specialist for four other cuts were re-run on 8,000 fresh games
+  (seed 9202). Nothing held (best Vigorbloom Vanguard +0.34 ± 0.29, Serpent Specialist +0.14
+  ± 0.27), so the list stays as is. (A full `slot_scan` against table plus peer field ran
+  more than 2 h without finishing and was stopped.)
