@@ -27,7 +27,10 @@ mod audit_triggers_tests;
 mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
+#[cfg(test)]
+mod conformance_tests;
 pub mod coverage;
+pub mod coverage_audit;
 pub mod human;
 #[cfg(test)]
 mod human_tests;
