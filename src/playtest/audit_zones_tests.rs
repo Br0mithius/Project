@@ -862,3 +862,116 @@ fn an_unexpected_party_keeps_the_type_chosen_as_it_enters() {
     assert_eq!(perm(&g, dwarf).p, 4);
     assert!(elves.iter().all(|&e| perm(&g, e).p == 1));
 }
+
+/// "Activate only during your turn" (Snowslope Hunter) and "activate only as a sorcery"
+/// (Shuri) on a permanent: not on another player's turn (CR 602.5d).
+#[test]
+fn turn_limited_activations_wait_for_their_controllers_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Snowslope Hunter").unwrap().clone(),
+        card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let h = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let k = ability_of(&g, h, |a| a.text.contains("exile the top card"));
+    assert!(!g.activate(0, h, k), "not on the opponent's turn");
+    g.active = 0;
+    assert!(g.activate(0, h, k));
+}
+
+/// Improvise (CR 702.126a) taps any untapped artifact, artifact creatures included:
+/// Ironheart helps pay for a noncreature spell.
+#[test]
+fn improvise_taps_artifact_creatures_too() {
+    let db = db();
+    let d = prep(&[
+        db.get("Ironheart, Clever Champion").unwrap().clone(),
+        card("Bauble", "{1}", "Artifact", "", None),
+        card("Tome", "{3}", "Sorcery", "Draw two cards.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let iron = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    let tap = CastOpts {
+        convoke: true,
+        ..Default::default()
+    };
+    g.players[0].hand = vec![2];
+    assert!(g.cast(0, Src::Hand(0), tap), "two Baubles and Ironheart pay {{3}}");
+    assert!(perm(&g, iron).tapped);
+}
+
+/// "Remove all counters" also takes keyword counters (CR 122.1b) and a finality counter:
+/// once Enchanted River's Grasp is gone, the creature doesn't have its counter's double
+/// strike back, and it dies normally.
+#[test]
+fn remove_all_counters_takes_keyword_and_finality_counters() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("Enchanted River's Grasp").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "Trample", Some(("5", "5"))),
+        db.get("Quicksilver, Brash Blur").unwrap().clone(),
+        db.get("Mountain").unwrap().clone(),
+    ]);
+    // A keyword counter is recorded as one (Quicksilver's power-up).
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'R');
+    let q = put(&mut g, 0, 3);
+    let k = ability_of(&g, q, |a| a.text.contains("double strike counter"));
+    assert!(g.activate(0, q, k));
+    assert_eq!(perm(&g, q).kw_counters & DOUBLE_STRIKE, DOUBLE_STRIKE);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 4, 'U');
+    let giant = put(&mut g, 1, 2);
+    let i = g.idx(giant).unwrap();
+    g.perms[i].kw |= DOUBLE_STRIKE;
+    g.perms[i].kw_counters |= DOUBLE_STRIKE;
+    g.perms[i].finality = true;
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let aura = g.perms.iter().position(|p| p.subtypes.iter().any(|s| s == "aura")).unwrap();
+    g.leave(aura, Zone::Graveyard, false);
+    g.recalc();
+    let x = perm(&g, giant);
+    assert!(!x.has(DOUBLE_STRIKE), "the double strike counter is gone");
+    assert!(x.has(TRAMPLE), "its printed keyword stays");
+    assert!(!x.finality, "and the finality counter");
+}
+
+/// "Activate only as a sorcery" needs its controller's main phase and an empty stack
+/// (CR 307.1, 602.5d), not just their turn: no activating in their own combat.
+#[test]
+fn sorcery_speed_activations_wait_for_a_main_phase() {
+    use super::priority::Step;
+    let d = prep(&[
+        card(
+            "Drill",
+            "{1}",
+            "Artifact",
+            "{T}: Draw a card. Activate only as a sorcery.",
+            None,
+        ),
+        card("Wisp", "{W}", "Creature — Spirit", "", Some(("0", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let t = put(&mut g, 0, 0);
+    let k = ability_of(&g, t, |a| a.text.contains("draw a card"));
+    // (`activation_plan`, not `activate`: an instant-speed activation the bot isn't
+    // allowed to make trips the R2 debug check before it is refused.)
+    let i = g.perms.iter().position(|x| x.id == t).unwrap();
+    g.ext.step = Step::DeclareAttackers;
+    assert!(g.activation_plan(0, i, k).is_none(), "not in combat");
+    g.ext.step = Step::Main2;
+    assert!(g.activation_plan(0, i, k).is_some());
+    assert!(g.activate(0, t, k), "in a main phase with an empty stack");
+}

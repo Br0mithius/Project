@@ -194,9 +194,12 @@ pub fn weight_peek(g: &Game, me: usize, o: usize) -> f32 {
         }
     }
     let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
+    let refit = exp_on(g, me, exp::WIN_REFIT);
     let score = |q: usize| {
         if v2 {
             win_score_v2(g, q, perm_value_peek)
+        } else if refit {
+            win_score_refit(g, q, perm_value_peek)
         } else {
             win_score_peek(g, q)
         }
@@ -404,15 +407,30 @@ fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN
 
 /// (`exp::WIN_SCORE_V2`) How likely `o` is to win, as log-odds up to a constant: the
 /// conditional logit of `research/tools/win_fit.py` on `examples/win_fit` positions (30,000
-/// four-player games of the table and peer-field decks at SIM_VERSION 12, rounds 3-12).
-/// On held-out games it names the eventual winner 37.7% of the time (the old fit 34.5%;
-/// round 3: 30% against 24%) with a log-loss of 1.278 against 1.430.
+/// four-player games of the table and peer-field decks at SIM_VERSION 12, rounds 3-12;
+/// held-out winner named 37.7% of the time, log-loss 1.278). Refitted 12 Dec at
+/// SIM_VERSION 22 (75 cards; 20,000 games, SEED 2212, rounds 3-30, early to round 6):
+/// held-out 45.3%, log-loss 1.129 (the five-term `WIN_REFIT_TERMS` 44.6%, 1.135).
 const WIN_V2_EARLY: [f32; WIN_FEATURES] = [
-    0.0227, 0.1226, -0.0294, 0.1709, 0.0169, 0.0356, -0.0166, 0.2504, -0.0399, -0.0827,
+    0.0177, 0.1270, 0.0104, 0.2472, 0.0111, 0.0310, -0.0064, 0.2406, -0.1607, -0.1204,
 ];
 const WIN_V2_LATE: [f32; WIN_FEATURES] = [
-    0.0238, 0.0681, -0.0349, 0.0830, 0.0235, 0.0277, -0.0312, 0.1485, -0.0687, 0.0031,
+    0.0070, 0.0744, -0.0438, 0.0441, 0.0208, -0.0003, -0.0150, 0.0714, 0.0216, 0.0656,
 ];
+
+/// (`exp::WIN_REFIT`) `win_score`'s five terms (life, hand, power, lands, board) refitted
+/// by `research/tools/win_fit.py` on `examples/win_fit` positions at SIM_VERSION 22 (20,000
+/// games, SEED 2212, rounds 3-30): names the held-out winner 44.6% of the time, log-loss
+/// 1.135 (the SIM 10 fit: 43.9%, 1.453).
+const WIN_REFIT_TERMS: [f32; 5] = [0.0070, 0.0760, -0.0379, 0.0542, 0.0226];
+
+fn win_score_refit(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
+    if !g.players[o].alive {
+        return f32::MIN;
+    }
+    let f = win_features(g, o, value);
+    f[..5].iter().zip(&WIN_REFIT_TERMS).map(|(x, c)| x * c).sum()
+}
 
 fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     if !g.players[o].alive {
@@ -530,9 +548,12 @@ pub fn weight(g: &Game, me: usize, o: usize) -> f32 {
 
 fn weight_uncached(g: &Game, me: usize, o: usize) -> f32 {
     let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
+    let refit = exp_on(g, me, exp::WIN_REFIT);
     let score = |q: usize| {
         if v2 {
             win_score_v2(g, q, perm_value)
+        } else if refit {
+            win_score_refit(g, q, perm_value)
         } else {
             win_score(g, q)
         }
@@ -2491,6 +2512,12 @@ pub mod exp {
     /// the creature mode (Murdock's Crusade) and removal stayed in hand. Adopted (SIM 20):
     /// the bit plays the old way, its own value only.
     pub const FREE_HELD: Bits = 1 << 63;
+    /// The table weights read a win predictor refitted to today's games (`WIN_REFIT_TERMS`:
+    /// the same five terms as `win_score`, fitted on 20,000 four-player games at
+    /// SIM_VERSION 22, 75 cards, rounds 3-30). The old fit (SIM_VERSION 10, 60 cards) is
+    /// overconfident now: held-out log-loss 1.453 against 1.135, and it rates life twelve
+    /// times higher (0.089 against 0.007 a point), so the bots chased the healthiest player.
+    pub const WIN_REFIT: Bits = 1 << 64;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so

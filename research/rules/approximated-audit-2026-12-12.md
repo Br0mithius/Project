@@ -75,6 +75,21 @@ Ranked by where the card is played: the Thanos 75-card list, then the league dec
 4. **Nick Fury, Agent of S.H.I.E.L.D.** (JD): a double-faced Hero put onto the battlefield isn't offered the transform.
 5. Smaller: Enchanted River's Grasp's "remove all counters" leaves stun and keyword counters; Necrodominance's hand size of five against a "no maximum hand size" effect takes the larger, not the later timestamp; An Unexpected Party's chosen type isn't fixed as it enters; Echo and Scientist Supreme copy the last resolved ability rather than one on the stack.
 
+## Second pass (12 Dec): untested entries checked
+
+The first pass left 51 abilities approximated, many of them only because no test checked them. A test now checks 26 of those against the card text, and 25 of them are relabelled exact, each naming its test in `conformance_tests.rs`:
+
+Crystal Barricade, Diamond Mare, Divining Duelist, Giant-Sized Flying Ant, Elven Raft-Steerer, Dwarven Mauler, Warrior's Blades, Earth's Mightiest Heroes, Faebloom Trick, Genesis Wave, Getaway Barrel, Giada, Grim Repriser, Proctor of Potential, Moonstone, Ravenous Amulet, Redcap Gutter-Dweller, Robot Domination, Sanctum Lurker, Shang-Chi, Starlight Snare (both abilities), The Great Goblin, Through the Forest Gate and Construct a Cosmic Cube (the second-draw trigger).
+
+The tests found two new gaps. Both now carry GAP notes, and their fixes go to the SIM 24 batch:
+
+- **Snowslope Hunter** (and M.O.D.O.K., Rescue Girl, Wishclaw Talisman, Scientist Supreme): "Activate only during your turn" isn't enforced for abilities of permanents. "Only as a sorcery" is checked only for graveyard and hand activations.
+- **Ironheart, Clever Champion**: improvise taps only noncreature artifacts. CR 702.126a allows any untapped artifact, so Ironheart herself should count.
+
+Cryotheory Adept's graveyard activation holds on the opponent's turn, but its "only as a sorcery" doesn't also require a main phase and an empty stack (the reviewer's find), so it stays approximated with a GAP note. Inside Information is still approximated: the exile and play part is checked, but paying life instead of mana isn't. An Unexpected Party is exact now that the SIM 23 batch is on main (with no creature out, it names its deck's most common type). Enchanted River's Grasp clears stun counters since SIM 23; keyword and finality counters wait for SIM 24.
+
+After this pass, and with SIM 23 on main (the copy fixes, Boughside Wanderers and Nick Fury are relabelled there), the copy-spell cards (Fin Fang Foom, Codie, Loki, Goggles, Teach by Example, Thousand-Year Storm, Way of the Cryomancer, Hall of Echoes) stay approximated only because a copy goes on the stack as an ability, not a spell. Still open: Baron Helmut Zemo and Uldaros Theorix (copies cast from exile or the graveyard), Grim Reaper, Inside Information's life payment, Necrodominance's timestamp order, and Echo and Scientist Supreme (copying an ability on the stack).
+
 ## Builder note
 
 Hare Apparent's "a deck can have any number of cards named ~" has no effect in a game, but the deck checker still treats it as singleton.

@@ -7,10 +7,7 @@ use crate::optimize::{ClaimReport, Opponents, OptReport};
 use eframe::egui::{self, RichText, ScrollArea, Ui};
 use std::sync::Arc;
 
-pub enum OptResult {
-    Opt(Option<OptReport>),
-    Claims(Option<ClaimReport>),
-}
+pub use crate::optimize::JobResult as OptResult;
 
 pub struct OptJob {
     progress: Arc<Progress>,
@@ -105,29 +102,18 @@ impl GuiApp {
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         let refine = self.opt.refine_next;
-        let deep = self.opt.deep_next;
-        crate::par::spawn(move || {
-            let opp = Opponents {
-                table,
-                league: crate::table::peer_field(&db, &rules),
-                table_weight: weight,
-            };
-            // The refine stage: the swaps the precise card values nominate, each on enough
-            // games to see; the swap search only when no value nominates anything (a pool
-            // that isn't measured yet).
-            let nominated = if refine && !claims {
-                crate::optimize::value_refine(&deck, &db, &coll, &rules, &opp, 6000, &p)
-                    .filter(|r| !r.steps.is_empty())
-            } else {
-                None
-            };
-            let r = if let Some(rep) = nominated {
-                OptResult::Opt(Some(rep))
-            } else if deep && !claims {
-                // Random multi-swap variants of the deck on paired games, a model of each
-                // card's worth in this deck, swaps chosen on it and kept only on fresh games
-                // (`interact`).
-                OptResult::Opt(crate::interact::optimize(
+        let deep = self.opt.deep_next && !claims;
+        if deep {
+            // The card-interaction optimiser (`interact`): random multi-swap variants of the
+            // deck on paired games, a model of each card's worth in this deck, swaps chosen
+            // on it and kept only on fresh games.
+            crate::par::spawn(move || {
+                let opp = Opponents {
+                    table,
+                    league: crate::table::peer_field(&db, &rules),
+                    table_weight: weight,
+                };
+                let r = OptResult::Opt(crate::interact::optimize(
                     &deck,
                     &db,
                     &coll,
@@ -136,19 +122,40 @@ impl GuiApp {
                     &crate::interact::Plan::default(),
                     2,
                     &p,
-                ))
-            } else if claims {
-                OptResult::Claims(crate::optimize::test_claims(
-                    &deck, &names, &db, &rules, &opp, 800, 8, &p,
-                ))
-            } else {
-                let rounds = if effort == Effort::THOROUGH { 4 } else { 2 };
-                OptResult::Opt(crate::optimize::optimize(
-                    &cmd, &deck, &db, &coll, &rules, &opp, effort, rounds, &p,
-                ))
-            };
-            let _ = tx.send(r);
-        });
+                ));
+                let _ = tx.send(r);
+            });
+        } else {
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let on_workers = crate::webjobs::opt(
+                &cmd.name,
+                &deck,
+                &coll,
+                &rules,
+                claims,
+                &names,
+                effort,
+                refine,
+                weight,
+                progress.clone(),
+                tx.clone(),
+            );
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let on_workers = false;
+            if !on_workers {
+                crate::par::spawn(move || {
+                    let opp = Opponents {
+                        table,
+                        league: crate::table::peer_field(&db, &rules),
+                        table_weight: weight,
+                    };
+                    let r = crate::optimize::run_job(
+                        &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
+                    );
+                    let _ = tx.send(r);
+                });
+            }
+        }
         self.opt.job = Some(OptJob {
             progress,
             rx,
