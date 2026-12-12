@@ -2012,7 +2012,14 @@ Effect on the reach credit (secondary, not a decision; pod_compare 20,000 games,
 | Andrew/Spencer/John, off | +0.71 | +0.48 | -0.09 |
 | Andrew/Spencer/John, on | +0.54 | +0.31 | -0.33 |
 
-Pet's edge over the base list falls by ~0.2 in both pods; SE of each entry ~0.15-0.18, so
-these are directions, not measurements. Part of the reach credit was this bot flaw; the rest
-looks like the card being genuinely decent in the sim. Values need re-measuring after the
-SIM bump that adopts the rule.
+Pet's edge over the base list fell by ~0.2 in both pods, but SE of each entry is ~0.15-0.18,
+and the reviewer's replication (Will/Drake/JD pod, seed 99309, 20,000 games) did **not**
+reproduce it: rule off Pet +0.33 ± 0.16, rule on +0.39 ± 0.16 (Magnigoth -0.00/+0.02, Bear
+-0.11/-0.16). So CHUMP_OPEN is a correct attack rule, **not** a fix for the Pet Avengers
+overvaluation, which needs another cause.
+
+Reviewer (PR 127 thread, SIM 27 build): one seat +0.079 ± 0.015 on seeds 99301-99306 (CI
++0.041..+0.118, 6/6 positive; mostly at the table, +0.13 vs peer +0.06); every seat -0.100 ±
+0.030 (99301-99302), so it is also a best response against a field that uses it. Forking
+paths: the race-only/free-attack split (MSH_CHUMP_MODE on seed 99101) was one extra
+comparison; the pre-chosen confirmation seeds and the reviewer's fresh seeds both hold it.

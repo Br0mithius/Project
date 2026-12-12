@@ -35,3 +35,4 @@ policy_ab	97001	97008	PR 127 reviewer replication (CMDR_BLOCK, COPY_AURA_HOST)	2
 policy_ab	99001	99001	pilot Echo card-level check (measure_commander, Andrew)	2026-12-12	
 policy_ab	99101	99102	pilot CHUMP_OPEN screens (99101 panel; 99102 pod_compare Pet/Magnigoth/Bear)	2026-12-12	
 policy_ab	99201	99208	pilot CHUMP_OPEN confirmation	2026-12-12	
+policy_ab	99301	99309	PR 134 reviewer (99301-99306 panel, 99301-99302 every seat, 99309 Pet pod)	2026-12-12	next fresh 99310+
