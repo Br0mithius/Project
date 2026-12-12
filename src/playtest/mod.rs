@@ -27,7 +27,10 @@ mod audit_triggers_tests;
 mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
+#[cfg(test)]
+mod conformance_tests;
 pub mod coverage;
+pub mod coverage_audit;
 pub mod human;
 #[cfg(test)]
 mod human_tests;
@@ -38,6 +41,8 @@ pub mod probe;
 pub mod resolve;
 #[cfg(test)]
 mod restrict_tests;
+#[cfg(test)]
+mod rule_label_tests;
 pub mod review;
 pub mod simvalues;
 pub mod state;
@@ -1050,8 +1055,8 @@ impl<'a> Game<'a> {
     }
 
     /// Aura `j` goes on the permanent `tid`; one that steals it ("you control enchanted
-    /// permanent": Confiscate) takes it over now (for good: the sim doesn't give it back if
-    /// the Aura leaves).
+    /// permanent": Confiscate) takes it over for as long as the Aura stays on the
+    /// battlefield: control goes back when it leaves (CR 611.3a, 613.1b).
     pub(crate) fn attach_aura(&mut self, j: usize, tid: u32) {
         self.attach_to(j, tid);
         let steals = self.perms[j]
@@ -1060,9 +1065,8 @@ impl<'a> Game<'a> {
         let me = self.perms[j].ctrl;
         if let Some(t) = self.idx(tid).filter(|_| steals) {
             if self.perms[t].ctrl != me {
-                self.perms[t].ctrl = me;
-                self.perms[t].sick = true;
-                self.tick += 1;
+                let src = self.perms[j].id;
+                self.gain_control(t, me, ControlEnds::WhileOn(src));
             }
         }
     }
@@ -2029,10 +2033,10 @@ impl<'a> Game<'a> {
                     .find(|&k| fits(self, &self.players[p].copy_next[k]));
                 if let Some(k) = pos {
                     self.players[p].copy_next.remove(k);
-                    self.copy_spell(p, ((list as u8, idx), back));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
                 }
                 if goggles.is_some() {
-                    self.copy_spell(p, ((list as u8, idx), back));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
                 }
             }
             for (k, a) in abilities.iter().enumerate() {
@@ -2136,7 +2140,7 @@ impl<'a> Game<'a> {
                 let x = &self.perms[i];
                 x.ctrl as usize == p
                     && x.is(T_PLANESWALKER)
-                    && !x.loyalty_used
+                    && x.loyalty_turn != self.ext.turn_no + 1
                     && x.loyalty + n as i16 >= 0
             })
             .max_by_key(|&i| self.perms[i].loyalty)
@@ -2705,7 +2709,7 @@ impl<'a> Game<'a> {
                 Some((Mana::default(), None))
             }
             Trig::Loyalty(n) => {
-                if x.loyalty_used || x.loyalty + (*n as i16) < 0 {
+                if x.loyalty_turn == self.ext.turn_no + 1 || x.loyalty + (*n as i16) < 0 {
                     return None;
                 }
                 // "[0]: ... Activate only if there are twenty-five or more loyalty counters
@@ -2936,7 +2940,7 @@ impl<'a> Game<'a> {
                                 let x = &self.perms[i];
                                 x.ctrl as usize == p
                                     && x.is(T_PLANESWALKER)
-                                    && !x.loyalty_used
+                                    && x.loyalty_turn != self.ext.turn_no + 1
                                     && x.loyalty + *n as i16 >= 0
                             })
                             .collect();
@@ -2958,7 +2962,7 @@ impl<'a> Game<'a> {
                     (h, self.perms[h].id)
                 };
                 self.perms[i].loyalty = stat_add(self.perms[i].loyalty, *n as i32);
-                self.perms[i].loyalty_used = true;
+                self.perms[i].loyalty_turn = self.ext.turn_no + 1;
                 self.players[p].loyalty_turn = true;
                 self.ext.last_loyalty_cost = (-*n).max(0) as u8;
                 self.emit(Ev::LoyaltyActivated, p, Some(id));
@@ -3629,6 +3633,11 @@ impl<'a> Game<'a> {
             x.attacked_turn = false;
             x.entered_turn = false;
         }
+        // "Until your next turn" copy effects end as the turn begins (CR 611.2b).
+        if self.perms.iter().any(|x| x.copy_back.is_some()) {
+            let me = a as u8;
+            self.end_copies(|e| e == CopyEnds::NextTurn(me));
+        }
         // Untap.
         self.enter_step(Step::Untap);
         // "~ doesn't untap during your untap step" (Bombur: unless an enduring story).
@@ -3669,7 +3678,6 @@ impl<'a> Game<'a> {
         for x in self.perms.iter_mut().filter(|x| x.ctrl as usize == a) {
             if stays.contains(&x.id) {
                 x.sick = false;
-                x.loyalty_used = false;
                 x.activations = 0;
                 continue;
             }
@@ -3679,7 +3687,6 @@ impl<'a> Game<'a> {
                 x.tapped = false;
             }
             x.sick = false;
-            x.loyalty_used = false;
             x.activations = 0;
         }
         self.recalc();
@@ -3956,10 +3963,11 @@ impl<'a> Game<'a> {
                 || x.temp_kw != 0
                 || x.temp_base.is_some()
                 || x.temp_creature
+                || x.temp_types != 0
+                || !x.temp_subtypes.is_empty()
                 || x.temp_blank
                 || x.returns_on_death != 0
                 || x.crewed
-                || (x.threaten_from.is_some() && x.ctrl as usize == a)
         };
         if self.perms.iter().any(wears_off) {
             for x in self.perms.iter_mut() {
@@ -3974,17 +3982,23 @@ impl<'a> Game<'a> {
                 x.temp_grants.clear();
                 x.temp_base = None;
                 x.temp_creature = false;
+                // "Becomes a Dinosaur Hero ... until end of turn": the types it gained go.
+                x.types &= !std::mem::take(&mut x.temp_types);
+                for s in std::mem::take(&mut x.temp_subtypes) {
+                    x.subtypes.retain(|t| *t != s);
+                }
                 x.temp_blank = false;
                 x.returns_on_death = 0;
                 x.crewed = false;
-                if x.threaten_from.is_some() && x.ctrl as usize == a {
-                    if x.threaten_longer {
-                        x.threaten_longer = false;
-                    } else {
-                        x.ctrl = x.threaten_from.take().unwrap_or(x.ctrl);
-                    }
-                }
             }
+        }
+        // "Until end of turn" copy effects end (CR 514.2).
+        if self.perms.iter().any(|x| x.copy_back.is_some()) {
+            self.end_copies(|e| e == CopyEnds::Cleanup);
+        }
+        // "Until end of turn" control effects end (CR 514.2).
+        if !self.ext.control.is_empty() {
+            self.end_control_at_cleanup(a);
         }
         // Cards that could be played "this turn" / "until the end of your next turn" can't
         // any more.

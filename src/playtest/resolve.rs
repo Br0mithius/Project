@@ -114,6 +114,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "redirects a spell",
     "gives an opponent a token",
     "commander to hand",
+    "loyalty abilities at instant speed",
     // and "you lose N life" (see `rule_modelled`)
 ];
 
@@ -148,11 +149,60 @@ const RULES_EXACT: &[&str] = &[
     "transforms",
     "shuffles itself into its library",
     "everyone draws an extra card",
+    // Checked against the code and the cards that carry them (12 Dec 2026; tests in
+    // `rule_label_tests` and `tests`). "Fetches a card from outside the game": the league
+    // plays without sideboards, so there is nothing outside the game to find.
+    "gives an opponent a token",
+    "exiles a graveyard",
+    "exiles a graveyard card",
+    "weakens a creature's attack",
+    "prevents combat damage to or by one creature",
+    "gets +N/+N until your next turn",
+    "returns to the top of the library",
+    "puts a land from hand onto the battlefield",
+    "returns the exiled card",
+    "returns an exiled card",
+    "you get an emblem",
+    "an opponent creates a creature token",
+    "ends the turn",
+    "spells cost less this turn",
+    "the next spell this turn is free",
+    "moves its counters",
+    "removes counters",
+    "gives a permanent away",
+    "gives itself to an opponent",
+    "returns when it dies",
+    "exiles opponents' libraries",
+    "doubles counters",
+    "assigns combat damage by toughness",
+    "steals the enchanted permanent",
+    "mountains make an extra red mana",
+    "fetches a card from outside the game",
+    "loyalty abilities at instant speed",
+    "becomes a creature",
+    "attacks change until your next turn",
+    // (Icy Reception's "target creature gets -5/-0": one creature.)
+    "weakens attackers",
 ];
 
 /// Labels the parser can name that are played by other parts of the simulator (combat,
 /// casting, compiled statics) rather than when the ability resolves: (label, exact?, how).
 pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
+    (
+        "can't stay in a graveyard",
+        true,
+        "a replacement: shuffled into its owner's library instead of the graveyard (`Game::shuffle_away_from_graveyard`)",
+    ),
+    (
+        "exiles cards instead of the graveyard",
+        true,
+        "a replacement: exiled instead of put into the graveyard (`Game::instants_exiled`, `gy_exile`)",
+    ),
+    (
+        "adds to noncombat damage",
+        true,
+        "a replacement on noncombat damage to opponents and their permanents (`damage_bonus`)",
+    ),
     (
         "flyers can't attack you or block your creatures",
         true,
@@ -160,7 +210,7 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
     ),
     (
         "hard to block",
-        false,
+        true,
         "combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature",
     ),
     (
@@ -230,10 +280,6 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
     (
         "copies abilities from the graveyard",
         "Thranduil, the Elvenking only: Elf activated abilities from the graveyard",
-    ),
-    (
-        "loyalty abilities at instant speed",
-        "Jace's Machinations only: timing of Jace abilities",
     ),
     (
         "gets an emblem",
@@ -2905,7 +2951,10 @@ impl<'a> Game<'a> {
             // creature card was exiled this way, ..." (Soul-Shackled Zombie).
             if matches!(&ab.effects[k], Effect::Rule(l) if l == "exiles a graveyard card")
                 && self.ext.exiled_creatures == 0
-                && has!(ab.text, "if at least one creature card was exiled this way")
+                && (has!(ab.text, "if at least one creature card was exiled this way")
+                    // "Exile target card from a graveyard. If it was a creature card, ..."
+                    // (Scavenging Ooze): nothing more for any other card.
+                    || has!(ab.text, "from a graveyard. if it was a creature card"))
             {
                 break;
             }
@@ -5631,7 +5680,9 @@ impl<'a> Game<'a> {
                             let x = &mut self.perms[i];
                             x.counters = 0;
                             x.other_counters = 0;
+                            x.hone = 0;
                             x.shield = 0;
+                            x.stun = 0;
                         }
                         if !self.perms[i].tapped {
                             self.perms[i].tapped = true;
@@ -5701,10 +5752,13 @@ impl<'a> Game<'a> {
                     }
                     let x = &mut self.perms[i];
                     // "Tap enchanted creature and remove all counters from it".
+                    // (Every kind: stun counters too, CR 122.1d.)
                     if text.contains("remove all counters from it") {
                         x.counters = 0;
                         x.other_counters = 0;
+                        x.hone = 0;
                         x.shield = 0;
+                        x.stun = 0;
                     }
                     if *lasting {
                         x.lock_effect = true;
@@ -7702,12 +7756,6 @@ impl<'a> Game<'a> {
                 }
                 for id in ids {
                     let Some(i) = self.idx(id) else { continue };
-                    // (A second "gain control of that creature" in the same text - Evil's
-                    // Thrall - mustn't forget who it goes back to.)
-                    let old = match self.perms[i].threaten_from {
-                        Some(o) if self.perms[i].ctrl as usize == me => o,
-                        _ => self.perms[i].ctrl,
-                    };
                     // "If you control a Villain with greater mana value than that creature,
                     // gain control of that creature until the end of your next turn instead"
                     // (Evil's Thrall).
@@ -7721,25 +7769,26 @@ impl<'a> Game<'a> {
                                     && y.subtypes.iter().any(|s| s == "villain")
                             })
                         };
-                    let ts = self.stamp();
-                    let x = &mut self.perms[i];
-                    x.ctrl = me as u8;
-                    if ctx.until_eot || text.contains("until end of turn") {
-                        x.threaten_from = Some(old);
-                        x.threaten_longer = longer;
+                    // Layer 2 (CR 613.1b): "until end of turn" ends at this turn's cleanup
+                    // ("until the end of your next turn" at the controller's next one); "for as
+                    // long as ~ remains" when the source leaves; otherwise never.
+                    let ends = if ctx.until_eot || text.contains("until end of turn") {
+                        ControlEnds::Cleanup {
+                            player: longer.then_some(me as u8),
+                            skip: longer && self.active == me,
+                        }
+                    } else if let (true, Some(src)) = (while_on, src) {
+                        ControlEnds::WhileOn(src)
+                    } else {
+                        ControlEnds::Never
+                    };
+                    self.gain_control(i, me as u8, ends);
+                    let Some(i) = self.idx(id) else { continue };
+                    if matches!(ends, ControlEnds::Cleanup { .. }) {
+                        let ts = self.stamp();
+                        let x = &mut self.perms[i];
                         x.tapped = false;
                         x.grant_eot(HASTE, ts);
-                    } else {
-                        x.sick = true;
-                    }
-                    if let (true, Some(src)) = (while_on, src) {
-                        let while_ts = self.stamp();
-                        self.ext.while_on.push(WhileOn {
-                            ts: while_ts,
-                            src,
-                            target: id,
-                            what: WhileWhat::Control(old),
-                        });
                     }
                 }
             }
@@ -7770,11 +7819,33 @@ impl<'a> Game<'a> {
                 };
                 let Some(s) = copier else { return };
                 let s_id = self.perms[s].id;
-                // What it copies: the creature just exiled ("a copy of that creature"), our
-                // best other artifact ("a second target artifact you control"), or the best
-                // creature it may copy.
-                let model: Option<Perm> = if text.contains("copy of that creature") {
-                    self.last_left.clone()
+                // "Until your next turn, ~ becomes a copy of ..." (Absorbing Man, Taskmaster,
+                // at each of their controller's first main phases): a copy still in effect
+                // has ended by then (`CopyEnds::NextTurn`); if not, it ends now.
+                let until_next = text.contains("until your next turn, ~ becomes a copy");
+                if until_next && self.perms[s].copy_back.is_some() {
+                    self.end_copy(s);
+                }
+                // What it copies, as the card whose copiable values it takes (CR 707.2; a
+                // copy of a copy takes what that one copies, CR 707.3 - its `card`), or a
+                // card-less token to copy field by field.
+                enum Model {
+                    Card(CardRef, bool),
+                    Token(Perm),
+                }
+                let of_perm = |x: &Perm| match x.card {
+                    Some(r) => Model::Card(r, x.transformed),
+                    None => Model::Token(x.clone()),
+                };
+                let what = text
+                    .split("becomes a copy of ")
+                    .nth(1)
+                    .and_then(|r| r.split(", except").next())
+                    .unwrap_or("")
+                    .to_string();
+                let model: Option<Model> = if text.contains("copy of that creature") {
+                    // The creature just exiled (Secret Invasion).
+                    self.last_left.as_ref().map(of_perm)
                 } else if text.contains("second target artifact you control") {
                     let cands: Vec<usize> = (0..self.perms.len())
                         .filter(|&i| {
@@ -7788,26 +7859,97 @@ impl<'a> Game<'a> {
                             .unwrap()
                     });
                     self.h_pick(me, &cands, "It becomes a copy of which artifact?", bot, false)
-                        .map(|i| self.perms[i].clone())
-                } else if text
-                    .split("becomes a copy of ")
-                    .nth(1)
-                    .and_then(|r| r.split(", except").next())
-                    .is_some_and(|what| what.contains("target") && !what.contains("creature"))
-                {
-                    // "Becomes a copy of up to one target artifact, non-Aura enchantment, or
-                    // land, except ... he's a legendary 4/4 Human Villain creature" (Absorbing
-                    // Man): never a creature's body. Only size and keywords are copied here,
-                    // so nothing changes.
-                    None
+                        .map(|i| of_perm(&self.perms[i]))
+                } else if what.contains("target") && !what.contains("creature") {
+                    // "Up to one target artifact, non-Aura enchantment, or land" (Absorbing
+                    // Man): the most valuable such permanent; he stays a 4/4 creature.
+                    let cands: Vec<usize> = (0..self.perms.len())
+                        .filter(|&i| {
+                            let x = &self.perms[i];
+                            i != s
+                                && (x.is(T_ARTIFACT)
+                                    || x.is(T_LAND)
+                                    || x.is(T_ENCHANTMENT) && !x.subtypes.iter().any(|t| t == "aura"))
+                        })
+                        .collect();
+                    let bot = cands.iter().copied().max_by(|&a, &b| {
+                        ai::perm_value(self, a)
+                            .partial_cmp(&ai::perm_value(self, b))
+                            .unwrap()
+                    });
+                    self.h_pick(me, &cands, "Becomes a copy of which permanent? (or none)", bot, true)
+                        .map(|i| of_perm(&self.perms[i]))
+                } else if until_next {
+                    // "Up to one target creature on the battlefield or creature card in a
+                    // graveyard" (Taskmaster): the biggest other body, if bigger than his own.
+                    let own = self.perms[s].base_p + self.perms[s].base_t;
+                    let on = (0..self.perms.len())
+                        .filter(|&i| i != s && self.perms[i].is_creature())
+                        .max_by_key(|&i| self.perms[i].base_p + self.perms[i].base_t)
+                        .filter(|&i| self.perms[i].base_p + self.perms[i].base_t > own);
+                    let mut size = on.map_or(own, |i| self.perms[i].base_p + self.perms[i].base_t);
+                    let mut model = on.map(|i| of_perm(&self.perms[i]));
+                    if text.contains("or creature card in a graveyard") {
+                        for (o, pl) in self.players.iter().enumerate() {
+                            for &c in &pl.graveyard {
+                                let card = &pl.cards[c as usize];
+                                if card.is(T_CREATURE) && card.power + card.toughness > size {
+                                    size = card.power + card.toughness;
+                                    model = Some(Model::Card((o as u8, c), false));
+                                }
+                            }
+                        }
+                    }
+                    // The player at the table picks any creature, any creature card in a
+                    // graveyard, or nothing.
+                    if self.is_human(me) {
+                        let on: Vec<usize> = (0..self.perms.len())
+                            .filter(|&i| i != s && self.perms[i].is_creature())
+                            .collect();
+                        let mut cards: Vec<CardRef> = Vec::new();
+                        if text.contains("or creature card in a graveyard") {
+                            for (o, pl) in self.players.iter().enumerate() {
+                                for &c in &pl.graveyard {
+                                    if pl.cards[c as usize].is(T_CREATURE) {
+                                        cards.push((o as u8, c));
+                                    }
+                                }
+                            }
+                        }
+                        let bot = match &model {
+                            Some(Model::Card(r, _)) => on
+                                .iter()
+                                .position(|&i| self.perms[i].card == Some(*r))
+                                .or_else(|| cards.iter().position(|c| c == r).map(|k| k + on.len())),
+                            Some(Model::Token(m)) => on.iter().position(|&i| self.perms[i].id == m.id),
+                            None => None,
+                        };
+                        let choice = self.h_choose(
+                            me,
+                            "Become a copy of which creature until your next turn? (or none)",
+                            || {
+                                on.iter()
+                                    .map(|&i| self.perm_desc(&self.perms[i]))
+                                    .chain(cards.iter().map(|&r| {
+                                        let c = self.card(r);
+                                        format!("{} {}/{} (in a graveyard)", c.name, c.power, c.toughness)
+                                    }))
+                                    .collect()
+                            },
+                            bot,
+                            true,
+                        );
+                        model = match choice {
+                            Some(k) if k < on.len() => Some(of_perm(&self.perms[on[k]])),
+                            Some(k) => cards.get(k - on.len()).map(|&r| Model::Card(r, false)),
+                            None => None,
+                        };
+                    }
+                    model
                 } else {
                     let any = !text.contains("you control");
                     let bot = ai::best_to_copy(self, me, any).filter(|&t| t != s);
-                    // (Taskmaster's player is asked below, with the graveyards too.)
-                    let taskmaster = text.contains(
-                        "until your next turn, ~ becomes a copy of up to one target creature",
-                    );
-                    let pick = if self.is_human(me) && !taskmaster {
+                    let pick = if self.is_human(me) {
                         // The player at the table says which creature.
                         let cands: Vec<usize> = (0..self.perms.len())
                             .filter(|&i| {
@@ -7819,131 +7961,103 @@ impl<'a> Game<'a> {
                             })
                             .collect();
                         let optional = text.contains("up to one") || text.contains("you may");
-                        self.h_pick(
-                            me,
-                            &cands,
-                            "Becomes a copy of which creature?",
-                            bot,
-                            optional,
-                        )
+                        self.h_pick(me, &cands, "Becomes a copy of which creature?", bot, optional)
                     } else {
                         bot
                     };
-                    pick.map(|t| self.perms[t].clone())
+                    pick.map(|t| of_perm(&self.perms[t]))
                 };
-                // "Until your next turn, ~ becomes a copy of up to one target creature on the
-                // battlefield or creature card in a graveyard" (Taskmaster, Mercenary Mimic,
-                // at each of his controller's first main phases): the last copy has ended -
-                // he is his printed self again - and the new one may be a creature card in a
-                // graveyard with a bigger body than anything on the battlefield.
-                let until_next = text.contains(
-                    "until your next turn, ~ becomes a copy of up to one target creature",
-                );
-                let mut model = model;
-                if until_next {
-                    if let Some(c) = self.perms[s].card.map(|r| self.card(r)) {
-                        let (p, t, kw) = (c.power, c.toughness, c.kw);
-                        let x = &mut self.perms[s];
-                        (x.base_p, x.base_t, x.kw) = (p, t, kw);
-                    }
-                    // "Up to one": the biggest other body, if bigger than his own.
-                    let own = self.perms[s].base_p + self.perms[s].base_t;
-                    model = (0..self.perms.len())
-                        .filter(|&i| i != s && self.perms[i].is_creature())
-                        .max_by_key(|&i| self.perms[i].base_p + self.perms[i].base_t)
-                        .map(|i| self.perms[i].clone())
-                        .filter(|m| m.base_p + m.base_t > own);
-                    if text.contains("or creature card in a graveyard") {
-                        let size = model.as_ref().map_or(own, |m| m.base_p + m.base_t);
-                        let best = self
-                            .players
-                            .iter()
-                            .flat_map(|pl| pl.graveyard.iter().map(|&c| &pl.cards[c as usize]))
-                            .filter(|c| c.is(T_CREATURE))
-                            .max_by_key(|c| c.power + c.toughness);
-                        if let Some(c) = best.filter(|c| c.power + c.toughness > size) {
-                            let mut m = self.perms[s].clone();
-                            (m.base_p, m.base_t, m.kw) = (c.power, c.toughness, c.kw);
-                            model = Some(m);
-                        }
-                    }
-                    // The player at the table picks any creature, any creature card in a
-                    // graveyard, or nothing.
-                    if self.is_human(me) {
-                        let on: Vec<usize> = (0..self.perms.len())
-                            .filter(|&i| i != s && self.perms[i].is_creature())
-                            .collect();
-                        let mut cards: Vec<&SimCard> = Vec::new();
-                        if text.contains("or creature card in a graveyard") {
-                            cards.extend(
-                                self.players
-                                    .iter()
-                                    .flat_map(|pl| pl.graveyard.iter().map(|&c| &pl.cards[c as usize]))
-                                    .filter(|c| c.is(T_CREATURE)),
-                            );
-                        }
-                        let sid = self.perms[s].id;
-                        let bot = model.as_ref().and_then(|m| {
-                            if m.id != sid {
-                                on.iter().position(|&i| self.perms[i].id == m.id)
-                            } else {
-                                cards
-                                    .iter()
-                                    .position(|c| {
-                                        (c.power, c.toughness, c.kw) == (m.base_p, m.base_t, m.kw)
-                                    })
-                                    .map(|k| k + on.len())
-                            }
-                        });
-                        let choice = self.h_choose(
-                            me,
-                            "Become a copy of which creature until your next turn? (or none)",
-                            || {
-                                on.iter()
-                                    .map(|&i| self.perm_desc(&self.perms[i]))
-                                    .chain(cards.iter().map(|c| {
-                                        format!(
-                                            "{} {}/{} (in a graveyard)",
-                                            c.name, c.power, c.toughness
-                                        )
-                                    }))
-                                    .collect()
-                            },
-                            bot,
-                            true,
-                        );
-                        model = match choice {
-                            Some(k) if k < on.len() => Some(self.perms[on[k]].clone()),
-                            Some(k) => cards.get(k - on.len()).map(|c| {
-                                let mut m = self.perms[s].clone();
-                                (m.base_p, m.base_t, m.kw) = (c.power, c.toughness, c.kw);
-                                m
-                            }),
-                            None => None,
-                        };
-                    }
-                    self.recalc();
-                }
-                let Some(m) = model else { return };
-                let eot = text.contains("until end of turn");
-                let ts = self.stamp();
-                let x = &mut self.perms[s];
-                if until_next {
-                    x.base_p = m.base_p;
-                    x.base_t = m.base_t;
-                    x.kw = m.kw;
-                } else if eot {
-                    x.temp_base = Some((m.base_p, m.base_t));
-                    x.temp_base_ts = ts;
-                    x.grant_eot(m.kw, ts);
-                    if m.is_creature() {
-                        x.temp_creature = true;
+                let Some(model) = model else { return };
+                // How long it lasts.
+                let ends = if text.contains("until end of turn") {
+                    CopyEnds::Cleanup
+                } else if until_next {
+                    CopyEnds::NextTurn(me as u8)
+                } else if text.contains("until ~ leaves the battlefield") {
+                    match ctx.src.filter(|&id| self.idx(id).is_some()) {
+                        Some(src) => CopyEnds::WhileOn(src),
+                        // (The source already gone: the effect never starts.)
+                        None => return,
                     }
                 } else {
-                    x.base_p = m.base_p;
-                    x.base_t = m.base_t;
-                    x.kw |= m.kw;
-                    x.types |= m.types & (T_CREATURE | T_ARTIFACT);
+                    CopyEnds::Never
+                };
+                let keep_name = text.contains("except his name is ~")
+                    || text.contains("except its name is ~");
+                match model {
+                    Model::Card(r, back) => self.become_copy(s, r, back, ends, keep_name),
+                    Model::Token(m) => {
+                        // A token that copies no card: its own values (CR 707.2, 111.4).
+                        let i = s;
+                        if self.perms[i].copy_back.is_none() {
+                            let x = &self.perms[i];
+                            let b = CopyBack {
+                                card: x.card,
+                                types: x.types,
+                                subtypes: x.subtypes.clone(),
+                                colors: x.colors,
+                                base_p: x.base_p,
+                                base_t: x.base_t,
+                                kw: x.kw,
+                                mv: x.mv,
+                                transformed: x.transformed,
+                                keep_name: true,
+                                ends,
+                            };
+                            self.perms[i].copy_back = Some(Box::new(b));
+                        }
+                        let x = &mut self.perms[i];
+                        x.types = m.types & !T_TOKEN | x.types & T_TOKEN;
+                        x.subtypes = m.subtypes.clone();
+                        x.colors = m.colors;
+                        x.base_p = m.base_p;
+                        x.base_t = m.base_t;
+                        x.kw = m.kw;
+                        x.mv = m.mv;
+                    }
+                }
+                // The exceptions, part of the copy (CR 707.9b).
+                let s = match self.idx(s_id) {
+                    Some(s) => s,
+                    None => return,
+                };
+                let except = text.split(", except ").nth(1).unwrap_or("").to_string();
+                let x = &mut self.perms[s];
+                if except.contains("isn't legendary") {
+                    x.types &= !T_LEGENDARY;
+                }
+                if except.contains("legendary") && !except.contains("isn't legendary") {
+                    x.types |= T_LEGENDARY;
+                }
+                // "He's a legendary 4/4 Human Villain creature in addition to his other
+                // types" (Absorbing Man); "he's a legendary Human Mercenary Villain
+                // creature" (Taskmaster: those creature types instead).
+                if let Some(desc) = except
+                    .split("he's a legendary ")
+                    .nth(1)
+                    .and_then(|r| r.split(" creature").next())
+                {
+                    let mut words: Vec<&str> = desc.split_whitespace().collect();
+                    if let Some((p, t)) = words.first().and_then(|w| w.split_once('/')) {
+                        if let (Ok(p), Ok(t)) = (p.parse::<i16>(), t.parse::<i16>()) {
+                            x.base_p = p;
+                            x.base_t = t;
+                            words.remove(0);
+                        }
+                    }
+                    let in_addition = except.contains("in addition to his other types");
+                    if !in_addition {
+                        x.subtypes.clear();
+                    }
+                    for w in words {
+                        if !x.subtypes.iter().any(|s| s == w) {
+                            x.subtypes.push(w.to_string());
+                        }
+                    }
+                    x.types |= T_CREATURE;
+                }
+                if except.contains("he has vigilance") {
+                    x.kw |= VIGILANCE;
                 }
                 self.recalc();
             }
@@ -9134,12 +9248,17 @@ impl<'a> Game<'a> {
                 let lib_before = self.players[me].library.len();
                 // "You may reveal a Dwarf or Equipment card from among them and put it into
                 // your hand": only such a card.
-                let reveal = text
+                let mut reveal = text
                     .split("you may reveal ")
                     .nth(1)
                     .and_then(|r| r.split(" from among").next())
                     .map(restrict::Restr::read)
                     .unwrap_or_default();
+                // "You may reveal a permanent card from among them" (Boughside Wanderers):
+                // not an instant or sorcery card (CR 110.4a). (`Restr` has no "permanent".)
+                if text.contains("you may reveal a permanent card") {
+                    reveal.not_types |= T_INSTANT | T_SORCERY;
+                }
                 // (The player at the table picks the card.)
                 if self.is_human(me) {
                     let may = text.contains("you may reveal");
@@ -9673,10 +9792,21 @@ impl<'a> Game<'a> {
             }
         }
         let tapped = t.contains("battlefield tapped");
+        // "If it's a double-faced card, you may transform it" (Nick Fury): the pool's
+        // transforming Heroes have their bigger, costlier self on the back, so the bot
+        // always does; the player at the table is asked.
+        let may_transform = t.contains("if it's a double-faced card, you may transform it");
         for c in picks {
             if let Some(i) = self.enter_card(me, c, me, false) {
                 if tapped {
                     self.perms[i].tapped = true;
+                }
+                let dfc = self.card((me as u8, c)).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
+                if may_transform && dfc && self.h_yes(me, "Transform it?", true) {
+                    let id = self.perms[i].id;
+                    if let Some(i) = self.idx(id) {
+                        self.transform(i);
+                    }
                 }
             }
         }
@@ -9698,8 +9828,35 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Puts a copy of a spell's effects on the stack (CR 707.10).
+    /// Puts a copy of a spell's effects on the stack (CR 707.10). The copy keeps the
+    /// choices made as the original was cast (707.10: X, kicker and the other additional
+    /// or alternative costs such as overload), read from the original on the stack; a card
+    /// that isn't on the stack (copied from exile) has none (X is 0, CR 107.3).
     pub fn copy_spell(&mut self, me: usize, spell: (CardRef, bool)) {
+        let choices = self
+            .stack
+            .iter()
+            .rev()
+            .find_map(|s| match &s.kind {
+                StackKind::Spell(o)
+                    if (o.list as u8, o.idx) == spell.0 && o.back == spell.1 =>
+                {
+                    Some((o.x, o.kicked, o.overloaded))
+                }
+                _ => None,
+            })
+            .unwrap_or((None, false, false));
+        self.copy_spell_as(me, spell, choices);
+    }
+
+    /// `copy_spell` with the original's X, kicked and overloaded given (a spell copied as
+    /// it resolves, off the stack already: Loki, Pyromancer's Goggles).
+    pub fn copy_spell_as(
+        &mut self,
+        me: usize,
+        spell: (CardRef, bool),
+        (x, kicked, overloaded): (Option<i32>, bool, bool),
+    ) {
         let c = self.card(spell.0);
         let abilities = if spell.1 {
             c.back.as_ref().map(|b| &b.abilities)
@@ -9727,9 +9884,9 @@ impl<'a> Game<'a> {
                     teamwork: false,
                     gift: false,
                     from_graveyard: false,
-                    kicked: false,
-                    overloaded: false,
-                    x: None,
+                    kicked,
+                    overloaded,
+                    x,
                     cast: false,
                 });
             }
@@ -10343,7 +10500,7 @@ impl<'a> Game<'a> {
                     self.h_sacrifice(me, 0xFFFF & !T_LAND, &Default::default()),
                     self.h_choose_opponent(me, 0, ctx.text.contains("target")),
                 ) {
-                    self.perms[i].ctrl = o as u8;
+                    self.gain_control(i, o as u8, ControlEnds::Never);
                 }
             }
             "sets base power/toughness"
@@ -10439,7 +10596,7 @@ impl<'a> Game<'a> {
                 });
                 let to = self.h_opponent_or(me, to, "Which opponent gains control of it?", false);
                 if let (Some(i), Some(o)) = (self.src_idx(ctx), to) {
-                    self.perms[i].ctrl = o as u8;
+                    self.gain_control(i, o as u8, ControlEnds::Never);
                     self.recalc();
                 }
             }
@@ -10593,11 +10750,35 @@ impl<'a> Game<'a> {
                     x.temp_base = Some(pt);
                     x.temp_base_ts = ts;
                     x.grant_eot(kw, ts);
+                    // "Becomes a 0/0 Elemental creature until end of turn" (Crawling Barrens).
+                    let (types, subs) = becomes_types(text);
+                    x.add_types_eot(types & !T_CREATURE, &subs);
                 } else {
                     x.types |= T_CREATURE;
                     x.base_p = pt.0;
                     x.base_t = pt.1;
                     x.kw |= kw;
+                    // "Becomes a Bear creature in addition to its other types" (Beorn's
+                    // Hospitality): its creature types too (CR 205.1b).
+                    let named = rest
+                        .trim_start_matches('s')
+                        .trim_start()
+                        .trim_start_matches("an ")
+                        .trim_start_matches("a ");
+                    if let Some(words) = named.split(" creature").next().filter(|_| named.contains(" creature")) {
+                        for w in words.split_whitespace() {
+                            let skip = w.contains('/')
+                                || matches!(
+                                    w,
+                                    "white" | "blue" | "black" | "red" | "green" | "colorless"
+                                        | "artifact" | "legendary" | "enchantment" | "land"
+                                        | "and"
+                                );
+                            if !skip && !x.subtypes.iter().any(|s| s == w) {
+                                x.subtypes.push(w.to_string());
+                            }
+                        }
+                    }
                     // "... with vigilance and all creature types" (Soulstone Sanctuary).
                     if with.contains("all creature types") {
                         for t in CHANGELING_TYPES {
@@ -10910,7 +11091,8 @@ impl<'a> Game<'a> {
                     let n = if text.contains("up to two") { 2 } else { 1 };
                     // "If at least one creature card was exiled this way" (Soul-Shackled
                     // Zombie): a creature card first; the count is kept for the rest.
-                    let wants_creature = text.contains("creature card was exiled this way");
+                    let wants_creature = text.contains("creature card was exiled this way")
+                        || text.contains("from a graveyard. if it was a creature card");
                     self.ext.exiled_creatures = 0;
                     for _ in 0..n {
                         let pl = &self.players[o];
@@ -11073,10 +11255,12 @@ impl<'a> Game<'a> {
                     .and_then(|s| s.attached)
                     .and_then(|id| self.idx(id))
                 {
-                    self.perms[a].ctrl = me as u8;
+                    // For as long as the Aura stays (`Game::attach_aura`, CR 611.3a).
+                    if let (true, Some(src)) = (self.perms[a].ctrl != me as u8, ctx.src) {
+                        self.gain_control(a, me as u8, ControlEnds::WhileOn(src));
+                    }
                 }
             }
-            // A wish: close enough to drawing the right card.
             // "Reveal exactly two cards you own from outside the game" (Extrapolate the
             // Impossible): there is no sideboard, so nothing is found.
             "fetches a card from outside the game" => {}
@@ -11088,6 +11272,13 @@ impl<'a> Game<'a> {
                     self.players[me].hand.push(c);
                     self.players[me].px.commander_in_hand.push((c, slot));
                 }
+            }
+            // "Until end of turn, you may activate loyalty abilities of Jace planeswalkers
+            // you control on any player's turn any time you could cast an instant" (Jace's
+            // Machinations): still once each turn per planeswalker (CR 606.3); the bots
+            // use it at the end of an opponent's turn (`ai::end_of_turn`).
+            "loyalty abilities at instant speed" => {
+                self.players[me].px.jace_instant = self.ext.turn_no;
             }
             "mountains make an extra red mana" => {
                 self.players[me].px.mountain_bonus = self.ext.turn_no;
@@ -11175,10 +11366,13 @@ impl<'a> Game<'a> {
                         });
                 }
                 if let Some((_, m, o)) = best {
+                    // Two control effects with one timestamp order (CR 701.12a).
                     let (cm, co) = (self.perms[m].ctrl, self.perms[o].ctrl);
-                    self.perms[m].ctrl = co;
-                    self.perms[o].ctrl = cm;
-                    self.perms[o].sick = true;
+                    let ido = self.perms[o].id;
+                    self.gain_control(m, co, ControlEnds::Never);
+                    if let Some(o) = self.idx(ido) {
+                        self.gain_control(o, cm, ControlEnds::Never);
+                    }
                 }
             }
             // "Exile all but the bottom card of each opponent's library".
@@ -11394,6 +11588,40 @@ pub fn free_from_top_of(text: &str) -> Option<FreeTop> {
 }
 
 /// "Has base power and toughness 4/5", "base power and toughness become 6/6".
+/// The card types and creature types a "becomes" names: "becomes a 0/0 Elemental creature",
+/// "becomes an artifact creature with base power ...", "becomes a Dinosaur Hero with base
+/// power ..." (CR 205.1b: in addition to its other types).
+fn becomes_types(text: &str) -> (u16, Vec<String>) {
+    let Some(rest) = text.split(" become").nth(1) else {
+        return (0, Vec::new());
+    };
+    let rest = rest.trim_start_matches('s').trim_start();
+    let rest = rest
+        .strip_prefix("an ")
+        .or_else(|| rest.strip_prefix("a "))
+        .unwrap_or("");
+    let mut types = 0u16;
+    let mut subs = Vec::new();
+    for raw in rest.split_whitespace() {
+        let w = raw.trim_end_matches([',', '.']);
+        if matches!(w, "with" | "until" | "and" | "in" | "that" | "named") {
+            break;
+        }
+        match w {
+            "artifact" => types |= T_ARTIFACT,
+            "creature" => types |= T_CREATURE,
+            "enchantment" => types |= T_ENCHANTMENT,
+            "legendary" | "white" | "blue" | "black" | "red" | "green" | "colorless" => {}
+            w if w.contains('/') => {}
+            w => subs.push(w.to_string()),
+        }
+        if raw.ends_with([',', '.']) {
+            break;
+        }
+    }
+    (types, subs)
+}
+
 fn base_pt_of(text: &str) -> Option<(i16, i16)> {
     let rest = text.split("base power and toughness ").nth(1)?;
     let rest = rest
@@ -11912,6 +12140,9 @@ impl<'a> Game<'a> {
                 x.temp_base = Some(pt);
                 x.temp_base_ts = ts;
                 x.grant_eot(gains, ts);
+                // "Becomes a Dinosaur Hero" (Reptil), "an artifact creature" (I Am Iron Man).
+                let (types, subs) = becomes_types(text);
+                x.add_types_eot(types, &subs);
             } else {
                 x.base_p = pt.0;
                 x.base_t = pt.1;
