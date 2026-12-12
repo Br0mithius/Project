@@ -616,9 +616,6 @@ impl Rules {
 mod tests {
     use super::*;
 
-    /// A rules.json saved by an older version (no field added since) still loads with its
-    /// settings: one new field without a default made every saved file fall back to the
-    /// default rules (singleton off, session 0) without a word.
     /// The built-in rules (a new data folder, an unreadable rules.json) are the league's
     /// current format: 75 cards, singleton, Session 6.
     #[test]
@@ -629,6 +626,9 @@ mod tests {
         assert_eq!(crate::analysis::land_goal(&r), 32);
     }
 
+    /// A rules.json saved by an older version (no field added since) still loads with its
+    /// settings: one new field without a default made every saved file fall back to the
+    /// default rules (singleton off, session 0) without a word.
     #[test]
     fn old_rules_files_still_load() {
         let saved = r#"{"players":4,"deck_size":60,"commander_counts_toward_size":true,
