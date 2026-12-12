@@ -45,6 +45,8 @@ pub struct OptState {
     pub auto_apply: bool,
     /// The next job is the refine stage (value-nominated swaps first).
     pub refine_next: bool,
+    /// The next job is the card-interaction optimiser (`interact`).
+    pub deep_next: bool,
 }
 
 impl GuiApp {
@@ -103,6 +105,7 @@ impl GuiApp {
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         let refine = self.opt.refine_next;
+        let deep = self.opt.deep_next;
         std::thread::spawn(move || {
             let opp = Opponents {
                 table,
@@ -120,6 +123,20 @@ impl GuiApp {
             };
             let r = if let Some(rep) = nominated {
                 OptResult::Opt(Some(rep))
+            } else if deep && !claims {
+                // Random multi-swap variants of the deck on paired games, a model of each
+                // card's worth in this deck (pairs where they predict better), swaps chosen
+                // on it and kept only on fresh games (`interact`).
+                OptResult::Opt(crate::interact::optimize(
+                    &deck,
+                    &db,
+                    &coll,
+                    &rules,
+                    &opp,
+                    &crate::interact::Plan::default(),
+                    2,
+                    &p,
+                ))
             } else if claims {
                 OptResult::Claims(crate::optimize::test_claims(
                     &deck, &names, &db, &rules, &opp, 800, 8, &p,
@@ -245,6 +262,18 @@ impl GuiApp {
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
+                }
+                if ui
+                    .add_enabled(
+                        has_cmd,
+                        egui::Button::new("Deep optimise (card values in this deck, 20-60 min)"),
+                    )
+                    .on_hover_text("Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games")
+                    .clicked()
+                {
+                    self.opt.deep_next = true;
+                    self.start_opt(false, Effort::THOROUGH);
+                    self.opt.deep_next = false;
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new("Test Public Pool claims"))

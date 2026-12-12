@@ -863,6 +863,94 @@ pub fn finish(
     }
 }
 
+/// The optimiser as the app runs it: up to `rounds` rounds from `deck`, each kept only when
+/// its proposal holds at two standard errors on fresh games, then the result against `deck`
+/// on games of their own. None when cancelled.
+#[allow(clippy::too_many_arguments)]
+pub fn optimize(
+    deck: &Deck,
+    db: &CardDb,
+    coll: &Collection,
+    rules: &Rules,
+    opp: &Opponents,
+    plan: &Plan,
+    rounds: usize,
+    progress: &Progress,
+) -> Option<crate::optimize::OptReport> {
+    use std::sync::atomic::Ordering;
+    let t0 = std::time::Instant::now();
+    let per_round = plan.variants * (plan.games as usize) * 2 + plan.confirm_games as usize * 4;
+    progress.total.store(
+        per_round * rounds + plan.confirm_games as usize * 4,
+        Ordering::Relaxed,
+    );
+    let mut cur = deck.clone();
+    let mut plan = *plan;
+    let mut steps = Vec::new();
+    let mut notes = Vec::new();
+    for r in 0..rounds {
+        progress.set_stage(&format!("card-interaction round {} of {}", r + 1, rounds));
+        let res = round(&cur, db, coll, rules, opp, &plan, progress);
+        if progress.cancelled() {
+            return None;
+        }
+        notes.push(format!("Round {}: {}", r + 1, res.report().trim_end()));
+        let moved = res.deck.cards != cur.cards;
+        if moved {
+            let names = |v: &[usize]| {
+                v.iter()
+                    .map(|&i| res.design.cards[i].clone())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            steps.push(crate::optimize::Step {
+                what: format!("out {} | in {}", names(&res.out), names(&res.add)),
+                gain: res.confirmed.map(|g| g.score).unwrap_or_default(),
+            });
+        }
+        cur = res.deck;
+        plan.seed = plan.seed.wrapping_add(0x1000);
+        if !moved {
+            break;
+        }
+    }
+    let final_gain = if cur.cards != deck.cards {
+        progress.set_stage("checking the result on fresh games");
+        let g = compare(
+            deck,
+            std::slice::from_ref(&cur),
+            db,
+            opp,
+            rules,
+            plan.confirm_games,
+            plan.seed ^ 0xF1A1,
+            progress,
+        )[0];
+        if progress.cancelled() {
+            return None;
+        }
+        Some(g)
+    } else {
+        None
+    };
+    // The deck changes only when the whole result holds on games no round chose it on.
+    let best = if final_gain.is_some_and(|g| g.score.z() >= 2.0) {
+        cur
+    } else {
+        deck.clone()
+    };
+    Some(crate::optimize::OptReport {
+        start: deck.clone(),
+        best,
+        steps,
+        final_gain,
+        table_decks: opp.table.len(),
+        table_weight: opp.table_weight,
+        notes,
+        seconds: t0.elapsed().as_secs_f32(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
