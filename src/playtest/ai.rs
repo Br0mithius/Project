@@ -2104,7 +2104,11 @@ pub mod exp {
         | HELP_TARGET_FITS
         | DESTROY_NEEDS_VICTIM
         | SPOKEN_FOR
-        | FREE_HELD;
+        | FREE_HELD
+        | WIN_REFIT;
+    // WIN_REFIT adopted at SIM_VERSION 25 (12 Dec): table weights read win_score refitted at
+    // SIM 22; one seat, panel mean +0.256 +- 0.017 over 8 fresh seeds 81001-81008 (Thanos 75
+    // +0.97), every seat a seat that stops -0.12 (FINDINGS 12 Dec; PR 116 comment).
     // FREE_HELD adopted at SIM_VERSION 20 (10 Dec): Thanos S5 +0.11 +- 0.07 and S6 +0.22 +- 0.05
     // over eight seeds each (one seat, 12,000 games), other decks flat (FINDINGS).
     // ACT_PAY .. COPY_NEXT_CAST adopted at SIM_VERSION 15 (6 Dec): card-level re-measure on

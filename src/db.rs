@@ -351,7 +351,12 @@ pub const AVOID_FILE: &str = "avoid.txt";
 pub const KEEP_FILE: &str = "keep.txt";
 
 /// `Rules::focus_us` by default: the table treats our seat as its archenemy.
-pub const FOCUS_US: f32 = 1.5;
+/// 1.3 since SIM_VERSION 25 (12 Dec; was 1.5 from SIM 21): the refitted win predictor
+/// (`ai::exp::WIN_REFIT`) scores about 5x flatter, so the same factor focused far harder.
+/// Hero Thanos S5 vs the league under the refit (10k, seeds 25025/25026): 1.3 = 38.11 +- 0.49,
+/// 1.4 = 35.25, 1.5 = 33.01; real 37.5%. League round robin: Will 46.39 -> 41.32 (real 38),
+/// Drake 51.73 -> 50.89 (real 38). A rules.json saved with an explicit focus_us keeps it.
+pub const FOCUS_US: f32 = 1.3;
 
 fn focus_default() -> f32 {
     FOCUS_US

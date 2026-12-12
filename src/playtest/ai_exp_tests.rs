@@ -1003,7 +1003,8 @@ fn win_score_v2_reads_the_refitted_predictor() {
         g.players[2].life = 38;
         (weight(&g, 0, 1), weight(&g, 0, 2))
     };
-    let (w1, w2) = run(0);
+    // (WIN_REFIT is adopted: its bit turns it off, back to the old fit.)
+    let (w1, w2) = run(exp::WIN_REFIT);
     assert!(w2 > w1, "old fit: life and power lead ({w1} {w2})");
     let (v1, v2) = run(exp::WIN_SCORE_V2);
     assert!(v1 > v2, "refit: mana and cards lead ({v1} {v2})");
@@ -1022,9 +1023,10 @@ fn win_refit_rates_life_lower() {
         g.players[2].hand = vec![4, 4, 4, 4];
         (weight(&g, 0, 1), weight(&g, 0, 2))
     };
-    let (w1, w2) = run(0);
+    // (Adopted at SIM 25: on by default, its bit turns it off.)
+    let (w1, w2) = run(exp::WIN_REFIT);
     assert!(w1 > w2, "old fit: the healthy player leads ({w1} {w2})");
-    let (r1, r2) = run(exp::WIN_REFIT);
+    let (r1, r2) = run(0);
     assert!(r2 > r1, "refit: three cards outweigh 20 life ({r1} {r2})");
 }
 
