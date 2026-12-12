@@ -36,6 +36,10 @@ fn main() {
             args.push(a);
         }
     }
+    if args.len() < 3 {
+        eprintln!("usage: sim_fuzz <data dir> <deck file> [seeds] [games] [--more-sessions] [--threads N]");
+        std::process::exit(2);
+    }
     let dir = std::path::PathBuf::from(args[1]);
     let seeds: u64 = args.get(3).and_then(|g| g.parse().ok()).unwrap_or(20);
     let games: u64 = args.get(4).and_then(|g| g.parse().ok()).unwrap_or(500);

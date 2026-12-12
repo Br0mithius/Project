@@ -1482,3 +1482,63 @@ fn thranduil_borrows_elf_abilities_from_the_graveyard() {
     g.perms[i].no_abilities = true;
     assert_eq!(borrowed(&g), 0);
 }
+
+/// A free-cast copy is a spell on the stack (CR 707.12): an opponent can counter it, and
+/// the countered copy leaves nothing behind (CR 707.10a).
+#[test]
+fn a_free_cast_copy_can_be_countered() {
+    let db = db();
+    let terror = card("Night Terror", "{B}{B}{B}{B}{B}", "Creature — Horror", "", Some(("5", "5")));
+    let d = prep(&[
+        db.get("Baron Helmut Zemo").unwrap().clone(),
+        terror,
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Counterspell").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    lands(&mut g, 1, 2, 'U');
+    g.players[1].hand = vec![4];
+    let zemo = put(&mut g, 0, 0);
+    let i = g.idx(zemo).unwrap();
+    g.perms[i].attacked_turn = true;
+    g.players[0].attacked_this_turn = true;
+    g.players[0].graveyard = vec![1, 1, 1, 1];
+    let k = ability_of(&g, zemo, |a| a.text.starts_with("exile any number of black cards"));
+    assert!(g.activate(0, zemo, k));
+    assert!(g.players[1].graveyard.contains(&4), "the opponent countered a copy");
+    let copies = g.perms.iter().filter(|x| x.card == Some((0, 1)) && x.is_token()).count();
+    assert_eq!(copies, 2, "the countered copy never entered");
+    assert_eq!(g.players[0].graveyard, vec![1], "a countered copy isn't a card: nothing goes to the graveyard");
+}
+
+/// Uldaros Theorix's own pick: an artifact creature chosen first takes one slot, so a
+/// separate artifact or creature still fits.
+#[test]
+fn uldaros_pick_leaves_a_slot_after_an_artifact_creature() {
+    let db = db();
+    let mut d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Golem", "{2}", "Artifact Creature — Golem", "", Some(("2", "2"))),
+        card("Trinket", "{1}", "Artifact", "", None),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    d.cards[3].value = 9.0;
+    d.cards[4].value = 1.0;
+    d.cards[5].value = 1.0;
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..5 {
+        put(&mut g, 0, 0);
+    }
+    put(&mut g, 0, 1);
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![3, 4, 5];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let tokens = g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
+    assert_eq!(tokens, 2, "the Golem, then the Trinket or the Cub for the slot it left");
+}
