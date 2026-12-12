@@ -274,10 +274,11 @@ pub fn card_coverage(card: &Card) -> CardCoverage {
     }
     for kw in &parsed.keywords {
         let played = keyword_base(kw).is_some() || kw.contains("cycling");
+        // (Sneak is played as CR 702.190a/b: cast in the declare blockers step for its cost
+        // and an unblocked attacker returned to hand, entering tapped and attacking what that
+        // attacker attacked: audit_combat_tests::sneak_is_cast_in_the_declare_blockers_step.)
         let how = if !played {
             Handling::None
-        } else if kw.starts_with("sneak") {
-            Handling::Approx
         } else {
             Handling::Exact
         };

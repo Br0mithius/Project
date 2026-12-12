@@ -5835,7 +5835,8 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                         };
                     }
                     // Tapping helpers and spending counters aren't free either.
-                    v -= 0.3 * extra.tap_others as f32 + 0.2 * extra.remove as f32;
+                    v -= 0.3 * (extra.tap_others + extra.tap_host as u8) as f32
+                        + 0.2 * extra.remove as f32;
                 }
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.

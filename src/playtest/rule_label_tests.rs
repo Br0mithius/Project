@@ -1196,3 +1196,86 @@ fn a_creature_returned_attacking_deals_combat_damage() {
     assert!(g.players[0].graveyard.is_empty(), "the Ogre came back");
     assert_eq!(g.players[1].life, life - 6, "Grim Reaper's 3 and the Ogre's 3");
 }
+
+/// Fishing Pole: 'equipped creature has "{1}, {T}, tap Fishing Pole: put a bait counter on
+/// Fishing Pole"' - the creature's {T} (not while summoning sick) and the Pole's tap pay for
+/// a bait counter; the creature untapping then makes a Fish.
+#[test]
+fn fishing_pole_baits_with_the_equipped_creatures_tap() {
+    let db = db();
+    let d = prep(&[
+        db.get("Fishing Pole").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'U');
+    let o = put(&mut g, 0, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(o);
+    let pole = g.perms[i].id;
+    g.run_pending();
+    let k = ability_of(&g, pole, |a| a.text.contains("bait counter on ~") && matches!(a.trig, Trig::Activated { .. }));
+    let j = g.idx(o).unwrap();
+    g.perms[j].sick = true;
+    assert!(g.activation_plan(0, g.idx(pole).unwrap(), k).is_none(), "a summoning-sick creature can't pay {{T}}");
+    let j = g.idx(o).unwrap();
+    g.perms[j].sick = false;
+    assert!(g.activate(0, pole, k));
+    assert!(perm(&g, o).tapped && perm(&g, pole).tapped, "both tapped");
+    assert_eq!(perm(&g, pole).other_counters, 1, "a bait counter");
+    assert!(g.activation_plan(0, g.idx(pole).unwrap(), k).is_none(), "tapped: not again");
+}
+
+/// Supper for Spiders: the opponents' creature cards that died this turn come back under our
+/// control as Food artifacts - not creatures, with a Food's "{2}, {T}, sacrifice: gain 3
+/// life" - and go to their owner's graveyard when eaten.
+#[test]
+fn supper_for_spiders_brings_back_food() {
+    let db = db();
+    let watcher = card(
+        "Soulwatcher",
+        "{1}{W}",
+        "Enchantment",
+        "Whenever a creature enters, you gain 1 life.",
+        None,
+    );
+    let d = prep(&[
+        db.get("Supper for Spiders").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Swamp", 'B'),
+        watcher,
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    let o = put(&mut g, 1, 1);
+    put(&mut g, 0, 3);
+    let before = g.players[0].life;
+    let i = g.idx(o).unwrap();
+    g.destroy(i);
+    g.run_pending();
+    assert_eq!(g.players[1].graveyard, vec![1]);
+    resolve_as(&mut g, 0, 0);
+    let food = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((1, 1)))
+        .expect("back as ours")
+        .clone();
+    assert_eq!(food.ctrl, 0);
+    assert!(!food.is_creature() && food.is(T_ARTIFACT), "a Food artifact, not a creature");
+    assert_eq!(food.subtypes, vec!["food".to_string()]);
+    assert_eq!(g.players[0].life, before, "it never entered as a creature");
+    put(&mut g, 0, 1);
+    assert_eq!(g.players[0].life, before + 1, "(a creature entering does trigger it)");
+    g.recalc();
+    assert!(!perm(&g, food.id).is_creature(), "still not a creature after a recalc");
+    let k = ability_of(&g, food.id, |a| a.text.contains("you gain 3 life"));
+    let life = g.players[0].life;
+    assert!(g.activate(0, food.id, k));
+    assert_eq!(g.players[0].life, life + 3);
+    assert!(g.idx(food.id).is_none(), "sacrificed");
+    assert_eq!(g.players[1].graveyard, vec![1], "to its owner's graveyard");
+}

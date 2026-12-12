@@ -2471,6 +2471,9 @@ impl<'a> Game<'a> {
                     (Some(i), _) if self.perms[i].card.is_none() => {
                         self.abilities_of(&self.perms[i].clone())
                     }
+                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
+                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
+                    (None, Some(s)) if s.food => self.abilities_of(s),
                     _ => &c.abilities,
                 }
             }
@@ -3499,7 +3502,12 @@ impl<'a> Game<'a> {
             .is_some_and(|x| x.transformed && x.card == Some(pend.card));
         match (&c.back, pend.back || transformed) {
             (Some(b), true) => b.abilities.get(pend.ability as usize),
-            _ => c.abilities.get(pend.ability as usize),
+            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
+            _ => c.abilities.get(pend.ability as usize).or_else(|| {
+                c.food_abilities
+                    .get()
+                    .and_then(|v| v.get(pend.ability as usize))
+            }),
         }
     }
 
@@ -7313,13 +7321,10 @@ impl<'a> Game<'a> {
                     }
                     self.players[o].graveyard.remove(k);
                     self.emit(Ev::LeavesGraveyard, o, None);
-                    if let Some(i) = self.enter_card(o, c, me, false) {
-                        if text.contains("food artifacts") {
-                            let x = &mut self.perms[i];
-                            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
-                            x.subtypes = vec!["food".into()];
-                        }
-                    }
+                    // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
+                    self.ext.enter_as_food = text.contains("food artifacts");
+                    self.enter_card(o, c, me, false);
+                    self.ext.enter_as_food = false;
                 }
                 self.recalc();
             }

@@ -2383,6 +2383,18 @@ impl<'a> Game<'a> {
 
     /// Permanents `p` would tap for a "tap N untapped artifacts / Elves you control" cost.
     fn tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
+        // The equipped creature's {T} (Fishing Pole): untapped, and not summoning sick.
+        if e.tap_host {
+            let host = self
+                .idx(src_id)
+                .and_then(|i| self.perms[i].attached)
+                .and_then(|h| self.idx(h))
+                .filter(|&h| {
+                    let x = &self.perms[h];
+                    x.ctrl as usize == p && !x.tapped && (!x.sick || x.has(HASTE))
+                });
+            return host.map(|h| self.perms[h].id).into_iter().collect();
+        }
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
@@ -2404,7 +2416,7 @@ impl<'a> Game<'a> {
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
     fn h_tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
         let bot = self.tap_helpers(p, src_id, e);
-        if !self.is_human(p) || bot.is_empty() {
+        if !self.is_human(p) || bot.is_empty() || e.tap_host {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
@@ -2666,6 +2678,7 @@ impl<'a> Game<'a> {
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
+                    || extra.tap_host && self.tap_helpers(p, x.id, extra).is_empty()
                 {
                     return None;
                 }

@@ -662,6 +662,7 @@ impl RecalcInputs {
             attack_def: _,
             unblocked: _,
             sneaked: _,
+            enter_as_food: _,
             block_of: _,
             must_target: _,
             defer_damaged: _,
@@ -1139,6 +1140,8 @@ pub struct Perm {
     /// The creature type an Aura adds "in addition to its other types" ("enchanted
     /// permanent is a Construct creature ...": Puppet Crafting), taken away when it leaves.
     pub aura_sub: Option<String>,
+    /// A card turned into a Food artifact (Supper for Spiders): it has a Food's ability too.
+    pub food: bool,
     /// The colour chosen "as ~ enters" (Heraldic Banner, Uncharted Haven): one WUBRG bit.
     pub chosen_color: u8,
     /// The creature type chosen "as ~ enters" (Banner of Kinship): a `restrict` subtype id.
@@ -2151,6 +2154,9 @@ pub struct GameExtra {
     /// Permanents that entered attacking during this combat (sneak), for `combat` to add
     /// to its attacks.
     pub sneaked: Vec<(u32, super::combat::Def)>,
+    /// The card entering now is a Food artifact as it enters (Supper for Spiders), so it
+    /// never enters as a creature (CR 614.12).
+    pub enter_as_food: bool,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
@@ -2543,6 +2549,11 @@ impl<'a> Game<'a> {
                 let c = self.card(r);
                 match (&c.back, perm.transformed) {
                     (Some(b), true) => &b.abilities,
+                    _ if perm.food => c.food_abilities.get_or_init(|| {
+                        let mut v = c.abilities.clone();
+                        v.extend(token_abilities(Tok::Food).iter().cloned());
+                        v
+                    }),
                     _ => &c.abilities,
                 }
             }
@@ -5248,6 +5259,7 @@ impl<'a> Game<'a> {
             cc_until_cast: None,
             retyped: false,
             aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv,
@@ -5384,6 +5396,12 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.enter_as_food) {
+            let x = &mut self.perms[i];
+            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
+            x.subtypes = vec!["food".into()];
+            x.food = true;
+        }
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
@@ -6712,6 +6730,7 @@ impl<'a> Game<'a> {
             cc_until_cast: None,
             retyped: false,
             aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv: 0,
