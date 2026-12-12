@@ -11,8 +11,8 @@ Values come from research/metrics/scoreboard.tsv (one row per measurement; the n
 a metric counts). A row is flagged STALE when it was measured on an older SIM_VERSION than the
 code's and the metric depends on game play, PRELIM when its evidence is the author's seeds only
 or k < 8 seeds (or a calibration on fewer than 30 real games), and UNMEASURED when nobody has measured it yet.
-A log-loss calibration row is MET only when its whole 95% interval is at or below the target, and OPEN when
-the value is but the interval still crosses it. Run from the repo root.
+calibration_heldout_logloss is MET only when its whole 95% interval is at or below the target, and OPEN
+when the value is but the interval still crosses it. In-sample calibration rows show FIT-CHECK. Run from the repo root.
 """
 import csv, datetime, math, os, re, shutil, subprocess, sys, tempfile
 
@@ -31,10 +31,14 @@ METRICS = {
     "optimizer_heldout_logloss_gain": ("interaction model vs additive values, held-out decks", "nats/game", 0.0, True, True),
     "calibration_thanos_abs_pts": ("|sim - real| Thanos win rate at the real table", "pts", 5.0, False, True),
     "calibration_league_logloss": ("sim pod predictions vs all real games, minus base-rate log-loss", "nats/game", 0.0, False, True),
-    "calibration_all_logloss": ("sim vs all real outcomes (logged games + leaderboard), minus base-rate log-loss", "nats/pred", 0.0, False, True),
+    "calibration_all_logloss": ("fit check, in-sample: logged games + leaderboard players, minus base-rate log-loss", "nats/unit", 0.0, False, True),
+    "calibration_heldout_logloss": ("sim vs real games logged after the last fit, minus base-rate log-loss", "nats/game", 0.0, False, True),
 }
-# Log-loss calibration rows are MET only when the whole 95% interval is past the target (beats chance).
-CI_TARGET = {"calibration_league_logloss", "calibration_all_logloss"}
+# MET only when the whole 95% interval is at or below the target (the simulator beats chance on
+# held-out games). The upper end is read from the note's "95% lo..hi" (bootstraps are asymmetric).
+CI_TARGET = {"calibration_heldout_logloss"}
+# In-sample checks (parameters were fitted to these games): shown, never MET.
+FIT_ONLY = {"calibration_league_logloss", "calibration_all_logloss"}
 
 
 def sim_version():
@@ -80,8 +84,11 @@ def status(r, cur_sim):
     if r["evidence"] == "unmeasured":
         return "UNMEASURED"
     v = float(r["value"])
-    if target is not None and name in CI_TARGET and float(r["se"] or 0) > 0:
-        upper = v + 1.96 * float(r["se"])
+    if name in FIT_ONLY:
+        flags.append("FIT-CHECK")
+    elif target is not None and name in CI_TARGET:
+        m = re.search(r"95% ([+-]?[\d.]+)\.\.([+-]?[\d.]+)", r["note"])
+        upper = float(m.group(2)) if m else v + 1.96 * float(r["se"] or 0)
         flags.append("MET" if upper <= target else "OPEN" if v <= target else "ABOVE")
     elif target is not None:
         flags.append("MET" if (v >= target if higher else v <= target) else "BELOW" if higher else "ABOVE")

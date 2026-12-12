@@ -24,16 +24,18 @@ league_data/decks/), an opponent without a deck file becomes "?", and rows alrea
    the league-wide win rate of their current deck file in random pods (no hero). The decks have
    changed since, so this is a rough check of the table's ordering, not of today's lists.
 
-3. All real outcomes (the headline metric, calibration_all_logloss): the logged games' log-loss
-   differences and the leaderboard's same-commander players pooled, as nats per player-game,
-   with a bootstrap 95% interval that resamples whole units (a logged game, or a player's whole
-   leaderboard record, since one player's games share pods and a deck). The leaderboard has no
-   pods, so it can overlap logged games 1-6: the units are different predictions about the same
-   nights, which the interval treats as independent. Decision rule: the simulator predicts real
-   games better than chance only when the interval's upper end is below 0.
+3. Held-out (the headline, calibration_heldout_logloss): log-loss minus base rate over logged games
+   dated after CALIBRATED_THROUGH (the last time a simulator parameter was fitted to real results),
+   bootstrap over games. Decision rule: the simulator predicts real games better than chance only when
+   this interval's upper end is below 0. Everything up to that date is in-sample: the archenemy focus
+   was tuned to Brom's logged games and the Will/Drake stand-ins toward their leaderboard records.
+4. Fit check (calibration_all_logloss, never a claim): the logged games and the same-commander
+   leaderboard players, one unit each with equal weights, bootstrap over units. The leaderboard
+   players sat in the same pods (one's win is another's loss) and logged games 1-6 are Brom's nights
+   from the same leaderboard, so the units are not independent and the interval is optimistic.
 
 `--record` appends the scoreboard rows (calibration_thanos_abs_pts, calibration_league_logloss,
-calibration_all_logloss).
+calibration_all_logloss, calibration_heldout_logloss).
 """
 import csv, datetime, math, os, random, re, subprocess, sys, tempfile, shutil
 
@@ -46,6 +48,11 @@ FIELD = ["Andrew.txt", "Drake.txt", "JD.txt", "Javi.txt", "John.txt", "Spencer.t
 # Leaderboard player -> deck file today (the decks they play now; Brom's is the hero list).
 PLAYER_DECK = {p: p + ".txt" for p in ["Andrew", "Drake", "JD", "Javi", "John", "Spencer", "Thomas", "Will"]}
 # Players whose leaderboard record was with another commander than today's deck file.
+# Simulator parameters were fitted to the real results dated up to here: archenemy focus 1.3 to Brom's
+# 3 of 8 (logged games 1-8), the Will/Drake stand-ins toward their leaderboard ~38%. Results up to this
+# date are in-sample (a fit check); only games logged after it are held-out evidence. Move it forward
+# whenever a parameter is refitted to newer games.
+CALIBRATED_THROUGH = "2026-12-12"
 CHANGED = {"JD": "Titania then, Nick Fury now", "Spencer": "Smaug then, Ramos now",
            "Javi": "Thranduil then, Super-Skrull now", "John": "The Great Goblin then, Elrond now"}
 
@@ -201,7 +208,7 @@ def main():
     d = data_dir()
     rows = read_games()
     cache = {}
-    hero_ps, hero_wins, ll_sim, ll_base = [], 0, [], []
+    hero_ps, hero_wins, ll_sim, ll_base, held = [], 0, [], [], []
     print(f"Logged real games: {len(rows)} ({GAMES_TSV}); simulator {games} games per pod, focus "
           f"{'default' if focus is None else focus}\n")
     for r in rows:
@@ -230,7 +237,8 @@ def main():
             ll_sim.append(-math.log(max(p, 1e-3)))
             ll_base.append(-math.log(0.25 if won else 0.75))
             what = f"{hero} {'won' if won else 'lost'} (sim {hero} {p_hero:.1%}, pod {'known' if full else 'unknown'})"
-        print(f"  game {r['game']:>3} {r['date']:<10} {what}")
+        held.append(r["date"] > CALIBRATED_THROUGH)
+        print(f"  game {r['game']:>3} {r['date']:<10} {what}{'' if held[-1] else '   (in-sample)'}")
     n = len(rows)
     exp = sum(hero_ps)
     lo, hi = wilson(hero_wins, n)
@@ -270,26 +278,33 @@ def main():
         s_, b_, n_ = acc[True]
         llo, lhi = ratio_bootstrap(lb_units)
         print(f"  log-loss per player-game, same commanders only: simulator {s_ / n_:.3f}, base rate {b_ / n_:.3f}, "
-              f"difference {(s_ - b_) / n_:+.3f} (95% bootstrap over players {llo:+.3f} to {lhi:+.3f}; {n_} player-games)")
+              f"difference {(s_ - b_) / n_:+.3f} (95% bootstrap over players {llo:+.3f} to {lhi:+.3f}, rough with {len(lb_units)} players who shared pods; "
+              f"{n_} player-games)")
         s2, b2, n2 = s_ + acc[False][0], b_ + acc[False][1], n_ + acc[False][2]
         print(f"  all players: simulator {s2 / n2:.3f}, base rate {b2 / n2:.3f} ({n2} player-games). A point check:"
               f" commanders have changed since, so these players are left out of the metrics.")
 
-    # 3. Everything pooled: logged games plus same-commander leaderboard players, resampled as units.
-    units = [(x, 1) for x in diff] + lb_units
-    all_n = sum(n_ for _, n_ in units)
-    all_mean = sum(x for x, _ in units) / all_n
-    alo, ahi = ratio_bootstrap(units)
-    unit_sd = math.sqrt(sum((x - all_mean * n_) ** 2 for x, n_ in units) / max(1, len(units) - 1))
-    per_unit = all_n / len(units)
-    need = ((1.96 * unit_sd / per_unit) / all_mean) ** 2 if all_mean < 0 else float("inf")
-    verdict = ("better than chance" if ahi < 0 else "worse than chance" if alo > 0 else "not distinguishable from chance")
-    print(f"\nAll real outcomes: {len(diff)} logged games + {len(lb_units)} leaderboard players ({all_n} predictions): "
-          f"simulator minus base rate {all_mean:+.3f} nats per prediction (95% bootstrap over units {alo:+.3f} to {ahi:+.3f}) "
-          f"-> {verdict}.")
-    if all_mean < 0 and ahi >= 0:
-        print(f"  If this effect is real, roughly {math.ceil(need)} units in all (now {len(units)}; each logged game "
-              f"adds one) would put the interval below 0.")
+    # 3. Held-out: logged games after the last fit. The only part that can show the simulator beats chance.
+    ho = [x for x, h in zip(diff, held) if h]
+    if ho:
+        ho_mean = sum(ho) / len(ho)
+        hlo, hhi = bootstrap_ci(ho) if len(ho) > 1 else (ho_mean, ho_mean)
+        ho_verdict = ("better than chance" if hhi < 0 else "worse than chance" if hlo > 0
+                      else "not distinguishable from chance")
+        print(f"\nHeld-out (logged after {CALIBRATED_THROUGH}): {len(ho)} games, simulator minus base rate "
+              f"{ho_mean:+.3f} nats per game (95% bootstrap {hlo:+.3f} to {hhi:+.3f}) -> {ho_verdict}.")
+    else:
+        print(f"\nHeld-out (logged after {CALIBRATED_THROUGH}): no games yet. Log real games and import them; "
+              f"until then nothing here is evidence that the simulator predicts real games.")
+
+    # 4. Fit check: logged games and same-commander leaderboard players, one unit each, equal weights.
+    #    In-sample (parameters were fitted to these results); the leaderboard players shared pods, so their
+    #    units are not independent either. A sanity check, never a claim.
+    units = [x for x in diff] + [d_ / n_ for d_, n_ in lb_units]
+    all_mean = sum(units) / len(units)
+    alo, ahi = bootstrap_ci(units)
+    print(f"Fit check (in-sample): {len(diff)} logged games + {len(lb_units)} leaderboard players, equal weights: "
+          f"{all_mean:+.3f} nats per prediction (95% bootstrap over units {alo:+.3f} to {ahi:+.3f}).")
     shutil.rmtree(d, ignore_errors=True)
 
     if "--record" in a:
@@ -306,10 +321,18 @@ def main():
             f.write(f"calibration_league_logloss\t{today}\t{commit}\t{sim}\t{sum(diff) / n:.3f}\t{se_ll:.3f}\t0\t{n}\t"
                     f"confirmed\tresearch/tools/calibration.py --games {games}\tsim minus base-rate log-loss over {n} "
                     f"logged games; bootstrap 95% {dlo:+.3f}..{dhi:+.3f}\n")
-            f.write(f"calibration_all_logloss\t{today}\t{commit}\t{sim}\t{all_mean:.3f}\t{(ahi - alo) / (2 * 1.96):.3f}\t{len(units)}\t"
-                    f"{all_n}\tconfirmed\tresearch/tools/calibration.py --games {games}\t{len(diff)} logged games + "
-                    f"{len(lb_units)} leaderboard players ({all_n} predictions); unit bootstrap 95% {alo:+.3f}..{ahi:+.3f}; "
-                    f"{verdict}\n")
+            f.write(f"calibration_all_logloss\t{today}\t{commit}\t{sim}\t{all_mean:.3f}\t{(ahi - alo) / (2 * 1.96):.3f}\t"
+                    f"{len(units)}\t{len(units)}\tconfirmed\tresearch/tools/calibration.py --games {games}\tfit check, "
+                    f"in-sample: {len(diff)} logged games + {len(lb_units)} leaderboard players, equal weights; "
+                    f"bootstrap 95% {alo:+.3f}..{ahi:+.3f}\n")
+            if ho:
+                f.write(f"calibration_heldout_logloss\t{today}\t{commit}\t{sim}\t{ho_mean:.3f}\t"
+                        f"{(hhi - hlo) / (2 * 1.96):.3f}\t0\t{len(ho)}\tconfirmed\tresearch/tools/calibration.py --games "
+                        f"{games}\t{len(ho)} games logged after {CALIBRATED_THROUGH}; bootstrap 95% {hlo:+.3f}..{hhi:+.3f}; "
+                        f"{ho_verdict}\n")
+            else:
+                f.write(f"calibration_heldout_logloss\t{today}\t-\t{sim}\t0\t0\t0\t0\tunmeasured\t"
+                        f"research/tools/calibration.py\tno real games logged after {CALIBRATED_THROUGH} yet\n")
         print("\nRecorded in research/metrics/scoreboard.tsv")
 
 

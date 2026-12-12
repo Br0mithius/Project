@@ -104,9 +104,9 @@ With few seeds the t row is the honest one.
 ## 7. Real-world calibration
 
 - The real record is small: 3 Thanos wins in 8 is consistent with any rate from 14% to 69%
-  (95% Wilson). One deck's record can't fit a parameter: the archenemy focus 1.5 was tuned
-  to it, yet 1.0 (sim 62%) and 1.25 (50%) are equally compatible. Treat focus 1.5 as an
-  assumption, not a measurement.
+  (95% Wilson). One deck's record can't fit a parameter: the archenemy focus (1.5, now 1.3)
+  was tuned to it, yet 1.0 (sim 62%) and 1.25 (50%) were equally compatible. Treat the focus as
+  an assumption, not a measurement.
 - Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
   `game won|lost vs <players> [winner <player>]` after each game, then `games tsv`; drop the
   export in with `python3 research/tools/calibration.py --import <data folder>/real_games.tsv
@@ -119,16 +119,24 @@ With few seeds the t row is the honest one.
   - log-loss per logged game minus the 25% base rate, bootstrap over games:
     `calibration_league_logloss`;
   - the leaderboard players whose commander is unchanged, against today's deck files, with a
-    bootstrap over players (a player's games share pods and a deck, so the player is the unit);
-  - **headline `calibration_all_logloss`**: logged games and those leaderboard players pooled,
-    nats per prediction, bootstrap 95% interval over units (a game, or one player's record).
-- Decision rule: the simulator predicts real games better than chance only when the upper end
-  of the `calibration_all_logloss` interval is below 0 (scoreboard MET); a negative value whose
-  interval still crosses 0 is OPEN, and nothing may be claimed from it. Any change meant to
-  improve realism (focus, stand-ins, pilot) is judged on this metric, re-run on the same games;
-  the script prints roughly how many units would be needed at the current effect.
-- At SIM 28 (12 Dec): 8 logged games + 4 players = 40 predictions, -0.015 nats (95% -0.10 to
-  +0.05): not distinguishable from chance. Thanos sim 33.4% vs real 3/8 (p = 1.00).
+    rough bootstrap over players (only 4 players, who shared pods);
+  - **headline `calibration_heldout_logloss`**: log-loss minus the base rate over logged games
+    dated after `CALIBRATED_THROUGH` in the script (12 Dec 2026), bootstrap 95% interval over games;
+  - `calibration_all_logloss`, a fit check: logged games and those players, one unit each with
+    equal weights.
+- In-sample vs held-out: the archenemy focus (1.3) was tuned to Brom's logged games 1-8 and the
+  Will/Drake stand-ins toward their leaderboard records, so every real result up to 12 Dec is
+  in-sample and biased toward "better than chance". Those rows show FIT-CHECK on the scoreboard and
+  can never be MET. The leaderboard players' units are not independent (they sat in the same pods;
+  one's win is another's loss), and logged games 1-6 are Brom's nights from the same leaderboard.
+  When a parameter is refitted to newer games, move `CALIBRATED_THROUGH` forward.
+- Decision rule: the simulator predicts real games better than chance only when the upper end of
+  the held-out interval (read from the row's "95% lo..hi", since bootstraps are asymmetric) is
+  below 0 (scoreboard MET). A negative value whose interval crosses 0 is OPEN, and nothing may be
+  claimed from it. A change meant to improve realism (focus, stand-ins, pilot) is judged on
+  held-out games only.
+- At SIM 28 (12 Dec): no held-out games yet (UNMEASURED). Fit check -0.079 nats (95% -0.20 to
+  +0.04) over 8 logged games + 4 players; Thanos sim 33.4% vs real 3/8 (p = 1.00).
 - Stand-ins built from assumptions (Will, Drake) are not evidence about real strength;
   any parameter tuned against a stand-in inherits its uncertainty.
 
