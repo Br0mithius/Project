@@ -7,8 +7,9 @@
 //! Env: `IX_VARIANTS`, `IX_SWAPS`, `IX_BENCH`, `IX_GAMES`, `IX_CONFIRM`, `IX_SEED` (the
 //! `interact::Plan`), `IX_GATE_GAMES` (games for the gate comparison, default 8000),
 //! `IX_KAPPA` (the search's lower bound), `IX_OBS=<file>` (append every observation: commander, round, gain, se, cards out, cards
-//! in - data for a model across commanders), `IX_REFINE=1` (start from the app's refined
-//! auto-build, not the plain one), `IX_DECK=<file>` (start from this deck instead).
+//! in - data for a model across commanders), `IX_REFINE=1` (start from the value-refined
+//! auto-build; `IX_REFINE=app`: the app's whole refine stage), `IX_THOROUGH=1` (also judge the
+//! app's thorough playtest optimiser from the same start), `IX_DECK=<file>` (start from this deck instead).
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::interact::{Obs, Plan, design_for, finish, measure, variants};
@@ -112,9 +113,28 @@ fn main() {
                 .cancel
                 .store(true, std::sync::atomic::Ordering::Relaxed);
         });
-        if let Some(r) =
+        // `IX_REFINE=app`: exactly the app's auto-build refine (`builder_gate --refine`): the
+        // value refine, or when it nominates nothing the swap search at refine effort.
+        let nominated =
             msh_deckbuilder::optimize::value_refine(&built, &db, &coll, &rules, &opp, 6000, &rp)
-        {
+                .filter(|r| !r.steps.is_empty());
+        let rep =
+            if nominated.is_some() || std::env::var("IX_REFINE").ok().as_deref() != Some("app") {
+                nominated
+            } else {
+                msh_deckbuilder::optimize::optimize(
+                    &cmd,
+                    &built,
+                    &db,
+                    &coll,
+                    &rules,
+                    &opp,
+                    msh_deckbuilder::lab::Effort::REFINE,
+                    2,
+                    &rp,
+                )
+            };
+        if let Some(r) = rep {
             if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) {
                 start = r.best;
             }
@@ -263,6 +283,36 @@ fn main() {
     let gate_games: u32 = env("IX_GATE_GAMES", 8000);
     let gate_seed: u64 = env("IX_GATE_SEED", 0x6A7Eu64);
     let mut judged: Vec<(String, Deck)> = vec![("optimised".into(), deck.clone())];
+    // `IX_THOROUGH=1`: the app's existing playtest optimiser at its thorough effort (4
+    // rounds) from the same start, judged alongside as the method to beat.
+    if std::env::var_os("IX_THOROUGH").is_some() {
+        let t = std::time::Instant::now();
+        if let Some(r) = msh_deckbuilder::optimize::optimize(
+            &cmd,
+            &start,
+            &db,
+            &coll,
+            &rules,
+            &opp,
+            msh_deckbuilder::lab::Effort::THOROUGH,
+            4,
+            &Progress::new(),
+        ) {
+            let kept = r.final_gain.is_some_and(|g| g.score.z() >= 2.0);
+            println!(
+                "thorough swap search: {:.0} s, {}",
+                t.elapsed().as_secs_f32(),
+                if kept {
+                    "changed the start"
+                } else {
+                    "no change"
+                }
+            );
+            if kept {
+                judged.push(("thorough swap search".into(), r.best));
+            }
+        }
+    }
     if built.cards != start.cards {
         judged.push(("auto-build".into(), built.clone()));
     }
