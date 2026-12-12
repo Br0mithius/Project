@@ -306,8 +306,16 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
   - **Reading the numbers:** win-rate points (+2.0 = wins 2% more of its games; 25% is even in a 4-player game) ±
     one standard error. Within about ±2 standard errors is noise; green and red mark changes clearly better or worse.
     Card worths and additions are screening numbers (fewer games); the best combination's numbers are confirmed ones.
-  - **Effort:** *quick* (about 1 minute on 4 cores: 800 games per card, 600 per addition, 3,000 to confirm, 2,000 per
-    colour set) or *thorough* (about 5 minutes: 3,000 / 2,400 / 10,000 / 6,000, more additions and cut candidates).
+  - **Effort:** *quick* (800 games per card, 600 per addition, 3,000 to confirm, 2,000 per colour set) or *thorough*
+    (3,000 / 2,400 / 10,000 / 6,000, more additions and cut candidates). Each has a time budget, in games this
+    machine's cores play in a fixed time (about 65 deck-games per core per second at 75 cards): quick 3 minutes,
+    the optimiser's refine 10, thorough 20. When the full effort would not fit, the stages play fewer games (never
+    below 400 per card, 600 per addition, 2,000 to confirm), the swap search stops after the rounds that fit and
+    says so, and the final check keeps its share. Run it again to keep searching from the result.
+    On fresh games the 10-minute refine gives up about 1 win-rate point against an unlimited one (King T'Challa:
+    +3.7 instead of +4.6 over the start deck, 39 minutes unlimited); thorough's 20 minutes recovers it. The budget
+    counts games, not seconds, so busy or slower cores take longer, and the same seed gives the same deck only on
+    the same number of cores.
     The app runs a thorough lab in the background when you choose a commander (the Playtest Lab tab can switch this
     to quick or off) and stops it if you change commander.
 * **Upgrades / pack odds** use Play Booster contents: 7 commons, 3 uncommons, a rare or mythic (mythic about 1 in 7),

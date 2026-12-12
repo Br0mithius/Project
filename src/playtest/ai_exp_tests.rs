@@ -1578,3 +1578,30 @@ fn copy_aura_host_overwrites_the_cheapest_creature() {
         "the host's body is thrown away"
     );
 }
+
+#[test]
+fn chump_open_races_past_a_chump_blocker() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bird", "{4}{U}", "Creature — Bird", "Flying", Some(("5", "5"))),
+        card("Sentry", "{3}{G}", "Creature — Spider", "Reach", Some(("4", "4"))),
+    ]);
+    // Our 5/5 flier against three players with a 4/4 reach each: a block only chumps.
+    // (`life`: theirs.)
+    let run = |flags: exp::Bits, life: i32| {
+        let mut g = game(&[&d, &d, &d, &d], flags);
+        put(&mut g, 0, 1);
+        for p in 1..4 {
+            put(&mut g, p, 2);
+            g.players[p].life = life;
+        }
+        g.players[0].life = 60;
+        g.active = 0;
+        declare_attacks(&g, 0).len()
+    };
+    // We're at 60, they're at 12: the race counts the 5 as half (2.5 of 12) by default.
+    // (Adopted at SIM 28: the bit now turns the rule off.)
+    assert_eq!(run(0, 12), 1, "a chump blocker doesn't halve the race");
+    assert_eq!(run(exp::CHUMP_OPEN, 12), 0, "off: half its damage, it stays home");
+    assert_eq!(run(0, 30), 0, "5 of 30 still loses the race");
+}

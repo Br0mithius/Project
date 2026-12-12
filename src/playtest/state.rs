@@ -662,6 +662,7 @@ impl RecalcInputs {
             attack_def: _,
             unblocked: _,
             sneaked: _,
+            enter_as_food: _,
             block_of: _,
             must_target: _,
             defer_damaged: _,
@@ -1136,6 +1137,11 @@ pub struct Perm {
     /// Its colours and creature types are set by an Aura ("is a green and white Citizen":
     /// Witness Protection) - the printed ones come back when it leaves.
     pub retyped: bool,
+    /// The creature type an Aura adds "in addition to its other types" ("enchanted
+    /// permanent is a Construct creature ...": Puppet Crafting), taken away when it leaves.
+    pub aura_sub: Option<String>,
+    /// A card turned into a Food artifact (Supper for Spiders): it has a Food's ability too.
+    pub food: bool,
     /// The colour chosen "as ~ enters" (Heraldic Banner, Uncharted Haven): one WUBRG bit.
     pub chosen_color: u8,
     /// The creature type chosen "as ~ enters" (Banner of Kinship): a `restrict` subtype id.
@@ -2148,6 +2154,9 @@ pub struct GameExtra {
     /// Permanents that entered attacking during this combat (sneak), for `combat` to add
     /// to its attacks.
     pub sneaked: Vec<(u32, super::combat::Def)>,
+    /// The card entering now is a Food artifact as it enters (Supper for Spiders), so it
+    /// never enters as a creature (CR 614.12).
+    pub enter_as_food: bool,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
@@ -2540,6 +2549,11 @@ impl<'a> Game<'a> {
                 let c = self.card(r);
                 match (&c.back, perm.transformed) {
                     (Some(b), true) => &b.abilities,
+                    _ if perm.food => c.food_abilities.get_or_init(|| {
+                        let mut v = c.abilities.clone();
+                        v.extend(token_abilities(Tok::Food).iter().cloned());
+                        v
+                    }),
                     _ => &c.abilities,
                 }
             }
@@ -2855,10 +2869,22 @@ impl<'a> Game<'a> {
         // "... is a green and white Citizen creature" (Witness Protection): (the permanent,
         // its new colours and creature type).
         let mut retypes: Vec<(u32, u8, String)> = Vec::new();
+        // "... is a Construct creature ... in addition to its other types" (Puppet Crafting).
+        let mut added_subs: Vec<(u32, String)> = Vec::new();
         for x in &self.perms {
             if let (Some(r), Some(a)) = (x.card, x.attached) {
                 if let Some(s) = self.card(r).attached_sets.filter(|_| !x.no_abilities) {
                     sets.push((a, s, x.timestamp));
+                    if s.creature && s.retype.is_none() {
+                        let found = self.card(r).abilities.iter().find_map(|ab| {
+                            added_subtype_of(&ab.text).filter(|_| {
+                                ab.text.starts_with("enchanted") || ab.text.starts_with("equipped")
+                            })
+                        });
+                        if let Some(sub) = found {
+                            added_subs.push((a, sub));
+                        }
+                    }
                     if s.retype.is_some() {
                         let found = self.card(r).abilities.iter().find_map(|ab| {
                             retype_of(&ab.text).filter(|_| ab.text.starts_with("enchanted"))
@@ -2945,6 +2971,31 @@ impl<'a> Game<'a> {
                 }
             }
             x.eff_kw &= !(older & !newer);
+        }
+        // The creature type such an Aura adds, while it's attached (CR 205.1b, 613.1d).
+        for i in 0..self.perms.len() {
+            let id = self.perms[i].id;
+            let want = added_subs.iter().find(|r| r.0 == id).map(|r| r.1.clone());
+            if want == self.perms[i].aura_sub {
+                continue;
+            }
+            *moved = true;
+            let printed: Vec<String> = self.perms[i]
+                .card
+                .map(|r| self.card(r).subtypes.clone())
+                .unwrap_or_default();
+            let x = &mut self.perms[i];
+            if let Some(old) = x.aura_sub.take() {
+                if !printed.contains(&old) {
+                    x.subtypes.retain(|s| *s != old);
+                }
+            }
+            if let Some(new) = want {
+                if !x.subtypes.contains(&new) {
+                    x.subtypes.push(new.clone());
+                }
+                x.aura_sub = Some(new);
+            }
         }
         // The printed colours and creature types are back once such an Aura is gone.
         for i in 0..self.perms.len() {
@@ -5207,6 +5258,8 @@ impl<'a> Game<'a> {
             chosen_type: None,
             cc_until_cast: None,
             retyped: false,
+            aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv,
@@ -5343,6 +5396,12 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.enter_as_food) {
+            let x = &mut self.perms[i];
+            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
+            x.subtypes = vec!["food".into()];
+            x.food = true;
+        }
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
@@ -6670,6 +6729,8 @@ impl<'a> Game<'a> {
             chosen_type: None,
             cc_until_cast: None,
             retyped: false,
+            aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv: 0,

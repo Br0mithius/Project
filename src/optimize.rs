@@ -534,6 +534,22 @@ pub fn optimize(
         })
         .collect();
     let per = (opp.table.len().min(1) + opp.league.len().min(1)) as u32;
+    // With a budget (`Progress::budget`), the whole-deck race (screen and the leaders'
+    // re-check) may take 15% of it and the final check 15%; the swap search gets the rest.
+    let budget = progress.budget.load(Ordering::Relaxed);
+    let share = budget * 15 / 100;
+    let (screen, race_confirm) = {
+        let full = (screen as usize * (cands.len() + 1) + effort.confirm as usize * 3) * per as usize;
+        if budget > 0 && !cands.is_empty() && full > share {
+            let f = share as f32 / full as f32;
+            (
+                ((screen as f32 * f) as u32).max(1000.min(screen)),
+                ((effort.confirm as f32 * f) as u32).max(2000.min(effort.confirm)),
+            )
+        } else {
+            (screen, effort.confirm)
+        }
+    };
     progress.total.store(
         (screen as usize) * (cands.len() + 1) * per as usize
             + (effort.confirm as usize) * 4 * per as usize
@@ -560,7 +576,7 @@ pub fn optimize(
             db,
             opp,
             rules,
-            effort.confirm,
+            race_confirm,
             0x0F7_0002,
             progress,
         );
@@ -598,11 +614,25 @@ pub fn optimize(
         starts.push((cur.clone(), std::mem::take(&mut steps)));
     }
     let mut paths: Vec<(Deck, Vec<Step>)> = Vec::new();
+    // The lab's colour-set stage is only reported, never used here: skipped.
+    let round_effort = Effort { colors: 0, ..effort };
+    let final_games = |n: usize| effort.confirm as usize * 2 * n.max(1) * per as usize;
+    if budget > 0 {
+        progress.reserve.store(final_games(2).min(share), Ordering::Relaxed);
+    }
+    let spells = deck.cards.keys().filter(|n| db.get(n).is_some_and(|c| !c.is_land())).count();
+    let full_round = round_effort.round_games(spells, round_effort.bench, 0);
+    let mut stopped = 0;
     for (start, mut path_steps) in starts {
         let mut d = start;
         for r in 0..rounds {
+            // A round on less than a quarter of its games is too noisy to be worth starting.
+            if progress.left().is_some_and(|l| l < full_round / 4) {
+                stopped += 1;
+                break;
+            }
             progress.set_stage(&format!("Swap search, round {} of up to {}", r + 1, rounds));
-            let rep = explore_with(cmd, &d, db, coll, rules, effort, &mixed, progress)?;
+            let rep = explore_with(cmd, &d, db, coll, rules, round_effort, &mixed, progress)?;
             match rep.best {
                 Some(b) => {
                     let what = b
@@ -629,11 +659,26 @@ pub fn optimize(
             }
         }
     }
+    if stopped > 0 {
+        notes.push(
+            "The swap search stopped early to keep to the time budget: run it again to keep \
+             searching from the result."
+                .to_string(),
+        );
+    }
+    progress.reserve.store(0, Ordering::Relaxed);
     // ------------------------------------------------ final check on games no stage saw
     let contenders: Vec<&(Deck, Vec<Step>)> = paths
         .iter()
         .filter(|(d, _)| canon(d) != canon(original))
         .collect();
+    let final_confirm = match progress.left() {
+        Some(l) if l < final_games(contenders.len()) => {
+            (effort.confirm as f32 * 2.0 * l as f32 / final_games(contenders.len()) as f32)
+                .max(2000.0) as u32
+        }
+        _ => effort.confirm * 2,
+    };
     let mut cur = original.clone();
     let mut final_gain = None;
     if !contenders.is_empty() {
@@ -645,7 +690,7 @@ pub fn optimize(
             db,
             opp,
             rules,
-            effort.confirm * 2,
+            final_confirm,
             0x0F7_0003,
             progress,
         );
@@ -943,6 +988,15 @@ pub fn value_refine(
             d.add(add, 1);
         }
         d
+    };
+    // With a budget, fewer games per swap (down to 1,500) so the singles and the confirmation
+    // fit.
+    let games = match progress.left() {
+        Some(l) if l < (swaps.len() + 1) * games as usize * 2 + 2 * games as usize * 4 => {
+            let per_game = (swaps.len() + 1) * 2 + 2 * 4;
+            ((l / per_game) as u32).clamp(1500.min(games), games)
+        }
+        _ => games,
     };
     progress.set_stage("Playtesting the swaps the card values nominate");
     progress.total.store(

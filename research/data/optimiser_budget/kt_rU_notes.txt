@@ -1,0 +1,6 @@
+card values: 1201 cards use stale values (measured on simulator version 21 or older; the code is at 26): re-measure to refresh them
+autobuild 1.7 s
+[0.0 s, 0 games] value_refine: nothing held, swap search
+note: Best whole-deck alternative (White-blue fliers and control pack) measured +0.1 ± 0.3 pts on fresh games: not enough to switch.
+note: The other path (Finale of Revelation -> Fellwar Stone, Quick Study -> Bilbo Baggins, Burglar, Mazemind Tome -> Thought Vessel) measured +4.5 ± 0.3 pts on the same fresh games: the better one is shown.
+King T'Challa refine seed 801 0: 2322 s, 638000 deck-games (275/s), 1 steps

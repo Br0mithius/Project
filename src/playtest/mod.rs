@@ -2383,6 +2383,18 @@ impl<'a> Game<'a> {
 
     /// Permanents `p` would tap for a "tap N untapped artifacts / Elves you control" cost.
     fn tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
+        // The equipped creature's {T} (Fishing Pole): untapped, and not summoning sick.
+        if e.tap_host {
+            let host = self
+                .idx(src_id)
+                .and_then(|i| self.perms[i].attached)
+                .and_then(|h| self.idx(h))
+                .filter(|&h| {
+                    let x = &self.perms[h];
+                    x.ctrl as usize == p && !x.tapped && (!x.sick || x.has(HASTE))
+                });
+            return host.map(|h| self.perms[h].id).into_iter().collect();
+        }
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
@@ -2404,7 +2416,7 @@ impl<'a> Game<'a> {
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
     fn h_tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
         let bot = self.tap_helpers(p, src_id, e);
-        if !self.is_human(p) || bot.is_empty() {
+        if !self.is_human(p) || bot.is_empty() || e.tap_host {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
@@ -2666,6 +2678,7 @@ impl<'a> Game<'a> {
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
+                    || extra.tap_host && self.tap_helpers(p, x.id, extra).is_empty()
                 {
                     return None;
                 }
@@ -2815,10 +2828,17 @@ impl<'a> Game<'a> {
         let Some(name) = x.card.map(|r| &self.card(r).name) else {
             return false;
         };
-        self.perms.iter().any(|y| {
-            y.named.is_some_and(|r| self.card(r).name == *name)
-                && self.perm_rules(y) & R_NAMES_CARD != 0
-        })
+        self.name_shut(name)
+    }
+
+    /// Does a Sorcerous Spyglass name this card name? Its abilities stop wherever the
+    /// source is: on the battlefield, in a graveyard, in a hand (cycling).
+    pub fn name_shut(&self, name: &str) -> bool {
+        self.rule_anywhere(R_NAMES_CARD)
+            && self.perms.iter().any(|y| {
+                y.named.is_some_and(|r| self.card(r).name == name)
+                    && self.perm_rules(y) & R_NAMES_CARD != 0
+            })
     }
 
     /// Activates ability `k` of permanent `id` (paying all its costs). False if it couldn't.
@@ -3108,6 +3128,10 @@ impl<'a> Game<'a> {
         if !(extra.from_graveyard || ab.graveyard_only()) {
             return None;
         }
+        // Sorcerous Spyglass naming it ("sources with the chosen name", any zone).
+        if self.name_shut(&c.name) {
+            return None;
+        }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
             return None;
         }
@@ -3220,7 +3244,7 @@ impl<'a> Game<'a> {
         else {
             return None;
         };
-        if !extra.from_hand || c.cycling.is_some() {
+        if !extra.from_hand || c.cycling.is_some() || self.name_shut(&c.name) {
             return None;
         }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
@@ -3496,7 +3520,7 @@ impl<'a> Game<'a> {
         };
         self.check_may_respond(p);
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
-        if self.combat_lock() || !self.pay(p, &mana) {
+        if self.combat_lock() || self.name_shut(&c.name) || !self.pay(p, &mana) {
             return false;
         }
         let card = self.players[p].hand.remove(h);

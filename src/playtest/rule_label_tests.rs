@@ -700,3 +700,582 @@ fn yuriko_stops_spells_during_combat() {
     g.in_combat = false;
     assert!(g.can_cast(1, Src::Hand(0), CastOpts::default()), "after combat");
 }
+
+/// The other granted loyalty abilities ("planeswalkers you control have \"[+N]/[-N]: ...\""):
+/// a planeswalker of ours activates each, paying or gaining its own loyalty, and the effect
+/// happens once (CR 606.3, 613.1f).
+#[test]
+fn every_granted_loyalty_ability_is_activated_by_a_planeswalker() {
+    let db = db();
+    // (card, loyalty change, what to check)
+    for (name, delta) in [
+        ("Way of the Healer", -2),
+        ("Way of the Pyromancer", 1),
+        ("Way of the Warlord", -4),
+        ("Way of the Cryomancer", -3),
+        ("Sanctum Lurker", 2),
+        ("Kiora of Salt and Sand", -8),
+        ("Avatar of Burgeoning Echoes", -10),
+    ] {
+        let wisp = card("Wisp", "{W}", "Creature — Spirit", "", Some(("1", "1")));
+        let jace = card("Jace, Tester", "{2}{U}", "Legendary Planeswalker — Jace", "", None);
+        let d = prep(&[db.get(name).unwrap().clone(), wisp, jace, Card::basic_land("Forest", 'G')]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 3, 'G');
+        let src = put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        let opp = put(&mut g, 1, 1);
+        let j = match g.perms.iter().find(|x| x.is(T_PLANESWALKER)).map(|x| x.id) {
+            Some(j) => j,
+            None => put(&mut g, 0, 2),
+        };
+        let i = g.idx(j).unwrap();
+        g.perms[i].loyalty = 12;
+        let life = g.players[1].life;
+        let tokens = g.perms.len();
+        let k = ability_of(&g, src, |a| matches!(a.trig, Trig::Loyalty(_)));
+        assert!(g.activate(0, src, k), "{name}");
+        assert_eq!(perm(&g, j).loyalty as i32, 12 + delta, "{name}: the planeswalker pays");
+        match name {
+            // (A token's name is its subtypes unless it is named; only Cadet is a 2/2
+            // colourless Wizard Soldier in the pool, so the same-name test can't confuse it.)
+            "Way of the Healer" => assert!(
+                g.perms.iter().any(|x| x.ctrl == 0
+                    && x.tok != Tok::None
+                    && (x.p, x.t) == (2, 2)
+                    && x.subtypes.iter().any(|s| s == "wizard")
+                    && x.subtypes.iter().any(|s| s == "soldier")),
+                "{name}: {:?}",
+                g.perms.iter().map(|x| (g.perm_name(x), x.subtypes.clone())).collect::<Vec<_>>()
+            ),
+            "Way of the Pyromancer" => assert_eq!(g.players[0].pool, 1, "{name}"),
+            "Way of the Warlord" => {
+                assert_eq!(g.players[1].life, life - 2, "{name}");
+                assert!(g.idx(opp).is_none(), "{name}: 2 damage to the 1/1");
+            }
+            "Way of the Cryomancer" => assert_eq!(g.players[0].copy_next.len(), 1, "{name}"),
+            "Sanctum Lurker" => assert_eq!(g.players[1].life, life - 1, "{name}"),
+            "Kiora of Salt and Sand" => assert!(g.perms.len() > tokens, "{name}: a token"),
+            _ => {}
+        }
+        assert!(g.activation_plan(0, g.idx(src).unwrap(), k).is_none(), "{name}: once a turn");
+    }
+}
+
+// ------------------------------------------------------------ layer 7b: base power and toughness
+
+/// "Sets base power/toughness" (CR 613.4b): the new base is layer 7b, so +1/+1 counters and
+/// pumps (7c) still apply on top; a later base-setting effect wins (timestamp order); an
+/// "until end of turn" one ends at the cleanup, taking the types it added with it.
+#[test]
+fn base_power_and_toughness_setters_are_layer_7b() {
+    let db = db();
+    let rock = card("Rock", "{2}", "Artifact", "", None);
+    let d = prep(&[
+        db.get("Multiply by Zero").unwrap().clone(),
+        ogre(),
+        db.get("Mirkwood Meditator").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        db.get("Moon Girl and Devil Dinosaur").unwrap().clone(),
+        db.get("Reptil, Dinomorpher").unwrap().clone(),
+        db.get("I Am Iron Man").unwrap().clone(),
+        rock,
+        db.get("Puppet Crafting").unwrap().clone(),
+        db.get("Galion, Elvenking's Butler").unwrap().clone(),
+    ]);
+
+    // Multiply by Zero: 0/0 on the base; a +1/+1 counter keeps it alive as a 1/1.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let a = put(&mut g, 1, 1);
+    resolve_as(&mut g, 0, 0);
+    assert!(g.idx(a).is_none(), "a 0/0 dies");
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let b = put(&mut g, 1, 1);
+    let i = g.idx(b).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    resolve_as(&mut g, 0, 0);
+    assert_eq!((perm(&g, b).p, perm(&g, b).t), (1, 1), "0/0 base plus its counter");
+    g.cleanup(0);
+    assert_eq!((perm(&g, b).p, perm(&g, b).t), (4, 4), "until end of turn");
+
+    // Mirkwood Meditator: a land entering makes it 4/2 until end of turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let m = put(&mut g, 0, 2);
+    let base = (perm(&g, m).p, perm(&g, m).t);
+    put(&mut g, 0, 3);
+    assert_eq!((perm(&g, m).p, perm(&g, m).t), (4, 2), "landfall");
+    let i = g.idx(m).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    assert_eq!((perm(&g, m).p, perm(&g, m).t), (5, 3), "counters apply on top");
+    g.cleanup(0);
+    assert_eq!((perm(&g, m).p, perm(&g, m).t), (base.0 + 1, base.1 + 1));
+
+    // Moon Girl and Devil Dinosaur: the second card drawn in a turn makes them 6/6 trample.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1, 1, 1];
+    let mg = put(&mut g, 0, 4);
+    g.draw(0, 1);
+    g.run_pending();
+    assert_ne!((perm(&g, mg).p, perm(&g, mg).t), (6, 6), "one card is not two");
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!((perm(&g, mg).p, perm(&g, mg).t), (6, 6), "the second card");
+    assert!(perm(&g, mg).has(compile::TRAMPLE));
+
+    // Reptil: {3} 3/5 Dinosaur Hero with vigilance and reach, then {6} 6/6 trample: the
+    // later one sets the base, the keywords of both stay.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 9, 'G');
+    let r = put(&mut g, 0, 5);
+    let k3 = ability(&d, 5, "{3}:");
+    let k6 = ability(&d, 5, "{6}:");
+    assert!(g.activate(0, r, k3));
+    let x = perm(&g, r);
+    assert_eq!((x.p, x.t), (3, 5));
+    assert!(x.has(compile::VIGILANCE) && x.has(compile::REACH));
+    assert!(x.subtypes.iter().any(|s| s == "dinosaur"), "{:?}", x.subtypes);
+    assert!(g.activate(0, r, k6));
+    let x = perm(&g, r);
+    assert_eq!((x.p, x.t), (6, 6), "timestamp order");
+    assert!(x.has(compile::TRAMPLE) && x.has(compile::REACH));
+    g.cleanup(0);
+    assert!(!perm(&g, r).subtypes.iter().any(|s| s == "dinosaur"), "types end too");
+
+    // I Am Iron Man on a noncreature artifact: a 4/4 flying artifact creature this turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let rk = put(&mut g, 0, 7);
+    resolve_as(&mut g, 0, 6);
+    let x = perm(&g, rk);
+    assert!(x.is_creature() && x.has(compile::FLYING), "becomes a creature");
+    assert_eq!((x.p, x.t), (4, 4));
+    g.cleanup(0);
+    assert!(!perm(&g, rk).is_creature(), "until end of turn");
+
+    // Puppet Crafting: the enchanted artifact is a 5/5 Construct creature while it stays.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let rk = put(&mut g, 0, 7);
+    let i = g.enter_card(0, 8, 0, false).unwrap();
+    g.perms[i].attached = Some(rk);
+    g.run_pending();
+    g.recalc();
+    let x = perm(&g, rk);
+    assert!(x.is_creature() && x.is(T_ARTIFACT), "in addition to its other types");
+    assert_eq!((x.p, x.t), (5, 5));
+    assert!(x.subtypes.iter().any(|s| s == "construct"));
+    let pc = g.perms[i].id;
+    let j = g.idx(pc).unwrap();
+    g.perms.remove(j);
+    g.recalc();
+    let x = perm(&g, rk);
+    assert!(!x.is_creature() && !x.subtypes.iter().any(|s| s == "construct"), "gone with the Aura");
+
+    // Galion: the other creature's base becomes Galion's power and toughness as it is then.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let gal = put(&mut g, 0, 9);
+    let o = put(&mut g, 0, 1);
+    let i = g.idx(gal).unwrap();
+    g.perms[i].counters = 3;
+    g.recalc();
+    let (gp, gt) = (perm(&g, gal).p, perm(&g, gal).t);
+    fire(&mut g, gal, ability(&d, 9, "whenever ~ attacks"));
+    assert_eq!((perm(&g, o).p, perm(&g, o).t), (gp, gt), "Galion's power with its counters");
+    let i = g.idx(gal).unwrap();
+    g.perms[i].counters = 0;
+    g.recalc();
+    assert_eq!(perm(&g, o).p, gp, "locked in as it resolved");
+    g.cleanup(0);
+    assert_eq!((perm(&g, o).p, perm(&g, o).t), (3, 3));
+}
+
+/// Sorcerous Spyglass: "activated abilities of sources with the chosen name can't be
+/// activated unless they're mana abilities" - a source anywhere, not only a permanent: a
+/// card with that name can't be cycled from a hand or use its graveyard ability either.
+#[test]
+fn sorcerous_spyglass_stops_the_named_cards_abilities_in_every_zone() {
+    let db = db();
+    let cycler = card("Brightwing", "{3}{U}", "Creature — Bird", "Flying\nCycling {2}", Some(("2", "2")));
+    let ghoul = card(
+        "Gravecrawl Ghoul",
+        "{1}{B}",
+        "Creature — Zombie",
+        "{2}{B}: Return ~ from your graveyard to the battlefield tapped.",
+        Some(("2", "1")),
+    );
+    let d = prep(&[
+        db.get("Sorcerous Spyglass").unwrap().clone(),
+        cycler,
+        ghoul,
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    for named in [1u16, 2] {
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        lands(&mut g, 1, 4, 'B');
+        g.players[1].hand = vec![1];
+        g.players[1].graveyard = vec![2];
+        let k = ability(&d, 2, "{2}{b}: return");
+        assert!(g.graveyard_activation_cost(1, 0, k).is_some(), "before the Spyglass");
+        let glass = put(&mut g, 0, 0);
+        let i = g.idx(glass).unwrap();
+        g.perms[i].named = Some((1, named));
+        g.recalc();
+        if named == 2 {
+            assert!(g.graveyard_activation_cost(1, 0, k).is_none(), "the named card's graveyard ability");
+        } else {
+            assert!(!g.cycle(1, 0), "the named card can't be cycled");
+            assert_eq!(g.players[1].hand, vec![1]);
+            assert!(g.graveyard_activation_cost(1, 0, k).is_some(), "another name still works");
+        }
+    }
+}
+
+/// Construct a Cosmic Cube: the seventh plan counter sacrifices it, and its controller
+/// controls the targeted opponent's next turn (CR 724; the controlling player declines to
+/// attack or spend the opponent's cards, a legal line).
+#[test]
+fn construct_a_cosmic_cube_takes_the_next_turn_at_seven_plans() {
+    let db = db();
+    let d = prep_db(&db, &["Construct a Cosmic Cube", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cube = put(&mut g, 0, 0);
+    let i = g.idx(cube).unwrap();
+    g.perms[i].other_counters = 5;
+    g.draw(0, 2);
+    g.run_pending();
+    g.sba();
+    assert_eq!(perm(&g, cube).other_counters, 6);
+    assert!(!g.players[1].hijacked, "six plans: nothing yet");
+    g.players[0].drawn_this_turn = 0;
+    g.draw(0, 2);
+    g.run_pending();
+    g.sba();
+    assert!(g.idx(cube).is_none(), "sacrificed at the seventh");
+    assert!(g.players[1].hijacked, "we control their next turn");
+}
+
+/// Inside Information: a spell cast from among the exiled cards costs life equal to its
+/// mana value instead of its mana cost.
+#[test]
+fn inside_information_pays_life_instead_of_mana() {
+    let db = db();
+    let d = prep(&[
+        db.get("Inside Information").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    g.players[1].library = vec![2, 2, 2, 2, 2];
+    g.players[0].hand = vec![0];
+    let x1 = CastOpts {
+        x: Some(1),
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x1));
+    let life = g.players[0].life;
+    let untapped = g.perms.iter().filter(|x| x.ctrl == 0 && x.is(T_LAND) && !x.tapped).count();
+    let k = (0..g.players[0].playable.len()).next().expect("an exiled card to play");
+    let _ = k;
+    assert!(g.cast(0, Src::Exile(0), CastOpts::default()), "the Giant, for life");
+    assert_eq!(g.players[0].life, life - 5, "life equal to its mana value");
+    let after = g.perms.iter().filter(|x| x.ctrl == 0 && x.is(T_LAND) && !x.tapped).count();
+    assert_eq!(after, untapped, "no mana spent");
+    assert!(g.perms.iter().any(|x| x.ctrl == 0 && x.p == 5), "the Giant is ours");
+}
+
+/// Quoted triggers a permanent gains (Down in the Valley chapter II, Kellan's {1}{R}) work
+/// only from the moment they are gained.
+#[test]
+fn gained_triggers_start_when_they_are_gained() {
+    let db = db();
+    let d = prep(&[
+        db.get("Down in the Valley").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        db.get("Kellan, Planar Trailblazer").unwrap().clone(),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 5];
+    let v = put(&mut g, 0, 0);
+    let elves = |g: &Game| g.perms.iter().filter(|x| x.tok != Tok::None).count();
+    put(&mut g, 0, 1);
+    assert_eq!(elves(&g), 0, "chapter I: no landfall yet");
+    let i = g.idx(v).unwrap();
+    g.add_other_counters(i, 1);
+    g.run_pending();
+    put(&mut g, 0, 1);
+    assert_eq!(elves(&g), 1, "chapter II: an Elf for each land");
+
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'R');
+    let kellan = put(&mut g, 0, 2);
+    let i = g.idx(kellan).unwrap();
+    let hit = |g: &Game, i: usize| {
+        let trig = g
+            .abilities_of(&g.perms[i])
+            .iter()
+            .find(|a| a.trig == Trig::CombatDamage)
+            .expect("the quoted trigger")
+            .clone();
+        g.cond_holds(&trig.cond, 0, Some(i))
+    };
+    assert!(!hit(&g, i), "a Scout hasn't gained it");
+    let k1 = ability_of(&g, kellan, |a| a.text.contains("if ~ is a scout"));
+    assert!(g.activate(0, kellan, k1));
+    let i = g.idx(kellan).unwrap();
+    assert!(g.perms[i].subtypes.iter().any(|s| s == "detective"));
+    assert!(hit(&g, i), "gained");
+}
+
+/// Paradox Shaper: "{2}: put target card from your graveyard on the bottom of your library".
+#[test]
+fn paradox_shaper_puts_a_graveyard_card_on_the_bottom() {
+    let db = db();
+    let d = prep(&[
+        db.get("Paradox Shaper").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'U');
+    let ps = put(&mut g, 0, 0);
+    g.players[0].library = vec![2, 2];
+    g.players[0].graveyard = vec![1];
+    g.players[1].graveyard = vec![1];
+    let k = ability_of(&g, ps, |a| a.text.starts_with("{2}: put target card"));
+    assert!(g.activate(0, ps, k));
+    assert!(g.players[0].graveyard.is_empty(), "our card left the graveyard");
+    assert_eq!(g.players[0].library.len(), 3);
+    assert_eq!(g.players[0].library, vec![1, 2, 2], "on the bottom (the top is the end)");
+    assert_eq!(g.players[1].graveyard, vec![1], "only our graveyard");
+}
+
+/// Resolves the back face (an Adventure) of card `idx` as player `p`'s spell.
+fn resolve_back_as(g: &mut Game, p: usize, idx: u16) {
+    g.pending.push(Pending {
+        ctrl: p as u8,
+        source: None,
+        card: (p as u8, idx),
+        back: true,
+        ability: 0,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+}
+
+/// Burglar's Plot (Bilbo, Luckwearer's Adventure): "exchange control of two target nonland
+/// permanents that share a card type" - both change hands at once (CR 701.12a), for good.
+#[test]
+fn burglars_plot_exchanges_two_permanents_of_a_shared_type() {
+    let db = db();
+    let giant = card("Giant", "{4}{G}", "Creature — Giant", "", Some(("6", "6")));
+    let d = prep(&[db.get("Bilbo, Luckwearer").unwrap().clone(), ogre(), giant]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let mine = put(&mut g, 0, 1);
+    let theirs = put(&mut g, 1, 2);
+    resolve_back_as(&mut g, 0, 0);
+    assert_eq!(perm(&g, theirs).ctrl, 0, "we take the Giant");
+    assert_eq!(perm(&g, mine).ctrl, 1, "they take the Ogre");
+    g.cleanup(0);
+    assert_eq!((perm(&g, theirs).ctrl, perm(&g, mine).ctrl), (0, 1), "no end to it");
+}
+
+/// Grim Reaper: "whenever ~ attacks, you may pay {3}{B}. When you do, return target creature
+/// card from your graveyard to the battlefield tapped and attacking with a finality counter
+/// on it" - and with that counter it is exiled instead of dying.
+#[test]
+fn grim_reaper_returns_an_attacker_with_a_finality_counter() {
+    let db = db();
+    let d = prep(&[
+        db.get("Grim Reaper, Lethal Legionnaire").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    let gr = put(&mut g, 0, 0);
+    g.players[0].graveyard = vec![1];
+    g.in_combat = true;
+    let i = g.idx(gr).unwrap();
+    g.perms[i].attacking = true;
+    fire(&mut g, gr, ability(&d, 0, "whenever ~ attacks"));
+    let back = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 1)))
+        .expect("returned");
+    assert!(back.tapped && back.attacking && back.finality, "tapped, attacking, finality: {} {} {}", back.tapped, back.attacking, back.finality);
+    assert!(g.players[0].graveyard.is_empty());
+    let id = back.id;
+    let j = g.idx(id).unwrap();
+    g.destroy(j);
+    g.run_pending();
+    assert!(g.players[0].exile.contains(&1), "exiled instead of dying");
+    assert!(!g.players[0].graveyard.contains(&1));
+}
+
+/// Perfected Theory: "choose one - target creature has base power and toughness 1/1 until
+/// end of turn; or 4/5" - the small mode on an opponent's big creature, the big one on ours.
+#[test]
+fn perfected_theory_sets_either_base() {
+    let db = db();
+    let giant = card("Giant", "{4}{G}", "Creature — Giant", "", Some(("6", "6")));
+    let elf = card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1")));
+    let d = prep(&[db.get("Perfected Theory").unwrap().clone(), giant, elf]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let big = put(&mut g, 1, 1);
+    resolve_as(&mut g, 0, 0);
+    assert_eq!((perm(&g, big).p, perm(&g, big).t), (1, 1), "their Giant becomes 1/1");
+    g.cleanup(0);
+    assert_eq!(perm(&g, big).p, 6);
+    // (Which mode is the bot's choice; the second mode's own text, on its own card.)
+    let grow = card(
+        "Growth Theory",
+        "{U}",
+        "Instant",
+        "Target creature has base power and toughness 4/5 until end of turn.",
+        None,
+    );
+    let elf = card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1")));
+    let d = prep(&[grow, elf]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let small = put(&mut g, 0, 1);
+    let i = g.idx(small).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    resolve_as(&mut g, 0, 0);
+    assert_eq!((perm(&g, small).p, perm(&g, small).t), (5, 6), "our Elf becomes 4/5, plus its counter");
+}
+
+/// The creature Grim Reaper returns "tapped and attacking" is in the combat: it deals its
+/// combat damage (CR 506.3a).
+#[test]
+fn a_creature_returned_attacking_deals_combat_damage() {
+    let db = db();
+    let d = prep(&[
+        db.get("Grim Reaper, Lethal Legionnaire").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    put(&mut g, 0, 0);
+    g.players[0].graveyard = vec![1];
+    let life = g.players[1].life;
+    g.combat(0);
+    assert!(g.players[0].graveyard.is_empty(), "the Ogre came back");
+    assert_eq!(g.players[1].life, life - 6, "Grim Reaper's 3 and the Ogre's 3");
+}
+
+/// Fishing Pole: 'equipped creature has "{1}, {T}, tap Fishing Pole: put a bait counter on
+/// Fishing Pole"' - the creature's {T} (not while summoning sick) and the Pole's tap pay for
+/// a bait counter; the creature untapping then makes a Fish.
+#[test]
+fn fishing_pole_baits_with_the_equipped_creatures_tap() {
+    let db = db();
+    let d = prep(&[
+        db.get("Fishing Pole").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'U');
+    let o = put(&mut g, 0, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(o);
+    let pole = g.perms[i].id;
+    g.run_pending();
+    let k = ability_of(&g, pole, |a| a.text.contains("bait counter on ~") && matches!(a.trig, Trig::Activated { .. }));
+    let j = g.idx(o).unwrap();
+    g.perms[j].sick = true;
+    assert!(g.activation_plan(0, g.idx(pole).unwrap(), k).is_none(), "a summoning-sick creature can't pay {{T}}");
+    let j = g.idx(o).unwrap();
+    g.perms[j].sick = false;
+    assert!(g.activate(0, pole, k));
+    assert!(perm(&g, o).tapped && perm(&g, pole).tapped, "both tapped");
+    assert_eq!(perm(&g, pole).other_counters, 1, "a bait counter");
+    assert!(g.activation_plan(0, g.idx(pole).unwrap(), k).is_none(), "tapped: not again");
+}
+
+/// Supper for Spiders: the opponents' creature cards that died this turn come back under our
+/// control as Food artifacts - not creatures, with a Food's "{2}, {T}, sacrifice: gain 3
+/// life" - and go to their owner's graveyard when eaten.
+#[test]
+fn supper_for_spiders_brings_back_food() {
+    let db = db();
+    let watcher = card(
+        "Soulwatcher",
+        "{1}{W}",
+        "Enchantment",
+        "Whenever a creature enters, you gain 1 life.",
+        None,
+    );
+    let d = prep(&[
+        db.get("Supper for Spiders").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Swamp", 'B'),
+        watcher,
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'B');
+    let o = put(&mut g, 1, 1);
+    put(&mut g, 0, 3);
+    let before = g.players[0].life;
+    let i = g.idx(o).unwrap();
+    g.destroy(i);
+    g.run_pending();
+    assert_eq!(g.players[1].graveyard, vec![1]);
+    resolve_as(&mut g, 0, 0);
+    let food = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((1, 1)))
+        .expect("back as ours")
+        .clone();
+    assert_eq!(food.ctrl, 0);
+    assert!(!food.is_creature() && food.is(T_ARTIFACT), "a Food artifact, not a creature");
+    assert_eq!(food.subtypes, vec!["food".to_string()]);
+    assert_eq!(g.players[0].life, before, "it never entered as a creature");
+    put(&mut g, 0, 1);
+    assert_eq!(g.players[0].life, before + 1, "(a creature entering does trigger it)");
+    g.recalc();
+    assert!(!perm(&g, food.id).is_creature(), "still not a creature after a recalc");
+    let k = ability_of(&g, food.id, |a| a.text.contains("you gain 3 life"));
+    let life = g.players[0].life;
+    assert!(g.activate(0, food.id, k));
+    assert_eq!(g.players[0].life, life + 3);
+    assert!(g.idx(food.id).is_none(), "sacrificed");
+    assert_eq!(g.players[1].graveyard, vec![1], "to its owner's graveyard");
+}

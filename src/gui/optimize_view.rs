@@ -62,7 +62,7 @@ impl GuiApp {
         if self.opt.job.is_some() {
             self.opt.auto_apply = true;
             self.status = format!(
-                "{} Refining it by playtests in the background (a minute or two)...",
+                "{} Refining it by playtests in the background (up to about 10 minutes)...",
                 self.status
             );
         }
@@ -98,11 +98,17 @@ impl GuiApp {
             self.rules.clone(),
             self.deck.clone(),
         );
-        let progress = Arc::new(Progress::new());
-        let p = progress.clone();
-        let (tx, rx) = std::sync::mpsc::channel();
         let refine = self.opt.refine_next;
         let deep = self.opt.deep_next && !claims;
+        // The app's time budget for the effort (claims tests are short and unbudgeted; the
+        // deep optimiser sizes itself by its plan).
+        let progress = Arc::new(if claims || deep {
+            Progress::new()
+        } else {
+            Progress::for_effort(if refine { Effort::REFINE } else { effort }, 1)
+        });
+        let p = progress.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
         if deep {
             // The card-interaction optimiser (`interact`): random multi-swap variants of the
             // deck on paired games, a model of each card's worth in this deck, swaps chosen
@@ -259,13 +265,13 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (a few minutes)"))
+                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (up to 3 min)"))
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (longer)"))
+                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (up to 20 min)"))
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);

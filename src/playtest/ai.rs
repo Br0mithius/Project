@@ -2117,7 +2117,10 @@ pub mod exp {
         | FREE_HELD
         | WIN_REFIT
         | CMDR_BLOCK
-        | COPY_AURA_HOST;
+        | COPY_AURA_HOST
+        | CHUMP_OPEN;
+    // CHUMP_OPEN adopted at SIM_VERSION 28 (12 Dec; pilot, PR 134): a chump-only block
+    // doesn't halve the race, +0.080 +- 0.012 on 8 fresh seeds (reviewer confirmed).
     // CMDR_BLOCK and COPY_AURA_HOST adopted at SIM_VERSION 26 (12 Dec; pilot, PR 127, seeds
     // 96001-96008): COPY_AURA_HOST +0.41 (author, 96001-96008) / +0.45 (reviewer,
     // 97001-97008) one seat over Drake and John, the decks with Secret Invasion; CMDR_BLOCK a
@@ -2548,6 +2551,11 @@ pub mod exp {
     /// our least valuable creature: the host's own body is overwritten, so a big host is
     /// thrown away. (Drake enchanted a 21/21 Verdant Kraken to copy Kang: self-review, +117.)
     pub const COPY_AURA_HOST: Bits = 1 << 66;
+    /// The race check of the attack hold counts an attack as unblocked (all its damage, not
+    /// half) when the defender's only possible blockers would die without killing it (a
+    /// chump) and the defender isn't low enough to chump: a lone 4/4 reach held back a 5/5
+    /// flier, though the block planner predicts no block there.
+    pub const CHUMP_OPEN: Bits = 1 << 67;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -5835,7 +5843,8 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                         };
                     }
                     // Tapping helpers and spending counters aren't free either.
-                    v -= 0.3 * extra.tap_others as f32 + 0.2 * extra.remove as f32;
+                    v -= 0.3 * (extra.tap_others + extra.tap_host as u8) as f32
+                        + 0.2 * extra.remove as f32;
                 }
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.
@@ -9553,15 +9562,26 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
     // An attack nothing can block is free damage (`MSH_HOLD_FREE=0` turns this off).
     static FREE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let free_ok = *FREE.get_or_init(|| std::env::var("MSH_HOLD_FREE").map_or(true, |v| v != "0"));
-    let open = |id: u32, d: Def| {
+    let open_k = |id: u32, d: Def, k: u32| {
         let (Some(i), Some(o)) = (g.idx(id), g.def_player(d)) else {
             return false;
         };
-        !g.perms
-            .iter()
-            .enumerate()
-            .any(|(b, x)| x.ctrl as usize == o && x.is_creature() && !x.tapped && g.can_block(b, i))
+        // (`exp::CHUMP_OPEN`: in the race only; as a free attack it lost, -0.08.)
+        let chump_open = k == 2
+            && exp_on(g, me, exp::CHUMP_OPEN)
+            && g.players[o].life > 2 * dmg_of(g, &g.perms[i]).max(0);
+        !g.perms.iter().enumerate().any(|(b, x)| {
+            x.ctrl as usize == o
+                && x.is_creature()
+                && !x.tapped
+                && g.can_block(b, i)
+                && (!chump_open || {
+                    let c = clash(g, i, &[b]);
+                    c.att_dies || !c.dead.contains(&b)
+                })
+        })
     };
+    let open = |id: u32, d: Def| open_k(id, d, 1);
     if free_ok
         && out
             .iter()
@@ -9586,7 +9606,7 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
                 gain += dmg;
             }
             // Their side: what the attack takes of the defender's life (half if blockable).
-            let through = if open(id, d) { 1.0 } else { 0.5 };
+            let through = if open_k(id, d, 2) { 1.0 } else { 0.5 };
             theirs += dmg * through / g.players[o].life.max(1) as f32;
         }
         let exposed = crack_back(g, me, &sw, &out, &hand_def)
