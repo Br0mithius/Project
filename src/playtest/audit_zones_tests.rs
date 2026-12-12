@@ -966,8 +966,12 @@ fn sorcery_speed_activations_wait_for_a_main_phase() {
     g.players[0].library = vec![1; 10];
     let t = put(&mut g, 0, 0);
     let k = ability_of(&g, t, |a| a.text.contains("draw a card"));
+    // (`activation_plan`, not `activate`: an instant-speed activation the bot isn't
+    // allowed to make trips the R2 debug check before it is refused.)
+    let i = g.perms.iter().position(|x| x.id == t).unwrap();
     g.ext.step = Step::DeclareAttackers;
-    assert!(!g.activate(0, t, k), "not in combat");
+    assert!(g.activation_plan(0, i, k).is_none(), "not in combat");
     g.ext.step = Step::Main2;
+    assert!(g.activation_plan(0, i, k).is_some());
     assert!(g.activate(0, t, k), "in a main phase with an empty stack");
 }
