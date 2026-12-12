@@ -58,7 +58,7 @@ impl Measure {
 }
 
 /// Who won each game, for decks that all played the same numbered games.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Outcomes {
     pub games: u32,
     /// `wins[deck][game]`.
@@ -300,6 +300,11 @@ pub fn play_all_threads(
             wins,
         };
     }
+    if let Some(o) = farm::intercept(decks.len(), games, done, cancel, |g| {
+        one_game(g, decks, gauntlet, rules, seed)
+    }) {
+        return o;
+    }
     let next = AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::with_capacity(games as usize));
     crate::par::scope(|scope| {
@@ -332,6 +337,127 @@ pub fn play_all_threads(
         log_games(decks, gauntlet, seed, games, &wins);
     }
     Outcomes { games, wins }
+}
+
+/// Splitting one long job's games across processes that share no memory (the web
+/// build's workers). Every process runs the whole job, replaying the `play_all` calls
+/// already measured (`memo`, in call order). At the first call not measured yet, each
+/// plays only its own games (`slice`, `slice + slices`, ...), keeps them as a `Part`, and
+/// stops the job (sets its cancel flag). The parts merged (`merge`) are that call's
+/// outcomes; with them added to `memo` the job runs again, until it finishes. Games
+/// depend only on their number, so the result is the same as one process playing all of
+/// them. Off (no effect) unless a job runs inside `farm::run`.
+pub mod farm {
+    use super::Outcomes;
+    use std::cell::RefCell;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    /// One process's games of the first unmeasured call: `(game, won per deck)`.
+    #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+    pub struct Part {
+        pub decks: usize,
+        pub games: u32,
+        pub wins: Vec<(u32, Vec<bool>)>,
+    }
+
+    struct Farm {
+        memo: Vec<Outcomes>,
+        slice: usize,
+        slices: usize,
+        calls: usize,
+        part: Option<Part>,
+    }
+
+    thread_local! {
+        static FARM: RefCell<Option<Farm>> = const { RefCell::new(None) };
+    }
+
+    /// Runs `job` with this process playing slice `slice` of `slices` past `memo`.
+    /// Returns the job's answer and, if it stopped at an unmeasured call, this slice's part.
+    pub fn run<R>(memo: Vec<Outcomes>, slice: usize, slices: usize, job: impl FnOnce() -> R) -> (R, Option<Part>) {
+        FARM.with(|f| {
+            *f.borrow_mut() = Some(Farm { memo, slice, slices: slices.max(1), calls: 0, part: None })
+        });
+        let r = job();
+        let part = FARM.with(|f| f.borrow_mut().take()).and_then(|f| f.part);
+        (r, part)
+    }
+
+    /// Called by `play_all` (after its empty-input checks): None outside `run`.
+    pub(super) fn intercept(
+        decks: usize,
+        games: u32,
+        done: &AtomicUsize,
+        cancel: &AtomicBool,
+        mut play: impl FnMut(u32) -> Vec<bool>,
+    ) -> Option<Outcomes> {
+        let (k, slice, slices, memo) = FARM.with(|f| {
+            let mut f = f.borrow_mut();
+            let f = f.as_mut()?;
+            // Once a part is taken the job is only winding down.
+            if f.part.is_some() {
+                return Some((usize::MAX, 0, 1, None));
+            }
+            let k = f.calls;
+            f.calls += 1;
+            Some((k, f.slice, f.slices, f.memo.get(k).cloned()))
+        })?;
+        if k == usize::MAX {
+            cancel.store(true, Ordering::Relaxed);
+            return Some(Outcomes { games, wins: vec![vec![false; games as usize]; decks] });
+        }
+        if let Some(o) = memo {
+            debug_assert!(o.games == games && o.wins.len() == decks, "farm replay diverged");
+            done.fetch_add(decks * games as usize, Ordering::Relaxed);
+            return Some(o);
+        }
+        let mut wins = Vec::new();
+        for g in (slice as u32..games).step_by(slices) {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            wins.push((g, play(g)));
+            // Every slice plays at about the same pace: count the games of all of them.
+            done.fetch_add(decks * slices, Ordering::Relaxed);
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            crate::webjobs::tick();
+        }
+        let stopped = cancel.load(Ordering::Relaxed);
+        cancel.store(true, Ordering::Relaxed);
+        if !stopped {
+            FARM.with(|f| {
+                if let Some(f) = f.borrow_mut().as_mut() {
+                    f.part = Some(Part { decks, games, wins });
+                }
+            });
+        }
+        Some(Outcomes { games, wins: vec![vec![false; games as usize]; decks] })
+    }
+
+    /// The outcomes of a call from all its slices' parts (None if they don't fit together
+    /// or a game is missing).
+    pub fn merge(parts: &[Part]) -> Option<Outcomes> {
+        let first = parts.first()?;
+        let (decks, games) = (first.decks, first.games);
+        let mut wins = vec![vec![false; games as usize]; decks];
+        let mut seen = vec![false; games as usize];
+        for p in parts {
+            if p.decks != decks || p.games != games {
+                return None;
+            }
+            for (g, w) in &p.wins {
+                let g = *g as usize;
+                if g >= seen.len() || seen[g] || w.len() != decks {
+                    return None;
+                }
+                seen[g] = true;
+                for (d, &won) in w.iter().enumerate() {
+                    wins[d][g] = won;
+                }
+            }
+        }
+        seen.iter().all(|&s| s).then_some(Outcomes { games, wins })
+    }
 }
 
 /// With `MSH_GAMELOG=<file>`, appends one line per deck of a finished run: seed, games,
