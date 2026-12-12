@@ -1,0 +1,33 @@
+# Card-interaction optimiser: confirmation plan (pre-registered 12 Dec 2026, before run r3)
+
+Written before any r3 game is played (research/METHODOLOGY.md section 1). Code: this branch
+after merging main 59424cb (SIM 23).
+
+- **Change type:** builder logic (a new optimiser stage after auto-build).
+- **Arms, per commander and seed:** *start* = the app's whole auto-build (`autobuild`, then the
+  refine stage exactly as `builder_gate --refine` runs it: value refine, else the swap search at
+  refine effort; capped at 1,800 s, start = plain auto-build when capped); *optimised* = start
+  after `interact` (default plan: 480 variants x 300 games, 6 swaps, 36 bench cards, kappa 2,
+  2 rounds, each round kept only at z >= 2 on 6,000 fresh games); *thorough* = the existing
+  playtest optimiser (`optimize::optimize`, Effort::THOROUGH, 4 rounds) from the same start.
+- **Opponents:** the search (and refine, and thorough) plays the table and the even half of the
+  peer field. Judging uses opponents the search never played: the odd half of the peer field
+  and the built-in test gauntlet (`ranking::TestBed`), 6,000 games each on gate seed
+  `seed + 10000`, paired with the start.
+- **Panel (fixed rule, not picked by results):** every third commander of `builder_bench`'s
+  panel from the second: Tatyova, The Sentry, Storm, Black Widow, Thor Odinson, King T'Challa,
+  Captain Marvel; one realistic pool each (`builder_bench`'s first pool) per seed.
+- **Seeds:** bench seeds 801, 803, ..., 815 (k = 8). Exploration used 701-751 (runs r1, r2c).
+  Reviewer: 821+.
+- **Primary metric:** per seed, the mean over the 7 commanders of (optimised - start) on the
+  held-out opponents (mean of the odd peer half and the test gauntlet), win-rate points.
+  Reported as mean ± SE over the 8 seeds with the t(7) 95% CI.
+- **Decision rule:** ship if the mean is >= 0 and the one-sided 95% lower bound >= -0.25 over
+  author + reviewer seeds (>= 4 reviewer seeds); claim a gain only if the two-sided 95% CI on
+  the confirming seeds excludes 0.
+- **Secondary (reported, not gating):** optimised - thorough on the same games; the same numbers
+  on the search opponents (table and league separately); whether the result changes Brom's
+  Thanos (the Thanos 75 gate: the optimiser proposed nothing that held in r1/r2c).
+- **Model (section 6):** held-out test per round: every fifth variant set aside before any
+  fitting; mean squared error of pairs model vs cards-only model vs the builder's own scores,
+  bootstrap 95% CI over held-out variants.
