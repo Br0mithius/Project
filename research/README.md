@@ -5,6 +5,8 @@ Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
 | File | What it is |
 |---|---|
 | STATE.md | One page: the owner's lists, what to pick up, the simulator and bots, what the app uses |
+| METHODOLOGY.md | The measurement standard: primary metric per change type, seeds, intervals, power, screening, pooling, models, calibration |
+| metrics/ | The metrics scoreboard (`tools/scoreboard.py`) and the ledger of used seeds |
 | ROADMAP.md | Definition of done, the owner's standing decisions, how data is kept, current work and its plans |
 | TRADE_TARGETS.md | Trade-pool, shop and skill-tree cards for the Thanos lists; top section is current |
 | FINDINGS.md | Dated log of every experiment and result (older numbers may be superseded) |
