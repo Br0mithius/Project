@@ -12183,7 +12183,20 @@ impl<'a> Game<'a> {
                         let new_kw = (gains & !(x.eff_kw | x.temp_kw)).count_ones() as i16;
                         (pt.0 + pt.1) - (bp + bt) + 2 * new_kw
                     };
-                    let all = self.candidates(ctx, &t, false);
+                    let mut all = self.candidates(ctx, &t, false);
+                    // "Target artifact or creature" (I Am Iron Man): a noncreature artifact
+                    // is a legal target too, and becomes the creature.
+                    if text.contains("target artifact or creature") {
+                        let arts = Target {
+                            kind: Kind::Artifact,
+                            ..t.clone()
+                        };
+                        for i in self.candidates(ctx, &arts, false) {
+                            if !all.contains(&i) {
+                                all.push(i);
+                            }
+                        }
+                    }
                     let best = all
                         .iter()
                         .copied()

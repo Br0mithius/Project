@@ -5032,6 +5032,25 @@ pub fn retype_of(line: &str) -> Option<(u8, String)> {
     Some((colors, sub?))
 }
 
+/// "Enchanted permanent is a Construct creature with base power and toughness 5/5 in
+/// addition to its other types" (Puppet Crafting): the creature type it adds.
+pub fn added_subtype_of(line: &str) -> Option<String> {
+    if !line.contains("in addition to its other types") {
+        return None;
+    }
+    let what = line.split(" is a").nth(1)?.split(" creature").next()?;
+    what.split_whitespace()
+        .filter(|w| {
+            !matches!(
+                *w,
+                "n" | "white" | "blue" | "black" | "red" | "green" | "and" | "colorless"
+                    | "artifact" | "enchantment" | "legendary"
+            )
+        })
+        .last()
+        .map(str::to_string)
+}
+
 /// Reads a card for the simulator.
 pub fn compile(card: &Card) -> SimCard {
     let parsed = card.parsed();

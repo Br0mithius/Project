@@ -700,3 +700,200 @@ fn yuriko_stops_spells_during_combat() {
     g.in_combat = false;
     assert!(g.can_cast(1, Src::Hand(0), CastOpts::default()), "after combat");
 }
+
+/// The other granted loyalty abilities ("planeswalkers you control have \"[+N]/[-N]: ...\""):
+/// a planeswalker of ours activates each, paying or gaining its own loyalty, and the effect
+/// happens once (CR 606.3, 613.1f).
+#[test]
+fn every_granted_loyalty_ability_is_activated_by_a_planeswalker() {
+    let db = db();
+    // (card, loyalty change, what to check)
+    for (name, delta) in [
+        ("Way of the Healer", -2),
+        ("Way of the Pyromancer", 1),
+        ("Way of the Warlord", -4),
+        ("Way of the Cryomancer", -3),
+        ("Sanctum Lurker", 2),
+        ("Kiora of Salt and Sand", -8),
+        ("Avatar of Burgeoning Echoes", -10),
+    ] {
+        let wisp = card("Wisp", "{W}", "Creature — Spirit", "", Some(("1", "1")));
+        let jace = card("Jace, Tester", "{2}{U}", "Legendary Planeswalker — Jace", "", None);
+        let d = prep(&[db.get(name).unwrap().clone(), wisp, jace, Card::basic_land("Forest", 'G')]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 3, 'G');
+        let src = put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        let opp = put(&mut g, 1, 1);
+        let j = match g.perms.iter().find(|x| x.is(T_PLANESWALKER)).map(|x| x.id) {
+            Some(j) => j,
+            None => put(&mut g, 0, 2),
+        };
+        let i = g.idx(j).unwrap();
+        g.perms[i].loyalty = 12;
+        let life = g.players[1].life;
+        let tokens = g.perms.len();
+        let k = ability_of(&g, src, |a| matches!(a.trig, Trig::Loyalty(_)));
+        assert!(g.activate(0, src, k), "{name}");
+        assert_eq!(perm(&g, j).loyalty as i32, 12 + delta, "{name}: the planeswalker pays");
+        match name {
+            // (A token's name is its subtypes unless it is named; only Cadet is a 2/2
+            // colourless Wizard Soldier in the pool, so the same-name test can't confuse it.)
+            "Way of the Healer" => assert!(
+                g.perms.iter().any(|x| x.ctrl == 0
+                    && x.tok != Tok::None
+                    && (x.p, x.t) == (2, 2)
+                    && x.subtypes.iter().any(|s| s == "wizard")
+                    && x.subtypes.iter().any(|s| s == "soldier")),
+                "{name}: {:?}",
+                g.perms.iter().map(|x| (g.perm_name(x), x.subtypes.clone())).collect::<Vec<_>>()
+            ),
+            "Way of the Pyromancer" => assert_eq!(g.players[0].pool, 1, "{name}"),
+            "Way of the Warlord" => {
+                assert_eq!(g.players[1].life, life - 2, "{name}");
+                assert!(g.idx(opp).is_none(), "{name}: 2 damage to the 1/1");
+            }
+            "Way of the Cryomancer" => assert_eq!(g.players[0].copy_next.len(), 1, "{name}"),
+            "Sanctum Lurker" => assert_eq!(g.players[1].life, life - 1, "{name}"),
+            "Kiora of Salt and Sand" => assert!(g.perms.len() > tokens, "{name}: a token"),
+            _ => {}
+        }
+        assert!(g.activation_plan(0, g.idx(src).unwrap(), k).is_none(), "{name}: once a turn");
+    }
+}
+
+// ------------------------------------------------------------ layer 7b: base power and toughness
+
+/// "Sets base power/toughness" (CR 613.4b): the new base is layer 7b, so +1/+1 counters and
+/// pumps (7c) still apply on top; a later base-setting effect wins (timestamp order); an
+/// "until end of turn" one ends at the cleanup, taking the types it added with it.
+#[test]
+fn base_power_and_toughness_setters_are_layer_7b() {
+    let db = db();
+    let rock = card("Rock", "{2}", "Artifact", "", None);
+    let d = prep(&[
+        db.get("Multiply by Zero").unwrap().clone(),
+        ogre(),
+        db.get("Mirkwood Meditator").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+        db.get("Moon Girl and Devil Dinosaur").unwrap().clone(),
+        db.get("Reptil, Dinomorpher").unwrap().clone(),
+        db.get("I Am Iron Man").unwrap().clone(),
+        rock,
+        db.get("Puppet Crafting").unwrap().clone(),
+        db.get("Galion, Elvenking's Butler").unwrap().clone(),
+    ]);
+
+    // Multiply by Zero: 0/0 on the base; a +1/+1 counter keeps it alive as a 1/1.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let a = put(&mut g, 1, 1);
+    resolve_as(&mut g, 0, 0);
+    assert!(g.idx(a).is_none(), "a 0/0 dies");
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let b = put(&mut g, 1, 1);
+    let i = g.idx(b).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    resolve_as(&mut g, 0, 0);
+    assert_eq!((perm(&g, b).p, perm(&g, b).t), (1, 1), "0/0 base plus its counter");
+    g.cleanup(0);
+    assert_eq!((perm(&g, b).p, perm(&g, b).t), (4, 4), "until end of turn");
+
+    // Mirkwood Meditator: a land entering makes it 4/2 until end of turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let m = put(&mut g, 0, 2);
+    let base = (perm(&g, m).p, perm(&g, m).t);
+    put(&mut g, 0, 3);
+    assert_eq!((perm(&g, m).p, perm(&g, m).t), (4, 2), "landfall");
+    let i = g.idx(m).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    assert_eq!((perm(&g, m).p, perm(&g, m).t), (5, 3), "counters apply on top");
+    g.cleanup(0);
+    assert_eq!((perm(&g, m).p, perm(&g, m).t), (base.0 + 1, base.1 + 1));
+
+    // Moon Girl and Devil Dinosaur: the second card drawn in a turn makes them 6/6 trample.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1, 1, 1];
+    let mg = put(&mut g, 0, 4);
+    g.draw(0, 1);
+    g.run_pending();
+    assert_ne!((perm(&g, mg).p, perm(&g, mg).t), (6, 6), "one card is not two");
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!((perm(&g, mg).p, perm(&g, mg).t), (6, 6), "the second card");
+    assert!(perm(&g, mg).has(compile::TRAMPLE));
+
+    // Reptil: {3} 3/5 Dinosaur Hero with vigilance and reach, then {6} 6/6 trample: the
+    // later one sets the base, the keywords of both stay.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 9, 'G');
+    let r = put(&mut g, 0, 5);
+    let k3 = ability(&d, 5, "{3}:");
+    let k6 = ability(&d, 5, "{6}:");
+    assert!(g.activate(0, r, k3));
+    let x = perm(&g, r);
+    assert_eq!((x.p, x.t), (3, 5));
+    assert!(x.has(compile::VIGILANCE) && x.has(compile::REACH));
+    assert!(x.subtypes.iter().any(|s| s == "dinosaur"), "{:?}", x.subtypes);
+    assert!(g.activate(0, r, k6));
+    let x = perm(&g, r);
+    assert_eq!((x.p, x.t), (6, 6), "timestamp order");
+    assert!(x.has(compile::TRAMPLE) && x.has(compile::REACH));
+    g.cleanup(0);
+    assert!(!perm(&g, r).subtypes.iter().any(|s| s == "dinosaur"), "types end too");
+
+    // I Am Iron Man on a noncreature artifact: a 4/4 flying artifact creature this turn.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let rk = put(&mut g, 0, 7);
+    resolve_as(&mut g, 0, 6);
+    let x = perm(&g, rk);
+    assert!(x.is_creature() && x.has(compile::FLYING), "becomes a creature");
+    assert_eq!((x.p, x.t), (4, 4));
+    g.cleanup(0);
+    assert!(!perm(&g, rk).is_creature(), "until end of turn");
+
+    // Puppet Crafting: the enchanted artifact is a 5/5 Construct creature while it stays.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let rk = put(&mut g, 0, 7);
+    let i = g.enter_card(0, 8, 0, false).unwrap();
+    g.perms[i].attached = Some(rk);
+    g.run_pending();
+    g.recalc();
+    let x = perm(&g, rk);
+    assert!(x.is_creature() && x.is(T_ARTIFACT), "in addition to its other types");
+    assert_eq!((x.p, x.t), (5, 5));
+    assert!(x.subtypes.iter().any(|s| s == "construct"));
+    let pc = g.perms[i].id;
+    let j = g.idx(pc).unwrap();
+    g.perms.remove(j);
+    g.recalc();
+    let x = perm(&g, rk);
+    assert!(!x.is_creature() && !x.subtypes.iter().any(|s| s == "construct"), "gone with the Aura");
+
+    // Galion: the other creature's base becomes Galion's power and toughness as it is then.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let gal = put(&mut g, 0, 9);
+    let o = put(&mut g, 0, 1);
+    let i = g.idx(gal).unwrap();
+    g.perms[i].counters = 3;
+    g.recalc();
+    let (gp, gt) = (perm(&g, gal).p, perm(&g, gal).t);
+    fire(&mut g, gal, ability(&d, 9, "whenever ~ attacks"));
+    assert_eq!((perm(&g, o).p, perm(&g, o).t), (gp, gt), "Galion's power with its counters");
+    let i = g.idx(gal).unwrap();
+    g.perms[i].counters = 0;
+    g.recalc();
+    assert_eq!(perm(&g, o).p, gp, "locked in as it resolved");
+    g.cleanup(0);
+    assert_eq!((perm(&g, o).p, perm(&g, o).t), (3, 3));
+}
