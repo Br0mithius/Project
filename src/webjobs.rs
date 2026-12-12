@@ -298,6 +298,8 @@ type OnProgress = Rc<dyn Fn(js_sys::Array)>;
 type Stopped = Rc<dyn Fn() -> bool>;
 
 struct Task {
+    /// What the job is, for the status line if it fails.
+    what: &'static str,
     input: Vec<u8>,
     progress: OnProgress,
     stopped: Stopped,
@@ -306,11 +308,18 @@ struct Task {
 
 struct Pool {
     url: String,
+    /// Fresh workers started in each slot after a failure (capped: a worker that can't
+    /// load at all would otherwise be restarted forever).
+    restarts: Vec<u32>,
+    /// Slots given up on.
+    dead: usize,
     workers: Vec<web_sys::Worker>,
     idle: Vec<usize>,
     queue: VecDeque<Task>,
     /// What each busy worker is doing (its task without the input).
     running: Vec<Option<(OnProgress, Stopped, Done)>>,
+    /// What each busy worker is doing, for the status line if it fails.
+    running_what: Vec<&'static str>,
 }
 
 thread_local! {
@@ -319,10 +328,46 @@ thread_local! {
 
 /// How many workers: the browser's cores, at most 8; 0 if workers can't start here.
 pub fn workers() -> usize {
-    pool().map_or(0, |p| p.borrow().workers.len())
+    pool().map_or(0, |p| {
+        let p = p.borrow();
+        p.workers.len() - p.dead
+    })
+}
+
+/// With every slot given up on, the pool is dropped: queued jobs end with no answer and
+/// later jobs run on the page (`workers()` is 0 and `pool()` doesn't start another).
+fn give_up_if_empty(pool: &Rc<RefCell<Pool>>) {
+    let queued: Vec<Task> = {
+        let mut p = pool.borrow_mut();
+        if p.dead < p.workers.len() {
+            return;
+        }
+        p.queue.drain(..).collect()
+    };
+    GAVE_UP.with(|g| g.set(true));
+    POOL.with(|cell| *cell.borrow_mut() = None);
+    for t in queued {
+        (t.done)(Vec::new());
+    }
+}
+
+thread_local! {
+    static FAILED: RefCell<Option<&'static str>> = const { RefCell::new(None) };
+}
+
+/// What failed on a worker since the last call (a job that crashed), for the status line.
+pub fn take_failure() -> Option<&'static str> {
+    FAILED.with(|f| f.borrow_mut().take())
+}
+
+thread_local! {
+    static GAVE_UP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 fn pool() -> Option<Rc<RefCell<Pool>>> {
+    if GAVE_UP.with(|g| g.get()) {
+        return None;
+    }
     POOL.with(|cell| {
         if let Some(p) = cell.borrow().as_ref() {
             return Some(p.clone());
@@ -351,10 +396,13 @@ fn start_pool() -> Option<Rc<RefCell<Pool>>> {
     let url = web_sys::Url::create_object_url_with_blob(&blob).ok()?;
     let pool = Rc::new(RefCell::new(Pool {
         url,
+        restarts: Vec::new(),
+        dead: 0,
         workers: Vec::new(),
         idle: Vec::new(),
         queue: VecDeque::new(),
         running: Vec::new(),
+        running_what: Vec::new(),
     }));
     for i in 0..n {
         let Some(w) = new_worker(&pool, i) else { break };
@@ -362,6 +410,8 @@ fn start_pool() -> Option<Rc<RefCell<Pool>>> {
         p.workers.push(w);
         p.idle.push(i);
         p.running.push(None);
+        p.running_what.push("");
+        p.restarts.push(0);
     }
     if pool.borrow().workers.is_empty() {
         return None;
@@ -426,11 +476,27 @@ fn new_worker(pool: &Rc<RefCell<Pool>>, i: usize) -> Option<web_sys::Worker> {
 /// answer (`done` gets None), and a fresh worker takes its place.
 fn fail(pool: &Rc<RefCell<Pool>>, i: usize) {
     let finished = pool.borrow_mut().running[i].take();
+    if finished.is_some() {
+        let what = pool.borrow().running_what[i];
+        FAILED.with(|f| *f.borrow_mut() = Some(what));
+    }
     pool.borrow().workers[i].terminate();
-    if let Some(w) = new_worker(pool, i) {
+    pool.borrow_mut().idle.retain(|&k| k != i);
+    let tries = {
         let mut p = pool.borrow_mut();
-        p.workers[i] = w;
-        p.idle.push(i);
+        p.restarts[i] += 1;
+        p.restarts[i]
+    };
+    // After 3 failures the slot stays empty (no longer idle, so it gets no jobs).
+    if tries <= 3 {
+        if let Some(w) = new_worker(pool, i) {
+            let mut p = pool.borrow_mut();
+            p.workers[i] = w;
+            p.idle.push(i);
+        }
+    } else {
+        pool.borrow_mut().dead += 1;
+        give_up_if_empty(pool);
     }
     if let Some((_, _, done)) = finished {
         done(Vec::new());
@@ -475,6 +541,7 @@ fn dispatch(pool: &Rc<RefCell<Pool>>) {
         let bytes = js_sys::Uint8Array::from(t.input.as_slice());
         let _ = js_sys::Reflect::set(&msg, &"input".into(), &bytes);
         p.running[i] = Some((t.progress, t.stopped, t.done));
+        p.running_what[i] = t.what;
         let _ = p.workers[i].post_message(&msg);
     }
 }
@@ -511,8 +578,18 @@ fn run<O: DeserializeOwned + 'static>(
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
     let Some(pool) = pool() else { return false };
+    let what = match &job {
+        Job::Rank { .. } => "commander ranking",
+        Job::Lab { .. } => "Playtest Lab",
+        Job::Forecast { .. } => "forecast",
+        Job::Opt { .. } => "optimiser",
+        Job::Measure { .. } => "card power",
+        Job::Season { .. } => "season simulation",
+        Job::Synergy { .. } => "synergy test",
+    };
     let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
     pool.borrow_mut().queue.push_back(Task {
+        what,
         input,
         progress: Rc::new(progress),
         stopped: Rc::new(stopped),
@@ -545,8 +622,11 @@ fn into_count(d: Arc<AtomicUsize>) -> impl Fn(js_sys::Array) {
 
 /// The commander ranking on the workers (`ranking::rank_with_preview` without the
 /// singleton preview, which the league no longer needs: it is singleton from Session 6).
-/// `done` counts finished options; the rankings arrive on `tx`.
+/// `done` counts finished options; the rankings arrive on `tx`. A slice whose worker
+/// fails is tried once more; if it fails again, its commanders are left out and named
+/// in `Rankings::missing`.
 pub fn rank(
+    db: &CardDb,
     coll: &Collection,
     rules: &Rules,
     weights: ranking::Weights,
@@ -557,34 +637,88 @@ pub fn rank(
     if slices == 0 {
         return false;
     }
-    let results: Rc<RefCell<(usize, Vec<(usize, Evaluation)>)>> = Rc::new(RefCell::new((0, Vec::new())));
+    let options = ranking::candidates(db, coll, rules);
+    let state = Rc::new(RankState {
+        coll: coll.clone(),
+        rules: rules.clone(),
+        weights,
+        done,
+        tx,
+        slices,
+        options,
+        results: RefCell::new((0, Vec::new(), Vec::new())),
+    });
     for slice in 0..slices {
-        let d = done.clone();
-        let (results, tx, weights) = (results.clone(), tx.clone(), weights.clone());
-        run(
-            coll,
-            rules,
-            Job::Rank { slice, slices },
-            move |a| {
-                d.fetch_add(num(&a, 0), Relaxed);
-            },
-            || false,
-            move |part: Option<Vec<(usize, Evaluation)>>| {
-                let mut r = results.borrow_mut();
-                r.0 += 1;
-                r.1.extend(part.unwrap_or_default());
-                if r.0 == slices {
-                    let mut all = std::mem::take(&mut r.1);
-                    // The same order and finishing as `rank_all`.
-                    all.sort_by_key(|(i, _)| *i);
-                    let mut now: Vec<Evaluation> = all.into_iter().map(|(_, e)| e).collect();
-                    ranking::finalize(&mut now, &weights);
-                    let _ = tx.send(ranking::Rankings { now, singleton: None });
-                }
-            },
-        );
+        rank_slice(&state, slice, false);
     }
     true
+}
+
+struct RankState {
+    coll: Collection,
+    rules: Rules,
+    weights: ranking::Weights,
+    done: Arc<AtomicUsize>,
+    tx: Sender<ranking::Rankings>,
+    slices: usize,
+    options: Vec<(String, Option<char>)>,
+    /// Slices finished, their evaluations, commanders left out.
+    results: RefCell<(usize, Vec<(usize, Evaluation)>, Vec<String>)>,
+}
+
+fn rank_slice(state: &Rc<RankState>, slice: usize, retry: bool) {
+    let d = state.done.clone();
+    let st = state.clone();
+    run(
+        &state.coll,
+        &state.rules,
+        Job::Rank { slice, slices: state.slices },
+        move |a| {
+            d.fetch_add(num(&a, 0), Relaxed);
+        },
+        || false,
+        move |part: Option<Vec<(usize, Evaluation)>>| {
+            let Some(part) = part else {
+                if !retry {
+                    rank_slice(&st, slice, true);
+                    return;
+                }
+                let mut r = st.results.borrow_mut();
+                r.0 += 1;
+                r.2.extend(
+                    (slice..st.options.len())
+                        .step_by(st.slices)
+                        .map(|i| st.options[i].0.clone()),
+                );
+                drop(r);
+                finish_rank(&st);
+                return;
+            };
+            let mut r = st.results.borrow_mut();
+            r.0 += 1;
+            r.1.extend(part);
+            drop(r);
+            finish_rank(&st);
+        },
+    );
+}
+
+fn finish_rank(st: &RankState) {
+    let mut r = st.results.borrow_mut();
+    if r.0 < st.slices {
+        return;
+    }
+    let mut all = std::mem::take(&mut r.1);
+    // The same order and finishing as `rank_all`.
+    all.sort_by_key(|(i, _)| *i);
+    let mut now: Vec<Evaluation> = all.into_iter().map(|(_, e)| e).collect();
+    ranking::finalize(&mut now, &st.weights);
+    let mut missing = std::mem::take(&mut r.2);
+    // A commander with another option (with or without a partner) still ranked is not missing.
+    missing.retain(|m| !now.iter().any(|e| &e.commander == m));
+    missing.sort();
+    missing.dedup();
+    let _ = st.tx.send(ranking::Rankings { now, singleton: None, missing });
 }
 
 /// One Playtest Lab phase on a worker; its progress is copied into `progress`, the report

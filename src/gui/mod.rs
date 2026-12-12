@@ -2692,7 +2692,7 @@ impl GuiApp {
         let progress = done.clone();
         // The web version ranks on its workers (several cores, the page stays live).
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-        let on_workers = crate::webjobs::rank(&coll, &rules, weights, done.clone(), tx.clone());
+        let on_workers = crate::webjobs::rank(&db, &coll, &rules, weights, done.clone(), tx.clone());
         #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         let on_workers = false;
         if !on_workers {
@@ -2923,6 +2923,14 @@ impl GuiApp {
         self.poll_measure(ctx);
         self.poll_synergy(ctx);
         self.poll_opt(ctx);
+        // A job that crashed on a web worker ends like a stopped one: say it failed.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        if let Some(what) = crate::webjobs::take_failure() {
+            self.status = format!(
+                "A background job failed ({}): it was not stopped by you. Its result is missing; the browser console has the error.",
+                what
+            );
+        }
         if let Some(job) = &self.rank_job {
             match job.rx.try_recv() {
                 Ok(ranks) => {
@@ -3607,6 +3615,17 @@ impl GuiApp {
             ui.label("Working out the rankings...");
             return;
         };
+        if !ranks.missing.is_empty() {
+            ui.label(
+                RichText::new(format!(
+                    "Incomplete: {} commander{} weren't ranked (a background job failed): {}. Change the pool or weights, or reload the page, to rank again.",
+                    ranks.missing.len(),
+                    if ranks.missing.len() == 1 { "" } else { "s" },
+                    ranks.missing.join(", ")
+                ))
+                .color(egui::Color32::from_rgb(255, 120, 100)),
+            );
+        }
         if ranks.singleton.is_some() {
             ui.label(
                 RichText::new(
