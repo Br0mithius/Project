@@ -34,7 +34,7 @@ there is a SIM bump. Batch that bump with the rules thread's next one.
 
 Data dir = `data/*` + `research/s5_setup/*`. Put every new card name in one file.
 
-1. `cargo run --release --example sim_coverage -- <data> --tsv out.tsv`: coverage per card
+1. `cargo run --profile ci --example sim_coverage -- <data> --tsv out.tsv`: coverage per card
    (exact / approximate / not played). Add `--gaps <deck>` for a deck of all the new cards.
 2. `probe_cards <data> <names file>` (each ability fired on a standard board) and
    `card_cov <data> "<card>"...` for anything unclear.
@@ -53,7 +53,8 @@ Data dir = `data/*` + `research/s5_setup/*`. Put every new card name in one file
   (seed 7002), main vs branch. Equal hashes on both mean no league deck plays differently: no bump
   needed for the league. A changed card that only matters to new decks still needs a bump when
   values will be measured for it.
-- Pre-merge checks as in memory `rules-coverage` / `research/METHODOLOGY.md`: lib tests
+- Pre-merge checks as in `research/METHODOLOGY.md` and the "how to prove a step" part of the
+  `research/design/stack_priority_layers.md`: lib tests
   (`--profile ci`), hero baseline main vs branch (Thanos 75), peer `policy_ab` on fresh seeds.
 
 ## 5. Opponents
@@ -65,7 +66,8 @@ Data dir = `data/*` + `research/s5_setup/*`. Put every new card name in one file
 ## 6. Card values and the builder
 
 - New cards have no measured value until a campaign runs. After the bump, run the values
-  campaign (`research/tools/campaign/run_campaign.sh`, typical baseline `--typical 5`) and ship
+  campaign (`research/tools/campaign/run_campaign.sh`; export with the typical-card baseline,
+  `export_values.py --typical 5`) and ship
   through `builder_bench` (general) and `builder_gate` (Thanos 75, Brom pool) per METHODOLOGY 3.
 - Test the new cards for Thanos directly: `slot_test` / swap scan of each new card against the
   Thanos 75 list on fresh seeds from `research/metrics/seed_ledger.tsv`. Report packages
