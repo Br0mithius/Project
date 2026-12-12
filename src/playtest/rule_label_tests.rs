@@ -918,6 +918,28 @@ fn sorcerous_spyglass_stops_the_named_cards_abilities_in_every_zone() {
         ghoul,
         Card::basic_land("Swamp", 'B'),
     ]);
+    // A hand ability ("{B}, discard ~: ...") of the named card stops too.
+    {
+        let proft = db.get("Proft, Sinister Mastermind").unwrap().clone();
+        let d = prep(&[
+            db.get("Sorcerous Spyglass").unwrap().clone(),
+            proft,
+            Card::basic_land("Swamp", 'B'),
+            ogre(),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        lands(&mut g, 1, 2, 'B');
+        put(&mut g, 0, 3);
+        g.players[1].hand = vec![1];
+        let k = ability(&d, 1, "{b}, discard ~");
+        assert!(g.hand_activation_cost(1, 0, k).is_some(), "before the Spyglass");
+        let glass = put(&mut g, 0, 0);
+        let i = g.idx(glass).unwrap();
+        g.perms[i].named = Some((1, 1));
+        g.recalc();
+        assert!(g.hand_activation_cost(1, 0, k).is_none(), "the named card's hand ability");
+    }
     for named in [1u16, 2] {
         let mut g = game(&[&d, &d]);
         g.active = 1;
