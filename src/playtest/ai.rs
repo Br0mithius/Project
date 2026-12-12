@@ -7795,7 +7795,24 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
                 continue;
             }
             let x = g.perms[i].clone();
+            // Jace's Machinations: its Jaces' loyalty abilities at instant speed this turn.
+            let jace_now = g.players[p].px.jace_instant == g.ext.turn_no
+                && x.is(T_PLANESWALKER)
+                && x.subtypes.iter().any(|s| s == "jace")
+                && x.loyalty_turn != g.ext.turn_no + 1;
             for (k, a) in g.abilities_of(&x).iter().enumerate() {
+                if let (true, Trig::Loyalty(n)) = (jace_now, &a.trig) {
+                    if g.activation_cost(p, i, k).is_none() {
+                        continue;
+                    }
+                    let v = ability_now(g, p, a, Some(x.id))
+                        + if *n > 0 { 0.8 * *n as f32 } else if x.loyalty + *n as i16 == 0 { -2.0 } else { 0.0 };
+                    if v > 0.6 && g.activate(p, x.id, k) {
+                        acted = true;
+                        break;
+                    }
+                    continue;
+                }
                 if !matches!(a.trig, Trig::Activated { sorcery: false, .. }) || mana_only(a) {
                     continue;
                 }

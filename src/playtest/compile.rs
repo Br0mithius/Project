@@ -1057,6 +1057,7 @@ pub const FACTS: &[&str] = &[
     "first time that creature has become tapped",
     "for as long as it remains exiled",
     "for as long as ~ remains on the battlefield",
+    "from a graveyard. if it was a creature card",
     "gain life for the first time",
     "gift a card",
     "hasn't been chosen",

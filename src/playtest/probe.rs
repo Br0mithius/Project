@@ -169,7 +169,7 @@ struct Snap {
 }
 
 fn perm_name(g: &Game, x: &Perm) -> String {
-    match x.card {
+    match Game::name_card(x) {
         Some(r) if x.tok == Tok::None && x.transformed => g
             .card(r)
             .back

@@ -5636,7 +5636,7 @@ ABILITIES:
   Activated (tap): "{t}: add {c}."
       -> (nothing changes)
   Activated (5 mana): "{5}: ~ becomes a copy of target creature you control until end of turn. the "legend rule" doesn't apply to permanents you control this turn."
-      -> Your Hall of Echoes: 0/0 -> 6/6, becomes a creature, gains flying
+      -> Your Hall of Echoes: 0/0 -> 6/6, becomes Dragon, becomes a creature, gains flying
 
 Hallway Heckler | {2}{R} | Creature — Elemental Sorcerer | 2/3
 TEXT: This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) / {T}, Discard a card: Draw a card. /  / // Back face: Vicious Verse {B/R} / Sorcery / Vicious Verse deals 1 damage to target opponent.
@@ -10334,12 +10334,12 @@ TEXT: Enchant creature you control / When this Aura enters, exile up to one targ
 On entering (attached to your Bear):
       itself: 
       -> Opp A: exile +1
-      -> Your Bear: 2/2 -> 6/6, gains flying
+      -> Your Bear: 2/2 -> 6/6, becomes Dragon, gains flying
       -> Opp A's Dragon left the battlefield
 ABILITIES:
   Enters: "when ~ enters, exile up to one target creature other than enchanted creature until ~ leaves the battlefield. enchanted creature becomes a copy of that creature until ~ leaves the battlefield."
       -> Opp A: exile +1
-      -> Your Bear: 2/2 -> 6/6, gains flying
+      -> Your Bear: 2/2 -> 6/6, becomes Dragon, gains flying
       -> Opp A's Dragon left the battlefield
   Static: "enchanted creature has ward {2}."
       (static: shown under "On entering")

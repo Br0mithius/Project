@@ -1,0 +1,405 @@
+//! Special rules (`Effect::Rule` labels) that the coverage report counts as played exactly:
+//! one test per label that had none, with a real card that carries it.
+
+#![allow(unused_imports)]
+use super::tests::*;
+use super::*;
+use crate::card::Card;
+
+fn ogre() -> Card {
+    card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))
+}
+
+/// Bojuka Bog: "exile all cards from target player's graveyard" - one player's, all of it.
+#[test]
+fn bojuka_bog_exiles_one_players_whole_graveyard() {
+    let db = db();
+    let d = prep(&[db.get("Bojuka Bog").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    g.players[1].graveyard = vec![1, 1, 1];
+    g.players[2].graveyard = vec![1];
+    put(&mut g, 0, 0);
+    assert!(g.players[1].graveyard.is_empty(), "the fuller graveyard is exiled");
+    assert_eq!(g.players[1].exile.len(), 3);
+    assert_eq!(g.players[2].graveyard, vec![1], "only one player's");
+}
+
+/// Scavenging Ooze: "exile target card from a graveyard. If it was a creature card, put a
+/// +1/+1 counter on ~ and you gain 1 life" - nothing extra for a noncreature card.
+#[test]
+fn scavenging_ooze_grows_only_on_creature_cards() {
+    let db = db();
+    let d = prep(&[
+        db.get("Scavenging Ooze").unwrap().clone(),
+        ogre(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ooze = put(&mut g, 0, 0);
+    let k = ability(&d, 0, "exile target card");
+    g.players[1].graveyard = vec![2];
+    fire(&mut g, ooze, k);
+    assert!(g.players[1].graveyard.is_empty());
+    assert_eq!((perm(&g, ooze).p, g.players[0].life), (2, 30), "a land: no counter, no life");
+    g.players[1].graveyard = vec![1];
+    fire(&mut g, ooze, k);
+    assert_eq!((perm(&g, ooze).p, g.players[0].life), (3, 31));
+}
+
+/// Burrog Befuddler: "target creature an opponent controls gets -1/-0 until end of turn".
+#[test]
+fn burrog_befuddler_weakens_an_opposing_creature_for_the_turn() {
+    let db = db();
+    let d = prep(&[db.get("Burrog Befuddler").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let theirs = put(&mut g, 1, 1);
+    let mine = put(&mut g, 0, 1);
+    put(&mut g, 0, 0);
+    assert_eq!(perm(&g, theirs).p, 2);
+    assert_eq!(perm(&g, mine).p, 3, "not our own");
+    g.cleanup(0);
+    assert_eq!(perm(&g, theirs).p, 3, "until end of turn");
+}
+
+/// Gate Colossus: "whenever a Gate you control enters, you may put ~ from your graveyard on
+/// top of your library" - from the graveyard only, onto the top.
+#[test]
+fn gate_colossus_goes_from_the_graveyard_to_the_top_of_the_library() {
+    let db = db();
+    let d = prep(&[
+        db.get("Gate Colossus").unwrap().clone(),
+        card("Gate", "", "Land — Gate", "{T}: Add {C}.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1, 1];
+    g.players[0].graveyard = vec![0];
+    let k = ability(&d, 0, "top of your library");
+    fire_card(&mut g, 0, k, None);
+    assert!(g.players[0].graveyard.is_empty());
+    assert_eq!(g.players[0].library.last(), Some(&0), "on top (the end is the top)");
+}
+
+/// Vivien Reid's emblem: "creatures you control get +2/+2 and have vigilance, trample, and
+/// indestructible" - creatures that come later too.
+#[test]
+fn vivien_reids_emblem_covers_later_creatures() {
+    let db = db();
+    let d = prep(&[db.get("Vivien Reid").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let viv = put(&mut g, 0, 0);
+    let k = ability(&d, 0, "emblem");
+    fire(&mut g, viv, k);
+    let later = put(&mut g, 0, 1);
+    let x = perm(&g, later);
+    assert_eq!((x.p, x.t), (5, 5));
+    assert!(x.has(VIGILANCE) && x.has(TRAMPLE) && x.has(INDESTRUCTIBLE));
+    let theirs = put(&mut g, 1, 1);
+    assert_eq!(perm(&g, theirs).p, 3, "only ours");
+}
+
+/// Harmless Offering: "target opponent gains control of target permanent you control".
+#[test]
+fn harmless_offering_gives_a_permanent_away() {
+    let db = db();
+    let d = prep(&[db.get("Harmless Offering").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ours = put(&mut g, 0, 1);
+    fire_card(&mut g, 0, ability(&d, 0, "gains control"), None);
+    assert_eq!(perm(&g, ours).ctrl, 1);
+    assert_eq!(perm(&g, ours).owner, 0);
+}
+
+/// Mossborn Hydra: "whenever a land you control enters, double the number of +1/+1
+/// counters on ~".
+#[test]
+fn mossborn_hydra_doubles_its_counters_on_landfall() {
+    let db = db();
+    let d = prep(&[
+        db.get("Mossborn Hydra").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let hydra = put(&mut g, 0, 0);
+    let c0 = perm(&g, hydra).counters;
+    assert!(c0 > 0, "enters with a counter");
+    put(&mut g, 0, 1);
+    assert_eq!(perm(&g, hydra).counters, c0 * 2);
+}
+
+/// Biogenic Upgrade: "distribute three +1/+1 counters among one, two, or three target
+/// creatures, then double the number of +1/+1 counters on each of those creatures" - six
+/// in all on creatures that had none.
+#[test]
+fn biogenic_upgrade_distributes_then_doubles() {
+    let db = db();
+    let d = prep(&[db.get("Biogenic Upgrade").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 1);
+    fire_card(&mut g, 0, ability(&d, 0, "distribute"), None);
+    let total = perm(&g, a).counters + perm(&g, b).counters;
+    assert_eq!(total, 6);
+}
+
+/// Immersturm Predator: "whenever ~ becomes tapped, exile up to one target card from a
+/// graveyard and put a +1/+1 counter on ~".
+#[test]
+fn immersturm_predator_exiles_a_graveyard_card_when_tapped() {
+    let db = db();
+    let d = prep(&[db.get("Immersturm Predator").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let pred = put(&mut g, 0, 0);
+    g.players[1].graveyard = vec![1];
+    let i = g.idx(pred).unwrap();
+    g.perms[i].tapped = true;
+    g.became_tapped(pred);
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].graveyard.is_empty());
+    assert_eq!(perm(&g, pred).counters, 1);
+}
+
+/// Confiscate: "you control enchanted permanent" - for as long as Confiscate stays on the
+/// battlefield; when it leaves, control goes back (CR 611.3a).
+#[test]
+fn confiscate_gives_control_back_when_it_leaves() {
+    let db = db();
+    let d = prep(&[db.get("Confiscate").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let theirs = put(&mut g, 1, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.attach_aura(i, theirs);
+    g.run_pending();
+    g.sba();
+    let aura = g.perms[i].id;
+    assert_eq!(perm(&g, theirs).ctrl, 0, "stolen");
+    let i = g.idx(aura).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.sba();
+    assert_eq!(perm(&g, theirs).ctrl, 1, "back to its owner's controller");
+}
+
+/// Jace's Machinations at the end of an opponent's turn: empower Jace 8, then the Jace's
+/// loyalty ability right away (its "any time you could cast an instant"), once that turn.
+#[test]
+fn jaces_machinations_lets_the_jace_act_at_instant_speed() {
+    let db = db();
+    let d = prep(&[
+        db.get("Jace's Machinations").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    lands(&mut g, 0, 3, 'U');
+    g.players[0].hand = vec![0];
+    let library = g.players[0].library.len();
+    ai::end_of_turn(&mut g, 0, true);
+    let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
+    assert_eq!(jace.loyalty_turn, g.ext.turn_no + 1, "activated on the opponent's turn");
+    assert!(jace.loyalty < 8, "a minus ability: loyalty {}", jace.loyalty);
+    assert!(
+        g.players[0].library.len() < library || !g.players[0].graveyard.is_empty(),
+        "it drew or surveilled"
+    );
+}
+
+/// Beorn's Hospitality: "becomes a Bear creature in addition to its other types and gains
+/// "power and toughness are each equal to the number of lands you control"" - a Bear, and
+/// its size follows the lands.
+#[test]
+fn beorns_hospitality_becomes_a_bear_that_grows_with_lands() {
+    let db = db();
+    let d = prep(&[
+        db.get("Beorn's Hospitality").unwrap().clone(),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'G');
+    let b = put(&mut g, 0, 0);
+    fire(&mut g, b, ability(&d, 0, "becomes a bear"));
+    let x = perm(&g, b);
+    assert!(x.is_creature() && x.subtypes.iter().any(|s| s == "bear"), "{:?}", x.subtypes);
+    assert_eq!((x.p, x.t), (3, 3));
+    put(&mut g, 0, 1);
+    // Four lands, and its own landfall counter on the only creature we have.
+    assert_eq!(perm(&g, b).p, 5);
+}
+
+
+// ------------------------------------------------------------ layer 2: control effects
+
+/// Resolves the spell at index `idx` of player `p`'s list as `p`'s.
+fn resolve_as(g: &mut Game, p: usize, idx: u16) {
+    g.pending.push(Pending {
+        ctrl: p as u8,
+        source: None,
+        card: (p as u8, idx),
+        back: false,
+        ability: 0,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    });
+    g.run_pending();
+    g.sba();
+}
+
+fn control_deck() -> Prepared {
+    let db = db();
+    prep(&[
+        db.get("Confiscate").unwrap().clone(),
+        ogre(),
+        card(
+            "Act",
+            "{2}{R}",
+            "Sorcery",
+            "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+            None,
+        ),
+    ])
+}
+
+/// The latest control effect wins and the earlier one takes over when it ends (CR 613.7):
+/// P0 Confiscates P1's Ogre, P1 takes it back until end of turn; at the cleanup it is P0's
+/// again, and P1's when Confiscate leaves.
+#[test]
+fn control_effects_apply_in_timestamp_order() {
+    let d = control_deck();
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let ogre = put(&mut g, 1, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    let aura = g.perms[i].id;
+    g.attach_aura(i, ogre);
+    assert_eq!(perm(&g, ogre).ctrl, 0);
+    resolve_as(&mut g, 1, 2);
+    assert_eq!(perm(&g, ogre).ctrl, 1, "the later effect wins");
+    g.cleanup(1);
+    assert_eq!(perm(&g, ogre).ctrl, 0, "until end of turn ended: Confiscate's again");
+    let i = g.idx(aura).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.sba();
+    assert_eq!(perm(&g, ogre).ctrl, 1, "no effect left: its first controller");
+}
+
+/// An earlier effect ending doesn't undo a later one: P0 Confiscates P1's Ogre, P2 takes it
+/// until end of turn, Confiscate leaves - P2 keeps it to the cleanup, then P1 has it.
+#[test]
+fn an_earlier_control_effect_ending_leaves_the_later_one() {
+    let d = control_deck();
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 2;
+    let ogre = put(&mut g, 1, 1);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    let aura = g.perms[i].id;
+    g.attach_aura(i, ogre);
+    resolve_as(&mut g, 2, 2);
+    assert_eq!(perm(&g, ogre).ctrl, 2);
+    let i = g.idx(aura).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.sba();
+    assert_eq!(perm(&g, ogre).ctrl, 2, "the threaten effect still holds");
+    g.cleanup(2);
+    assert_eq!(perm(&g, ogre).ctrl, 1);
+}
+
+/// Once each turn, whoever's turn it is (CR 606.3): a Jace used on our turn can act again
+/// on the next opponent's turn with Jace's Machinations.
+#[test]
+fn a_loyalty_ability_is_once_each_turn_not_once_per_own_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Jace's Machinations").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    lands(&mut g, 0, 3, 'U');
+    g.players[0].hand = vec![0];
+    ai::end_of_turn(&mut g, 0, true);
+    let jace = g.perms.iter().position(|x| x.tok == Tok::Jace).expect("Jace");
+    let k = g.abilities_of(&g.perms[jace]).iter().position(|a| matches!(a.trig, Trig::Loyalty(_))).unwrap();
+    assert!(g.activation_cost(0, jace, k).is_none(), "used this turn");
+    g.begin_turn_extra();
+    assert!(g.activation_cost(0, jace, k).is_some(), "a new turn, not ours");
+    assert!(g.may_respond(0) || g.players[0].px.jace_instant != g.ext.turn_no);
+}
+
+/// "Hard to block": "can't be blocked by creatures with power 2 or less" (Old Fat Spider),
+/// "by Walls" (Juggernaut), "by tokens" (Duskwatch Hunter).
+#[test]
+fn hard_to_block_wordings_keep_the_right_blockers_out() {
+    let db = db();
+    let d = prep(&[
+        db.get("Old Fat Spider").unwrap().clone(),
+        db.get("Juggernaut").unwrap().clone(),
+        db.get("Duskwatch Hunter").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        ogre(),
+        card("Wall", "{1}{W}", "Creature — Wall", "Defender", Some(("0", "6"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let spider = put(&mut g, 0, 0);
+    let jugg = put(&mut g, 0, 1);
+    let hunter = put(&mut g, 0, 2);
+    let bear = put(&mut g, 1, 3);
+    let ogre_ = put(&mut g, 1, 4);
+    let wall = put(&mut g, 1, 5);
+    let tok = token(&mut g, 1, 3);
+    let can = |g: &Game, b: u32, a: u32| g.can_block(g.idx(b).unwrap(), g.idx(a).unwrap());
+    assert!(!can(&g, bear, spider), "power 2: can't block the Spider");
+    assert!(can(&g, ogre_, spider), "power 3 can");
+    assert!(!can(&g, wall, jugg), "a Wall can't block Juggernaut");
+    assert!(can(&g, ogre_, jugg));
+    assert!(!can(&g, tok, hunter), "a token can't block Duskwatch Hunter");
+    assert!(can(&g, ogre_, hunter));
+}
+
+/// "Until end of turn, ~ becomes a Dinosaur Hero with base power and toughness 3/5"
+/// (Reptil): the types last until the cleanup too (CR 205.1b, 514.2).
+#[test]
+fn types_a_permanent_becomes_until_end_of_turn_go_at_the_cleanup() {
+    let db = db();
+    let d = prep(&[
+        db.get("Reptil, Dinomorpher").unwrap().clone(),
+        db.get("I Am Iron Man").unwrap().clone(),
+        ogre(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let reptil = put(&mut g, 0, 0);
+    fire(&mut g, reptil, ability(&d, 0, "3/5"));
+    let x = perm(&g, reptil);
+    assert_eq!((x.p, x.t), (3, 5));
+    assert!(x.subtypes.iter().any(|s| s == "dinosaur") && x.subtypes.iter().any(|s| s == "hero"));
+    let ogre_ = put(&mut g, 0, 2);
+    fire_card(&mut g, 1, ability(&d, 1, "artifact creature"), None);
+    let grown = [reptil, ogre_].into_iter().find(|&id| perm(&g, id).is(T_ARTIFACT));
+    assert!(grown.is_some(), "an artifact creature until end of turn");
+    g.recalc();
+    assert!(grown.is_some_and(|id| perm(&g, id).is(T_ARTIFACT)), "still after a recalc");
+    g.cleanup(0);
+    let x = perm(&g, reptil);
+    assert_eq!((x.p, x.t), (1, 2));
+    assert!(!x.subtypes.iter().any(|s| s == "dinosaur"), "{:?}", x.subtypes);
+    assert!(x.subtypes.iter().any(|s| s == "hero"), "printed Hero stays");
+    assert!(!perm(&g, grown.unwrap()).is(T_ARTIFACT));
+}
