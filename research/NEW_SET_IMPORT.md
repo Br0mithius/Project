@@ -53,8 +53,8 @@ Data dir = `data/*` + `research/s5_setup/*`. Put every new card name in one file
   (seed 7002), main vs branch. Equal hashes on both mean no league deck plays differently: no bump
   needed for the league. A changed card that only matters to new decks still needs a bump when
   values will be measured for it.
-- Pre-merge checks as in `research/METHODOLOGY.md` and the "how to prove a step" part of the
-  `research/design/stack_priority_layers.md`: lib tests
+- Pre-merge checks as in `research/METHODOLOGY.md` (worked examples of log-hash proofs are in
+  the step notes of `research/design/stack_priority_layers.md`): lib tests
   (`--profile ci`), hero baseline main vs branch (Thanos 75), peer `policy_ab` on fresh seeds.
 
 ## 5. Opponents
