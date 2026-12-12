@@ -20,5 +20,9 @@ policy_ab	93001	93009	PR 115 reviewer peer checks	2026-12-12
 policy_ab	90000	90999	CI rotating seed, 90000+run number (PR 118)	2026-12-12	reserved
 policy_ab	91001	91005	pilot WIN_REFIT deployment checks	2026-12-12	
 baseline	25025	25026	rules thread SIM 25 checks	2026-12-12	
+baseline	6261	6262	PR 106/115 checked games	2026-12-12	
+baseline	4343	4343	PR 115 Thanos --hero	2026-12-12	
+baseline	20261212	20261212	calibration.py and scoreboard --live fixed seed	2026-12-12	fixed by design
+policy_ab	90001	90002	PR 118 review spot-checks (inside the CI range)	2026-12-12	
 campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
 policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001

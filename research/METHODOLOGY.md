@@ -112,6 +112,8 @@ With few seeds the t row is the honest one.
   so any focus whose simulated Thanos rate lies inside 14-69% fits as well. Quote it with that
   uncertainty, and re-fit it (maximum likelihood over all logged games, `calibration.py` at
   each candidate focus) once more real games are logged; until about 30, don't re-tune it.
+  Report the likelihood-ratio interval with it: the focus values within 1.92 log-likelihood
+  units of the best.
 - Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
   `game won|lost vs <players> [winner <player>]` after each game, `games tsv` to export rows.
   `python3 research/tools/calibration.py [--record]` plays each logged pod in the simulator and
