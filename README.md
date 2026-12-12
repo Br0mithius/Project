@@ -1,4 +1,8 @@
-# MSH Deckbuilder
+# Commander League Deck Optimizer
+
+(Formerly "MSH Deckbuilder". The program files keep their old names, `MSH Deckbuilder.exe`, `msh-deckbuilder`,
+`msh-cli` and the `MSH-Deckbuilder` folder in the zips, so existing installs, shortcuts and scripts keep working when
+you unzip a new build over them.)
 
 A deck builder for the **Mulligans Island Commander League (Season 2)**: build a commander deck from your
 league pool, with official card images, league rules, a draft helper and trade planning. The card database covers
@@ -30,6 +34,11 @@ Every push to `main` builds the app on GitHub for Windows, Linux and macOS and p
   `xattr -dr com.apple.quarantine .` once (the program isn't signed) and `./msh-deckbuilder`.
 
 To update, unzip the new build over the old folder: your pool, decks and downloaded data stay.
+
+Numbered versions (the window title shows the version) are on the [Releases page](https://github.com/Br0mithius/Project/releases).
+To make one: raise `version` in `Cargo.toml` in a pull request, then after it merges push the tag
+(`git tag v0.3.0 && git push origin v0.3.0`); the workflow refuses a tag that doesn't match `Cargo.toml`.
+The builds are not code-signed (that needs paid Windows and Apple certificates), hence the first-run warnings.
 
 ### Build from source
 

@@ -45,6 +45,14 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # A release tag names the version in Cargo.toml (tag v0.2.0 = version "0.2.0"), which the
+      # window title and the command line show.
+      - name: Tag matches the Cargo.toml version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "tag $GITHUB_REF_NAME but Cargo.toml says $v"; exit 1; }
       - name: System libraries for the GUI crate
         if: matrix.system == 'linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
@@ -80,7 +88,7 @@ jobs:
         run: |
           ls -l out
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            gh release create "$GITHUB_REF_NAME" out/*.zip --verify-tag --title "MSH Deckbuilder $GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" out/*.zip --verify-tag --title "Commander League Deck Optimizer $GITHUB_REF_NAME" --generate-notes
           else
             short=${GITHUB_SHA::7}
             {

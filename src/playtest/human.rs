@@ -3835,7 +3835,7 @@ pub fn replay(report: &Report, db: &CardDb) -> Replayed {
 /// the setup and answers that replay it (`examples/replay_bug.rs`).
 pub fn report_text(report: &Report, pending: Option<&Ask>, dump: &str, log: &[String]) -> String {
     let mut s = String::new();
-    s += "MSH Deckbuilder - Play tab bug report\n\n== Note\n";
+    s += "Commander League Deck Optimizer - Play tab bug report\n\n== Note\n";
     s += &report.note;
     s += "\n\n== Pending question\n";
     s += &format!("{:?}\n", pending);

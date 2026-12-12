@@ -1,5 +1,8 @@
-MSH DECKBUILDER (Windows)
-=========================
+COMMANDER LEAGUE DECK OPTIMIZER (Windows)
+=========================================
+
+(Formerly MSH Deckbuilder: the program files keep that name, so shortcuts and
+older installs keep working.)
 
 1. Unzip this folder anywhere (Desktop, Documents...). Keep the files together.
 2. Double-click "MSH Deckbuilder.exe".
