@@ -1705,7 +1705,7 @@ mod tests {
     #[test]
     fn no_land_swaps_at_the_land_goal() {
         let (db, coll) = setup();
-        let rules = Rules::default();
+        let rules = Rules::sixty();
         assert_eq!(analysis::land_goal(&rules), 26);
         let gauntlet = opponents(&db, &coll, &rules);
         let boss = db.get("Boss").unwrap().clone();
@@ -1841,7 +1841,7 @@ mod tests {
     #[test]
     fn small_exploration_gives_a_consistent_report() {
         let (db, coll) = setup();
-        let rules = Rules::default();
+        let rules = Rules::sixty();
         let gauntlet = opponents(&db, &coll, &rules);
         let boss = db.get("Boss").unwrap().clone();
         let effort = Effort {

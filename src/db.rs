@@ -431,15 +431,18 @@ impl Default for Rules {
     fn default() -> Self {
         Rules {
             players: 4,
-            deck_size: 60,
+            // The league's current format (75-card singleton from Session 6, 11 Dec 2026):
+            // what a new data folder or an unreadable rules.json plays. 60 cards and
+            // duplicates stay available as custom rules (`rules deck_size 60`).
+            deck_size: 75,
             commander_counts_toward_size: true,
             max_copies: 0,
             unlimited_basics: true,
             enforce_color_identity: true,
             enforce_collection: true,
             starting_life: 40,
-            singleton: false,
-            session: 0,
+            singleton: true,
+            session: 6,
             piper_free: true,
             roster: crate::packs::Roster::default(),
             data_dir: None,
@@ -453,6 +456,18 @@ impl Default for Rules {
 }
 
 impl Rules {
+    /// Custom 60-card rules with duplicates allowed (the league through Session 5): the
+    /// fixtures of tests written for that format.
+    #[cfg(test)]
+    pub fn sixty() -> Rules {
+        Rules {
+            deck_size: 60,
+            singleton: false,
+            session: 0,
+            ..Rules::default()
+        }
+    }
+
     pub fn load(path: &Path) -> Rules {
         let mut r: Rules = match fs::read_to_string(path) {
             Ok(t) => serde_json::from_str(&t).unwrap_or_else(|e| {
@@ -600,6 +615,16 @@ impl Rules {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The built-in rules (a new data folder, an unreadable rules.json) are the league's
+    /// current format: 75 cards, singleton, Session 6.
+    #[test]
+    fn default_rules_are_75_card_singleton() {
+        let r = Rules::default();
+        assert_eq!((r.deck_size, r.singleton, r.session), (75, true, 6));
+        assert!(r.commander_counts_toward_size && r.unlimited_basics);
+        assert_eq!(crate::analysis::land_goal(&r), 32);
+    }
 
     /// A rules.json saved by an older version (no field added since) still loads with its
     /// settings: one new field without a default made every saved file fall back to the

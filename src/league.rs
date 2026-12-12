@@ -642,6 +642,7 @@ mod tests {
         refresh_deck_rules(&mut r);
         assert_eq!((r.deck_size, r.singleton), (75, true));
         let mut custom = Rules::default();
+        custom.session = 0;
         custom.deck_size = 50;
         refresh_deck_rules(&mut custom);
         assert_eq!(custom.deck_size, 50);
