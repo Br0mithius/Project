@@ -1336,10 +1336,10 @@ impl GuiApp {
             #[cfg(target_arch = "wasm32")]
             ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
                 .on_hover_text(
-                    "The web version plays on one core: commander rankings and Playtest Lab runs \
-                     pause the page while they work (minutes on a phone). Card images and rating \
-                     downloads are desktop-only for now. Your pool, decks and settings are kept \
-                     in this browser.",
+                    "The web version runs long jobs on background workers; a Playtest Lab is \
+                     much slower than on the desktop (one core per Lab). Card images come from \
+                     Scryfall and are kept in this browser; rating downloads are desktop-only. \
+                     Your pool, decks and settings are kept in this browser.",
                 );
             ui.separator();
             // Session picker.

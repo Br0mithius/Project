@@ -1,7 +1,4 @@
-#![cfg_attr(
-    all(target_arch = "wasm32", target_os = "unknown"),
-    allow(dead_code, unused_imports, unused_variables)
-)]
+#![cfg_attr(target_arch = "wasm32", allow(dead_code, unused_imports))]
 //! Official card images (full art) from Scryfall, the standard Magic card database.
 //!
 //! * Each image is downloaded once (high-resolution "large" scan) and saved in the
@@ -13,6 +10,9 @@
 //! * Only a few textures are sent to the GPU per frame, and least-recently-used images are
 //!   released, so scrolling stays smooth even with the whole set loaded.
 //! * If an image can't be fetched, the app draws a stand-in card face instead.
+//! * In the browser there are no threads or files: images are fetched by the browser
+//!   (the smaller "normal" scans), kept in its Cache Storage for later and offline visits,
+//!   and decoded on the page between frames.
 use eframe::egui;
 
 use crate::card::Card;
@@ -84,6 +84,9 @@ fn percent_encode(s: &str) -> String {
 
 /// Override for testing: MSH_IMAGE_BASE=http://127.0.0.1:8000 serves /{set}/{number}.jpg.
 fn image_urls(set: &str, number: Option<&str>, name: &str) -> Vec<String> {
+    // The browser downloads every image again on a new device and decodes on the page:
+    // the "normal" scans (488 px wide) are a third the size of "large".
+    let version = if cfg!(target_arch = "wasm32") { "normal" } else { "large" };
     if let Ok(base) = std::env::var("MSH_IMAGE_BASE") {
         return vec![format!(
             "{}/{}/{}.jpg",
@@ -95,13 +98,14 @@ fn image_urls(set: &str, number: Option<&str>, name: &str) -> Vec<String> {
     let mut urls = Vec::new();
     if let Some(n) = number {
         urls.push(format!(
-            "https://api.scryfall.com/cards/{}/{}?format=image&version=large",
-            set, n
+            "https://api.scryfall.com/cards/{}/{}?format=image&version={}",
+            set, n, version
         ));
     }
     urls.push(format!(
-        "https://api.scryfall.com/cards/named?exact={}&format=image&version=large",
-        percent_encode(name)
+        "https://api.scryfall.com/cards/named?exact={}&format=image&version={}",
+        percent_encode(name),
+        version
     ));
     urls
 }
@@ -216,9 +220,10 @@ impl ImageCache {
         let (disk, disk_rx) = channel::<Job>();
         let (done_tx, done) = channel::<Done>();
 
-        // The web build has no threads to download and decode on: cards show their drawn
-        // stand-in faces there (images in the browser are a later step).
-        #[cfg(target_arch = "wasm32")]
+        // The browser: one task on the page fetches and decodes, between frames.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        web::start(net_rx, bulk_rx, disk_rx, done_tx.clone(), ctx.clone());
+        #[cfg(all(target_arch = "wasm32", not(target_os = "unknown")))]
         let enabled = {
             let _ = (net_rx, bulk_rx, disk_rx, &done_tx, enabled);
             false
@@ -489,5 +494,131 @@ impl ImageCache {
             }
         }
         self.last_error = None;
+    }
+}
+
+/// Images in the browser (see the module notes).
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+mod web {
+    use super::{Done, Job, Want, decode};
+    use eframe::egui;
+    use std::sync::mpsc::{Receiver, Sender, TryRecvError};
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+
+    const CACHE: &str = "clo-images";
+
+    async fn sleep(ms: i32) {
+        let p = js_sys::Promise::new(&mut |done, _| {
+            if let Some(w) = web_sys::window() {
+                let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(&done, ms);
+            }
+        });
+        let _ = JsFuture::from(p).await;
+    }
+
+    /// The address images come from: Scryfall, or (for tests) `localStorage["clo-image-base"]`
+    /// serving `/{set}/{number}.jpg`.
+    fn test_base() -> Option<String> {
+        web_sys::window()?.local_storage().ok()??.get_item("clo-image-base").ok()?
+    }
+
+    async fn bytes_of(resp: &web_sys::Response) -> Result<Vec<u8>, String> {
+        let buf = resp.array_buffer().map_err(|_| "unreadable image".to_string())?;
+        let buf = JsFuture::from(buf).await.map_err(|_| "unreadable image".to_string())?;
+        Ok(js_sys::Uint8Array::new(&buf).to_vec())
+    }
+
+    /// The image's bytes, from the browser's cache or the network; true if it came from
+    /// the network (Scryfall asks for gaps between requests).
+    async fn fetch(job: &Job) -> Result<(Vec<u8>, bool), String> {
+        let window = web_sys::window().ok_or("no window")?;
+        let cache: Option<web_sys::Cache> = match window.caches() {
+            Ok(cs) => JsFuture::from(cs.open(CACHE)).await.ok().and_then(|c| c.dyn_into().ok()),
+            Err(_) => None,
+        };
+        let urls: Vec<String> = match test_base() {
+            Some(base) => {
+                let name = job.key.rsplit_once(" (").map(|(_, r)| r).unwrap_or("");
+                // "(MSH 149).jpg" -> msh/149
+                let inner = name.trim_end_matches(".jpg").trim_end_matches(')');
+                let (set, num) = inner.split_once(' ').unwrap_or((inner, "0"));
+                vec![format!("{}/{}/{}.jpg", base.trim_end_matches('/'), set.to_lowercase(), num)]
+            }
+            None => job.urls.clone(),
+        };
+        if let Some(c) = &cache {
+            for url in &urls {
+                if let Ok(hit) = JsFuture::from(c.match_with_str(url)).await {
+                    if let Ok(resp) = hit.dyn_into::<web_sys::Response>() {
+                        return Ok((bytes_of(&resp).await?, false));
+                    }
+                }
+            }
+        }
+        let mut last = String::from("no image address");
+        for url in &urls {
+            let init = web_sys::RequestInit::new();
+            init.set_mode(web_sys::RequestMode::Cors);
+            let resp = match JsFuture::from(window.fetch_with_str_and_init(url, &init)).await {
+                Ok(r) => r.dyn_into::<web_sys::Response>().map_err(|_| "bad response".to_string())?,
+                Err(_) => {
+                    last = "image download failed (offline?)".into();
+                    continue;
+                }
+            };
+            if !resp.ok() {
+                last = format!("image download failed (HTTP {})", resp.status());
+                continue;
+            }
+            if let Some(c) = &cache {
+                if let Ok(copy) = resp.clone() {
+                    let _ = JsFuture::from(c.put_with_str(url, &copy)).await;
+                }
+            }
+            return Ok((bytes_of(&resp).await?, true));
+        }
+        Err(last)
+    }
+
+    pub(super) fn start(
+        net: Receiver<Job>,
+        bulk: Receiver<Job>,
+        disk: Receiver<Job>,
+        done: Sender<Done>,
+        ctx: egui::Context,
+    ) {
+        wasm_bindgen_futures::spawn_local(async move {
+            loop {
+                // Cards on screen first, then saved ones, then "download everything".
+                let job = match net.try_recv() {
+                    Ok(j) => j,
+                    Err(TryRecvError::Disconnected) => break,
+                    Err(TryRecvError::Empty) => match disk.try_recv().or_else(|_| bulk.try_recv()) {
+                        Ok(j) => j,
+                        Err(_) => {
+                            sleep(150).await;
+                            continue;
+                        }
+                    },
+                };
+                let (out, from_net) = match fetch(&job).await {
+                    Ok((bytes, from_net)) => (
+                        match job.want {
+                            Want::DownloadOnly => Ok(None),
+                            w => decode(&bytes, w).map(Some),
+                        },
+                        from_net,
+                    ),
+                    Err(e) => (Err(e), true),
+                };
+                if done.send((job.key, job.want, out)).is_err() {
+                    break;
+                }
+                ctx.request_repaint();
+                // Let a frame draw between decodes; space out requests to Scryfall.
+                sleep(if from_net { 100 } else { 0 }).await;
+            }
+        });
     }
 }
