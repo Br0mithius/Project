@@ -6,12 +6,12 @@
 //!
 //! Env: `IX_VARIANTS`, `IX_SWAPS`, `IX_BENCH`, `IX_GAMES`, `IX_CONFIRM`, `IX_SEED` (the
 //! `interact::Plan`), `IX_GATE_GAMES` (games for the gate comparison, default 8000),
-//! `IX_OBS=<file>` (append every observation: commander, round, gain, se, cards out, cards
+//! `IX_KAPPA` (the search's lower bound), `IX_OBS=<file>` (append every observation: commander, round, gain, se, cards out, cards
 //! in - data for a model across commanders), `IX_REFINE=1` (start from the app's refined
 //! auto-build, not the plain one), `IX_DECK=<file>` (start from this deck instead).
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
-use msh_deckbuilder::interact::{Plan, round};
+use msh_deckbuilder::interact::{Obs, Plan, design_for, finish, measure, variants};
 use msh_deckbuilder::lab::Progress;
 use msh_deckbuilder::optimize::{Opponents, compare};
 
@@ -58,6 +58,7 @@ fn main() {
         games: env("IX_GAMES", def.games),
         confirm_games: env("IX_CONFIRM", def.confirm_games),
         seed: env("IX_SEED", def.seed),
+        kappa: env("IX_KAPPA", def.kappa),
     };
     let t0 = std::time::Instant::now();
     let (built, _, _) =
@@ -85,7 +86,69 @@ fn main() {
     let mut deck = start.clone();
     for r in 0..rounds {
         let t = std::time::Instant::now();
-        let res = round(&deck, &db, &coll, &rules, &opp, &plan, &progress);
+        let mut design = design_for(&deck, &db, &coll, &rules, plan.bench);
+        // `IX_BENCH_FROM=<deck file>` (diagnostic): the features are exactly the cards the two
+        // decks don't share, to split the gap between them by card and by pair.
+        if let Ok(f) = std::env::var("IX_BENCH_FROM") {
+            let other = Deck::load(std::path::Path::new(&f), &db).expect("IX_BENCH_FROM");
+            let keep = |n: &String, a: &Deck, b: &Deck| {
+                a.count_of(n) > b.count_of(n) && db.get(n).is_some_and(|c| !c.is_land())
+            };
+            let mut cards: Vec<String> = deck
+                .cards
+                .keys()
+                .filter(|n| keep(n, &deck, &other))
+                .cloned()
+                .collect();
+            let n_in = cards.len();
+            cards.extend(
+                other
+                    .cards
+                    .keys()
+                    .filter(|n| keep(n, &other, &deck))
+                    .cloned(),
+            );
+            design = msh_deckbuilder::interact::Design { cards, n_in };
+        }
+        let obs: Vec<Obs> = match std::env::var("IX_OBS_IN").ok().filter(|_| r == 0) {
+            // Observations measured elsewhere (`IX_SHARD` jobs) for this deck's design.
+            Some(files) => load_obs(&files, &cmd.name, &design.cards),
+            None => {
+                let mut picks = variants(&design, &deck, &db, plan.variants, plan.swaps, plan.seed);
+                let shard: Option<(usize, usize)> = std::env::var("IX_SHARD").ok().map(|v| {
+                    let (i, n) = v.split_once('/').expect("IX_SHARD=i/n");
+                    (i.parse().unwrap(), n.parse().unwrap())
+                });
+                if let Some((i, n)) = shard {
+                    picks = picks
+                        .into_iter()
+                        .enumerate()
+                        .filter(|(k, _)| k % n == i)
+                        .map(|(_, p)| p)
+                        .collect();
+                }
+                // Each shard on games of its own.
+                let games_seed = (plan.seed ^ 0xD3).wrapping_add(
+                    shard
+                        .map_or(0, |(i, _)| i as u64 + 1)
+                        .wrapping_mul(0xA5A5_0001),
+                );
+                let obs = measure(
+                    &design, &deck, &picks, &db, &opp, &rules, plan.games, games_seed, &progress,
+                );
+                if shard.is_some() {
+                    write_obs(&cmd.name, 1, &obs, &design.cards);
+                    println!(
+                        "shard measured {} variants in {:.0} s",
+                        obs.len(),
+                        t.elapsed().as_secs_f32()
+                    );
+                    return;
+                }
+                obs
+            }
+        };
+        let res = finish(&deck, design, obs, &db, &opp, &rules, &plan, &progress);
         println!(
             "== {} round {} ({:.0} s)",
             cmd.name,
@@ -132,33 +195,8 @@ fn main() {
                 );
             }
         }
-        if let Ok(f) = std::env::var("IX_OBS") {
-            let mut s = String::new();
-            for o in &res.obs {
-                let names = |v: &[usize]| {
-                    v.iter()
-                        .map(|&i| res.design.cards[i].clone())
-                        .collect::<Vec<_>>()
-                        .join(";")
-                };
-                s += &format!(
-                    "{}\t{}\t{:.3}\t{:.3}\t{}\t{}\n",
-                    cmd.name,
-                    r + 1,
-                    o.gain,
-                    o.se,
-                    names(&o.out),
-                    names(&o.add)
-                );
-            }
-            use std::io::Write;
-            if let Ok(mut fh) = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&f)
-            {
-                let _ = fh.write_all(s.as_bytes());
-            }
+        if std::env::var_os("IX_OBS_IN").is_none() || r > 0 {
+            write_obs(&cmd.name, r + 1, &res.obs, &res.design.cards);
         }
         let moved = res.deck.cards != deck.cards;
         deck = res.deck;
@@ -210,4 +248,68 @@ fn main() {
         out += &format!("{} {}\n", k, n);
     }
     println!("final deck ({}):\n{}", cmd.name, out);
+}
+
+/// Appends observations to `IX_OBS` (commander, round, gain, se, cards out, cards in).
+fn write_obs(cmd: &str, round: usize, obs: &[Obs], cards: &[String]) {
+    let Ok(f) = std::env::var("IX_OBS") else {
+        return;
+    };
+    let names = |v: &[usize]| {
+        v.iter()
+            .map(|&i| cards[i].clone())
+            .collect::<Vec<_>>()
+            .join(";")
+    };
+    let mut s = String::new();
+    for o in obs {
+        s += &format!(
+            "{}\t{}\t{:.3}\t{:.3}\t{}\t{}\n",
+            cmd,
+            round,
+            o.gain,
+            o.se,
+            names(&o.out),
+            names(&o.add)
+        );
+    }
+    use std::io::Write;
+    if let Ok(mut fh) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&f)
+    {
+        let _ = fh.write_all(s.as_bytes());
+    }
+}
+
+/// Round-1 observations of `cmd` from comma-separated `IX_OBS` files, as indices into
+/// `cards` (rows naming a card outside the design are skipped).
+fn load_obs(files: &str, cmd: &str, cards: &[String]) -> Vec<Obs> {
+    let mut out = Vec::new();
+    let mut skipped = 0;
+    let idx = |n: &str| cards.iter().position(|c| c == n);
+    for f in files.split(',') {
+        let text = std::fs::read_to_string(f).expect("IX_OBS_IN file");
+        for line in text.lines() {
+            let p: Vec<&str> = line.split('\t').collect();
+            if p.len() < 6 || p[0] != cmd || p[1] != "1" {
+                continue;
+            }
+            let list = |s: &str| -> Option<Vec<usize>> {
+                s.split(';').filter(|x| !x.is_empty()).map(idx).collect()
+            };
+            match (list(p[4]), list(p[5])) {
+                (Some(o), Some(a)) => out.push(Obs {
+                    out: o,
+                    add: a,
+                    gain: p[2].parse().unwrap(),
+                    se: p[3].parse().unwrap(),
+                }),
+                _ => skipped += 1,
+            }
+        }
+    }
+    eprintln!("loaded {} observations ({} skipped)", out.len(), skipped);
+    out
 }

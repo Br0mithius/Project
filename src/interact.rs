@@ -38,6 +38,8 @@ pub struct Plan {
     /// Games for the confirmation.
     pub confirm_games: u32,
     pub seed: u64,
+    /// Standard errors below its predicted gain a proposal is judged at (`KAPPA`).
+    pub kappa: f64,
 }
 
 impl Default for Plan {
@@ -49,6 +51,7 @@ impl Default for Plan {
             games: 300,
             confirm_games: 6000,
             seed: 0x1A7E_0001,
+            kappa: KAPPA,
         }
     }
 }
@@ -172,7 +175,13 @@ pub fn variants(
     out
 }
 
-/// Plays each variant against `deck` on the same games: one observation each.
+/// Variants per block of games in `measure`.
+pub const BLOCK: usize = 40;
+
+/// Plays each variant against `deck`, paired: one observation each. The variants are played
+/// in blocks of `BLOCK`, each block on its own games: within a block every variant shares the
+/// deck's games, so the deck's luck on them is in every observation of the block (a common
+/// offset the model can't see), and blocks keep that offset from being one shared error.
 #[allow(clippy::too_many_arguments)]
 pub fn measure(
     design: &Design,
@@ -185,21 +194,22 @@ pub fn measure(
     seed: u64,
     progress: &Progress,
 ) -> Vec<Obs> {
-    let decks: Vec<Deck> = picks
-        .iter()
-        .map(|(o, a)| design.apply(deck, o, a))
-        .collect();
-    let gains: Vec<Gain> = compare(deck, &decks, db, opp, rules, games, seed, progress);
-    picks
-        .iter()
-        .zip(gains)
-        .map(|((o, a), g)| Obs {
+    let mut out = Vec::new();
+    for (b, chunk) in picks.chunks(BLOCK).enumerate() {
+        let decks: Vec<Deck> = chunk
+            .iter()
+            .map(|(o, a)| design.apply(deck, o, a))
+            .collect();
+        let s = seed.wrapping_add((b as u64).wrapping_mul(0x9E37_79B9));
+        let gains: Vec<Gain> = compare(deck, &decks, db, opp, rules, games, s, progress);
+        out.extend(chunk.iter().zip(gains).map(|((o, a), g)| Obs {
             out: o.clone(),
             add: a.clone(),
             gain: g.score.gain * 100.0,
             se: g.score.stderr * 100.0,
-        })
-        .collect()
+        }));
+    }
+    out
 }
 
 /// Kernel ridge model over the design's swap indicators.
@@ -207,6 +217,8 @@ pub fn measure(
 pub struct Model {
     zs: Vec<Vec<f32>>,
     alpha: Vec<f64>,
+    /// Cholesky factor of the fitted `K + λI`, for the posterior's uncertainty.
+    chol: Vec<Vec<f64>>,
     pub lambda: f64,
     pub gamma: f64,
     s1: f64,
@@ -226,7 +238,23 @@ fn dot(a: &[f32], b: &[f32]) -> f64 {
 
 /// Solves `(K + λI) α = y` by Cholesky (K symmetric positive semi-definite).
 fn solve(k: &[Vec<f64>], lambda: f64, y: &[f64]) -> Vec<f64> {
+    let l = cholesky(k, lambda);
+    let t = forward(&l, y);
     let n = y.len();
+    let mut x = vec![0.0; n];
+    for i in (0..n).rev() {
+        let mut s = t[i];
+        for p in i + 1..n {
+            s -= l[p][i] * x[p];
+        }
+        x[i] = s / l[i][i];
+    }
+    x
+}
+
+/// `L` with `L Lᵀ = K + λI`.
+fn cholesky(k: &[Vec<f64>], lambda: f64) -> Vec<Vec<f64>> {
+    let n = k.len();
     let mut l = vec![vec![0.0f64; n]; n];
     for i in 0..n {
         for j in 0..=i {
@@ -241,6 +269,12 @@ fn solve(k: &[Vec<f64>], lambda: f64, y: &[f64]) -> Vec<f64> {
             }
         }
     }
+    l
+}
+
+/// `L⁻¹ y` for lower-triangular `L`.
+fn forward(l: &[Vec<f64>], y: &[f64]) -> Vec<f64> {
+    let n = y.len();
     let mut t = vec![0.0; n];
     for i in 0..n {
         let mut s = y[i];
@@ -249,15 +283,7 @@ fn solve(k: &[Vec<f64>], lambda: f64, y: &[f64]) -> Vec<f64> {
         }
         t[i] = s / l[i][i];
     }
-    let mut x = vec![0.0; n];
-    for i in (0..n).rev() {
-        let mut s = t[i];
-        for p in i + 1..n {
-            s -= l[p][i] * x[p];
-        }
-        x[i] = s / l[i][i];
-    }
-    x
+    t
 }
 
 impl Model {
@@ -273,6 +299,17 @@ impl Model {
             .zip(&self.alpha)
             .map(|(zd, a)| a * self.kern(zd, z))
             .sum()
+    }
+
+    /// Standard error of the predicted gain at `z` (the model read as a Gaussian process:
+    /// signal variance `σ²/λ` with `σ²` the cross-validated error). Zero at the deck itself,
+    /// growing with the distance from the variants played.
+    pub fn stderr(&self, z: &[f32]) -> f64 {
+        let kz: Vec<f64> = self.zs.iter().map(|zd| self.kern(zd, z)).collect();
+        let v = forward(&self.chol, &kz);
+        let prior = self.kern(z, z);
+        let post = (prior - v.iter().map(|x| x * x).sum::<f64>()).max(0.0);
+        (self.cv_mse / self.lambda * post).sqrt()
     }
 
     /// Fits the model, choosing λ and γ by `folds`-fold cross-validation.
@@ -316,14 +353,22 @@ impl Model {
         // λ = noise variance / signal variance (the kernel's diagonal is about 1), scanned
         // around the ratio the data shows.
         let ratio = noise / (var - noise).max(0.05 * var).max(1e-9);
-        let lambdas: Vec<f64> = [0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0]
-            .iter()
-            .map(|c| c * ratio)
-            .collect();
-        let gammas = [0.0, 0.1, 0.3, 1.0, 3.0];
+        // (A big design gets a coarser grid: each fit is cubic in the variants.)
+        let big = n > 1500;
+        let grid: &[f64] = if big {
+            &[0.3, 1.0, 3.0]
+        } else {
+            &[0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0]
+        };
+        let lambdas: Vec<f64> = grid.iter().map(|c| c * ratio).collect();
+        let gammas: &[f64] = if big {
+            &[0.0, 0.3]
+        } else {
+            &[0.0, 0.1, 0.3, 1.0, 3.0]
+        };
         let mut best = (f64::INFINITY, 0.0, 0.0);
         let mut best_cards = f64::INFINITY;
-        for &g in &gammas {
+        for &g in gammas {
             let k = gram(g);
             for &l in &lambdas {
                 let e = cv(&k, l);
@@ -336,10 +381,13 @@ impl Model {
             }
         }
         let (cv_mse, lambda, gamma) = best;
-        let alpha = solve(&gram(gamma), lambda, &y);
+        let k = gram(gamma);
+        let alpha = solve(&k, lambda, &y);
+        let chol = cholesky(&k, lambda);
         Model {
             zs,
             alpha,
+            chol,
             lambda,
             gamma,
             s1,
@@ -378,22 +426,39 @@ impl Model {
     }
 }
 
+/// How many standard errors below its predicted gain a proposal is judged at. Picking the
+/// best of thousands of predicted swaps picks the ones the noise flattered most (the first
+/// runs proposed +4.5 that measured -0.05 ± 0.39 on fresh games); judging each deck at
+/// `mean - KAPPA * stderr` keeps the search on swaps the data pins down.
+pub const KAPPA: f64 = 2.0;
+
 /// Greedy search on the model: up to `max_swaps` swaps (each one deck card out for one bench
-/// card in), each the best predicted improvement that keeps the plan; also tries dropping a
-/// swap already made. Returns the swaps and the predicted gain.
+/// card in), each the best improvement of the lower bound `predict - KAPPA * stderr` that
+/// keeps the plan; also tries dropping a swap already made. Returns the swaps and the
+/// predicted gain (the model's mean, not the bound).
 pub fn search(
     model: &Model,
     design: &Design,
     deck: &Deck,
     db: &CardDb,
     max_swaps: usize,
+    kappa: f64,
 ) -> (Vec<usize>, Vec<usize>, f64) {
     let (mut out, mut add): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
     let mut cur = 0.0f64;
     loop {
         let mut best: Option<(f64, Vec<usize>, Vec<usize>)> = None;
         let mut consider = |o: Vec<usize>, a: Vec<usize>| {
-            let p = model.predict(&design.z(&o, &a));
+            let z = design.z(&o, &a);
+            let mean = model.predict(&z);
+            if mean <= cur + 1e-6 {
+                return;
+            }
+            let p = if kappa > 0.0 {
+                mean - kappa * model.stderr(&z)
+            } else {
+                mean
+            };
             if p > cur + 1e-6 && best.as_ref().is_none_or(|b| p > b.0) {
                 let d = design.apply(deck, &o, &a);
                 if crate::cohesion::keeps_plan(deck, &d, db) {
@@ -439,7 +504,8 @@ pub fn search(
     }
     out.sort_unstable();
     add.sort_unstable();
-    (out, add, cur)
+    let mean = model.predict(&design.z(&out, &add));
+    (out, add, mean)
 }
 
 /// What one round found.
@@ -451,6 +517,7 @@ pub struct Round {
     pub out: Vec<usize>,
     pub add: Vec<usize>,
     pub predicted: f64,
+    pub predicted_se: f64,
     /// The proposal against the deck on fresh games (None when nothing was proposed).
     pub confirmed: Option<Gain>,
     pub deck: Deck,
@@ -479,8 +546,9 @@ impl Round {
                 .join(", ")
         };
         s += &format!(
-            "Proposal (predicted {:+.2}): out {} | in {}\n",
+            "Proposal (predicted {:+.2} ± {:.2}): out {} | in {}\n",
             self.predicted,
+            self.predicted_se,
             names(&self.out),
             names(&self.add)
         );
@@ -524,8 +592,25 @@ pub fn round(
         plan.seed ^ 0xD3,
         progress,
     );
+    finish(deck, design, obs, db, opp, rules, plan, progress)
+}
+
+/// The rest of a round once the variants are measured (possibly elsewhere, `IX_SHARD`):
+/// fit, search, confirm.
+#[allow(clippy::too_many_arguments)]
+pub fn finish(
+    deck: &Deck,
+    design: Design,
+    obs: Vec<Obs>,
+    db: &CardDb,
+    opp: &Opponents,
+    rules: &Rules,
+    plan: &Plan,
+    progress: &Progress,
+) -> Round {
     let model = Model::fit(&design, &obs, 5);
-    let (out, add, predicted) = search(&model, &design, deck, db, plan.swaps);
+    let (out, add, predicted) = search(&model, &design, deck, db, plan.swaps, plan.kappa);
+    let predicted_se = model.stderr(&design.z(&out, &add));
     let mut confirmed = None;
     let mut best = deck.clone();
     if !out.is_empty() {
@@ -552,6 +637,7 @@ pub fn round(
         out,
         add,
         predicted,
+        predicted_se,
         confirmed,
         deck: best,
     }
@@ -629,5 +715,16 @@ mod tests {
         assert!(m.cv_mse < m.cv_mse_cards);
         let p = m.pair(&design, 12, 13);
         assert!(p > 2.0, "pair {}", p);
+    }
+
+    #[test]
+    fn uncertainty_is_zero_at_the_deck_and_grows_away() {
+        let (design, obs) = planted(0.0);
+        let m = Model::fit(&design, &obs, 5);
+        let zero = vec![0.0f32; 20];
+        assert!(m.stderr(&zero) < 1e-6);
+        let one = design.z(&[0], &[10]);
+        let far = design.z(&[0, 1, 2, 3, 4, 5, 6, 7], &[10, 11, 12, 13, 14, 15, 16, 17]);
+        assert!(m.stderr(&one) > 0.0 && m.stderr(&far) > m.stderr(&one));
     }
 }
