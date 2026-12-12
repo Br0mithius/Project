@@ -114,6 +114,7 @@ pub const RULES_MODELLED: &[&str] = &[
     "redirects a spell",
     "gives an opponent a token",
     "commander to hand",
+    "loyalty abilities at instant speed",
     // and "you lose N life" (see `rule_modelled`)
 ];
 
@@ -148,11 +149,58 @@ const RULES_EXACT: &[&str] = &[
     "transforms",
     "shuffles itself into its library",
     "everyone draws an extra card",
+    // Checked against the code and the cards that carry them (12 Dec 2026; tests in
+    // `rule_label_tests` and `tests`). "Fetches a card from outside the game": the league
+    // plays without sideboards, so there is nothing outside the game to find.
+    "gives an opponent a token",
+    "exiles a graveyard",
+    "exiles a graveyard card",
+    "weakens a creature's attack",
+    "prevents combat damage to or by one creature",
+    "gets +N/+N until your next turn",
+    "returns to the top of the library",
+    "puts a land from hand onto the battlefield",
+    "returns the exiled card",
+    "returns an exiled card",
+    "you get an emblem",
+    "an opponent creates a creature token",
+    "ends the turn",
+    "spells cost less this turn",
+    "the next spell this turn is free",
+    "moves its counters",
+    "removes counters",
+    "gives a permanent away",
+    "exchanges control",
+    "gives itself to an opponent",
+    "returns when it dies",
+    "exiles opponents' libraries",
+    "doubles counters",
+    "assigns combat damage by toughness",
+    "steals the enchanted permanent",
+    "mountains make an extra red mana",
+    "fetches a card from outside the game",
+    "loyalty abilities at instant speed",
+    "becomes a creature",
 ];
 
 /// Labels the parser can name that are played by other parts of the simulator (combat,
 /// casting, compiled statics) rather than when the ability resolves: (label, exact?, how).
 pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
+    (
+        "can't stay in a graveyard",
+        true,
+        "a replacement: shuffled into its owner's library instead of the graveyard (`Game::shuffle_away_from_graveyard`)",
+    ),
+    (
+        "exiles cards instead of the graveyard",
+        true,
+        "a replacement: exiled instead of put into the graveyard (`Game::instants_exiled`, `gy_exile`)",
+    ),
+    (
+        "adds to noncombat damage",
+        true,
+        "a replacement on noncombat damage to opponents and their permanents (`damage_bonus`)",
+    ),
     (
         "flyers can't attack you or block your creatures",
         true,
@@ -230,10 +278,6 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
     (
         "copies abilities from the graveyard",
         "Thranduil, the Elvenking only: Elf activated abilities from the graveyard",
-    ),
-    (
-        "loyalty abilities at instant speed",
-        "Jace's Machinations only: timing of Jace abilities",
     ),
     (
         "gets an emblem",
@@ -2905,7 +2949,10 @@ impl<'a> Game<'a> {
             // creature card was exiled this way, ..." (Soul-Shackled Zombie).
             if matches!(&ab.effects[k], Effect::Rule(l) if l == "exiles a graveyard card")
                 && self.ext.exiled_creatures == 0
-                && has!(ab.text, "if at least one creature card was exiled this way")
+                && (has!(ab.text, "if at least one creature card was exiled this way")
+                    // "Exile target card from a graveyard. If it was a creature card, ..."
+                    // (Scavenging Ooze): nothing more for any other card.
+                    || has!(ab.text, "from a graveyard. if it was a creature card"))
             {
                 break;
             }
@@ -10598,6 +10645,27 @@ impl<'a> Game<'a> {
                     x.base_p = pt.0;
                     x.base_t = pt.1;
                     x.kw |= kw;
+                    // "Becomes a Bear creature in addition to its other types" (Beorn's
+                    // Hospitality): its creature types too (CR 205.1b).
+                    let named = rest
+                        .trim_start_matches('s')
+                        .trim_start()
+                        .trim_start_matches("an ")
+                        .trim_start_matches("a ");
+                    if let Some(words) = named.split(" creature").next().filter(|_| named.contains(" creature")) {
+                        for w in words.split_whitespace() {
+                            let skip = w.contains('/')
+                                || matches!(
+                                    w,
+                                    "white" | "blue" | "black" | "red" | "green" | "colorless"
+                                        | "artifact" | "legendary" | "enchantment" | "land"
+                                        | "and"
+                                );
+                            if !skip && !x.subtypes.iter().any(|s| s == w) {
+                                x.subtypes.push(w.to_string());
+                            }
+                        }
+                    }
                     // "... with vigilance and all creature types" (Soulstone Sanctuary).
                     if with.contains("all creature types") {
                         for t in CHANGELING_TYPES {
@@ -10910,7 +10978,8 @@ impl<'a> Game<'a> {
                     let n = if text.contains("up to two") { 2 } else { 1 };
                     // "If at least one creature card was exiled this way" (Soul-Shackled
                     // Zombie): a creature card first; the count is kept for the rest.
-                    let wants_creature = text.contains("creature card was exiled this way");
+                    let wants_creature = text.contains("creature card was exiled this way")
+                        || text.contains("from a graveyard. if it was a creature card");
                     self.ext.exiled_creatures = 0;
                     for _ in 0..n {
                         let pl = &self.players[o];
@@ -11073,7 +11142,20 @@ impl<'a> Game<'a> {
                     .and_then(|s| s.attached)
                     .and_then(|id| self.idx(id))
                 {
-                    self.perms[a].ctrl = me as u8;
+                    // For as long as the Aura stays (`Game::attach_aura`, CR 611.3a).
+                    if self.perms[a].ctrl != me as u8 {
+                        let (old, target) = (self.perms[a].ctrl, self.perms[a].id);
+                        self.perms[a].ctrl = me as u8;
+                        if let Some(src) = ctx.src {
+                            let ts = self.stamp();
+                            self.ext.while_on.push(WhileOn {
+                                src,
+                                target,
+                                what: WhileWhat::Control(old),
+                                ts,
+                            });
+                        }
+                    }
                 }
             }
             // A wish: close enough to drawing the right card.
@@ -11088,6 +11170,13 @@ impl<'a> Game<'a> {
                     self.players[me].hand.push(c);
                     self.players[me].px.commander_in_hand.push((c, slot));
                 }
+            }
+            // "Until end of turn, you may activate loyalty abilities of Jace planeswalkers
+            // you control on any player's turn any time you could cast an instant" (Jace's
+            // Machinations): still once each turn per planeswalker (CR 606.3); the bots
+            // use it at the end of an opponent's turn (`ai::end_of_turn`).
+            "loyalty abilities at instant speed" => {
+                self.players[me].px.jace_instant = self.ext.turn_no;
             }
             "mountains make an extra red mana" => {
                 self.players[me].px.mountain_bonus = self.ext.turn_no;

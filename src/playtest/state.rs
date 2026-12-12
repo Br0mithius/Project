@@ -369,6 +369,7 @@ struct RecalcPlayerValues {
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
     mountain_bonus: u32,
+    jace_instant: u32,
     identity: u8,
 }
 
@@ -797,6 +798,7 @@ impl RecalcInputs {
                 chosen_type,
                 gy_start,
                 mountain_bonus,
+                jace_instant,
                 identity,
                 grave_in: _,
             } = px;
@@ -949,6 +951,10 @@ impl RecalcInputs {
             piece!(
                 to.values.mountain_bonus != *mountain_bonus,
                 to.values.mountain_bonus = *mountain_bonus
+            );
+            piece!(
+                to.values.jace_instant != *jace_instant,
+                to.values.jace_instant = *jace_instant
             );
             piece!(
                 to.values.identity != *identity,
@@ -2160,6 +2166,9 @@ pub struct PlayerExtra {
     pub gy_start: Vec<u16>,
     /// The turn "whenever you tap a Mountain for mana, add an additional {R}" lasts.
     pub mountain_bonus: u32,
+    /// The turn Jace's Machinations lets its Jaces' loyalty abilities be activated any time
+    /// an instant could be cast.
+    pub jace_instant: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
 }

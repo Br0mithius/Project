@@ -38,6 +38,8 @@ pub mod probe;
 pub mod resolve;
 #[cfg(test)]
 mod restrict_tests;
+#[cfg(test)]
+mod rule_label_tests;
 pub mod review;
 pub mod simvalues;
 pub mod state;
@@ -1050,8 +1052,8 @@ impl<'a> Game<'a> {
     }
 
     /// Aura `j` goes on the permanent `tid`; one that steals it ("you control enchanted
-    /// permanent": Confiscate) takes it over now (for good: the sim doesn't give it back if
-    /// the Aura leaves).
+    /// permanent": Confiscate) takes it over for as long as the Aura stays on the
+    /// battlefield: control goes back when it leaves (CR 611.3a, 613.1b).
     pub(crate) fn attach_aura(&mut self, j: usize, tid: u32) {
         self.attach_to(j, tid);
         let steals = self.perms[j]
@@ -1060,9 +1062,18 @@ impl<'a> Game<'a> {
         let me = self.perms[j].ctrl;
         if let Some(t) = self.idx(tid).filter(|_| steals) {
             if self.perms[t].ctrl != me {
+                let old = self.perms[t].ctrl;
                 self.perms[t].ctrl = me;
                 self.perms[t].sick = true;
                 self.tick += 1;
+                let ts = self.stamp();
+                let src = self.perms[j].id;
+                self.ext.while_on.push(state::WhileOn {
+                    src,
+                    target: tid,
+                    what: state::WhileWhat::Control(old),
+                    ts,
+                });
             }
         }
     }

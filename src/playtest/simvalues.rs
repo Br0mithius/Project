@@ -111,7 +111,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Reality Fracture packs - Necrodominance played (skip draw, pay life to draw, hand
 //    size five, own graveyard exiled), Arc of Fortune lets each player choose, Unsummon
 //    and Extended Absence choose their targets as they are cast.
-pub const SIM_VERSION: u32 = 22;
+// 23: rules coverage batch (research/rules/coverage-2026-12-12.md): Scavenging Ooze grows
+//    and gains life only for a creature card; Confiscate's control ends when it leaves
+//    (CR 611.3a); Jace's Machinations lets its Jaces act at instant speed (the bots use it
+//    at an opponent's end of turn); "becomes a Bear creature" adds the creature type.
+pub const SIM_VERSION: u32 = 23;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

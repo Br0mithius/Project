@@ -1170,7 +1170,7 @@ fn hand_size_and_fog() {
 // ------------------------------------------------------------ costs and conditions
 
 /// Fires ability `k` of permanent `id` as if its trigger happened.
-fn fire(g: &mut Game, id: u32, k: usize) {
+pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
     let i = g.idx(id).expect("on the battlefield");
     let p = g.perms[i].ctrl;
     g.pending.push(Pending {
