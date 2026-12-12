@@ -1509,3 +1509,73 @@ fn free_held_removes_the_permanent_that_holds_our_card() {
     let (ogre, binding, log) = run(exp::FREE_HELD);
     assert!(ogre && !binding, "the bit, the old way: the Ogre: {log:#?}");
 }
+
+#[test]
+fn cmdr_block_blocks_the_commander_about_to_kill() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card(
+            "Warlord",
+            "{5}{R}",
+            "Legendary Creature — Giant",
+            "",
+            Some(("8", "8")),
+        ),
+        vanilla("Bear", "{1}{G}", "4", "4"),
+        vanilla("Cub", "{2}{G}", "3", "3"),
+    ]);
+    // P0 at 30 life with a 4/4; P1 attacks with a 3/3 and its 8/8 commander, which has
+    // dealt `dealt` commander damage already. Whether P0's block goes on the commander.
+    let run = |flags: exp::Bits, dealt: i32| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 2);
+        let w = put_commander(&mut g, 1, 1);
+        let c = put(&mut g, 1, 3);
+        g.players[0].cmd_damage[1][1] = dealt;
+        g.active = 1;
+        let at = [w, c].map(|a| Attack {
+            attacker: a,
+            def: Def::Player(0),
+            blockers: vec![],
+            blocked: false,
+        });
+        declare_blocks(&g, 0, &at)
+            .iter()
+            .any(|b| b.1 == w || b.0 == w)
+    };
+    assert!(!run(0, 14), "default: 30 life, the 4/4 eats the 3/3");
+    assert!(
+        run(exp::CMDR_BLOCK, 14),
+        "14 + 8 is lethal commander damage: chump it"
+    );
+    assert!(!run(exp::CMDR_BLOCK, 12), "12 + 8 is not 21");
+}
+
+#[test]
+fn copy_aura_host_overwrites_the_cheapest_creature() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Secret Invasion",
+            "{1}{U}{U}",
+            "Enchantment — Aura",
+            "Enchant creature you control\nWhen this Aura enters, exile up to one target creature other than enchanted creature until this Aura leaves the battlefield. Enchanted creature becomes a copy of that creature until this Aura leaves the battlefield.\nEnchanted creature has ward {2}.",
+            None,
+        ),
+        vanilla("Kraken", "{5}{U}{U}", "9", "9"),
+        vanilla("Sprat", "{U}", "1", "1"),
+    ]);
+    let run = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 3);
+        let host = aura_target(&g, 0, (0, 1)).unwrap();
+        g.perm_name(&g.perms[host]).to_string()
+    };
+    assert_eq!(run(0), "Kraken", "default: the best friend");
+    assert_eq!(
+        run(exp::COPY_AURA_HOST),
+        "Sprat",
+        "the host's body is thrown away"
+    );
+}
