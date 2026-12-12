@@ -50,10 +50,28 @@ pub fn data_dir(args: &[String]) -> PathBuf {
     target
 }
 
-/// Writes the empty starter pool (with its how-to header) if there isn't one yet.
+/// Writes the shipped pool (the owner's league pool, with its how-to header) if there isn't
+/// one yet, and brings an older copy of it up to date: a pool that holds nothing the
+/// shipped one lacks (the empty starter, or the owner's pool before his newest cards) is
+/// replaced, the old file kept as `collection.before-update.txt`. A pool with any card or
+/// copy the shipped one doesn't have is the user's own and is never touched.
 fn ensure_collection(dir: &Path) {
-    if !dir.join("collection.txt").exists() {
-        let _ = std::fs::write(dir.join("collection.txt"), DEFAULT_COLLECTION);
+    let path = dir.join("collection.txt");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+        return;
+    };
+    let counts = |t: &str| {
+        let mut m: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
+        for (n, name) in t.lines().filter_map(crate::db::parse_count_line) {
+            *m.entry(name).or_insert(0) += n;
+        }
+        m
+    };
+    let (have, shipped) = (counts(&text), counts(DEFAULT_COLLECTION));
+    if have != shipped && have.iter().all(|(k, n)| shipped.get(k).is_some_and(|s| s >= n)) {
+        let _ = std::fs::copy(&path, dir.join("collection.before-update.txt"));
+        let _ = std::fs::write(&path, DEFAULT_COLLECTION);
     }
 }
 
@@ -126,6 +144,32 @@ pub fn seed_league_data(dir: &Path) -> bool {
 #[cfg(test)]
 mod league_data_tests {
     use super::*;
+
+    /// The shipped pool is the owner's (league_data's copy), and an older subset of it is
+    /// brought up to date while a pool of the user's own is left alone.
+    #[test]
+    fn shipped_pool_is_the_owners_and_updates_older_copies() {
+        let lines = |t: &str| {
+            let mut v: Vec<(u32, String)> =
+                t.lines().filter_map(crate::db::parse_count_line).collect();
+            v.sort_by(|a, b| a.1.cmp(&b.1));
+            v
+        };
+        let league = include_str!("../league_data/brom_pool_after_round4.txt");
+        assert_eq!(lines(DEFAULT_COLLECTION), lines(league));
+        assert!(lines(DEFAULT_COLLECTION).iter().any(|(_, n)| n == "Saheeli, Jewel of Avishkar"));
+        let dir = std::env::temp_dir().join(format!("msh_pool_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("collection.txt");
+        std::fs::write(&path, "1 Sol Ring\n1 Doctor Doom\n").unwrap();
+        ensure_collection(&dir);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
+        assert!(dir.join("collection.before-update.txt").exists());
+        std::fs::write(&path, "1 Sol Ring\n1 Black Lotus Of Nowhere\n").unwrap();
+        ensure_collection(&dir);
+        assert!(std::fs::read_to_string(&path).unwrap().contains("Black Lotus"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn league_table_installs_once_and_keeps_a_backup() {
