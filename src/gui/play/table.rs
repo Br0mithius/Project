@@ -162,7 +162,7 @@ impl GuiApp {
         if Self::narrow(ui) {
             // A phone: the side panel would leave the table no room, so it opens as a
             // sheet from a thin bar above the table.
-            Panel::top("table_side_bar").show(ui, |ui| {
+            let bar = Panel::top("table_side_bar").show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let label = if self.play.side_open { "Close menu & log" } else { "Menu & log" };
                     if ui.selectable_label(self.play.side_open, label).clicked() {
@@ -170,6 +170,7 @@ impl GuiApp {
                     }
                 });
             });
+            let below_bar = bar.response.rect.bottom() + 4.0;
             if self.play.side_open {
                 let screen = ctx.content_rect();
                 let mut open = true;
@@ -178,8 +179,12 @@ impl GuiApp {
                     .open(&mut open)
                     .collapsible(false)
                     .resizable(false)
-                    .fixed_pos(screen.min + vec2(8.0, screen.height() * 0.12))
-                    .fixed_size(vec2(screen.width() - 32.0, screen.height() * 0.62))
+                    // Below its bar, so the bar's button still closes it.
+                    .fixed_pos(pos2(screen.min.x + 8.0, below_bar))
+                    .fixed_size(vec2(
+                        screen.width() - 32.0,
+                        (screen.max.y - below_bar - 60.0).clamp(160.0, screen.height() * 0.62),
+                    ))
                     .show(&ctx, |ui| {
                         ScrollArea::vertical()
                             .id_salt("table_side_sheet_scroll")
@@ -605,13 +610,28 @@ impl GuiApp {
             (format!("P{} wins - {}", w, who), WARN)
         };
         let mut action = None;
-        egui::Window::new("Game over")
+        // On a phone the window is centred and no wider than the screen.
+        let narrow = ctx.content_rect().width() < super::super::NARROW_WIDTH;
+        let (offset, max_w, title) = if narrow {
+            (vec2(0.0, -40.0), ctx.content_rect().width() - 24.0, 22.0)
+        } else {
+            (vec2(-160.0, -60.0), f32::INFINITY, 30.0)
+        };
+        if narrow {
+            // The menu sheet would sit over it.
+            self.play.side_open = false;
+        }
+        let mut window = egui::Window::new("Game over")
             .collapsible(false)
             .resizable(false)
-            .anchor(Align2::CENTER_CENTER, vec2(-160.0, -60.0))
+            .anchor(Align2::CENTER_CENTER, offset);
+        if narrow {
+            window = window.max_width(max_w);
+        }
+        window
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(text).size(30.0).strong().color(col));
+                    ui.label(RichText::new(text).size(title).strong().color(col));
                     ui.label(RichText::new(format!("after {} rounds", v.round)).weak());
                 });
                 ui.add_space(6.0);
