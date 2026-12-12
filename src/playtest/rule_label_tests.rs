@@ -449,3 +449,254 @@ fn a_blinked_copy_comes_back_as_its_own_card() {
     assert_eq!((back.ctrl, back.p), (1, 0), "as itself, under its owner's control");
     assert!(g.players[1].exile.is_empty());
 }
+
+/// Maximum hand size effects apply in timestamp order (CR 402.2, 613.7): the later one
+/// decides, whichever is larger. Necrodominance after a "no maximum hand size" artifact
+/// makes it five; the artifact after Necrodominance lifts the limit again.
+#[test]
+fn hand_size_effects_apply_in_timestamp_order() {
+    let db = db();
+    let d = prep(&[
+        db.get("Necrodominance").unwrap().clone(),
+        card("Vessel", "{2}", "Artifact", "You have no maximum hand size.", None),
+        card("Ringlet", "{2}", "Artifact", "Your maximum hand size is ten.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    assert_eq!(g.max_hand_size(0), 7);
+    let v = put(&mut g, 0, 1);
+    assert_eq!(g.max_hand_size(0), usize::MAX);
+    let n = put(&mut g, 0, 0);
+    assert_eq!(g.max_hand_size(0), 5, "Necrodominance is later");
+    let t = put(&mut g, 0, 2);
+    assert_eq!(g.max_hand_size(0), 10, "the latest sets ten");
+    for id in [v, n, t] {
+        let i = g.idx(id).unwrap();
+        g.leave(i, Zone::Graveyard, false);
+    }
+    let n = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    assert_eq!(g.max_hand_size(0), usize::MAX, "the artifact is later now");
+    let i = g.idx(n).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.players[0].px.no_max_hand = g.stamp();
+    put(&mut g, 0, 0);
+    assert_eq!(g.max_hand_size(0), 5, "a later Necrodominance beats an earlier spell's effect too");
+}
+
+/// Echo copies target ability of ours on the stack (CR 707.10), not the last one that
+/// resolved: with the Medic's ability waiting on the stack, the copy gains 3 life, though
+/// the Scribe's draw resolved more recently.
+#[test]
+fn echo_copies_the_ability_on_the_stack() {
+    let db = db();
+    let d = prep(&[
+        db.get("Echo, Perceptive Prodigy").unwrap().clone(),
+        card("Medic", "{W}", "Creature — Human Cleric", "{T}: You gain 3 life.", Some(("1", "1"))),
+        card("Scribe", "{U}", "Creature — Human Wizard", "{T}: Draw a card.", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 10];
+    let echo = put(&mut g, 0, 0);
+    let medic = put(&mut g, 0, 1);
+    let scribe = put(&mut g, 0, 2);
+    let draw = ability_of(&g, scribe, |a| a.text.contains("draw a card"));
+    fire(&mut g, scribe, draw);
+    assert!(g.players[0].last_ability.is_some(), "the Scribe's draw resolved");
+    let gain = ability_of(&g, medic, |a| a.text.contains("gain 3 life"));
+    let i = g.idx(medic).unwrap();
+    let waiting = Pending {
+        ctrl: 0,
+        source: Some(medic),
+        card: g.perms[i].card.unwrap(),
+        back: false,
+        ability: gain as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+    };
+    g.stack.push(StackItem { id: 900, ctrl: 0, kind: StackKind::Ability(waiting) });
+    let life = g.players[0].life;
+    let hand = g.players[0].hand.len();
+    let k = ability_of(&g, echo, |a| a.text.contains("copy target"));
+    fire(&mut g, echo, k);
+    assert_eq!(g.players[0].life, life + 3, "the copy of the Medic's ability");
+    assert_eq!(g.players[0].hand.len(), hand, "not the Scribe's");
+    assert_eq!(g.stack.len(), 1, "the original still waits");
+}
+
+/// 'Planeswalkers you control have "[-2]: ..."' (Way of the Deathbringer, Way of the
+/// Wildspeaker): a planeswalker of ours activates the granted loyalty
+/// ability, paying its own loyalty, once each turn like its other loyalty abilities
+/// (CR 606.3, 613.1f).
+#[test]
+fn granted_loyalty_abilities_are_paid_by_a_planeswalker() {
+    let db = db();
+    for (way, cost, what) in [
+        ("Way of the Deathbringer", 2, "Beast"),
+        ("Way of the Wildspeaker", 4, "Beast"),
+    ] {
+        let wisp = card("Wisp", "{W}", "Creature — Spirit", "", Some(("1", "1")));
+        let d = prep(&[db.get(way).unwrap().clone(), wisp]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let w = put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        let jace = g
+            .perms
+            .iter()
+            .find(|x| x.is(T_PLANESWALKER))
+            .map(|x| x.id)
+            .expect("empower made a Jace");
+        let before = perm(&g, jace).loyalty;
+        let k = ability_of(&g, w, |a| matches!(a.trig, Trig::Loyalty(_)));
+        assert!(g.activate(0, w, k), "{way}");
+        assert_eq!(perm(&g, jace).loyalty, before - cost, "{way}: the Jace pays");
+        assert!(
+            g.perms.iter().any(|x| x.ctrl == 0 && g.perm_name(x).contains(what)),
+            "{way}: its token: {:?}", g.perms.iter().map(|x| g.perm_name(x).to_string()).collect::<Vec<_>>()
+        );
+        assert!(g.activation_plan(0, g.idx(w).unwrap(), k).is_none(), "{way}: the Jace has used its loyalty this turn");
+    }
+}
+
+/// Theorist's Proxy: "{U}, sacrifice ~: the next spell you cast this turn can't be
+/// countered" - the opponent's Counterspell can't counter that spell, and can counter the
+/// one after it.
+#[test]
+fn theorists_proxy_protects_the_next_spell() {
+    let db = db();
+    let d = prep(&[
+        db.get("Theorist's Proxy").unwrap().clone(),
+        db.get("Counterspell").unwrap().clone(),
+        card("Kraken", "{4}{U}{U}", "Creature — Kraken", "", Some(("9", "9"))),
+        db.get("Island").unwrap().clone(),
+    ]);
+    let krakens = |g: &Game| g.perms.iter().filter(|x| g.perm_name(x) == "Kraken").count();
+    let setup = |proxy: bool| {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 13, 'U');
+        lands(&mut g, 1, 2, 'U');
+        g.players[1].hand = vec![1];
+        if proxy {
+            let p = put(&mut g, 0, 0);
+            let k = ability_of(&g, p, |a| a.text.contains("can't be countered"));
+            assert!(g.activate(0, p, k));
+            assert!(g.idx(p).is_none(), "sacrificed");
+        }
+        g.players[0].hand = vec![2, 2];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g
+    };
+    let g = setup(false);
+    assert!(g.players[1].hand.is_empty() && krakens(&g) == 0, "without the Proxy the Kraken is countered");
+    let mut g = setup(true);
+    assert_eq!(g.players[1].hand, vec![1], "no Counterspell on the protected Kraken");
+    assert_eq!(krakens(&g), 1);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.players[1].hand.is_empty() && krakens(&g) == 1, "the next one can be countered again");
+
+}
+
+/// Old Fat Spider Can't See Me, chapter II: "prevent all damage that would be dealt by up
+/// to one target creature for as long as ~ remains on the battlefield" - the opponent's
+/// creature deals no damage until the Saga leaves (CR 615.1, 611.2b).
+#[test]
+fn old_fat_spider_stops_a_creatures_damage_while_it_stays() {
+    let db = db();
+    let d = prep(&[db.get("Old Fat Spider Can't See Me").unwrap().clone(), ogre()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let saga = put(&mut g, 0, 0);
+    let brute = put(&mut g, 1, 1);
+    let k = ability_of(&g, saga, |a| a.text.starts_with("ii"));
+    fire(&mut g, saga, k);
+    assert!(perm(&g, brute).has(NO_DAMAGE_BY), "its damage is prevented");
+    let i = g.idx(saga).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.recalc();
+    assert!(!perm(&g, brute).has(NO_DAMAGE_BY), "until the Saga leaves");
+}
+
+/// The Prismatic Piper as a commander is the colour its deck chose (CR 903.3d): Andrew's
+/// Gandalf deck picks blue, so the Piper is blue and adds blue to the commanders' colour
+/// identity (Command Tower).
+#[test]
+fn the_prismatic_piper_is_its_chosen_colour() {
+    let db = db();
+    let mut deck = crate::deck::Deck::new("Piper");
+    deck.commander = Some("Gandalf, Goblins' Bane".into());
+    deck.partner = Some(crate::deck::PIPER.into());
+    deck.piper_color = Some('U');
+    deck.cards.insert("Island".into(), 30);
+    let d = Prepared::new(&deck, &db);
+    let blue = crate::card::ColorSet::from_char('U').0;
+    let piper = d.cards.iter().find(|c| c.name == crate::deck::PIPER).unwrap();
+    assert_eq!((piper.colors, piper.identity), (blue, blue));
+    let g = game(&[&d, &d]);
+    assert_ne!(g.players[0].px.identity & blue, 0, "blue is in the identity");
+}
+
+/// Sphinx's Approach: "a deck can have any number of cards named ~" - the singleton and
+/// copy limits don't apply to it, as for basic lands (CR 903.5b, 100.2a).
+#[test]
+fn any_number_cards_are_exempt_from_singleton() {
+    let db = db();
+    let rules = crate::db::Rules { enforce_collection: false, ..crate::db::Rules::default() };
+    assert!(rules.singleton);
+    let coll = crate::db::Collection::new(std::path::PathBuf::new(), Default::default());
+    let mut deck = crate::deck::Deck::new("Sphinx");
+    deck.commander = Some("Thanos, the Mad Titan".into());
+    deck.add("Sphinx's Approach", 4);
+    deck.add("Counterspell", 2);
+    let msgs: Vec<String> = deck.validate(&db, &coll, &rules).into_iter().map(|p| p.message).collect();
+    assert!(!msgs.iter().any(|m| m.contains("Sphinx's Approach") && m.contains("singleton")), "{msgs:?}");
+    assert!(msgs.iter().any(|m| m.contains("Counterspell") && m.contains("singleton")), "{msgs:?}");
+}
+
+/// Blasphemous Edict: "you may pay {B} rather than pay this spell's mana cost if there are
+/// thirteen or more creatures on the battlefield" (an alternative cost, CR 118.9) - one
+/// Swamp casts it with thirteen creatures out, not with twelve.
+#[test]
+fn blasphemous_edict_costs_b_with_thirteen_creatures() {
+    let db = db();
+    let d = prep(&[db.get("Blasphemous Edict").unwrap().clone(), ogre(), db.get("Swamp").unwrap().clone()]);
+    for (n, castable) in [(12, false), (13, true)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 1, 'B');
+        for k in 0..n {
+            put(&mut g, k % 2, 1);
+        }
+        g.players[0].hand = vec![0];
+        assert_eq!(g.can_cast(0, Src::Hand(0), CastOpts::default()), castable, "{n} creatures");
+    }
+}
+
+/// Yuriko, Blade of the Mighty: "during combat, players can't cast spells or activate
+/// abilities that aren't mana abilities" - nobody casts during combat, everyone can after.
+#[test]
+fn yuriko_stops_spells_during_combat() {
+    let db = db();
+    let d = prep(&[
+        db.get("Yuriko, Blade of the Mighty").unwrap().clone(),
+        db.get("Giant Growth").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 1, 1, 'G');
+    g.players[1].hand = vec![1];
+    g.in_combat = true;
+    assert!(!g.can_cast(1, Src::Hand(0), CastOpts::default()), "not during combat");
+    g.in_combat = false;
+    assert!(g.can_cast(1, Src::Hand(0), CastOpts::default()), "after combat");
+}

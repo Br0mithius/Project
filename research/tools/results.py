@@ -218,12 +218,17 @@ def add_commander(path, o):
     head = next((l for l in lines if l.startswith("# measure_commander:")), "")
     cmd = head.split(": ", 1)[1].split(" - deck ")[0] if head else o.get("commander", "")
     body = [l for l in lines if not l.startswith("#")]
+    # `--typical K` runs say so in a header line; the baseline names it (not the card list).
+    typ = next((l for l in lines if l.startswith("# baseline: average of ")), "")
+    baseline = ("vanilla stand-in of its cost (spell nearest 3 mana's slot for outside cards)"
+                if not typ else
+                "typical cards: " + typ.split(": ", 1)[1].split("):")[0] + ")")
     rows = []
     for r in csv.DictReader(body, delimiter="\t"):
         rows.append(dict(
             date=r["date"], commit=o["commit"], sim=o.get("sim", r["sim"]), kind="card_value",
             commander=cmd, deck=o["deck"], subject=r["card"],
-            baseline="vanilla stand-in of its cost (spell nearest 3 mana's slot for outside cards)",
+            baseline=baseline,
             games=str(int(r["table_games"]) + int(r["peer_games"])), seed=r["seed"],
             opponents="table 30% + peer field 70% (both kept)", value=r["value"], se=r["se"],
             table_value=r["table_value"], table_se=r["table_se"], peer_value=r["peer_value"],

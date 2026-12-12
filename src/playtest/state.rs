@@ -363,13 +363,14 @@ struct RecalcPlayerValues {
     free_next: Option<(u8, u16)>,
     attacked_power: i16,
     attack_bonus: Option<(i16, i16, u32)>,
-    no_max_hand: bool,
+    no_max_hand: u32,
     drew_from_empty: bool,
     noncombat_damaged_turn: bool,
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
     mountain_bonus: u32,
     jace_instant: u32,
+    next_uncounterable: u32,
     identity: u8,
 }
 
@@ -800,6 +801,7 @@ impl RecalcInputs {
                 gy_start,
                 mountain_bonus,
                 jace_instant,
+                next_uncounterable,
                 identity,
                 grave_in: _,
             } = px;
@@ -956,6 +958,10 @@ impl RecalcInputs {
             piece!(
                 to.values.jace_instant != *jace_instant,
                 to.values.jace_instant = *jace_instant
+            );
+            piece!(
+                to.values.next_uncounterable != *next_uncounterable,
+                to.values.next_uncounterable = *next_uncounterable
             );
             piece!(
                 to.values.identity != *identity,
@@ -1522,6 +1528,12 @@ pub struct SpellOnStack {
     /// when it has left the stack.
     pub outer: (Option<(CardRef, bool)>, Option<i32>),
     pub outer_split: bool,
+    /// A copy of a spell (CR 707.10): it isn't cast and has no card; it ceases to exist
+    /// when it leaves the stack, resolved or countered (707.10a).
+    pub copy: bool,
+    /// This spell can't be countered ("the next spell you cast this turn can't be
+    /// countered": Theorist's Proxy).
+    pub protected: bool,
 }
 
 /// Context for resolving a spell's own abilities.
@@ -2220,8 +2232,9 @@ impl Drop for SourcesScope<'_> {
 /// Per-player facts beyond the core zones and counts.
 #[derive(Debug, Clone, Default)]
 pub struct PlayerExtra {
-    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
-    pub no_max_hand: bool,
+    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation): the
+    /// effect's timestamp (CR 613.7), 0 for none.
+    pub no_max_hand: u32,
     /// How many times each card of the list has been put into this player's graveyard
     /// (`Player::grave_push`): a card that left and came back is a new object (CR 400.7),
     /// no longer a target announced before (`card_subject`).
@@ -2254,6 +2267,9 @@ pub struct PlayerExtra {
     /// The turn Jace's Machinations lets its Jaces' loyalty abilities be activated any time
     /// an instant could be cast.
     pub jace_instant: u32,
+    /// "The next spell you cast this turn can't be countered" (Theorist's Proxy): the turn
+    /// it lasts plus one, 0 for none.
+    pub next_uncounterable: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
 }
@@ -7377,6 +7393,43 @@ impl<'a> Game<'a> {
                         && self.cond_holds(&a.cond, p, Some(i))
                 })
         })
+    }
+
+    /// Player `p`'s maximum hand size (CR 402.2): seven, changed by "you have no maximum hand
+    /// size" (Ms. Marvel, Thought Vessel, Finale of Revelation), "your maximum hand size is
+    /// ten" (The Ten Rings) and "... is five" (Necrodominance), applied in timestamp order
+    /// (CR 613.7): the latest effect decides.
+    pub fn max_hand_size(&self, p: usize) -> usize {
+        let mut best: Option<(u32, usize)> = None;
+        let mut take = |ts: u32, size: usize| {
+            if best.is_none_or(|(t, _)| ts >= t) {
+                best = Some((ts, size));
+            }
+        };
+        if self.players[p].px.no_max_hand != 0 {
+            take(self.players[p].px.no_max_hand, usize::MAX);
+        }
+        for (i, x) in self.perms.iter().enumerate() {
+            if x.ctrl as usize != p {
+                continue;
+            }
+            for a in self.abilities_of(x).iter() {
+                if !matches!(a.trig, Trig::Static) || !self.cond_holds(&a.cond, p, Some(i)) {
+                    continue;
+                }
+                let size = if has!(a.text, "no maximum hand size") {
+                    usize::MAX
+                } else if has!(a.text, "maximum hand size is ten") {
+                    10
+                } else if has!(a.text, "maximum hand size is five") {
+                    5
+                } else {
+                    continue;
+                };
+                take(x.timestamp, size);
+            }
+        }
+        best.map_or(7, |(_, s)| s)
     }
 
     /// Turn bookkeeping for `GameExtra` / `PlayerExtra` at the start of a turn.

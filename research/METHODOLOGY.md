@@ -107,9 +107,12 @@ With few seeds the t row is the honest one.
   (95% Wilson). One deck's record can't fit a parameter: the archenemy focus 1.5 was tuned
   to it, yet 1.0 (sim 62%) and 1.25 (50%) are equally compatible. Treat focus 1.5 as an
   assumption, not a measurement.
-- Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. The
-  calibration metric is the log-loss of the sim's predicted pod win probabilities over all
-  real games and all seats, against the 25% base rate; report it with its game count.
+- Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
+  `game won|lost vs <players> [winner <player>]` after each game, `games tsv` to export rows.
+  `python3 research/tools/calibration.py [--record]` plays each logged pod in the simulator and
+  reports the hero's record vs the expected wins (exact Poisson-binomial p, Wilson interval) and
+  the log-loss per game against the 25% base rate, with a bootstrap interval over games; it also
+  checks the league leaderboard against today's deck files.
 - Stand-ins built from assumptions (Will, Drake) are not evidence about real strength;
   any parameter tuned against a stand-in inherits its uncertainty.
 
