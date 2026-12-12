@@ -227,7 +227,7 @@ impl LabAuto {
     fn label(self) -> &'static str {
         match self {
             LabAuto::Off => "nothing (run it by hand)",
-            // The browser runs a Lab phase on one worker: far slower than the desktop app.
+            // The browser's workers are slower than the desktop app's threads: no time given.
             LabAuto::Quick if WEB => "a quick lab",
             LabAuto::Thorough if WEB => "a thorough lab",
             LabAuto::Quick => "a quick lab (about 1 minute)",
