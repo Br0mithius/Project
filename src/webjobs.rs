@@ -8,7 +8,8 @@
 //! page as `ranking::rank_all` does); a Playtest Lab phase, measured card power and the
 //! synergy test (their games split over all the workers, see `run_farmed`); the Home
 //! forecast and the optimiser (and auto-build's refine), one worker each: the optimiser
-//! replays too much non-game work per round to gain from the split. They run the same
+//! replays too much non-game work per round to gain from the split. Scryfall tags download
+//! on a worker too, since only a worker may wait on the network. They run the same
 //! functions as the desktop app's threads.
 //!
 //! Only in the browser build (wasm32-unknown-unknown).
@@ -114,6 +115,8 @@ enum Job {
     Season { seed: u64 },
     /// The card synergy (package) test.
     Synergy { deck: Deck, cards: Vec<String>, games: u32, table: bool, seed: u64 },
+    /// Scryfall tags for the cards of these sets (`tags::download`; requests may block here).
+    Tags { sets: Vec<String> },
 }
 
 /// What a farmed slice answers: the job's finished answer (bincode), or its games of
@@ -241,6 +244,7 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
     let never = AtomicBool::new(false);
     match job {
         Job::Farmed { .. } => Vec::new(),
+        Job::Tags { sets } => ser(&crate::tags::download(&sets)),
         Job::Rank { slice, slices } => {
             let options = ranking::candidates(&db, &coll, &rules);
             let bed = TestBed::new(&db, &rules);
@@ -639,6 +643,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Measure { .. } => "card power",
         Job::Season { .. } => "season simulation",
         Job::Synergy { .. } => "synergy test",
+        Job::Tags { .. } => "Scryfall tags",
     }
 }
 
@@ -1056,5 +1061,18 @@ pub fn season(
         let s: crate::season::Season =
             s.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
         done(crate::opponents::adopt(&db, &r, seed, s));
+    })
+}
+
+/// Scryfall tags downloaded on a worker (the page can't wait on the network); `done` gets
+/// the file and the number of tags found, for the page to save (`tags::save`).
+pub fn tags(
+    coll: &Collection,
+    rules: &Rules,
+    sets: Vec<String>,
+    done: impl FnOnce(Result<(crate::tags::TagsFile, usize), String>) + 'static,
+) -> bool {
+    run(coll, rules, Job::Tags { sets }, |_| {}, || false, move |r: Option<Result<_, String>>| {
+        done(r.unwrap_or_else(|| Err("the worker stopped".into())))
     })
 }
