@@ -2834,7 +2834,7 @@ mod tests {
     #[test]
     fn autobuild_is_legal() {
         let (db, coll) = setup();
-        let rules = Rules::default();
+        let rules = Rules::sixty();
         let boss = db.get("Boss").unwrap().clone();
         let (deck, short) = autobuild(&boss, &db, &coll, &rules, None, None);
         assert_eq!(short, 0);
@@ -3199,7 +3199,7 @@ mod power_tests {
 
     #[test]
     fn land_recommendation_stops_at_the_goal() {
-        let rules = Rules::default();
+        let rules = Rules::sixty();
         assert_eq!(land_goal(&rules), 26);
         assert_eq!(recommended_lands(2.4, &rules), 25);
         assert_eq!(recommended_lands(3.0, &rules), 26);

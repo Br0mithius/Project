@@ -50,10 +50,47 @@ pub fn data_dir(args: &[String]) -> PathBuf {
     target
 }
 
-/// Writes the empty starter pool (with its how-to header) if there isn't one yet.
+/// The owner's pool as an earlier version shipped it (before his Reality Fracture packs):
+/// a data folder holding exactly this is brought up to date.
+const EARLIER_COLLECTIONS: [&str; 1] =
+    [include_str!("../league_data/brom_pool_before_reality_fracture.txt")];
+
+/// Writes the shipped pool (the owner's league pool, with its how-to header) if there isn't
+/// one yet, and replaces only a pool that is the empty starter (no card lines) or exactly an
+/// earlier shipped pool. Any other pool is the user's own and is never touched. The old file
+/// is kept first as `collection.before-update.txt` (`...-2.txt` and on if that exists), and
+/// nothing is written unless that copy succeeded.
 fn ensure_collection(dir: &Path) {
-    if !dir.join("collection.txt").exists() {
-        let _ = std::fs::write(dir.join("collection.txt"), DEFAULT_COLLECTION);
+    let path = dir.join("collection.txt");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+        return;
+    };
+    let counts = |t: &str| {
+        let mut m: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
+        for (n, name) in t.lines().filter_map(crate::db::parse_count_line) {
+            *m.entry(name).or_insert(0) += n;
+        }
+        m
+    };
+    let have = counts(&text);
+    let replace = have.is_empty() || EARLIER_COLLECTIONS.iter().any(|e| counts(e) == have);
+    if !replace || have == counts(DEFAULT_COLLECTION) {
+        return;
+    }
+    let backup = (1..1000)
+        .map(|k| {
+            dir.join(if k == 1 {
+                "collection.before-update.txt".to_string()
+            } else {
+                format!("collection.before-update-{k}.txt")
+            })
+        })
+        .find(|p| !p.exists());
+    if let Some(b) = backup {
+        if std::fs::copy(&path, &b).is_ok() {
+            let _ = std::fs::write(&path, DEFAULT_COLLECTION);
+        }
     }
 }
 
@@ -126,6 +163,38 @@ pub fn seed_league_data(dir: &Path) -> bool {
 #[cfg(test)]
 mod league_data_tests {
     use super::*;
+
+    /// The shipped pool is the owner's (league_data's copy); only the empty starter or an
+    /// earlier shipped pool is replaced.
+    #[test]
+    fn shipped_pool_is_the_owners_and_updates_older_copies() {
+        let lines = |t: &str| {
+            let mut v: Vec<(u32, String)> =
+                t.lines().filter_map(crate::db::parse_count_line).collect();
+            v.sort_by(|a, b| a.1.cmp(&b.1));
+            v
+        };
+        let league = include_str!("../league_data/brom_pool_after_round4.txt");
+        assert_eq!(lines(DEFAULT_COLLECTION), lines(league));
+        assert!(lines(DEFAULT_COLLECTION).iter().any(|(_, n)| n == "Saheeli, Jewel of Avishkar"));
+        let dir = std::env::temp_dir().join(format!("msh_pool_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("collection.txt");
+        // The empty starter and the owner's earlier shipped pool are updated, with a backup.
+        std::fs::write(&path, "# my pool\n").unwrap();
+        ensure_collection(&dir);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
+        assert!(dir.join("collection.before-update.txt").exists());
+        std::fs::write(&path, EARLIER_COLLECTIONS[0]).unwrap();
+        ensure_collection(&dir);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_COLLECTION);
+        assert!(dir.join("collection.before-update-2.txt").exists());
+        // Anyone else's pool, even one made only of the owner's cards, is left alone.
+        std::fs::write(&path, "1 Sol Ring\n1 Doctor Doom\n").unwrap();
+        ensure_collection(&dir);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "1 Sol Ring\n1 Doctor Doom\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn league_table_installs_once_and_keeps_a_backup() {

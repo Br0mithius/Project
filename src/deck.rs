@@ -394,7 +394,7 @@ mod tests {
     #[test]
     fn validation_catches_problems() {
         let db = db();
-        let rules = Rules::default();
+        let rules = Rules::sixty();
         let mut d = Deck::new("t");
         d.commander = Some("Red Hulk".into());
         d.add("Web Up", 3);
