@@ -1,0 +1,347 @@
+//! The coverage audit of 12 Dec 2026: abilities the coverage report used to call
+//! "approximated" by a blanket default for their effect category (Dig, OtherCounters,
+//! Lock, Copy, FreeSpell, Doubler), statics with no parsed effect that the simulator reads
+//! from the text, and "as ~ enters, choose" - each one checked against its card's text and
+//! the Comprehensive Rules. An exact entry names the test that shows it
+//! (`conformance_tests.rs` or an older test); an approximated one says what differs. The
+//! ranked list of the gaps: `research/rules/approximated-audit-2026-12-12.md`.
+//!
+//! An entry applies to every ability of the named card whose text (lower case, the card's
+//! name as "~") starts with `text`. `card_coverage` uses it in place of the category
+//! default.
+
+use super::coverage::Handling;
+
+/// One audited ability.
+pub struct Audited {
+    pub card: &'static str,
+    /// The start of the ability's text.
+    pub text: &'static str,
+    pub how: Handling,
+    pub note: &'static str,
+    /// The test that shows it ("module::function"); empty where nothing in the game state
+    /// changes or the entry is approximated.
+    pub test: &'static str,
+}
+
+const fn a(
+    card: &'static str,
+    text: &'static str,
+    how: Handling,
+    note: &'static str,
+    test: &'static str,
+) -> Audited {
+    Audited {
+        card,
+        text,
+        how,
+        note,
+        test,
+    }
+}
+
+/// The audited abilities, cards in the Thanos list, the league decks and the peer field
+/// first.
+pub const AUDITED: &[Audited] = &[
+    a("Avengers Tower", "{4}, {t}: look at the top three cards of", Handling::Exact, "the top three; only a Hero card may be taken; the rest go to the bottom", "conformance_tests::avengers_tower_takes_only_a_hero_from_the_top_three"),
+    a("Dáin, Lord of the Iron Hills", "as long as you have an enduring story, c", Handling::Exact, "attack tax {1} per creature while you have an enduring story (CR 508.1h)", "conformance_tests::dain_taxes_attacks_only_with_an_enduring_story"),
+    a("Political Triumph", "whenever a creature you control enters, ", Handling::Exact, "scry 1 and a plan counter; the fourth fires its sacrifice ability", "conformance_tests::political_triumph_goes_off_on_its_fourth_plan_counter"),
+    a("Thor, God of Thunder", "when ~ enters, exile target equipment, i", Handling::Exact, "exiles the targeted graveyard card; playable until the end of your next turn", "conformance_tests::thor_card_is_playable_until_the_end_of_the_next_turn"),
+    a("Thought Vessel", "you have no maximum hand size.", Handling::Exact, "no discard to hand size at cleanup", "tests::thought_vessel_means_no_maximum_hand_size"),
+    a("Captain Marvel, Earth's Protector", "{5}{w}{w}: put a +1/+1 counter and an in", Handling::Exact, "a +1/+1 counter and an indestructible counter (a keyword counter, CR 122.1b)", "conformance_tests::captain_marvel_power_up_adds_an_indestructible_counter"),
+    a("Ghalta the Immovable", "~ costs {x} less to cast, where x is the", Handling::Exact, "costs {X} less: the greatest toughness among your creatures", "conformance_tests::ghaltas_and_the_lord_of_the_eagles_cost_x_less"),
+    a("Ghalta the Immovable", "creatures you control can attack as thou", Handling::Exact, "rule bit: your defenders can attack", "tests::rule_changing_statics"),
+    a("Ghalta the Immovable", "each creature you control with toughness", Handling::Exact, "rule bit: toughness assigns the combat damage when greater", "tests::rule_changing_statics"),
+    a("Rapid Rescue", "mill two cards. you may put a permanent ", Handling::Exact, "mills two; a permanent card from those two to hand; gain 2", "tests::milled_and_returned_cards_are_the_kind_named"),
+    a("Secluded Courtyard", "as ~ enters, choose a creature type.", Handling::Exact, "the type is fixed when the game starts (the deck's most common creature type, a legal choice; players are not asked); its coloured mana pays only for that type", "conformance_tests::secluded_courtyard_mana_pays_only_for_the_chosen_type"),
+    a("Propaganda", "creatures can't attack you unless their ", Handling::Exact, "attack tax {2} per attacking creature (CR 508.1h)", "tests::cost_taxes_and_reductions"),
+    a("Captain America's Shield", "whenever equipped creature attacks, tap ", Handling::Exact, "taps a creature of the defending player; only a tap", "conformance_tests::captain_americas_shield_only_taps"),
+    a("Super-Adaptoid", "~'s power is equal to the number of lege", Handling::Exact, "characteristic-defining power: legendary creatures you control (CR 604.3)", "conformance_tests::power_set_by_counting"),
+    a("Super-Adaptoid", "whenever ~ enters or attacks, choose ano", Handling::Exact, "targets another creature; a keyword counter for each listed keyword it lacks", "audit_triggers_tests::super_adaptoid_targets_the_creature_whose_keywords_it_copies"),
+    a("Boughside Wanderers", "when ~ enters, look at the top four card", Handling::Approx, "GAP: \"a permanent card\" isn't read as a restriction, so any card of the top four (even an instant or sorcery) can be taken", ""),
+    a("Captain Mar-Vell, Space-Born", "as long as an opponent has cast a spell ", Handling::Exact, "your spells have flash while an opponent has cast a spell this turn", "conformance_tests::captain_mar_vell_gives_flash_after_an_opponents_spell"),
+    a("Garruk, Veiled Butcher", "if a creature an opponent controls would", Handling::Exact, "an opponent's creature that would die is exiled instead (CR 614.6)", "conformance_tests::garruk_exiles_opponents_dying_creatures"),
+    a("Koma, World-Eater", "~ can't be countered.", Handling::Exact, "compiled: the spell can't be countered", "conformance_tests::koma_and_ruric_thar_cant_be_countered"),
+    a("Etali, Primal Storm", "whenever ~ attacks, exile the top card o", Handling::Exact, "top card of each library; any number cast free, under your control", "tests::free_spells_from_the_top_of_libraries"),
+    a("Ghalta, Primal Hunger", "~ costs {x} less to cast, where x is the", Handling::Exact, "costs {X} less: the total power of your creatures", "conformance_tests::ghaltas_and_the_lord_of_the_eagles_cost_x_less"),
+    a("Mjölnir, Hammer of Thor", "double all damage equipped creature woul", Handling::Exact, "doubles damage the equipped creature deals, only that creature", "conformance_tests::mjolnir_doubles_only_the_equipped_creatures_damage"),
+    a("Secret Invasion", "when ~ enters, exile up to one target cr", Handling::Approx, "GAP: the exile part is exact, but \"becomes a copy\" takes only power/toughness, keywords and the creature/artifact type; name, other types and abilities aren't copied (CR 707.2)", ""),
+    a("Chandra, Torch of Defiance", "[+1]: exile the top card of your library", Handling::Exact, "the top card is cast if castable, otherwise 2 damage to each opponent", "conformance_tests::chandra_torch_casts_the_top_card_or_deals_two"),
+    a("Daredevil, Man Without Fear", "you may look at the top card of your lib", Handling::Exact, "information only: no effect on the game state", ""),
+    a("Daredevil, Man Without Fear", "whenever you attack, you may exile the t", Handling::Exact, "top card exiled, playable this turn; +2/+1 if it is a Hero card", "conformance_tests::daredevil_exiles_the_top_card_and_grows_for_a_hero"),
+    a("Draconic Visitor", "if one or more artifact tokens would be ", Handling::Exact, "artifact tokens become that many 5/5 flying Dragons (CR 614.1a)", "tests::draconic_visitor_turns_artifact_tokens_into_dragons"),
+    a("Heraldic Banner", "as ~ enters, choose a color.", Handling::Exact, "the colour is chosen as it enters and kept for its mana and its +1/+0", "tests::heraldic_banner_keeps_the_colour_chosen_as_it_enters"),
+    a("Hulk, Gamma Goliath", "power-up abilities of other creatures yo", Handling::Exact, "other creatures' power-up costs {3} less (generic only)", "conformance_tests::hulk_reduces_other_creatures_power_up"),
+    a("Uncharted Haven", "as ~ enters, choose a color.", Handling::Exact, "the colour is chosen as it enters; one colour of mana", "tests::heraldic_banner_keeps_the_colour_chosen_as_it_enters"),
+    a("Herald of Eternal Dawn", "you can't lose the game and your opponen", Handling::Exact, "you can't lose and opponents can't win (CR 104.3)", "tests::hands_life_and_the_game"),
+    a("Death to Our Enemies", "whenever you cast a noncreature spell, c", Handling::Exact, "a tapped Treasure and a plan counter; the fourth deals 7 divided", "conformance_tests::death_to_our_enemies_makes_treasure_and_deals_seven_on_the_fourth"),
+    a("Beorn the Fierce", "at the beginning of combat on your turn, put a tra", Handling::Exact, "a trample counter on a creature of yours, which becomes a Bear", "conformance_tests::beorn_gives_a_trample_counter_and_makes_a_bear"),
+    a("Bifur, Melodic Rider", "as long as you have an enduring story, i", Handling::Exact, "a Dwarf's triggered ability triggers twice with an enduring story", "tests::bifur_doubles_dwarf_triggers_with_an_enduring_story"),
+    a("Chandra, Flameshaper", "[+2]: add {r}{r}{r}. exile the top three", Handling::Exact, "{R}{R}{R}; three cards exiled, one of them playable this turn", "conformance_tests::chandra_flameshaper_plus_two_makes_one_of_three_playable"),
+    a("Cosmic Cube", "whenever you attack, look at the top six", Handling::Exact, "a spell from the top six with mana value up to the attackers' greatest power, cast free; rest to the bottom", "conformance_tests::cosmic_cube_casts_a_spell_no_bigger_than_the_attackers_power"),
+    a("Gandalf, Goblins' Bane", "look at the top two cards of your librar", Handling::Exact, "exiled face down, playable while you control a Wizard", "tests::flameshape_cards_need_a_wizard"),
+    a("Ghalta the Unstoppable", "~ costs {x} less to cast, where x is the", Handling::Exact, "costs {X} less: the greatest power among your creatures", "tests::self_reductions_equip_flashback_and_modes"),
+    a("Captain America, Super-Soldier", "~ enters with a shield counter on him.", Handling::Exact, "enters with a shield counter", "conformance_tests::captain_america_enters_with_a_shield_counter"),
+    a("Captain America, Super-Soldier", "as long as ~ has a shield counter on him", Handling::Exact, "you and other Heroes have hexproof while he has a shield counter", "tests::captain_america_super_soldier_gives_his_player_hexproof"),
+    a("Drake Hatcher", "whenever ~ deals combat damage to a play", Handling::Exact, "incubation counters equal to the damage dealt", "tests::drake_hatcher_gets_a_counter_for_each_damage"),
+    a("Enigma Drake", "~'s power is equal to the number of inst", Handling::Exact, "characteristic-defining power: instants and sorceries in your graveyard", "conformance_tests::power_set_by_counting"),
+    a("Fin Fang Foom", "whenever you cast an instant or sorcery ", Handling::Approx, "GAP: the trigger and counters are exact; a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Gratuitous Violence", "if a creature you control would deal dam", Handling::Exact, "doubles damage from creatures you control, not spells", "tests::gratuitous_violence_doubles_only_creatures_damage"),
+    a("Leyline Axe", "if ~ is in your opening hand, you may be", Handling::Exact, "starts the game on the battlefield from the opening hand (CR 103.6)", "conformance_tests::leyline_axe_begins_the_game_on_the_battlefield"),
+    a("Mirkwood Pathmaker", "~'s power and toughness are each equal t", Handling::Exact, "characteristic-defining power and toughness: lands you control", "conformance_tests::power_set_by_counting"),
+    a("Nick Fury, Agent of S.H.I.E.L.D.", "{w}{u}{b}{r}{g}: put two +1/+1 counters ", Handling::Approx, "GAP: a Hero, Equipment or Vehicle card goes onto the battlefield, but a double-faced card isn't offered the transform", ""),
+    a("Ruric Thar, Magecrusher", "~ can't be countered.", Handling::Exact, "compiled: the spell can't be countered", "conformance_tests::koma_and_ruric_thar_cant_be_countered"),
+    a("Spinner of Souls", "whenever another nontoken creature you c", Handling::Exact, "reveals until a creature card: to hand, the rest to the bottom", "conformance_tests::spinner_of_souls_finds_the_next_creature_card"),
+    a("Thranduil's Company", "as long as you control another elf, you ", Handling::Exact, "an extra land drop while you control another Elf", "conformance_tests::extra_land_drops_with_and_without_a_condition"),
+    a("Twinflame Tyrant", "if a source you control would deal damag", Handling::Exact, "doubles damage to opponents and their permanents only", "tests::twinflame_tyrant_doubles_damage_to_opponents_only"),
+    a("Hapatra, the Desert Frost", "when ~ enters, for each opponent, tap up", Handling::Exact, "one target per opponent, tapped with a stun counter", "conformance_tests::hapatra_taps_and_stuns_one_creature_per_opponent"),
+    a("The Lord of the Eagles", "~ costs {x} less to cast, where x is the", Handling::Exact, "costs {X} less: the total power of your fliers", "conformance_tests::ghaltas_and_the_lord_of_the_eagles_cost_x_less"),
+    a("Doc Samson, Super Psychiatrist", "if you would put one or more counters on", Handling::Exact, "one more of each kind of counter you put on your permanents (CR 616.1 order)", "tests::doc_samson_adds_one_counter_of_each_kind"),
+    a("Traxos, Academy Guardian", "~ costs {2} less to cast if you've cast ", Handling::Exact, "costs {2} less after a noncreature spell this turn", "conformance_tests::traxos_costs_two_less_after_a_noncreature_spell"),
+    a("Bard, King of Dale", "if one or more tokens would be created u", Handling::Exact, "tokens created under your control are doubled (CR 614.1a)", "conformance_tests::bard_doubles_our_tokens_only"),
+    a("Bilbo, Thief in the Night", "spells you cast from anywhere other than", Handling::Exact, "spells cast from outside the hand cost {1} less", "tests::bilbo_only_reduces_spells_cast_from_outside_the_hand"),
+    a("Chandra, Chill of Compliance", "[-x]: tap target artifact or creature. p", Handling::Exact, "taps the target and puts X stun counters on it", "conformance_tests::chandra_chill_minus_x_taps_and_stuns_x"),
+    a("Doom Reigns Supreme", "whenever a villain you control enters, e", Handling::Exact, "each opponent loses 1, you gain 1, a plan counter", "conformance_tests::doom_reigns_supreme_casts_two_of_the_opponents_top_five"),
+    a("Doom Reigns Supreme", "when the fifth plan counter is put on ~,", Handling::Exact, "on the fifth: target opponent exiles five; up to two cast free", "conformance_tests::doom_reigns_supreme_casts_two_of_the_opponents_top_five"),
+    a("Jessica Jones, Private Eye", "{t}, put a stun counter on ~: exile the ", Handling::Exact, "the top X (her power) exiled, playable this turn", "tests::free_casts_and_casting_from_other_zones"),
+    a("Kíli the Resourceful", "as long as you have an enduring story, y", Handling::Exact, "the first equip each turn costs {0} with an enduring story", "conformance_tests::kili_makes_the_first_equip_each_turn_free_with_an_enduring_story"),
+    a("Loot, Exuberant Explorer", "you may play an additional land on each ", Handling::Exact, "an extra land drop each turn", "conformance_tests::extra_land_drops_with_and_without_a_condition"),
+    a("Loot, Exuberant Explorer", "{4}{g}{g}, {t}: look at the top six card", Handling::Exact, "a creature card with mana value up to your lands onto the battlefield; rest to the bottom", "conformance_tests::loot_puts_a_creature_no_bigger_than_your_lands_onto_the_battlefield"),
+    a("Loot, the Anomaly", "if ~'s power is negative, he assigns com", Handling::Exact, "rule bit: negative power assigns damage as positive", "tests::rule_changing_statics"),
+    a("Part in Friendship", "whenever a nontoken creature you control", Handling::Exact, "reveals until a creature card: onto the battlefield if small enough, else to hand", "conformance_tests::part_in_friendship_puts_the_creature_into_play_or_hand"),
+    a("Sting, Bilbo's Sword", "when ~ enters, put a hone counter on ~ f", Handling::Exact, "a hone counter per opposing creature; attaches to your creature", "conformance_tests::sting_hones_for_each_opposing_creature_and_attaches"),
+    a("Surveillance Phantasm", "as long as you've scried or surveilled t", Handling::Exact, "can attack despite defender after a scry or surveil this turn", "conformance_tests::surveillance_phantasm_attacks_after_a_scry"),
+    a("Thalia, the Survivor", "noncreature spells your opponents cast c", Handling::Exact, "opponents' noncreature spells cost {1} more", "tests::cost_taxes_and_reductions"),
+    a("The Wondrous Wasp", "when ~ enters, tap up to one target crea", Handling::Exact, "taps once; no abilities while the Wasp remains", "tests::wondrous_wasp_taps_once_and_blanks_while_it_remains"),
+    a("Vivien Reid", "[+1]: look at the top four cards of your", Handling::Exact, "a creature or land card from the top four; rest to the bottom", "conformance_tests::vivien_reid_takes_a_creature_or_land_card"),
+    a("Absorbing Man", "at the beginning of your first main phas", Handling::Approx, "GAP: becoming a copy of a noncreature permanent copies nothing (he stays a 4/4); \"becomes a copy\" takes only power/toughness, keywords and the creature/artifact type; name, other types and abilities aren't copied (CR 707.2)", ""),
+    a("Adaptive Automaton", "as ~ enters, choose a creature type.", Handling::Exact, "the type is chosen as it enters (most common among your creatures) and kept", "tests::adaptive_automaton_is_the_chosen_type"),
+    a("Ajani Resolute", "whenever you gain life, put a loyalty co", Handling::Exact, "a loyalty counter on itself when you gain life", "conformance_tests::loyalty_counters_from_triggers"),
+    a("Alien Invasion", "at the beginning of combat on your turn,", Handling::Exact, "a hasty Alien with a +1/+1 counter per invasion counter, then an invasion counter", "conformance_tests::alien_invasion_tokens_grow_with_its_invasion_counters"),
+    a("An Unexpected Party", "as ~ enters, choose a creature type.", Handling::Approx, "the creature type isn't fixed as it enters: \"of the chosen type\" bonuses follow the type most of your creatures share; not checked by a test in this audit", ""),
+    a("Archmage of Runes", "instant and sorcery spells you cast cost", Handling::Exact, "instants and sorceries cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Ares, God of War", "~ attacks each combat if able.", Handling::Exact, "must attack each combat if able", "conformance_tests::creatures_that_attack_each_combat_must_attack"),
+    a("Authority of the Consuls", "creatures your opponents control enter t", Handling::Exact, "opponents' creatures enter tapped", "tests::more_rule_statics_and_turn_cost_changes"),
+    a("Ballyrush Banneret", "kithkin spells and soldier spells you ca", Handling::Exact, "Kithkin and Soldier spells cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Banner of Kinship", "as ~ enters, choose a creature type. ~ e", Handling::Exact, "the type is chosen as it enters; a fellowship counter per creature of that type", "tests::kellan_soulstone_sanctuary_and_banner_of_kinship"),
+    a("Bard's Company", "you may cast ~ as though it had flash if", Handling::Exact, "flash while you control a Human", "tests::bards_company_has_flash_with_a_human"),
+    a("Baron Helmut Zemo", "exile any number of black cards from you", Handling::Approx, "casting copies of exiled cards is simplified; not checked by a test in this audit", ""),
+    a("Baron Strucker, HYDRA Overlord", "villain spells you cast cost {1} less to", Handling::Exact, "Villain spells cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Blazing Crescendo", "exile the top card of your library. unti", Handling::Exact, "the top card is always exiled; playable until the end of your next turn", "tests::blazing_crescendo_always_exiles_the_top_card"),
+    a("Bombur, Gentle Dreamer", "~ doesn't untap during your untap step u", Handling::Exact, "doesn't untap unless you have an enduring story", "conformance_tests::creatures_that_dont_untap"),
+    a("Cantankerous Keepers", "when ~ enters, mill four cards, then put", Handling::Exact, "mills four; every Elf card among them to hand", "conformance_tests::more_mills_take_the_kind_named"),
+    a("Chief Warg's Company", "~ can't attack unless you control two or", Handling::Exact, "can't attack without two other Wolves", "tests::attack_restrictions_and_granted_ward"),
+    a("Claim the Kingdom", "whenever a land you control enters, put ", Handling::Exact, "a +1/+1 counter and a plan counter; the fourth fires", "tests::sagas_plans_and_jace"),
+    a("Claim the Kingdom", "when the fourth plan counter is put on ~", Handling::Exact, "on the fourth plan counter: sacrificed, an indestructible counter on your creature", "tests::sagas_plans_and_jace"),
+    a("Codie, Ravenous Codex", "whenever you cast a prepared spell, copy", Handling::Approx, "a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Construct a Cosmic Cube", "whenever you draw your second card each ", Handling::Approx, "the plan counter is played like Political Triumph's; this card's draw trigger is not checked by a test in this audit", ""),
+    a("Consuming Aberration", "~'s power and toughness are each equal t", Handling::Exact, "characteristic-defining P/T: cards in opponents' graveyards", "conformance_tests::more_power_set_by_counting"),
+    a("Crimson Operative", "when ~ enters, exile the top card of you", Handling::Exact, "the top card exiled, playable until the end of your next turn", "conformance_tests::impulse_draws_play_for_the_time_named"),
+    a("Crusader of Odric", "~'s power and toughness are each equal t", Handling::Exact, "characteristic-defining P/T: creatures you control", "tests::counters_on_entering_and_counted_power"),
+    a("Cryotheory Adept", "{3}{u}, exile ~ from your graveyard: tap", Handling::Approx, "tap and stun are exact, but the graveyard activation is not checked by a test in this audit", ""),
+    a("Crystal Barricade", "prevent all noncombat damage that would ", Handling::Approx, "prevents noncombat damage to your other creatures; not checked by a test in this audit", ""),
+    a("Curator of Destinies", "~ can't be countered.", Handling::Exact, "compiled: the spell can't be countered", "conformance_tests::more_spells_that_cant_be_countered"),
+    a("Curator of Destinies", "when ~ enters, look at the top five card", Handling::Exact, "two piles of the top five; the opponent hands over the lesser pile, the other goes to the graveyard (same code as Riddles in the Dark)", "tests::two_piles_give_the_lesser_half_of_the_cards_looked_at"),
+    a("Diamond Mare", "as ~ enters, choose a color.", Handling::Approx, "the colour choice is not checked by a test in this audit", ""),
+    a("Divining Duelist", "when ~ enters, choose one —", Handling::Approx, "modal tap/lock modes are not checked by a test in this audit", ""),
+    a("Doubling Season", "if an effect would create one or more to", Handling::Exact, "tokens created under your control are doubled", "conformance_tests::doubling_season_doubles_tokens"),
+    a("Doubling Season", "if an effect would put one or more count", Handling::Exact, "counters put on your permanents are doubled, in the controller's order (CR 616.1)", "tests::doubling_season_doubles_every_kind_of_counter"),
+    a("Dragonlord's Servant", "dragon spells you cast cost {1} less to ", Handling::Exact, "Dragon spells cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Dreaded Bat-Cloud", "~ costs {3} less to cast if a creature d", Handling::Exact, "costs {3} less if a creature died this turn", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Dwalin, Weaponmaster", "whenever ~ enters or attacks, put a hone", Handling::Exact, "a hone counter on each Equipment you control (+1/+0 each)", "tests::dwalins_hone_counters_grant_power"),
+    a("Dwarven Mauler", "equip abilities you activate that target", Handling::Approx, "equip costs {2} less when it targets ~; not checked by a test in this audit", ""),
+    a("Dáin's Company", "when ~ enters, look at the top four card", Handling::Exact, "a Dwarf or Equipment card from the top four; rest to the bottom", "conformance_tests::more_looks_at_the_top_four_take_the_kind_named"),
+    a("Earth's Mightiest Heroes", "reveal the top eight cards of your libra", Handling::Approx, "reveal eight, creature cards onto the battlefield (teamwork: any number); not checked by a test in this audit", ""),
+    a("Eaten by Piranhas", "enchanted creature loses all abilities a", Handling::Exact, "loses all abilities; a black 1/1 Skeleton (layers 4-7b)", "tests::characteristic_changes_and_odd_effects"),
+    a("Echo, Perceptive Prodigy", "{1}, {t}: copy target activated or trigg", Handling::Approx, "copies the last ability of the kind that resolved for its controller, not an ability still on the stack (CR 707.10)", ""),
+    a("Elven Raft-Steerer", "whenever a land you control enters, choo", Handling::Approx, "modal tap/lock modes are not checked by a test in this audit", ""),
+    a("Enchanted River's Grasp", "when ~ enters, tap enchanted creature an", Handling::Approx, "taps the creature, but \"remove all counters\" clears only +1/+1, shield and generic counters, not stun or keyword counters", ""),
+    a("Enchanted River's Grasp", "enchanted creature loses all abilities a", Handling::Exact, "loses all abilities and doesn't untap", "tests::enters_tapped_doesnt_untap_and_vehicles"),
+    a("Esgaroth Garrison", "~'s power is equal to the number of crea", Handling::Exact, "characteristic-defining power: creatures you control", "conformance_tests::more_power_set_by_counting"),
+    a("Faebloom Trick", "create two 1/1 blue faerie creature toke", Handling::Approx, "the reflexive tap is not checked by a test in this audit", ""),
+    a("Fblthp, Knows the Way", "~'s power is equal to the number of basi", Handling::Exact, "characteristic-defining power: basic land types among your lands", "conformance_tests::more_power_set_by_counting"),
+    a("Flamewake Phoenix", "~ attacks each combat if able.", Handling::Exact, "must attack each combat if able", "conformance_tests::creatures_that_attack_each_combat_must_attack"),
+    a("Flourishing Grapple", "target creature or planeswalker an oppon", Handling::Exact, "the target loses all abilities until end of turn, then is dealt the damage", "tests::flourishing_grapple_blanks_and_gaze_in_wonder_taps_two"),
+    a("Frozen in Ice", "when ~ enters, tap enchanted creature.", Handling::Exact, "taps the enchanted creature", "tests::frozen_in_ice_stops_untap_effects"),
+    a("Frozen in Ice", "enchanted creature loses all abilities a", Handling::Exact, "loses all abilities and can't become untapped", "tests::frozen_in_ice_stops_untap_effects"),
+    a("Gardenize", "whenever a creature you control dies, pu", Handling::Exact, "charge counters, counted by its mana ability", "tests::gardenize_koth_angelic_destiny_and_dryad_militant"),
+    a("Geist of Saint Thalia", "noncreature spells you cast cost {1} les", Handling::Exact, "noncreature spells cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Genesis Wave", "reveal the top x cards of your library. ", Handling::Approx, "permanent cards with mana value X or less onto the battlefield, the rest to the graveyard; not checked by a test in this audit", ""),
+    a("Getaway Barrel", "when ~ is put into a graveyard from the ", Handling::Approx, "a random creature card of the top thirteen onto the battlefield; not checked by a test in this audit", ""),
+    a("Giada, Font of Hope", "each other angel you control enters with", Handling::Approx, "extra +1/+1 counters for each Angel you already control; not checked by a test in this audit", ""),
+    a("Giant-Sized Flying Ant", "when ~ enters, choose one —", Handling::Approx, "modal tap/lock modes are not checked by a test in this audit", ""),
+    a("Gigantic Big Bear", "~ can't be countered.", Handling::Exact, "compiled: the spell can't be countered", "conformance_tests::more_spells_that_cant_be_countered"),
+    a("Gollum, Riddle Master", "as ~ enters, choose odd or even.", Handling::Exact, "odd or even is chosen as it enters", "tests::gollum_riddle_master_triggers_on_the_chosen_parity"),
+    a("Grappling Kraken", "whenever a land you control enters, tap ", Handling::Exact, "taps the target and puts a stun counter on it", "conformance_tests::tap_and_stun_effects"),
+    a("Grim Reaper, Lethal Legionnaire", "whenever ~ attacks, you may pay {3}{b}. ", Handling::Approx, "the finality-counter return is not checked by a test in this audit", ""),
+    a("Grim Repriser", "{b}{r}: return ~ from your graveyard to ", Handling::Approx, "the finality-counter return is not checked by a test in this audit", ""),
+    a("Gundabad Opportunist", "when ~ enters, exile the top card of you", Handling::Exact, "the top card exiled, playable until the end of your next turn", "conformance_tests::impulse_draws_play_for_the_time_named"),
+    a("Hall of Echoes", "{5}: ~ becomes a copy of target creature", Handling::Approx, "the copy part: a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Harbinger of the Tides", "you may cast ~ as though it had flash if", Handling::Exact, "castable at instant speed for {2} more", "tests::harbinger_of_the_tides_has_flash_for_two_more"),
+    a("Hare Apparent", "a deck can have any number of cards name", Handling::Exact, "a deck-building rule: no effect on the game state (the deck checker still applies singleton to it)", ""),
+    a("High Fae Trickster", "you may cast spells as though they had f", Handling::Exact, "all your spells have flash", "conformance_tests::flash_from_statics"),
+    a("Identity Echo", "{3}{r}: exile target creature or planesw", Handling::Exact, "reveal until a creature or planeswalker card, onto the battlefield; rest to the bottom", "tests::identity_echo_exiles_the_least_valuable_creature"),
+    a("Imprisoned in the Moon", "enchanted permanent is a colorless land ", Handling::Exact, "the enchanted permanent is a colourless land with only {T}: Add {C}", "tests::imprisoned_in_the_moon_goes_on_an_opponents_creature"),
+    a("Infinite Coursework", "when ~ enters, tap enchanted creature. i", Handling::Exact, "taps the enchanted creature; it becomes unprepared", "tests::codie_and_hexhaven_prepare_creatures_with_prepare_spells"),
+    a("Infinite Coursework", "enchanted creature loses all abilities a", Handling::Exact, "loses all abilities and doesn't untap", "tests::a_creature_held_down_by_infinite_coursework_is_worth_little"),
+    a("Inside Information", "exile the top x cards of target opponent", Handling::Approx, "the opponent's top X playable this turn, paid with life; not checked by a test in this audit", ""),
+    a("Iron Lad, Diverging Destiny", "you may look at the top card of your lib", Handling::Exact, "information only: no effect on the game state", ""),
+    a("Ironheart, Clever Champion", "noncreature spells you cast have improvi", Handling::Approx, "improvise for noncreature spells; not checked by a test in this audit", ""),
+    a("Jennifer Walters", "your opponents can't cast spells during ", Handling::Exact, "opponents can't cast spells during your turn", "tests::transforming_cards_turn_into_their_back_face"),
+    a("Juggernaut", "~ attacks each combat if able.", Handling::Exact, "must attack each combat if able", "conformance_tests::creatures_that_attack_each_combat_must_attack"),
+    a("Ka-Zar of the Savage Land", "you may look at the top card of your lib", Handling::Exact, "information only: no effect on the game state", ""),
+    a("Ka-Zar of the Savage Land", "you may play lands from the top of your ", Handling::Exact, "lands may be played from the top of the library", "conformance_tests::playing_from_the_top_of_the_library"),
+    a("Kaito, Cunning Infiltrator", "whenever a creature you control deals co", Handling::Exact, "a loyalty counter on itself on combat damage", "conformance_tests::loyalty_counters_from_triggers"),
+    a("Karn, Argent Defender", "artifacts and creatures entering the bat", Handling::Exact, "artifacts and creatures entering trigger nothing", "tests::rule_changing_statics"),
+    a("Kellan, Planar Trailblazer", "whenever ~ deals combat damage to a play", Handling::Exact, "granted as a Detective; the top card exiled, playable this turn", "tests::kellan_soulstone_sanctuary_and_banner_of_kinship"),
+    a("Last Light of Durin's Day", "whenever a mountain you control enters, ", Handling::Exact, "quest counters; at six, sacrificed and a Dragon from hand or library", "tests::last_light_of_durins_day_finds_a_dragon_in_hand_or_library"),
+    a("Loki Laufeyson", "{1}, {t}: when you next cast an instant ", Handling::Approx, "a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Mocking Sprite", "instant and sorcery spells you cast cost", Handling::Exact, "instants and sorceries cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Mole Man, Moloid Master", "you may play lands from your graveyard.", Handling::Exact, "lands may be played from the graveyard", "tests::free_casts_and_casting_from_other_zones"),
+    a("Moonstone, Harsh Mistress", "whenever you discard a card, you may exi", Handling::Approx, "the discarded card exiled and playable; not checked by a test in this audit", ""),
+    a("Most Decrepit Old Bird", "mill four cards, then put an instant or ", Handling::Exact, "mills four; an instant or sorcery card among them to hand", "conformance_tests::more_mills_take_the_kind_named"),
+    a("Ms. Marvel, Kamala Khan", "you have no maximum hand size.", Handling::Exact, "no discard to hand size", "conformance_tests::maximum_hand_size_statics"),
+    a("Muldrotha, the Gravetide", "during each of your turns, you may play ", Handling::Exact, "a land and a permanent spell of each type from the graveyard each turn", "tests::free_casts_and_casting_from_other_zones"),
+    a("Myojin of Night's Reach", "~ enters with a divinity counter on it i", Handling::Exact, "a divinity counter only if cast from hand; indestructible while it has one", "tests::myojin_needs_the_hand_and_discards_card_by_card"),
+    a("Myojin of Night's Reach", "~ has indestructible as long as it has a", Handling::Exact, "indestructible while it has a divinity counter", "tests::myojin_needs_the_hand_and_discards_card_by_card"),
+    a("Namor the Sub-Mariner", "~'s power is equal to the number of merf", Handling::Exact, "characteristic-defining power: Merfolk you control", "conformance_tests::more_power_set_by_counting"),
+    a("Necrodominance", "skip your draw step.", Handling::Exact, "skips the draw step", "tests::necrodominance"),
+    a("Necrodominance", "your maximum hand size is five.", Handling::Approx, "with a \"no maximum hand size\" effect the larger size wins instead of the later timestamp (CR 402.2, 613.7)", ""),
+    a("Nine-Lives Familiar", "~ enters with eight revival counters on ", Handling::Exact, "revival counters; returns at the next end step with one fewer", "tests::resolution_counts_and_delayed_triggers"),
+    a("Nine-Lives Familiar", "when ~ dies, if it had a revival counter", Handling::Exact, "returns at the next end step with one fewer revival counter", "tests::resolution_counts_and_delayed_triggers"),
+    a("Niv-Mizzet, Visionary", "you have no maximum hand size.", Handling::Exact, "no discard to hand size", "conformance_tests::maximum_hand_size_statics"),
+    a("Null Summoner", "as long as there are seven or more cards", Handling::Exact, "the exiled card castable with threshold, any mana", "tests::null_summoner_vindictive_triumph_and_mabel"),
+    a("Omnipresence", "you may cast spells with mana value less", Handling::Exact, "spells from hand free up to your creature count", "tests::free_casts_and_casting_from_other_zones"),
+    a("Omniscience", "you may cast spells from your hand witho", Handling::Exact, "spells from hand free", "tests::free_casts_and_casting_from_other_zones"),
+    a("Pacifism", "enchanted creature can't attack or block", Handling::Exact, "the enchanted creature can't attack or block", "conformance_tests::tap_and_stun_effects"),
+    a("Proctor of Potential", "{w}{u}: return ~ from your graveyard to ", Handling::Approx, "the finality-counter return is not checked by a test in this audit", ""),
+    a("Pyromancer's Goggles", "{t}: add {r}. when that mana is spent to", Handling::Approx, "a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Quake, Agent of S.H.I.E.L.D.", "whenever you cast a noncreature spell, t", Handling::Exact, "taps the target creature or land", "conformance_tests::tap_and_stun_effects"),
+    a("Quicksilver, Brash Blur", "if ~ is in your opening hand, you may be", Handling::Exact, "starts the game on the battlefield from the opening hand (same code as Leyline Axe)", "conformance_tests::leyline_axe_begins_the_game_on_the_battlefield"),
+    a("Quicksilver, Brash Blur", "{4}{r}: put a +1/+1 counter and a double", Handling::Exact, "a +1/+1 counter and a double strike counter", "conformance_tests::quicksilver_power_up_adds_a_double_strike_counter"),
+    a("Radagast of Rhosgobel", "the first creature spell you cast each t", Handling::Exact, "the first creature spell each turn costs {2} less and has flash", "tests::cost_taxes_and_reductions"),
+    a("Raft Security Officer", "{2}, {t}: tap target creature. this abil", Handling::Exact, "taps the target; {1} less against power 3 or less", "tests::raft_security_officer_is_cheaper_against_small_creatures"),
+    a("Ravenous Amulet", "{1}, {t}, sacrifice a creature: draw a c", Handling::Approx, "soul counters; not checked by a test in this audit", ""),
+    a("Redcap Gutter-Dweller", "at the beginning of your upkeep, you may", Handling::Approx, "the optional sacrifice and impulse are not checked by a test in this audit", ""),
+    a("Rewrite History", "whenever one or more creatures you contr", Handling::Exact, "loots and adds a plan counter once per batch of taps", "tests::rewrite_history_sees_creatures_becoming_tapped"),
+    a("Rick Jones, Destined Sidekick", "{3}, {t}: mill four cards. you may put a", Handling::Exact, "mills four; a Hero or enchantment card among them to hand", "tests::rick_jones_takes_a_hero_and_angel_of_vitality_adds_one"),
+    a("Riddles in the Dark", "look at the top four cards of your libra", Handling::Exact, "two piles of the top four; the opponent hands over the lesser pile", "tests::two_piles_give_the_lesser_half_of_the_cards_looked_at"),
+    a("Robot Domination", "whenever one or more creature cards are ", Handling::Approx, "the draw/life/plan counter trigger is not checked by a test in this audit", ""),
+    a("Samut, Tyrant of Naktamun", "instant and sorcery spells you control h", Handling::Exact, "your instants and sorceries have split second", "tests::samut_yuriko_carnelian_orb_thorin_and_winter_soldier"),
+    a("Sanctum Lurker", "planeswalkers you control aren't put int", Handling::Approx, "planeswalkers at 0 loyalty stay; not checked by a test in this audit", ""),
+    a("Scientist Supreme of A.I.M.", "pay 2 life: copy target activated or tri", Handling::Approx, "copies the last ability of the kind that resolved for its controller, not an ability still on the stack (CR 707.10)", ""),
+    a("Seasoned Cryomancer", "when ~ enters, draw two cards, then disc", Handling::Exact, "taps up to as many targets as nonland cards discarded, with stun counters", "tests::seasoned_cryomancer_taps_as_many_as_nonland_cards_discarded"),
+    a("Shang-Chi, Master of Kung Fu", "you may activate abilities of creatures ", Handling::Approx, "abilities of creatures as though they had haste; not checked by a test in this audit", ""),
+    a("Shuri, Wakandan Inventor", "artifact spells you cast cost {1} less t", Handling::Exact, "artifact spells cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Shuri, Wakandan Inventor", "{1}, {t}: target artifact you control be", Handling::Approx, "\"becomes a copy\" takes only power/toughness, keywords and the creature/artifact type; name, other types and abilities aren't copied (CR 707.2)", ""),
+    a("Slumbering Cerberus", "~ doesn't untap during your untap step.", Handling::Exact, "doesn't untap during your untap step", "conformance_tests::creatures_that_dont_untap"),
+    a("Snowslope Hunter", "sacrifice another creature or artifact: ", Handling::Approx, "the impulse after a sacrifice is not checked by a test in this audit", ""),
+    a("Something Worth Saving", "mill four cards. you may put a permanent", Handling::Exact, "mills four; a permanent card among them to hand; gain 1", "conformance_tests::more_mills_take_the_kind_named"),
+    a("Sphinx of the Final Word", "~ can't be countered.", Handling::Exact, "compiled: the spell can't be countered", "conformance_tests::more_spells_that_cant_be_countered"),
+    a("Sphinx of the Final Word", "instant and sorcery spells you control c", Handling::Exact, "your instants and sorceries can't be countered", "conformance_tests::more_spells_that_cant_be_countered"),
+    a("Spider-Woman, Secret Agent", "when ~ enters, tap target creature an op", Handling::Exact, "taps it; it can't untap while you control her", "tests::spider_woman_keeps_the_creature_tapped_while_she_is_controlled"),
+    a("Squad Rallier", "{2}{w}: look at the top four cards of yo", Handling::Exact, "a creature card with power 2 or less from the top four", "conformance_tests::more_looks_at_the_top_four_take_the_kind_named"),
+    a("Starlight Snare", "when ~ enters, tap enchanted creature.", Handling::Approx, "taps the enchanted creature (same code as Frozen in Ice); not checked by a test in this audit", ""),
+    a("Starlight Snare", "enchanted creature doesn't untap during ", Handling::Approx, "the enchanted creature doesn't untap (same flag as Enchanted River's Grasp); not checked by a test in this audit", ""),
+    a("Strongbox Raider", "when ~ enters, if you attacked this turn", Handling::Exact, "two exiled if you attacked, one playable until the end of your next turn", "conformance_tests::impulse_draws_play_for_the_time_named"),
+    a("Tam, the Possibility", "planeswalker spells you cast cost {1} le", Handling::Exact, "planeswalker spells cost {1} less", "conformance_tests::spells_of_a_kind_cost_one_less"),
+    a("Tarmogoyf", "~'s power is equal to the number of card", Handling::Exact, "characteristic-defining P/T: card types in all graveyards", "conformance_tests::more_power_set_by_counting"),
+    a("Taskmaster, Mercenary Mimic", "at the beginning of your first main phas", Handling::Approx, "\"becomes a copy\" takes only power/toughness, keywords and the creature/artifact type; name, other types and abilities aren't copied (CR 707.2)", ""),
+    a("Teach by Example", "when you cast your next instant or sorce", Handling::Approx, "a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Teyo, Diamondblade Mage", "when ~ enters, target permanent you cont", Handling::Exact, "a +1/+1 counter if a creature, a loyalty counter if a planeswalker", "tests::teyo_gives_each_kind_of_permanent_its_own_counter"),
+    a("Teyo, Lightshield Expert", "when ~ enters, target permanent you cont", Handling::Exact, "a +1/+1 counter if a creature, a loyalty counter if a planeswalker", "tests::teyo_gives_each_kind_of_permanent_its_own_counter"),
+    a("The Great Goblin", "whenever another goblin, orc, or army yo", Handling::Approx, "the impulse on a death is not checked by a test in this audit", ""),
+    a("The Scarlet Witch", "instant and sorcery spells you cast with", Handling::Exact, "instants and sorceries of mana value 4+ cost {X} less (her power)", "tests::cost_taxes_and_reductions"),
+    a("The Ten Rings", "your maximum hand size is ten.", Handling::Exact, "maximum hand size ten", "conformance_tests::maximum_hand_size_statics"),
+    a("Thousand-Year Storm", "whenever you cast an instant or sorcery ", Handling::Approx, "a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Thranduil, Sindarin Liege", "mill four cards, then put up to two land", Handling::Exact, "mills four; up to two land cards among them to hand", "tests::silvan_rally_takes_up_to_two_lands"),
+    a("Through the Forest Gate", "look at the top twenty cards of your lib", Handling::Approx, "land cards of the top twenty onto the battlefield tapped, then shuffle; not checked by a test in this audit", ""),
+    a("Thunderbolts Conspiracy", "whenever a villain you control dies, ret", Handling::Exact, "the Villain returns with a finality counter, a Hero too", "tests::thunderbolts_conspiracy_returns_the_villain_that_died"),
+    a("Tinybones, Bauble Burglar", "during your turn, you may play cards you", Handling::Exact, "stashed cards playable during your turn with any mana", "tests::free_casts_and_casting_from_other_zones"),
+    a("Tolarian Terror", "~ costs {1} less to cast for each instan", Handling::Exact, "{1} less per instant and sorcery card in your graveyard", "tests::cost_taxes_and_reductions"),
+    a("Tony Stark", "{1}, {t}: look at the top four cards of ", Handling::Exact, "an artifact card from the top four; rest to the bottom", "conformance_tests::more_looks_at_the_top_four_take_the_kind_named"),
+    a("Traxos, Scourge Eternal", "~ doesn't untap during your untap step.", Handling::Exact, "doesn't untap during your untap step", "conformance_tests::creatures_that_dont_untap"),
+    a("Uldaros Theorix", "when ~ enters, if you cast him, exile up", Handling::Approx, "casting copies of graveyard cards is simplified; not checked by a test in this audit", ""),
+    a("Velvetwing Butterflies", "tap one or two target creatures.", Handling::Exact, "taps one or two target creatures", "conformance_tests::tap_and_stun_effects"),
+    a("Vizier of the Menagerie", "you may look at the top card of your lib", Handling::Exact, "information only: no effect on the game state", ""),
+    a("Vizier of the Menagerie", "you may cast creature spells from the to", Handling::Exact, "creature spells may be cast from the top of the library", "conformance_tests::playing_from_the_top_of_the_library"),
+    a("Warrior's Blades", "equip {3}. this ability costs {1} less t", Handling::Approx, "equip {1} less per +1/+1 counter on the target; not checked by a test in this audit", ""),
+    a("Way of the Cryomancer", "[-3]: when you next cast an instant or s", Handling::Approx, "a spell copy keeps no X or kicker choice (CR 707.10) and resolves like a trigger, not as a spell on the stack", ""),
+    a("Way of the Mentor", "whenever you gain life, put a loyalty co", Handling::Exact, "a loyalty counter on each planeswalker you control when you gain life", "conformance_tests::loyalty_counters_from_triggers"),
+    a("Way of the Necromancer", "whenever a creature you control dies, pu", Handling::Exact, "a loyalty counter on each planeswalker you control when a creature of yours dies", "conformance_tests::loyalty_counters_from_triggers"),
+    a("Winter Soldier, Icy Assassin", "{3}{w}{b}: return ~ from your graveyard ", Handling::Exact, "returns with a finality counter; an Equipment may be attached to him", "tests::samut_yuriko_carnelian_orb_thorin_and_winter_soldier"),
+    a("Wishclaw Talisman", "~ enters with three wish counters on it.", Handling::Exact, "enters with three wish counters", "tests::characteristic_changes_and_odd_effects"),
+    a("Witness Protection", "enchanted creature loses all abilities a", Handling::Exact, "loses all abilities; a green and white 1/1 Citizen named Legitimate Businessperson", "tests::witness_protection_changes_colours_and_types"),
+    a("Wizard's Staff", "if an ability of equipped creature trigg", Handling::Exact, "the equipped creature's triggered abilities trigger twice", "tests::fblthp_elven_passage_command_beacon_and_more"),
+    a("Wonder Man, Hollywood Hero", "each power-up ability of permanents you ", Handling::Exact, "each power-up may be activated a second time", "tests::wonder_man_allows_a_second_power_up"),
+    a("Yoshimaru, Beloved Companion", "if one or more +1/+1 counters would be p", Handling::Exact, "one more +1/+1 counter on your creatures", "tests::more_rule_statics_and_turn_cost_changes"),
+];
+
+/// The audit's verdict for ability `text` of card `card`, if it was audited.
+pub fn audited(card: &str, text: &str) -> Option<&'static Audited> {
+    AUDITED
+        .iter()
+        .find(|e| e.card == card && text.starts_with(e.text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::CardDb;
+    use crate::playtest::compile;
+
+    /// Every entry still names a real ability, and every exact entry's test exists (or says
+    /// the ability changes nothing in the game state).
+    #[test]
+    fn audit_entries_name_real_abilities_and_tests() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = CardDb::load(&dir.join("cards.json")).unwrap();
+        let sources: &[(&str, &str)] = &[
+            ("conformance_tests", include_str!("conformance_tests.rs")),
+            ("tests", include_str!("tests.rs")),
+            (
+                "audit_triggers_tests",
+                include_str!("audit_triggers_tests.rs"),
+            ),
+        ];
+        for e in AUDITED {
+            let card = db
+                .get(e.card)
+                .unwrap_or_else(|| panic!("{} not in the card data", e.card));
+            let sim = compile::compile(card);
+            let back = sim.back.iter().flat_map(|b| b.abilities.iter());
+            let n = sim
+                .abilities
+                .iter()
+                .chain(back)
+                .filter(|a| a.text.starts_with(e.text))
+                .count();
+            assert!(n > 0, "{}: no ability starts with {:?}", e.card, e.text);
+            assert!(!e.note.is_empty(), "{}: a note", e.card);
+            if e.how == Handling::Exact {
+                if e.test.is_empty() {
+                    assert!(
+                        e.note.contains("no effect on the game state"),
+                        "{}: an exact entry names its test",
+                        e.card
+                    );
+                    continue;
+                }
+                let (module, func) = e.test.split_once("::").expect("module::function");
+                let src = sources
+                    .iter()
+                    .find(|s| s.0 == module)
+                    .unwrap_or_else(|| panic!("{}: unknown module {}", e.card, module))
+                    .1;
+                assert!(
+                    src.contains(&format!("fn {}()", func)),
+                    "{}: no test {}",
+                    e.card,
+                    e.test
+                );
+            } else {
+                assert!(e.test.is_empty() || e.how == Handling::Approx);
+            }
+        }
+    }
+}
