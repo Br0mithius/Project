@@ -45,6 +45,22 @@ jobs:
       - name: 3,000 league games and 3,000 peer-field games, checked
         run: research/tools/checked_games.sh 3000
 
+  # League decks seated with peer-field decks (examples/policy_ab), checked build: the
+  # job above plays league tables and peer tables but never mixes them, and the SIM 23
+  # return-from-exile panic happened only at mixed tables. Fixed seeds; a failure prints
+  # the command that replays it.
+  mixed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for the GUI crate
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Three league decks into the league table and the peer field, checked
+        run: research/tools/hero_games.sh 1000
+
   # The web build: the library (engine and app) must build for the browser
   # (wasm32-unknown-unknown), and the engine compiled to wasm must play exactly the
   # games the native build plays (research/tools/wasm_games.sh, run under Node's WASI).
