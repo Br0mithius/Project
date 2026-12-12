@@ -4177,7 +4177,7 @@ impl<'a> Game<'a> {
                     let x = self.perms[i].clone();
                     self.leave(i, Zone::Exile, false);
                     // (A commander too: its owner may leave it in exile to come back.)
-                    if let (Some(r), Some(s), Tok::None) = (x.card, self.src_idx(ctx), x.tok) {
+                    if let (Some(r), Some(s), Tok::None) = (x.own_card(), self.src_idx(ctx), x.tok) {
                         self.perms[s].holding.push((x.owner, r));
                     }
                     return;
@@ -4511,7 +4511,7 @@ impl<'a> Game<'a> {
                 .subject
                 .and_then(|id| self.dead.iter().rev().find(|d| d.id == id));
             if let Some(d) = died {
-                let Some(r) = d.card.filter(|_| d.tok == Tok::None) else {
+                let Some(r) = d.own_card().filter(|_| d.tok == Tok::None) else {
                     return Some(None);
                 };
                 let o = r.0 as usize;
@@ -4718,7 +4718,7 @@ impl<'a> Game<'a> {
                         let Some(i) = self.idx(id) else { continue };
                         let x = self.perms[i].clone();
                         self.leave(i, Zone::Exile, false);
-                        if let (Some(r), Tok::None, 0) = (x.card, x.tok, x.commander) {
+                        if let (Some(r), Tok::None, 0) = (x.own_card(), x.tok, x.commander) {
                             exiled.push((x.owner as usize, r.1));
                         }
                     }
@@ -4821,7 +4821,7 @@ impl<'a> Game<'a> {
                         .and_then(|d| d.parse::<u8>().ok())
                     {
                         if let (Some(r), Tok::None, 0, true) =
-                            (x.card, x.tok, x.commander, x.mv <= limit)
+                            (x.own_card(), x.tok, x.commander, x.mv <= limit)
                         {
                             let o = r.0 as usize;
                             if let Some(k) = self.players[o].exile.iter().rposition(|&c| c == r.1) {
@@ -4839,7 +4839,7 @@ impl<'a> Game<'a> {
                         }
                     }
                     if *until && !target.mass {
-                        if let (Some(r), Some(s)) = (x.card, self.src_idx(ctx)) {
+                        if let (Some(r), Some(s)) = (x.own_card(), self.src_idx(ctx)) {
                             if x.tok == Tok::None {
                                 self.perms[s].holding.push((x.owner, r));
                             }
@@ -8452,7 +8452,7 @@ impl<'a> Game<'a> {
                     };
                     let Some(i) = target else { break };
                     let x = self.perms[i].clone();
-                    let (Some(r), Tok::None) = (x.card, x.tok) else {
+                    let (Some(r), Tok::None) = (x.own_card(), x.tok) else {
                         // (A token ceases to exist; the other target is still blinked.)
                         self.leave(i, Zone::Exile, false);
                         continue;
