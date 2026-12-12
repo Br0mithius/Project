@@ -180,6 +180,9 @@ const RULES_EXACT: &[&str] = &[
     "fetches a card from outside the game",
     "loyalty abilities at instant speed",
     "becomes a creature",
+    "attacks change until your next turn",
+    // (Icy Reception's "target creature gets -5/-0": one creature.)
+    "weakens attackers",
 ];
 
 /// Labels the parser can name that are played by other parts of the simulator (combat,
@@ -207,7 +210,7 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
     ),
     (
         "hard to block",
-        false,
+        true,
         "combat: can't be blocked by a creature type, by power N or less/greater, by tokens, by more than one creature",
     ),
     (

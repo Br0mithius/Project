@@ -341,3 +341,34 @@ fn a_loyalty_ability_is_once_each_turn_not_once_per_own_turn() {
     assert!(g.activation_cost(0, jace, k).is_some(), "a new turn, not ours");
     assert!(g.may_respond(0) || g.players[0].px.jace_instant != g.ext.turn_no);
 }
+
+/// "Hard to block": "can't be blocked by creatures with power 2 or less" (Old Fat Spider),
+/// "by Walls" (Juggernaut), "by tokens" (Duskwatch Hunter).
+#[test]
+fn hard_to_block_wordings_keep_the_right_blockers_out() {
+    let db = db();
+    let d = prep(&[
+        db.get("Old Fat Spider").unwrap().clone(),
+        db.get("Juggernaut").unwrap().clone(),
+        db.get("Duskwatch Hunter").unwrap().clone(),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        ogre(),
+        card("Wall", "{1}{W}", "Creature — Wall", "Defender", Some(("0", "6"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let spider = put(&mut g, 0, 0);
+    let jugg = put(&mut g, 0, 1);
+    let hunter = put(&mut g, 0, 2);
+    let bear = put(&mut g, 1, 3);
+    let ogre_ = put(&mut g, 1, 4);
+    let wall = put(&mut g, 1, 5);
+    let tok = token(&mut g, 1, 3);
+    let can = |g: &Game, b: u32, a: u32| g.can_block(g.idx(b).unwrap(), g.idx(a).unwrap());
+    assert!(!can(&g, bear, spider), "power 2: can't block the Spider");
+    assert!(can(&g, ogre_, spider), "power 3 can");
+    assert!(!can(&g, wall, jugg), "a Wall can't block Juggernaut");
+    assert!(can(&g, ogre_, jugg));
+    assert!(!can(&g, tok, hunter), "a token can't block Duskwatch Hunter");
+    assert!(can(&g, ogre_, hunter));
+}
