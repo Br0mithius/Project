@@ -1998,7 +1998,12 @@ impl<'a> Game<'a> {
             self.entering_kicked = kicked;
             self.ext.entering_cast = true;
             self.ext.entering_from_hand = matches!(src, Src::Hand(_));
-            let entered = self.enter_card(list, idx, p, commander_slot > 0);
+            // A copy of a permanent spell becomes a token (CR 111.1, 707.12).
+            let entered = if copy {
+                self.enter_token_copy(p, (list as u8, idx))
+            } else {
+                self.enter_card(list, idx, p, commander_slot > 0)
+            };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
@@ -2680,6 +2685,11 @@ impl<'a> Game<'a> {
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
                     || extra.tap_host && self.tap_helpers(p, x.id, extra).is_empty()
                 {
+                    return None;
+                }
+                // "Activate only if ~ attacked this turn": this creature, not just any of
+                // its controller's (boast, Baron Helmut Zemo).
+                if extra.boast && !x.attacked_turn {
                     return None;
                 }
                 self.gy_cost(p, extra, None)?;

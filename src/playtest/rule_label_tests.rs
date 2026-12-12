@@ -1340,3 +1340,97 @@ fn bolt_bend_redirects_a_spell_aimed_at_a_player() {
         }
     }
 }
+
+/// Uldaros Theorix: the copies are cast (CR 707.12) - spells on the stack that "whenever
+/// you cast" sees - and a copy of a permanent card resolves into a token (CR 111.1).
+#[test]
+fn uldaros_casts_the_copies_as_spells() {
+    let db = db();
+    let watcher = card("Echoing Choir", "{1}{W}", "Enchantment", "Whenever you cast a spell, you gain 1 life.", None);
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Insight", "{1}{U}", "Sorcery", "Draw a card.", None),
+        watcher,
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..5 {
+        put(&mut g, 0, 0);
+    }
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 5);
+    g.players[0].library = vec![0; 10];
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![3, 4];
+    let (life, hand) = (g.players[0].life, g.players[0].hand.len());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let cub = g.perms.iter().find(|x| x.card == Some((0, 3))).expect("the Cub's copy");
+    assert!(cub.is_token(), "a copy of a permanent card is a token");
+    assert_eq!(g.players[0].life, life + 3, "Uldaros and both copies were cast");
+    assert_eq!(g.players[0].hand.len(), hand, "the Insight copy drew (Uldaros left the hand)");
+    assert!(g.players[0].exile.contains(&3) && g.players[0].exile.contains(&4), "the cards stay exiled");
+    assert!(!g.players[0].graveyard.contains(&4), "a copy leaves no card behind");
+}
+
+/// Baron Helmut Zemo: the exiled black cards' copies are cast (up to three), so cast
+/// triggers see them, and permanent copies resolve into tokens.
+#[test]
+fn baron_zemo_casts_the_copies_as_spells() {
+    let db = db();
+    let watcher = card("Echoing Choir", "{1}{W}", "Enchantment", "Whenever you cast a spell, you gain 1 life.", None);
+    let terror = card("Night Terror", "{B}{B}{B}{B}{B}", "Creature — Horror", "", Some(("5", "5")));
+    let d = prep(&[
+        db.get("Baron Helmut Zemo").unwrap().clone(),
+        terror,
+        Card::basic_land("Swamp", 'B'),
+        watcher,
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'B');
+    let zemo = put(&mut g, 0, 0);
+    put(&mut g, 0, 3);
+    let i = g.idx(zemo).unwrap();
+    g.perms[i].attacked_turn = true;
+    g.players[0].attacked_this_turn = true;
+    g.players[0].graveyard = vec![1, 1, 1, 1];
+    let life = g.players[0].life;
+    let k = ability_of(&g, zemo, |a| a.text.starts_with("exile any number of black cards"));
+    let i = g.idx(zemo).unwrap();
+    g.perms[i].attacked_turn = false;
+    assert!(g.activation_plan(0, i, k).is_none(), "another creature attacking isn't enough");
+    g.perms[i].attacked_turn = true;
+    assert!(g.activate(0, zemo, k), "fifteen black pips among three cards");
+    assert!(g.activation_plan(0, g.idx(zemo).unwrap(), k).is_none(), "once each turn");
+    let copies = g.perms.iter().filter(|x| x.card == Some((0, 1)) && x.is_token()).count();
+    assert_eq!(copies, 3, "up to three copies cast, as tokens");
+    assert_eq!(g.players[0].life, life + 3, "each copy was cast");
+}
+
+/// Uldaros Theorix: "up to one target nonland card of each card type" - an artifact
+/// creature fills one slot, so a creature and an artifact creature can both be copied.
+#[test]
+fn uldaros_counts_an_artifact_creature_once() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Golem", "{2}", "Artifact Creature — Golem", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..5 {
+        put(&mut g, 0, 0);
+    }
+    put(&mut g, 0, 1);
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![3, 4];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let tokens = g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
+    assert_eq!(tokens, 2, "the Cub as the creature, the Golem as the artifact");
+}
