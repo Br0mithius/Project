@@ -306,8 +306,8 @@ def main():
             f.write(f"calibration_league_logloss\t{today}\t{commit}\t{sim}\t{sum(diff) / n:.3f}\t{se_ll:.3f}\t0\t{n}\t"
                     f"confirmed\tresearch/tools/calibration.py --games {games}\tsim minus base-rate log-loss over {n} "
                     f"logged games; bootstrap 95% {dlo:+.3f}..{dhi:+.3f}\n")
-            f.write(f"calibration_all_logloss\t{today}\t{commit}\t{sim}\t{all_mean:.3f}\t{(ahi - alo) / (2 * 1.96):.3f}\t0\t"
-                    f"{len(units)}\tconfirmed\tresearch/tools/calibration.py --games {games}\t{len(diff)} logged games + "
+            f.write(f"calibration_all_logloss\t{today}\t{commit}\t{sim}\t{all_mean:.3f}\t{(ahi - alo) / (2 * 1.96):.3f}\t{len(units)}\t"
+                    f"{all_n}\tconfirmed\tresearch/tools/calibration.py --games {games}\t{len(diff)} logged games + "
                     f"{len(lb_units)} leaderboard players ({all_n} predictions); unit bootstrap 95% {alo:+.3f}..{ahi:+.3f}; "
                     f"{verdict}\n")
         print("\nRecorded in research/metrics/scoreboard.tsv")

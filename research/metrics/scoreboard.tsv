@@ -12,4 +12,4 @@ calibration_thanos_abs_pts	2026-12-12	3545fad	23	1.4	0	0	8	confirmed	research/to
 calibration_league_logloss	2026-12-12	3545fad	23	-0.161	0.103	0	8	confirmed	research/tools/calibration.py --games 4000	sim minus base-rate log-loss over 8 logged games; bootstrap 95% -0.355..+0.048
 calibration_thanos_abs_pts	2026-12-12	02a41da	28	4.1	0	0	8	confirmed	research/tools/calibration.py --games 4000	real 3/8 (Wilson 14%-69%) vs sim 33.4%; exact p=1.00
 calibration_league_logloss	2026-12-12	02a41da	28	-0.125	0.082	0	8	confirmed	research/tools/calibration.py --games 4000	sim minus base-rate log-loss over 8 logged games; bootstrap 95% -0.286..+0.037
-calibration_all_logloss	2026-12-12	02a41da	28	-0.015	0.039	0	12	confirmed	research/tools/calibration.py --games 4000	8 logged games + 4 leaderboard players (40 predictions); unit bootstrap 95% -0.101..+0.053; not distinguishable from chance
+calibration_all_logloss	2026-12-12	02a41da	28	-0.015	0.039	12	40	confirmed	research/tools/calibration.py --games 4000	8 logged games + 4 leaderboard players (40 predictions); unit bootstrap 95% -0.101..+0.053; not distinguishable from chance

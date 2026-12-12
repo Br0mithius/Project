@@ -108,11 +108,27 @@ With few seeds the t row is the honest one.
   to it, yet 1.0 (sim 62%) and 1.25 (50%) are equally compatible. Treat focus 1.5 as an
   assumption, not a measurement.
 - Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
-  `game won|lost vs <players> [winner <player>]` after each game, `games tsv` to export rows.
-  `python3 research/tools/calibration.py [--record]` plays each logged pod in the simulator and
-  reports the hero's record vs the expected wins (exact Poisson-binomial p, Wilson interval) and
-  the log-loss per game against the 25% base rate, with a bootstrap interval over games; it also
-  checks the league leaderboard against today's deck files.
+  `game won|lost vs <players> [winner <player>]` after each game, then `games tsv`; drop the
+  export in with `python3 research/tools/calibration.py --import <data folder>/real_games.tsv
+  --as Brom --deck "<deck file in league_data/decks/>"` (renumbers, skips rows already there,
+  turns opponents without a deck file into "?").
+- `python3 research/tools/calibration.py [--record]` (builds `baseline` itself) plays each logged
+  pod in the simulator and reports:
+  - the hero's record vs expected wins (exact Poisson-binomial p, Wilson interval):
+    `calibration_thanos_abs_pts`, target <= 5 pts;
+  - log-loss per logged game minus the 25% base rate, bootstrap over games:
+    `calibration_league_logloss`;
+  - the leaderboard players whose commander is unchanged, against today's deck files, with a
+    bootstrap over players (a player's games share pods and a deck, so the player is the unit);
+  - **headline `calibration_all_logloss`**: logged games and those leaderboard players pooled,
+    nats per prediction, bootstrap 95% interval over units (a game, or one player's record).
+- Decision rule: the simulator predicts real games better than chance only when the upper end
+  of the `calibration_all_logloss` interval is below 0 (scoreboard MET); a negative value whose
+  interval still crosses 0 is OPEN, and nothing may be claimed from it. Any change meant to
+  improve realism (focus, stand-ins, pilot) is judged on this metric, re-run on the same games;
+  the script prints roughly how many units would be needed at the current effect.
+- At SIM 28 (12 Dec): 8 logged games + 4 players = 40 predictions, -0.015 nats (95% -0.10 to
+  +0.05): not distinguishable from chance. Thanos sim 33.4% vs real 3/8 (p = 1.00).
 - Stand-ins built from assumptions (Will, Drake) are not evidence about real strength;
   any parameter tuned against a stand-in inherits its uncertainty.
 
