@@ -68,6 +68,8 @@ jobs:
           path: bin
       - name: Run
         run: |
+          # A crash in the lab fails the job (without this the pipe into tee hid panics).
+          set -o pipefail
           chmod +x bin/interaction_lab
           mkdir -p "$OUT"
           d="$RUNNER_TEMP/data" && mkdir -p "$d" && cp data/* "$d/" && cp research/s5_setup/* "$d/"
