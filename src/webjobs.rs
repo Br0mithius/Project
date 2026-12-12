@@ -281,9 +281,15 @@ import init, { clo_run_job } from "MODULE_URL";
 let ready = null;
 self.onmessage = async (e) => {
   if (e.data.module) { ready = init({ module_or_path: e.data.module }); return; }
-  await ready;
-  const out = clo_run_job(e.data.input);
-  self.postMessage({ done: out }, [out.buffer]);
+  try {
+    await ready;
+    const out = clo_run_job(e.data.input);
+    self.postMessage({ done: out }, [out.buffer]);
+  } catch (err) {
+    // A panic leaves this instance unusable: the page replaces the worker.
+    console.error("job failed:", err);
+    self.postMessage({ failed: String(err) });
+  }
 };
 "#;
 
@@ -329,7 +335,14 @@ fn pool() -> Option<Rc<RefCell<Pool>>> {
 
 fn start_pool() -> Option<Rc<RefCell<Pool>>> {
     let window = web_sys::window()?;
-    let n = (window.navigator().hardware_concurrency() as usize).clamp(1, 8);
+    let nav = window.navigator();
+    // Each worker holds its own copy of the program and card data (about 35 MB): at most
+    // 4 on phones and tablets (touch screens) and on devices with 4 GB or less.
+    let memory = js_sys::Reflect::get(&nav, &"deviceMemory".into())
+        .ok()
+        .and_then(|v| v.as_f64());
+    let small = nav.max_touch_points() > 0 || memory.is_some_and(|m| m <= 4.0);
+    let n = (nav.hardware_concurrency() as usize).clamp(1, if small { 4 } else { 8 });
     let script = WORKER_JS.replace("MODULE_URL", &String::from(MODULE_URL.with(Clone::clone)));
     let parts = js_sys::Array::of1(&script.into());
     let opts = web_sys::BlobPropertyBag::new();
@@ -379,6 +392,11 @@ fn new_worker(pool: &Rc<RefCell<Pool>>, i: usize) -> Option<web_sys::Worker> {
                 return;
             }
         }
+        let failed = js_sys::Reflect::get(&data, &"failed".into()).is_ok_and(|v| !v.is_undefined());
+        if failed {
+            fail(&pool, i);
+            return;
+        }
         let out = js_sys::Reflect::get(&data, &"done".into())
             .ok()
             .map(|v| js_sys::Uint8Array::new(&v).to_vec())
@@ -392,10 +410,37 @@ fn new_worker(pool: &Rc<RefCell<Pool>>, i: usize) -> Option<web_sys::Worker> {
     });
     w.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
     on_message.forget();
+    // The worker script failed to load or threw outside a job.
+    let weak = Rc::downgrade(pool);
+    let on_error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_: web_sys::Event| {
+        if let Some(pool) = weak.upgrade() {
+            fail(&pool, i);
+        }
+    });
+    w.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+    on_error.forget();
     Some(w)
 }
 
+/// Worker `i` failed (a panic in its job, or it couldn't load): its job ends with no
+/// answer (`done` gets None), and a fresh worker takes its place.
+fn fail(pool: &Rc<RefCell<Pool>>, i: usize) {
+    let finished = pool.borrow_mut().running[i].take();
+    pool.borrow().workers[i].terminate();
+    if let Some(w) = new_worker(pool, i) {
+        let mut p = pool.borrow_mut();
+        p.workers[i] = w;
+        p.idle.push(i);
+    }
+    if let Some((_, _, done)) = finished {
+        done(Vec::new());
+    }
+    dispatch(pool);
+}
+
 /// Shuts down the workers whose jobs were stopped and starts fresh ones in their place.
+/// Runs when a job is queued and whenever a worker reports progress (every 200 ms or so
+/// while games are played), so a stop takes effect within about that long.
 fn sweep(pool: &Rc<RefCell<Pool>>) {
     let stopped: Vec<usize> = {
         let p = pool.borrow();

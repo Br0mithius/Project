@@ -2766,9 +2766,16 @@ impl GuiApp {
         let name = cmd.name.clone();
         // The web version runs each phase on a worker of its own (the page stays live).
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-        let on_workers = phases.iter().all(|(is_table, p)| {
-            crate::webjobs::lab(&cmd.name, &deck, &coll, &rules, effort, *is_table, p.clone(), tx.clone())
-        });
+        let on_workers = crate::webjobs::workers() > 0 && {
+            // Every phase is queued (the pool queues all it gets once it has started).
+            let queued: Vec<bool> = phases
+                .iter()
+                .map(|(is_table, p)| {
+                    crate::webjobs::lab(&cmd.name, &deck, &coll, &rules, effort, *is_table, p.clone(), tx.clone())
+                })
+                .collect();
+            queued.iter().all(|&q| q)
+        };
         #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         let on_workers = false;
         if !on_workers {
