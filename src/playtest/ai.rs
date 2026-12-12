@@ -2115,7 +2115,12 @@ pub mod exp {
         | DESTROY_NEEDS_VICTIM
         | SPOKEN_FOR
         | FREE_HELD
-        | WIN_REFIT;
+        | WIN_REFIT
+        | CMDR_BLOCK
+        | COPY_AURA_HOST;
+    // CMDR_BLOCK and COPY_AURA_HOST adopted at SIM_VERSION 26 (12 Dec; pilot, PR 127, seeds
+    // 96001-96008): COPY_AURA_HOST Drake +0.41, John +0.45 (decks with Secret Invasion);
+    // CMDR_BLOCK a correctness fix, about +0.016.
     // WIN_REFIT adopted at SIM_VERSION 25 (12 Dec): table weights read win_score refitted at
     // SIM 22; one seat, panel mean +0.256 +- 0.017 over 8 fresh seeds 81001-81008 (Thanos 75
     // +0.97), every seat a seat that stops -0.12 (FINDINGS 12 Dec; PR 116 comment).
