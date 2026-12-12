@@ -131,7 +131,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    602.5d), on the battlefield too (it was only checked for the active player, and only
 //    from a graveyard or hand); improvise taps artifact creatures (CR 702.126a); "remove all
 //    counters" also takes keyword and finality counters.
-pub const SIM_VERSION: u32 = 24;
+// 25: bots adopt WIN_REFIT (table weights read the win_score refitted at SIM 22; pilot
+//    thread, PR 116).
+pub const SIM_VERSION: u32 = 25;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
