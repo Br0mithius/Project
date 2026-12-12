@@ -8,6 +8,7 @@ builder_bench	359	461	PR 96 author (359-419) and reviewer (421-461)	2026-12-11
 builder_bench	463	509	typical vs vanilla method bench	2026-12-11	
 builder_bench	521	555	PR 109 author	2026-12-12	PR says next free is 557
 builder_bench	557	599	PR 109 author (selection 557-569, held-out 571+); reviewer exploration runs on 557/563	2026-12-12	reviewer final PR 109 verdict uses 601+
+builder_bench	601	649	PR 109 reviewer final verdict (reserved)	2026-12-12	
 builder_gate	1	4	PR 109 author gate seeds (GATE_SEED patch)	2026-12-12	
 builder_gate	101	110	PR 109 reviewer gate seeds	2026-12-12	reserved
 campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
