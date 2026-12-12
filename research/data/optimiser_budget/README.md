@@ -23,3 +23,7 @@ matches the old refine.
 
 Thanos gate (builder_gate --refine, OPT_BUDGET_MIN=10, GATE_SEED 808, Brom pool, 6000 games):
 refine stage 556 s, no swap held, gap -1.59 ± 0.41 = same deck as auto-build (main seed 707: -1.54).
+
+Reviewer (PR 135): 8 fresh seeds 651-665: budgeted refine vs unbudgeted -0.93 ± 0.13 (8/8 behind);
+thorough 20 min vs unbudgeted refine -0.20 ± 0.15. Thanos refine 10 min: 544 s idle, 881 s on a
+busy box. Same seed + budget = byte-identical decks. Gate seed 909: -1.75 ± 0.42, same as auto-build.

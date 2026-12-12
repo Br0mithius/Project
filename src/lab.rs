@@ -223,8 +223,10 @@ fn halving() -> bool {
 /// optimiser run).
 pub const DECK_GAMES_PER_CORE_SECOND: f32 = 65.0;
 
-/// The deck-games `minutes` of this machine's cores play (`Progress::set_budget`). On a
-/// slower machine the job plays fewer games in about the same time.
+/// The deck-games `minutes` of this machine's cores play (`Progress::set_budget`). The budget
+/// scales with the core count, not core speed: a machine with slower or busy cores plays the
+/// same games and takes longer (about 50% over on a loaded 4-core box). Cutoffs fall on game
+/// counts, so a seed gives the same deck on any machine with the same core count.
 pub fn budget_games(minutes: f32) -> usize {
     let cores = crate::par::available_parallelism().map_or(1, |n| n.get()) as f32;
     (minutes * 60.0 * DECK_GAMES_PER_CORE_SECOND * cores) as usize

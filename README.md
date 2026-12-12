@@ -312,6 +312,10 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     the optimiser's refine 10, thorough 20. When the full effort would not fit, the stages play fewer games (never
     below 400 per card, 600 per addition, 2,000 to confirm), the swap search stops after the rounds that fit and
     says so, and the final check keeps its share. Run it again to keep searching from the result.
+    On fresh games the 10-minute refine gives up about 1 win-rate point against an unlimited one (King T'Challa:
+    +3.7 instead of +4.6 over the start deck, 39 minutes unlimited); thorough's 20 minutes recovers it. The budget
+    counts games, not seconds, so busy or slower cores take longer, and the same seed gives the same deck only on
+    the same number of cores.
     The app runs a thorough lab in the background when you choose a commander (the Playtest Lab tab can switch this
     to quick or off) and stops it if you change commander.
 * **Upgrades / pack odds** use Play Booster contents: 7 commons, 3 uncommons, a rare or mythic (mythic about 1 in 7),
