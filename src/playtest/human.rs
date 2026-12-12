@@ -3761,7 +3761,7 @@ pub struct PlayHandle {
 pub fn start(setup: Setup, db: CardDb) -> PlayHandle {
     let (to_engine, from_gui) = std::sync::mpsc::channel::<ToEngine>();
     let (to_gui, from_engine) = std::sync::mpsc::channel::<FromEngine>();
-    std::thread::spawn(move || {
+    crate::par::spawn(move || {
         let fail = to_gui.clone();
         let io = ChannelIo {
             tx: to_gui,

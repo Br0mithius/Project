@@ -131,7 +131,7 @@ pub fn card_from_scryfall(v: &serde_json::Value) -> Option<Card> {
 /// Returns (cards added, sets checked, set names not released yet).
 pub fn update_cards(data_dir: &Path) -> Result<(usize, Vec<String>, Vec<String>), String> {
     let path = data_dir.join("cards.json");
-    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let text = crate::vfs::read_to_string(&path).map_err(|e| e.to_string())?;
     let mut cards: Vec<Card> = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let mut have: std::collections::HashSet<String> = cards
         .iter()
@@ -167,7 +167,7 @@ pub fn update_cards(data_dir: &Path) -> Result<(usize, Vec<String>, Vec<String>)
                 }
                 Err(e) => errors.push(format!("{}: {}", name, e)),
             }
-            std::thread::sleep(std::time::Duration::from_millis(120));
+            crate::par::sleep(std::time::Duration::from_millis(120));
         }
         if ok {
             checked.push(format!("{} ({})", name, code));
@@ -178,7 +178,7 @@ pub fn update_cards(data_dir: &Path) -> Result<(usize, Vec<String>, Vec<String>)
     }
     if added > 0 {
         let json = serde_json::to_string_pretty(&cards).map_err(|e| e.to_string())?;
-        std::fs::write(&path, json + "\n").map_err(|e| e.to_string())?;
+        crate::vfs::write(&path, json + "\n").map_err(|e| e.to_string())?;
     }
     let missing: Vec<String> = LEAGUE_SETS
         .iter()

@@ -502,7 +502,7 @@ pub fn optimize(
     rounds: usize,
     progress: &Progress,
 ) -> Option<OptReport> {
-    let t0 = std::time::Instant::now();
+    let t0 = web_time::Instant::now();
     let mut notes = Vec::new();
     let mut steps = Vec::new();
     let screen = effort.confirm / 2;
@@ -798,7 +798,7 @@ pub fn value_refine(
     games: u32,
     progress: &Progress,
 ) -> Option<OptReport> {
-    let t0 = std::time::Instant::now();
+    let t0 = web_time::Instant::now();
     let precise = |n: &str| {
         crate::analysis::measured_power(db, n, deck.commander.as_deref())
             .filter(|p| p.se <= NOMINATE_SE)
@@ -1013,7 +1013,7 @@ pub fn test_claims(
     confirm_top: usize,
     progress: &Progress,
 ) -> Option<ClaimReport> {
-    let t0 = std::time::Instant::now();
+    let t0 = web_time::Instant::now();
     let id = deck.identity(db)?;
     let kept = |n: &str| rules.lab_keep.iter().any(|k| k == n);
     // The cards a claim may replace: the weakest ones that aren't locked in. For a control

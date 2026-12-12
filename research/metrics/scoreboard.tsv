@@ -1,0 +1,10 @@
+metric	date	commit	sim	value	se	k	games	evidence	source	note
+rules_exact_pct	2026-12-12	60e462b	22	88.55	0	0	0	confirmed	sim_coverage data+s5_setup --tsv (cards by worst handling)	1137 exact, 139 approximate, 8 not played of 1284 cards
+speed_games_min_core	2026-12-12	60e462b	22	7135	0	0	2000	confirmed	baseline --profile ci, league field of speed_gate.sh, 1 thread, seed 20261212	cloud container, 4 cores; speed_gate.sh is the gate
+values_bench_gain	2026-12-12	58d347a	22	2.09	0.20	4	44000	author	PR 109 research/data/builder_bench_v22, seeds 521/523/541/547	PR 109 (not merged): pooled v22 vs main pooled v21; author seeds only, reviewer seeds pending
+values_method_typical_vs_vanilla	2026-12-11	a4d496f	21	2.23	0.18	8	44000	author	/mnt/project-files/rf/baseline_bench, seeds 463-509	one campaign per arm (07f4923 vs a61a571): SE leaves out campaign-to-campaign variation
+builder_gap_thanos	2026-12-12	60e462b	22	-1.86	0.40	1	6000	author	builder_gate 75-card list (Brom pool) vs auto-build, main values (/mnt/project-files/audit/methodology/gate_main.txt)	fixed gate seed 0x6A7E; 69 of 74 cards in common; PR 109 values give -3.07 +- 0.42 on the same games (64 of 74); 60-card S6 with v21 values was -0.79
+calibration_thanos_abs_pts	2026-12-11	a61a571	21	2.1	0	0	8	assumption	sim baseline --hero S5 focus 1.5 (39.6%) vs real 3 of 8 (37.5%)	focus 1.5 was tuned to these 8 games, so this is in-sample; binomial SD of 8 games is 17 pts (95% Wilson 14-69%)
+pilot_regret_pct	2026-12-10	0454c8b	18	0	0	0	450	unmeasured	bot_regret S5 450 games GAP=0 SCREEN=30 (/mnt/project-files/pilot_ab/self_review_sim18)	no big mistakes found; metric not yet defined numerically, pilot thread to set it
+optimizer_heldout_logloss_gain	2026-12-12	-	22	0	0	0	0	unmeasured	-	card-interaction optimizer: held-out decks vs additive values (METHODOLOGY 6)
+calibration_league_logloss	2026-12-12	-	22	0	0	0	0	unmeasured	league_data/real_games.tsv (to create)	all real games, all seats, vs 25% base rate (METHODOLOGY 7)

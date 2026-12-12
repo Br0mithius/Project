@@ -228,7 +228,7 @@ impl SimValues {
 }
 
 fn read_rows(path: &Path) -> Vec<Measurement> {
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let text = crate::vfs::read_to_string(path).unwrap_or_default();
     text.lines()
         .filter(|l| !l.starts_with('#') && !l.starts_with("card\t") && !l.trim().is_empty())
         .filter_map(|l| {
@@ -262,7 +262,7 @@ impl SimValues {
                 m.card, m.deck, m.value, m.se, m.games, m.sim, m.date
             );
         }
-        std::fs::write(dir.join(FILE), out)
+        crate::vfs::write(dir.join(FILE), out)
     }
 
     /// Adds measurements, replacing any earlier one of the same card in the same deck.
@@ -869,7 +869,7 @@ mod tests {
     #[test]
     fn values_survive_a_save_and_load() {
         let dir = std::env::temp_dir().join(format!("simvalues-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        crate::vfs::create_dir_all(&dir).unwrap();
         let mut v = SimValues::default();
         v.add(vec![
             m("Sol Ring", "a", 5.0, 0.5),
@@ -879,7 +879,7 @@ mod tests {
         let back = SimValues::load(&dir);
         assert_eq!(back.rows.len(), 2);
         assert_eq!(back.power("Sol Ring"), v.power("Sol Ring"));
-        std::fs::remove_dir_all(&dir).ok();
+        crate::vfs::remove_dir_all(&dir).ok();
     }
 }
 
@@ -1023,9 +1023,9 @@ mod shipped_tests {
     #[test]
     fn own_measurements_replace_shipped_ones_and_only_own_are_saved() {
         let dir = std::env::temp_dir().join(format!("msh_simvalues_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = crate::vfs::create_dir_all(&dir);
         let head = "card\tdeck\tvalue\tse\tgames\tsim\tdate\n";
-        std::fs::write(
+        crate::vfs::write(
             dir.join(DEFAULT_FILE),
             format!(
                 "{}{}{}",
@@ -1035,7 +1035,7 @@ mod shipped_tests {
             ),
         )
         .unwrap();
-        std::fs::write(
+        crate::vfs::write(
             dir.join(FILE),
             format!("{}{}", head, row("Sol Ring", "A", 2.0)),
         )
@@ -1045,9 +1045,9 @@ mod shipped_tests {
         assert!((v.power("Sol Ring").unwrap().value - 2.0).abs() < 1e-3);
         assert!((v.power("Opt").unwrap().value - 1.0).abs() < 1e-3);
         v.save(&dir).unwrap();
-        let own = std::fs::read_to_string(dir.join(FILE)).unwrap();
+        let own = crate::vfs::read_to_string(dir.join(FILE)).unwrap();
         assert!(own.contains("Sol Ring") && !own.contains("Opt"));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -22,7 +22,12 @@ fn main() {
         .collect();
     decks.insert(seat, me);
     let setup = Setup {
-        seed: 9000 + g,
+        // `SEED`: the first game's seed of the `bot_regret` run (its default 9000).
+        seed: std::env::var("SEED")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(9000)
+            + g,
         seat,
         opts: Default::default(),
         rules: msh_deckbuilder::league::app_rules(&dir, None),
@@ -58,6 +63,18 @@ fn main() {
     let Ask::Act { actions, .. } = &asks[k] else {
         unreachable!()
     };
+    // `BEFORE=<n>`: also print the n log lines leading up to the decision.
+    let before: usize = std::env::var("BEFORE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    for line in log
+        .iter()
+        .take(log_at[k])
+        .skip(log_at[k].saturating_sub(before))
+    {
+        println!("{}", &line[..line.len().min(400)]);
+    }
     for (i, x) in actions.iter().enumerate() {
         println!(
             "  option {}: {} payable={} auto_ok={}",

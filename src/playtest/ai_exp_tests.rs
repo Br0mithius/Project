@@ -1010,6 +1010,25 @@ fn win_score_v2_reads_the_refitted_predictor() {
 }
 
 #[test]
+fn win_refit_rates_life_lower() {
+    let d = engine_deck();
+    // P1 at 40 life, P2 at 20 and three cards more in hand: the old fit singles out the
+    // healthy player, the refit (life 0.007 a point, not 0.089) leans to the cards.
+    let run = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d, &d], flags);
+        g.players[1].life = 40;
+        g.players[2].life = 20;
+        g.players[1].hand = vec![4];
+        g.players[2].hand = vec![4, 4, 4, 4];
+        (weight(&g, 0, 1), weight(&g, 0, 2))
+    };
+    let (w1, w2) = run(0);
+    assert!(w1 > w2, "old fit: the healthy player leads ({w1} {w2})");
+    let (r1, r2) = run(exp::WIN_REFIT);
+    assert!(r2 > r1, "refit: three cards outweigh 20 life ({r1} {r2})");
+}
+
+#[test]
 fn deck_profile_flips_a_rule_for_that_deck_only() {
     fn refs(v: &[String]) -> Vec<&str> {
         v.iter().map(String::as_str).collect()

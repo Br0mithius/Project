@@ -6,7 +6,7 @@ use crate::db::{CardDb, Collection, Lookup, Rules};
 use crate::deck::{Deck, Severity, find_in_deck};
 use crate::league;
 use crate::ui::{Style, bar, compact_cost, pad, pct, wrap};
-use std::fs;
+use crate::vfs as fs;
 use std::path::PathBuf;
 
 pub const COMMANDS: &[(&str, &str, &str)] = &[
@@ -292,7 +292,7 @@ impl App {
         // rules.json, or on a first run the rules for the next league session.
         let rules = league::app_rules_live(&data_dir);
         let current = crate::paths::decks_dir(&data_dir).join("_current.txt");
-        let deck = if current.exists() {
+        let deck = if crate::vfs::exists(&current) {
             Deck::load(&current, &db).map(|mut d| {
                 d.name = "current".into();
                 d
@@ -1215,7 +1215,7 @@ impl App {
             );
             return;
         }
-        match std::fs::read(path).map(|b| league::decode_text(&b)) {
+        match crate::vfs::read(path).map(|b| league::decode_text(&b)) {
             Ok(text) => match crate::upgrades::save_public_pool(&self.data_dir, &text) {
                 Ok(n) => println!(
                     "Saved {} different cards as the Public Pool. Run `upgrades` to see what's worth claiming.",
@@ -1977,7 +1977,7 @@ impl App {
         );
         let done = std::sync::atomic::AtomicUsize::new(0);
         let cancel = std::sync::atomic::AtomicBool::new(false);
-        let t = std::time::Instant::now();
+        let t = web_time::Instant::now();
         let ms = job.run(&self.rules, &done, &cancel);
         let n = ms.len();
         self.db.sim_values.add(ms);
@@ -1999,11 +1999,11 @@ impl App {
         f: impl FnOnce() -> T + Send,
     ) -> T {
         let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
-        let out = std::thread::scope(|s| {
+        let out = crate::par::scope(|s| {
             let job = s.spawn(f);
             let mut last = String::new();
             while !job.is_finished() {
-                std::thread::sleep(std::time::Duration::from_millis(250));
+                crate::par::sleep(std::time::Duration::from_millis(250));
                 let stage = progress.stage();
                 let pct = (progress.fraction() * 100.0) as u32;
                 if tty {
@@ -2565,7 +2565,7 @@ impl App {
                 .cloned()
                 .collect()
         } else {
-            match std::fs::read(arg) {
+            match crate::vfs::read(arg) {
                 Ok(b) => crate::league::parse_import(&crate::league::decode_text(&b))
                     .into_iter()
                     .map(|l| l.name)
@@ -2759,7 +2759,7 @@ impl App {
         );
         let progress = crate::lab::Progress::new();
         let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
-        let report = std::thread::scope(|s| {
+        let report = crate::par::scope(|s| {
             let job = s.spawn(|| {
                 crate::lab::explore(
                     &cmd, &self.deck, &self.db, &self.coll, &rules, effort, &progress,
@@ -2767,7 +2767,7 @@ impl App {
             });
             let mut last = String::new();
             while !job.is_finished() {
-                std::thread::sleep(std::time::Duration::from_millis(250));
+                crate::par::sleep(std::time::Duration::from_millis(250));
                 let stage = progress.stage();
                 let pct = (progress.fraction() * 100.0) as u32;
                 if tty {

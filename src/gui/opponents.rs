@@ -50,7 +50,7 @@ impl GuiApp {
                     result: Arc::new(Mutex::new(None)),
                 };
                 let (db, rules, out) = (self.db.clone(), self.rules.clone(), j.result.clone());
-                std::thread::spawn(move || {
+                crate::par::spawn(move || {
                     let s =
                         crate::opponents::season(&db, &rules, crate::ranking::GAUNTLET_SEEDS[0]);
                     *out.lock().unwrap() = Some(s);
