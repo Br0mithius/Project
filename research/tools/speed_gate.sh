@@ -5,12 +5,13 @@
 #   research/tools/speed_gate.sh <base tree> <head tree>
 # Each tree is a checkout; each plays with its own data and decks (the league field of
 # research/tools/checked_games.sh), one thread, built with the `ci` profile. The two builds
-# take turns (ROUNDS rounds of GAMES games each) and the medians are compared, so a busy
-# runner slows both alike. SPEED_LIMIT (percent, default 5), GAMES (default 2000),
-# ROUNDS (default 5). SPEED_REPORT_ONLY=1 prints the verdict but never fails.
+# take turns (ROUNDS rounds of GAMES games each, the order swapped every round, after one
+# warm-up run each) and the medians are compared, so a busy runner slows both alike and
+# going first or second evens out. SPEED_LIMIT (percent, default 5), GAMES (default 2000),
+# ROUNDS (default 6, keep it even). SPEED_REPORT_ONLY=1 prints the verdict but never fails.
 set -euo pipefail
 BASE=$(realpath "${1:?base tree}"); HEAD=$(realpath "${2:?head tree}")
-LIMIT=${SPEED_LIMIT:-5}; GAMES=${GAMES:-2000}; ROUNDS=${ROUNDS:-5}; FLOOR=2000
+LIMIT=${SPEED_LIMIT:-5}; GAMES=${GAMES:-2000}; ROUNDS=${ROUNDS:-6}; FLOOR=2000
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 for side in base head; do
   tree=$BASE; [ $side = head ] && tree=$HEAD
@@ -25,9 +26,10 @@ play() { # side -> games a minute
     "$d/Andrew.txt" "$d/Drake.txt" "$d/JD.txt" "$d/Javi.txt" "$d/John.txt" \
     "$d/Spencer.txt" "$d/Thomas.txt" "$d/Will.txt" | sed -n 's/^time .*s: \([0-9]*\) games\/min.*/\1/p'
 }
-median() { sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
+median() { sort -n | awk '{a[NR]=$1} END {print int((a[int((NR+1)/2)] + a[int(NR/2)+1]) / 2)}'; }
+GAMES_SET=$GAMES; GAMES=200; play base > /dev/null; play head > /dev/null; GAMES=$GAMES_SET
 for r in $(seq "$ROUNDS"); do
-  b=$(play base); h=$(play head)
+  if [ $((r % 2)) = 1 ]; then b=$(play base); h=$(play head); else h=$(play head); b=$(play base); fi
   echo "round $r: base $b, head $h games/min"
   echo "$b" >> "$W/b"; echo "$h" >> "$W/h"
 done
