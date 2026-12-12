@@ -39,11 +39,17 @@ bincode = "1.3"
 js-sys = "0.3.107"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
-web-sys = { version = "0.3.107", features = ["Window", "Storage", "Document", "HtmlCanvasElement", "Element", "console", "Navigator", "Worker", "WorkerOptions", "WorkerType", "Blob", "BlobPropertyBag", "Url", "MessageEvent", "DedicatedWorkerGlobalScope"] }
+web-sys = { version = "0.3.107", features = ["Window", "Storage", "Document", "HtmlCanvasElement", "Element", "console", "Navigator", "Worker", "WorkerOptions", "WorkerType", "Blob", "BlobPropertyBag", "Url", "MessageEvent", "DedicatedWorkerGlobalScope", "Request", "RequestInit", "RequestMode", "Response", "Cache", "CacheStorage"] }
 
 [profile.release]
 strip = true
 lto = true
+
+# The web build (web/index.html, data-cargo-profile): release, in one codegen unit, so
+# the download is smaller. The desktop build keeps `release`.
+[profile.web]
+inherits = "release"
+codegen-units = 1
 
 # For profiling (valgrind --tool=callgrind): release code with symbols.
 # `cargo build --profile profiling --example slot_test`

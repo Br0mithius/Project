@@ -1,0 +1,3 @@
+# deck<TAB>label of its land rows (measure_lands adds " [land vs basic]")
+owner_Thanos_S5	Thanos, the Mad Titan (Session 5 list and pool, table 30% + peer 70%)
+owner_Thanos_S6	Thanos, the Mad Titan (Session 6 list and pool, table 30% + peer 70%)

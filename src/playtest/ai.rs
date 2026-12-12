@@ -1249,6 +1249,16 @@ pub fn aura_target(g: &Game, p: usize, card: CardRef) -> Option<usize> {
                     && (x.has(HEXPROOF | SHROUD) || x.hexproof_from & c.colors != 0))
         })
         .collect();
+    if !c.harmful_aura
+        && exp_on(g, p, exp::COPY_AURA_HOST)
+        && c.abilities.iter().any(|a| a.text.contains("enchanted creature becomes a copy"))
+    {
+        return creatures
+            .iter()
+            .copied()
+            .filter(|&i| g.perms[i].ctrl as usize == p)
+            .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap());
+    }
     if c.harmful_aura {
         choose_victims(
             g,
@@ -2522,6 +2532,16 @@ pub mod exp {
     /// overconfident now: held-out log-loss 1.453 against 1.135, and it rates life twelve
     /// times higher (0.089 against 0.007 a point), so the bots chased the healthiest player.
     pub const WIN_REFIT: Bits = 1 << 64;
+    /// Blocks see commander damage when life is high: the survival plan (chump blocks first)
+    /// also takes an attacking commander whose combat damage would bring its commander
+    /// damage to 21 (CR 903.10a), whatever our life. It skipped every attacker while life
+    /// stayed above the danger line, so at 89 life Smaug blocked Red Hulk and Thanos's six
+    /// unblocked damage made 24 commander damage (self-review at SIM 25: +60 points).
+    pub const CMDR_BLOCK: Bits = 1 << 65;
+    /// An Aura whose enchanted creature "becomes a copy" of another (Secret Invasion) goes on
+    /// our least valuable creature: the host's own body is overwritten, so a big host is
+    /// thrown away. (Drake enchanted a 21/21 Verdant Kraken to copy Kang: self-review, +117.)
+    pub const COPY_AURA_HOST: Bits = 1 << 66;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -8742,11 +8762,25 @@ impl Blocking<'_, '_> {
         let mut plan = BlockPlan::default();
         let mut by_dmg = self.atts.clone();
         by_dmg.sort_by_key(|&a| -dmg_of(g, &g.perms[a]));
+        // (`exp::CMDR_BLOCK`) a commander whose damage would be lethal commander damage is
+        // blocked first, at any life.
+        let pl = &g.players[self.d];
+        let cmd_lethal = |a: usize| {
+            let x = &g.perms[a];
+            x.commander > 0
+                && pl.cmd_damage[x.owner as usize % 8][x.commander as usize % 3]
+                    + dmg_of(g, x).max(0)
+                    >= 21
+        };
+        let cmd_block = exp_on(g, self.d, exp::CMDR_BLOCK);
+        if cmd_block {
+            by_dmg.sort_by_key(|&a| !cmd_lethal(a));
+        }
         let mut rem: i32 = by_dmg.iter().map(|&a| dmg_of(g, &g.perms[a])).sum();
         let mut rest = Vec::new();
         for a in by_dmg {
             let dmg = dmg_of(g, &g.perms[a]);
-            if life - rem > self.danger.max(3) {
+            if life - rem > self.danger.max(3) && !(cmd_block && cmd_lethal(a)) {
                 rest.push(a);
                 continue;
             }

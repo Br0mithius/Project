@@ -1806,6 +1806,32 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
   (`measure_commander --typical 5`), Pet Avengers came out +0.17 ± 0.47 in the same deck
   (Rapid Rescue +1.66, Red Hulk +0.87). The full typical-card campaign is campaign_07f4923.
 
+## 12 Dec: typical-card baseline and the 75-card values
+
+- Measuring each card against the average of 5 real cards of its cost from the deck's colours, instead
+  of a vanilla N/N, beat the vanilla baseline by **+2.23 ± 0.18 builder-bench points** on SIM 21 (one
+  campaign each, same decks, seeds 463-509, 8/8 ahead). The vanilla curve credited raw bodies (Pet
+  Avengers) and its cost adjustment was noisy.
+- On the 75-card format (SIM 22) the typical campaign alone was -0.54 against the stale SIM 21 pool,
+  because one campaign's per-deck zero points move with its 5 sampled baseline cards (King T'Challa
+  -0.9 mean, its builds -8). Pooled with the earlier campaigns it was +2.09 ± 0.20 (4/4), but the
+  Thanos gate on Brom's pool got worse: the export kept only the newest campaign's decks and dropped
+  main's Thanos S5/S6 rows. Shipped instead: S6 rows aliased to the 75 list, older campaigns aligned
+  per deck with their tau^2 added (60 vs 75: tau 0.37-0.46; typical SIM 21: 0.20), each deck centred
+  on independent baselines. Chosen on selection seeds, then **+1.99 ± 0.14 on 8 held-out seeds (8/8)**
+  and Thanos gate +0.5 over main on 3 held-out gate seeds. Lesson: a per-deck zero shift alone moves
+  builds, because the filler floor is an absolute level.
+  The centring was chosen after the first gate failed (forking paths); the guard is the held-out runs:
+  author seeds 571-593 and gate seeds 2-4, reviewer seeds 601-617 (+2.05 ± 0.08, 8/8) and SIM 25 gate
+  seeds 101/202/303 (+0.26 ± 0.34 over main). Follow-up: make the filler floor relative to the baseline.
+- Done (12 Dec): the filler floor is now 0.23 above the commander's deck level (`SimValues::level`, the
+  mean of its spell values) instead of 0.5 above zero (variant 1024 = old). Behaviour-neutral on the shipped
+  values: 0 of 44 panel builds change on seeds 619/621/623, the Thanos gate build is identical (seed 404).
+  It keeps the next campaign's zero point from moving cards in or out of the pool.
+- Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
+  most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
+  No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).
+
 ## 12 Dec: the bots' win predictor refitted for 75 cards (`WIN_REFIT`, bit 64)
 
 Thread "Strengthen the AI pilot", SIM_VERSION 22 code, 75-card singleton.
@@ -1888,3 +1914,64 @@ possible follow-up.
 lands 0.0587, board 0.0216 (in use: 0.0070, 0.0760, -0.0379, 0.0542, 0.0226). Every term
 within 15% and with the same sign, held-out log-loss 1.106: one round of feedback moves
 nothing that matters, so the coefficients stay.
+
+## 12 Dec: round-2 self-review at 75 cards; two blind spots fixed (`CMDR_BLOCK`, `COPY_AURA_HOST`)
+
+Self-review (bot_regret on SIM 25, GAP=8, 60 games each for Will, Drake, JD and Thanos 75,
+seeds 93001/93101/93201/93301) looked for the decisions with the largest regret. Holding up
+instant-speed interaction was already near the best play-out choice. Two cases were
+real blind spots in what the bots score:
+
+- **Blocks ignored commander damage at high life.** The survival plan (chump blocks first)
+  skipped every attacker while life stayed above the danger line. At 89 life Will's Smaug
+  blocked Red Hulk, and Thanos's six unblocked damage made 24 commander damage (game 9,
+  round 13). `CMDR_BLOCK` (bit 65) also takes an attacking commander whose damage would make
+  21 commander damage (CR 903.10a), first, at any life.
+- **Secret Invasion went on the best creature.** "Enchanted creature becomes a copy" throws
+  the host's own body away, but the Aura chose its host like a pump (our best creature):
+  Drake turned a 21/21 Verdant Kraken into a copy of Kang. `COPY_AURA_HOST` (bit 66) puts
+  such an Aura on our least valuable creature.
+
+Pre-stated before the confirming runs: seeds 96001-96008 (ledger), 6,000 games per deck
+and seed, SIM 25, seed as the unit, 95% t-interval; adopt if the interval is above 0.
+`COPY_AURA_HOST`: mean over the decks that hold the card (Drake, John; every other deck is
+unchanged by construction). `CMDR_BLOCK`: mean over the panel (T75, Drake, Will, JD,
+Andrew, Spencer). Every seat on 96001-96004 ("a seat that stops": negative = rule holds).
+
+| rule | screen | one seat (k=8) | 95% CI | range | every seat (k=4) |
+|---|---|---|---|---|---|
+| COPY_AURA_HOST | Drake +0.72/+0.59, John +0.28/+0.29 (95101-2) | **+0.411 ± 0.026** (Drake +0.55, John +0.27) | +0.350..+0.472 | +0.31..+0.53 | -0.351 ± 0.017 |
+| CMDR_BLOCK | Will +0.10, rest ~0 (95001) | **+0.015 ± 0.001** (Will +0.05, T75 +0.016, Drake +0.014, JD +0.011, Andrew/Spencer 0) | +0.012..+0.018 | +0.01..+0.02 | -0.013 ± 0.001 |
+
+Reviewer replication (PR 127, seeds 97001-97008, same protocol): COPY_AURA_HOST +0.454 ± 0.031
+(every seed positive), CMDR_BLOCK +0.016 ± 0.002; both every-seat tests hold.
+
+Both pass. `CMDR_BLOCK` is a rules-correctness fix, not a strength gain (1.6 wins per 10,000
+games; its SE is small only because the arms are paired and it rarely fires), so it is not
+counted on the scoreboard. It is tiny because the situation is rare (a commander one hit from 21
+while the defender is healthy), but it never loses and it is the correct play. Adoption:
+add both to `exp::ADOPTED` in the next SIM bump. Neither relies on the Will/Drake stand-ins
+being as strong as they are (one is a rules fact, the other a card any deck can hold).
+
+### Lookahead for the highest-regret decisions: not within the speed floor
+
+The largest regrets were combat (attacks and blocks). Could a bounded lookahead or
+play-outs choose them instead of the hand rules?
+
+- Copying a game is a small change: every field of `Game` can derive `Clone` except the
+  PRNG (`analysis::Rng`, a plain `u64`, can derive it too) and the human seat
+  (`Option<Box<HumanLink>>`, which a search copy would drop).
+- Cost: one play-out to the end costs about one game (~8 ms at 7,100-7,600 games/min/core;
+  bot_regret measured ~10 ms). The floor is 2,000 games/min/core, 30 ms per whole game.
+  A game has ~50 attack/block decisions over four seats with ~3 sensible options each, so
+  one play-out per option is ~150 games per game, and a usable estimate needs 20+ play-outs
+  per option (one play-out's result is a coin flip). Full rollouts are 1,000x or more over
+  the floor; even depth-limited ones are 100x.
+- A one-ply combat lookahead (copy, resolve combat, score) is cheap, but the block planner
+  already computes that outcome analytically (`clash`: damage through, deaths). Both fixes
+  this round were blind spots in what is scored, not a lack of depth.
+
+Conclusion: no online search for the bots. Play-outs stay offline (bot_regret finds the
+mistakes, policy_ab judges the fixes). They would fit a hero-only "advise me" mode in the
+app, where about a second per decision is fine; that needs `Rng: Clone` and a search copy
+of `Game` without the human seat.

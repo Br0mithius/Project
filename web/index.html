@@ -9,9 +9,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link data-trunk rel="copy-file" href="manifest.webmanifest">
   <link data-trunk rel="copy-file" href="icon.svg">
+  <link data-trunk rel="copy-file" href="sw.js">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg">
-  <link data-trunk rel="rust" href="../Cargo.toml" data-bin="msh-deckbuilder" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue" />
+  <link data-trunk rel="rust" href="../Cargo.toml" data-bin="msh-deckbuilder" data-cargo-profile="web" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue" />
   <style>
     html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #18191e; }
     canvas#app { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -26,6 +27,8 @@
     // eframe draws into the canvas; hide the loading text once it has.
     new MutationObserver(() => { document.getElementById('loading')?.remove(); })
       .observe(document.getElementById('app'), { attributes: true });
+    // Keep the app on the device for fast, offline starts (sw.js).
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
   </script>
 </body>
 </html>

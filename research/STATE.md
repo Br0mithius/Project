@@ -73,7 +73,22 @@ each list.
   that play it). Retired with numbers kept: EDICT_COUNT, LANDFALL_FIRST, SAGA_DRAW_LATE,
   BLINK_ATTACKER.
 
-## Card values by commander (11 Dec: pooled across campaigns, SIM_VERSION 21)
+## Card values by commander (12 Dec: 75-card singleton, typical-card baseline, SIM_VERSION 22)
+
+- `data/campaign_ec72db5/`: the 21 decks at 75 cards (owner_Thanos_75, 8 league, 12 peer), every legal
+  card including Brom's 41 Reality Fracture cards, measured against **typical real cards of the same
+  cost** (`measure_commander --typical 5`) instead of a vanilla N/N; stages 1-3 (Thomas's stage 3 job
+  was lost on the runner) and the Thanos 75 lands. Shipped pooled with the SIM 21 typical campaign
+  (`campaign_07f4923`) and the five vanilla campaigns, after the methodology audit with
+  `--alias owner_Thanos_75=owner_Thanos_S6 --align 1 --center ec72db5,07f4923` (older campaigns
+  shifted per deck and down-weighted by their tau; each deck centred on independent baselines):
+  +1.99 ± 0.14 on 8 held-out seeds (8/8), Thanos gate on Brom's pool not worse (+0.5 over main on
+  gate seeds 2-4) (`data/builder_bench_v22/`). Next typical campaign: a new `--typical-seed`. Why typical: on SIM 21 it beat the vanilla baseline by +2.23 ± 0.18
+  (8 seeds, one campaign each). Alone, one typical campaign carries per-deck offsets (its sampled
+  baseline cards set each deck's zero); pooling removes them.
+
+### SIM 21 (11 Dec)
+
 
 - Version 21 campaign (`data/campaign_a61a571/`, main a61a571, seeds 61-63, stages 1-3 and
   lands; inputs refreshed for PR 93's Will and Drake and PR 94's archenemy table) joined the

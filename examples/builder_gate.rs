@@ -106,7 +106,11 @@ fn main() {
         &referee,
         &rules,
         games,
-        0x6A7E,
+        // GATE_SEED replicates the gate on other games (methodology audit, 12 Dec).
+        std::env::var("GATE_SEED")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0x6A7E),
         &Progress::new(),
     );
     let size: u32 = golden.cards.values().sum();
