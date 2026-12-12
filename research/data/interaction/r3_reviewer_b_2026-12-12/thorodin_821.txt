@@ -1,0 +1,83 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Thor Odinson round 1 (1236 s)
+480 variants, 81 features (42 deck spells, 36 bench, 3 basic-land). Held-out error: 3.09 with pairs (gamma 0, lambda 0.326979686843704), 3.09 cards only, 6.14 predicting 0, noise floor 3.20
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.66, cards-only model 2.50, builder's scores 4.40 (rescaled 3.32), predicting 0 12.91. Pairs - cards +0.16 [95% -0.09, +0.44]; cards - builder -0.83 [95% -1.61, -0.13]
+Proposal (predicted +3.69 ± 0.88): out Aurelia, the Warleader, Day of Judgment, Fateshaper Aspirant, Surgical Precision, Take Up the Shield, White Widow, Free Agent | in Gilded Lotus, Arcane Signet, Dazzling Angel, Blasphemous Act, Solemn Simulacrum, Artifist Acumen
+Confirmed on fresh games: +3.45 ± 0.47 -> kept
+  best bench cards (model): Solemn Simulacrum +0.32; Blasphemous Act +0.12; Arcane Signet +0.11; Gilded Lotus +0.01; Plains +0.00; Artifist Acumen -0.01
+  weakest deck cards (model): Day of Judgment -0.90; Fateshaper Aspirant -0.71; White Widow, Free Agent -0.56; Surgical Precision -0.45; Aurelia, the Warleader -0.32; Take Up the Shield -0.25
+== Thor Odinson round 2 (1248 s)
+480 variants, 81 features (42 deck spells, 36 bench, 3 basic-land). Held-out error: 4.18 with pairs (gamma 0, lambda 0.8566508124386412), 4.18 cards only, 7.83 predicting 0, noise floor 3.61
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.08, cards-only model 4.08, builder's scores 7.96 (rescaled 5.45), predicting 0 21.97. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.37 [95% -2.58, -0.10]
+Proposal (predicted +2.08 ± 0.82): out Artifist Acumen, Hedron Archive, Political Triumph, Way of the Mentor | in Surgical Precision, Worn Powerstone, Thalia, the Survivor, Mind Stone
+Confirmed on fresh games: -2.17 ± 0.44 -> not kept
+  best bench cards (model): Worn Powerstone +0.16; Thalia, the Survivor +0.13; Surgical Precision +0.09; Plains +0.00; Mind Stone -0.00; Mountain -0.13
+  weakest deck cards (model): Political Triumph -0.73; Way of the Mentor -0.43; Hedron Archive -0.28; Artifist Acumen -0.27; Arcane Signet -0.21; Kindred Judgment -0.20
+optimiser took 4285 s
+thorough swap search: 5037 s, changed the start
+judged [search opponents] optimised vs start: +3.37 ± 0.47 (table +4.40 ± 0.64, league +2.93 ± 0.61; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +1.97 ± 0.44 (table +1.35 ± 0.60, league +2.23 ± 0.58; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.35 ± 0.58 (table -, league +3.35 ± 0.58; 6000 games per set)
+judged [held-out peer half] thorough swap search vs start: +2.83 ± 0.55 (table -, league +2.83 ± 0.55; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.20 ± 0.73 (table -, league +3.20 ± 0.73; 6000 games per set)
+judged [built-in test gauntlet] thorough swap search vs start: +1.67 ± 0.70 (table -, league +1.67 ± 0.70; 6000 games per set)
+final deck (Thor Odinson):
+1 Arcane Signet
+1 Artifist Acumen
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Blasphemous Act
+1 Boros Guildgate
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dazzling Angel
+1 Dedicated Commons
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Kindred Judgment
+1 Leyline Axe
+1 Long-Bodied Grey Dog
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+17 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Lonely Mountain
+1 The Ten Rings
+1 The Vision
+1 Twinflame Tyrant
+1 Villainous Hideout
+1 Way of the Mentor
+1 Wind-Scarred Crag
+

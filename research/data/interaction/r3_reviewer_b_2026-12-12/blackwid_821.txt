@@ -1,0 +1,34 @@
+refine stage: 357 s, no change
+== Black Widow, Double Agent round 1 (1074 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.00 with pairs (gamma 0, lambda 0.9737177846799284), 4.00 cards only, 6.73 predicting 0, noise floor 3.32
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.56, cards-only model 3.56, builder's scores 24.59 (rescaled 5.10), predicting 0 6.80. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.54 [95% -2.59, -0.55]
+Proposal (predicted +7.70 ± 0.93): out Cast Away Doubt, High-Society Hunter, Marauding Blight-Priest, Phyrexian Arena, Sanguine Indulgence, Too Evil to Stay Dead | in Dáin, Lord of the Iron Hills, Blasphemous Edict, Vampire Nighthawk, Cloak and Dagger, Entwined, H.E.R.B.I.E. Scout Unit, Ancestor Dragon
+Confirmed on fresh games: +9.07 ± 0.49 -> kept
+  best bench cards (model): Vampire Nighthawk +0.46; Blasphemous Edict +0.45; Dáin, Lord of the Iron Hills +0.44; H.E.R.B.I.E. Scout Unit +0.39; Ancestor Dragon +0.31; Cloak and Dagger, Entwined +0.24
+  weakest deck cards (model): High-Society Hunter -1.13; Phyrexian Arena -1.02; Marauding Blight-Priest -0.91; Sanguine Indulgence -0.79; Too Evil to Stay Dead -0.78; Cast Away Doubt -0.78
+== Black Widow, Double Agent round 2 (1107 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.18 with pairs (gamma 0.1, lambda 0.5504840312728889), 5.19 cards only, 12.47 predicting 0, noise floor 4.43
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.16, cards-only model 5.72, builder's scores 8.93 (rescaled 8.83), predicting 0 35.24. Pairs - cards +0.44 [95% -0.06, +0.97]; cards - builder -3.10 [95% -6.10, -0.68]
+Proposal (predicted +2.90 ± 1.27): out Inside Information, Long-Bodied Grey Dog, Reverent Howl, White Widow, Free Agent, Plains | in Captain America's Shield, Helpful Hunter, Basilisk Collar, Mabel, Bitter Recluse, Swamp
+Confirmed on fresh games: +1.45 ± 0.52 -> kept
+  best bench cards (model): Swamp +0.13; Basilisk Collar +0.12; Helpful Hunter -0.03; Mabel, Bitter Recluse -0.06; Plains -0.20; Stony-Voiced Goblins -0.21
+  weakest deck cards (model): White Widow, Free Agent -1.03; Inside Information -0.64; Mind Stone -0.57; Reverent Howl -0.50; Long-Bodied Grey Dog -0.50; Hedron Archive -0.26
+  pair +0.07: in Arcane Signet + out Plains
+  pair +0.07: in Arcane Signet + in Swamp
+  pair +0.06: out White Widow, Free Agent + in Captain America's Shield
+  pair -0.05: out Blasphemous Edict + in Captain America's Shield
+  pair +0.05: out Generous Revival + in Take Up the Shield
+  pair -0.05: out Captain Marvel, Earth's Protector + out Swamp
+  pair -0.05: out Captain Marvel, Earth's Protector + in Plains
+  pair -0.05: out Mazemind Tome + in Arcane Signet
+optimiser took 2539 s
+thorough swap search: 10791 s, changed the start
+judged [search opponents] optimised vs start: +10.54 ± 0.53 (table +8.88 ± 0.66, league +11.25 ± 0.71; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +7.99 ± 0.52 (table +7.93 ± 0.67, league +8.02 ± 0.69; 6000 games per set)
+
+thread '<unnamed>' (4028) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 59
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2184) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

@@ -1,0 +1,37 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (2017 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.78 with pairs (gamma 0.1, lambda 0.2557398593725875), 3.79 cards only, 9.30 predicting 0, noise floor 4.28
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.70, cards-only model 3.70, builder's scores 5.09 (rescaled 4.60), predicting 0 17.26. Pairs - cards -0.00 [95% -0.13, +0.13]; cards - builder -0.90 [95% -2.21, +0.45]
+Proposal (predicted +5.94 ± 1.76): out Grappling Kraken, Koma, World-Eater, Leyline Axe, Surveillance Phantasm, The Lord of the Eagles, Variable Chaser | in Run Away Together, Wood Elves, Faebloom Trick, Restorative Technique, Tam's Resistance, Pym Particles
+Confirmed on fresh games: +4.76 ± 0.52 -> kept
+  best bench cards (model): Tam's Resistance +0.47; Pym Particles +0.37; Wood Elves +0.33; Forest +0.06; Mossborn Hydra +0.03; Restorative Technique +0.01
+  weakest deck cards (model): Grappling Kraken -1.49; The Lord of the Eagles -0.92; Variable Chaser -0.85; Leyline Axe -0.73; Surveillance Phantasm -0.72; Captain America's Shield -0.66
+  pair -0.11: in Mossborn Hydra + out Island
+  pair -0.11: in Mossborn Hydra + in Forest
+  pair -0.08: in Run Away Together + out Island
+  pair -0.08: in Run Away Together + in Forest
+  pair +0.08: out Sire of Seven Deaths + in Scrawling Crawler
+  pair +0.08: in Run Away Together + in Thought Vessel
+  pair +0.08: out Titanbones, Towering Heart + out Island
+  pair +0.08: out Titanbones, Towering Heart + in Forest
+== Tatyova, Benthic Druid round 2 (2141 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.88 with pairs (gamma 0, lambda 0.572352995206571), 5.88 cards only, 13.19 predicting 0, noise floor 4.80
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.67, cards-only model 5.64, builder's scores 13.91 (rescaled 8.32), predicting 0 27.30. Pairs - cards +0.03 [95% -0.01, +0.07]; cards - builder -2.68 [95% -5.07, -0.65]
+Proposal (predicted +3.11 ± 1.13): out Faebloom Trick, Jiang Yanggu, Never Alone, Ruric Thar, Magecrusher, She-Hulk, Jade Defender, Titanbones, Towering Heart | in Leyline Axe, Infinite Coursework, Archive Arbiter, Fog Bank, Hedron Archive
+Confirmed on fresh games: +1.82 ± 0.53 -> kept
+  best bench cards (model): Leyline Axe +0.22; Archive Arbiter +0.10; Fog Bank +0.01; Forest -0.01; Scrawling Crawler -0.02; Hedron Archive -0.03
+  weakest deck cards (model): Faebloom Trick -1.49; Jiang Yanggu, Never Alone -0.84; Titanbones, Towering Heart -0.64; She-Hulk, Jade Defender -0.39; Ruric Thar, Magecrusher -0.37; Arcane Signet -0.27
+optimiser took 5961 s
+thorough swap search: 8650 s, changed the start
+judged [search opponents] optimised vs start: +5.59 ± 0.56 (table +4.92 ± 0.76, league +5.88 ± 0.73; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +3.76 ± 0.46 (table +3.20 ± 0.61, league +4.00 ± 0.60; 6000 games per set)
+
+thread '<unnamed>' (4608) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 62
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (4610) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 62
+
+thread 'main' (2274) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

@@ -1,0 +1,11 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+
+thread '<unnamed>' (2693) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 62 but the index is 63
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (2695) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 62 but the index is 63
+
+thread 'main' (2175) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

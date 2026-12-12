@@ -1,0 +1,48 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1052 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.25 with pairs (gamma 0.1, lambda 0.5435896619294348), 7.25 cards only, 13.72 predicting 0, noise floor 4.83
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.61, cards-only model 7.37, builder's scores 14.59 (rescaled 10.36), predicting 0 15.33. Pairs - cards +0.24 [95% -0.14, +0.59]; cards - builder -2.99 [95% -5.81, -0.52]
+Proposal (predicted +11.89 ± 2.03): out Bilbo Baggins, Burglar, Finale of Revelation, Gleaming Splendor, Hero in Training, Murmuring Volume, White Widow, Free Agent | in Fellwar Stone, Archive Arbiter, Bard the Bowman, Surveillance Phantasm, Ms. Marvel, Kamala Khan, The Wondrous Wasp
+Confirmed on fresh games: +5.23 ± 0.54 -> kept
+  best bench cards (model): Surveillance Phantasm +1.15; The Wondrous Wasp +0.96; Bard the Bowman +0.91; Ms. Marvel, Kamala Khan +0.79; Archive Arbiter +0.68; Traxos, Academy Guardian +0.65
+  weakest deck cards (model): Murmuring Volume -1.55; White Widow, Free Agent -1.28; Bilbo Baggins, Burglar -1.13; Gleaming Splendor -0.95; Hero in Training -0.92; Finale of Revelation -0.90
+  pair +0.08: out Fblthp, Impossibly Lost + in Surveillance Phantasm
+  pair +0.08: in Traxos, Academy Guardian + out Island
+  pair +0.08: in Traxos, Academy Guardian + in Plains
+  pair +0.08: out Fblthp, Impossibly Lost + out Island
+  pair +0.08: out Fblthp, Impossibly Lost + in Plains
+  pair +0.07: out Multiversal Incursion + in Mister Fantastic, Reed Richards
+  pair +0.07: out Return to the Light Realms + in Archive Arbiter
+  pair +0.06: in The Wondrous Wasp + out Island
+== King T'Challa round 2 (1059 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.96 with pairs (gamma 0.1, lambda 0.23249420482590344), 5.97 cards only, 11.81 predicting 0, noise floor 5.15
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.30, cards-only model 5.30, builder's scores 6.63 (rescaled 6.72), predicting 0 22.37. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.42 [95% -3.37, +0.39]
+Proposal (predicted +6.17 ± 2.05): out Austere Command, Darksteel Colossus, Extravagant Replication, Master's Councillors, Pym Particles, Ravenhill Flock | in Gleaming Splendor, Protege's Awakening, The Lord of the Eagles, H.E.R.B.I.E. Scout Unit, Dazzling Angel, Thalia, the Survivor
+Confirmed on fresh games: +2.42 ± 0.57 -> kept
+  best bench cards (model): H.E.R.B.I.E. Scout Unit +0.29; Dazzling Angel +0.28; Gleaming Splendor +0.24; Thought Vessel +0.09; Plains +0.01; Protege's Awakening +0.00
+  weakest deck cards (model): Darksteel Colossus -1.57; Master's Councillors -0.73; Austere Command -0.64; Extravagant Replication -0.63; Self-Reflection -0.44; Ravenhill Flock -0.42
+  pair +0.13: out Ravenhill Flock + in Thalia, the Survivor
+  pair +0.12: out Fblthp, Impossibly Lost + in Sphinx's Approach
+  pair -0.12: in Charming Prince + in Worn Powerstone
+  pair +0.12: in Futurist Forge + in Secret Invasion
+  pair +0.12: out Return to the Light Realms + out Shipwreck Dowser
+  pair -0.11: out Archive Arbiter + out The Wondrous Wasp
+  pair -0.11: out Crystal Barricade + in Take Up the Shield
+  pair +0.11: in Protege's Awakening + in Thalia, the Survivor
+optimiser took 3912 s
+
+thread '<unnamed>' (3336) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 64
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (3335) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+
+thread '<unnamed>' (3334) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+
+thread '<unnamed>' (3333) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+
+thread 'main' (2215) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

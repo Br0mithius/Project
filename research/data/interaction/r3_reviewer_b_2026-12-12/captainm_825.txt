@@ -1,0 +1,34 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Captain Marvel, Earth's Protector round 1 (1160 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.42 with pairs (gamma 0.3, lambda 0.7482103549029694), 4.48 cards only, 9.08 predicting 0, noise floor 3.89
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.69, cards-only model 4.68, builder's scores 7.22 (rescaled 6.51), predicting 0 19.44. Pairs - cards +0.01 [95% -0.17, +0.21]; cards - builder -1.83 [95% -3.07, -0.58]
+Proposal (predicted +4.87 ± 1.33): out Ancestor Dragon, Fateshaper Aspirant, Take Up the Shield, The Prismatic Piper | in Captain America, Super-Soldier, Exemplar of Light, Solemn Simulacrum, Karn, Argent Defender
+Confirmed on fresh games: +4.52 ± 0.49 -> kept
+  best bench cards (model): Captain America, Super-Soldier +0.35; Karn, Argent Defender +0.19; Solemn Simulacrum +0.16; Exemplar of Light +0.16; White Widow, Free Agent -0.00; Worn Powerstone -0.04
+  weakest deck cards (model): The Prismatic Piper -1.09; Take Up the Shield -0.97; Ancestor Dragon -0.85; Fateshaper Aspirant -0.82; Super-Soldier Serum -0.45; Lyra Dawnbringer -0.41
+  pair -0.11: in Arcane Signet + in Solemn Simulacrum
+  pair -0.11: out Super-Adaptoid + in Prayer of Binding
+  pair +0.10: out Take Up the Shield + in Arcane Signet
+  pair -0.10: out Super-Adaptoid + in Murdock's Crusade
+  pair -0.10: out Fumigate + in Worn Powerstone
+  pair -0.10: out Zetalpa, Primal Dawn + in Worn Powerstone
+  pair +0.10: out The Prismatic Piper + in Divine Resilience
+  pair -0.10: out The Sentry, Golden Guardian + in Roads Go Ever, Ever On
+== Captain Marvel, Earth's Protector round 2 (1161 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.18 with pairs (gamma 0, lambda 1.653311159515988), 6.18 cards only, 12.55 predicting 0, noise floor 4.46
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.95, cards-only model 4.95, builder's scores 11.27 (rescaled 7.83), predicting 0 24.41. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.88 [95% -5.64, -0.24]
+Proposal (predicted +2.07 ± 0.84): out Basilisk Collar, Crystal Barricade, Lyra Dawnbringer | in Prayer of Binding, Roads Go Ever, Ever On, Archive Arbiter
+Confirmed on fresh games: +1.72 ± 0.48 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.30; Prayer of Binding -0.08; Archive Arbiter -0.11; Take Up the Shield -0.18; Healer's Hawk -0.19; Worn Powerstone -0.22
+  weakest deck cards (model): Basilisk Collar -0.75; Crystal Barricade -0.67; Lyra Dawnbringer -0.54; Dáin, Lord of the Iron Hills -0.25; Valkyrie's Call -0.20; Fellwar Stone -0.16
+optimiser took 4122 s
+thorough swap search: 2927 s, changed the start
+judged [search opponents] optimised vs start: +6.03 ± 0.54 (table +3.98 ± 0.72, league +6.90 ± 0.70; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +3.11 ± 0.48 (table +0.38 ± 0.65, league +4.28 ± 0.63; 6000 games per set)
+
+thread '<unnamed>' (3608) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 53
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2179) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

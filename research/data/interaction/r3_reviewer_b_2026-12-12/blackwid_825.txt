@@ -1,0 +1,94 @@
+refine stage: 538 s, changed the auto-build
+== Black Widow, Double Agent round 1 (1025 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.65 with pairs (gamma 0.3, lambda 0.484435859312992), 5.73 cards only, 13.61 predicting 0, noise floor 4.44
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.32, cards-only model 5.43, builder's scores 8.69 (rescaled 7.77), predicting 0 29.73. Pairs - cards -0.11 [95% -0.41, +0.14]; cards - builder -2.34 [95% -4.63, -0.28]
+Proposal (predicted +7.31 ± 2.50): out Ghalta the Immovable, Inside Information, Nullpriest of Oblivion, Sanguine Indulgence, The Kingpin of Crime, Way of the Mentor, Swamp | in Day of Judgment, Dáin, Lord of the Iron Hills, Gilded Lotus, Vampire Nighthawk, Helpful Hunter, Roads Go Ever, Ever On, Plains
+Confirmed on fresh games: +3.30 ± 0.53 -> kept
+  best bench cards (model): Dáin, Lord of the Iron Hills +0.77; Day of Judgment +0.68; Vampire Nighthawk +0.50; Gilded Lotus +0.43; H.E.R.B.I.E. Scout Unit +0.21; Helpful Hunter +0.01
+  weakest deck cards (model): Inside Information -0.85; Ghalta the Immovable -0.57; Nullpriest of Oblivion -0.47; Way of the Mentor -0.45; Sanguine Indulgence -0.40; Reverent Howl -0.38
+  pair -0.16: out Rise of the Dark Realms + out The Kingpin of Crime
+  pair +0.16: in Bloodtithe Collector + out Plains
+  pair +0.16: in Bloodtithe Collector + in Swamp
+  pair -0.13: in Murdock's Crusade + out Swamp
+  pair -0.13: in Murdock's Crusade + in Plains
+  pair -0.13: out Bloodthirsty Conqueror + in Macabre Waltz
+  pair -0.13: in Bloodtithe Collector + out Swamp
+  pair -0.13: in Bloodtithe Collector + in Plains
+== Black Widow, Double Agent round 2 (1039 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.28 with pairs (gamma 0, lambda 0.49047386348337), 5.28 cards only, 14.19 predicting 0, noise floor 4.67
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.73, cards-only model 4.73, builder's scores 6.33 (rescaled 6.24), predicting 0 29.56. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.51 [95% -3.62, +0.33]
+Proposal (predicted +4.45 ± 1.16): out Cast Away Doubt, Gilded Lotus, Long-Bodied Grey Dog, Mind Stone, Roads Go Ever, Ever On, Visions of Villainy, Plains, Swamp | in Along the Crooked Way, The Kingpin of Crime, Rewrite Regrets, Tinybones, Pocket Nuisance, H.E.R.B.I.E. Scout Unit, Ancestor Dragon, Plains, Swamp
+Confirmed on fresh games: +0.23 ± 0.53 -> not kept
+  best bench cards (model): Swamp +0.30; Plains +0.20; H.E.R.B.I.E. Scout Unit +0.13; Ancestor Dragon +0.05; The Kingpin of Crime +0.02; Tinybones, Pocket Nuisance +0.01
+  weakest deck cards (model): Roads Go Ever, Ever On -0.75; Long-Bodied Grey Dog -0.62; Cast Away Doubt -0.60; Gilded Lotus -0.49; Mind Stone -0.43; Visions of Villainy -0.37
+optimiser took 2603 s
+thorough swap search: 5699 s, changed the start
+judged [search opponents] optimised vs start: +3.89 ± 0.54 (table +2.37 ± 0.69, league +4.55 ± 0.71; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +3.48 ± 0.52 (table +2.38 ± 0.66, league +3.95 ± 0.69; 6000 games per set)
+judged [search opponents] auto-build vs start: -0.74 ± 0.29 (table -0.25 ± 0.34, league -0.95 ± 0.39; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.35 ± 0.73 (table -, league +2.35 ± 0.73; 6000 games per set)
+judged [held-out peer half] thorough swap search vs start: +2.25 ± 0.70 (table -, league +2.25 ± 0.70; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.55 ± 0.41 (table -, league -1.55 ± 0.41; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.42 ± 0.72 (table -, league +6.42 ± 0.72; 6000 games per set)
+judged [built-in test gauntlet] thorough swap search vs start: +5.10 ± 0.70 (table -, league +5.10 ± 0.70; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.52 ± 0.36 (table -, league -0.52 ± 0.36; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Garruk, Veiled Butcher
+1 Generous Revival
+1 Gilded Lotus
+1 Gleaming Splendor
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Liliana, Dreadhorde General
+1 Long-Bodied Grey Dog
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Mind Stone
+1 Myojin of Night's Reach
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Reverent Howl
+1 Rise of the Dark Realms
+1 Roads Go Ever, Ever On
+1 Rune-Scarred Demon
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Surveillance Room
+9 Swamp
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Zombify
+

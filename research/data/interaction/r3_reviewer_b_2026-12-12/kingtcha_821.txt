@@ -1,0 +1,42 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1923 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.34 with pairs (gamma 0.1, lambda 0.35452094335871065), 6.41 cards only, 19.07 predicting 0, noise floor 4.99
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.61, cards-only model 6.61, builder's scores 11.12 (rescaled 9.63), predicting 0 21.67. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.03 [95% -5.70, -0.33]
+Proposal (predicted +11.39 ± 2.02): out Hero in Training, Plunder the Trollshaws, Quick Study, Self-Reflection, The Ten Rings, White Widow, Free Agent | in H.E.R.B.I.E. Scout Unit, Traxos, Academy Guardian, Bard the Bowman, Surveillance Phantasm, Dazzling Angel, Ancestor Dragon
+Confirmed on fresh games: +6.18 ± 0.54 -> kept
+  best bench cards (model): Surveillance Phantasm +0.91; Dazzling Angel +0.86; Bard the Bowman +0.68; Traxos, Academy Guardian +0.51; H.E.R.B.I.E. Scout Unit +0.43; Ancestor Dragon +0.43
+  weakest deck cards (model): The Ten Rings -1.85; White Widow, Free Agent -1.52; Self-Reflection -1.04; Quick Study -1.03; Hero in Training -0.99; Futurist Forge -0.84
+  pair +0.10: out Lyra Dawnbringer + in Bard the Bowman
+  pair +0.09: out Ghalta the Immovable + out Lunar Insight
+  pair +0.09: out Lunar Insight + in Protege's Awakening
+  pair -0.08: out Extravagant Replication + in Archive Arbiter
+  pair -0.08: in Bard the Bowman + out Plains
+  pair -0.08: in Bard the Bowman + in Island
+  pair -0.08: out Shipwreck Dowser + in Worn Powerstone
+  pair +0.08: out White Widow, Free Agent + in Moment of Glory
+== King T'Challa round 2 (1980 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.83 with pairs (gamma 0.1, lambda 0.5207672834895785), 6.84 cards only, 16.51 predicting 0, noise floor 5.65
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.25, cards-only model 7.25, builder's scores 11.84 (rescaled 9.16), predicting 0 43.80. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.91 [95% -4.11, +0.51]
+Proposal (predicted +5.80 ± 1.83): out Ancestor Dragon, Extravagant Replication, Kindred Judgment, Lyra Dawnbringer, Murmuring Volume, Shipwreck Dowser | in Quick Study, Fellwar Stone, Swords to Plowshares, Arcane Epiphany, Murdock's Crusade, Generous Revival
+Confirmed on fresh games: +2.93 ± 0.58 -> kept
+  best bench cards (model): Generous Revival +0.69; Arcane Epiphany +0.28; Quick Study +0.01; Murdock's Crusade -0.06; Fellwar Stone -0.10; Swords to Plowshares -0.13
+  weakest deck cards (model): Murmuring Volume -1.37; Ancestor Dragon -0.91; Mind Stone -0.73; Lyra Dawnbringer -0.72; Kindred Judgment -0.65; Shipwreck Dowser -0.58
+  pair -0.07: out Bilbo Baggins, Burglar + in Spectral Sailor
+  pair -0.06: out Zetalpa, Primal Dawn + in Mystic Archaeologist
+  pair -0.06: in Archive Arbiter + out Island
+  pair -0.06: in Archive Arbiter + in Plains
+  pair -0.06: out Pym Particles + in Mister Fantastic, Reed Richards
+  pair +0.06: out Austere Command + in Spectral Sailor
+  pair -0.06: in Thought Vessel + in Spectral Sailor
+  pair -0.06: out Lunar Insight + in Thought Vessel
+optimiser took 5706 s
+thorough swap search: 9821 s, changed the start
+judged [search opponents] optimised vs start: +7.68 ± 0.58 (table +7.78 ± 0.77, league +7.63 ± 0.76; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +5.16 ± 0.52 (table +5.00 ± 0.67, league +5.23 ± 0.68; 6000 games per set)
+
+thread '<unnamed>' (5481) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2407) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

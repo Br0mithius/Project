@@ -1,0 +1,33 @@
+refine stage: 1362 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (969 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.87 with pairs (gamma 0, lambda 1.4766852401274944), 4.87 cards only, 13.40 predicting 0, noise floor 4.42
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.32, cards-only model 4.32, builder's scores 15.03 (rescaled 6.92), predicting 0 39.94. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.60 [95% -4.38, -0.86]
+Proposal (predicted +1.47 ± 0.61): out Crystal Barricade, Super-Soldier Serum | in Prayer of Binding, Archive Arbiter
+Confirmed on fresh games: +1.31 ± 0.44 -> kept
+  best bench cards (model): Archive Arbiter +0.36; Prayer of Binding -0.23; Monologue Tax -0.28; Roads Go Ever, Ever On -0.30; White Widow, Free Agent -0.31; Swords to Plowshares -0.33
+  weakest deck cards (model): Crystal Barricade -0.71; Super-Soldier Serum -0.63; Fateshaper Aspirant -0.36; Ancestor Dragon -0.28; Murdock's Crusade -0.27; Day of Judgment -0.19
+== The Sentry, Golden Guardian round 2 (906 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.40 with pairs (gamma 0.1, lambda 1.4731155882537514), 5.40 cards only, 13.86 predicting 0, noise floor 4.56
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.04, cards-only model 5.06, builder's scores 13.35 (rescaled 6.85), predicting 0 32.72. Pairs - cards -0.02 [95% -0.16, +0.13]; cards - builder -1.79 [95% -3.75, -0.01]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Karn, Argent Defender +0.02; White Widow, Free Agent -0.07; Mind Stone -0.28; Roads Go Ever, Ever On -0.30; Moment of Glory -0.41; Thalia, the Survivor -0.47
+  weakest deck cards (model): Fateshaper Aspirant -0.76; Lyra Dawnbringer -0.65; Ancestor Dragon -0.64; Fellwar Stone -0.39; Gilded Lotus -0.39; Murdock's Crusade -0.26
+  pair -0.03: out Leyline Axe + in Long-Bodied Grey Dog
+  pair -0.03: out Origin of the Avengers + in Memory Trap
+  pair -0.03: out Leyline Axe + in Raise the Past
+  pair +0.03: in Roads Go Ever, Ever On + in Liliana the Faultless
+  pair -0.03: out Way of the Mentor + in Fireshrieker
+  pair -0.03: out Lyra Dawnbringer + in Thought Vessel
+  pair -0.03: out Return to the Light Realms + in Fireshrieker
+  pair -0.03: out Way of the Mentor + in Moment of Glory
+optimiser took 3237 s
+thorough swap search: 2449 s, no change
+judged [search opponents] optimised vs start: +1.30 ± 0.43 (table +0.20 ± 0.54, league +1.77 ± 0.57; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.38 ± 0.42 (table -1.32 ± 0.54, league -2.83 ± 0.55; 6000 games per set)
+
+thread '<unnamed>' (3611) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 53
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2146) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

@@ -1,0 +1,41 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (985 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.80 with pairs (gamma 0.1, lambda 0.416667509934219), 2.81 cards only, 5.81 predicting 0, noise floor 3.38
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.54, cards-only model 2.54, builder's scores 3.67 (rescaled 3.44), predicting 0 11.51. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.90 [95% -1.64, -0.21]
+Proposal (predicted +6.13 ± 1.33): out Ghalta, Primal Hunger, Grappling Kraken, Jiang Yanggu, Never Alone, Long-Bodied Grey Dog, Surveillance Phantasm, Titanbones, Towering Heart | in Wood Elves, Infinite Coursework, Mossborn Hydra, Restorative Technique, Tam's Resistance, Pym Particles
+Confirmed on fresh games: +4.80 ± 0.48 -> kept
+  best bench cards (model): Wood Elves +0.56; Mossborn Hydra +0.46; Restorative Technique +0.37; Tam's Resistance +0.31; Run Away Together +0.27; Pym Particles +0.26
+  weakest deck cards (model): Grappling Kraken -1.23; Jiang Yanggu, Never Alone -0.97; Titanbones, Towering Heart -0.53; Ghalta, Primal Hunger -0.51; Surveillance Phantasm -0.51; Long-Bodied Grey Dog -0.46
+  pair -0.06: out Leyline Axe + out Island
+  pair -0.06: out Leyline Axe + in Forest
+  pair -0.05: out Garruk, Curse Breaker + in Infinite Coursework
+  pair +0.04: out Ruric Thar, Magecrusher + out Forest
+  pair +0.04: out Ruric Thar, Magecrusher + in Island
+  pair -0.04: out Grow from the Ashes + in Elfsworn Giant
+  pair +0.04: in Run Away Together + out Island
+  pair +0.04: in Run Away Together + in Forest
+== Tatyova, Benthic Druid round 2 (926 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.89 with pairs (gamma 0.3, lambda 1.3540786683946426), 7.94 cards only, 13.39 predicting 0, noise floor 4.17
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.25, cards-only model 8.25, builder's scores 18.52 (rescaled 12.97), predicting 0 34.38. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -4.72 [95% -8.52, -1.32]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Run Away Together +0.43; Extravagant Replication +0.32; Shipwreck Dowser +0.10; Ka-Zar of the Savage Land -0.11; Surveillance Phantasm -0.13; Elvish Regrower -0.15
+  weakest deck cards (model): Ms. Marvel, Kamala Khan -0.62; Traxos, Academy Guardian -0.29; Captain America's Shield -0.24; Ravenhill Flock -0.19; Ruric Thar, Magecrusher -0.18; Old Fat Spider -0.15
+  pair -0.09: out Propaganda + in Icy Reception
+  pair +0.08: in Sureshot Sower + out Forest
+  pair +0.08: in Sureshot Sower + in Island
+  pair -0.08: in Surveillance Phantasm + in Sureshot Sower
+  pair +0.08: out Old Fat Spider + out Forest
+  pair +0.08: out Old Fat Spider + in Island
+  pair -0.08: out Sol Ring + out Island
+  pair -0.08: out Sol Ring + in Forest
+optimiser took 3712 s
+
+thread '<unnamed>' (3560) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 60 but the index is 63
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (3561) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 61 but the index is 63
+
+thread 'main' (2153) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked
