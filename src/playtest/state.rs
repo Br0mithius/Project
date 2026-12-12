@@ -369,6 +369,7 @@ struct RecalcPlayerValues {
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
     mountain_bonus: u32,
+    jace_instant: u32,
     identity: u8,
 }
 
@@ -624,6 +625,7 @@ impl RecalcInputs {
             fetch_gates: _,
             resolving_kicked: _,
             while_on,
+            control: _,
             cast_watch: _,
             cast_target: _,
             entering_cast: _,
@@ -797,6 +799,7 @@ impl RecalcInputs {
                 chosen_type,
                 gy_start,
                 mountain_bonus,
+                jace_instant,
                 identity,
                 grave_in: _,
             } = px;
@@ -951,6 +954,10 @@ impl RecalcInputs {
                 to.values.mountain_bonus = *mountain_bonus
             );
             piece!(
+                to.values.jace_instant != *jace_instant,
+                to.values.jace_instant = *jace_instant
+            );
+            piece!(
                 to.values.identity != *identity,
                 to.values.identity = *identity
             );
@@ -1090,12 +1097,9 @@ pub struct Perm {
     pub lock_effect: bool,
     pub crewed: bool,
     pub prepared: bool,
-    pub loyalty_used: bool,
-    /// Returns to this player at end of turn (threaten effects).
-    pub threaten_from: Option<u8>,
-    /// The threaten effect lasts "until the end of your next turn" (Evil's Thrall with a
-    /// bigger Villain): it outlasts one end of turn.
-    pub threaten_longer: bool,
+    /// One more than the turn (`GameExtra::turn_no`) a loyalty ability of it was last activated: once
+    /// each turn (CR 606.3), whoever's turn it is. 0: never.
+    pub loyalty_turn: u32,
     /// Cards exiled "until ~ leaves the battlefield".
     pub holding: Vec<(u8, CardRef)>,
     /// Cards this permanent exiled for a linked ability to find later ("search your
@@ -1174,6 +1178,10 @@ pub struct Perm {
     /// A creature until end of turn ("this land becomes a 0/0 Elemental creature until end of
     /// turn").
     pub temp_creature: bool,
+    /// Card types (`T_*`) it has until end of turn only ("becomes an artifact creature").
+    pub temp_types: u16,
+    /// Creature types it has until end of turn only ("becomes a Dinosaur Hero").
+    pub temp_subtypes: Vec<String>,
     /// Lost all its abilities until end of turn (Flourishing Grapple).
     pub temp_blank: bool,
     /// The timestamp of the effect that set `temp_blank`.
@@ -1181,6 +1189,10 @@ pub struct Perm {
     /// The keyword abilities in `temp_kw` with the timestamps of the effects that granted
     /// them (`Perm::grant_eot`), for layer 6 in timestamp order.
     pub temp_grants: Vec<(u32, u32)>,
+    /// What it was before it became a copy of something (CR 707.2): its own card and
+    /// copiable values, to go back to when the copy effect ends (`Game::end_copy`). While
+    /// it's a copy, `card` is the card it copies.
+    pub copy_back: Option<Box<CopyBack>>,
     /// The latest timestamp among the effects that take all its abilities away, 0 if none:
     /// worked out by `recalc` (keyword grants older than it don't apply).
     pub loss_ts: u32,
@@ -1246,6 +1258,20 @@ impl Perm {
 
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
+    }
+
+    /// Card types and creature types it has until end of turn (only those it lacks; they go
+    /// at the cleanup step).
+    pub fn add_types_eot(&mut self, types: u16, subtypes: &[String]) {
+        let new = types & !self.types;
+        self.types |= new;
+        self.temp_types |= new;
+        for s in subtypes {
+            if !self.subtypes.iter().any(|t| t == s) {
+                self.subtypes.push(s.clone());
+                self.temp_subtypes.push(s.clone());
+            }
+        }
     }
 
     pub fn is_creature(&self) -> bool {
@@ -1670,8 +1696,6 @@ pub struct WhileOn {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WhileWhat {
-    /// Control of the target was taken from this player.
-    Control(u8),
     /// The target gained these keywords.
     Kw(u32),
     /// The target lost all its abilities (The Wondrous Wasp).
@@ -1679,6 +1703,61 @@ pub enum WhileWhat {
     /// The target can't become untapped for as long as this player controls the source
     /// (Spider-Woman, Secret Agent).
     Frozen(u8),
+}
+
+/// A permanent's own values while it's a copy of something else (`Perm::copy_back`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CopyBack {
+    /// The card it is (it goes to its owner's zones when it leaves).
+    pub card: Option<CardRef>,
+    pub types: u16,
+    pub subtypes: Vec<String>,
+    pub colors: u8,
+    pub base_p: i16,
+    pub base_t: i16,
+    pub kw: u32,
+    pub mv: u8,
+    pub transformed: bool,
+    /// "Except his name is ~" (Absorbing Man, Taskmaster): it keeps its own name.
+    pub keep_name: bool,
+    pub ends: CopyEnds,
+}
+
+/// When a "becomes a copy" effect ends.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CopyEnds {
+    Never,
+    /// At the cleanup step ("until end of turn").
+    Cleanup,
+    /// As this player's next turn begins ("until your next turn").
+    NextTurn(u8),
+    /// When this permanent leaves the battlefield ("until ~ leaves the battlefield").
+    WhileOn(u32),
+}
+
+/// When a control-changing effect ends (CR 613.1b, 611.2).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ControlEnds {
+    /// It doesn't (Harmless Offering, exchanges of control).
+    Never,
+    /// At the cleanup step ("until end of turn"); with `player`, only at that player's turn's
+    /// cleanup, and `skip` lets one such cleanup pass ("until the end of your next turn").
+    Cleanup { player: Option<u8>, skip: bool },
+    /// When this permanent leaves the battlefield (Confiscate; "for as long as ~ remains on
+    /// the battlefield").
+    WhileOn(u32),
+}
+
+/// One control-changing effect on a permanent (layer 2, CR 613.1b). The latest still in
+/// effect decides who controls it (CR 613.7); with none left, `base` does - who controlled
+/// it before any of them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ControlFx {
+    pub target: u32,
+    pub ctrl: u8,
+    pub ts: u32,
+    pub ends: ControlEnds,
+    pub base: u8,
 }
 
 /// The spell being cast (see `GameExtra::cast_watch`).
@@ -1951,6 +2030,8 @@ pub struct GameExtra {
     pub resolving_kicked: bool,
     /// "For as long as ~ remains on the battlefield" effects, undone when it leaves.
     pub while_on: Vec<WhileOn>,
+    /// Control-changing effects in force (`Game::gain_control`).
+    pub control: Vec<ControlFx>,
     /// The spell being cast, while its own abilities resolve and choose its targets (for
     /// "whenever you cast a spell that targets ...": `Game::spell_target_chosen`).
     pub cast_watch: Option<CastWatch>,
@@ -2160,6 +2241,9 @@ pub struct PlayerExtra {
     pub gy_start: Vec<u16>,
     /// The turn "whenever you tap a Mountain for mana, add an additional {R}" lasts.
     pub mountain_bonus: u32,
+    /// The turn Jace's Machinations lets its Jaces' loyalty abilities be activated any time
+    /// an instant could be cast.
+    pub jace_instant: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
 }
@@ -4401,8 +4485,24 @@ impl<'a> Game<'a> {
         let announced = std::mem::take(&mut self.ext.deaths_announced);
         let perm = self.perms.remove(i);
         self.last_left = Some(perm.clone());
+        // Copies of it whose effect lasts while it stays end now ("until ~ leaves the
+        // battlefield": Secret Invasion).
+        if self.perms.iter().any(|x| x.copy_back.is_some()) {
+            let id = perm.id;
+            self.end_copies(|e| e == CopyEnds::WhileOn(id));
+        }
+        // The card it is goes to its zones, not the card it was a copy of (CR 707.2); its
+        // leaves triggers are the copy's (last known information).
+        let own_card = perm.copy_back.as_ref().map_or(perm.card, |b| b.card);
         if !self.ext.while_on.is_empty() {
             self.end_while_on(perm.id);
+        }
+        if !self.ext.control.is_empty() {
+            // A new object if it comes back (CR 400.7): its control effects are gone; and
+            // what lasted while it stayed ends.
+            self.ext.control.retain(|f| f.target != perm.id);
+            let id = perm.id;
+            self.end_control(|f| f.ends == ControlEnds::WhileOn(id));
         }
         // A finality counter, or Garruk ("if a creature an opponent controls would die,
         // exile it instead"): dying exiles it instead (no dies triggers).
@@ -4559,7 +4659,7 @@ impl<'a> Game<'a> {
         }
         // The card goes to its zone.
         let mut in_graveyard = None;
-        if let (Some(r), Tok::None) = (perm.card, perm.tok) {
+        if let (Some(r), Tok::None) = (own_card, perm.tok) {
             let owner = perm.owner as usize;
             if r.0 as usize == owner {
                 let pl = &mut self.players[owner];
@@ -4634,7 +4734,7 @@ impl<'a> Game<'a> {
         if let (true, true, Some(r), Tok::None) = (
             perm.returns_on_death != 0,
             creature && to_gy,
-            perm.card,
+            own_card,
             perm.tok,
         ) {
             let owner = perm.owner as usize;
@@ -5065,9 +5165,7 @@ impl<'a> Game<'a> {
             lock_effect: false,
             crewed: false,
             prepared,
-            loyalty_used: false,
-            threaten_from: None,
-            threaten_longer: false,
+            loyalty_turn: 0,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),
@@ -5106,6 +5204,8 @@ impl<'a> Game<'a> {
             blank: false,
             animated: false,
             temp_creature: false,
+            temp_types: 0,
+            temp_subtypes: Vec::new(),
             temp_blank: false,
             temp_base: None,
             returns_on_death: 0,
@@ -5117,6 +5217,7 @@ impl<'a> Game<'a> {
             temp_blank_ts: 0,
             loss_ts: 0,
             temp_grants: Vec::new(),
+            copy_back: None,
         };
         match tok {
             Tok::Jace => {
@@ -5282,7 +5383,15 @@ impl<'a> Game<'a> {
             .any(|a| has!(a.text, "enters, choose a creature type"))
         {
             let id = self.perms[i].id;
-            let bot = self.chosen_type(ctrl, Some(id));
+            // (With no creature out yet, the type its deck has most of: the choice is made
+            // now and kept, CR 614.12, not left to follow later creatures.)
+            let bot = self.chosen_type(ctrl, Some(id)).or_else(|| {
+                self.players[ctrl]
+                    .px
+                    .chosen_type
+                    .as_deref()
+                    .and_then(crate::restrict::subtype_word)
+            });
             self.perms[i].chosen_type = if self.is_human(ctrl) {
                 type_named
                     .or_else(|| self.h_creature_type(ctrl, bot.map(crate::restrict::subtype_name)))
@@ -6223,6 +6332,99 @@ impl<'a> Game<'a> {
         self.pending.extend(add);
     }
 
+    /// A control-changing effect starts (layer 2, CR 613.1b): player `to` controls
+    /// permanent `i` until `ends`. The latest effect wins (CR 613.7); when it ends, the one
+    /// before it, or whoever controlled it before them all, controls it again.
+    pub(crate) fn gain_control(&mut self, i: usize, to: u8, ends: ControlEnds) {
+        let id = self.perms[i].id;
+        let base = self
+            .ext
+            .control
+            .iter()
+            .find(|f| f.target == id)
+            .map_or(self.perms[i].ctrl, |f| f.base);
+        let ts = self.stamp();
+        self.ext.control.push(ControlFx {
+            target: id,
+            ctrl: to,
+            ts,
+            ends,
+            base,
+        });
+        self.apply_control(id, base);
+    }
+
+    /// Ends the control effects `f` picks, and gives their permanents to whoever the rest
+    /// say.
+    pub(crate) fn end_control(&mut self, f: impl Fn(&ControlFx) -> bool) {
+        let ended: Vec<(u32, u8)> = self
+            .ext
+            .control
+            .iter()
+            .filter(|x| f(x))
+            .map(|x| (x.target, x.base))
+            .collect();
+        if ended.is_empty() {
+            return;
+        }
+        self.ext.control.retain(|x| !f(x));
+        for (id, base) in ended {
+            self.apply_control(id, base);
+        }
+    }
+
+    /// The cleanup step of player `a`'s turn: "until end of turn" control ends (CR 514.2).
+    pub(crate) fn end_control_at_cleanup(&mut self, a: usize) {
+        let mut any = false;
+        for x in self.ext.control.iter_mut() {
+            if let ControlEnds::Cleanup { player, skip } = &mut x.ends {
+                if player.is_none_or(|p| p as usize == a) {
+                    if *skip {
+                        *skip = false;
+                    } else {
+                        any = true;
+                    }
+                }
+            }
+        }
+        if any {
+            self.end_control(|x| {
+                matches!(x.ends, ControlEnds::Cleanup { player, skip: false }
+                    if player.is_none_or(|p| p as usize == a))
+            });
+        }
+    }
+
+    /// Who controls permanent `id` now: its latest control effect, else `base` (a player
+    /// who has left the game controls nothing: then its owner, CR 800.4a).
+    fn apply_control(&mut self, id: u32, base: u8) {
+        let Some(i) = self.idx(id) else { return };
+        let to = self
+            .ext
+            .control
+            .iter()
+            .filter(|f| f.target == id)
+            .max_by_key(|f| f.ts)
+            .map_or(base, |f| f.ctrl);
+        let to = if self.players.get(to as usize).is_some_and(|p| p.alive) {
+            to
+        } else {
+            self.perms[i].owner
+        };
+        if self.perms[i].ctrl != to {
+            self.perms[i].ctrl = to;
+            // A change of control: sick again (CR 302.6), out of combat (CR 506.4).
+            self.perms[i].sick = true;
+            self.perms[i].attacking = false;
+            self.perms[i].blocking = false;
+            self.tick += 1;
+            let d = self.log.is_some().then(|| self.perm_desc(&self.perms[i]));
+            if let Some(d) = d {
+                self.note(|| format!("  P{} controls {}", to, d));
+            }
+        }
+    }
+
     /// Permanent `id` left the battlefield: what lasted "for as long as ~ remains on the
     /// battlefield" ends (control goes back, granted keywords are lost).
     fn end_while_on(&mut self, id: u32) {
@@ -6235,18 +6437,6 @@ impl<'a> Game<'a> {
                 continue;
             };
             match w.what {
-                WhileWhat::Control(old) => {
-                    if self.players.get(old as usize).is_some_and(|p| p.alive)
-                        && self.perms[i].ctrl != old
-                    {
-                        self.perms[i].ctrl = old;
-                        self.perms[i].sick = true;
-                        let d = self.log.is_some().then(|| self.perm_desc(&self.perms[i]));
-                        if let Some(d) = d {
-                            self.note(|| format!("  {} goes back to P{}", d, old));
-                        }
-                    }
-                }
                 WhileWhat::Kw(bits) => {
                     let printed = self.perms[i].card.map_or(0, |r| self.card(r).kw);
                     let x = &mut self.perms[i];
@@ -6437,9 +6627,7 @@ impl<'a> Game<'a> {
             lock_effect: false,
             crewed: false,
             prepared: false,
-            loyalty_used: false,
-            threaten_from: None,
-            threaten_longer: false,
+            loyalty_turn: 0,
             holding: Vec::new(),
             exiled_with: Vec::new(),
             holding_hand: Vec::new(),
@@ -6478,6 +6666,8 @@ impl<'a> Game<'a> {
             blank: false,
             animated: false,
             temp_creature: false,
+            temp_types: 0,
+            temp_subtypes: Vec::new(),
             temp_blank: false,
             temp_base: None,
             returns_on_death: 0,
@@ -6489,6 +6679,7 @@ impl<'a> Game<'a> {
             temp_blank_ts: 0,
             loss_ts: 0,
             temp_grants: Vec::new(),
+            copy_back: None,
         }
     }
 
@@ -6616,7 +6807,7 @@ impl<'a> Game<'a> {
         if !x.is(T_LEGENDARY) {
             return None;
         }
-        match (x.tok, x.card) {
+        match (x.tok, Self::name_card(x)) {
             (Tok::None | Tok::Creature | Tok::Other, Some(r)) => {
                 let c = self.card(r);
                 Some(match (&c.back, x.transformed) {
@@ -6639,7 +6830,7 @@ impl<'a> Game<'a> {
     /// card it doesn't copy.
     pub fn same_name(&self, a: &Perm, b: &Perm) -> bool {
         let face = |x: &Perm| {
-            x.card.map(|r| {
+            Self::name_card(x).map(|r| {
                 let c = self.card(r);
                 match (&c.back, x.transformed) {
                     (Some(back), true) => back.name.as_str(),
@@ -6651,6 +6842,96 @@ impl<'a> Game<'a> {
             (Some(x), Some(y)) => x == y,
             (None, None) => a.tok == b.tok && a.subtypes == b.subtypes,
             _ => false,
+        }
+    }
+
+    /// The card whose name a permanent has: the card it copies, unless the copy keeps its
+    /// own name ("except his name is ~").
+    pub(crate) fn name_card(x: &Perm) -> Option<CardRef> {
+        match &x.copy_back {
+            Some(b) if b.keep_name => b.card,
+            _ => x.card,
+        }
+    }
+
+    /// Permanent `i` becomes a copy of card `model` (its front face, or its back face if
+    /// `back`): the copiable values of CR 707.2 - name, mana value, colours, types and
+    /// subtypes, printed power and toughness, keywords and abilities - not its counters or
+    /// other effects on it. A copy of a copy copies what that one copies (CR 707.3): pass
+    /// its `card`. Exceptions ("except it isn't legendary") are the caller's, made after
+    /// this. `ends` says when it goes back to its own values (`end_copy`).
+    pub fn become_copy(&mut self, i: usize, model: CardRef, back: bool, ends: CopyEnds, keep_name: bool) {
+        let c = self.card(model);
+        let back = back && c.back.is_some();
+        let subtypes = if c.changeling {
+            CHANGELING_TYPES.iter().map(|s| s.to_string()).collect()
+        } else {
+            c.subtypes.clone()
+        };
+        let (types, colors, p, t, kw, mv) = (c.types, c.colors, c.power, c.toughness, c.kw, c.mv);
+        let x = &mut self.perms[i];
+        if x.copy_back.is_none() {
+            x.copy_back = Some(Box::new(CopyBack {
+                card: x.card,
+                types: x.types,
+                subtypes: x.subtypes.clone(),
+                colors: x.colors,
+                base_p: x.base_p,
+                base_t: x.base_t,
+                kw: x.kw,
+                mv: x.mv,
+                transformed: x.transformed,
+                keep_name,
+                ends,
+            }));
+        } else if let Some(b) = x.copy_back.as_mut() {
+            // A newer copy effect replaces the older one (CR 613.7: the later timestamp).
+            b.keep_name = keep_name;
+            b.ends = ends;
+        }
+        x.card = Some(model);
+        x.transformed = back;
+        // (A token keeps being a token.)
+        x.types = types | (x.types & T_TOKEN);
+        x.subtypes = subtypes;
+        x.colors = colors;
+        x.base_p = p;
+        x.base_t = t;
+        x.kw = kw;
+        x.mv = mv;
+        self.recalc();
+    }
+
+    /// Permanent `i`'s copy effect ends: it is its own card again.
+    pub fn end_copy(&mut self, i: usize) {
+        let Some(b) = self.perms[i].copy_back.take() else {
+            return;
+        };
+        let x = &mut self.perms[i];
+        x.card = b.card;
+        x.types = b.types;
+        x.subtypes = b.subtypes;
+        x.colors = b.colors;
+        x.base_p = b.base_p;
+        x.base_t = b.base_t;
+        x.kw = b.kw;
+        x.mv = b.mv;
+        x.transformed = b.transformed;
+        self.recalc();
+    }
+
+    /// Ends the copy effects whose end `f` picks.
+    pub fn end_copies(&mut self, f: impl Fn(CopyEnds) -> bool) {
+        let ids: Vec<u32> = self
+            .perms
+            .iter()
+            .filter(|x| x.copy_back.as_ref().is_some_and(|b| f(b.ends)))
+            .map(|x| x.id)
+            .collect();
+        for id in ids {
+            if let Some(i) = self.idx(id) {
+                self.end_copy(i);
+            }
         }
     }
 
@@ -6996,10 +7277,12 @@ impl<'a> Game<'a> {
                     if !self.perms.iter().any(theirs) {
                         // Nothing of another player's to hand back.
                     } else {
+                        let ids: Vec<u32> =
+                            self.perms.iter().filter(|x| theirs(x)).map(|x| x.id).collect();
+                        self.ext.control.retain(|f| !ids.contains(&f.target));
                         for x in self.perms.iter_mut() {
                             if theirs(x) {
                                 x.ctrl = x.owner;
-                                x.threaten_from = None;
                                 x.attacking = false;
                                 x.blocking = false;
                                 changed = true;

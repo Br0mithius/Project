@@ -1170,7 +1170,7 @@ fn hand_size_and_fog() {
 // ------------------------------------------------------------ costs and conditions
 
 /// Fires ability `k` of permanent `id` as if its trigger happened.
-fn fire(g: &mut Game, id: u32, k: usize) {
+pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
     let i = g.idx(id).expect("on the battlefield");
     let p = g.perms[i].ctrl;
     g.pending.push(Pending {
@@ -3258,6 +3258,166 @@ fn copies_go_on_the_right_permanent() {
     assert!(!perm(&g, relic).is_creature(), "until end of turn");
 }
 
+/// CR 707.2: "becomes a copy" takes every copiable value of the original (name, types,
+/// abilities, P/T), not only its body, and ends when the effect says (CR 707.9b exceptions).
+/// Secret Invasion: the enchanted creature is the exiled creature, named and with its
+/// abilities, until the Aura leaves; then it is itself again and the exiled card comes back.
+#[test]
+fn secret_invasion_copies_the_whole_creature_until_the_aura_leaves() {
+    let db = db();
+    let mut cards: Vec<Card> = ["Island", "Secret Invasion"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    cards.push(card("Drake", "{2}{U}", "Creature — Drake", "Flying", Some(("2", "2"))));
+    cards.push(card(
+        "Giant",
+        "{4}{G}",
+        "Creature — Giant Warrior",
+        "Trample\nWhenever this creature attacks, draw a card.",
+        Some(("5", "5")),
+    ));
+    let d = prep(&cards);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'U');
+    let drake = put(&mut g, 0, 2);
+    let giant = put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.idx(giant).is_none());
+    let x = perm(&g, drake);
+    assert_eq!(g.card(x.card.unwrap()).name, "Giant", "it has the Giant's name");
+    assert!(x.subtypes.iter().any(|s| s == "warrior") && !x.has(FLYING));
+    assert!(g.abilities_of(x).iter().any(|a| a.text.contains("draw a card")), "and its abilities");
+    // The Aura leaves: the Drake is a Drake again and the Giant returns to its owner.
+    let i = g.perms.iter().position(|p| p.subtypes.iter().any(|s| s == "aura")).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    g.run_pending();
+    g.sba();
+    let x = perm(&g, drake);
+    assert_eq!(g.card(x.card.unwrap()).name, "Drake");
+    assert!(x.has(FLYING) && (x.p, x.t) == (2, 2));
+    assert!(g.abilities_of(x).iter().all(|a| !a.text.contains("draw a card")));
+    assert!(g.perms.iter().any(|p| p.ctrl == 1 && p.base_p == 5), "the Giant is back");
+}
+
+/// Shuri: the artifact becomes a copy "except it isn't legendary" (so no legend rule with
+/// the original) until end of turn, then it is itself again.
+#[test]
+fn shuri_makes_a_nonlegendary_copy_for_the_turn() {
+    let db = db();
+    let mut cards: Vec<Card> = ["Island", "Shuri, Wakandan Inventor"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    cards.push(card("Relic", "{1}", "Artifact", "", None));
+    cards.push(card(
+        "Crown",
+        "{4}",
+        "Legendary Artifact",
+        "{T}: Draw a card.",
+        None,
+    ));
+    let d = prep(&cards);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 1, 'U');
+    let shuri = put(&mut g, 0, 1);
+    let relic = put(&mut g, 0, 2);
+    let crown = put(&mut g, 0, 3);
+    let k = ability(&d, 1, "becomes a copy");
+    assert!(g.activate(0, shuri, k));
+    g.sba();
+    assert!(g.idx(crown).is_some(), "the copy isn't legendary: no legend rule");
+    let x = perm(&g, relic);
+    assert_eq!(g.card(x.card.unwrap()).name, "Crown");
+    assert!(!x.is(T_LEGENDARY));
+    assert!(g.abilities_of(x).iter().any(|a| a.text.contains("draw a card")));
+    g.cleanup(0);
+    g.recalc();
+    let x = perm(&g, relic);
+    assert_eq!(g.card(x.card.unwrap()).name, "Relic", "until end of turn");
+    assert!(g.abilities_of(x).is_empty());
+}
+
+/// Taskmaster: a copy of the target "except his name is Taskmaster, Mercenary Mimic and he's
+/// a legendary Human Mercenary Villain creature": the copied abilities, his own name for
+/// the legend rule, and the listed types replace the creature types.
+#[test]
+fn taskmaster_has_the_copied_abilities_but_keeps_his_name() {
+    let db = db();
+    let d = prep(&[
+        db.get("Taskmaster, Mercenary Mimic").unwrap().clone(),
+        card(
+            "Sphinx",
+            "{4}{U}",
+            "Creature — Sphinx",
+            "Flying\nWhenever this creature attacks, draw a card.",
+            Some(("6", "6")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let task = put(&mut g, 0, 0);
+    put(&mut g, 1, 1);
+    let k = ability(&d, 0, "becomes a copy");
+    fire(&mut g, task, k);
+    let x = perm(&g, task);
+    assert!(g.abilities_of(x).iter().any(|a| a.text.contains("draw a card")));
+    assert!(x.is(T_LEGENDARY));
+    assert!(x.subtypes.iter().any(|s| s == "mercenary") && !x.subtypes.iter().any(|s| s == "sphinx"));
+    // A second, real Taskmaster would meet the legend rule with him: his name is his own.
+    let other = put(&mut g, 0, 0);
+    g.sba();
+    assert!(g.idx(task).is_none() || g.idx(other).is_none(), "legend rule by his own name");
+}
+
+/// CR 707.10: a copy of a spell copies the choices made as it was cast - its X and whether
+/// it was kicked (Thousand-Year Storm, Fin Fang Foom, Loki, Pyromancer's Goggles).
+#[test]
+fn spell_copies_keep_x_and_kicker() {
+    let db = db();
+    let mut cards: Vec<Card> = ["Thousand-Year Storm", "Burst Lightning", "Mountain"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    cards.push(card("Knight", "{3}{W}", "Creature — Knight", "", Some(("4", "4"))));
+    cards.push(card(
+        "Blaze",
+        "{X}{R}",
+        "Instant",
+        "Blaze deals X damage to target player.",
+        None,
+    ));
+    let d = prep(&cards);
+    // Kicked Burst Lightning, copied once: two 4-damage instances kill both 4/4 Knights.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 5, 'R');
+    let k1 = put(&mut g, 1, 3);
+    let k2 = put(&mut g, 1, 3);
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].hand = vec![1];
+    let kicked = CastOpts {
+        kicker: true,
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), kicked));
+    g.sba();
+    assert!(g.idx(k1).is_none() && g.idx(k2).is_none(), "the copy is kicked too");
+    // Blaze with X = 3, copied once: 6 damage, not 3.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'R');
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].hand = vec![4];
+    let x3 = CastOpts {
+        x: Some(3),
+        ..Default::default()
+    };
+    assert!(g.cast(0, Src::Hand(0), x3));
+    assert_eq!(g.players[1].life, 24, "the copy's X is 3 too");
+}
+
 #[test]
 fn more_rule_statics_and_turn_cost_changes() {
     let db = db();
@@ -4272,6 +4432,27 @@ fn nick_fury_uses_his_power_up() {
     ai::main_phase(&mut g, 0, true);
     g.run_pending();
     assert_eq!(perm(&g, fury).counters, 2, "powered up");
+}
+
+/// Nick Fury's power-up: "If it's a double-faced card, you may transform it." Bruce Banner
+/// found in the top seven enters as The Incredible Hulk.
+#[test]
+fn nick_fury_transforms_the_double_faced_hero_he_finds() {
+    let db = db();
+    let d = prep_db(&db, &["Nick Fury, Agent of S.H.I.E.L.D.", "Bruce Banner", "Plains"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![2, 2, 2, 1, 2, 2, 2];
+    let fury = put(&mut g, 0, 0);
+    let k = ability(&d, 0, "top seven");
+    fire(&mut g, fury, k);
+    let hulk = g
+        .perms
+        .iter()
+        .find(|x| x.card == Some((0, 1)))
+        .expect("Bruce Banner is put onto the battlefield");
+    assert!(hulk.transformed, "he transforms");
+    assert_eq!((hulk.base_p, hulk.base_t), (8, 8));
 }
 
 #[test]
@@ -5465,8 +5646,9 @@ fn pool_review_readings() {
     assert!(a.has(FLYING));
     assert!(perm(&g, kree).temp_base.is_none(), "only one target");
 
-    // Absorbing Man copies an artifact, enchantment or land and stays a 4/4: never the
-    // opponents' best creature.
+    // Absorbing Man copies an artifact, enchantment or land and stays a 4/4: Ramos is an
+    // artifact, so he copies Ramos (flying, abilities, Dragon subtype) and is still a
+    // legendary 4/4 Human Villain with vigilance named Absorbing Man (CR 707.9b).
     let d0 = deck(&db, &["Absorbing Man"]);
     let d1 = deck(&db, &["Ramos, Dragon Engine"]);
     let mut g = game(&[&d0, &d1]);
@@ -5476,7 +5658,14 @@ fn pool_review_readings() {
     fire(&mut g, am, k);
     let x = perm(&g, am);
     assert_eq!((x.p, x.t), (4, 4));
+    assert!(x.has(FLYING) && x.has(VIGILANCE));
+    assert!(x.is(T_LEGENDARY) && x.subtypes.iter().any(|s| s == "villain"));
+    assert_eq!(g.card(x.card.unwrap()).name, "Ramos, Dragon Engine");
+    // As his controller's next turn begins, he is Absorbing Man again.
+    g.end_copies(|e| e == CopyEnds::NextTurn(0));
+    let x = perm(&g, am);
     assert!(!x.has(FLYING));
+    assert_eq!(g.card(x.card.unwrap()).name, "Absorbing Man");
 
     // Nick Fury: "you may put a Hero, Equipment, or Vehicle card from among them onto the
     // battlefield" - not the Villain on top.
@@ -10628,7 +10817,7 @@ fn chandra_chill_of_compliance_takes_the_surveilled_spell() {
     assert!(g.players[0].graveyard.is_empty());
     // A land on top: an ordinary surveil.
     let i = g.idx(chandra).unwrap();
-    g.perms[i].loyalty_used = false;
+    g.perms[i].loyalty_turn = 0;
     assert!(g.activate(0, chandra, k));
     assert_eq!(g.players[0].hand, vec![1], "a land is not taken");
 }
@@ -10776,7 +10965,7 @@ fn way_of_the_wildspeaker_grants_its_loyalty_ability() {
     assert!(!g.activate(0, way, k), "one loyalty ability a turn");
     // Next turn Jace has 3 loyalty: -4 can't be paid.
     let i = g.idx(jace).unwrap();
-    g.perms[i].loyalty_used = false;
+    g.perms[i].loyalty_turn = 0;
     assert!(!g.activate(0, way, k));
     // The bot uses it when a planeswalker can pay.
     g.perms[i].loyalty = 9;
@@ -10878,9 +11067,13 @@ fn taskmaster_copies_anew_each_turn() {
     assert!(x.has(FLYING));
     // Next turn the Drake is gone and a Wurm is in a graveyard: a copy of the Wurm, and no
     // more flying.
+    // (As a copy of the Drake he has the Drake's abilities, not his own trigger, CR 707.2:
+    // the copy ends as his controller's next turn begins.)
+    assert!(g.abilities_of(x).iter().all(|a| !a.text.contains("becomes a copy")));
     let i = g.idx(drake).unwrap();
     g.leave(i, Zone::Exile, false);
     g.players[1].graveyard = vec![2];
+    g.end_copies(|e| e == CopyEnds::NextTurn(0));
     fire(&mut g, task, k);
     let x = perm(&g, task);
     assert_eq!(
@@ -10891,6 +11084,7 @@ fn taskmaster_copies_anew_each_turn() {
     assert!(x.has(TRAMPLE) && !x.has(FLYING), "the earlier copy ended");
     // Nothing to copy: his printed self.
     g.players[1].graveyard.clear();
+    g.end_copies(|e| e == CopyEnds::NextTurn(0));
     fire(&mut g, task, k);
     let x = perm(&g, task);
     assert_eq!((x.base_p, x.base_t), (3, 5));
@@ -11911,7 +12105,7 @@ fn granted_loyalty_abilities_of_the_other_ways() {
         "nothing to sacrifice: no Beast"
     );
     let i = g.idx(j).unwrap();
-    g.perms[i].loyalty_used = false;
+    g.perms[i].loyalty_turn = 0;
     let bear = token(&mut g, 0, 1);
     assert!(g.activate(0, way, k));
     assert!(g.idx(bear).is_none(), "the 1/1 token was sacrificed");
@@ -13412,4 +13606,22 @@ fn a_creature_held_down_by_infinite_coursework_is_worth_little() {
     g.tick += 1;
     let after = ai::perm_value(&g, g.idx(giant).unwrap());
     assert!(after < before * 0.3, "{} -> {}", before, after);
+}
+
+/// Boughside Wanderers: "you may reveal a permanent card from among them" - the artifact,
+/// not one of the instants (fails before the SIM 23 fix: any card was taken).
+#[test]
+fn boughside_wanderers_takes_only_a_permanent_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Boughside Wanderers").unwrap().clone(),
+        card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+        card("Relic", "{3}", "Artifact", "", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.players[0].library = vec![3, 1, 1, 2, 1];
+    put(&mut g, 0, 0);
+    assert_eq!(g.players[0].hand, vec![2], "the artifact: the only permanent card");
+    assert_eq!(*g.players[0].library.last().unwrap(), 3, "the Bear was fifth");
 }
