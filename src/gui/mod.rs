@@ -5389,19 +5389,6 @@ impl eframe::App for GuiApp {
             Tab::Season => {
                 egui::CentralPanel::default().show(ui, |ui| self.season_tab(ui, &mut acts));
             }
-            // A game by hand needs a second thread waiting for your moves: desktop only for
-            // now (the web version would wait forever).
-            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-            Tab::Play => {
-                egui::CentralPanel::default().show(ui, |ui| {
-                    ui.heading("Play a game");
-                    ui.label(
-                        "Playing a game by hand is in the desktop app only for now. The deck \
-                         builder, commander ranking and the rest work here.",
-                    );
-                });
-            }
-            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             Tab::Play => self.play_tab(ui),
             Tab::Archetypes => {
                 Panel::right("inspector_a")

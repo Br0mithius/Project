@@ -22,15 +22,22 @@ native build is unchanged):
   localStorage. A file over 256 KB (for example a large set of your own Lab measurements),
   or any file once the browser's storage is full, lasts only until the page closes; the
   status bar says so when it happens.
-- Threads (`src/par.rs`): none yet. Background jobs run at once on the page's thread, so
-  long ones (commander ranking, Playtest Lab) pause the page; the ranking plays 100 games
-  per option instead of 600. Moving them to web workers is the next step.
+- Threads: the page has none (`src/par.rs` runs a job at once). Long jobs run on a pool of
+  web workers instead (`src/webjobs.rs`): each worker is its own copy of the program, gets
+  its inputs as bincode and posts progress and the result back. The commander ranking is
+  split over all workers (100 games per option instead of 600); a Playtest Lab phase, the
+  optimiser, card power, the synergy test, the forecast and the season run on one worker
+  each, so a Lab is far slower than on the desktop. Up to 8 workers (4 on phones and
+  low-memory devices). A stopped job's worker is shut down and replaced; a job that
+  crashes says so in the status line.
 - Network (`src/net.rs`): off. Card images show drawn stand-ins; rating updates are
   desktop-only.
 - Time: `web-time` (the browser clock) instead of `std::time`.
 - Dropped files can't be read yet; paste a list instead.
-- Playing a game by hand (Play tab) is desktop-only: its engine waits on a second thread
-  for your moves.
+- Playing a game by hand (Play tab): the desktop engine waits on a second thread for your
+  moves, which a page can't do. In the browser the game is replayed from its seed and
+  every answer so far each time you answer (`playtest::human::WebGame`); a replay takes
+  milliseconds and shows only what comes after your last answer.
 
 `research/tools/wasm_games.sh` (CI job `wasm`) proves the engine compiled to wasm plays the
 same games as the native build.

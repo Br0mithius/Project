@@ -5,7 +5,7 @@ use super::human::*;
 use super::*;
 use crate::card::Card;
 use crate::db::CardDb;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn db() -> CardDb {
@@ -3590,4 +3590,35 @@ fn an_aura_of_your_own_creature_offers_only_your_creatures() {
     let pick = g.h_aura_target(0, (0, 0));
     assert!(pick.is_none_or(|i| g.perms[i].id != theirs), "{:?}", asks.borrow());
     assert!(asks.borrow().iter().all(|a| !matches!(a, Ask::Pick { .. })), "nothing of theirs offered: {:?}", asks.borrow());
+}
+
+#[test]
+fn a_replay_with_some_answers_shows_the_next_question_only() {
+    // The browser's Play tab replays the game from the start after every answer
+    // (`ReplayIo`): the GUI must see exactly what a live game would show next.
+    let db = db();
+    let setup = test_setup(&db, 23);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let asks = io.asks.borrow().clone();
+    let log = io.log.borrow().clone();
+    let log_at = io.log_at.borrow().clone();
+    assert!(asks.len() > 20);
+    for k in [0, 1, 7, asks.len() / 2, asks.len() - 1] {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let r = ReplayIo {
+            queue: RefCell::new(answers[..k].iter().cloned().map(ToEngine::Answer).collect()),
+            out: tx,
+            asked: Cell::new(false),
+        };
+        play_with(&setup, &db, Box::new(r));
+        let got: Vec<FromEngine> = rx.try_iter().collect();
+        assert_eq!(got.len(), 1, "one message after {} answers", k);
+        let FromEngine::Ask { ask, view, .. } = &got[0] else {
+            panic!("a question after {} answers", k)
+        };
+        assert_eq!(format!("{:?}", ask), format!("{:?}", asks[k]));
+        let from = if k == 0 { 0 } else { log_at[k - 1] };
+        assert_eq!(view.new_log, log[from..log_at[k]].to_vec());
+    }
 }

@@ -3755,9 +3755,107 @@ pub fn play_forked(
 pub struct PlayHandle {
     pub tx: Sender<ToEngine>,
     pub rx: Receiver<FromEngine>,
+    /// The browser has no thread to wait on: the game is replayed instead.
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    web: WebGame,
+}
+
+impl PlayHandle {
+    /// Lets the game take in what the GUI sent (call before reading `rx`). Only the
+    /// browser needs it; on the desktop the engine thread is already waiting.
+    pub fn pump(&self) {
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        self.web.pump();
+    }
+}
+
+/// A game in the browser, where nothing can wait for the player: every time the GUI
+/// sends something, the game is played again from the start with everything sent so far
+/// (the engine is deterministic: a seed and the answers replay a game, as bug reports do),
+/// and only what comes after the last of it reaches the GUI. A replay takes milliseconds.
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+struct WebGame {
+    setup: Setup,
+    db: CardDb,
+    from_gui: Receiver<ToEngine>,
+    to_gui: Sender<FromEngine>,
+    sent: RefCell<Vec<ToEngine>>,
+}
+
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+impl WebGame {
+    fn pump(&self) {
+        let mut new = false;
+        while let Ok(m) = self.from_gui.try_recv() {
+            self.sent.borrow_mut().push(m);
+            new = true;
+        }
+        if new {
+            self.run();
+        }
+    }
+
+    fn run(&self) {
+        let io = ReplayIo {
+            queue: RefCell::new(self.sent.borrow().clone().into()),
+            out: self.to_gui.clone(),
+            asked: Cell::new(false),
+        };
+        play_with(&self.setup, &self.db, Box::new(io));
+    }
+}
+
+/// `WebGame`'s player: answers from the queue; once it is empty, the GUI hears the game
+/// up to its next question, and the rest of the game (played out by the bot, as the
+/// browser can't stop a game midway) is not shown. (Used by the browser build; the
+/// desktop build has it for its test.)
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), allow(dead_code))]
+pub(crate) struct ReplayIo {
+    pub queue: RefCell<VecDeque<ToEngine>>,
+    pub out: Sender<FromEngine>,
+    pub asked: Cell<bool>,
+}
+
+impl HumanIo for ReplayIo {
+    fn send(&self, msg: FromEngine) {
+        if !self.queue.borrow().is_empty() || self.asked.get() {
+            return;
+        }
+        if matches!(msg, FromEngine::Ask { .. }) {
+            self.asked.set(true);
+        }
+        let _ = self.out.send(msg);
+    }
+    fn recv(&self) -> ToEngine {
+        self.queue
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or(ToEngine::Answer(Answer::Auto))
+    }
+}
+
+/// Starts a game in the browser (see `WebGame`).
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub fn start(setup: Setup, db: CardDb) -> PlayHandle {
+    let (to_engine, from_gui) = std::sync::mpsc::channel::<ToEngine>();
+    let (to_gui, from_engine) = std::sync::mpsc::channel::<FromEngine>();
+    let web = WebGame {
+        setup,
+        db,
+        from_gui,
+        to_gui,
+        sent: RefCell::new(Vec::new()),
+    };
+    web.run();
+    PlayHandle {
+        tx: to_engine,
+        rx: from_engine,
+        web,
+    }
 }
 
 /// Starts a game: the engine thread owns the decks and the game.
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub fn start(setup: Setup, db: CardDb) -> PlayHandle {
     let (to_engine, from_gui) = std::sync::mpsc::channel::<ToEngine>();
     let (to_gui, from_engine) = std::sync::mpsc::channel::<FromEngine>();
