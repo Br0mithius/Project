@@ -471,11 +471,19 @@ mod tests {
                 ("Super-Skrull (league_Javi)", 0.4, 0.12),
                 ("Kwia Vigorbloom (peer_Kwia_Vigorbloom)", -0.1, 0.2),
                 ("Thanos, the Mad Titan (owner_Thanos)", 1.3, 0.3),
-                ("Thanos, the Mad Titan (peer_Thanos_the_Mad_Titan)", 1.1, 0.25),
+                (
+                    "Thanos, the Mad Titan (peer_Thanos_the_Mad_Titan)",
+                    1.1,
+                    0.25,
+                ),
             ];
             let mut out = Vec::new();
             for (d, v, se) in decks {
-                let shift = if d.starts_with("Thanos") { thanos_shift } else { 0.0 };
+                let shift = if d.starts_with("Thanos") {
+                    thanos_shift
+                } else {
+                    0.0
+                };
                 out.push(mm("Rapid Rescue", d, v + shift, se));
                 // The rest of the deck sits at its zero point (the deck's level).
                 for i in 0..20 {
@@ -496,7 +504,10 @@ mod tests {
             if shift == 0.0 {
                 assert!(is_filler_for(&c, &db, None));
             }
-            assert!(!is_filler_for(&c, &db, Some("Thanos, the Mad Titan")), "shift {shift}");
+            assert!(
+                !is_filler_for(&c, &db, Some("Thanos, the Mad Titan")),
+                "shift {shift}"
+            );
         }
     }
 
@@ -522,7 +533,10 @@ mod tests {
         assert!((v.level(Some("Thanos, the Mad Titan")) - 0.5).abs() < 1e-6);
         assert!((v.level(Some("Super-Skrull")) + 1.0).abs() < 1e-6);
         assert!((v.level(None) - 0.0).abs() < 1e-6, "lands left out");
-        assert!((v.level(Some("Nobody")) - 0.0).abs() < 1e-6, "falls back to every deck");
+        assert!(
+            (v.level(Some("Nobody")) - 0.0).abs() < 1e-6,
+            "falls back to every deck"
+        );
     }
 
     #[test]
