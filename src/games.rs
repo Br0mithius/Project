@@ -216,7 +216,7 @@ impl GameLog {
     }
 
     pub fn load(dir: &Path) -> GameLog {
-        std::fs::read_to_string(dir.join(FILE))
+        crate::vfs::read_to_string(dir.join(FILE))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default()
@@ -224,7 +224,7 @@ impl GameLog {
 
     pub fn save(&self, dir: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(dir.join(FILE), json + "\n").map_err(|e| e.to_string())
+        crate::vfs::write(dir.join(FILE), json + "\n").map_err(|e| e.to_string())
     }
 
     /// The record, overall or with one commander.
@@ -286,7 +286,7 @@ mod tests {
     #[test]
     fn records_seen_cards_and_round_trip() {
         let dir = std::env::temp_dir().join(format!("msh_games_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = crate::vfs::create_dir_all(&dir);
         let mut log = GameLog::default();
         for (won, seen) in [(true, vec!["Opt"]), (false, vec!["Opt", "Refute"])] {
             log.games.push(GameRecord {
@@ -322,6 +322,6 @@ mod tests {
         assert!(lines.contains("clearly less than predicted"), "{}", lines);
         assert!(lines.contains("real games end sooner"), "{}", lines);
         assert!(lines.contains("one land fewer"), "{}", lines);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = crate::vfs::remove_dir_all(&dir);
     }
 }

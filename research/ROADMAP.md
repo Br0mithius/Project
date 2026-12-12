@@ -52,6 +52,9 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 
 ## Rules that keep it consistent
 
+How numbers are measured and reported: `METHODOLOGY.md` (12 Dec 2026); current numbers:
+`python3 research/tools/scoreboard.py`.
+
 - **Values follow the code.** Any change to how cards play or how bots decide makes the
   shipped values stale. So bot changes go in batches, and each batch ends with one
   re-measurement and a SIM_VERSION bump. No bot changes while values are being measured.

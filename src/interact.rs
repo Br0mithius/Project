@@ -885,7 +885,7 @@ pub fn optimize(
     progress: &Progress,
 ) -> Option<crate::optimize::OptReport> {
     use std::sync::atomic::Ordering;
-    let t0 = std::time::Instant::now();
+    let t0 = web_time::Instant::now();
     let per_round = plan.variants * (plan.games as usize) * 2 + plan.confirm_games as usize * 4;
     progress.total.store(
         per_round * rounds + plan.confirm_games as usize * 4,

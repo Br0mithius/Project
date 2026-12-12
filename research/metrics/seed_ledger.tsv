@@ -1,0 +1,18 @@
+purpose	first	last	used_by	date	note
+builder_bench	97	137	v17/v16 pooling (PR 82)	2026-12-07	
+builder_bench	149	197	PR 82/83 author and reviewer	2026-12-07	
+builder_bench	199	269	PR 91 author	2026-12-11	263/269 killed
+builder_bench	271	313	PR 91 reviewer	2026-12-11	
+builder_bench	317	353	PR 92 reviewer panel	2026-12-11	
+builder_bench	359	461	PR 96 author (359-419) and reviewer (421-461)	2026-12-11	
+builder_bench	463	509	typical vs vanilla method bench	2026-12-11	
+builder_bench	521	555	PR 109 author	2026-12-12	PR says next free is 557
+builder_bench	557	599	PR 109 author (selection 557-569, held-out 571+); reviewer exploration runs on 557/563	2026-12-12	reviewer final PR 109 verdict uses 601+
+builder_bench	601	649	PR 109 reviewer final verdict (reserved)	2026-12-12	
+builder_gate	1	4	PR 109 author gate seeds (GATE_SEED patch)	2026-12-12	
+builder_gate	101	110	PR 109 reviewer gate seeds	2026-12-12	reserved
+builder_bench	701	751	optimizer thread exploration	2026-12-12	
+builder_bench	801	815	optimizer thread author confirmation (PR 114)	2026-12-12	
+builder_bench	821	849	optimizer PR 114 reviewer	2026-12-12	
+campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
+policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001

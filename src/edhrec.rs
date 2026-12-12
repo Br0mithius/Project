@@ -66,7 +66,7 @@ pub fn path(data_dir: &Path) -> PathBuf {
 }
 
 pub fn load_file(data_dir: &Path) -> EdhrecFile {
-    std::fs::read_to_string(path(data_dir))
+    crate::vfs::read_to_string(path(data_dir))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
@@ -439,7 +439,7 @@ pub fn fetch_ranks(db: &CardDb) -> Result<BTreeMap<String, u32>, String> {
                 }
             }
         }
-        std::thread::sleep(std::time::Duration::from_millis(150));
+        crate::par::sleep(std::time::Duration::from_millis(150));
     }
     if ranks.is_empty() {
         return Err(format!(
@@ -504,7 +504,7 @@ fn fetch_page(name: &str, working: &mut usize, log: &mut Vec<String>) -> PageRes
     let mut last = String::from("no attempt");
     for k in 0..3 {
         let form = (*working + k) % 3;
-        std::thread::sleep(std::time::Duration::from_millis(1000));
+        crate::par::sleep(std::time::Duration::from_millis(1000));
         let mut path = format!("/commanders/{}", s);
         for _hop in 0..2 {
             let (url, accept, own) = match form {
@@ -646,13 +646,13 @@ pub fn fetch(
             }
         }
     }
-    let _ = std::fs::write(data_dir.join("edhrec_log.txt"), log.join("\n") + "\n");
+    let _ = crate::vfs::write(data_dir.join("edhrec_log.txt"), log.join("\n") + "\n");
     got.first_error = errors.first().cloned();
     if got.ranks == 0 && got.pages == 0 && got.no_page == 0 {
         return Err(errors.join("; "));
     }
     let json = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
-    std::fs::write(path(data_dir), json).map_err(|e| e.to_string())?;
+    crate::vfs::write(path(data_dir), json).map_err(|e| e.to_string())?;
     Ok(got)
 }
 

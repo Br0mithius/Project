@@ -261,7 +261,7 @@ fn one_game(
 }
 
 fn threads() -> usize {
-    std::thread::available_parallelism()
+    crate::par::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
 }
@@ -302,7 +302,7 @@ pub fn play_all_threads(
     }
     let next = AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::with_capacity(games as usize));
-    std::thread::scope(|scope| {
+    crate::par::scope(|scope| {
         for _ in 0..threads.clamp(1, games as usize) {
             scope.spawn(|| {
                 let mut mine = Vec::new();
@@ -371,14 +371,7 @@ fn log_games(
             results
         );
     }
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-    {
-        let _ = f.write_all(out.as_bytes());
-    }
+    let _ = crate::vfs::append(&path, out.as_bytes());
 }
 
 /// Measures each variant of `base` against it, every one on the same `games` games

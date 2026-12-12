@@ -311,7 +311,7 @@ fn dims_of(text: &str) -> Vec<usize> {
 }
 
 fn deck_names(path: &std::path::Path) -> HashSet<String> {
-    std::fs::read_to_string(path)
+    crate::vfs::read_to_string(path)
         .unwrap_or_default()
         .lines()
         .filter_map(|l| {
@@ -338,7 +338,7 @@ fn valuation_scan() {
         table.extend(deck_names(&decks.join(n)));
     }
     let field = deck_names(&root.join("data/peer_field.txt"));
-    let trade = std::fs::read_to_string(root.join("research/TRADE_TARGETS.md")).unwrap_or_default();
+    let trade = crate::vfs::read_to_string(root.join("research/TRADE_TARGETS.md")).unwrap_or_default();
     let marks = |name: &str| {
         let mut m = String::new();
         if thanos.contains(name) {
@@ -750,7 +750,7 @@ fn valuation_scan() {
         }
     }
     let path = root.join("research/audit/bot_valuation_scan.txt");
-    std::fs::write(&path, &out).unwrap();
+    crate::vfs::write(&path, &out).unwrap();
     println!("{}", out);
 }
 
