@@ -442,9 +442,29 @@ mod tests {
 
     #[test]
     fn filler_judged_by_the_commanders_own_value() {
-        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
-        let mut db = CardDb::load(&dir.join("cards.json")).unwrap();
-        db.attach_ratings(&dir);
+        // Explicit measurements, not the shipped file (which changes at every campaign):
+        // the shape of 11 Dec - low in most decks, high and precise in the Thanos lists.
+        use crate::playtest::simvalues::{Measurement, SimValues, SIM_VERSION};
+        let mut db = db();
+        let m = |deck: &str, value: f32, se: f32| Measurement {
+            card: "Rapid Rescue".into(),
+            deck: deck.into(),
+            value,
+            se,
+            games: 1500,
+            sim: SIM_VERSION,
+            date: "2026-12-11".into(),
+        };
+        let mut v = SimValues::default();
+        v.add(vec![
+            m("Tatyova, Benthic Druid (league_Drake)", 0.2, 0.15),
+            m("Ramos, Dragon Engine (league_Spencer)", 0.05, 0.06),
+            m("Super-Skrull (league_Javi)", 0.4, 0.12),
+            m("Kwia Vigorbloom (peer_Kwia_Vigorbloom)", -0.1, 0.2),
+            m("Thanos, the Mad Titan (owner_Thanos)", 1.3, 0.3),
+            m("Thanos, the Mad Titan (peer_Thanos_the_Mad_Titan)", 1.1, 0.25),
+        ]);
+        db.sim_values = v;
         let c = db.get("Rapid Rescue").unwrap().clone();
         assert!(is_filler(&c));
         // Pooled over every deck it sits under the floor; the Thanos lists measure it well

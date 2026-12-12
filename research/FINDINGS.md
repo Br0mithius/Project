@@ -1806,6 +1806,28 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
   (`measure_commander --typical 5`), Pet Avengers came out +0.17 ± 0.47 in the same deck
   (Rapid Rescue +1.66, Red Hulk +0.87). The full typical-card campaign is campaign_07f4923.
 
+## 12 Dec: typical-card baseline and the 75-card values
+
+- Measuring each card against the average of 5 real cards of its cost from the deck's colours, instead
+  of a vanilla N/N, beat the vanilla baseline by **+2.23 ± 0.18 builder-bench points** on SIM 21 (one
+  campaign each, same decks, seeds 463-509, 8/8 ahead). The vanilla curve credited raw bodies (Pet
+  Avengers) and its cost adjustment was noisy.
+- On the 75-card format (SIM 22) the typical campaign alone was -0.54 against the stale SIM 21 pool,
+  because one campaign's per-deck zero points move with its 5 sampled baseline cards (King T'Challa
+  -0.9 mean, its builds -8). Pooled with the earlier campaigns it was +2.09 ± 0.20 (4/4), but the
+  Thanos gate on Brom's pool got worse: the export kept only the newest campaign's decks and dropped
+  main's Thanos S5/S6 rows. Shipped instead: S6 rows aliased to the 75 list, older campaigns aligned
+  per deck with their tau^2 added (60 vs 75: tau 0.37-0.46; typical SIM 21: 0.20), each deck centred
+  on independent baselines. Chosen on selection seeds, then **+1.99 ± 0.14 on 8 held-out seeds (8/8)**
+  and Thanos gate +0.5 over main on 3 held-out gate seeds. Lesson: a per-deck zero shift alone moves
+  builds, because the filler floor is an absolute level.
+  The centring was chosen after the first gate failed (forking paths); the guard is the held-out runs:
+  author seeds 571-593 and gate seeds 2-4, reviewer seeds 601-617 (+2.05 ± 0.08, 8/8) and SIM 25 gate
+  seeds 101/202/303 (+0.26 ± 0.34 over main). Follow-up: make the filler floor relative to the baseline.
+- Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
+  most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
+  No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).
+
 ## 12 Dec: the bots' win predictor refitted for 75 cards (`WIN_REFIT`, bit 64)
 
 Thread "Strengthen the AI pilot", SIM_VERSION 22 code, 75-card singleton.
