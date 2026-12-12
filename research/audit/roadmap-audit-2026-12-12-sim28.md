@@ -11,8 +11,8 @@ threads' own reports.
 | rules_exact_pct | 99.53 (1,278 exact / 5 approx / 1 none of 1,284) | 28 | 100 | below |
 | speed_games_min_core | 8,133 (runs 8,091 / 8,133 / 8,148, 1 thread) | 28 | >= 2,000 | met |
 | pilot_regret_pct | not measured (metric not defined) | - | <= 0 | unmeasured |
-| values_bench_gain | +2.09 ± 0.2, k 4 (author's seeds) | 22 | >= 0 | stale |
-| builder_gap_thanos | -1.86 ± 0.40 | 22 | >= -0.5 | below, stale |
+| values_bench_gain | +2.05 ± 0.08, k 8, 8 of 8 (reviewer seeds 601-613, 617; PR 109 merged) | 25 | >= 0 | met |
+| builder_gap_thanos | about -1.2 ± 0.3 over 7 gate seeds, SIM 25-28 (latest SIM 28 seed 910: -0.13 ± 0.42) | 25-28 | >= -0.5 | below |
 | optimizer_heldout_logloss_gain | not measured | - | >= 0 | unmeasured |
 | calibration_thanos_abs_pts | 1.4 (sim 36.1% vs real 3/8) | 23 | <= 5 | met, stale |
 | calibration_league_logloss | -0.16, 95% CI -0.36..+0.05 | 23 | <= 0 | met, stale |
@@ -22,8 +22,9 @@ binaries were already in `target/ci`. The first run picked up builds from earlie
 and reported 88.55% exact at "SIM 28". The script now builds both tools before it uses
 them.
 
-Six of the nine rows are stale or unmeasured. The engine moved from SIM 22 to 28 today, and
-none of the values or builder rows have been measured since.
+Four of the nine rows are stale or unmeasured. The values and builder rows come from reviewer
+runs on SIM 25-28 (corrected after review: the first draft of this audit used older author rows).
+The gate's seed-to-seed spread (-0.13 to -1.75) means one gate seed is not enough to call the gap.
 
 ## Milestones
 
