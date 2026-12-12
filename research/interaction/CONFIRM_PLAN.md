@@ -35,5 +35,7 @@ after merging main 59424cb (SIM 23).
 ## Deviations
 
 - 12 Dec 07:40 UTC: the first r3 run (48937727939) was cancelled before any job finished, to
-  free runners for other PRs' CI; it is restarted unchanged (same rows, seeds, code) as
-  `r3_confirm_b` with at most 6 jobs at once. No result was seen before the restart.
+  free runners for other PRs' CI; it is restarted as `r3_confirm_b` with the same rows and
+  seeds, at most 6 jobs at once, on 488b379: still SIM 23, plus main's web port (#113, no game
+  change) and the review fixes (the thorough arm capped at 2,400 s, reported if capped). No
+  result was seen before the restart.
