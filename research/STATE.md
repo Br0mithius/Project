@@ -79,8 +79,11 @@ each list.
   card including Brom's 41 Reality Fracture cards, measured against **typical real cards of the same
   cost** (`measure_commander --typical 5`) instead of a vanilla N/N; stages 1-3 (Thomas's stage 3 job
   was lost on the runner) and the Thanos 75 lands. Shipped pooled with the SIM 21 typical campaign
-  (`campaign_07f4923`) and the five vanilla campaigns: +2.09 ± 0.20 on four fresh seeds, 4/4
-  (`data/builder_bench_v22/`). Why typical: on SIM 21 it beat the vanilla baseline by +2.23 ± 0.18
+  (`campaign_07f4923`) and the five vanilla campaigns, after the methodology audit with
+  `--alias owner_Thanos_75=owner_Thanos_S6 --align 1 --center ec72db5,07f4923` (older campaigns
+  shifted per deck and down-weighted by their tau; each deck centred on independent baselines):
+  +1.99 ± 0.14 on 8 held-out seeds (8/8), Thanos gate on Brom's pool not worse (+0.5 over main on
+  gate seeds 2-4) (`data/builder_bench_v22/`). Next typical campaign: a new `--typical-seed`. Why typical: on SIM 21 it beat the vanilla baseline by +2.23 ± 0.18
   (8 seeds, one campaign each). Alone, one typical campaign carries per-deck offsets (its sampled
   baseline cards set each deck's zero); pooling removes them.
 

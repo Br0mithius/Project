@@ -1814,7 +1814,13 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
   Avengers) and its cost adjustment was noisy.
 - On the 75-card format (SIM 22) the typical campaign alone was -0.54 against the stale SIM 21 pool,
   because one campaign's per-deck zero points move with its 5 sampled baseline cards (King T'Challa
-  -0.9 mean, its builds -8). Pooled with the earlier campaigns it is **+2.09 ± 0.20 (4/4)**.
+  -0.9 mean, its builds -8). Pooled with the earlier campaigns it was +2.09 ± 0.20 (4/4), but the
+  Thanos gate on Brom's pool got worse: the export kept only the newest campaign's decks and dropped
+  main's Thanos S5/S6 rows. Shipped instead: S6 rows aliased to the 75 list, older campaigns aligned
+  per deck with their tau^2 added (60 vs 75: tau 0.37-0.46; typical SIM 21: 0.20), each deck centred
+  on independent baselines. Chosen on selection seeds, then **+1.99 ± 0.14 on 8 held-out seeds (8/8)**
+  and Thanos gate +0.5 over main on 3 held-out gate seeds. Lesson: a per-deck zero shift alone moves
+  builds, because the filler floor is an absolute level.
 - Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
   most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
   No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).

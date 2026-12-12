@@ -16,3 +16,7 @@ campaign beat the vanilla one by +2.23 ± 0.18 builder-bench points over 8 seeds
 - Stages: s1 every legal card 500 games seed 81; s2 picks 1,500 seed 82; s3 every card again
   1,500 seed 83 (side branch -s3); lands of the Thanos 75 list 12,000 per opponent set seed 84
   (side branch -lands).
+
+Note (12 Dec review): this campaign and campaign_07f4923 both used `--typical-seed 1`, so most decks
+share their low-cost baseline cards; the export counts them as one baseline group (`--center`). Use a
+new `--typical-seed` for the next campaign.

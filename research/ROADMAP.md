@@ -10,7 +10,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
-3. The app ships card values measured with the same code it runs. **Done** (v22, 12 Dec: 75-card singleton campaign `data/campaign_ec72db5/` with the typical-card baseline, pooled with the earlier campaigns; +2.09 on the builder benchmark).
+3. The app ships card values measured with the same code it runs. **Done** (v22, 12 Dec: 75-card singleton campaign `data/campaign_ec72db5/` with the typical-card baseline, pooled with the earlier campaigns, aligned and centred per deck; +1.99 ± 0.14 on 8 held-out benchmark seeds, Thanos gate not worse).
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
