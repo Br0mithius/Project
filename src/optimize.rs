@@ -618,7 +618,8 @@ pub fn optimize(
     let round_effort = Effort { colors: 0, ..effort };
     // Variant 32768: the final check picks the leading path on its games, then confirms it
     // alone on fresh games in up to `SEQ_LOOKS` looks (`lab::sequential_confirm`), so room
-    // for those looks is kept too.
+    // for those looks is kept too. Not adopted: 3 of 176 refined decks change (bench seeds
+    // 701-708), Thanos identical (research/data/refine_sequential/RESULTS.md).
     let sequential = crate::analysis::variant_on(32768);
     let extra_looks = if sequential { SEQ_LOOKS } else { 0 };
     let final_games = |n: usize| effort.confirm as usize * 2 * n.max(1) * per as usize;
