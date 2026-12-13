@@ -599,9 +599,9 @@ fn quick_label() -> &'static str {
 fn thorough_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     return if crate::webjobs::is_small_device() {
-        "Optimise thoroughly (over 1 h, keep the screen on)"
+        "Optimise thoroughly (about 45 min, keep the screen on)"
     } else {
-        "Optimise thoroughly (about 45 min)"
+        "Optimise thoroughly (about 25 min)"
     };
     #[allow(unreachable_code)]
     "Optimise thoroughly (up to 20 min)"
@@ -610,7 +610,7 @@ fn thorough_label() -> &'static str {
 /// desktop's games (the same deck), at browser speed.
 const WEB: bool = cfg!(target_arch = "wasm32");
 const WEB_OPT_TIME: &str = if WEB {
-    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: quick took about 7 min in a desktop browser (a phone likely 10-20 min), thorough several times that. Keep the page open and the screen on; the bar shows the time left."
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: quick took about 7 min and thorough about 25 min in a desktop browser (a phone likely 1.5-3 times as long). Keep the page open and the screen on; the bar shows the time left."
 } else {
     "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games."
 };
