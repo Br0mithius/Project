@@ -1,0 +1,91 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1200 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.27 with pairs (gamma 0.1, lambda 0.12258255397699526), 4.31 cards only, 15.24 predicting 0, noise floor 4.42
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.41, cards-only model 4.37, builder's scores 6.26 (rescaled 6.34), predicting 0 28.83. Pairs - cards +0.04 [95% -0.21, +0.30]; cards - builder -1.97 [95% -3.68, -0.47]
+Proposal (predicted +8.71 ± 2.44): out Futurist Forge, Hedron Archive, Mazemind Tome, Plunder the Trollshaws, Protege's Awakening, Way of the Mentor, Island | in Ravenhill Flock, Opt, Thalia, the Survivor, Murdock's Crusade, Geist of Saint Thalia, Denzilore Fatehold, Plains
+Confirmed on fresh games: +4.12 ± 0.52 -> kept
+  best bench cards (model): Murdock's Crusade +0.36; Opt +0.28; Denzilore Fatehold +0.18; Island +0.15; Plains -0.02; Stone by Sunlight -0.03
+  weakest deck cards (model): Way of the Mentor -1.42; Protege's Awakening -1.38; Mazemind Tome -1.24; Plunder the Trollshaws -1.17; Hedron Archive -1.12; Futurist Forge -1.08
+  pair +0.15: out Scrawling Crawler + in Quick Study
+  pair +0.14: out Bilbo Baggins, Burglar + in Opt
+  pair -0.14: in Chart a Course + in Spectral Sailor
+  pair +0.13: out H.E.R.B.I.E. Scout Unit + in Memory Trap
+  pair -0.13: out Sol Ring + in Worn Powerstone
+  pair +0.13: out Protege's Awakening + in Denzilore Fatehold
+  pair +0.13: out Futurist Forge + in Geist of Saint Thalia
+  pair -0.12: in Spectral Sailor + out Plains
+== King T'Challa round 2 (1183 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.71 with pairs (gamma 0, lambda 0.4740499389167205), 6.71 cards only, 14.73 predicting 0, noise floor 4.74
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.98, cards-only model 6.98, builder's scores 9.05 (rescaled 8.79), predicting 0 33.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.81 [95% -3.82, +0.09]
+Proposal (predicted +3.13 ± 1.19): out Master's Councillors, Ravenhill Flock, Self-Reflection, The Lord of the Eagles, White Widow, Free Agent | in Hedron Archive, Dazzling Angel, Arcane Signet, Swords to Plowshares, Stone by Sunlight
+Confirmed on fresh games: -1.32 ± 0.50 -> not kept
+  best bench cards (model): Arcane Signet +0.42; Island -0.00; Stone by Sunlight -0.05; Hedron Archive -0.09; Plains -0.13; Dazzling Angel -0.16
+  weakest deck cards (model): Master's Councillors -0.92; The Lord of the Eagles -0.77; Ravenhill Flock -0.70; White Widow, Free Agent -0.45; Opt -0.41; Arcane Epiphany -0.39
+optimiser took 4185 s
+judged [search opponents] optimised vs start: +3.51 ± 0.52 (table +3.93 ± 0.72, league +3.33 ± 0.68; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.87 ± 0.65 (table -, league +3.87 ± 0.65; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.28 ± 0.69 (table -, league +5.28 ± 0.69; 6000 games per set)
+final deck (King T'Challa):
+1 Arcane Epiphany
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Charming Prince
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Denzilore Fatehold
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Geist of Saint Thalia
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hero in Training
+1 Inspiring Overseer
+5 Island
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lunar Insight
+1 Master's Councillors
+1 Mind Stone
+1 Murdock's Crusade
+1 Opt
+1 Origin of the Avengers
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 Ravenhill Flock
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Surveillance Room
+1 Temple of Enlightenment
+1 Thalia, the Survivor
+1 The Lord of the Eagles
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Villainous Hideout
+1 White Widow, Free Agent
+1 Zetalpa, Primal Dawn
+

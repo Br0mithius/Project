@@ -1,0 +1,42 @@
+refine stage: 957 s, changed the auto-build
+== Storm, Windrider round 1 (1809 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.59 with pairs (gamma 0.3, lambda 0.38334225930797367), 5.75 cards only, 8.84 predicting 0, noise floor 4.96
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.58, cards-only model 5.69, builder's scores 7.06 (rescaled 5.82), predicting 0 14.56. Pairs - cards -0.11 [95% -0.44, +0.20]; cards - builder -0.13 [95% -1.55, +1.46]
+Proposal (predicted +2.68 ± 1.22): out Origin of the Avengers, White Widow, Free Agent | in Political Triumph, Roads Go Ever, Ever On
+Confirmed on fresh games: +1.42 ± 0.41 -> kept
+  best bench cards (model): Political Triumph +0.58; Solemn Simulacrum +0.26; Roads Go Ever, Ever On +0.19; Worn Powerstone +0.17; Mirkwood Pathmaker +0.10; Doc Samson, Super Psychiatrist +0.08
+  weakest deck cards (model): White Widow, Free Agent -1.23; Origin of the Avengers -0.65; Fateshaper Aspirant -0.56; Scrawling Crawler -0.50; Preposterous Proportions -0.50; Surgical Precision -0.25
+  pair -0.18: in Darksteel Colossus + out Forest
+  pair -0.18: in Darksteel Colossus + in Plains
+  pair +0.18: out Origin of the Avengers + in Wakandan Drone Flock
+  pair +0.16: out White Widow, Free Agent + in Ka-Zar of the Savage Land
+  pair +0.16: out The Vision + in Wakandan Drone Flock
+  pair +0.16: in Unflinching Courage + out Forest
+  pair +0.16: in Unflinching Courage + in Plains
+  pair +0.16: in Enlightened Confidant + out Forest
+== Storm, Windrider round 2 (1832 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.36 with pairs (gamma 0.3, lambda 1.0096157500485277), 5.40 cards only, 10.07 predicting 0, noise floor 5.06
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.24, cards-only model 5.32, builder's scores 6.43 (rescaled 5.97), predicting 0 14.99. Pairs - cards -0.07 [95% -0.50, +0.42]; cards - builder -0.65 [95% -2.01, +0.56]
+Proposal (predicted +5.13 ± 1.69): out Fateshaper Aspirant, Preposterous Proportions, Scrawling Crawler, Simulacrum Shaper, Vivien Reid, Wilderland Scrounger | in She-Hulk, Jade Defender, Thornweald Archer, Mind Stone, Doc Samson, Super Psychiatrist, Hedron Archive, Lyra, Archangel of Dawn
+Confirmed on fresh games: +1.96 ± 0.57 -> kept
+  best bench cards (model): Thornweald Archer +0.26; Mind Stone +0.23; Scavenging Ooze +0.11; Solemn Simulacrum +0.07; Enlightened Confidant +0.06; Serpent Specialist +0.03
+  weakest deck cards (model): Scrawling Crawler -1.41; Fateshaper Aspirant -0.99; Preposterous Proportions -0.58; Wilderland Scrounger -0.54; Simulacrum Shaper -0.44; Greenhouse Propagator -0.42
+  pair -0.09: out The Vision + in Mirkwood Pathmaker
+  pair +0.09: out Scrawling Crawler + in Thornweald Archer
+  pair -0.09: in Thought Vessel + out Forest
+  pair -0.09: in Thought Vessel + in Plains
+  pair -0.08: out Super-Adaptoid + in Thornweald Archer
+  pair -0.08: out Archive Arbiter + in Solemn Simulacrum
+  pair -0.08: in Serpent Specialist + out Forest
+  pair -0.08: in Serpent Specialist + in Plains
+optimiser took 4598 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +3.37 ± 0.58 (table +3.20 ± 0.73, league +3.45 ± 0.77; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.95 ± 0.43 (table -4.17 ± 0.51, league -1.00 ± 0.58; 6000 games per set)
+
+thread '<unnamed>' (4671) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 65
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2459) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

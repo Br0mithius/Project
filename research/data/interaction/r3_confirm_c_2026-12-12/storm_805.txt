@@ -1,0 +1,89 @@
+refine stage: 852 s, changed the auto-build
+== Storm, Windrider round 1 (1635 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.23 with pairs (gamma 0, lambda 1.663419721676977), 5.23 cards only, 7.67 predicting 0, noise floor 4.79
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.53, cards-only model 4.53, builder's scores 13.61 (rescaled 5.88), predicting 0 10.13. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.35 [95% -2.35, -0.39]
+Proposal (predicted +5.75 ± 0.99): out Ancestor Dragon, Austere Command, Ghalta the Immovable, Greenhouse Propagator, Kindred Judgment, Scavenging Ooze, Plains | in Way of the Mentor, Hero in Training, Hexhaven Invigorator, Thalia, the Survivor, Springbloom Druid, Solemn Simulacrum, Forest
+Confirmed on fresh games: +5.59 ± 0.58 -> kept
+  best bench cards (model): Way of the Mentor +0.80; Thalia, the Survivor +0.63; Hero in Training +0.49; Hexhaven Invigorator +0.40; Solemn Simulacrum +0.27; Springbloom Druid +0.24
+  weakest deck cards (model): Kindred Judgment -0.67; Scavenging Ooze -0.56; Ghalta the Immovable -0.48; Ancestor Dragon -0.40; Austere Command -0.40; Way of the Paradox -0.39
+== Storm, Windrider round 2 (1597 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.73 with pairs (gamma 0.1, lambda 3.241240148143935), 7.73 cards only, 9.79 predicting 0, noise floor 5.09
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.05, cards-only model 8.01, builder's scores 9.98 (rescaled 8.22), predicting 0 15.22. Pairs - cards +0.04 [95% -0.06, +0.14]; cards - builder -0.22 [95% -1.90, +1.36]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Attercop +0.46; Political Triumph +0.29; Mister Hyde, Monster Within +0.17; Forest +0.08; Fynn, the Fangbearer -0.01; Exemplar of Light -0.05
+  weakest deck cards (model): Lull -0.51; Ruric Thar, Magecrusher -0.33; Dáin, Lord of the Iron Hills -0.23; Restore with Empathy -0.17; Dancing from Dark to Dawn -0.15; Hero in Training -0.13
+  pair -0.02: out Sol Ring + out Plains
+  pair -0.02: out Sol Ring + in Forest
+  pair -0.02: in Serpent Specialist + in Mister Hyde, Monster Within
+  pair -0.02: out Inspiring Overseer + in Kindred Judgment
+  pair -0.02: in Kindred Judgment + in Mold Adder
+  pair -0.01: out Archive Arbiter + in Celebrate the Mountain-king
+  pair -0.01: in Celebrate the Mountain-king + out Plains
+  pair -0.01: in Celebrate the Mountain-king + in Forest
+optimiser took 4084 s
+judged [search opponents] optimised vs start: +4.58 ± 0.56 (table +5.23 ± 0.73, league +4.30 ± 0.74; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.50 ± 0.46 (table -1.62 ± 0.57, league -2.88 ± 0.61; 6000 games per set)
+judged [held-out peer half] optimised vs start: +5.00 ± 0.72 (table -, league +5.00 ± 0.72; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.58 ± 0.59 (table -, league -1.58 ± 0.59; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.27 ± 0.73 (table -, league +3.27 ± 0.73; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: +0.13 ± 0.57 (table -, league +0.13 ± 0.57; 6000 games per set)
+final deck (Storm, Windrider):
+1 Anthem of Champions
+1 Archive Arbiter
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Command Tower
+1 Crystal Barricade
+1 Dancing from Dark to Dawn
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+9 Forest
+1 Fumigate
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Hexhaven Invigorator
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Kwia Vigorbloom
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Path of Ancestry
+1 Pelakka Wurm
+9 Plains
+1 Primeval Bounty
+1 Regal Caracal
+1 Restore with Empathy
+1 Roads Go Ever, Ever On
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solarium Sentry
+1 Solemn Simulacrum
+1 Spinner of Souls
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Room
+1 Thalia, the Survivor
+1 Thornweald Archer
+1 Through the Forest Gate
+1 Treetop Snarespinner
+1 Valkyrie's Call
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 White Widow, Free Agent
+1 Zetalpa, Primal Dawn
+

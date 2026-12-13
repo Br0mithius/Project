@@ -1,0 +1,40 @@
+refine stage: 778 s, no change
+== Thor Odinson round 1 (1085 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.13 with pairs (gamma 0.1, lambda 0.9875137405795678), 3.13 cards only, 4.82 predicting 0, noise floor 2.39
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.38, cards-only model 3.33, builder's scores 3.95 (rescaled 3.85), predicting 0 9.31. Pairs - cards +0.05 [95% -0.02, +0.13]; cards - builder -0.53 [95% -1.33, +0.21]
+Proposal (predicted +3.14 ± 1.02): out Day of Judgment, Exemplar of Light, Fateshaper Aspirant, Long-Bodied Grey Dog, Scrawling Crawler, White Widow, Free Agent | in Dazzling Angel, Thought Vessel, Roads Go Ever, Ever On, Thalia, the Survivor, Crimson Operative, Way of the Pyromancer
+Confirmed on fresh games: +1.47 ± 0.38 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.35; Thought Vessel +0.10; Dazzling Angel +0.03; Way of the Pyromancer +0.03; Crimson Operative +0.02; Hawkeye, Young Avenger +0.01
+  weakest deck cards (model): Day of Judgment -0.73; White Widow, Free Agent -0.58; Long-Bodied Grey Dog -0.51; Fateshaper Aspirant -0.29; Hedron Archive -0.25; Scrawling Crawler -0.20
+  pair -0.03: out Inspiring Overseer + in Stone by Sunlight
+  pair +0.03: out Fateshaper Aspirant + out Super-Soldier Serum
+  pair -0.03: in Moment of Glory + out Mountain
+  pair -0.03: in Moment of Glory + in Plains
+  pair -0.03: out Generous Revival + in Dazzling Angel
+  pair +0.03: out Way of the Mentor + in Healer's Hawk
+  pair -0.02: out Dragonmaster Outcast + in Divine Resilience
+  pair -0.02: in Arcane Signet + in Banishing Light
+== Thor Odinson round 2 (995 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.17 with pairs (gamma 0.1, lambda 0.7773570758606129), 3.18 cards only, 5.87 predicting 0, noise floor 2.57
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.33, cards-only model 3.33, builder's scores 5.65 (rescaled 3.85), predicting 0 11.67. Pairs - cards +0.00 [95% -0.05, +0.06]; cards - builder -0.52 [95% -1.53, +0.36]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Artifist Acumen +0.19; Felidar Savior +0.07; Plains +0.06; Karn, Argent Defender +0.05; Stasis Snare +0.02; Healer's Hawk -0.02
+  weakest deck cards (model): Dazzling Angel -0.52; Soul-Guide Lantern -0.38; Generous Revival -0.35; H.E.R.B.I.E. Scout Unit -0.25; Captain America, Super-Soldier -0.18; Thought Vessel -0.18
+  pair +0.03: in Prayer of Binding + in Taurean Mauler
+  pair -0.03: in Impact Tremors + in Warrior's Blades
+  pair -0.03: out Hero in Training + out The Ten Rings
+  pair +0.03: in Taurean Mauler + in Karn, Argent Defender
+  pair -0.03: out Roads Go Ever, Ever On + in Stasis Snare
+  pair +0.03: out Crystal Barricade + out Etali, Primal Storm
+  pair -0.03: out Ghalta the Immovable + out Hero in Training
+  pair -0.03: out Sol Ring + out Plains
+optimiser took 2859 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +1.50 ± 0.39 (table +1.87 ± 0.58, league +1.35 ± 0.50; 6000 games per set)
+
+thread '<unnamed>' (3425) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2193) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

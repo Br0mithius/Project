@@ -1,0 +1,86 @@
+refined start in 1 s
+== Thanos, the Mad Titan round 1 (1108 s)
+480 variants, 71 features (42 in the deck, 29 bench). Held-out error: 1.52 with pairs (gamma 0.3, lambda 0.21606070075105363), 1.56 cards only, 5.87 predicting 0, noise floor 2.46
+Proposal (predicted +2.47): out Attercop, HULK SMASH!, Ninja of the Hand, Saheeli, Jewel of Avishkar, Vampire Nighthawk, Vindictive Triumph | in Thor Odinson, Kree Commandos, Serpent Specialist, Arcane Amphisbaena, Kang, Temporal Tyrant, Essence Burn
+Confirmed on fresh games: -0.79 ± 0.38 -> not kept
+  best bench cards (model): Kang, Temporal Tyrant +0.00; Serpent Specialist -0.06; Ravening Warg -0.19; Arcane Amphisbaena -0.19; Thor Odinson -0.33; Undercover Skrull -0.34
+  weakest deck cards (model): Vampire Nighthawk -0.63; Vindictive Triumph -0.61; Saheeli, Jewel of Avishkar -0.54; Ninja of the Hand -0.49; HULK SMASH! -0.45; Attercop -0.42
+  pair +0.18: out Artifist Acumen + in Stir Up Trouble
+  pair -0.18: out Panther Pounce + out Rapid Rescue
+  pair +0.18: out Avengers: Under Siege + in Living Library
+  pair -0.16: out Artifist Acumen + in Traxos, Scourge Eternal
+  pair -0.16: out Celebrate the Mountain-king + out Zetalpa, Primal Dawn
+  pair +0.16: in Doc Samson, Super Psychiatrist + in Stingerquill Charm
+  pair -0.14: out Zetalpa, Primal Dawn + in Traxos, Scourge Eternal
+  pair -0.14: in Undercover Skrull + in Traxos, Scourge Eternal
+optimiser took 1108 s
+gap to the tested deck, auto-build: -1.34 ± 0.28
+gap to the tested deck, start: -1.34 ± 0.28
+gap to the tested deck, optimised: -1.34 ± 0.28
+final deck (Thanos, the Mad Titan):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Artifist Acumen
+1 Attercop
+1 Avengers Tower
+1 Avengers: Under Siege
+1 Baxter Building
+1 Beorn's Hospitality
+1 Bloodfell Caves
+1 Blossoming Sands
+1 Captain Marvel, Earth's Protector
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Dedicated Commons
+1 Dismal Backwater
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Extended Absence
+1 Fumigate
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 HULK SMASH!
+1 Hexhaven Dueling Arena
+1 Infinite Coursework
+1 Jungle Hollow
+1 Lich's Relic
+1 Massacre Wurm
+1 Mountain
+1 Murdock's Crusade
+1 Ninja of the Hand
+1 Panther Pounce
+1 Pet Avengers
+6 Plains
+1 Political Triumph
+1 Protege's Awakening
+1 Pym Technologies
+1 Rage into the Valley
+1 Rapid Rescue
+1 Rugged Highlands
+1 Saheeli, Jewel of Avishkar
+1 Scoured Barrens
+1 She-Hulk, Jade Defender
+1 Sol Ring
+1 Stasis Snare
+1 Stony-Voiced Goblins
+1 Storm, Windrider
+1 Surveillance Room
+5 Swamp
+1 Swiftwater Cliffs
+1 The Mind Stone
+1 Theorix Annex
+1 Thor, God of Thunder
+1 Thought Vessel
+1 Training Compound
+1 Tranquil Cove
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Vindictive Triumph
+1 Visions of Villainy
+1 Warrior's Blades
+1 Web Up
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+
