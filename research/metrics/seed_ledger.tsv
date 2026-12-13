@@ -101,6 +101,7 @@ identity	7711	7712	PR 154 reviewer: SIM 31 exp change log-hash check (7711 leagu
 pod_compare	31101	31101	Kree Sentinel for Saheeli, Will/Drake/JD focus 1.3, 20k (SIM 31; also the --mix identity check)	2026-12-13	
 pod_compare	31103	31103	Kree Sentinel for Saheeli, Will/Will/Drake (tough table), 20k (SIM 31)	2026-12-13	
 pod_compare	31111	31111	Kree Sentinel for Saheeli on research/tools/pods/brom_top_table.tsv, 24k (SIM 31)	2026-12-13	
+builder_bench	875	889	web quick/thorough at the web budget, held-out gain vs time (WEB_QUICK_PLAN.md, odd seeds, run r5_web_quick)	2026-12-13	
 pod_compare	31001	31013	burst turns thread: Will/Drake burst-card and planeswalker-removal exploration (odd seeds)	2026-12-13	exploratory
 policy_ab	31021	31051	burst turns thread: BURST_PLAN, BURST_THREAT, PATIENT screens on the rebuilt table (odd seeds)	2026-12-13	exploratory
 pod_compare	32001	32005	burst turns thread: Dec 17 list 66-spare screen (32001), Vigorbloom Vanguard confirm pod (32003) and Will/Will/Drake (32005)	2026-12-13	no swap holds

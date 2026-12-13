@@ -294,14 +294,14 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Optimise deck" } else { "Optimise deck (up to 3 min)" }))
+                    .add_enabled(has_cmd, egui::Button::new(quick_label()))
                     .on_hover_text(WEB_OPT_TIME)
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Optimise thoroughly" } else { "Optimise thoroughly (up to 20 min)" }))
+                    .add_enabled(has_cmd, egui::Button::new(thorough_label()))
                     .on_hover_text(WEB_OPT_TIME)
                     .clicked()
                 {
@@ -583,10 +583,34 @@ fn deep_plan() -> (crate::interact::Plan, usize) {
     }
 }
 
-/// The web version runs the optimiser on one worker, so the desktop's minutes don't hold.
+// On the web the optimiser plays a 4-core desktop's games (`lab::budget_games`) at browser
+// speed, split over the workers: slower than the desktop, more so on a phone.
+fn quick_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    return if crate::webjobs::is_small_device() {
+        "Optimise deck (about 15 min, keep the screen on)"
+    } else {
+        "Optimise deck (about 7 min)"
+    };
+    #[allow(unreachable_code)]
+    "Optimise deck (about 4 min)"
+}
+
+fn thorough_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    return if crate::webjobs::is_small_device() {
+        "Optimise thoroughly (about 45 min, keep the screen on)"
+    } else {
+        "Optimise thoroughly (about 25 min)"
+    };
+    #[allow(unreachable_code)]
+    "Optimise thoroughly (up to 20 min)"
+}
+/// The web version: the optimiser's games are split over the workers and it plays a 4-core
+/// desktop's games (the same deck), at browser speed.
 const WEB: bool = cfg!(target_arch = "wasm32");
 const WEB_OPT_TIME: &str = if WEB {
-    "In a browser the optimiser runs on one worker: a quick run took about an hour (the desktop app: up to 3 min) and a thorough run takes several hours. Keep the page open and the screen on; once it starts, the bar's time left is the guide."
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: quick took about 7 min and thorough about 25 min in a desktop browser (a phone likely 1.5-3 times as long). Keep the page open and the screen on; the bar shows the time left."
 } else {
     "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games."
 };
