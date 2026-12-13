@@ -2556,6 +2556,14 @@ pub mod exp {
     /// chump) and the defender isn't low enough to chump: a lone 4/4 reach held back a 5/5
     /// flier, though the block planner predicts no block there.
     pub const CHUMP_OPEN: Bits = 1 << 67;
+    /// A loyalty ability that takes its planeswalker to 0 loyalty costs the planeswalker
+    /// (its value as a permanent), not a flat 2: Ajani at 3 fired its -3 and died where its
+    /// +1 kept it (self-review at SIM 29: +43; The Theorist at 2 did the same with its -2, +34).
+    pub const PW_KEEP: Bits = 1 << 68;
+    /// An attack that kills an opponent's planeswalker is worth the planeswalker's value as a
+    /// permanent, not a flat 2 + 0.6 a loyalty (self-review at SIM 29: attacking The Theorist
+    /// at 2 loyalty was +24 over the bot's no-attack).
+    pub const WALKER_ATTACK: Bits = 1 << 69;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -5767,7 +5775,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     v += if *n > 0 {
                         0.8 * *n as f32
                     } else if after == 0 {
-                        -2.0
+                        if exp_on(g, p, exp::PW_KEEP) { -perm_value(g, h).max(2.0) } else { -2.0 }
                     } else {
                         0.0
                     };
@@ -5781,7 +5789,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     v += if *n > 0 {
                         0.8 * *n as f32
                     } else if after == 0 {
-                        -2.0
+                        if exp_on(g, p, exp::PW_KEEP) { -perm_value(g, i).max(2.0) } else { -2.0 }
                     } else {
                         0.0
                     };
@@ -9926,12 +9934,17 @@ fn declare_attacks_inner(
                 best = Some((v, Def::Player(o)));
             }
             // Their planeswalkers.
-            for wk in g
+            for (wi, wk) in g
                 .perms
                 .iter()
-                .filter(|x| x.ctrl as usize == o && x.is(T_PLANESWALKER) && !x.is_creature())
+                .enumerate()
+                .filter(|(_, x)| x.ctrl as usize == o && x.is(T_PLANESWALKER) && !x.is_creature())
             {
-                let wv = 2.0 + wk.loyalty as f32 * 0.6;
+                let wv = if exp_on(g, me, exp::WALKER_ATTACK) {
+                    perm_value(g, wi).max(2.0 + wk.loyalty as f32 * 0.6)
+                } else {
+                    2.0 + wk.loyalty as f32 * 0.6
+                };
                 let kill = at.p >= wk.loyalty;
                 let v2 = if v >= 0.0 {
                     if kill { wv } else { at.p as f32 * 0.6 }

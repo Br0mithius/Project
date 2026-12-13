@@ -1605,3 +1605,37 @@ fn chump_open_races_past_a_chump_blocker() {
     assert_eq!(run(exp::CHUMP_OPEN, 12), 0, "off: half its damage, it stays home");
     assert_eq!(run(0, 30), 0, "5 of 30 still loses the race");
 }
+
+#[test]
+fn pw_keep_keeps_the_planeswalker_alive() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Sage",
+            "{3}{U}",
+            "Legendary Planeswalker — Sage",
+            "[+1]: Draw a card.\n[−2]: Draw three cards.",
+            None,
+        ),
+    ]);
+    // Our planeswalker at `loyalty`: does the bot take the minus ability?
+    let run = |flags: exp::Bits, loyalty: i16| {
+        let mut g = game(&[&d, &d], flags);
+        let id = put(&mut g, 0, 1);
+        let i = g.idx(id).unwrap();
+        g.perms[i].loyalty = loyalty;
+        g.active = 0;
+        let minus: Vec<usize> = g
+            .activatable(&g.perms[i])
+            .into_iter()
+            .filter(|(_, a)| matches!(a.trig, Trig::Loyalty(n) if n < 0))
+            .map(|(k, _)| k)
+            .collect();
+        options(&g, 0, false)
+            .iter()
+            .any(|(_, _, a)| matches!(a, Act::Activate(x, k) if *x == id && minus.contains(k)))
+    };
+    assert!(run(0, 2), "default: the -2 kills it for three cards");
+    assert!(!run(exp::PW_KEEP, 2), "dying costs the planeswalker: +1 instead");
+    assert!(run(exp::PW_KEEP, 5), "at 5 the -2 leaves it alive");
+}
