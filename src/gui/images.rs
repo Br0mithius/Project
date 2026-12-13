@@ -401,8 +401,14 @@ impl ImageCache {
             card.set.to_lowercase()
         };
         let key = file_name(card);
+        let mut urls = image_urls(&set, card.collector_number.as_deref(), &card.name);
+        // A token printing (Play table, `token_art`): only its own scan. Looked up by name,
+        // "Soldier" or "Treasure" would find a real card or nothing.
+        if card.type_line.starts_with("Token") && card.collector_number.is_some() {
+            urls.truncate(1);
+        }
         Job {
-            urls: image_urls(&set, card.collector_number.as_deref(), &card.name),
+            urls,
             path: self.dir.join(&key),
             key,
             want,
