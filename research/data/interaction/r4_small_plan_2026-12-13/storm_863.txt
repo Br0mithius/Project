@@ -1,0 +1,85 @@
+refine stage: 745 s, changed the auto-build
+== Storm, Windrider round 1 (585 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.70 with pairs (gamma 1, lambda 2.9451957103219497), 7.75 cards only, 9.14 predicting 0, noise floor 6.83
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 9.66, cards-only model 9.85, builder's scores 40.60 (rescaled 11.92), predicting 0 11.95. Pairs - cards -0.19 [95% -0.81, +0.32]; cards - builder -2.06 [95% -4.12, -0.28]
+Proposal (predicted +6.25 ± 2.47): out Ajani, Caller of the Pride, Ancestor Dragon, Pelakka Wurm, Ruric Thar, Magecrusher, Scavenging Ooze, Verdant Kraken, Forest | in Simulacrum Shaper, Political Triumph, Tarmogoyf, Soul-Guide Lantern, Worn Powerstone, Mister Hyde, Monster Within, Plains
+Confirmed on fresh games: +2.03 ± 0.55 -> kept
+  best bench cards (model): Simulacrum Shaper +0.75; Political Triumph +0.37; Tarmogoyf +0.31; Worn Powerstone +0.31; The Notary Hobbits +0.30; Soul-Guide Lantern +0.26
+  weakest deck cards (model): Ruric Thar, Magecrusher -0.51; Ajani, Caller of the Pride -0.50; Ancestor Dragon -0.48; Pelakka Wurm -0.39; Scavenging Ooze -0.37; Lull -0.35
+  pair -0.09: out Garruk, Curse Breaker + in Wilderland Scrounger
+  pair +0.08: out White Widow, Free Agent + in Simulacrum Shaper
+  pair -0.08: out Super-Adaptoid + out Forest
+  pair -0.08: out Super-Adaptoid + in Plains
+  pair -0.08: out The Sentry, Golden Guardian + in Thought Vessel
+  pair +0.08: in Celebrate the Mountain-king + out Forest
+  pair +0.08: in Celebrate the Mountain-king + in Plains
+  pair -0.08: in Dazzling Angel + in Mind Stone
+optimiser took 1331 s
+judged [search opponents] optimised vs start: +2.42 ± 0.55 (table +0.68 ± 0.71, league +3.17 ± 0.73; 6000 games per set)
+judged [search opponents] auto-build vs start: -0.86 ± 0.33 (table -0.70 ± 0.39, league -0.93 ± 0.44; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.45 ± 0.71 (table -, league +2.45 ± 0.71; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -0.60 ± 0.43 (table -, league -0.60 ± 0.43; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: -0.20 ± 0.69 (table -, league -0.20 ± 0.69; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.52 ± 0.40 (table -, league -0.52 ± 0.40; 6000 games per set)
+final deck (Storm, Windrider):
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+7 Forest
+1 Garruk, Curse Breaker
+1 Gathering Place
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Lull
+1 Mister Hyde, Monster Within
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Primeval Bounty
+1 Quilled Greatwurm
+1 Restore with Empathy
+1 Roiling Canopy
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solarium Sentry
+1 Soul-Guide Lantern
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Tarmogoyf
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thornweald Archer
+1 Treetop Snarespinner
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Paradox
+1 White Widow, Free Agent
+1 Worn Powerstone
+1 Yuriko, Blade of the Mighty
+1 Zetalpa, Primal Dawn
+

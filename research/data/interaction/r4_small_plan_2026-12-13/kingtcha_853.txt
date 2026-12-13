@@ -1,0 +1,85 @@
+refine stage: 1002 s, changed the auto-build
+== King T'Challa round 1 (563 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.58 with pairs (gamma 0.1, lambda 0.14180785008178212), 7.77 cards only, 23.74 predicting 0, noise floor 7.62
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.67, cards-only model 8.46, builder's scores 12.42 (rescaled 12.92), predicting 0 38.42. Pairs - cards +0.21 [95% -0.98, +1.25]; cards - builder -4.45 [95% -7.88, -1.06]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Thalia, the Survivor +0.75; Ravenhill Flock +0.62; Geist of Saint Thalia +0.62; Archive Arbiter +0.46; Surgical Precision +0.36; Surveillance Phantasm +0.28
+  weakest deck cards (model): Futurist Forge -1.44; Bilbo Baggins, Burglar -1.38; Mazemind Tome -1.38; Lunar Insight -1.00; Protege's Awakening -0.94; Plunder the Trollshaws -0.86
+  pair -0.14: in Traxos, Academy Guardian + out Island
+  pair -0.14: in Traxos, Academy Guardian + in Plains
+  pair -0.12: out Zetalpa, Primal Dawn + in Murdock's Crusade
+  pair -0.11: out The Vision + in Arcane Epiphany
+  pair -0.11: out H.E.R.B.I.E. Scout Unit + in Murmuring Volume
+  pair +0.11: in Charming Prince + out Island
+  pair +0.11: in Charming Prince + in Plains
+  pair +0.10: out H.E.R.B.I.E. Scout Unit + in Negate
+optimiser took 1564 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.54 ± 0.40 (table -2.05 ± 0.52, league -1.32 ± 0.53; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -0.65 ± 0.53 (table -, league -0.65 ± 0.53; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.48 ± 0.48 (table -, league -1.48 ± 0.48; 6000 games per set)
+final deck (King T'Challa):
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Fumigate
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+6 Island
+1 Kindred Judgment
+1 Lake-town
+1 Lunar Insight
+1 Master's Councillors
+1 Mazemind Tome
+1 Mind Stone
+1 Multiversal Incursion
+1 Origin of the Avengers
+1 Path of Ancestry
+9 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 Return to the Light Realms
+1 Rite of Replication
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sol Ring
+1 Surveillance Room
+1 Temple of Enlightenment
+1 The Arkenstone
+1 The Mind Stone
+1 The Vision
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn
+

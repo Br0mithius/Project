@@ -1,0 +1,82 @@
+refine stage: 1002 s, changed the auto-build
+== King T'Challa round 1 (516 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 10.52 with pairs (gamma 1, lambda 0.6925772828842116), 10.84 cards only, 18.74 predicting 0, noise floor 7.67
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 12.51, cards-only model 12.26, builder's scores 12.17 (rescaled 10.87), predicting 0 27.75. Pairs - cards +0.25 [95% -1.07, +1.59]; cards - builder +1.39 [95% -2.25, +4.90]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Arcane Signet +0.70; Fíli the Pathfinder +0.42; Surveillance Phantasm +0.25; Island +0.15; Traxos, Academy Guardian +0.11; Surgical Precision +0.11
+  weakest deck cards (model): The Ten Rings -1.46; Protege's Awakening -0.93; Plunder the Trollshaws -0.89; Hero in Training -0.60; Cloudblazer -0.60; Celebrate the Mountain-king -0.39
+  pair -0.27: out River's Rebuke + in Thalia, the Survivor
+  pair -0.23: in Fíli the Pathfinder + out Plains
+  pair -0.23: in Fíli the Pathfinder + in Island
+  pair -0.22: out Rite of Replication + in Stasis Snare
+  pair -0.22: in Memory Trap + out Island
+  pair -0.22: in Memory Trap + in Plains
+  pair -0.22: out Confiscate + in Extravagant Replication
+  pair -0.22: out Self-Reflection + in Ancestor Dragon
+optimiser took 1517 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -3.16 ± 0.50 (table -3.05 ± 0.65, league -3.20 ± 0.66; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.45 ± 0.63 (table -, league -1.45 ± 0.63; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -3.03 ± 0.61 (table -, league -3.03 ± 0.61; 6000 games per set)
+final deck (King T'Challa):
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Finale of Revelation
+1 Fumigate
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hero in Training
+1 Inspiring Overseer
+10 Island
+1 Kaito, Cunning Infiltrator
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+8 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 Rite of Replication
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Surveillance Room
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Theorist's Proxy
+1 Thought Vessel
+1 Tranquil Cove
+1 Villainous Hideout
+

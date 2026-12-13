@@ -1,0 +1,85 @@
+refine stage: 849 s, changed the auto-build
+== King T'Challa round 1 (518 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.32 with pairs (gamma 0.1, lambda 0.20218836934725046), 7.42 cards only, 15.19 predicting 0, noise floor 6.12
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 9.09, cards-only model 8.86, builder's scores 13.60 (rescaled 13.17), predicting 0 25.51. Pairs - cards +0.23 [95% -0.82, +1.14]; cards - builder -4.31 [95% -8.77, +0.56]
+Proposal (predicted +13.41 ± 3.32): out Bilbo Baggins, Burglar, Futurist Forge, Mazemind Tome, Origin of the Avengers, The Ten Rings, Theorist's Proxy, Plains | in Ravenhill Flock, Fíli the Pathfinder, Surgical Precision, The Wondrous Wasp, Murdock's Crusade, Dazzling Angel, Island
+Confirmed on fresh games: +3.84 ± 0.50 -> kept
+  best bench cards (model): Dazzling Angel +1.13; Fíli the Pathfinder +0.90; Murdock's Crusade +0.79; The Wondrous Wasp +0.69; Surgical Precision +0.65; Ravenhill Flock +0.52
+  weakest deck cards (model): The Ten Rings -2.45; Futurist Forge -1.62; Bilbo Baggins, Burglar -0.94; Origin of the Avengers -0.94; Theorist's Proxy -0.89; Hedron Archive -0.83
+  pair -0.09: out Fblthp, Impossibly Lost + in Spectral Sailor
+  pair -0.08: out Fblthp, Impossibly Lost + out Theorist's Proxy
+  pair -0.08: out Rite of Replication + in Arcane Epiphany
+  pair -0.08: out Master's Councillors + out Plains
+  pair -0.08: out Master's Councillors + in Island
+  pair +0.08: in Heraldic Banner + out Plains
+  pair +0.08: in Heraldic Banner + in Island
+  pair -0.08: in Traxos, Academy Guardian + in Geist of Saint Thalia
+optimiser took 1367 s
+judged [search opponents] optimised vs start: +3.96 ± 0.51 (table +3.47 ± 0.71, league +4.17 ± 0.66; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.26 ± 0.42 (table -1.67 ± 0.59, league -2.52 ± 0.55; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.65 ± 0.62 (table -, league +4.65 ± 0.62; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.08 ± 0.53 (table -, league -1.08 ± 0.53; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.42 ± 0.74 (table -, league +6.42 ± 0.74; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.75 ± 0.60 (table -, league -4.75 ± 0.60; 6000 games per set)
+final deck (King T'Challa):
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dazzling Angel
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Extravagant Replication
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+9 Island
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mind Stone
+1 Murdock's Crusade
+1 Path of Ancestry
+7 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 Ravenhill Flock
+1 Rite of Replication
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sol Ring
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 The Lord of the Eagles
+1 The Mind Stone
+1 The Vision
+1 The Wondrous Wasp
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Villainous Hideout
+
