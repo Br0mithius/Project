@@ -1,0 +1,87 @@
+card values: 1206 cards use stale values (measured on simulator version 22 or older; the code is at 28): re-measure to refresh them
+== Thanos, the Mad Titan round 1 (1120 s)
+480 variants, 85 features (41 deck spells, 35 bench, 9 basic-land). Held-out error: 1.53 with pairs (gamma 0.1, lambda 0.41795467435823014), 1.54 cards only, 2.82 predicting 0, noise floor 1.64
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 1.44, cards-only model 1.40, builder's scores 4.47 (rescaled 1.58), predicting 0 4.21. Pairs - cards +0.04 [95% -0.05, +0.12]; cards - builder -0.19 [95% -0.56, +0.20]
+Proposal (predicted +7.13 ± 1.16): out Bullseye, Death Dealer, Liliana the Repentant, M.O.D.O.K., Panther Pounce, Saheeli, Jewel of Avishkar, Stony-Voiced Goblins, Plains, Swamp | in Zetalpa, Primal Dawn, Doctor Doom, Ghalta the Unstoppable, Pet Avengers, Ravening Warg, Doc Samson, Super Psychiatrist, Plains, Forest
+Confirmed on fresh games: +6.03 ± 0.38 -> kept
+  best bench cards (model): Zetalpa, Primal Dawn +1.68; Doctor Doom +1.51; Plains +0.34; Pet Avengers +0.31; Doc Samson, Super Psychiatrist +0.16; Island +0.14
+  weakest deck cards (model): Bullseye, Death Dealer -0.56; Liliana the Repentant -0.51; Plains -0.39; Stony-Voiced Goblins -0.32; Stasis Snare -0.31; M.O.D.O.K. -0.27
+== Thanos, the Mad Titan round 2 (1136 s)
+480 variants, 82 features (41 deck spells, 31 bench, 10 basic-land). Held-out error: 2.69 with pairs (gamma 0, lambda 0.8148352455827587), 2.69 cards only, 5.43 predicting 0, noise floor 2.44
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.35, cards-only model 3.35, builder's scores 4.00 (rescaled 2.96), predicting 0 16.04. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.40 [95% -0.18, +0.98]
+Proposal (predicted +2.23 ± 0.67): out Artifist Acumen, HULK SMASH!, Iron Man, Master of Machines, Lich's Relic, Plains | in Thor, God of Thunder, Kree Commandos, Serpent Specialist, Arcane Amphisbaena, Forest
+Confirmed on fresh games: +0.68 ± 0.39 -> not kept
+  best bench cards (model): Thor, God of Thunder +0.57; Forest +0.45; Kree Commandos +0.12; Plains +0.06; Arcane Amphisbaena +0.03; Stony-Voiced Goblins -0.01
+  weakest deck cards (model): HULK SMASH! -0.40; Stasis Snare -0.32; Lich's Relic -0.23; Iron Man, Master of Machines -0.22; Artifist Acumen -0.18; Dáin, Lord of the Iron Hills -0.18
+optimiser took 2257 s
+judged [search opponents] optimised vs start: +6.98 ± 0.38 (table +8.28 ± 0.59, league +6.42 ± 0.49; 6000 games per set)
+judged [search opponents] tested deck vs start: +6.89 ± 0.34 (table +7.70 ± 0.49, league +6.55 ± 0.44; 6000 games per set)
+judged [search opponents] reference league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt vs start: +6.89 ± 0.34 (table +7.70 ± 0.49, league +6.55 ± 0.44; 6000 games per set)
+final deck (Thanos, the Mad Titan):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Artifist Acumen
+1 Attercop
+1 Avengers Tower
+1 Avengers: Under Siege
+1 Baxter Building
+1 Beorn's Hospitality
+1 Bloodfell Caves
+1 Blossoming Sands
+1 Captain Marvel, Earth's Protector
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Dedicated Commons
+1 Dependable Quinjet
+1 Dismal Backwater
+1 Doc Samson, Super Psychiatrist
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Extended Absence
+1 Forest
+1 Fumigate
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Ghalta the Unstoppable
+1 Gleaming Bastion
+1 HULK SMASH!
+1 Hexhaven Dueling Arena
+1 Iron Man, Master of Machines
+1 Island
+1 Jungle Hollow
+1 Lich's Relic
+1 Massacre Wurm
+1 Mountain
+1 Murdock's Crusade
+1 Ninja of the Hand
+1 Pet Avengers
+5 Plains
+1 Political Triumph
+1 Protege's Awakening
+1 Pym Technologies
+1 Rage into the Valley
+1 Rapid Rescue
+1 Ravening Warg
+1 Red Hulk
+1 Rugged Highlands
+1 Scoured Barrens
+1 She-Hulk, Jade Defender
+1 Sol Ring
+1 Stasis Snare
+1 Storm, Windrider
+1 Surveillance Room
+5 Swamp
+1 Swiftwater Cliffs
+1 The Mind Stone
+1 Theorix Annex
+1 Thought Vessel
+1 Training Compound
+1 Tranquil Cove
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Web Up
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+
