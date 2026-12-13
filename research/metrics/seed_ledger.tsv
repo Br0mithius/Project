@@ -42,3 +42,11 @@ measure	27101	27101	SIM 27 Piper drift check (measure_commander, Andrew + John, 
 deck_compare	651	665	PR 135 reviewer (odd seeds; budgeted vs unbudgeted refine, King T'Challa)	2026-12-12	next free bench seed 669
 opt_time	667	667	PR 135 reviewer timing (Thanos refine 10 min)	2026-12-12	
 gate	909	909	PR 135 reviewer builder_gate --refine budgeted	2026-12-12	
+policy_ab	99310	99317	pilot release metric pilot_vs_ref_pts at SIM 28	2026-12-12	
+policy_ab	99001	99009	PR 133 reviewer (99001 also pilot Echo card level)	2026-12-12	
+policy_ab	99310	99320	PR 137 reviewer checked crash runs (overlaps pilot release 99310-99317, no estimate)	2026-12-12	
+policy_ab	99321	99327	PR 142 reviewer	2026-12-12	
+policy_ab	99330	99337	PR 144 reviewer replication of pilot_vs_ref_pts	2026-12-13	
+deck_compare	651	667	PR 135 reviewer	2026-12-12	
+gate	707	707	builder_gate SIM 27	2026-12-12	
+gate	909	910	builder_gate SIM 27 (909), SIM 28 (910)	2026-12-12	
