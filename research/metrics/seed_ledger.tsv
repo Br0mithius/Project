@@ -64,3 +64,7 @@ gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-1
 policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fresh 99540+
 hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
 gate	1011	1011	PR 147 reviewer builder_gate	2026-12-13	
+policy_ab	99540	99540	BURN_REACH screen, 9 decks one seat (pilot thread)	2026-12-13	flat, dropped
+policy_ab	99541	99541	commander timing sizing probe, panel one seat (pilot thread)	2026-12-13	both directions lose
+bot_regret	99601	99609	mulligan audit KINDS=mulligan, one seed per league deck	2026-12-13	research/ai/mulligan_audit.md
+bot_regret	99610	99610	mulligan re-test JD 5-land keep	2026-12-13	did not replicate

@@ -27,3 +27,11 @@ Analysis (fixed now):
 - A lead becomes a bit-gated rule only after this; the rule then needs the usual standard
   (policy_ab one seat on 8 fresh ledger seeds, panel T75/Drake/Will/JD/Andrew/Spencer,
   every-seat check, Thanos 75 gate, independent review).
+
+## Result (13 Dec, after the run)
+
+See FINDINGS "13 Dec: burn reach, mulligans and commander timing". 1,882 questions; no
+pooled class has the other answer ahead; one of 68 tested deck classes passed z >= 3 (JD,
+5-land first hand). The fresh-seed re-test (99610, pre-registered 06:40 UTC: replicates if
+mean > 0 with z >= 2) gave +0.3 ± 0.7, so it did not replicate. No rule. Data:
+/mnt/project-files/pilot_ab/mulligan/.
