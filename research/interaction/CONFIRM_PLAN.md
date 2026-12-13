@@ -53,3 +53,26 @@ after merging main 59424cb (SIM 23).
   that reached it (26 of 26), so it measured nothing and cost 40 minutes a job. The secondary
   comparison with the existing optimiser is reported as "did not finish in 40 minutes on a
   4-vCPU runner" from r3b's logs. The primary metric and decision rule are unchanged.
+
+## Results (13 Dec 2026)
+
+r3_confirm_c: binary 2325c96 (SIM 27), all 56 cells finished, 0 crashes (summarize.py). Primary
+metric per seed (mean over the 7 commanders of optimised minus start, mean of held-out peer half
+and test gauntlet): 801 +2.96, 803 +2.15, 805 +3.57, 807 +2.79, 809 +4.02, 811 +4.53, 813 +3.50,
+815 +4.06. **Author: +3.45 ± 0.28 (k=8), 95% CI [+2.80, +4.10], one-sided LB +2.93.** On the
+search opponents it was +3.33, so held-out is no smaller (no sign of fitting the search field).
+(summarize.py's "thorough" lines are 0 because that arm was dropped; ignore them.)
+
+Reviewer, r3_reviewer_c on seeds 821-827 (same binary): +4.06 ± 0.36 (k=4), LB +3.22.
+**Pooled over 12 seeds: +3.65 ± 0.23, 95% CI [+3.15, +4.15], one-sided LB +3.25.** Ship rule
+(mean >= 0, LB >= -0.25, >= 4 reviewer seeds) met.
+
+Start-dependence, as the reviewer asked: the refine stage hit its 1,800 s cap in 34 of 56 author
+cells, where the start is the plain auto-build. Cell means: capped starts +4.52 ± 0.59 (34),
+properly refined starts **+1.79 ± 0.44** (22; 10 of them exactly 0, nothing held). The reviewer
+found +6.04 / +2.08. So the fair "on top of a refined app build" gain is about +2; the app's
+refine now runs on a 10-minute budget (PR 135), between the two cases.
+
+Also: reviewer's Will/Drake/JD pod check on its saved decks +3.33 ± 0.46 (refined +2.15), game
+length +0.05 rounds. Planted known-answer test (planted_known_answer.md): full recovery. Pairs
+add nothing: the gain is in-deck card values plus the search.

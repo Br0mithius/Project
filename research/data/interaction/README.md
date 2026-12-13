@@ -11,7 +11,7 @@
 - `r3_confirm_b_2026-12-12/`: the restarted confirmation, **invalid**: SIM 23's delayed-exile
   panic killed the held-out judging in 17 of 40 cells, and the job still showed as passed (see
   research/interaction/CONFIRM_PLAN.md, Deviations). Kept as a record only.
-- `r3_confirm_c_2026-12-12/`: the confirmation re-run on SIM 27 (all 56 cells): the headline.
+- `r3_confirm_c_2026-12-12/`: the confirmation re-run on SIM 27 (all 56 cells, 0 crashes): the headline, +3.45 ± 0.28 over 8 seeds (see research/interaction/CONFIRM_PLAN.md, Results).
 
 Per-variant observation files (`*.obs.tsv`: commander, round, gain, se, cards out, cards in)
 of the exploration runs are kept outside the repository (project files, interaction/); only
