@@ -197,9 +197,13 @@ impl GuiApp {
                         ] {
                             ui.label(RichText::new(step).weak());
                         }
-                        if ui.button("Choose a commander").clicked() {
-                            this.tab = Tab::Commanders;
-                        }
+                        // In a row, so the button is its own width (the panel stretches
+                        // controls placed straight in it).
+                        ui.horizontal(|ui| {
+                            if ui.button("Choose a commander").clicked() {
+                                this.tab = Tab::Commanders;
+                            }
+                        });
                     }
                     Some(cmd) => {
                         ui.label(RichText::new(&cmd).size(18.0).strong());
@@ -318,9 +322,11 @@ impl GuiApp {
                         .small(),
                     );
                     ui.add_space(4.0);
-                    if ui.button("Log a game / my table").clicked() {
-                        this.tab = Tab::Season;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui.button("Log a game / my table").clicked() {
+                            this.tab = Tab::Season;
+                        }
+                    });
                 });
             };
             if GuiApp::narrow(ui) {

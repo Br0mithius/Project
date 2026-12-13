@@ -586,7 +586,7 @@ fn deep_plan() -> (crate::interact::Plan, usize) {
 /// The web version runs the optimiser on one worker, so the desktop's minutes don't hold.
 const WEB: bool = cfg!(target_arch = "wasm32");
 const WEB_OPT_TIME: &str = if WEB {
-    "The desktop app takes up to 3 min (quick) or 20 min (thorough). In a browser this runs on one worker and takes several times longer; keep the page open and the screen on. The time left shows once it starts."
+    "In a browser the optimiser runs on one worker: a quick run took about an hour (the desktop app: up to 3 min) and a thorough run takes several hours. Keep the page open and the screen on; once it starts, the bar's time left is the guide."
 } else {
     "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games."
 };
@@ -597,7 +597,7 @@ fn deep_label() -> &'static str {
         return "Deep optimise (smaller plan for this device, keep the screen on)";
     }
     if WEB {
-        return "Deep optimise (card values in this deck, an hour or more)";
+        return "Deep optimise (card values in this deck; the bar shows the time left)";
     }
     "Deep optimise (card values in this deck, about 1 h)"
 }
@@ -605,7 +605,10 @@ fn deep_label() -> &'static str {
 fn deep_hover() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). In a desktop browser the small plan took about 8 min (a phone likely 12-25 min). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+    }
+    if WEB {
+        return "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. In a browser on 4 cores each of its 2 rounds took about 22.5 min, plus a final check. Keep the page open and the screen on; the bar shows the time left.";
     }
     "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
 }
