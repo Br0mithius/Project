@@ -2366,8 +2366,8 @@ impl GuiApp {
                     ui.separator();
                     ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
                     let before = self.settings.group_by_job;
-                    ui.selectable_value(&mut self.settings.group_by_job, false, "mana value");
-                    ui.selectable_value(&mut self.settings.group_by_job, true, "job")
+                    ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
+                    ui.selectable_value(&mut self.settings.group_by_job, true, "Job")
                         .on_hover_text("Columns by what the cards do: locks, answers, card advantage, ramp, threats - and filler, cards with no job.");
                     if before != self.settings.group_by_job {
                         self.save_settings();
@@ -4685,7 +4685,7 @@ impl GuiApp {
         let st = analysis::stats(&self.deck, &self.db);
         let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
         let targets = plan.curve;
-        ui.heading("Stats & playtest");
+        ui.heading("Stats & mana");
         ScrollArea::vertical()
             .id_salt("stats_scroll")
             .auto_shrink([false, false])
@@ -4937,7 +4937,7 @@ impl GuiApp {
                     if filler.is_empty() {
                         ui.label(RichText::new("No filler: every spell has a job.").color(Color32::from_rgb(150, 220, 150)));
                     } else {
-                        ui.label(RichText::new(format!("Filler ({}): no job", filler.len())).color(Color32::from_rgb(255, 190, 110)));
+                        ui.label(RichText::new(format!("Filler ({}): no clear role", filler.len())).color(Color32::from_rgb(255, 190, 110)));
                         for name in filler {
                             if ui.link(&name).clicked() {
                                 acts.push(Action::Select(name.clone()));
@@ -5363,7 +5363,10 @@ impl GuiApp {
             .id_salt("coll_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                egui::Grid::new("coll").striped(true).min_col_width(0.0).show(ui, |ui| {
+                // Phone: rows close together (the buttons are already finger-sized), so a
+                // screen shows about 15 cards instead of 10.
+                let row_gap = if Self::narrow(ui) { 2.0 } else { ui.spacing().item_spacing.y };
+                egui::Grid::new("coll").striped(true).min_col_width(0.0).spacing(vec2(ui.spacing().item_spacing.x, row_gap)).show(ui, |ui| {
                     for (name, n) in rows {
                         let card = self.db.get(&name).cloned();
                         if step_button(ui, " - ").on_hover_text(format!("Remove one {}", name)).clicked() {
