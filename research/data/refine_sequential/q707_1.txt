@@ -1,0 +1,4 @@
+row q707_1 env [BENCH_SEED=707 BENCH_REFINE=3 BENCH_POOLS=1 BENCH_PART=1/2] args [1000 32768] cores 4
+panel: 11 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 23.91%
+card values: 1206 cards use stale values (measured on simulator version 22 or older; the code is at 30): re-measure to refresh them
+variant 32768: +0.00 ± 0.57 win-rate pts mean over the panel (0 of 11 decks changed; best +0.0 Tatyova, Benthic Druid #1, worst +0.0 Tatyova, Benthic Druid #1)

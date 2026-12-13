@@ -61,14 +61,31 @@ pod_compare	28501	28501	Pet Avengers H4 strongest pod (Will+Will+Drake)	2026-12-
 pod_compare	28601	28603	table-weighted values knock-on (28601 pod, 28603 field)	2026-12-13	
 builder_bench	669	683	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 read, 675-683 started and killed unread: spent)	2026-12-13	next free 685
 gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-12-13	next free 1003
+gate	1003	1008	Thanos gap analysis SIM 28 (1003-1005 auto-build variants with old avoid list; 1006-1008 after avoid.txt fix: -0.47/-0.03/-0.67)	2026-12-13	
+pod_compare	28701	28723	Thanos gap swap matrix (28701 pod, 28703 field, 6k games) and auto-build+swap confirms incl. Kree Sentinel for Saheeli (28721 pod, 28723 field)	2026-12-13	
+pod_compare	29901	29903	reviewer replication Kree Sentinel for Saheeli (29901 pod, 29903 field)	2026-12-13	
+gate	1009	1012	refine shrunk cuts (1009 exploratory: -0.67 both arms; 1010-1012 pre-registered, research/data/refine_shrink/PREREG.md)	2026-12-13	next free 1013
+builder_bench	685	700	refine shrunk cuts (685-692 BENCH_REFINE=3, variant 4096) and filler floor (693-700, variant 8192), pre-registered	2026-12-13	next free 701
+policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fresh 99540+
+hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
+gate	1011	1011	PR 147 reviewer builder_gate (same number as refine_shrink gate 1011 on other code; both read)	2026-12-13	
+measure	30101	30101	SIM 30 drift check (measure_commander, Will 4 planeswalkers + Thanos 75, SIM 29 vs 30)	2026-12-13	
+builder_bench	701	708	refine sequential final check (variant 32768, BENCH_REFINE=3), pre-registered research/data/refine_sequential/PREREG.md	2026-12-13	next free 709
+gate	1013	1021	refine sequential (1013-1015 draft, 1016-1018 planted minus Quinjet/Ninja, 1019-1021 planted null)	2026-12-13	next free 1022
+gate	1012	1012	PR 148 reviewer (SIM 29 main arm; same number as refine_shrink gate 1012 on other code)	2026-12-13	
+hero	9402	9403	PR 149 reviewer	2026-12-13	
+identity	7701	7704	PR 149 reviewer log-hash identity (7703 league, 7704 peer)	2026-12-13	
+policy_ab	99540	99543	PR 149 reviewer	2026-12-13	next fresh 99544+
 interaction_planted	901001	901001	PR 114 planted known-answer test (search seed; gate 10901)	2026-12-13	
 pod_compare	29911	29911	PR 114 reviewer Will/Drake/JD pod + game-length check on r3_reviewer_c decks	2026-12-13	
 interaction_dec17	902001	902001	PR 114 optimiser from Brom Dec 17 Thanos list, SIM 29 (search seed; gate 10902; confirm seeds 10903+)	2026-12-13	
-policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fresh 99540+
-hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
 gate	1011	1011	PR 147 reviewer builder_gate	2026-12-13	
 policy_ab	99540	99540	BURN_REACH screen, 9 decks one seat (pilot thread)	2026-12-13	flat, dropped
 policy_ab	99541	99541	commander timing sizing probe, panel one seat (pilot thread)	2026-12-13	both directions lose
 bot_regret	99601	99609	mulligan audit KINDS=mulligan, one seed per league deck	2026-12-13	research/ai/mulligan_audit.md
 bot_regret	99610	99610	mulligan re-test JD 5-land keep	2026-12-13	did not replicate
 builder_bench	851	865	PR 114 follow-up: small Deep-optimise plan held-out check (SMALL_PLAN.md)	2026-12-13	
+builder_bench	709	724	planeswalker values SIM 30 (709-716 replace export, local; 717-724 redo-pool export, cloud run pw_values_bench); gate 1022-1024 reserved, not used	2026-12-13	next free 725
+policy_ab	99611	99618	pilot_vs_ref_pts at SIM 30, panel of 6 (pilot thread)	2026-12-13	+1.234 ± 0.033
+policy_ab	99620	99627	PR 151 reviewer: pilot_vs_ref_pts at SIM 30 replication	2026-12-13	+1.243 ± 0.021
+policy_ab	99540	99543	PR 148 reviewer checked runs (also pilot 99540/99541 above, different code; all read)	2026-12-13	shared numbers

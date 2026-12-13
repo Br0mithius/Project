@@ -1,0 +1,7 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck research/data/campaign_fe9df57/inputs/decks/league_John.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Fleeting Distraction | Pym Particles | Primal Might | Feldon's Cane | Nasty Little Rabbit || Samut, Tyrant of Naktamun | Nessian Hornbeetle | Falcon's Wing Harness | Hydraulic Helper | Ravenous Amulet || Heroic Feast | Chandra, Chill of Compliance | Blanchwood Armor | Ant-Man's Army | Confusticate and Bebother || Silvan Reveler | Leyline Axe | Traxos, Academy Guardian | Solemn Simulacrum | The Theorist, Jace Beleren || Tajuru Pathwarden | Doc Samson, Super Psychiatrist | Skyship Buccaneer | The Notary Hobbits | Yargle, Goliath of Otaria || Prime Speaker Zegana | Grappling Kraken | Old Fat Spider | Extravagant Replication | Quilled Greatwurm || Gate Colossus | The Ten Rings | The Lord of the Eagles | Darksteel Colossus | Worlds Within Worlds
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Chandra, Chill of Compliance	outside	0.200	0.469	600	-0.057	0.303	1400	0.020	0.255	30	91	2026-12-13
+Jace, Reality Sculptor	outside	0.200	0.604	600	0.014	0.301	1400	0.070	0.278	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	1.700	0.850	600	0.443	0.374	1400	0.820	0.365	30	91	2026-12-13
+The Theorist, Jace Beleren	outside	8.200	1.169	600	4.943	0.625	1400	5.920	0.561	30	91	2026-12-13

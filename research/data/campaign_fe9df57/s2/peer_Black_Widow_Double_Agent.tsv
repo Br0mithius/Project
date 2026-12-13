@@ -1,0 +1,7 @@
+# measure_commander: Black Widow, Double Agent - deck research/data/campaign_fe9df57/inputs/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Vampiric Rites | Helicarrier Strike | Diregraf Ghoul | Project Deathlok Soldier | Giant's Boulder || Afterthought Sentry | Bilbo's Gambit | Gleaming Barrier | The Sackville-Bagginses | Three Tree Mascot || Twinblade Blessing | Rescue Girl, First Responder | Germinate Recruits | Theoretical Necromancer | Arnim Zola, Bio-Fanatic || Billowing Shriekmass | Settle the Wreckage | Robot Domination | Vanguard Seraph | Exemplar of Light || Regal Caracal | Avengers Assemble! | The Arkenstone | Blasphemous Edict | Garruk, Veiled Butcher || Great Ugly-Looking Goblin | Doctor Doom | The Masters of Evil | Guarded Heir | Austere Command || Gate Colossus | Emrakul, the Exigent Doom | Ghalta the Immovable | Myojin of Night's Reach | Darksteel Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Resolute	outside	-0.833	0.720	600	-0.629	0.419	1400	-0.690	0.364	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	3.333	0.898	600	0.514	0.527	1400	1.360	0.457	30	91	2026-12-13
+Garruk, Veiled Butcher	outside	0.167	1.286	600	0.943	0.661	1400	0.710	0.602	30	91	2026-12-13
+Liliana, Dreadhorde General	outside	2.000	1.215	600	3.014	0.716	1400	2.710	0.620	30	91	2026-12-13
