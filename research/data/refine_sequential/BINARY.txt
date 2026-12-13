@@ -1,0 +1,3 @@
+commit 76cad6f26debb2eb98dd6d6ed1eb64eca54b96e2
+rustc 1.100.1 (20ddd0171 2026-11-25)
+26f0b9fe17d65395b3e8e017b2dade91d96a7ca8578f0a68abb5217ab1e7208a  bin/builder_bench
