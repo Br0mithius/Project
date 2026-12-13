@@ -50,6 +50,10 @@ policy_ab	99330	99337	PR 144 reviewer replication of pilot_vs_ref_pts	2026-12-13
 deck_compare	651	667	PR 135 reviewer	2026-12-12	
 gate	707	707	builder_gate SIM 27	2026-12-12	
 gate	909	910	builder_gate SIM 27 (909), SIM 28 (910)	2026-12-12	
+policy_ab	99401	99409	pilot decision-quality audit (bot_regret GAP=5, 50 games per league deck)	2026-12-13	
+policy_ab	99501	99502	pilot PW_KEEP / WALKER_ATTACK screens	2026-12-13	
+policy_ab	99510	99517	pilot PW_KEEP confirmation, first version	2026-12-13	
+policy_ab	99520	99527	pilot PW_KEEP confirmation, refined (tokens excluded)	2026-12-13	next fresh 99530+
 measure	28101	28101	SIM 28 drift check (measure_commander, Thanos 75 + Will, SIM 27 vs 28; Drake dropped)	2026-12-13	
 pod_compare	28201	28213	Dec 17 Thanos list re-check on SIM 28 (28201 pod screen, 28203 field screen, 28211/28213 Pet confirm 40k)	2026-12-13	
 pod_compare	28301	28303	Pet Avengers H1 removal density (28301 standard pod, 28303 removal-heavy pod)	2026-12-13	
@@ -57,3 +61,6 @@ pod_compare	28501	28501	Pet Avengers H4 strongest pod (Will+Will+Drake)	2026-12-
 pod_compare	28601	28603	table-weighted values knock-on (28601 pod, 28603 field)	2026-12-13	
 builder_bench	669	683	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 read, 675-683 started and killed unread: spent)	2026-12-13	next free 685
 gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-12-13	next free 1003
+policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fresh 99540+
+hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
+gate	1011	1011	PR 147 reviewer builder_gate	2026-12-13	
