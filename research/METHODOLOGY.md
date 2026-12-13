@@ -47,8 +47,18 @@ number isolates pilot decisions.
   unit; mean ± SE and 95% t-interval.
 - Each pilot rule adopted later adds its bit to `REF`. A rule that can't be switched off by a
   bit (a rewrite) needs a frozen reference binary instead; say so in its PR.
+- What it measures exactly: the value of the **bit-gated** pilot rules adopted since SIM 22.
+  AI changes made without a bit apply to both arms and are invisible to it (since SIM 22:
+  tap_host valuation, PR 137; Bolt Bend's redirect_player and borrowed-ability loops, PR 142;
+  focus_us 1.5 -> 1.3, a field parameter). Rule: an AI behaviour change either gets a bit, or
+  its PR states that it moves the reference.
+- Direction: it is a reference seat's loss against the current bots (sign flipped), not a
+  current seat's gain against reference bots; the two differ when rules interact.
+- It is cumulative (vs SIM 22). For "this release beats the previous one", add a step row:
+  the same run with `REF` = only the bits adopted in this release (`pilot_step_pts`).
 - It is a one-seat measure against a field that plays the current pilot: it tells whether the
   release plays better, not how strong the bots are in absolute terms (that is calibration, §7).
+- First rows: SIM 28 author +0.357 ± 0.038 (99310-99317); reviewer +0.326 ± 0.043 (99330-99337).
 
 ## 2. Units, intervals and labels
 
