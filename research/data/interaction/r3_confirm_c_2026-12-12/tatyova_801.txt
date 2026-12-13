@@ -1,42 +1,23 @@
-refine stage: 1788 s, changed the auto-build
-== Tatyova, Benthic Druid round 1 (995 s)
-480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.35 with pairs (gamma 0.3, lambda 0.6724907648693755), 5.40 cards only, 11.02 predicting 0, noise floor 4.43
-Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.54, cards-only model 5.01, builder's scores 12.64 (rescaled 7.99), predicting 0 25.60. Pairs - cards +0.54 [95% +0.11, +0.96]; cards - builder -2.98 [95% -5.48, -0.81]
-Proposal (predicted +4.31 ± 1.66): out Ghalta, Primal Hunger, Greenhouse Propagator, Mister Fantastic, Reed Richards, Thought Vessel, Island | in Protege's Awakening, Run Away Together, Dancing from Dark to Dawn, Karn, Argent Defender, Forest
-Confirmed on fresh games: +3.50 ± 0.52 -> kept
-  best bench cards (model): Run Away Together +0.36; Protege's Awakening +0.35; Dancing from Dark to Dawn +0.25; Karn, Argent Defender +0.23; Forest +0.18; Lunar Insight +0.15
-  weakest deck cards (model): Mister Fantastic, Reed Richards -0.89; Thought Vessel -0.67; Ghalta, Primal Hunger -0.49; Fynn, the Fangbearer -0.25; Greenhouse Propagator -0.22; Surveillance Phantasm -0.18
-  pair -0.12: out River's Rebuke + in Lunar Insight
-  pair -0.11: out Thornweald Archer + in Carnivorous Cultivator
-  pair -0.11: in Magnigoth Sentry + out Island
-  pair -0.11: in Magnigoth Sentry + in Forest
-  pair -0.10: out Leyline Axe + in Magnigoth Sentry
-  pair -0.10: out Sol Ring + out Island
-  pair -0.10: out Sol Ring + in Forest
-  pair -0.10: in Mind Stone + in Something Worth Saving
-== Tatyova, Benthic Druid round 2 (873 s)
-480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.86 with pairs (gamma 0.3, lambda 0.8997842365994558), 4.88 cards only, 9.96 predicting 0, noise floor 4.72
-Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.06, cards-only model 5.04, builder's scores 18.56 (rescaled 10.97), predicting 0 31.88. Pairs - cards +0.01 [95% -0.16, +0.19]; cards - builder -5.93 [95% -9.11, -3.20]
-Proposal (predicted +0.00 ± 0.00): out  | in 
-  best bench cards (model): Thought Vessel +0.34; Lunar Insight +0.13; Geist of Saint Thalia +0.11; Ghalta, Primal Hunger +0.01; Traxos, Academy Guardian -0.01; Troop of Ponies -0.02
-  weakest deck cards (model): Surveillance Phantasm -0.71; Fynn, the Fangbearer -0.35; Worn Powerstone -0.31; Arcane Signet -0.07; Solemn Simulacrum -0.03; Propaganda -0.00
-  pair +0.10: out She-Hulk, Jade Defender + out Wood Elves
-  pair -0.09: out Sol Ring + in Prime Speaker Zegana
-  pair -0.09: out Loot, Exuberant Explorer + in Plan for All Outcomes
-  pair -0.09: out Fblthp, Impossibly Lost + out Self-Reflection
-  pair -0.08: out Restorative Technique + out Treetop Snarespinner
-  pair -0.08: out Rite of Replication + in Something Worth Saving
-  pair -0.08: out Self-Reflection + in Greenhouse Propagator
-  pair -0.08: out Primeval Bounty + in Mind Stone
-optimiser took 3657 s
-judged [search opponents] optimised vs start: +4.09 ± 0.52 (table +2.77 ± 0.70, league +4.65 ± 0.68; 6000 games per set)
-judged [search opponents] auto-build vs start: -3.74 ± 0.44 (table -2.97 ± 0.58, league -4.07 ± 0.58; 6000 games per set)
-judged [held-out peer half] optimised vs start: +4.42 ± 0.67 (table -, league +4.42 ± 0.67; 6000 games per set)
-judged [held-out peer half] auto-build vs start: -3.18 ± 0.58 (table -, league -3.18 ± 0.58; 6000 games per set)
-judged [built-in test gauntlet] optimised vs start: +4.08 ± 0.70 (table -, league +4.08 ± 0.70; 6000 games per set)
-judged [built-in test gauntlet] auto-build vs start: -4.77 ± 0.59 (table -, league -4.77 ± 0.59; 6000 games per set)
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (1319 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.70 with pairs (gamma 0, lambda 0.9345723611770734), 4.70 cards only, 8.86 predicting 0, noise floor 4.28
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.44, cards-only model 5.44, builder's scores 9.77 (rescaled 8.97), predicting 0 19.17. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.53 [95% -5.60, -1.61]
+Proposal (predicted +7.37 ± 1.00): out Greenhouse Propagator, Mister Fantastic, Reed Richards, Prime Speaker Zegana, Self-Reflection, Surveillance Phantasm, Vivien Reid, Island | in Extravagant Replication, Plunder the Trollshaws, Geist of Saint Thalia, Scrawling Crawler, Run Away Together, Dancing from Dark to Dawn, Forest
+Confirmed on fresh games: +6.68 ± 0.53 -> kept
+  best bench cards (model): Geist of Saint Thalia +0.55; Run Away Together +0.53; Dancing from Dark to Dawn +0.52; Extravagant Replication +0.22; Forest +0.18; Scrawling Crawler +0.15
+  weakest deck cards (model): Prime Speaker Zegana -2.74; Mister Fantastic, Reed Richards -0.59; Surveillance Phantasm -0.57; Self-Reflection -0.37; Vivien Reid -0.35; Greenhouse Propagator -0.28
+== Tatyova, Benthic Druid round 2 (1301 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.83 with pairs (gamma 0, lambda 0.6662650832725283), 4.83 cards only, 11.71 predicting 0, noise floor 4.68
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.54, cards-only model 5.54, builder's scores 16.86 (rescaled 9.93), predicting 0 29.12. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -4.39 [95% -7.38, -1.64]
+Proposal (predicted +2.22 ± 0.85): out Arcane Signet, Ghalta, Primal Hunger, Old Fat Spider, Wood Elves | in Vivien Reid, Pym Particles, Tam's Resistance, Mischievous Mystic
+Confirmed on fresh games: +1.03 ± 0.50 -> kept
+  best bench cards (model): Pym Particles +0.72; Tam's Resistance +0.29; Vivien Reid +0.15; Mischievous Mystic +0.13; Island -0.07; Troop of Ponies -0.09
+  weakest deck cards (model): Ghalta, Primal Hunger -0.45; Fellwar Stone -0.22; Solemn Simulacrum -0.19; Old Fat Spider -0.18; Wood Elves -0.16; Arcane Signet -0.15
+optimiser took 4421 s
+judged [search opponents] optimised vs start: +8.01 ± 0.55 (table +8.23 ± 0.75, league +7.92 ± 0.71; 6000 games per set)
+judged [held-out peer half] optimised vs start: +9.27 ± 0.71 (table -, league +9.27 ± 0.71; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +8.28 ± 0.77 (table -, league +8.28 ± 0.77; 6000 games per set)
 final deck (Tatyova, Benthic Druid):
-1 Arcane Signet
 1 Attercop
 1 Avengers Tower
 1 Baxter Building
@@ -48,23 +29,24 @@ final deck (Tatyova, Benthic Druid):
 1 Dancing from Dark to Dawn
 1 Elvenking's Halls
 1 Exotic Orchard
+1 Extravagant Replication
 1 Fblthp, Impossibly Lost
 1 Fellwar Stone
 9 Forest
 1 Fynn, the Fangbearer
+1 Geist of Saint Thalia
 1 Grow from the Ashes
 1 H.E.R.B.I.E. Scout Unit
-1 Hedron Archive
 8 Island
 1 Kaito, Cunning Infiltrator
-1 Karn, Argent Defender
 1 Leyline Axe
 1 Loot, Exuberant Explorer
-1 Old Fat Spider
+1 Mischievous Mystic
 1 Path of Ancestry
+1 Plunder the Trollshaws
 1 Primeval Bounty
 1 Propaganda
-1 Protege's Awakening
+1 Pym Particles
 1 Pym Technologies
 1 Quilled Greatwurm
 1 Restorative Technique
@@ -73,26 +55,26 @@ final deck (Tatyova, Benthic Druid):
 1 Roiling Canopy
 1 Run Away Together
 1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
 1 Secluded Courtyard
-1 Self-Reflection
-1 She-Hulk, Jade Defender
 1 Simic Guildgate
 1 Simulacrum Shaper
 1 Sol Ring
 1 Solemn Simulacrum
+1 Spinner of Souls
 1 Springbloom Druid
-1 Surveillance Phantasm
 1 Surveillance Room
+1 Tam's Resistance
 1 Temple of Mystery
 1 The Vision
 1 Thornweald Archer
 1 Thornwood Falls
+1 Thought Vessel
 1 Through the Forest Gate
 1 Transformative Commons
 1 Treetop Snarespinner
 1 Villainous Hideout
 1 Vivien Reid
 1 Way of the Paradox
-1 Wood Elves
 1 Worn Powerstone
 

@@ -21,7 +21,6 @@ Deck
 1 Greenhouse Propagator
 1 Grow from the Ashes
 1 H.E.R.B.I.E. Scout Unit
-1 Hedron Archive
 9 Island
 1 Kaito, Cunning Infiltrator
 1 Leyline Axe
@@ -29,6 +28,7 @@ Deck
 1 Mister Fantastic, Reed Richards
 1 Old Fat Spider
 1 Path of Ancestry
+1 Prime Speaker Zegana
 1 Primeval Bounty
 1 Propaganda
 1 Pym Technologies
@@ -40,11 +40,11 @@ Deck
 1 Ruric Thar, Magecrusher
 1 Secluded Courtyard
 1 Self-Reflection
-1 She-Hulk, Jade Defender
 1 Simic Guildgate
 1 Simulacrum Shaper
 1 Sol Ring
 1 Solemn Simulacrum
+1 Spinner of Souls
 1 Springbloom Druid
 1 Surveillance Phantasm
 1 Surveillance Room

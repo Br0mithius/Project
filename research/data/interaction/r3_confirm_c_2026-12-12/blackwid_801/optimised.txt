@@ -29,7 +29,6 @@ Deck
 1 Hero in Training
 1 Inspiring Overseer
 1 Liliana, Dreadhorde General
-1 Long-Bodied Grey Dog
 1 Massacre Wurm
 1 Mazemind Tome
 1 Meticulous Commons
@@ -39,9 +38,10 @@ Deck
 1 Painful Quandary
 1 Path of Ancestry
 1 Phyrexian Arena
-9 Plains
+10 Plains
 1 Political Triumph
 1 Return to the Light Realms
+1 Reverent Howl
 1 Rune-Scarred Demon
 1 Scoured Barrens
 1 Scrawling Crawler
@@ -51,7 +51,7 @@ Deck
 1 Stony-Voiced Goblins
 1 Super-Adaptoid
 1 Surveillance Room
-9 Swamp
+8 Swamp
 1 Temple of Silence
 1 The Kingpin of Crime
 1 The Mind Stone

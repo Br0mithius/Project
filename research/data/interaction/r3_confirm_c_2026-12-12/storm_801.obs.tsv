@@ -958,3 +958,483 @@ Storm, Windrider	2	-1.967	1.794	Ghalta the Immovable;Greenhouse Propagator	Tarmo
 Storm, Windrider	2	-7.033	1.987	Felidar Retreat;Forest	Elvish Regrower;Plains
 Storm, Windrider	2	-7.600	2.515	Dancing from Dark to Dawn;Felidar Retreat;Ghalta the Immovable;Mazemind Tome;Old Fat Spider;Springbloom Druid;Plains	Ruric Thar, Magecrusher;Elvish Regrower;Beorn's Hospitality;Tarmogoyf;Surgical Precision;Felidar Savior;Forest
 Storm, Windrider	2	-5.967	2.221	Attercop;Sol Ring;Forest	Mold Adder;Doc Samson, Super Psychiatrist;Plains
+Storm, Windrider	1	1.667	2.445	Crystal Barricade;Ghalta the Immovable;Mazemind Tome;Scavenging Ooze;Treetop Snarespinner;Plains	Tarmogoyf;Reclamation Sage;Springbloom Druid;Fynn, the Fangbearer;Exemplar of Light;Forest
+Storm, Windrider	1	0.100	1.503	Ruric Thar, Magecrusher;Forest	Wilderland Scrounger;Plains
+Storm, Windrider	1	-2.133	1.779	Solarium Sentry;The Vision	Wilderland Scrounger;Attercop
+Storm, Windrider	1	-2.300	2.569	Ghalta the Immovable;Gleaming Splendor;Ruric Thar, Magecrusher;Scavenging Ooze;Sylvan Scavenging;Verdant Kraken	Fíli the Pathfinder;Surgical Precision;The Notary Hobbits;Blossom-Blessed Angel;Doc Samson, Super Psychiatrist;Enlightened Confidant
+Storm, Windrider	1	-1.467	2.341	Lull;Old Fat Spider;Regal Caracal;Ruric Thar, Magecrusher;Sylvan Scavenging;Verdant Kraken	Fíli the Pathfinder;Fateshaper Aspirant;Elvish Regrower;Generous Revival;Blossom-Blessed Angel;Enlightened Confidant
+Storm, Windrider	1	-5.767	1.832	Return to the Light Realms;Spinner of Souls	Serpent Specialist;Exemplar of Light
+Storm, Windrider	1	2.200	1.806	Ruric Thar, Magecrusher;Super-Adaptoid;Plains	Unflinching Courage;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-3.100	2.411	Pelakka Wurm;Regal Caracal;Scavenging Ooze;Verdant Kraken	Fateshaper Aspirant;Beorn's Hospitality;Mind Stone;Blossom-Blessed Angel
+Storm, Windrider	1	-4.867	2.415	Archive Arbiter;Fierce Empath;Pelakka Wurm;Primeval Bounty;Restore with Empathy	Mold Adder;Reclamation Sage;Soul-Guide Lantern;Blossom-Blessed Angel;Sun-Blessed Healer
+Storm, Windrider	1	0.100	1.718	Gleaming Splendor;Ruric Thar, Magecrusher	Mold Adder;Fynn, the Fangbearer
+Storm, Windrider	1	-3.167	2.329	Austere Command;Roads Go Ever, Ever On;Ruric Thar, Magecrusher;Solarium Sentry;Way of the Paradox;Forest	Anthem of Champions;Beorn's Hospitality;Mold Adder;Felidar Savior;Enlightened Confidant;Plains
+Storm, Windrider	1	2.067	1.629	Treetop Snarespinner;Plains	Enlightened Confidant;Forest
+Storm, Windrider	1	0.033	1.474	Solarium Sentry;Forest	Sun-Blessed Healer;Plains
+Storm, Windrider	1	0.867	1.905	Ruric Thar, Magecrusher;The Vision;Plains	Beorn's Hospitality;Tarmogoyf;Forest
+Storm, Windrider	1	-8.033	2.470	Ancestor Dragon;Crystal Barricade;Emrakul, the Exigent Doom;Spinner of Souls;The Sentry, Golden Guardian;Verdant Kraken	Beorn's Hospitality;Blossom-Blessed Angel;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist;Exemplar of Light;Arcane Signet
+Storm, Windrider	1	-4.133	2.410	Austere Command;Origin of the Avengers;Restore with Empathy;Solarium Sentry;Super-Adaptoid;Verdant Kraken	Basilisk Collar;Wilderland Scrounger;Liliana the Faultless;Unflinching Courage;Reclamation Sage;Mister Hyde, Monster Within
+Storm, Windrider	1	-3.633	2.371	Dancing from Dark to Dawn;Lull;Sol Ring;The Sentry, Golden Guardian;Treetop Snarespinner	Fateshaper Aspirant;Elvish Regrower;Mind Stone;Thought Vessel;Mister Hyde, Monster Within
+Storm, Windrider	1	-6.300	2.216	Emrakul, the Exigent Doom;Fumigate;Return to the Light Realms	Surgical Precision;Reclamation Sage;Exemplar of Light
+Storm, Windrider	1	-5.233	2.184	Roads Go Ever, Ever On;Scavenging Ooze;Way of the Mentor;Way of the Paradox;Plains	Basilisk Collar;Mind Stone;Fynn, the Fangbearer;Exemplar of Light;Forest
+Storm, Windrider	1	-0.833	1.848	Crystal Barricade;Plains	Felidar Savior;Forest
+Storm, Windrider	1	0.800	1.861	Pelakka Wurm;Scavenging Ooze	Surgical Precision;Arcane Signet
+Storm, Windrider	1	-0.100	1.897	Thornweald Archer;Way of the Mentor;Plains	Elvish Regrower;Mold Adder;Forest
+Storm, Windrider	1	-4.367	2.473	Archive Arbiter;Gleaming Splendor;Greenhouse Propagator;Return to the Light Realms;Solarium Sentry;Forest	Elvish Regrower;Political Triumph;Tarmogoyf;Worn Powerstone;Solemn Simulacrum;Plains
+Storm, Windrider	1	-1.333	2.474	Ancestor Dragon;Archive Arbiter;Pelakka Wurm;Primeval Bounty;Regal Caracal;Ruric Thar, Magecrusher	Basilisk Collar;Liliana the Faultless;Tarmogoyf;Surgical Precision;The Notary Hobbits;Sun-Blessed Healer
+Storm, Windrider	1	-6.633	2.436	Fumigate;Gleaming Splendor;Old Fat Spider;Sol Ring;The Sentry, Golden Guardian;Verdant Kraken	Anthem of Champions;Serpent Specialist;Beorn's Hospitality;Springbloom Druid;Fynn, the Fangbearer;Exemplar of Light
+Storm, Windrider	1	-3.067	2.346	Ancestor Dragon;Old Fat Spider;Scavenging Ooze;Sol Ring;White Widow, Free Agent	Anthem of Champions;Elvish Regrower;Political Triumph;Mind Stone;Soul-Guide Lantern
+Storm, Windrider	1	-0.267	1.465	Austere Command	The Notary Hobbits
+Storm, Windrider	1	-8.467	2.048	Felidar Retreat;Sol Ring;Way of the Mentor	Fíli the Pathfinder;Beorn's Hospitality;Reclamation Sage
+Storm, Windrider	1	-1.500	1.581	Felidar Retreat	Anthem of Champions
+Storm, Windrider	1	-2.000	2.154	Dancing from Dark to Dawn;Loot, Exuberant Explorer;Verdant Kraken	Liliana the Faultless;Mind Stone;Enlightened Confidant
+Storm, Windrider	1	0.633	2.378	Austere Command;Fierce Empath;Ghalta the Immovable;Origin of the Avengers;Sylvan Scavenging;Way of the Mentor	Anthem of Champions;Serpent Specialist;Felidar Savior;Exemplar of Light;Thought Vessel;Enlightened Confidant
+Storm, Windrider	1	-2.400	2.007	Inspiring Overseer;Return to the Light Realms;Solarium Sentry	Political Triumph;Unflinching Courage;Exemplar of Light
+Storm, Windrider	1	-8.567	2.517	Fierce Empath;Fumigate;Pelakka Wurm;Return to the Light Realms;The Sentry, Golden Guardian;Way of the Paradox;Forest	Fateshaper Aspirant;Mold Adder;Soul-Guide Lantern;Felidar Savior;Arcane Signet;Stone by Sunlight;Plains
+Storm, Windrider	1	-0.133	1.667	Ancestor Dragon;Mazemind Tome	Springbloom Druid;Felidar Savior
+Storm, Windrider	1	-2.100	2.397	Dancing from Dark to Dawn;Fierce Empath;Loot, Exuberant Explorer;Pelakka Wurm;Sol Ring;Spinner of Souls;Plains	Elvish Regrower;Political Triumph;Dazzling Angel;Reclamation Sage;Springbloom Druid;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-7.267	2.432	Gleaming Splendor;Loot, Exuberant Explorer;Restore with Empathy;Super-Adaptoid;Verdant Kraken;Way of the Paradox;Forest	Anthem of Champions;Elvish Regrower;Political Triumph;Beorn's Hospitality;Thought Vessel;Stone by Sunlight;Plains
+Storm, Windrider	1	-3.400	1.737	Greenhouse Propagator;Origin of the Avengers	Fíli the Pathfinder;Reclamation Sage
+Storm, Windrider	1	-6.867	2.453	Fumigate;Primeval Bounty;Return to the Light Realms;Sol Ring;Sylvan Scavenging;Verdant Kraken	Serpent Specialist;Attercop;Felidar Savior;Exemplar of Light;Mister Hyde, Monster Within;Solemn Simulacrum
+Storm, Windrider	1	-2.000	1.861	Fumigate;Roads Go Ever, Ever On	Fateshaper Aspirant;Serpent Specialist
+Storm, Windrider	1	-1.267	2.423	Archive Arbiter;Crystal Barricade;Roads Go Ever, Ever On;White Widow, Free Agent	Serpent Specialist;Unflinching Courage;Soul-Guide Lantern;Exemplar of Light
+Storm, Windrider	1	0.500	1.852	Pelakka Wurm;Regal Caracal;Forest	Blossom-Blessed Angel;Enlightened Confidant;Plains
+Storm, Windrider	1	-4.300	2.440	Austere Command;Crystal Barricade;Emrakul, the Exigent Doom;Return to the Light Realms;Ruric Thar, Magecrusher	Generous Revival;Mind Stone;Sun-Blessed Healer;Mister Hyde, Monster Within;Solemn Simulacrum
+Storm, Windrider	1	1.067	2.503	Archive Arbiter;Dancing from Dark to Dawn;Lull;Return to the Light Realms;Solarium Sentry;Verdant Kraken;Forest	Liliana the Faultless;Mold Adder;Attercop;Soul-Guide Lantern;Springbloom Druid;Blossom-Blessed Angel;Plains
+Storm, Windrider	1	0.167	2.392	Old Fat Spider;Origin of the Avengers;Spinner of Souls;The Vision;Plains	Basilisk Collar;Fíli the Pathfinder;Stone by Sunlight;Solemn Simulacrum;Forest
+Storm, Windrider	1	-1.100	2.429	Ancestor Dragon;Restore with Empathy;Sol Ring;Super-Adaptoid;Treetop Snarespinner;Verdant Kraken;Forest	Basilisk Collar;Mold Adder;Reclamation Sage;Soul-Guide Lantern;Worn Powerstone;Arcane Signet;Plains
+Storm, Windrider	1	-5.367	2.311	Felidar Retreat;Gleaming Splendor;Return to the Light Realms;Solarium Sentry;The Sentry, Golden Guardian	Attercop;The Notary Hobbits;Springbloom Druid;Fynn, the Fangbearer;Stone by Sunlight
+Storm, Windrider	1	-1.667	1.512	Super-Adaptoid	Sun-Blessed Healer
+Storm, Windrider	1	-4.800	2.433	Archive Arbiter;Restore with Empathy;Roads Go Ever, Ever On;Super-Adaptoid;Way of the Mentor;Forest	Hero in Training;Beorn's Hospitality;Mold Adder;Dazzling Angel;Surgical Precision;Plains
+Storm, Windrider	1	-0.500	1.473	Lull;Forest	Anthem of Champions;Plains
+Storm, Windrider	1	-2.400	2.335	Felidar Retreat;Fierce Empath;Super-Adaptoid;Verdant Kraken;Forest	Fíli the Pathfinder;Blossom-Blessed Angel;Fynn, the Fangbearer;Thought Vessel;Plains
+Storm, Windrider	1	0.233	1.958	Ancestor Dragon;Solarium Sentry;Forest	Elvish Regrower;Unflinching Courage;Plains
+Storm, Windrider	1	2.367	1.932	Greenhouse Propagator;Way of the Paradox	Reclamation Sage;Springbloom Druid
+Storm, Windrider	1	0.100	2.561	Archive Arbiter;Crystal Barricade;Ghalta the Immovable;Ruric Thar, Magecrusher;Solarium Sentry;The Vision;Forest	Wilderland Scrounger;Beorn's Hospitality;Dazzling Angel;The Notary Hobbits;Doc Samson, Super Psychiatrist;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	0.567	1.253	Solarium Sentry	Liliana the Faultless
+Storm, Windrider	1	-3.100	2.436	Emrakul, the Exigent Doom;Loot, Exuberant Explorer;Old Fat Spider;Primeval Bounty;Verdant Kraken	Tarmogoyf;Dazzling Angel;The Notary Hobbits;Exemplar of Light;Enlightened Confidant
+Storm, Windrider	1	-1.067	2.084	Return to the Light Realms;Super-Adaptoid;Forest	Thought Vessel;Arcane Signet;Plains
+Storm, Windrider	1	-1.500	1.971	Ancestor Dragon;Fumigate;Forest	Tarmogoyf;Reclamation Sage;Plains
+Storm, Windrider	1	-3.967	2.413	Archive Arbiter;Fierce Empath;Return to the Light Realms;The Vision;Way of the Mentor;Plains	Elvish Regrower;Mold Adder;Soul-Guide Lantern;Arcane Signet;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-4.867	2.319	Emrakul, the Exigent Doom;Fierce Empath;Super-Adaptoid;Sylvan Scavenging;Treetop Snarespinner;Verdant Kraken;Forest	Fateshaper Aspirant;Liliana the Faultless;Beorn's Hospitality;Unflinching Courage;Soul-Guide Lantern;Worn Powerstone;Plains
+Storm, Windrider	1	-0.133	1.991	Fierce Empath;Solarium Sentry;Way of the Paradox	Hero in Training;Springbloom Druid;Sun-Blessed Healer
+Storm, Windrider	1	-1.500	1.368	Ghalta the Immovable	Elvish Regrower
+Storm, Windrider	1	1.867	1.551	Inspiring Overseer;Solarium Sentry	Generous Revival;Enlightened Confidant
+Storm, Windrider	1	-2.267	2.246	Crystal Barricade;Return to the Light Realms;Forest	Serpent Specialist;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	-6.367	2.245	Ancestor Dragon;Emrakul, the Exigent Doom;Felidar Retreat;Fumigate;Ghalta the Immovable;Return to the Light Realms	Attercop;Mind Stone;Worn Powerstone;Exemplar of Light;Stone by Sunlight;Solemn Simulacrum
+Storm, Windrider	1	-2.300	2.304	Lull;Restore with Empathy;Solarium Sentry;Sylvan Scavenging;Plains	Unflinching Courage;Reclamation Sage;Blossom-Blessed Angel;Felidar Savior;Forest
+Storm, Windrider	1	-1.467	1.660	Inspiring Overseer;The Sentry, Golden Guardian	Soul-Guide Lantern;Enlightened Confidant
+Storm, Windrider	1	-1.700	2.153	Gleaming Splendor;Ruric Thar, Magecrusher;The Vision	Mold Adder;Dazzling Angel;Thought Vessel
+Storm, Windrider	1	-5.600	2.329	Felidar Retreat;Fumigate;Ghalta the Immovable;Greenhouse Propagator;Lull;Treetop Snarespinner	Basilisk Collar;Fíli the Pathfinder;Wilderland Scrounger;Beorn's Hospitality;Unflinching Courage;Reclamation Sage
+Storm, Windrider	1	2.367	2.493	Archive Arbiter;Lull;Mazemind Tome;Restore with Empathy;Scavenging Ooze;Sylvan Scavenging	Fíli the Pathfinder;Liliana the Faultless;Serpent Specialist;Political Triumph;Dazzling Angel;Springbloom Druid
+Storm, Windrider	1	-2.633	2.064	Inspiring Overseer;Way of the Mentor;Plains	Unflinching Courage;Generous Revival;Forest
+Storm, Windrider	1	0.200	1.759	Roads Go Ever, Ever On;Treetop Snarespinner	Elvish Regrower;Unflinching Courage
+Storm, Windrider	1	-3.433	2.563	Gleaming Splendor;Greenhouse Propagator;Origin of the Avengers;Sylvan Scavenging;The Sentry, Golden Guardian;Way of the Paradox	Liliana the Faultless;Serpent Specialist;Hero in Training;Mind Stone;Worn Powerstone;Exemplar of Light
+Storm, Windrider	1	-4.067	2.469	Archive Arbiter;Ghalta the Immovable;Regal Caracal;Scavenging Ooze;Spinner of Souls;The Sentry, Golden Guardian;Forest	Fíli the Pathfinder;Fateshaper Aspirant;Liliana the Faultless;The Notary Hobbits;Fynn, the Fangbearer;Enlightened Confidant;Plains
+Storm, Windrider	1	0.733	1.694	Inspiring Overseer;The Vision	Mold Adder;Stone by Sunlight
+Storm, Windrider	1	-5.200	2.057	Emrakul, the Exigent Doom;The Sentry, Golden Guardian	Generous Revival;Sun-Blessed Healer
+Storm, Windrider	1	-2.867	2.516	Ghalta the Immovable;Return to the Light Realms;Scavenging Ooze;Sol Ring;Sylvan Scavenging;Thornweald Archer;Plains	Hero in Training;Reclamation Sage;Thought Vessel;Enlightened Confidant;Sun-Blessed Healer;Solemn Simulacrum;Forest
+Storm, Windrider	1	-0.167	2.224	Archive Arbiter;Dancing from Dark to Dawn;Way of the Paradox	Reclamation Sage;Soul-Guide Lantern;Arcane Signet
+Storm, Windrider	1	-4.300	2.250	Archive Arbiter;Austere Command;Fierce Empath;Sol Ring;Forest	Elvish Regrower;Beorn's Hospitality;Surgical Precision;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	0.667	2.335	Fumigate;Ghalta the Immovable;Primeval Bounty;Return to the Light Realms;Thornweald Archer;Treetop Snarespinner;Forest	Anthem of Champions;Attercop;Reclamation Sage;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist;Solemn Simulacrum;Plains
+Storm, Windrider	1	-3.900	2.507	Fumigate;Roads Go Ever, Ever On;Super-Adaptoid;Verdant Kraken;Plains	Fíli the Pathfinder;The Notary Hobbits;Felidar Savior;Stone by Sunlight;Forest
+Storm, Windrider	1	-4.733	2.510	Emrakul, the Exigent Doom;Gleaming Splendor;Lull;Scavenging Ooze;Treetop Snarespinner;Plains	Fateshaper Aspirant;Dazzling Angel;The Notary Hobbits;Doc Samson, Super Psychiatrist;Arcane Signet;Forest
+Storm, Windrider	1	-0.233	1.566	Old Fat Spider;Forest	Elvish Regrower;Plains
+Storm, Windrider	1	-4.067	2.494	Austere Command;Emrakul, the Exigent Doom;Super-Adaptoid;White Widow, Free Agent;Plains	Anthem of Champions;Thought Vessel;Enlightened Confidant;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-5.867	2.291	Austere Command;Return to the Light Realms;Roads Go Ever, Ever On;Solarium Sentry;Forest	Fateshaper Aspirant;Serpent Specialist;Soul-Guide Lantern;Felidar Savior;Plains
+Storm, Windrider	1	-6.800	2.487	Ancestor Dragon;Crystal Barricade;Restore with Empathy;Sylvan Scavenging;The Sentry, Golden Guardian;Way of the Paradox;Plains	Fíli the Pathfinder;Unflinching Courage;Attercop;Soul-Guide Lantern;The Notary Hobbits;Blossom-Blessed Angel;Forest
+Storm, Windrider	1	-0.700	2.232	Austere Command;Dancing from Dark to Dawn;Thornweald Archer;Plains	Elvish Regrower;Reclamation Sage;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-0.733	2.148	Fumigate;Spinner of Souls;Sylvan Scavenging;Treetop Snarespinner;Forest	Political Triumph;Unflinching Courage;Reclamation Sage;Solemn Simulacrum;Plains
+Storm, Windrider	1	0.033	1.460	Greenhouse Propagator	Blossom-Blessed Angel
+Storm, Windrider	1	-2.900	2.412	Austere Command;Dancing from Dark to Dawn;Restore with Empathy;Return to the Light Realms;Treetop Snarespinner	Mold Adder;Mind Stone;Fynn, the Fangbearer;Arcane Signet;Sun-Blessed Healer
+Storm, Windrider	1	0.400	1.561	Old Fat Spider;Forest	Arcane Signet;Plains
+Storm, Windrider	1	-2.667	2.352	Austere Command;Primeval Bounty;Ruric Thar, Magecrusher;Spinner of Souls;Forest	Tarmogoyf;Exemplar of Light;Enlightened Confidant;Sun-Blessed Healer;Plains
+Storm, Windrider	1	-4.067	2.247	Ancestor Dragon;Greenhouse Propagator;The Sentry, Golden Guardian;Treetop Snarespinner	Elvish Regrower;Political Triumph;Thought Vessel;Enlightened Confidant
+Storm, Windrider	1	0.100	2.398	Crystal Barricade;Fierce Empath;Greenhouse Propagator;Inspiring Overseer;Old Fat Spider;Forest	Beorn's Hospitality;Mold Adder;Springbloom Druid;Fynn, the Fangbearer;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	2.067	2.012	Austere Command;Mazemind Tome;Treetop Snarespinner	Unflinching Courage;Mind Stone;Solemn Simulacrum
+Storm, Windrider	1	-6.533	1.744	Pelakka Wurm;Sol Ring	Tarmogoyf;The Notary Hobbits
+Storm, Windrider	1	-3.267	2.435	Archive Arbiter;Austere Command;Loot, Exuberant Explorer;Lull;Treetop Snarespinner;Way of the Mentor;Plains	Fateshaper Aspirant;Unflinching Courage;Generous Revival;Surgical Precision;Enlightened Confidant;Stone by Sunlight;Forest
+Storm, Windrider	1	-0.867	1.836	Loot, Exuberant Explorer;Treetop Snarespinner	Blossom-Blessed Angel;Thought Vessel
+Storm, Windrider	1	-5.767	1.909	Primeval Bounty;Return to the Light Realms;Ruric Thar, Magecrusher	Fíli the Pathfinder;The Notary Hobbits;Arcane Signet
+Storm, Windrider	1	-1.300	2.026	Lull;Primeval Bounty;Scavenging Ooze;Forest	Fateshaper Aspirant;Attercop;The Notary Hobbits;Plains
+Storm, Windrider	1	-2.700	2.192	Archive Arbiter;Loot, Exuberant Explorer;Lull;Ruric Thar, Magecrusher;Verdant Kraken	Wilderland Scrounger;Springbloom Druid;Doc Samson, Super Psychiatrist;Enlightened Confidant;Sun-Blessed Healer
+Storm, Windrider	1	-5.767	2.406	Emrakul, the Exigent Doom;Inspiring Overseer;Loot, Exuberant Explorer;Origin of the Avengers;Spinner of Souls;Thornweald Archer;Plains	Anthem of Champions;Elvish Regrower;Tarmogoyf;Generous Revival;Springbloom Druid;Doc Samson, Super Psychiatrist;Forest
+Storm, Windrider	1	-2.233	1.970	Roads Go Ever, Ever On;Scavenging Ooze;Treetop Snarespinner;Plains	Anthem of Champions;Serpent Specialist;Unflinching Courage;Forest
+Storm, Windrider	1	-3.133	1.922	Pelakka Wurm;Plains	The Notary Hobbits;Forest
+Storm, Windrider	1	-9.200	2.475	Fumigate;Ghalta the Immovable;Greenhouse Propagator;Inspiring Overseer;The Sentry, Golden Guardian;Way of the Mentor	Hero in Training;Unflinching Courage;Dazzling Angel;Soul-Guide Lantern;The Notary Hobbits;Sun-Blessed Healer
+Storm, Windrider	1	2.500	1.526	Scavenging Ooze;Forest	Reclamation Sage;Plains
+Storm, Windrider	1	-5.067	2.399	Crystal Barricade;Gleaming Splendor;Regal Caracal;Restore with Empathy;Plains	Hero in Training;Attercop;Mind Stone;Stone by Sunlight;Forest
+Storm, Windrider	1	-4.067	2.148	Dancing from Dark to Dawn;Inspiring Overseer;Sol Ring	Unflinching Courage;The Notary Hobbits;Stone by Sunlight
+Storm, Windrider	1	-3.200	2.320	Emrakul, the Exigent Doom;Spinner of Souls;Way of the Paradox;Forest	Basilisk Collar;Attercop;Solemn Simulacrum;Plains
+Storm, Windrider	1	-4.033	2.234	Felidar Retreat;Ghalta the Immovable;Greenhouse Propagator;Origin of the Avengers	Political Triumph;Unflinching Courage;Surgical Precision;Stone by Sunlight
+Storm, Windrider	1	-2.100	2.434	Austere Command;Old Fat Spider;Pelakka Wurm;Return to the Light Realms;Roads Go Ever, Ever On;Way of the Paradox;Forest	Liliana the Faultless;Hero in Training;Attercop;Mind Stone;The Notary Hobbits;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	-6.500	2.385	Fumigate;Primeval Bounty;Sol Ring;The Sentry, Golden Guardian;White Widow, Free Agent;Forest	Anthem of Champions;Beorn's Hospitality;Surgical Precision;Enlightened Confidant;Stone by Sunlight;Plains
+Storm, Windrider	1	-4.500	2.481	Ancestor Dragon;Dancing from Dark to Dawn;Sol Ring;Solarium Sentry;Thornweald Archer;Way of the Mentor;Plains	Anthem of Champions;Fíli the Pathfinder;Beorn's Hospitality;Mind Stone;The Notary Hobbits;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-4.000	2.127	Ghalta the Immovable;Mazemind Tome;The Sentry, Golden Guardian	Basilisk Collar;Beorn's Hospitality;Springbloom Druid
+Storm, Windrider	1	-2.833	2.427	Ancestor Dragon;Archive Arbiter;Crystal Barricade;Greenhouse Propagator;Super-Adaptoid;White Widow, Free Agent;Plains	Mind Stone;Blossom-Blessed Angel;Fynn, the Fangbearer;Exemplar of Light;Thought Vessel;Enlightened Confidant;Forest
+Storm, Windrider	1	0.033	2.027	Ruric Thar, Magecrusher;Verdant Kraken	Worn Powerstone;Stone by Sunlight
+Storm, Windrider	1	-6.500	2.329	Gleaming Splendor;Regal Caracal;Roads Go Ever, Ever On;Super-Adaptoid;The Vision;Way of the Paradox	Liliana the Faultless;Political Triumph;Mold Adder;Attercop;Mind Stone;Stone by Sunlight
+Storm, Windrider	1	-8.000	2.486	Austere Command;Dancing from Dark to Dawn;Emrakul, the Exigent Doom;Ghalta the Immovable;Solarium Sentry;Way of the Paradox;Plains	Anthem of Champions;Basilisk Collar;Wilderland Scrounger;Serpent Specialist;Tarmogoyf;Springbloom Druid;Forest
+Storm, Windrider	1	-2.867	2.166	Fierce Empath;Fumigate;Loot, Exuberant Explorer;Lull	Fateshaper Aspirant;Serpent Specialist;Hero in Training;Enlightened Confidant
+Storm, Windrider	1	-4.033	2.220	Fierce Empath;Roads Go Ever, Ever On;The Sentry, Golden Guardian;Thornweald Archer;Way of the Mentor;Forest	Serpent Specialist;Unflinching Courage;Springbloom Druid;Doc Samson, Super Psychiatrist;Solemn Simulacrum;Plains
+Storm, Windrider	1	-7.533	2.366	Archive Arbiter;Emrakul, the Exigent Doom;Felidar Retreat;Fierce Empath;Origin of the Avengers;Treetop Snarespinner	Fateshaper Aspirant;Wilderland Scrounger;Generous Revival;Soul-Guide Lantern;Arcane Signet;Mister Hyde, Monster Within
+Storm, Windrider	1	-0.900	2.264	Archive Arbiter;Fierce Empath;Primeval Bounty;Sol Ring	Fíli the Pathfinder;Liliana the Faultless;Mold Adder;Surgical Precision
+Storm, Windrider	1	-3.733	2.409	Ghalta the Immovable;Greenhouse Propagator;Lull;Spinner of Souls;Way of the Mentor;Plains	Elvish Regrower;Dazzling Angel;Fynn, the Fangbearer;Arcane Signet;Sun-Blessed Healer;Forest
+Storm, Windrider	1	2.633	2.437	Lull;Ruric Thar, Magecrusher;Scavenging Ooze;Solarium Sentry;Way of the Paradox;White Widow, Free Agent	Hero in Training;Unflinching Courage;Attercop;Mind Stone;Blossom-Blessed Angel;Sun-Blessed Healer
+Storm, Windrider	1	1.933	2.015	Ancestor Dragon;Plains	Fynn, the Fangbearer;Forest
+Storm, Windrider	1	1.767	2.254	Origin of the Avengers;The Vision;Thornweald Archer;White Widow, Free Agent;Forest	Fateshaper Aspirant;Hero in Training;Political Triumph;Dazzling Angel;Plains
+Storm, Windrider	1	-1.233	2.236	Fierce Empath;Loot, Exuberant Explorer;Roads Go Ever, Ever On	Attercop;Soul-Guide Lantern;Exemplar of Light
+Storm, Windrider	1	1.967	2.101	Pelakka Wurm;Plains	The Notary Hobbits;Forest
+Storm, Windrider	1	1.200	2.541	Crystal Barricade;Origin of the Avengers;Pelakka Wurm;White Widow, Free Agent;Plains	Serpent Specialist;Tarmogoyf;Attercop;Fynn, the Fangbearer;Forest
+Storm, Windrider	1	-1.533	2.282	Felidar Retreat;Mazemind Tome;Spinner of Souls;Plains	Dazzling Angel;The Notary Hobbits;Fynn, the Fangbearer;Forest
+Storm, Windrider	1	1.233	2.277	Fierce Empath;Inspiring Overseer;Regal Caracal;Treetop Snarespinner	Surgical Precision;Soul-Guide Lantern;Thought Vessel;Enlightened Confidant
+Storm, Windrider	1	-3.233	2.412	Greenhouse Propagator;Primeval Bounty;Regal Caracal;Sylvan Scavenging;Thornweald Archer;Way of the Mentor	Anthem of Champions;Serpent Specialist;Beorn's Hospitality;Springbloom Druid;Thought Vessel;Enlightened Confidant
+Storm, Windrider	1	-2.700	1.998	Return to the Light Realms;Scavenging Ooze	Reclamation Sage;Thought Vessel
+Storm, Windrider	1	0.867	1.912	Crystal Barricade;Fierce Empath;Greenhouse Propagator	Mold Adder;The Notary Hobbits;Thought Vessel
+Storm, Windrider	1	-0.333	2.632	Ancestor Dragon;Archive Arbiter;Austere Command;Felidar Retreat;Scavenging Ooze;Sylvan Scavenging	Wilderland Scrounger;Attercop;Springbloom Druid;Doc Samson, Super Psychiatrist;Felidar Savior;Exemplar of Light
+Storm, Windrider	1	-7.100	2.471	Origin of the Avengers;Pelakka Wurm;Sol Ring;Sylvan Scavenging;The Sentry, Golden Guardian;Verdant Kraken;Plains	Anthem of Champions;Hero in Training;Political Triumph;Blossom-Blessed Angel;Enlightened Confidant;Solemn Simulacrum;Forest
+Storm, Windrider	1	0.233	2.449	Crystal Barricade;Restore with Empathy;Roads Go Ever, Ever On;Super-Adaptoid;Way of the Mentor;Way of the Paradox	Serpent Specialist;Soul-Guide Lantern;Doc Samson, Super Psychiatrist;Felidar Savior;Thought Vessel;Mister Hyde, Monster Within
+Storm, Windrider	1	-2.733	2.328	Ancestor Dragon;Mazemind Tome;Pelakka Wurm;Ruric Thar, Magecrusher;Sylvan Scavenging;Way of the Mentor	Serpent Specialist;Generous Revival;Soul-Guide Lantern;Doc Samson, Super Psychiatrist;Felidar Savior;Thought Vessel
+Storm, Windrider	1	-2.200	2.449	Archive Arbiter;Dancing from Dark to Dawn;Ghalta the Immovable;Mazemind Tome;Restore with Empathy;The Sentry, Golden Guardian	Anthem of Champions;Liliana the Faultless;Tarmogoyf;Reclamation Sage;Exemplar of Light;Arcane Signet
+Storm, Windrider	1	-2.633	1.379	The Sentry, Golden Guardian	Fateshaper Aspirant
+Storm, Windrider	1	-0.967	2.556	Austere Command;Fierce Empath;Fumigate;Ghalta the Immovable;Scavenging Ooze;Way of the Paradox;Forest	Anthem of Champions;Fíli the Pathfinder;Wilderland Scrounger;Liliana the Faultless;Dazzling Angel;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	-0.233	2.448	Austere Command;Old Fat Spider;Spinner of Souls;Plains	Dazzling Angel;Doc Samson, Super Psychiatrist;Worn Powerstone;Forest
+Storm, Windrider	1	-2.467	2.530	Loot, Exuberant Explorer;Mazemind Tome;Roads Go Ever, Ever On;Sol Ring;Thornweald Archer;Plains	Fíli the Pathfinder;Serpent Specialist;Mind Stone;Enlightened Confidant;Stone by Sunlight;Forest
+Storm, Windrider	1	-2.167	2.504	Archive Arbiter;Lull;Restore with Empathy;Spinner of Souls;Super-Adaptoid;The Vision;Plains	Beorn's Hospitality;Tarmogoyf;Dazzling Angel;Surgical Precision;Felidar Savior;Solemn Simulacrum;Forest
+Storm, Windrider	1	1.567	2.414	Crystal Barricade;Fierce Empath;Solarium Sentry;Verdant Kraken;Plains	Beorn's Hospitality;Mold Adder;Doc Samson, Super Psychiatrist;Enlightened Confidant;Forest
+Storm, Windrider	1	-5.167	2.170	Gleaming Splendor;The Vision;Way of the Paradox;Forest	Elvish Regrower;Attercop;Worn Powerstone;Plains
+Storm, Windrider	1	-4.400	2.165	Origin of the Avengers;Roads Go Ever, Ever On;The Sentry, Golden Guardian;Way of the Paradox	Political Triumph;Attercop;Soul-Guide Lantern;Enlightened Confidant
+Storm, Windrider	1	-1.800	2.005	Return to the Light Realms;The Sentry, Golden Guardian;Treetop Snarespinner	Hero in Training;Blossom-Blessed Angel;Stone by Sunlight
+Storm, Windrider	1	-0.500	2.603	Crystal Barricade;Fumigate;Ruric Thar, Magecrusher;Scavenging Ooze;Sol Ring;Spinner of Souls;Plains	Mold Adder;Generous Revival;Soul-Guide Lantern;Exemplar of Light;Mister Hyde, Monster Within;Solemn Simulacrum;Forest
+Storm, Windrider	1	-0.300	2.394	Archive Arbiter;Restore with Empathy;Ruric Thar, Magecrusher;Spinner of Souls;Way of the Paradox;White Widow, Free Agent	Unflinching Courage;Generous Revival;Springbloom Druid;Blossom-Blessed Angel;Felidar Savior;Exemplar of Light
+Storm, Windrider	1	-3.433	2.003	Austere Command;Inspiring Overseer;Thornweald Archer	Fíli the Pathfinder;Surgical Precision;Felidar Savior
+Storm, Windrider	1	-8.133	2.456	Ancestor Dragon;Emrakul, the Exigent Doom;Felidar Retreat;Fierce Empath;Origin of the Avengers;Thornweald Archer;Forest	Elvish Regrower;Surgical Precision;Blossom-Blessed Angel;Fynn, the Fangbearer;Stone by Sunlight;Sun-Blessed Healer;Plains
+Storm, Windrider	1	2.867	1.681	Super-Adaptoid;Forest	Solemn Simulacrum;Plains
+Storm, Windrider	1	1.000	2.296	Greenhouse Propagator;Pelakka Wurm;Roads Go Ever, Ever On;Plains	Liliana the Faultless;Tarmogoyf;Mind Stone;Forest
+Storm, Windrider	1	-6.067	2.530	Felidar Retreat;Fierce Empath;Lull;Return to the Light Realms;Roads Go Ever, Ever On;Scavenging Ooze;Plains	Basilisk Collar;Elvish Regrower;Unflinching Courage;Tarmogoyf;Reclamation Sage;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-4.033	2.234	Archive Arbiter;Primeval Bounty;Return to the Light Realms;Ruric Thar, Magecrusher;Way of the Paradox	Wilderland Scrounger;Elvish Regrower;Political Triumph;Felidar Savior;Solemn Simulacrum
+Storm, Windrider	1	-1.433	2.464	Fumigate;Primeval Bounty;Sol Ring;The Vision;Thornweald Archer;Plains	Liliana the Faultless;Mold Adder;Dazzling Angel;Mind Stone;Felidar Savior;Forest
+Storm, Windrider	1	-13.233	2.367	Felidar Retreat;Gleaming Splendor;Super-Adaptoid;The Sentry, Golden Guardian;The Vision;Way of the Mentor	Fateshaper Aspirant;Wilderland Scrounger;Unflinching Courage;Mind Stone;Fynn, the Fangbearer;Enlightened Confidant
+Storm, Windrider	1	1.167	1.827	Austere Command;Dancing from Dark to Dawn	Liliana the Faultless;Felidar Savior
+Storm, Windrider	1	-4.300	2.427	Austere Command;Crystal Barricade;Super-Adaptoid;Way of the Mentor;Plains	Serpent Specialist;Reclamation Sage;Mind Stone;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-1.133	2.555	Ancestor Dragon;Gleaming Splendor;Regal Caracal;Solarium Sentry;Sylvan Scavenging;The Vision;Plains	Political Triumph;Tarmogoyf;Dazzling Angel;Generous Revival;Enlightened Confidant;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-5.300	2.507	Austere Command;Inspiring Overseer;Loot, Exuberant Explorer;Sol Ring;The Sentry, Golden Guardian;Way of the Mentor;Forest	Fíli the Pathfinder;Hero in Training;Springbloom Druid;Felidar Savior;Exemplar of Light;Solemn Simulacrum;Plains
+Storm, Windrider	1	0.467	2.351	Greenhouse Propagator;Roads Go Ever, Ever On;Scavenging Ooze;Spinner of Souls	Anthem of Champions;Mold Adder;Thought Vessel;Mister Hyde, Monster Within
+Storm, Windrider	1	-2.533	2.243	Loot, Exuberant Explorer;Primeval Bounty;Spinner of Souls;Super-Adaptoid;Forest	Fateshaper Aspirant;Attercop;Felidar Savior;Enlightened Confidant;Plains
+Storm, Windrider	1	-1.233	1.610	Thornweald Archer;Way of the Mentor	Elvish Regrower;Blossom-Blessed Angel
+Storm, Windrider	1	-0.767	1.352	Spinner of Souls	Fateshaper Aspirant
+Storm, Windrider	1	-2.000	2.015	Fierce Empath;The Vision;Forest	Basilisk Collar;Fíli the Pathfinder;Plains
+Storm, Windrider	1	-1.067	2.109	Austere Command;Verdant Kraken	Mind Stone;Felidar Savior
+Storm, Windrider	1	3.733	2.251	Mazemind Tome;Regal Caracal;The Vision;White Widow, Free Agent;Forest	Serpent Specialist;Unflinching Courage;Dazzling Angel;Doc Samson, Super Psychiatrist;Plains
+Storm, Windrider	1	-2.267	2.033	Dancing from Dark to Dawn;Scavenging Ooze;Forest	Fateshaper Aspirant;Generous Revival;Plains
+Storm, Windrider	1	-1.500	2.250	Emrakul, the Exigent Doom;Fierce Empath;Ghalta the Immovable;Origin of the Avengers;Pelakka Wurm;The Vision	Anthem of Champions;Fateshaper Aspirant;Hero in Training;The Notary Hobbits;Fynn, the Fangbearer;Sun-Blessed Healer
+Storm, Windrider	1	-0.467	2.172	Felidar Retreat;Loot, Exuberant Explorer;Restore with Empathy;Plains	Attercop;Exemplar of Light;Thought Vessel;Forest
+Storm, Windrider	1	-1.900	1.599	Roads Go Ever, Ever On;White Widow, Free Agent	Beorn's Hospitality;Felidar Savior
+Storm, Windrider	1	-2.933	2.213	Fierce Empath;Inspiring Overseer;Old Fat Spider;Pelakka Wurm;Primeval Bounty	Beorn's Hospitality;Exemplar of Light;Arcane Signet;Mister Hyde, Monster Within;Solemn Simulacrum
+Storm, Windrider	1	-1.000	2.649	Ancestor Dragon;Emrakul, the Exigent Doom;Lull;Solarium Sentry;The Vision;Verdant Kraken;Forest	Anthem of Champions;Fíli the Pathfinder;Beorn's Hospitality;Doc Samson, Super Psychiatrist;Thought Vessel;Solemn Simulacrum;Plains
+Storm, Windrider	1	2.533	2.359	Dancing from Dark to Dawn;Greenhouse Propagator;Mazemind Tome;Old Fat Spider;Plains	Fíli the Pathfinder;Tarmogoyf;Springbloom Druid;Solemn Simulacrum;Forest
+Storm, Windrider	1	-3.900	2.352	Crystal Barricade;Emrakul, the Exigent Doom;Inspiring Overseer;Regal Caracal;Super-Adaptoid;White Widow, Free Agent	Political Triumph;Dazzling Angel;Attercop;Soul-Guide Lantern;The Notary Hobbits;Mister Hyde, Monster Within
+Storm, Windrider	1	-11.233	2.310	Archive Arbiter;Emrakul, the Exigent Doom;Gleaming Splendor;Sol Ring;Super-Adaptoid;The Sentry, Golden Guardian	Fateshaper Aspirant;Beorn's Hospitality;Reclamation Sage;Soul-Guide Lantern;Fynn, the Fangbearer;Solemn Simulacrum
+Storm, Windrider	1	3.533	2.225	Austere Command;Solarium Sentry;Plains	Liliana the Faultless;Political Triumph;Forest
+Storm, Windrider	1	-2.800	2.410	Crystal Barricade;Pelakka Wurm;Sol Ring;Sylvan Scavenging;Thornweald Archer;Forest	Fateshaper Aspirant;Wilderland Scrounger;Beorn's Hospitality;Generous Revival;Exemplar of Light;Plains
+Storm, Windrider	1	4.567	2.136	Lull;Pelakka Wurm;Plains	Unflinching Courage;Thought Vessel;Forest
+Storm, Windrider	1	-7.700	2.230	Crystal Barricade;Emrakul, the Exigent Doom;Fumigate;Return to the Light Realms;The Sentry, Golden Guardian	Generous Revival;Surgical Precision;Reclamation Sage;Thought Vessel;Solemn Simulacrum
+Storm, Windrider	1	-0.500	1.235	Way of the Mentor	Felidar Savior
+Storm, Windrider	1	-1.900	2.221	Emrakul, the Exigent Doom;Old Fat Spider;Way of the Paradox;Forest	Liliana the Faultless;Reclamation Sage;Worn Powerstone;Plains
+Storm, Windrider	1	1.633	1.871	Archive Arbiter;Plains	Beorn's Hospitality;Forest
+Storm, Windrider	1	-0.200	1.526	Way of the Mentor;Plains	Stone by Sunlight;Forest
+Storm, Windrider	1	2.100	2.009	Loot, Exuberant Explorer;Plains	Stone by Sunlight;Forest
+Storm, Windrider	1	-4.533	2.453	Felidar Retreat;Ghalta the Immovable;Old Fat Spider;The Vision;Thornweald Archer;Verdant Kraken;Plains	Basilisk Collar;Mold Adder;Tarmogoyf;Attercop;Felidar Savior;Exemplar of Light;Forest
+Storm, Windrider	1	-0.333	2.245	Mazemind Tome;Spinner of Souls;Way of the Paradox;Plains	Generous Revival;Springbloom Druid;Enlightened Confidant;Forest
+Storm, Windrider	1	0.400	2.463	Crystal Barricade;Dancing from Dark to Dawn;Greenhouse Propagator;Inspiring Overseer;Ruric Thar, Magecrusher;Way of the Mentor	Basilisk Collar;Liliana the Faultless;Generous Revival;Surgical Precision;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-1.800	2.400	Fumigate;Inspiring Overseer;Restore with Empathy;Scavenging Ooze;Sylvan Scavenging;The Vision;Plains	Wilderland Scrounger;Dazzling Angel;Generous Revival;Mind Stone;Soul-Guide Lantern;Felidar Savior;Forest
+Storm, Windrider	1	-0.567	2.174	Greenhouse Propagator;Mazemind Tome;Restore with Empathy;Forest	Fateshaper Aspirant;Reclamation Sage;Exemplar of Light;Plains
+Storm, Windrider	1	-3.967	2.364	Dancing from Dark to Dawn;Fierce Empath;Inspiring Overseer;Origin of the Avengers;Solarium Sentry;Forest	Fateshaper Aspirant;Elvish Regrower;Soul-Guide Lantern;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist;Plains
+Storm, Windrider	1	-2.967	1.763	Thornweald Archer;Way of the Mentor;Forest	Fateshaper Aspirant;Reclamation Sage;Plains
+Storm, Windrider	1	-4.867	1.778	Gleaming Splendor;Spinner of Souls;Super-Adaptoid	Tarmogoyf;Doc Samson, Super Psychiatrist;Felidar Savior
+Storm, Windrider	1	-1.167	2.287	Ancestor Dragon;Dancing from Dark to Dawn;Felidar Retreat;Regal Caracal;White Widow, Free Agent	Basilisk Collar;Fateshaper Aspirant;Mold Adder;Tarmogoyf;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	1.333	2.048	Lull;Regal Caracal;Sol Ring;Forest	Beorn's Hospitality;Dazzling Angel;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	2.500	2.126	Crystal Barricade;Primeval Bounty;Forest	Surgical Precision;Stone by Sunlight;Plains
+Storm, Windrider	1	0.900	2.341	Pelakka Wurm;Scavenging Ooze;Thornweald Archer;Forest	Political Triumph;Blossom-Blessed Angel;Enlightened Confidant;Plains
+Storm, Windrider	1	0.533	1.700	Inspiring Overseer;Forest	Liliana the Faultless;Plains
+Storm, Windrider	1	0.300	1.954	Loot, Exuberant Explorer;Plains	Arcane Signet;Forest
+Storm, Windrider	1	-1.467	2.129	Origin of the Avengers;Pelakka Wurm;Primeval Bounty;Scavenging Ooze	Serpent Specialist;Political Triumph;Doc Samson, Super Psychiatrist;Enlightened Confidant
+Storm, Windrider	1	-2.033	1.960	Lull;Thornweald Archer;Forest	Beorn's Hospitality;Doc Samson, Super Psychiatrist;Plains
+Storm, Windrider	1	-2.400	2.461	Fumigate;Ghalta the Immovable;Loot, Exuberant Explorer;Old Fat Spider;Regal Caracal;Solarium Sentry	Hero in Training;Tarmogoyf;Springbloom Druid;Enlightened Confidant;Stone by Sunlight;Solemn Simulacrum
+Storm, Windrider	1	0.100	1.982	Lull;The Vision	Springbloom Druid;Solemn Simulacrum
+Storm, Windrider	1	-3.633	2.111	Roads Go Ever, Ever On;Thornweald Archer;Forest	Fateshaper Aspirant;Unflinching Courage;Plains
+Storm, Windrider	1	-5.167	2.432	Austere Command;Felidar Retreat;Gleaming Splendor;Treetop Snarespinner;Forest	Liliana the Faultless;Political Triumph;Thought Vessel;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	-5.967	2.546	Fumigate;Mazemind Tome;Pelakka Wurm;Scavenging Ooze;The Vision;Thornweald Archer;Plains	Beorn's Hospitality;Unflinching Courage;Soul-Guide Lantern;Springbloom Druid;Felidar Savior;Arcane Signet;Forest
+Storm, Windrider	1	-5.700	2.346	Ancestor Dragon;Austere Command;Greenhouse Propagator;Super-Adaptoid;Thornweald Archer;Forest	Fateshaper Aspirant;Generous Revival;Worn Powerstone;Arcane Signet;Enlightened Confidant;Plains
+Storm, Windrider	1	-10.733	2.497	Gleaming Splendor;Inspiring Overseer;Mazemind Tome;Restore with Empathy;Roads Go Ever, Ever On	Anthem of Champions;Fateshaper Aspirant;Wilderland Scrounger;Unflinching Courage;Springbloom Druid
+Storm, Windrider	1	-7.333	2.249	Felidar Retreat;Loot, Exuberant Explorer;Regal Caracal;Super-Adaptoid;Verdant Kraken	Serpent Specialist;Attercop;Blossom-Blessed Angel;Doc Samson, Super Psychiatrist;Exemplar of Light
+Storm, Windrider	1	-1.867	2.307	Greenhouse Propagator;Sylvan Scavenging;Plains	Doc Samson, Super Psychiatrist;Worn Powerstone;Forest
+Storm, Windrider	1	-1.600	2.416	Crystal Barricade;Old Fat Spider;Restore with Empathy;Ruric Thar, Magecrusher;Thornweald Archer;Way of the Mentor;Plains	Anthem of Champions;Wilderland Scrounger;Mold Adder;Mind Stone;Enlightened Confidant;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-7.500	2.559	Fumigate;Mazemind Tome;Sylvan Scavenging;The Sentry, Golden Guardian;Treetop Snarespinner;Way of the Mentor;Plains	Beorn's Hospitality;Attercop;Mind Stone;Doc Samson, Super Psychiatrist;Mister Hyde, Monster Within;Solemn Simulacrum;Forest
+Storm, Windrider	1	-7.967	2.533	Austere Command;Fumigate;Gleaming Splendor;Pelakka Wurm;Regal Caracal;Verdant Kraken	Fateshaper Aspirant;Serpent Specialist;Soul-Guide Lantern;Blossom-Blessed Angel;Mister Hyde, Monster Within;Solemn Simulacrum
+Storm, Windrider	1	-1.367	1.598	Way of the Mentor;Plains	Springbloom Druid;Forest
+Storm, Windrider	1	-2.233	1.293	Super-Adaptoid	Beorn's Hospitality
+Storm, Windrider	1	-4.600	1.919	Gleaming Splendor;The Sentry, Golden Guardian;Forest	Sun-Blessed Healer;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	-5.967	2.582	Greenhouse Propagator;Mazemind Tome;Return to the Light Realms;Roads Go Ever, Ever On;Spinner of Souls;Sylvan Scavenging;Forest	Liliana the Faultless;Elvish Regrower;Serpent Specialist;Surgical Precision;Fynn, the Fangbearer;Stone by Sunlight;Plains
+Storm, Windrider	1	-3.067	2.470	Ghalta the Immovable;Gleaming Splendor;Regal Caracal;Restore with Empathy;Ruric Thar, Magecrusher;White Widow, Free Agent	Surgical Precision;Attercop;Blossom-Blessed Angel;Thought Vessel;Arcane Signet;Stone by Sunlight
+Storm, Windrider	1	-1.800	1.750	Loot, Exuberant Explorer;Forest	Solemn Simulacrum;Plains
+Storm, Windrider	1	-10.100	2.503	Crystal Barricade;Dancing from Dark to Dawn;Emrakul, the Exigent Doom;Felidar Retreat;Mazemind Tome;Sylvan Scavenging;Forest	Serpent Specialist;Soul-Guide Lantern;Doc Samson, Super Psychiatrist;Worn Powerstone;Thought Vessel;Stone by Sunlight;Plains
+Storm, Windrider	1	-3.467	1.953	Austere Command;Forest	Hero in Training;Plains
+Storm, Windrider	1	-9.300	2.602	Inspiring Overseer;Loot, Exuberant Explorer;Solarium Sentry;The Vision;Thornweald Archer;White Widow, Free Agent;Forest	Elvish Regrower;Generous Revival;Surgical Precision;Fynn, the Fangbearer;Worn Powerstone;Exemplar of Light;Plains
+Storm, Windrider	1	-7.400	2.512	Archive Arbiter;Pelakka Wurm;Restore with Empathy;Spinner of Souls;The Sentry, Golden Guardian;Thornweald Archer;Plains	Anthem of Champions;Tarmogoyf;Attercop;Soul-Guide Lantern;Fynn, the Fangbearer;Felidar Savior;Forest
+Storm, Windrider	1	-4.067	2.092	Regal Caracal;Restore with Empathy;Return to the Light Realms	Elvish Regrower;Serpent Specialist;Exemplar of Light
+Storm, Windrider	1	-2.100	2.445	Crystal Barricade;Lull;Pelakka Wurm;Return to the Light Realms;Way of the Mentor	Serpent Specialist;Dazzling Angel;Attercop;Fynn, the Fangbearer;Solemn Simulacrum
+Storm, Windrider	1	-4.833	2.469	Inspiring Overseer;Old Fat Spider;Pelakka Wurm;Roads Go Ever, Ever On;Thornweald Archer;White Widow, Free Agent;Plains	Anthem of Champions;Fíli the Pathfinder;Wilderland Scrounger;Political Triumph;The Notary Hobbits;Enlightened Confidant;Forest
+Storm, Windrider	1	-1.433	1.994	Archive Arbiter;Plains	Reclamation Sage;Forest
+Storm, Windrider	1	-2.867	2.045	Pelakka Wurm;Primeval Bounty;White Widow, Free Agent	Dazzling Angel;Worn Powerstone;Stone by Sunlight
+Storm, Windrider	1	-1.333	2.267	Ancestor Dragon;Regal Caracal;Sol Ring;Plains	Anthem of Champions;Unflinching Courage;The Notary Hobbits;Forest
+Storm, Windrider	1	-5.633	2.120	Austere Command;Felidar Retreat;Lull;The Vision	Fíli the Pathfinder;Fateshaper Aspirant;Beorn's Hospitality;Enlightened Confidant
+Storm, Windrider	1	2.000	2.459	Restore with Empathy;Sylvan Scavenging;White Widow, Free Agent;Forest	Elvish Regrower;Attercop;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	-7.033	2.202	Austere Command;Felidar Retreat;Mazemind Tome;Origin of the Avengers;Return to the Light Realms	Liliana the Faultless;Beorn's Hospitality;Exemplar of Light;Sun-Blessed Healer;Mister Hyde, Monster Within
+Storm, Windrider	1	-3.200	2.396	Old Fat Spider;Spinner of Souls;Sylvan Scavenging;Way of the Mentor;White Widow, Free Agent	Serpent Specialist;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist;Worn Powerstone;Exemplar of Light
+Storm, Windrider	1	-0.233	1.958	Primeval Bounty;Scavenging Ooze;Sylvan Scavenging	Basilisk Collar;Wilderland Scrounger;Unflinching Courage
+Storm, Windrider	1	0.067	1.708	Sylvan Scavenging;Treetop Snarespinner	Hero in Training;The Notary Hobbits
+Storm, Windrider	1	-6.600	2.521	Emrakul, the Exigent Doom;Greenhouse Propagator;Inspiring Overseer;Lull;Regal Caracal;Return to the Light Realms	Wilderland Scrounger;Beorn's Hospitality;Mold Adder;Soul-Guide Lantern;Springbloom Druid;Exemplar of Light
+Storm, Windrider	1	-5.200	2.432	Ancestor Dragon;Greenhouse Propagator;Roads Go Ever, Ever On;Scavenging Ooze;Solarium Sentry;The Sentry, Golden Guardian	Elvish Regrower;Hero in Training;Mind Stone;The Notary Hobbits;Arcane Signet;Solemn Simulacrum
+Storm, Windrider	1	-4.200	2.155	Solarium Sentry;Spinner of Souls;Treetop Snarespinner;Plains	Fíli the Pathfinder;Mind Stone;The Notary Hobbits;Forest
+Storm, Windrider	1	-3.833	2.267	Greenhouse Propagator;Inspiring Overseer;Old Fat Spider;Plains	Fateshaper Aspirant;Mold Adder;Enlightened Confidant;Forest
+Storm, Windrider	1	-8.133	2.419	Fierce Empath;Fumigate;Old Fat Spider;Regal Caracal;The Sentry, Golden Guardian;The Vision	Elvish Regrower;Tarmogoyf;Soul-Guide Lantern;The Notary Hobbits;Worn Powerstone;Sun-Blessed Healer
+Storm, Windrider	1	-1.900	2.303	Inspiring Overseer;Thornweald Archer;Verdant Kraken;White Widow, Free Agent	Fíli the Pathfinder;Elvish Regrower;Surgical Precision;The Notary Hobbits
+Storm, Windrider	1	-3.500	2.416	Emrakul, the Exigent Doom;Inspiring Overseer;Lull;Old Fat Spider;Ruric Thar, Magecrusher;Verdant Kraken	Basilisk Collar;Liliana the Faultless;Springbloom Druid;Fynn, the Fangbearer;Exemplar of Light;Thought Vessel
+Storm, Windrider	1	-9.267	2.521	Archive Arbiter;Fierce Empath;Fumigate;Primeval Bounty;Return to the Light Realms;Sol Ring	Basilisk Collar;Wilderland Scrounger;Political Triumph;Unflinching Courage;Reclamation Sage;Felidar Savior
+Storm, Windrider	1	-0.467	1.543	Way of the Mentor;Plains	Enlightened Confidant;Forest
+Storm, Windrider	1	0.200	1.983	Gleaming Splendor;Lull;Primeval Bounty;Treetop Snarespinner	Wilderland Scrounger;Soul-Guide Lantern;The Notary Hobbits;Fynn, the Fangbearer
+Storm, Windrider	1	-2.733	2.311	Dancing from Dark to Dawn;Inspiring Overseer;Loot, Exuberant Explorer;Origin of the Avengers;Pelakka Wurm;Restore with Empathy	Fateshaper Aspirant;Liliana the Faultless;Mind Stone;Blossom-Blessed Angel;Felidar Savior;Enlightened Confidant
+Storm, Windrider	1	-3.300	2.409	Ancestor Dragon;Gleaming Splendor;Regal Caracal;Scavenging Ooze;Spinner of Souls;Plains	Political Triumph;Surgical Precision;Reclamation Sage;Soul-Guide Lantern;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-3.433	2.088	Felidar Retreat;Ruric Thar, Magecrusher;Sylvan Scavenging	Mold Adder;Mind Stone;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-1.167	2.505	Archive Arbiter;Inspiring Overseer;Scavenging Ooze;The Vision;Treetop Snarespinner;Verdant Kraken	Generous Revival;Mind Stone;Springbloom Druid;Felidar Savior;Mister Hyde, Monster Within;Solemn Simulacrum
+Storm, Windrider	1	-5.867	2.303	Gleaming Splendor;Old Fat Spider;Pelakka Wurm;Restore with Empathy;Spinner of Souls;Verdant Kraken	Anthem of Champions;Liliana the Faultless;Mold Adder;Reclamation Sage;Soul-Guide Lantern;Blossom-Blessed Angel
+Storm, Windrider	1	-5.000	2.350	Archive Arbiter;Crystal Barricade;Fierce Empath;Loot, Exuberant Explorer;Pelakka Wurm;Thornweald Archer	Fateshaper Aspirant;Elvish Regrower;Mind Stone;Doc Samson, Super Psychiatrist;Worn Powerstone;Arcane Signet
+Storm, Windrider	1	-4.700	2.495	Felidar Retreat;Fumigate;Loot, Exuberant Explorer;Pelakka Wurm;Regal Caracal;White Widow, Free Agent	Elvish Regrower;Political Triumph;Beorn's Hospitality;Generous Revival;Reclamation Sage;Worn Powerstone
+Storm, Windrider	1	-2.100	2.041	Old Fat Spider;Thornweald Archer;Plains	Exemplar of Light;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-5.567	2.567	Ancestor Dragon;Gleaming Splendor;Inspiring Overseer;Loot, Exuberant Explorer;Ruric Thar, Magecrusher;The Vision;Plains	Fateshaper Aspirant;Liliana the Faultless;Elvish Regrower;Unflinching Courage;Springbloom Druid;Blossom-Blessed Angel;Forest
+Storm, Windrider	1	-4.533	1.542	Return to the Light Realms;Plains	Fateshaper Aspirant;Forest
+Storm, Windrider	1	-2.533	2.483	Ancestor Dragon;Archive Arbiter;Crystal Barricade;Primeval Bounty;Solarium Sentry;Spinner of Souls;Plains	Anthem of Champions;Unflinching Courage;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist;Worn Powerstone;Solemn Simulacrum;Forest
+Storm, Windrider	1	-2.167	1.741	Fumigate	Fynn, the Fangbearer
+Storm, Windrider	1	-0.833	1.559	Thornweald Archer;Plains	Blossom-Blessed Angel;Forest
+Storm, Windrider	1	-3.300	2.340	Gleaming Splendor;Lull;Regal Caracal;Spinner of Souls;Way of the Paradox	Liliana the Faultless;Hero in Training;Dazzling Angel;Fynn, the Fangbearer;Sun-Blessed Healer
+Storm, Windrider	1	-4.700	2.094	Fierce Empath;Gleaming Splendor;Origin of the Avengers;Primeval Bounty	Unflinching Courage;Blossom-Blessed Angel;Enlightened Confidant;Stone by Sunlight
+Storm, Windrider	1	-6.300	2.434	Archive Arbiter;Inspiring Overseer;Mazemind Tome;Primeval Bounty;The Sentry, Golden Guardian;Treetop Snarespinner	Fateshaper Aspirant;Liliana the Faultless;Beorn's Hospitality;Attercop;Fynn, the Fangbearer;Worn Powerstone
+Storm, Windrider	1	-1.533	1.491	Ancestor Dragon	Hero in Training
+Storm, Windrider	1	-3.800	2.423	Crystal Barricade;Felidar Retreat;Sylvan Scavenging;The Vision;Plains	Attercop;Soul-Guide Lantern;Blossom-Blessed Angel;Thought Vessel;Forest
+Storm, Windrider	1	-5.800	2.591	Dancing from Dark to Dawn;Greenhouse Propagator;Lull;Restore with Empathy;Sol Ring;Sylvan Scavenging;Forest	Basilisk Collar;Wilderland Scrounger;Mind Stone;Doc Samson, Super Psychiatrist;Worn Powerstone;Enlightened Confidant;Plains
+Storm, Windrider	1	-1.700	2.180	Felidar Retreat;Ghalta the Immovable;Pelakka Wurm;Plains	Fíli the Pathfinder;Liliana the Faultless;Thought Vessel;Forest
+Storm, Windrider	1	-2.800	2.213	Fumigate;Sylvan Scavenging;Plains	Wilderland Scrounger;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-2.600	2.446	Dancing from Dark to Dawn;Loot, Exuberant Explorer;Restore with Empathy;Return to the Light Realms;Plains	Dazzling Angel;Reclamation Sage;Worn Powerstone;Arcane Signet;Forest
+Storm, Windrider	1	-5.100	2.212	Ghalta the Immovable;Solarium Sentry;The Sentry, Golden Guardian;Treetop Snarespinner;White Widow, Free Agent	Fíli the Pathfinder;Wilderland Scrounger;Tarmogoyf;Mind Stone;Solemn Simulacrum
+Storm, Windrider	1	-1.200	1.681	Spinner of Souls;Forest	Doc Samson, Super Psychiatrist;Plains
+Storm, Windrider	1	-0.900	2.093	Archive Arbiter;Fierce Empath;Return to the Light Realms	Anthem of Champions;Hero in Training;Dazzling Angel
+Storm, Windrider	1	-2.100	2.257	Inspiring Overseer;Pelakka Wurm;Ruric Thar, Magecrusher;Spinner of Souls;Plains	Reclamation Sage;The Notary Hobbits;Blossom-Blessed Angel;Thought Vessel;Forest
+Storm, Windrider	1	-5.400	2.170	Emrakul, the Exigent Doom;Mazemind Tome;Forest	Anthem of Champions;Tarmogoyf;Plains
+Storm, Windrider	1	-8.067	2.413	Crystal Barricade;Emrakul, the Exigent Doom;Mazemind Tome;Return to the Light Realms;Roads Go Ever, Ever On;Super-Adaptoid;Forest	Anthem of Champions;Basilisk Collar;Tarmogoyf;Attercop;Springbloom Druid;Arcane Signet;Plains
+Storm, Windrider	1	-1.533	2.215	Mazemind Tome;Roads Go Ever, Ever On;Plains	Attercop;Exemplar of Light;Forest
+Storm, Windrider	1	-2.933	2.140	Old Fat Spider;Roads Go Ever, Ever On;Super-Adaptoid;Forest	Hero in Training;Political Triumph;Springbloom Druid;Plains
+Storm, Windrider	1	-5.733	2.281	Loot, Exuberant Explorer;Lull;Origin of the Avengers;Regal Caracal;The Vision	Basilisk Collar;Fateshaper Aspirant;Wilderland Scrounger;Soul-Guide Lantern;Mister Hyde, Monster Within
+Storm, Windrider	1	-6.300	1.963	Gleaming Splendor;Mazemind Tome;Return to the Light Realms;Forest	Political Triumph;Generous Revival;Mind Stone;Plains
+Storm, Windrider	1	-3.433	2.030	Ghalta the Immovable;Gleaming Splendor;Scavenging Ooze;Thornweald Archer	Basilisk Collar;Hero in Training;The Notary Hobbits;Thought Vessel
+Storm, Windrider	1	-1.767	2.459	Dancing from Dark to Dawn;Lull;Origin of the Avengers;The Sentry, Golden Guardian;Way of the Mentor	Political Triumph;Generous Revival;Mind Stone;The Notary Hobbits;Arcane Signet
+Storm, Windrider	1	1.533	1.340	The Vision	Exemplar of Light
+Storm, Windrider	1	0.733	2.288	Crystal Barricade;Felidar Retreat;Primeval Bounty;Scavenging Ooze;Sol Ring;Verdant Kraken	Serpent Specialist;Dazzling Angel;Generous Revival;Attercop;Reclamation Sage;The Notary Hobbits
+Storm, Windrider	1	1.433	2.507	Austere Command;Felidar Retreat;Fierce Empath;Loot, Exuberant Explorer;Sol Ring;The Vision;Plains	Serpent Specialist;Political Triumph;Unflinching Courage;Exemplar of Light;Sun-Blessed Healer;Solemn Simulacrum;Forest
+Storm, Windrider	1	0.167	2.257	Scavenging Ooze;The Sentry, Golden Guardian;Thornweald Archer;Way of the Mentor;White Widow, Free Agent	Beorn's Hospitality;Surgical Precision;Reclamation Sage;The Notary Hobbits;Arcane Signet
+Storm, Windrider	1	3.733	2.462	Austere Command;Ghalta the Immovable;Pelakka Wurm;Primeval Bounty;Solarium Sentry;White Widow, Free Agent;Forest	Serpent Specialist;Hero in Training;Dazzling Angel;Sun-Blessed Healer;Mister Hyde, Monster Within;Solemn Simulacrum;Plains
+Storm, Windrider	1	1.567	2.416	Dancing from Dark to Dawn;Gleaming Splendor;Lull;Pelakka Wurm;Primeval Bounty;Scavenging Ooze;Forest	Liliana the Faultless;Hero in Training;Beorn's Hospitality;Surgical Precision;Blossom-Blessed Angel;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	2.467	1.451	Primeval Bounty	Fíli the Pathfinder
+Storm, Windrider	1	-0.467	2.465	Felidar Retreat;Loot, Exuberant Explorer;Old Fat Spider;Origin of the Avengers;Solarium Sentry;Thornweald Archer;Plains	Anthem of Champions;Serpent Specialist;Unflinching Courage;Dazzling Angel;Attercop;Exemplar of Light;Forest
+Storm, Windrider	1	3.133	2.129	Felidar Retreat;Loot, Exuberant Explorer;Ruric Thar, Magecrusher;Solarium Sentry	Fateshaper Aspirant;Mold Adder;Worn Powerstone;Felidar Savior
+Storm, Windrider	1	1.533	2.253	Old Fat Spider;Scavenging Ooze;Sol Ring;Thornweald Archer	Anthem of Champions;Dazzling Angel;Arcane Signet;Sun-Blessed Healer
+Storm, Windrider	1	-3.800	2.233	Sol Ring;Spinner of Souls;The Sentry, Golden Guardian;Thornweald Archer;Way of the Paradox;Plains	Fateshaper Aspirant;Elvish Regrower;Hero in Training;Mind Stone;Stone by Sunlight;Forest
+Storm, Windrider	1	2.633	1.955	Ancestor Dragon;Plains	Mold Adder;Forest
+Storm, Windrider	1	0.600	2.532	Austere Command;Inspiring Overseer;Pelakka Wurm;Primeval Bounty;Super-Adaptoid;Forest	Anthem of Champions;Unflinching Courage;Dazzling Angel;Springbloom Druid;Solemn Simulacrum;Plains
+Storm, Windrider	1	-1.967	1.910	Emrakul, the Exigent Doom;Lull;Primeval Bounty	Wilderland Scrounger;Blossom-Blessed Angel;Stone by Sunlight
+Storm, Windrider	1	-0.800	2.358	Archive Arbiter;Fumigate;Inspiring Overseer;Old Fat Spider;Scavenging Ooze;The Sentry, Golden Guardian	Fíli the Pathfinder;Dazzling Angel;Mind Stone;Thought Vessel;Sun-Blessed Healer;Solemn Simulacrum
+Storm, Windrider	1	-0.467	1.435	The Sentry, Golden Guardian	Surgical Precision
+Storm, Windrider	1	-3.900	2.337	Ancestor Dragon;Archive Arbiter;Fumigate;Origin of the Avengers;Return to the Light Realms;Sol Ring	Anthem of Champions;Fateshaper Aspirant;Serpent Specialist;Attercop;Mind Stone;Exemplar of Light
+Storm, Windrider	1	-2.867	2.323	Emrakul, the Exigent Doom;Return to the Light Realms;Sylvan Scavenging;Way of the Mentor;White Widow, Free Agent;Plains	Mold Adder;Unflinching Courage;Dazzling Angel;Surgical Precision;Blossom-Blessed Angel;Forest
+Storm, Windrider	1	-0.700	2.182	Archive Arbiter;Ghalta the Immovable;Primeval Bounty;The Sentry, Golden Guardian;Way of the Mentor;White Widow, Free Agent	Wilderland Scrounger;Hero in Training;Attercop;Blossom-Blessed Angel;Felidar Savior;Stone by Sunlight
+Storm, Windrider	1	5.833	2.268	Dancing from Dark to Dawn;Ghalta the Immovable;Loot, Exuberant Explorer;Regal Caracal;The Vision;Way of the Paradox;Plains	Political Triumph;Beorn's Hospitality;Mold Adder;Reclamation Sage;Mind Stone;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-5.667	2.318	Gleaming Splendor;Pelakka Wurm;Regal Caracal;Super-Adaptoid;The Sentry, Golden Guardian;Way of the Mentor;Forest	Anthem of Champions;Basilisk Collar;Fateshaper Aspirant;Beorn's Hospitality;Mold Adder;Solemn Simulacrum;Plains
+Storm, Windrider	1	-3.000	2.494	Austere Command;Fierce Empath;Greenhouse Propagator;Pelakka Wurm;Return to the Light Realms;Way of the Paradox;Forest	Elvish Regrower;Political Triumph;The Notary Hobbits;Thought Vessel;Sun-Blessed Healer;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	4.867	2.393	Ancestor Dragon;Greenhouse Propagator;Inspiring Overseer;Mazemind Tome;Scavenging Ooze;Way of the Paradox;Forest	Fíli the Pathfinder;Mind Stone;Soul-Guide Lantern;Fynn, the Fangbearer;Exemplar of Light;Stone by Sunlight;Plains
+Storm, Windrider	1	1.100	2.124	Ancestor Dragon;Pelakka Wurm;Regal Caracal;Restore with Empathy;Thornweald Archer;Treetop Snarespinner	Serpent Specialist;Hero in Training;Dazzling Angel;Reclamation Sage;Blossom-Blessed Angel;Solemn Simulacrum
+Storm, Windrider	1	-0.767	1.778	Loot, Exuberant Explorer;Way of the Mentor	Liliana the Faultless;Unflinching Courage
+Storm, Windrider	1	-3.967	2.361	Emrakul, the Exigent Doom;Primeval Bounty;Roads Go Ever, Ever On;Super-Adaptoid;The Vision;Treetop Snarespinner;Plains	Anthem of Champions;Attercop;Worn Powerstone;Felidar Savior;Exemplar of Light;Arcane Signet;Forest
+Storm, Windrider	1	-0.267	2.451	Austere Command;Greenhouse Propagator;Lull;Ruric Thar, Magecrusher;Sol Ring;Way of the Paradox;Forest	Serpent Specialist;Attercop;Springbloom Druid;Fynn, the Fangbearer;Worn Powerstone;Stone by Sunlight;Plains
+Storm, Windrider	1	-0.200	1.128	Ghalta the Immovable	Fateshaper Aspirant
+Storm, Windrider	1	0.833	2.567	Crystal Barricade;Restore with Empathy;Sol Ring;Thornweald Archer;Verdant Kraken;White Widow, Free Agent;Plains	Fateshaper Aspirant;Unflinching Courage;Tarmogoyf;Springbloom Druid;Felidar Savior;Enlightened Confidant;Forest
+Storm, Windrider	1	4.333	2.189	Archive Arbiter;Crystal Barricade;Ghalta the Immovable;Way of the Paradox	Basilisk Collar;Attercop;Mind Stone;Mister Hyde, Monster Within
+Storm, Windrider	1	2.900	2.429	Archive Arbiter;Dancing from Dark to Dawn;Inspiring Overseer;Old Fat Spider;Origin of the Avengers;The Vision	Anthem of Champions;Fateshaper Aspirant;Wilderland Scrounger;Springbloom Druid;Worn Powerstone;Mister Hyde, Monster Within
+Storm, Windrider	1	-2.633	2.372	Ancestor Dragon;Archive Arbiter;Emrakul, the Exigent Doom;Return to the Light Realms;Scavenging Ooze;Spinner of Souls;Forest	Anthem of Champions;Liliana the Faultless;Tarmogoyf;Dazzling Angel;Surgical Precision;Soul-Guide Lantern;Plains
+Storm, Windrider	1	3.067	2.596	Crystal Barricade;Fierce Empath;Ghalta the Immovable;Greenhouse Propagator;Pelakka Wurm;Super-Adaptoid;Plains	Elvish Regrower;Mold Adder;Tarmogoyf;Doc Samson, Super Psychiatrist;Thought Vessel;Enlightened Confidant;Forest
+Storm, Windrider	1	4.100	2.165	Archive Arbiter;Ghalta the Immovable;Regal Caracal;Return to the Light Realms	Fíli the Pathfinder;Elvish Regrower;Hero in Training;Enlightened Confidant
+Storm, Windrider	1	1.033	2.216	Emrakul, the Exigent Doom;Regal Caracal;Restore with Empathy;Return to the Light Realms;Ruric Thar, Magecrusher	Serpent Specialist;Generous Revival;Surgical Precision;Worn Powerstone;Enlightened Confidant
+Storm, Windrider	1	-0.700	1.864	Scavenging Ooze;Solarium Sentry;Treetop Snarespinner;Plains	Liliana the Faultless;Tarmogoyf;Dazzling Angel;Forest
+Storm, Windrider	1	-2.433	2.213	Greenhouse Propagator;Regal Caracal;Restore with Empathy;The Sentry, Golden Guardian	Unflinching Courage;Dazzling Angel;Surgical Precision;Springbloom Druid
+Storm, Windrider	1	1.967	2.399	Archive Arbiter;Fierce Empath;Regal Caracal;Treetop Snarespinner;Plains	Enlightened Confidant;Stone by Sunlight;Mister Hyde, Monster Within;Solemn Simulacrum;Forest
+Storm, Windrider	1	6.067	2.352	Ancestor Dragon;Dancing from Dark to Dawn;Fumigate;Solarium Sentry;Treetop Snarespinner	Mold Adder;Surgical Precision;Blossom-Blessed Angel;Thought Vessel;Solemn Simulacrum
+Storm, Windrider	1	1.833	1.672	Sylvan Scavenging;Way of the Paradox	Basilisk Collar;Fateshaper Aspirant
+Storm, Windrider	1	-5.933	2.151	Dancing from Dark to Dawn;Felidar Retreat;Super-Adaptoid;Verdant Kraken	Mold Adder;Dazzling Angel;Blossom-Blessed Angel;Arcane Signet
+Storm, Windrider	1	-1.167	2.368	Ancestor Dragon;Return to the Light Realms;Roads Go Ever, Ever On;Spinner of Souls;Plains	Surgical Precision;The Notary Hobbits;Doc Samson, Super Psychiatrist;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-4.367	2.391	Dancing from Dark to Dawn;Greenhouse Propagator;Sol Ring;Sylvan Scavenging	Serpent Specialist;Reclamation Sage;Thought Vessel;Arcane Signet
+Storm, Windrider	1	3.000	2.295	Archive Arbiter;Crystal Barricade;Restore with Empathy;White Widow, Free Agent	Mold Adder;Unflinching Courage;Felidar Savior;Thought Vessel
+Storm, Windrider	1	-5.633	1.730	Super-Adaptoid	Reclamation Sage
+Storm, Windrider	1	-7.633	2.397	Felidar Retreat;Inspiring Overseer;Loot, Exuberant Explorer;Solarium Sentry;Super-Adaptoid;Forest	Fateshaper Aspirant;Hero in Training;Beorn's Hospitality;Tarmogoyf;Soul-Guide Lantern;Plains
+Storm, Windrider	1	-3.233	2.535	Inspiring Overseer;Lull;Pelakka Wurm;Return to the Light Realms;Solarium Sentry;Spinner of Souls;Plains	Anthem of Champions;Surgical Precision;The Notary Hobbits;Fynn, the Fangbearer;Thought Vessel;Solemn Simulacrum;Forest
+Storm, Windrider	1	-2.233	1.993	Austere Command;Super-Adaptoid	Tarmogoyf;Sun-Blessed Healer
+Storm, Windrider	1	-1.333	2.105	Primeval Bounty;Scavenging Ooze;Way of the Mentor	Fateshaper Aspirant;Worn Powerstone;Thought Vessel
+Storm, Windrider	1	-1.433	2.565	Loot, Exuberant Explorer;Mazemind Tome;Regal Caracal;Super-Adaptoid;Way of the Paradox;White Widow, Free Agent	Elvish Regrower;Unflinching Courage;Mind Stone;Soul-Guide Lantern;Sun-Blessed Healer;Mister Hyde, Monster Within
+Storm, Windrider	1	-5.967	2.489	Ancestor Dragon;Austere Command;Gleaming Splendor;Roads Go Ever, Ever On;The Sentry, Golden Guardian;Verdant Kraken	Anthem of Champions;Serpent Specialist;Hero in Training;Surgical Precision;Stone by Sunlight;Sun-Blessed Healer
+Storm, Windrider	1	-4.800	2.496	Crystal Barricade;Fumigate;Sol Ring;Solarium Sentry;Spinner of Souls;Treetop Snarespinner	Fíli the Pathfinder;Serpent Specialist;Generous Revival;Soul-Guide Lantern;The Notary Hobbits;Exemplar of Light
+Storm, Windrider	1	0.467	1.564	Spinner of Souls	Stone by Sunlight
+Storm, Windrider	1	-1.600	2.104	Felidar Retreat;Plains	Blossom-Blessed Angel;Forest
+Storm, Windrider	1	-2.733	2.032	Old Fat Spider;The Vision;Forest	Hero in Training;Stone by Sunlight;Plains
+Storm, Windrider	1	-4.233	2.036	Fierce Empath;Inspiring Overseer;Way of the Mentor	Thought Vessel;Enlightened Confidant;Stone by Sunlight
+Storm, Windrider	1	-2.200	2.457	Archive Arbiter;Fumigate;Pelakka Wurm;The Vision;Forest	Liliana the Faultless;The Notary Hobbits;Arcane Signet;Sun-Blessed Healer;Plains
+Storm, Windrider	1	-0.800	2.353	Archive Arbiter;Crystal Barricade;Greenhouse Propagator;Treetop Snarespinner;Plains	Beorn's Hospitality;Dazzling Angel;Mind Stone;Worn Powerstone;Forest
+Storm, Windrider	1	0.967	2.305	Origin of the Avengers;Ruric Thar, Magecrusher;The Vision;Way of the Mentor;Forest	Fíli the Pathfinder;Unflinching Courage;Springbloom Druid;Felidar Savior;Plains
+Storm, Windrider	1	0.600	2.372	Austere Command;Crystal Barricade;Greenhouse Propagator;Lull;Restore with Empathy;Way of the Paradox	Wilderland Scrounger;Dazzling Angel;The Notary Hobbits;Fynn, the Fangbearer;Exemplar of Light;Enlightened Confidant
+Storm, Windrider	1	-2.767	2.301	Felidar Retreat;Sol Ring;Forest	Fíli the Pathfinder;Blossom-Blessed Angel;Plains
+Storm, Windrider	1	1.200	2.224	Crystal Barricade;Gleaming Splendor;Primeval Bounty;Sylvan Scavenging;Treetop Snarespinner	Wilderland Scrounger;Tarmogoyf;Mind Stone;Doc Samson, Super Psychiatrist;Enlightened Confidant
+Storm, Windrider	1	1.200	2.676	Dancing from Dark to Dawn;Greenhouse Propagator;Lull;Ruric Thar, Magecrusher;Sol Ring;Spinner of Souls;Plains	Elvish Regrower;Hero in Training;Surgical Precision;Attercop;Fynn, the Fangbearer;Doc Samson, Super Psychiatrist;Forest
+Storm, Windrider	1	2.400	1.975	Ghalta the Immovable;Plains	Liliana the Faultless;Forest
+Storm, Windrider	1	-0.200	1.721	Fumigate	Mold Adder
+Storm, Windrider	1	-6.267	2.538	Austere Command;Fierce Empath;Fumigate;Loot, Exuberant Explorer;Sol Ring;Sylvan Scavenging;Forest	Fateshaper Aspirant;Hero in Training;Beorn's Hospitality;Dazzling Angel;Doc Samson, Super Psychiatrist;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	1.033	1.388	Treetop Snarespinner	Fíli the Pathfinder
+Storm, Windrider	1	2.900	2.267	Loot, Exuberant Explorer;Origin of the Avengers;Roads Go Ever, Ever On;Solarium Sentry	Generous Revival;Mind Stone;Worn Powerstone;Sun-Blessed Healer
+Storm, Windrider	1	1.333	1.337	Ruric Thar, Magecrusher	Reclamation Sage
+Storm, Windrider	1	-2.633	1.962	Austere Command;Crystal Barricade;Restore with Empathy	Fateshaper Aspirant;Serpent Specialist;Tarmogoyf
+Storm, Windrider	1	3.867	2.163	Ruric Thar, Magecrusher;Spinner of Souls;White Widow, Free Agent;Plains	Generous Revival;Springbloom Druid;Stone by Sunlight;Forest
+Storm, Windrider	1	-7.867	2.140	Crystal Barricade;Fumigate;Pelakka Wurm;Super-Adaptoid	Soul-Guide Lantern;Blossom-Blessed Angel;Stone by Sunlight;Mister Hyde, Monster Within
+Storm, Windrider	1	2.233	1.414	Lull	Attercop
+Storm, Windrider	1	-0.267	2.587	Fumigate;Gleaming Splendor;Primeval Bounty;Verdant Kraken;Way of the Paradox;Plains	Basilisk Collar;Liliana the Faultless;Springbloom Druid;Doc Samson, Super Psychiatrist;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-3.400	2.582	Dancing from Dark to Dawn;Fierce Empath;Lull;Mazemind Tome;Scavenging Ooze;The Sentry, Golden Guardian;Plains	Fateshaper Aspirant;Serpent Specialist;Generous Revival;Surgical Precision;Reclamation Sage;Mind Stone;Forest
+Storm, Windrider	1	-0.367	2.369	Dancing from Dark to Dawn;Inspiring Overseer;Lull;Scavenging Ooze;Way of the Mentor	Political Triumph;Beorn's Hospitality;Springbloom Druid;Doc Samson, Super Psychiatrist;Felidar Savior
+Storm, Windrider	1	3.400	2.042	Ancestor Dragon;Plains	Serpent Specialist;Forest
+Storm, Windrider	1	0.533	2.117	Ancestor Dragon;Greenhouse Propagator;Return to the Light Realms	Hero in Training;Unflinching Courage;Tarmogoyf
+Storm, Windrider	1	-4.133	2.356	Ancestor Dragon;Ghalta the Immovable;Gleaming Splendor;Inspiring Overseer;Return to the Light Realms;Forest	Fateshaper Aspirant;Serpent Specialist;Mold Adder;Worn Powerstone;Arcane Signet;Plains
+Storm, Windrider	1	-0.233	2.341	Archive Arbiter;Restore with Empathy;Spinner of Souls;Verdant Kraken;Way of the Paradox	Anthem of Champions;Liliana the Faultless;Mold Adder;Tarmogoyf;Mind Stone
+Storm, Windrider	1	-2.133	1.849	Restore with Empathy;Scavenging Ooze	Worn Powerstone;Sun-Blessed Healer
+Storm, Windrider	1	-6.900	2.371	Crystal Barricade;Fumigate;Greenhouse Propagator;Mazemind Tome;Pelakka Wurm;Return to the Light Realms;Plains	Elvish Regrower;Hero in Training;Generous Revival;Surgical Precision;Exemplar of Light;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-5.400	2.457	Austere Command;Gleaming Splendor;Greenhouse Propagator;Inspiring Overseer;Mazemind Tome;Pelakka Wurm	Fateshaper Aspirant;Tarmogoyf;Mind Stone;Felidar Savior;Sun-Blessed Healer;Solemn Simulacrum
+Storm, Windrider	1	-0.667	2.410	Austere Command;Ghalta the Immovable;Old Fat Spider;Pelakka Wurm;Restore with Empathy;Way of the Paradox;Forest	Hero in Training;Dazzling Angel;Doc Samson, Super Psychiatrist;Arcane Signet;Enlightened Confidant;Solemn Simulacrum;Plains
+Storm, Windrider	1	-4.700	1.992	Felidar Retreat;Super-Adaptoid	Springbloom Druid;Solemn Simulacrum
+Storm, Windrider	1	-5.267	2.384	Crystal Barricade;Old Fat Spider;Ruric Thar, Magecrusher;Sol Ring;Thornweald Archer	Fateshaper Aspirant;Liliana the Faultless;Blossom-Blessed Angel;Fynn, the Fangbearer;Stone by Sunlight
+Storm, Windrider	1	-7.333	2.184	Austere Command;Emrakul, the Exigent Doom;Gleaming Splendor;Primeval Bounty	Basilisk Collar;Liliana the Faultless;Felidar Savior;Arcane Signet
+Storm, Windrider	1	-3.400	1.746	Lull;Roads Go Ever, Ever On;Forest	Tarmogoyf;Stone by Sunlight;Plains
+Storm, Windrider	1	-3.000	2.365	Fumigate;Ruric Thar, Magecrusher;White Widow, Free Agent;Plains	Liliana the Faultless;Reclamation Sage;Solemn Simulacrum;Forest
+Storm, Windrider	1	-1.200	1.898	Ruric Thar, Magecrusher;Treetop Snarespinner	Blossom-Blessed Angel;Arcane Signet
+Storm, Windrider	1	-2.700	1.779	Fumigate;Forest	Fíli the Pathfinder;Plains
+Storm, Windrider	1	-6.433	2.359	Austere Command;Emrakul, the Exigent Doom;Primeval Bounty;Scavenging Ooze;The Vision;Way of the Paradox	Fateshaper Aspirant;Mold Adder;Felidar Savior;Arcane Signet;Stone by Sunlight;Mister Hyde, Monster Within
+Storm, Windrider	1	-6.300	2.418	Austere Command;Felidar Retreat;Primeval Bounty;Restore with Empathy;Way of the Paradox;White Widow, Free Agent;Plains	Fateshaper Aspirant;Serpent Specialist;Beorn's Hospitality;Mold Adder;Springbloom Druid;Doc Samson, Super Psychiatrist;Forest
+Storm, Windrider	1	-0.467	2.415	Ancestor Dragon;Solarium Sentry;The Vision;White Widow, Free Agent;Plains	Political Triumph;The Notary Hobbits;Springbloom Druid;Doc Samson, Super Psychiatrist;Forest
+Storm, Windrider	1	3.733	2.390	Archive Arbiter;Ruric Thar, Magecrusher;White Widow, Free Agent;Forest	Springbloom Druid;Blossom-Blessed Angel;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	-0.433	2.383	Crystal Barricade;Ghalta the Immovable;Loot, Exuberant Explorer;Plains	Serpent Specialist;Tarmogoyf;Mister Hyde, Monster Within;Forest
+Storm, Windrider	1	-1.000	2.331	Loot, Exuberant Explorer;Lull;Old Fat Spider;Return to the Light Realms;Plains	Wilderland Scrounger;Dazzling Angel;Doc Samson, Super Psychiatrist;Enlightened Confidant;Forest
+Storm, Windrider	1	-9.400	2.492	Ghalta the Immovable;Origin of the Avengers;Pelakka Wurm;Return to the Light Realms;Sol Ring;Super-Adaptoid	Fateshaper Aspirant;Liliana the Faultless;Serpent Specialist;Beorn's Hospitality;Mold Adder;Reclamation Sage
+Storm, Windrider	1	0.133	1.796	Solarium Sentry;Plains	Reclamation Sage;Forest
+Storm, Windrider	1	-2.367	2.450	Felidar Retreat;Fumigate;Ghalta the Immovable;Mazemind Tome;Solarium Sentry;Forest	Fateshaper Aspirant;Serpent Specialist;Reclamation Sage;The Notary Hobbits;Thought Vessel;Plains
+Storm, Windrider	1	-5.533	2.392	Ancestor Dragon;Ghalta the Immovable;Lull;Return to the Light Realms;Spinner of Souls;Sylvan Scavenging	Basilisk Collar;Wilderland Scrounger;Hero in Training;Fynn, the Fangbearer;Stone by Sunlight;Solemn Simulacrum
+Storm, Windrider	1	-2.800	1.441	Scavenging Ooze	Unflinching Courage
+Storm, Windrider	1	-6.333	2.340	Austere Command;Gleaming Splendor;Inspiring Overseer;Origin of the Avengers;Restore with Empathy;Scavenging Ooze	Liliana the Faultless;Elvish Regrower;Beorn's Hospitality;Blossom-Blessed Angel;Worn Powerstone;Enlightened Confidant
+Storm, Windrider	1	-2.300	2.195	Origin of the Avengers;Regal Caracal;Sylvan Scavenging	Elvish Regrower;Tarmogoyf;Arcane Signet
+Storm, Windrider	1	-5.300	2.380	Crystal Barricade;Felidar Retreat;Loot, Exuberant Explorer;Old Fat Spider;Return to the Light Realms;Thornweald Archer	Hero in Training;Mold Adder;Surgical Precision;Springbloom Druid;Blossom-Blessed Angel;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-2.233	1.798	Sylvan Scavenging;Plains	Surgical Precision;Forest
+Storm, Windrider	1	-3.300	2.522	Archive Arbiter;Crystal Barricade;Old Fat Spider;Origin of the Avengers;Ruric Thar, Magecrusher;Thornweald Archer;Forest	Soul-Guide Lantern;The Notary Hobbits;Arcane Signet;Stone by Sunlight;Mister Hyde, Monster Within;Solemn Simulacrum;Plains
+Storm, Windrider	1	0.500	1.720	Ruric Thar, Magecrusher;Scavenging Ooze	Felidar Savior;Mister Hyde, Monster Within
+Storm, Windrider	1	-3.333	2.510	Crystal Barricade;Regal Caracal;Return to the Light Realms;Ruric Thar, Magecrusher;Super-Adaptoid;Thornweald Archer	Fíli the Pathfinder;Attercop;Mind Stone;Springbloom Druid;Stone by Sunlight;Solemn Simulacrum
+Storm, Windrider	1	-4.300	2.384	Archive Arbiter;Crystal Barricade;Way of the Mentor;White Widow, Free Agent	Fíli the Pathfinder;Surgical Precision;Doc Samson, Super Psychiatrist;Felidar Savior
+Storm, Windrider	1	-3.167	2.194	Primeval Bounty;Sylvan Scavenging;The Vision;Plains	Unflinching Courage;Felidar Savior;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-1.933	1.634	Thornweald Archer;Forest	Sun-Blessed Healer;Plains
+Storm, Windrider	1	-5.767	2.418	Ancestor Dragon;Fierce Empath;Greenhouse Propagator;Old Fat Spider;Solarium Sentry;Verdant Kraken	Wilderland Scrounger;Political Triumph;Surgical Precision;Attercop;Enlightened Confidant;Mister Hyde, Monster Within
+Storm, Windrider	1	-2.067	1.932	Archive Arbiter;Primeval Bounty	Fíli the Pathfinder;Felidar Savior
+Storm, Windrider	1	-2.500	2.289	Felidar Retreat;Sylvan Scavenging;Forest	Hero in Training;Generous Revival;Plains
+Storm, Windrider	1	0.000	2.427	Ancestor Dragon;Fierce Empath;Ruric Thar, Magecrusher;Super-Adaptoid;Plains	Hero in Training;Generous Revival;Arcane Signet;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-3.967	2.496	Austere Command;Fierce Empath;Fumigate;Old Fat Spider;Sylvan Scavenging;Way of the Paradox;Plains	Basilisk Collar;Fíli the Pathfinder;Serpent Specialist;Tarmogoyf;Dazzling Angel;Soul-Guide Lantern;Forest
+Storm, Windrider	1	1.867	1.843	Pelakka Wurm;Forest	Sun-Blessed Healer;Plains
+Storm, Windrider	1	0.200	1.787	Pelakka Wurm;Forest	Arcane Signet;Plains
+Storm, Windrider	1	-1.200	2.013	Origin of the Avengers;Thornweald Archer;Forest	Anthem of Champions;Sun-Blessed Healer;Plains
+Storm, Windrider	1	-3.067	2.337	Inspiring Overseer;Restore with Empathy;Verdant Kraken;Way of the Paradox;Plains	Basilisk Collar;Wilderland Scrounger;Mold Adder;Enlightened Confidant;Forest
+Storm, Windrider	1	-13.733	2.512	Emrakul, the Exigent Doom;Ghalta the Immovable;Inspiring Overseer;Mazemind Tome;Solarium Sentry;Super-Adaptoid;Plains	Fateshaper Aspirant;Wilderland Scrounger;Mold Adder;Soul-Guide Lantern;The Notary Hobbits;Fynn, the Fangbearer;Forest
+Storm, Windrider	1	-6.567	2.551	Austere Command;Fierce Empath;Ghalta the Immovable;Primeval Bounty;The Sentry, Golden Guardian;White Widow, Free Agent;Forest	Anthem of Champions;Political Triumph;Unflinching Courage;Dazzling Angel;Felidar Savior;Exemplar of Light;Plains
+Storm, Windrider	1	-3.033	1.699	Return to the Light Realms;Forest	Exemplar of Light;Plains
+Storm, Windrider	1	-3.100	2.412	Ancestor Dragon;Crystal Barricade;Ghalta the Immovable;The Sentry, Golden Guardian;Treetop Snarespinner;White Widow, Free Agent;Forest	Liliana the Faultless;Mold Adder;Generous Revival;The Notary Hobbits;Enlightened Confidant;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	-8.400	2.146	Dancing from Dark to Dawn;Primeval Bounty;The Sentry, Golden Guardian	Liliana the Faultless;Attercop;Blossom-Blessed Angel
+Storm, Windrider	1	-1.200	2.659	Austere Command;Origin of the Avengers;Primeval Bounty;Roads Go Ever, Ever On;Scavenging Ooze;Thornweald Archer	Fíli the Pathfinder;Fateshaper Aspirant;Hero in Training;Beorn's Hospitality;Exemplar of Light;Arcane Signet
+Storm, Windrider	1	-0.500	1.483	Ancestor Dragon	Solemn Simulacrum
+Storm, Windrider	1	-3.733	2.477	Dancing from Dark to Dawn;Fumigate;Mazemind Tome;Return to the Light Realms;Way of the Paradox	Unflinching Courage;Dazzling Angel;The Notary Hobbits;Arcane Signet;Sun-Blessed Healer
+Storm, Windrider	1	-5.233	2.360	Fierce Empath;Old Fat Spider;Ruric Thar, Magecrusher;Sylvan Scavenging;The Vision;Treetop Snarespinner	Fíli the Pathfinder;Serpent Specialist;Dazzling Angel;Attercop;Reclamation Sage;Blossom-Blessed Angel
+Storm, Windrider	1	-4.300	2.549	Archive Arbiter;Inspiring Overseer;Loot, Exuberant Explorer;Roads Go Ever, Ever On;Sylvan Scavenging;The Vision	Serpent Specialist;Tarmogoyf;Reclamation Sage;Springbloom Druid;Enlightened Confidant;Sun-Blessed Healer
+Storm, Windrider	1	-5.600	2.371	Fumigate;Inspiring Overseer;Ruric Thar, Magecrusher;Sylvan Scavenging;The Sentry, Golden Guardian;Treetop Snarespinner	Fateshaper Aspirant;Liliana the Faultless;Generous Revival;Doc Samson, Super Psychiatrist;Enlightened Confidant;Solemn Simulacrum
+Storm, Windrider	1	-5.500	2.470	Mazemind Tome;Regal Caracal;Roads Go Ever, Ever On;Scavenging Ooze;The Vision;Verdant Kraken;Forest	Fateshaper Aspirant;Political Triumph;Unflinching Courage;Blossom-Blessed Angel;Felidar Savior;Mister Hyde, Monster Within;Plains
+Storm, Windrider	1	-5.367	2.461	Scavenging Ooze;Spinner of Souls;Super-Adaptoid;Verdant Kraken;Forest	Basilisk Collar;Elvish Regrower;Doc Samson, Super Psychiatrist;Sun-Blessed Healer;Plains
+Storm, Windrider	1	-5.933	2.115	Scavenging Ooze;The Sentry, Golden Guardian;Way of the Paradox;Plains	Political Triumph;Surgical Precision;Arcane Signet;Forest
+Storm, Windrider	1	-5.667	2.478	Crystal Barricade;Dancing from Dark to Dawn;Felidar Retreat;Ruric Thar, Magecrusher;Spinner of Souls;The Sentry, Golden Guardian	Fíli the Pathfinder;Political Triumph;Beorn's Hospitality;Attercop;Reclamation Sage;Springbloom Druid
+Storm, Windrider	1	-2.500	2.278	Dancing from Dark to Dawn;Lull;Primeval Bounty;Verdant Kraken	Political Triumph;Unflinching Courage;Enlightened Confidant;Mister Hyde, Monster Within
+Storm, Windrider	1	-2.700	2.115	Crystal Barricade;Ghalta the Immovable;Restore with Empathy	Surgical Precision;Attercop;Sun-Blessed Healer
+Storm, Windrider	1	-1.933	2.350	Fierce Empath;Way of the Paradox;Forest	Serpent Specialist;Enlightened Confidant;Plains
+Storm, Windrider	1	-3.100	2.456	Ancestor Dragon;Crystal Barricade;Fierce Empath;Lull;Pelakka Wurm;Way of the Mentor;Forest	Fateshaper Aspirant;Wilderland Scrounger;Liliana the Faultless;Hero in Training;Mind Stone;Arcane Signet;Plains
+Storm, Windrider	1	-3.367	1.982	Dancing from Dark to Dawn;Forest	Arcane Signet;Plains
+Storm, Windrider	1	-7.233	2.417	Dancing from Dark to Dawn;Felidar Retreat;Solarium Sentry;Spinner of Souls	Basilisk Collar;Beorn's Hospitality;Soul-Guide Lantern;Felidar Savior
+Storm, Windrider	1	-2.367	2.026	Felidar Retreat;Plains	Fíli the Pathfinder;Forest
+Storm, Windrider	1	-1.533	1.867	Ancestor Dragon;Scavenging Ooze	Fateshaper Aspirant;Arcane Signet
+Storm, Windrider	1	0.667	2.091	Ancestor Dragon;Ghalta the Immovable;Treetop Snarespinner	Worn Powerstone;Exemplar of Light;Solemn Simulacrum
+Storm, Windrider	1	-1.367	2.335	Ancestor Dragon;Origin of the Avengers;Restore with Empathy;Treetop Snarespinner	Serpent Specialist;Beorn's Hospitality;Worn Powerstone;Sun-Blessed Healer
+Storm, Windrider	1	-2.667	1.481	Thornweald Archer;Plains	Tarmogoyf;Forest
+Storm, Windrider	1	-1.333	1.547	Greenhouse Propagator	Serpent Specialist
+Storm, Windrider	1	-3.200	1.690	Inspiring Overseer	Sun-Blessed Healer
+Storm, Windrider	1	-2.433	2.398	Ancestor Dragon;Lull;Old Fat Spider;Origin of the Avengers;Spinner of Souls;Way of the Paradox;Plains	Basilisk Collar;Fíli the Pathfinder;Tarmogoyf;Felidar Savior;Stone by Sunlight;Solemn Simulacrum;Forest
+Storm, Windrider	1	-8.067	2.527	Gleaming Splendor;Regal Caracal;Scavenging Ooze;Solarium Sentry;Spinner of Souls;Verdant Kraken	Basilisk Collar;Fíli the Pathfinder;Surgical Precision;Exemplar of Light;Stone by Sunlight;Solemn Simulacrum
+Storm, Windrider	1	-4.767	2.216	Old Fat Spider;Way of the Mentor;Plains	Felidar Savior;Stone by Sunlight;Forest
+Storm, Windrider	1	-0.800	2.132	Ghalta the Immovable;Verdant Kraken;Forest	Basilisk Collar;Arcane Signet;Plains
+Storm, Windrider	1	-2.767	2.052	Greenhouse Propagator;Regal Caracal;Forest	Beorn's Hospitality;Fynn, the Fangbearer;Plains
+Storm, Windrider	1	-4.833	2.415	Origin of the Avengers;Primeval Bounty;Regal Caracal;Return to the Light Realms;Sol Ring;Solarium Sentry	Beorn's Hospitality;Dazzling Angel;Generous Revival;Worn Powerstone;Thought Vessel;Enlightened Confidant
+Storm, Windrider	1	-5.767	2.624	Emrakul, the Exigent Doom;Mazemind Tome;Old Fat Spider;Restore with Empathy;Scavenging Ooze;Way of the Mentor	Fíli the Pathfinder;Serpent Specialist;Beorn's Hospitality;Mold Adder;Thought Vessel;Arcane Signet
+Storm, Windrider	1	-2.433	2.348	Primeval Bounty;Return to the Light Realms;Spinner of Souls;White Widow, Free Agent;Forest	Mind Stone;Felidar Savior;Exemplar of Light;Thought Vessel;Plains
+Storm, Windrider	1	-6.367	2.609	Dancing from Dark to Dawn;Ghalta the Immovable;Roads Go Ever, Ever On;Scavenging Ooze;The Sentry, Golden Guardian;White Widow, Free Agent;Forest	Anthem of Champions;Beorn's Hospitality;Generous Revival;Reclamation Sage;Fynn, the Fangbearer;Solemn Simulacrum;Plains
+Storm, Windrider	1	-2.633	1.657	Inspiring Overseer	The Notary Hobbits
+Storm, Windrider	1	-3.133	1.279	Restore with Empathy	Serpent Specialist
+Storm, Windrider	1	-2.500	2.383	Greenhouse Propagator;Origin of the Avengers;Restore with Empathy;Roads Go Ever, Ever On;Super-Adaptoid;Way of the Mentor	Fíli the Pathfinder;Beorn's Hospitality;Doc Samson, Super Psychiatrist;Thought Vessel;Mister Hyde, Monster Within;Solemn Simulacrum
+Storm, Windrider	1	0.100	2.002	Emrakul, the Exigent Doom;Scavenging Ooze	Attercop;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-3.800	2.346	Ghalta the Immovable;Lull;Mazemind Tome;Old Fat Spider;Scavenging Ooze;Super-Adaptoid;Forest	Fateshaper Aspirant;Wilderland Scrounger;Elvish Regrower;Political Triumph;Attercop;Blossom-Blessed Angel;Plains
+Storm, Windrider	1	-4.700	2.348	Fierce Empath;Roads Go Ever, Ever On;Ruric Thar, Magecrusher;Sylvan Scavenging;Thornweald Archer	Wilderland Scrounger;Elvish Regrower;Soul-Guide Lantern;Enlightened Confidant;Stone by Sunlight
+Storm, Windrider	1	-0.100	2.185	Felidar Retreat;Verdant Kraken;Way of the Mentor	Anthem of Champions;Fíli the Pathfinder;Surgical Precision
+Storm, Windrider	1	-0.567	2.506	Archive Arbiter;Restore with Empathy;Ruric Thar, Magecrusher;Scavenging Ooze;Solarium Sentry;Way of the Paradox;Plains	Basilisk Collar;Wilderland Scrounger;Surgical Precision;The Notary Hobbits;Fynn, the Fangbearer;Arcane Signet;Forest
+Storm, Windrider	1	-0.733	2.327	Archive Arbiter;Austere Command;Restore with Empathy;Spinner of Souls	Fateshaper Aspirant;Wilderland Scrounger;Hero in Training;Mister Hyde, Monster Within
+Storm, Windrider	1	-4.100	2.352	Emrakul, the Exigent Doom;Return to the Light Realms;Ruric Thar, Magecrusher;Plains	Fíli the Pathfinder;Political Triumph;Springbloom Druid;Forest
+Storm, Windrider	1	-3.400	2.640	Austere Command;Ghalta the Immovable;Origin of the Avengers;The Sentry, Golden Guardian;Way of the Paradox;White Widow, Free Agent;Forest	Liliana the Faultless;Attercop;Mind Stone;The Notary Hobbits;Felidar Savior;Exemplar of Light;Plains
+Storm, Windrider	1	-3.200	2.456	Austere Command;Fumigate;Restore with Empathy;Roads Go Ever, Ever On;White Widow, Free Agent;Forest	Fateshaper Aspirant;Serpent Specialist;Beorn's Hospitality;Attercop;The Notary Hobbits;Plains
+Storm, Windrider	1	-2.900	2.457	Ancestor Dragon;Archive Arbiter;Crystal Barricade;Restore with Empathy;Way of the Paradox;White Widow, Free Agent	Elvish Regrower;Mold Adder;Generous Revival;Mind Stone;Doc Samson, Super Psychiatrist;Mister Hyde, Monster Within
+Storm, Windrider	1	-4.567	1.835	Super-Adaptoid;Way of the Paradox	Fateshaper Aspirant;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-3.200	1.745	The Sentry, Golden Guardian;Plains	Exemplar of Light;Forest
+Storm, Windrider	1	-7.833	2.439	Crystal Barricade;Emrakul, the Exigent Doom;Felidar Retreat;Mazemind Tome;Scavenging Ooze;Sylvan Scavenging;Plains	Elvish Regrower;Tarmogoyf;Felidar Savior;Exemplar of Light;Thought Vessel;Enlightened Confidant;Forest
+Storm, Windrider	1	2.633	1.596	Old Fat Spider	Worn Powerstone
+Storm, Windrider	1	2.933	2.156	Lull;Mazemind Tome;Pelakka Wurm;Scavenging Ooze;Forest	Anthem of Champions;Liliana the Faultless;Unflinching Courage;Attercop;Plains
+Storm, Windrider	1	-0.267	2.178	Crystal Barricade;Fierce Empath;Plains	Fateshaper Aspirant;Blossom-Blessed Angel;Forest
+Storm, Windrider	1	-6.800	2.400	Emrakul, the Exigent Doom;Origin of the Avengers;Ruric Thar, Magecrusher;Scavenging Ooze;The Sentry, Golden Guardian	Serpent Specialist;Political Triumph;Dazzling Angel;Mind Stone;The Notary Hobbits
+Storm, Windrider	1	-1.467	1.479	Spinner of Souls	Fynn, the Fangbearer
+Storm, Windrider	1	3.833	2.174	Ancestor Dragon;Pelakka Wurm;Verdant Kraken	Liliana the Faultless;Blossom-Blessed Angel;Solemn Simulacrum
+Storm, Windrider	1	1.467	1.680	Greenhouse Propagator	The Notary Hobbits
+Storm, Windrider	1	-8.500	2.525	Emrakul, the Exigent Doom;Greenhouse Propagator;Mazemind Tome;Origin of the Avengers;Sylvan Scavenging;Verdant Kraken	Fateshaper Aspirant;Liliana the Faultless;Dazzling Angel;Reclamation Sage;Doc Samson, Super Psychiatrist;Stone by Sunlight
+Storm, Windrider	1	-2.800	2.366	Ghalta the Immovable;Greenhouse Propagator;Lull;Regal Caracal;Return to the Light Realms;Way of the Paradox	Unflinching Courage;Worn Powerstone;Felidar Savior;Exemplar of Light;Thought Vessel;Enlightened Confidant
+Storm, Windrider	1	-2.800	1.913	Felidar Retreat;Way of the Paradox	Doc Samson, Super Psychiatrist;Thought Vessel
+Storm, Windrider	1	3.267	2.290	Fumigate;Old Fat Spider;Sylvan Scavenging;Plains	Anthem of Champions;Arcane Signet;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-3.467	2.633	Austere Command;Fierce Empath;Fumigate;Mazemind Tome;Origin of the Avengers;Regal Caracal;Plains	Fateshaper Aspirant;Political Triumph;Unflinching Courage;Surgical Precision;Soul-Guide Lantern;Enlightened Confidant;Forest
+Storm, Windrider	1	-1.233	1.607	Ghalta the Immovable;Forest	Unflinching Courage;Plains
+Storm, Windrider	1	-4.800	2.358	Austere Command;Fierce Empath;Inspiring Overseer;Lull;Origin of the Avengers;Way of the Mentor;Plains	Fateshaper Aspirant;Dazzling Angel;Generous Revival;Blossom-Blessed Angel;Worn Powerstone;Arcane Signet;Forest
+Storm, Windrider	1	-6.733	2.522	Crystal Barricade;Fierce Empath;Fumigate;Primeval Bounty;Sylvan Scavenging;Thornweald Archer;Plains	Beorn's Hospitality;Surgical Precision;Blossom-Blessed Angel;Doc Samson, Super Psychiatrist;Stone by Sunlight;Sun-Blessed Healer;Forest
+Storm, Windrider	1	-4.800	2.531	Inspiring Overseer;Primeval Bounty;Spinner of Souls;Verdant Kraken;Way of the Mentor;Forest	Unflinching Courage;Mind Stone;Thought Vessel;Sun-Blessed Healer;Solemn Simulacrum;Plains
+Storm, Windrider	1	-1.967	1.374	Felidar Retreat	Beorn's Hospitality
+Storm, Windrider	1	-1.167	2.176	Dancing from Dark to Dawn;Primeval Bounty;The Sentry, Golden Guardian	Surgical Precision;Reclamation Sage;Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-0.933	2.479	Fumigate;Lull;Origin of the Avengers;Roads Go Ever, Ever On;Scavenging Ooze;Treetop Snarespinner	Liliana the Faultless;Beorn's Hospitality;Attercop;Springbloom Druid;Blossom-Blessed Angel;Sun-Blessed Healer
+Storm, Windrider	1	-2.600	2.190	Felidar Retreat;Gleaming Splendor;Forest	Attercop;Soul-Guide Lantern;Plains
+Storm, Windrider	1	0.067	2.489	Austere Command;Felidar Retreat;Pelakka Wurm;Regal Caracal;Restore with Empathy;Ruric Thar, Magecrusher;Forest	Anthem of Champions;Hero in Training;Political Triumph;Unflinching Courage;Dazzling Angel;Enlightened Confidant;Plains
+Storm, Windrider	1	-1.733	2.484	Ancestor Dragon;Austere Command;Inspiring Overseer;Primeval Bounty;Way of the Mentor;White Widow, Free Agent	Fateshaper Aspirant;Beorn's Hospitality;Reclamation Sage;Thought Vessel;Enlightened Confidant;Mister Hyde, Monster Within
+Storm, Windrider	1	-1.567	1.285	Ghalta the Immovable	Wilderland Scrounger
+Storm, Windrider	1	1.133	1.558	Old Fat Spider	Doc Samson, Super Psychiatrist
+Storm, Windrider	1	-1.600	2.380	Austere Command;Dancing from Dark to Dawn;Felidar Retreat;Regal Caracal;Spinner of Souls;Treetop Snarespinner	Basilisk Collar;Wilderland Scrounger;Beorn's Hospitality;Attercop;Doc Samson, Super Psychiatrist;Felidar Savior
+Storm, Windrider	1	-12.467	2.406	Emrakul, the Exigent Doom;Old Fat Spider;Roads Go Ever, Ever On;Spinner of Souls;The Sentry, Golden Guardian;Way of the Mentor	Basilisk Collar;Fateshaper Aspirant;Beorn's Hospitality;Reclamation Sage;Soul-Guide Lantern;Worn Powerstone

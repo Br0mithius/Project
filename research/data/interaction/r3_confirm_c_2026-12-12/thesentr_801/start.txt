@@ -2,15 +2,16 @@ Commander
 1 The Sentry, Golden Guardian
 
 Deck
+1 Ancestor Dragon
 1 Arcane Signet
 1 Archive Arbiter
 1 Austere Command
 1 Avengers Tower
 1 Basilisk Collar
 1 Baxter Building
+1 Captain America's Shield
 1 Castle Doom
 1 Celebrate the Mountain-king
-1 Charming Prince
 1 Command Tower
 1 Cosmic Cube
 1 Crystal Barricade
@@ -31,8 +32,6 @@ Deck
 1 Hero in Training
 1 Inspiring Overseer
 1 Kindred Judgment
-1 Leyline Axe
-1 Liliana the Faultless
 1 Lyra Dawnbringer
 1 Mazemind Tome
 1 Origin of the Avengers
@@ -51,6 +50,7 @@ Deck
 1 The Mind Stone
 1 The Ten Rings
 1 The Vision
+1 Valkyrie's Call
 1 Villainous Hideout
 1 Way of the Mentor
 1 Zetalpa, Primal Dawn

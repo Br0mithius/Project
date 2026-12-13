@@ -1,12 +1,11 @@
 refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
-== Thor Odinson round 1 (1077 s)
-480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.88 with pairs (gamma 0, lambda 0.7914263943107054), 2.88 cards only, 6.60 predicting 0, noise floor 2.92
-Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.84, cards-only model 2.80, builder's scores 7.48 (rescaled 5.28), predicting 0 19.60. Pairs - cards +0.03 [95% -0.01, +0.08]; cards - builder -2.48 [95% -3.64, -1.36]
-Proposal (predicted +1.28 ± 0.58): out Ancestor Dragon, Archive Arbiter, Fateshaper Aspirant | in Gilded Lotus, Thalia, the Survivor, Healer's Hawk
-Confirmed on fresh games: +0.15 ± 0.37 -> not kept
-  best bench cards (model): Gilded Lotus +0.44; Healer's Hawk +0.01; Hawkeye, Young Avenger +0.01; Artifist Acumen -0.04; Thalia, the Survivor -0.05; Fellwar Stone -0.14
-  weakest deck cards (model): Archive Arbiter -0.36; Mind Stone -0.28; Ancestor Dragon -0.28; Fateshaper Aspirant -0.24; Arcane Signet -0.23; Liliana the Faultless -0.19
-optimiser took 2878 s
+== Thor Odinson round 1 (1008 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.78 with pairs (gamma 0, lambda 0.9083860918311512), 2.78 cards only, 5.96 predicting 0, noise floor 2.84
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.26, cards-only model 3.25, builder's scores 6.62 (rescaled 4.99), predicting 0 17.84. Pairs - cards +0.01 [95% -0.03, +0.06]; cards - builder -1.74 [95% -2.91, -0.53]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Gilded Lotus +0.02; Healer's Hawk -0.03; Drakuseth, Maw of Flames -0.12; Roads Go Ever, Ever On -0.12; Skyknight Squire -0.13; Thalia, the Survivor -0.16
+  weakest deck cards (model): Fateshaper Aspirant -0.47; Archive Arbiter -0.37; Arcane Signet -0.33; Ancestor Dragon -0.31; Mind Stone -0.26; White Widow, Free Agent -0.25
+optimiser took 2809 s
 judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
 judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
 judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
