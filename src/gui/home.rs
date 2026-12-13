@@ -126,9 +126,15 @@ impl GuiApp {
                     Tab::Build,
                 ));
             }
-            if lands > cap {
+            // The builder's limit is a rule of thumb, not a league rule: only a mana base
+            // outside the usual range is worth a to-do.
+            let (lo, hi) = analysis::land_range(&self.rules);
+            if lands > hi || lands < lo {
                 todo.push((
-                    format!("{} land-equivalents: over the cap of {}.", lands, cap),
+                    format!(
+                        "{} land-equivalents: outside the usual {}-{} (auto-build uses {}).",
+                        lands, lo, hi, cap
+                    ),
                     Tab::Stats,
                 ));
             }
@@ -322,11 +328,25 @@ impl GuiApp {
     }
 }
 
-/// A one-line summary with the full explanation on hover (a "(?)" marks it).
+/// A one-line summary with the full explanation behind a "(?)": shown on hover, and kept
+/// open below the line by a click or tap (a phone has no hover).
 pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
+    // Keyed by where it is drawn as well as its text, so two identical lines open separately.
+    let id = ui.make_persistent_id(("help", short));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(short).weak());
-        ui.label(RichText::new("(?)").color(GOLD))
-            .on_hover_text(long);
+        let mark = if open { "(hide)" } else { "(?)" };
+        let r = ui
+            .add(egui::Label::new(RichText::new(mark).color(GOLD)).sense(egui::Sense::click()))
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let r = if open { r } else { r.on_hover_text(long) };
+        if r.clicked() {
+            open = !open;
+            ui.data_mut(|d| d.insert_temp(id, open));
+        }
     });
+    if open {
+        ui.label(RichText::new(long).small());
+    }
 }
