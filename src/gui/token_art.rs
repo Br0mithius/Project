@@ -155,9 +155,9 @@ impl TokenArtDb {
                 continue;
             }
             if x.creature {
-                // The engine names a token by its first creature type ("Cat Beast" is a
-                // "Cat token").
-                if a.subtypes().first() == Some(&kind_l) {
+                // The engine names a token by one of its creature types, not always the
+                // printed first ("Cat Beast" can be a "Beast token").
+                if a.subtypes().contains(&kind_l) {
                     score += 8;
                 } else {
                     score -= 20;
