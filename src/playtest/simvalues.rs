@@ -170,7 +170,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    player. Thranduil, the Elvenking has the activated (and mana) abilities of Elf cards in
 //    its controller's graveyard. Coverage 1,266 exact / 2 approximate (Echo, Scientist
 //    Supreme: bots don't respond to their own stack items) / 0 no effect, of 1,268.
-pub const SIM_VERSION: u32 = 29;
+// 30: bots adopt PW_KEEP (pilot, PR 147): no minus loyalty ability that kills their own
+//    non-token planeswalker unless that's worth it; +0.90 +- 0.02 one seat on the reviewer's
+//    fresh seeds, mostly Drake's and JD's decks. League and peer games change. Thanos's hero
+//    rate drops about 1.3 points because Drake's and JD's planeswalkers now survive: the field
+//    got stronger, not a regression (the Thanos gate was not worse in review).
+pub const SIM_VERSION: u32 = 30;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
