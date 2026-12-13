@@ -294,13 +294,15 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (up to 3 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Optimise deck" } else { "Optimise deck (up to 3 min)" }))
+                    .on_hover_text(WEB_OPT_TIME)
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (up to 20 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Optimise thoroughly" } else { "Optimise thoroughly (up to 20 min)" }))
+                    .on_hover_text(WEB_OPT_TIME)
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
@@ -332,7 +334,7 @@ impl GuiApp {
                     .hint_text("card name")
                     .desired_width(200.0),
             );
-            if ui.button("Mark").clicked() {
+            if ui.button("Mark not claimable").clicked() {
                 let q = self.opt.unavailable_text.trim().to_string();
                 match self.db.get(&q).map(|c| c.name.clone()) {
                     Some(name) => match crate::upgrades::mark_unavailable(&self.data_dir, &name) {
@@ -380,7 +382,7 @@ impl GuiApp {
                     show_claims(ui, c);
                 }
                 if self.opt.report.is_none() && self.opt.claims.is_none() {
-                    ui.label(RichText::new("No results yet.").weak());
+                    ui.label(RichText::new("No results yet. Optimise races whole-deck builds and single swaps against your deck; Deep optimise is slower and learns what each card is worth in this deck; Test Public Pool claims ranks what you could claim. Your deck only changes if you apply a result.").weak());
                 }
             });
     }
@@ -581,10 +583,21 @@ fn deep_plan() -> (crate::interact::Plan, usize) {
     }
 }
 
+/// The web version runs the optimiser on one worker, so the desktop's minutes don't hold.
+const WEB: bool = cfg!(target_arch = "wasm32");
+const WEB_OPT_TIME: &str = if WEB {
+    "The desktop app takes up to 3 min (quick) or 20 min (thorough). In a browser this runs on one worker and takes several times longer; keep the page open and the screen on. The time left shows once it starts."
+} else {
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games."
+};
+
 fn deep_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
         return "Deep optimise (smaller plan for this device, keep the screen on)";
+    }
+    if WEB {
+        return "Deep optimise (card values in this deck, an hour or more)";
     }
     "Deep optimise (card values in this deck, about 1 h)"
 }

@@ -187,7 +187,16 @@ impl GuiApp {
             let left = |this: &mut GuiApp, ui: &mut Ui| {
                 card(ui, "Your deck", |ui| match this.deck.commander.clone() {
                     None => {
-                        ui.label("No deck yet.");
+                        ui.label("No deck yet. How it works:");
+                        // First-run guidance: the four steps, in the order they're done.
+                        for step in [
+                            "1. Check My pool lists the cards you own (import your Mana Mixer list there).",
+                            "2. Pick a commander: Deck > Commanders ranks the ones you own.",
+                            "3. Auto-build, then playtest it: Playtest > Lab & optimiser suggests swaps.",
+                            "4. Save it, and copy it for Mana Mixer with Export (on a phone: Deck menu).",
+                        ] {
+                            ui.label(RichText::new(step).weak());
+                        }
                         if ui.button("Choose a commander").clicked() {
                             this.tab = Tab::Commanders;
                         }
