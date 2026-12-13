@@ -1,0 +1,78 @@
+refine stage: 1207 s, no change
+== Thor Odinson round 1 (1596 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.23 with pairs (gamma 0, lambda 1.0457661760279091), 2.23 cards only, 4.57 predicting 0, noise floor 2.33
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 1.97, cards-only model 1.91, builder's scores 3.15 (rescaled 2.24), predicting 0 9.65. Pairs - cards +0.05 [95% -0.05, +0.17]; cards - builder -0.33 [95% -0.94, +0.19]
+Proposal (predicted +2.28 ± 0.71): out Ancestor Dragon, Fateshaper Aspirant, Fíli the Pathfinder, Helpful Hunter, Kiora of Fire and Ashes, Surgical Precision | in Leyline Axe, Impact Tremors, Way of the Pyromancer, Roads Go Ever, Ever On, Krenko, Mob Boss, Repurposed Enforcer
+Confirmed on fresh games: +0.90 ± 0.39 -> kept
+  best bench cards (model): Leyline Axe +0.20; Way of the Pyromancer +0.19; Repurposed Enforcer +0.15; Krenko, Mob Boss +0.12; Impact Tremors +0.08; Roads Go Ever, Ever On +0.03
+  weakest deck cards (model): Ancestor Dragon -0.54; Arcane Signet -0.28; Surgical Precision -0.25; Kiora of Fire and Ashes -0.21; Helpful Hunter -0.19; Fateshaper Aspirant -0.17
+== Thor Odinson round 2 (1572 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.86 with pairs (gamma 0, lambda 1.0408743539227026), 2.86 cards only, 4.94 predicting 0, noise floor 2.52
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.02, cards-only model 3.02, builder's scores 5.68 (rescaled 3.61), predicting 0 12.29. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.59 [95% -1.74, +0.61]
+Proposal (predicted +2.58 ± 0.80): out Arcane Signet, Generous Revival, Krenko, Mob Boss, Liliana the Faultless, Repurposed Enforcer, Valkyrie's Call | in Helpful Hunter, Ancestor Dragon, Fellwar Stone, Monologue Tax, Hinterland Sanctifier, Artifist Acumen
+Confirmed on fresh games: -0.55 ± 0.40 -> not kept
+  best bench cards (model): Artifist Acumen +0.29; Helpful Hunter +0.21; Ancestor Dragon +0.19; Hinterland Sanctifier +0.02; Monologue Tax -0.02; Fíli the Pathfinder -0.04
+  weakest deck cards (model): Arcane Signet -0.52; Repurposed Enforcer -0.51; Generous Revival -0.37; Valkyrie's Call -0.33; Krenko, Mob Boss -0.21; Liliana the Faultless -0.17
+optimiser took 4375 s
+judged [search opponents] optimised vs start: +1.27 ± 0.39 (table +0.62 ± 0.57, league +1.55 ± 0.51; 6000 games per set)
+judged [held-out peer half] optimised vs start: +1.17 ± 0.50 (table -, league +1.17 ± 0.50; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: -2.05 ± 0.66 (table -, league -2.05 ± 0.66; 6000 games per set)
+final deck (Thor Odinson):
+1 Arcane Signet
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Boros Guildgate
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Celebrate the Mountain-king
+1 Chandra, Flameshaper
+1 Command Tower
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Etali, Primal Storm
+1 Exemplar of Light
+1 Exotic Orchard
+1 Face Yourself
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Impact Tremors
+1 Inspiring Overseer
+1 Iron Hills
+1 Kindred Judgment
+1 Krenko, Mob Boss
+1 Leyline Axe
+1 Liliana the Faultless
+1 Lyra Dawnbringer
+1 Mind Stone
+7 Mountain
+1 Origin of the Avengers
+1 Path of Ancestry
+12 Plains
+1 Political Triumph
+1 Repurposed Enforcer
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Surveillance Room
+1 The Lonely Mountain
+1 The Sentry, Golden Guardian
+1 The Super Hero Civil War
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Pyromancer
+1 White Widow, Free Agent
+1 Wind-Scarred Crag
+

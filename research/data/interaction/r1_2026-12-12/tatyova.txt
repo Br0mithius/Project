@@ -1,0 +1,94 @@
+refined start in 1 s
+== Tatyova, Benthic Druid round 1 (1261 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 2.05 with pairs (gamma 0.1, lambda 0.35381304112768236), 2.07 cards only, 4.38 predicting 0, noise floor 3.42
+Proposal (predicted +4.94): out Koma, World-Eater, Ravenhill Flock, Ruric Thar, Magecrusher, Self-Reflection, She-Hulk, Jade Defender, Surveillance Phantasm | in Thought Vessel, Wood Elves, Restorative Technique, Gilded Lotus, Hedron Archive, Pym Particles
+Confirmed on fresh games: +3.99 ± 0.49 -> kept
+  best bench cards (model): Wood Elves +0.55; Pym Particles +0.46; Thought Vessel +0.23; Restorative Technique +0.22; Hedron Archive +0.06; Tam's Resistance +0.04
+  weakest deck cards (model): Surveillance Phantasm -0.69; She-Hulk, Jade Defender -0.63; Self-Reflection -0.60; Secret Invasion -0.59; Ruric Thar, Magecrusher -0.59; Captain America's Shield -0.57
+  pair +0.06: out Surveillance Phantasm + in Skyship Buccaneer
+  pair +0.05: out Verdant Kraken + in Rampaging Baloths
+  pair -0.05: in Long-Bodied Grey Dog + in Falcon, Winged Wonder
+  pair +0.05: in Falcon, Winged Wonder + in Ruric Thar, Biomagus
+  pair -0.05: out Kang the Conqueror + in Run Away Together
+  pair +0.05: out Spinner of Souls + in Tam's Resistance
+  pair +0.05: out Koma, World-Eater + in Ruric Thar, Biomagus
+  pair -0.05: out Arcane Signet + in Skyship Buccaneer
+== Tatyova, Benthic Druid round 2 (1244 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 3.30 with pairs (gamma 0.1, lambda 0.4283439355598798), 3.30 cards only, 7.36 predicting 0, noise floor 4.33
+Proposal (predicted +5.62): out Captain America's Shield, Gilded Lotus, Grappling Kraken, Thought Vessel, Traxos, Academy Guardian, Variable Chaser | in Koma, World-Eater, Run Away Together, Faebloom Trick, Ghalta the Unstoppable, Tam's Resistance, Icy Reception
+Confirmed on fresh games: +1.42 ± 0.52 -> kept
+  best bench cards (model): Tam's Resistance +0.50; Koma, World-Eater +0.33; Ghalta the Unstoppable +0.26; Run Away Together +0.25; Shipwreck Dowser +0.13; Surveillance Phantasm +0.09
+  weakest deck cards (model): Grappling Kraken -1.30; Captain America's Shield -0.96; Thought Vessel -0.90; Gilded Lotus -0.73; Variable Chaser -0.53; Traxos, Academy Guardian -0.50
+  pair -0.07: in Falcon, Winged Wonder + in Magnigoth Sentry
+  pair -0.06: out Grow from the Ashes + out Super-Adaptoid
+  pair +0.06: out Quilled Greatwurm + in Tam's Resistance
+  pair -0.06: out Multiversal Incursion + in Shipwreck Dowser
+  pair -0.06: out Springbloom Druid + in Ravenhill Flock
+  pair -0.06: out Fblthp, Impossibly Lost + in Shipwreck Dowser
+  pair +0.05: out Fynn, the Fangbearer + out Wood Elves
+  pair +0.05: out Fblthp, Impossibly Lost + in Self-Reflection
+optimiser took 2507 s
+optimised vs start on gate games: +5.44 ± 0.45
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Faebloom Trick
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+5 Forest
+1 Fynn, the Fangbearer
+1 Ghalta the Unstoppable
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Icy Reception
+10 Island
+1 Kaito, Cunning Infiltrator
+1 Kang the Conqueror
+1 Koma, World-Eater
+1 Leyline Axe
+1 Loot, Exuberant Explorer
+1 Multiversal Incursion
+1 Old Fat Spider
+1 Path of Ancestry
+1 Preposterous Proportions
+1 Propaganda
+1 Pym Particles
+1 Pym Technologies
+1 Quilled Greatwurm
+1 Restorative Technique
+1 Rite of Replication
+1 Roiling Canopy
+1 Run Away Together
+1 Secluded Courtyard
+1 Secret Invasion
+1 Simic Guildgate
+1 Sol Ring
+1 Spinner of Souls
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Room
+1 Tam's Resistance
+1 Temple of Mystery
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Titanbones, Towering Heart
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Paradox
+1 Wood Elves
+

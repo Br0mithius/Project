@@ -1,0 +1,79 @@
+refined start in 1 s
+== Zetalpa, Primal Dawn round 1 (1051 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.31 with pairs (gamma 0, lambda 0.6488248314658082), 5.31 cards only, 11.19 predicting 0, noise floor 4.40
+Proposal (predicted +9.53 ± 1.14): out Fateshaper Aspirant, Fíli the Pathfinder, Gilded Lotus, Leyline Axe, Super-Soldier Serum, Take Up the Shield | in The Ten Rings, Soul-Guide Lantern, Roads Go Ever, Ever On, Exemplar of Light, Solemn Simulacrum, Hinterland Sanctifier
+Confirmed on fresh games: +7.10 ± 0.54 -> kept
+  best bench cards (model): The Ten Rings +2.08; Exemplar of Light +0.74; Roads Go Ever, Ever On +0.53; Hinterland Sanctifier +0.31; Solemn Simulacrum +0.28; Soul-Guide Lantern +0.14
+  weakest deck cards (model): Leyline Axe -1.37; Super-Soldier Serum -1.05; Captain America's Shield -0.98; Fíli the Pathfinder -0.84; Gilded Lotus -0.76; Fateshaper Aspirant -0.73
+== Zetalpa, Primal Dawn round 2 (1080 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.95 with pairs (gamma 0.3, lambda 0.6659919153490094), 5.01 cards only, 12.40 predicting 0, noise floor 4.96
+Proposal (predicted +3.92 ± 2.06): out Ancestor Dragon, Captain America's Shield, Origin of the Avengers, Scrawling Crawler, Soul-Guide Lantern, Valkyrie's Call | in Prayer of Binding, Dazzling Angel, Monologue Tax, Worn Powerstone, Thalia, the Survivor, Swords to Plowshares
+Confirmed on fresh games: -0.25 ± 0.57 -> not kept
+  best bench cards (model): Monologue Tax +0.53; Swords to Plowshares -0.00; Mind Stone -0.03; Long-Bodied Grey Dog -0.08; Prayer of Binding -0.09; Thalia, the Survivor -0.15
+  weakest deck cards (model): Soul-Guide Lantern -0.76; Valkyrie's Call -0.74; Captain America's Shield -0.72; Ancestor Dragon -0.36; Hinterland Sanctifier -0.34; Origin of the Avengers -0.32
+  pair -0.15: in Memory Trap + in Fireshrieker
+  pair -0.13: out Captain Marvel, Earth's Protector + in Charming Prince
+  pair +0.12: out Exemplar of Light + in Enlightened Confidant
+  pair -0.12: out Captain Marvel, Earth's Protector + in Arcane Signet
+  pair -0.11: out Sire of Seven Deaths + in Karn, Argent Defender
+  pair -0.11: out Exemplar of Light + in Long-Bodied Grey Dog
+  pair -0.11: out Exemplar of Light + in Arcane Signet
+  pair -0.11: in Leyline Axe + in Super-Soldier Serum
+optimiser took 2133 s
+judged [search opponents] optimised vs start: +6.91 ± 0.47 (table +4.12 ± 0.60, league +8.10 ± 0.62; 8000 games per set)
+judged [held-out peer half] optimised vs start: +6.67 ± 0.60 (table -, league +6.67 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.71 ± 0.58 (table -, league +5.71 ± 0.58; 8000 games per set)
+final deck (Zetalpa, Primal Dawn):
+1 Ancestor Dragon
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Hinterland Sanctifier
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+

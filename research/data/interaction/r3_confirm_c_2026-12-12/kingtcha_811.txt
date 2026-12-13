@@ -1,0 +1,81 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1224 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.70 with pairs (gamma 0, lambda 0.0930792487901867), 4.70 cards only, 19.88 predicting 0, noise floor 4.71
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.92, cards-only model 4.76, builder's scores 6.88 (rescaled 6.99), predicting 0 38.59. Pairs - cards +0.15 [95% -0.02, +0.35]; cards - builder -2.23 [95% -4.03, -0.61]
+Proposal (predicted +9.31 ± 1.21): out Futurist Forge, Gleaming Splendor, Hedron Archive, Origin of the Avengers, Plunder the Trollshaws, Theorist's Proxy, Plains, Island | in The Lord of the Eagles, Opt, The Wondrous Wasp, Traxos, Academy Guardian, Dazzling Angel, Surveillance Phantasm, Plains, Island
+Confirmed on fresh games: +3.33 ± 0.53 -> kept
+  best bench cards (model): Dazzling Angel +0.62; Surveillance Phantasm +0.57; Traxos, Academy Guardian +0.36; Plains +0.32; Island +0.21; The Lord of the Eagles +0.19
+  weakest deck cards (model): Futurist Forge -1.24; Hedron Archive -1.06; Gleaming Splendor -1.02; Plunder the Trollshaws -1.00; Theorist's Proxy -0.98; Origin of the Avengers -0.94
+== King T'Challa round 2 (1236 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.98 with pairs (gamma 0, lambda 0.3704123406249989), 5.98 cards only, 18.94 predicting 0, noise floor 5.12
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.96, cards-only model 5.96, builder's scores 8.00 (rescaled 6.25), predicting 0 38.27. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.29 [95% -1.92, +1.15]
+Proposal (predicted +5.02 ± 1.32): out Archive Arbiter, Bilbo Baggins, Burglar, Mazemind Tome, Opt, Pym Particles, Thought Vessel, Plains, Island | in Fíli the Pathfinder, Surgical Precision, Secret Invasion, Arcane Signet, Stone by Sunlight, Denzilore Fatehold, Plains, Island
+Confirmed on fresh games: -1.70 ± 0.55 -> not kept
+  best bench cards (model): Island +0.05; Plains +0.04; Fíli the Pathfinder +0.02; Surgical Precision -0.02; Stone by Sunlight -0.06; Secret Invasion -0.09
+  weakest deck cards (model): Mazemind Tome -1.32; Pym Particles -0.84; Opt -0.83; Thought Vessel -0.80; Archive Arbiter -0.80; Bilbo Baggins, Burglar -0.79
+optimiser took 4262 s
+judged [search opponents] optimised vs start: +3.75 ± 0.53 (table +2.68 ± 0.71, league +4.20 ± 0.69; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.02 ± 0.68 (table -, league +4.02 ± 0.68; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.45 ± 0.68 (table -, league +5.45 ± 0.68; 6000 games per set)
+final deck (King T'Challa):
+1 Ajani, Caller of the Pride
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dazzling Angel
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Fumigate
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+6 Island
+1 Lake-town
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mazemind Tome
+1 Mind Stone
+1 Opt
+1 Path of Ancestry
+10 Plains
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sol Ring
+1 Sphinx of False Conclusions
+1 Super-Adaptoid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 The Lord of the Eagles
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Wondrous Wasp
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Traxos, Academy Guardian
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

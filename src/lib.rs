@@ -13,6 +13,7 @@ pub mod deck;
 pub mod edhrec;
 pub mod games;
 pub mod gui;
+pub mod interact;
 pub mod lab;
 pub mod league;
 pub mod mana;

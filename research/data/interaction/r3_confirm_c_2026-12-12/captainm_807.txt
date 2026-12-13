@@ -1,0 +1,88 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Captain Marvel, Earth's Protector round 1 (1754 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.22 with pairs (gamma 0.1, lambda 0.472767004476416), 4.22 cards only, 12.07 predicting 0, noise floor 3.88
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.34, cards-only model 3.34, builder's scores 10.20 (rescaled 4.37), predicting 0 25.30. Pairs - cards +0.00 [95% -0.07, +0.07]; cards - builder -1.03 [95% -2.21, +0.13]
+Proposal (predicted +7.18 ± 1.53): out Ancestor Dragon, Basilisk Collar, Fateshaper Aspirant, Kindred Judgment, Take Up the Shield, The Prismatic Piper | in Leyline Axe, Liliana the Faultless, Solemn Simulacrum, Mind Stone, Day of Judgment, Stasis Snare
+Confirmed on fresh games: +4.89 ± 0.52 -> kept
+  best bench cards (model): Leyline Axe +0.75; Solemn Simulacrum +0.36; Stasis Snare +0.34; Day of Judgment +0.01; Mind Stone -0.13; Liliana the Faultless -0.15
+  weakest deck cards (model): The Prismatic Piper -1.80; Fateshaper Aspirant -0.96; Basilisk Collar -0.93; Ancestor Dragon -0.81; Take Up the Shield -0.78; Kindred Judgment -0.49
+  pair -0.07: out Helpful Hunter + in Gleaming Barrier
+  pair -0.07: out Captain America, Super-Soldier + in Divine Resilience
+  pair -0.06: in Banishing Light + in Thought Vessel
+  pair +0.06: out The Prismatic Piper + in Leyline Axe
+  pair +0.06: out Scrawling Crawler + in Memory Trap
+  pair +0.06: out Fumigate + in Soul-Guide Lantern
+  pair -0.06: in Divine Resilience + in Memory Trap
+  pair -0.06: in Divine Resilience + in Exemplar of Light
+== Captain Marvel, Earth's Protector round 2 (1559 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.83 with pairs (gamma 0.3, lambda 0.5046877012345887), 4.94 cards only, 12.61 predicting 0, noise floor 4.23
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.31, cards-only model 5.31, builder's scores 18.22 (rescaled 6.55), predicting 0 35.72. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.24 [95% -2.97, +0.57]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Roads Go Ever, Ever On +0.17; Super-Soldier Serum +0.07; Kindred Judgment -0.03; Ancestor Dragon -0.09; Surgical Precision -0.09; White Widow, Free Agent -0.20
+  weakest deck cards (model): Liliana the Faultless -0.47; Lyra Dawnbringer -0.44; Arcane Signet -0.39; Gilded Lotus -0.36; Fíli the Pathfinder -0.35; Fellwar Stone -0.22
+  pair -0.15: out Stasis Snare + in Thalia, the Survivor
+  pair +0.14: out Captain America, Super-Soldier + in Divine Resilience
+  pair +0.14: out Fumigate + in Surgical Precision
+  pair -0.14: out Super-Adaptoid + in Long-Bodied Grey Dog
+  pair -0.14: out Austere Command + in Long-Bodied Grey Dog
+  pair +0.13: out Way of the Mentor + in Web Up
+  pair +0.13: out Super-Adaptoid + in Memory Trap
+  pair +0.13: out Fíli the Pathfinder + in Crusader of Odric
+optimiser took 5115 s
+judged [search opponents] optimised vs start: +5.88 ± 0.52 (table +5.02 ± 0.69, league +6.25 ± 0.69; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.12 ± 0.66 (table -, league +4.12 ± 0.66; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.88 ± 0.69 (table -, league +2.88 ± 0.69; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Leyline Axe
+1 Liliana the Faultless
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Stasis Snare
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

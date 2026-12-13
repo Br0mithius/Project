@@ -1,0 +1,90 @@
+refine stage: 544 s, changed the auto-build
+== Storm, Windrider round 1 (1034 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.42 with pairs (gamma 0, lambda 0.9995731455414202), 6.42 cards only, 9.21 predicting 0, noise floor 4.60
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.95, cards-only model 6.83, builder's scores 11.24 (rescaled 7.99), predicting 0 16.49. Pairs - cards +0.12 [95% -0.08, +0.30]; cards - builder -1.17 [95% -2.85, +0.36]
+Proposal (predicted +6.79 ± 1.29): out Lyra Dawnbringer, Old Fat Spider, Preposterous Proportions, Primeval Bounty, Ruric Thar, Magecrusher, White Widow, Free Agent | in Way of the Mentor, Simulacrum Shaper, Hero in Training, Austere Command, The Notary Hobbits, Fynn, the Fangbearer
+Confirmed on fresh games: +4.13 ± 0.55 -> kept
+  best bench cards (model): Way of the Mentor +0.85; Fynn, the Fangbearer +0.37; The Notary Hobbits +0.35; Simulacrum Shaper +0.34; Hero in Training +0.30; Austere Command +0.17
+  weakest deck cards (model): Lyra Dawnbringer -0.95; Old Fat Spider -0.83; White Widow, Free Agent -0.82; Primeval Bounty -0.72; Ruric Thar, Magecrusher -0.66; Pelakka Wurm -0.46
+== Storm, Windrider round 2 (1015 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.54 with pairs (gamma 0.1, lambda 1.0813493396313922), 5.55 cards only, 9.83 predicting 0, noise floor 5.11
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.83, cards-only model 5.83, builder's scores 7.74 (rescaled 7.56), predicting 0 26.06. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.74 [95% -3.51, -0.02]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Basilisk Collar +0.41; Generous Revival +0.29; Political Triumph +0.27; Old Fat Spider +0.10; Exemplar of Light -0.04; Plains -0.12
+  weakest deck cards (model): Restore with Empathy -0.59; Kindred Judgment -0.51; Greenhouse Propagator -0.33; Ancestor Dragon -0.31; The Notary Hobbits -0.26; Jennifer Walters -0.22
+  pair +0.03: out Solarium Sentry + out The Notary Hobbits
+  pair +0.03: out Regal Caracal + in Lyra Dawnbringer
+  pair -0.03: out The Sentry, Golden Guardian + in Primeval Bounty
+  pair -0.03: out Solarium Sentry + out The Mind Stone
+  pair -0.03: in Celebrate the Mountain-king + in Worn Powerstone
+  pair -0.03: out Regal Caracal + out Zetalpa, Primal Dawn
+  pair -0.03: in Wilderland Scrounger + in Liliana the Faultless
+  pair +0.03: out Thornweald Archer + in Political Triumph
+optimiser took 2593 s
+judged [search opponents] optimised vs start: +4.53 ± 0.55 (table +2.62 ± 0.69, league +5.35 ± 0.73; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.16 ± 0.40 (table -2.13 ± 0.48, league -2.17 ± 0.53; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.45 ± 0.71 (table -, league +3.45 ± 0.71; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.87 ± 0.51 (table -, league -1.87 ± 0.51; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.12 ± 0.68 (table -, league +5.12 ± 0.68; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.32 ± 0.47 (table -, league -0.32 ± 0.47; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+8 Forest
+1 Fumigate
+1 Fynn, the Fangbearer
+1 Gathering Place
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Hero in Training
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Kindred Judgment
+1 Loot, Exuberant Explorer
+1 Lull
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+1 Pelakka Wurm
+9 Plains
+1 Regal Caracal
+1 Restore with Empathy
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Mind Stone
+1 The Notary Hobbits
+1 The Sentry, Golden Guardian
+1 Thornweald Archer
+1 Through the Forest Gate
+1 Treetop Snarespinner
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 Zetalpa, Primal Dawn
+

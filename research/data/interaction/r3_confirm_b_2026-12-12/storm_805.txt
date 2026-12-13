@@ -1,0 +1,45 @@
+refine stage: 597 s, changed the auto-build
+== Storm, Windrider round 1 (1136 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 8.00 with pairs (gamma 0.3, lambda 2.6582919108743193), 8.01 cards only, 9.97 predicting 0, noise floor 4.68
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.73, cards-only model 7.76, builder's scores 14.24 (rescaled 8.09), predicting 0 14.57. Pairs - cards -0.03 [95% -0.27, +0.21]; cards - builder -0.33 [95% -1.74, +1.02]
+Proposal (predicted +5.12 ± 1.55): out Ancestor Dragon, Dancing from Dark to Dawn, Lull, Old Fat Spider, Restore with Empathy, White Widow, Free Agent | in Hero in Training, She-Hulk, Jade Defender, Roads Go Ever, Ever On, Fierce Empath, Hedron Archive, Solemn Simulacrum
+Confirmed on fresh games: +2.95 ± 0.54 -> kept
+  best bench cards (model): Hero in Training +0.52; She-Hulk, Jade Defender +0.42; Roads Go Ever, Ever On +0.36; Solemn Simulacrum +0.34; Hedron Archive +0.31; Fierce Empath +0.29
+  weakest deck cards (model): Lull -0.59; Restore with Empathy -0.55; White Widow, Free Agent -0.36; Ancestor Dragon -0.34; Dancing from Dark to Dawn -0.33; Wilderland Scrounger -0.28
+  pair -0.06: out Sire of Seven Deaths + in Prayer of Binding
+  pair -0.05: out Surgical Precision + out Way of the Mentor
+  pair -0.05: out Zetalpa, Primal Dawn + out Plains
+  pair -0.05: out Zetalpa, Primal Dawn + in Forest
+  pair -0.05: in Political Triumph + in Exemplar of Light
+  pair -0.05: out Primeval Bounty + out Forest
+  pair -0.05: out Primeval Bounty + in Plains
+  pair +0.05: in Dazzling Angel + in Solemn Simulacrum
+== Storm, Windrider round 2 (1133 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.82 with pairs (gamma 0.3, lambda 1.4157358648573484), 4.83 cards only, 8.60 predicting 0, noise floor 5.04
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.60, cards-only model 4.60, builder's scores 10.45 (rescaled 7.97), predicting 0 12.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.37 [95% -4.92, -1.93]
+Proposal (predicted +4.85 ± 1.51): out Greenhouse Propagator, Kindred Judgment, Solarium Sentry, Surgical Precision, Treetop Snarespinner, Wilderland Scrounger | in Dancing from Dark to Dawn, Restore with Empathy, Old Fat Spider, Ka-Zar of the Savage Land, Generous Revival, Exemplar of Light
+Confirmed on fresh games: +1.00 ± 0.55 -> not kept
+  best bench cards (model): Exemplar of Light +0.57; Generous Revival +0.38; Dancing from Dark to Dawn +0.32; Ka-Zar of the Savage Land +0.31; Old Fat Spider +0.28; Restore with Empathy +0.23
+  weakest deck cards (model): Wilderland Scrounger -0.62; Greenhouse Propagator -0.48; Solarium Sentry -0.46; Kindred Judgment -0.37; Treetop Snarespinner -0.33; Call Damage Control -0.30
+  pair -0.07: out Kwia Vigorbloom + in Elvish Regrower
+  pair +0.07: in Ka-Zar of the Savage Land + out Forest
+  pair +0.07: in Ka-Zar of the Savage Land + in Plains
+  pair -0.07: out Hedron Archive + in Anthem of Champions
+  pair -0.06: out Kwia Vigorbloom + in Moment of Glory
+  pair +0.06: out Simulacrum Shaper + in Dancing from Dark to Dawn
+  pair -0.06: out Surgical Precision + in Dazzling Angel
+  pair -0.06: out Valkyrie's Call + in Scavenging Ooze
+optimiser took 2866 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +2.81 ± 0.54 (table +2.23 ± 0.68, league +3.05 ± 0.72; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.00 ± 0.31 (table -1.17 ± 0.39, league -0.93 ± 0.41; 6000 games per set)
+
+thread '<unnamed>' (3405) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (3407) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 63
+
+thread 'main' (2212) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

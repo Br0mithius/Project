@@ -1,0 +1,79 @@
+refine stage: 1113 s, no change
+== Tatyova, Benthic Druid round 1 (919 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.89 with pairs (gamma 1, lambda 0.7944068630230106), 4.99 cards only, 8.07 predicting 0, noise floor 3.57
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.79, cards-only model 5.16, builder's scores 7.79 (rescaled 6.44), predicting 0 19.23. Pairs - cards -0.37 [95% -0.78, +0.03]; cards - builder -1.28 [95% -2.58, +0.03]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Wood Elves +0.30; Hedron Archive +0.25; Restorative Technique +0.07; Tam's Resistance +0.05; Forest +0.03; Ka-Zar of the Savage Land +0.00
+  weakest deck cards (model): Greenhouse Propagator -0.70; Grappling Kraken -0.50; Secret Invasion -0.49; Ruric Thar, Magecrusher -0.32; The Lord of the Eagles -0.30; Ghalta, Primal Hunger -0.21
+  pair -0.25: out Sire of Seven Deaths + in Justice, Vance Astrovik
+  pair -0.24: out River's Rebuke + in Scavenging Ooze
+  pair -0.23: out Propaganda + in Infinite Coursework
+  pair -0.22: out She-Hulk, Jade Defender + in Clinquant Skymage
+  pair +0.20: in Hedron Archive + out Forest
+  pair +0.20: in Hedron Archive + in Island
+  pair +0.20: out The Lord of the Eagles + in Rampaging Baloths
+  pair +0.20: out Verdant Kraken + in Drake Hatcher
+optimiser took 2032 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+12 Forest
+1 Fynn, the Fangbearer
+1 Ghalta, Primal Hunger
+1 Grappling Kraken
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+7 Island
+1 Koma, World-Eater
+1 Leyline Axe
+1 Old Fat Spider
+1 Path of Ancestry
+1 Preposterous Proportions
+1 Propaganda
+1 Pym Technologies
+1 Ravenhill Flock
+1 River's Rebuke
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 She-Hulk, Jade Defender
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Spinner of Souls
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 The Lord of the Eagles
+1 Thornweald Archer
+1 Thornwood Falls
+1 Titanbones, Towering Heart
+1 Transformative Commons
+1 Traxos, Academy Guardian
+1 Treetop Snarespinner
+1 Variable Chaser
+1 Verdant Kraken
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Paradox
+

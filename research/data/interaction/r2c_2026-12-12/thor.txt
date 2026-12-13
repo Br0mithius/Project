@@ -1,0 +1,84 @@
+refined start in 1 s
+== Thor Odinson round 1 (1099 s)
+480 variants, 81 features (42 deck spells, 36 bench, 3 basic-land). Held-out error: 2.25 with pairs (gamma 0, lambda 1.0579636904561722), 2.25 cards only, 3.94 predicting 0, noise floor 2.03
+Proposal (predicted +3.46 ± 0.71): out Aurelia, the Warleader, Crystal Barricade, Day of Judgment, Fíli the Pathfinder, Super-Soldier Serum, White Widow, Free Agent, Plains | in Prayer of Binding, Blasphemous Act, Roads Go Ever, Ever On, Archive Arbiter, Mind Stone, Way of the Pyromancer, Mountain
+Confirmed on fresh games: +1.61 ± 0.39 -> kept
+  best bench cards (model): Prayer of Binding +0.27; Roads Go Ever, Ever On +0.19; Mind Stone +0.15; Way of the Pyromancer +0.12; Blasphemous Act +0.07; Divine Resilience +0.04
+  weakest deck cards (model): Day of Judgment -0.66; Super-Soldier Serum -0.52; Aurelia, the Warleader -0.48; Crystal Barricade -0.41; White Widow, Free Agent -0.28; Fíli the Pathfinder -0.26
+== Thor Odinson round 2 (1022 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.24 with pairs (gamma 0.3, lambda 1.0325883854600346), 2.25 cards only, 4.75 predicting 0, noise floor 2.41
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Stone by Sunlight +0.11; Karn, Argent Defender +0.08; Aurelia, the Warleader +0.00; White Widow, Free Agent -0.05; Memory Trap -0.08; Monologue Tax -0.09
+  weakest deck cards (model): Surgical Precision -0.54; H.E.R.B.I.E. Scout Unit -0.32; Kindred Judgment -0.30; Lyra Dawnbringer -0.26; Ancestor Dragon -0.22; Dáin, Lord of the Iron Hills -0.21
+  pair -0.05: out The Sentry, Golden Guardian + in Murdock's Crusade
+  pair +0.05: out Austere Command + out Soul-Guide Lantern
+  pair +0.05: out Soul-Guide Lantern + in Moment of Glory
+  pair -0.05: out The Sentry, Golden Guardian + in Fellwar Stone
+  pair -0.05: in Thought Vessel + in Worn Powerstone
+  pair +0.05: out Take Up the Shield + in Super-Soldier Serum
+  pair -0.04: in Crystal Barricade + in Impact Tremors
+  pair +0.04: out Take Up the Shield + in Memory Trap
+optimiser took 2122 s
+judged [search opponents] optimised vs start: +1.81 ± 0.34 (table -0.03 ± 0.52, league +2.60 ± 0.43; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.50 ± 0.39 (table -, league +1.50 ± 0.39; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.10 ± 0.64 (table -, league +1.10 ± 0.64; 8000 games per set)
+final deck (Thor Odinson):
+1 Ajani Unrelenting
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Blasphemous Act
+1 Boros Guildgate
+1 Captain America's Shield
+1 Celebrate the Mountain-king
+1 Chandra, Flameshaper
+1 Command Tower
+1 Dedicated Commons
+1 Drakuseth, Maw of Flames
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fumigate
+1 Gandalf, Goblins' Bane
+1 Generous Revival
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Kindred Judgment
+1 Long-Bodied Grey Dog
+1 Lyra Dawnbringer
+1 Mind Stone
+1 Monica Rambeau
+1 Mountain
+1 Path of Ancestry
+17 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Roads Go Ever, Ever On
+1 Secluded Courtyard
+1 Sol Ring
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 Take Up the Shield
+1 Temple of Triumph
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Twinflame Tyrant
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Pyromancer
+1 Wind-Scarred Crag
+

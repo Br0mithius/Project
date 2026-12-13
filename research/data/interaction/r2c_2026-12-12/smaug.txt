@@ -1,0 +1,82 @@
+refined start in 1 s
+== Smaug, Wicked Worm round 1 (958 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.93 with pairs (gamma 0, lambda 1.8132175091909721), 2.93 cards only, 4.21 predicting 0, noise floor 2.71
+Proposal (predicted +3.91 ± 0.76): out Dread Summons, Lathliss, Dragon Queen, Leyline Axe, Marauding Blight-Priest, Vision of Love, Zombify | in The Ten Rings, Blasphemous Edict, Gilded Lotus, Dreaded Bat-Cloud, Gleaming Barrier, Way of the Pyromancer
+Confirmed on fresh games: +5.43 ± 0.43 -> kept
+  best bench cards (model): The Ten Rings +0.56; Gleaming Barrier +0.35; Way of the Pyromancer +0.12; Gilded Lotus +0.08; Blasphemous Edict +0.06; Dreaded Bat-Cloud +0.05
+  weakest deck cards (model): Dread Summons -1.04; Lathliss, Dragon Queen -0.43; Leyline Axe -0.39; Marauding Blight-Priest -0.36; Vision of Love -0.27; Zombify -0.22
+== Smaug, Wicked Worm round 2 (946 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.31 with pairs (gamma 0, lambda 1.178169496672419), 3.31 cards only, 6.37 predicting 0, noise floor 3.44
+Proposal (predicted +1.94 ± 0.77): out Cast Away Doubt, Craterclaw Colossus, Fireshrieker, Gathering of Darkness, Gleaming Barrier, Swamp | in Chandra, Torch of Defiance, Rank Rat, Burglar Rat, Long-Bodied Grey Dog, Hedron Archive, Mountain
+Confirmed on fresh games: +2.07 ± 0.47 -> kept
+  best bench cards (model): Rank Rat +0.16; Hedron Archive +0.11; Long-Bodied Grey Dog +0.07; Chandra, Torch of Defiance +0.07; Burglar Rat +0.03; Mountain +0.01
+  weakest deck cards (model): Fireshrieker -0.65; Gathering of Darkness -0.25; Craterclaw Colossus -0.21; Gleaming Barrier -0.19; Cast Away Doubt -0.18; Extended Absence -0.09
+optimiser took 1905 s
+judged [search opponents] optimised vs start: +7.70 ± 0.42 (table +7.68 ± 0.61, league +7.71 ± 0.54; 8000 games per set)
+judged [search opponents] reference league_data/decks/Will.txt vs start: +3.01 ± 0.42 (table +4.20 ± 0.63, league +2.50 ± 0.54; 8000 games per set)
+judged [held-out peer half] optimised vs start: +7.44 ± 0.53 (table -, league +7.44 ± 0.53; 8000 games per set)
+judged [held-out peer half] reference league_data/decks/Will.txt vs start: +1.16 ± 0.52 (table -, league +1.16 ± 0.52; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +8.96 ± 0.63 (table -, league +8.96 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] reference league_data/decks/Will.txt vs start: +2.86 ± 0.67 (table -, league +2.86 ± 0.67; 8000 games per set)
+final deck (Smaug, Wicked Worm):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Avengers Tower
+1 Avengers: Under Siege
+1 Basilisk Collar
+1 Baxter Building
+1 Blasphemous Act
+1 Blasphemous Edict
+1 Bloodfell Caves
+1 Bojuka Bog
+1 Break Under Pressure
+1 Burglar Rat
+1 Captain America's Shield
+1 Chandra, Flameshaper
+1 Chandra, Torch of Defiance
+1 Command Tower
+1 Crux of Fate
+1 Dragonmaster Outcast
+1 Drakuseth, Maw of Flames
+1 Dreaded Bat-Cloud
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Exsanguinate
+1 Extended Absence
+1 Face Yourself
+1 Gilded Lotus
+1 Goblin-town
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Haunted Ridge
+1 Hawkeye, Young Avenger
+1 Head of the Hunt
+1 Hedron Archive
+1 Hell's Kitchen
+1 High-Society Hunter
+1 Identity Echo
+1 Impact Tremors
+1 Liliana, Dreadhorde General
+1 Long-Bodied Grey Dog
+7 Mountain
+1 Nullpriest of Oblivion
+1 Painful Quandary
+1 Path of Ancestry
+1 Rakdos Guildgate
+1 Rank Rat
+1 Rewrite Regrets
+1 Sanctum Lurker
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Stingerquill Annex
+1 Surveillance Room
+9 Swamp
+1 Temple of Malice
+1 The Ten Rings
+1 Tinybones, Pocket Nuisance
+1 Too Evil to Stay Dead
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Way of the Pyromancer
+

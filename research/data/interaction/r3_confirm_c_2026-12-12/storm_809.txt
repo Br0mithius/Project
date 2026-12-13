@@ -1,0 +1,90 @@
+refine stage: 576 s, changed the auto-build
+== Storm, Windrider round 1 (1109 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.99 with pairs (gamma 0, lambda 1.1299816873855344), 6.99 cards only, 9.08 predicting 0, noise floor 4.82
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.59, cards-only model 6.30, builder's scores 9.50 (rescaled 6.76), predicting 0 13.03. Pairs - cards +0.29 [95% +0.05, +0.54]; cards - builder -0.46 [95% -1.46, +0.54]
+Proposal (predicted +6.15 ± 1.25): out Fierce Empath, Greenhouse Propagator, Loot, Exuberant Explorer, Restore with Empathy, Spinner of Souls, White Widow, Free Agent, Plains | in Hero in Training, Mold Adder, Hexhaven Invigorator, Attercop, Worn Powerstone, Thought Vessel, Forest
+Confirmed on fresh games: +2.39 ± 0.56 -> kept
+  best bench cards (model): Thought Vessel +0.70; Mold Adder +0.58; Hero in Training +0.30; Skyknight Squire +0.23; Hexhaven Invigorator +0.23; Worn Powerstone +0.22
+  weakest deck cards (model): Greenhouse Propagator -0.97; Spinner of Souls -0.71; Fierce Empath -0.64; White Widow, Free Agent -0.59; Restore with Empathy -0.51; Loot, Exuberant Explorer -0.36
+== Storm, Windrider round 2 (997 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.89 with pairs (gamma 1, lambda 3.088141489973468), 6.92 cards only, 9.68 predicting 0, noise floor 4.91
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.75, cards-only model 6.74, builder's scores 8.95 (rescaled 8.95), predicting 0 19.37. Pairs - cards +0.00 [95% -0.03, +0.03]; cards - builder -2.21 [95% -3.87, -0.68]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Austere Command +0.21; Fynn, the Fangbearer +0.15; Spinner of Souls +0.12; Beorn's Hospitality +0.07; Serpent Specialist +0.02; Forest +0.02
+  weakest deck cards (model): Lull -0.42; Treetop Snarespinner -0.32; Ruric Thar, Magecrusher -0.25; Thought Vessel -0.24; The Ten Rings -0.21; Worn Powerstone -0.09
+  pair -0.14: out Sol Ring + in Dazzling Angel
+  pair -0.11: in Liliana the Faultless + out Plains
+  pair -0.11: in Liliana the Faultless + in Forest
+  pair -0.11: out Scrawling Crawler + in Reclamation Sage
+  pair -0.11: out Hexhaven Invigorator + in Stone by Sunlight
+  pair -0.11: in Darksteel Colossus + in Generous Revival
+  pair +0.10: out Garruk, Curse Breaker + in Liliana the Faultless
+  pair +0.10: out Archive Arbiter + in Fynn, the Fangbearer
+optimiser took 2682 s
+judged [search opponents] optimised vs start: +2.66 ± 0.55 (table +2.78 ± 0.71, league +2.60 ± 0.73; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.08 ± 0.36 (table -1.47 ± 0.43, league -0.92 ± 0.48; 6000 games per set)
+judged [held-out peer half] optimised vs start: +1.40 ± 0.73 (table -, league +1.40 ± 0.73; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.65 ± 0.46 (table -, league -1.65 ± 0.46; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.15 ± 0.73 (table -, league +2.15 ± 0.73; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.25 ± 0.43 (table -, league -1.25 ± 0.43; 6000 games per set)
+final deck (Storm, Windrider):
+1 Archive Arbiter
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+8 Forest
+1 Fumigate
+1 Fíli the Pathfinder
+1 Garruk, Curse Breaker
+1 Gathering Place
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Hero in Training
+1 Hexhaven Invigorator
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Lull
+1 Mazemind Tome
+1 Mold Adder
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Path of Ancestry
+1 Pelakka Wurm
+9 Plains
+1 Preposterous Proportions
+1 Regal Caracal
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Mind Stone
+1 The Ten Rings
+1 The Vision
+1 Thornweald Archer
+1 Thought Vessel
+1 Treetop Snarespinner
+1 Valkyrie's Call
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Paradox
+1 Worn Powerstone
+1 Yuriko, Blade of the Mighty
+

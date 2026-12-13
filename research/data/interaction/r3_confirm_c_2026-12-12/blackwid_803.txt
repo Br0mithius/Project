@@ -1,0 +1,88 @@
+refine stage: 1146 s, no change
+== Black Widow, Double Agent round 1 (1040 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.61 with pairs (gamma 0, lambda 0.6929211754825418), 3.61 cards only, 7.40 predicting 0, noise floor 3.03
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.95, cards-only model 2.93, builder's scores 4.92 (rescaled 5.00), predicting 0 14.55. Pairs - cards +0.02 [95% -0.05, +0.09]; cards - builder -2.08 [95% -3.40, -0.84]
+Proposal (predicted +5.38 ± 0.95): out Generous Revival, Marauding Blight-Priest, Phyrexian Arena, The Sackville-Bagginses, Way of the Mentor, Zombify | in Stony-Voiced Goblins, Exsanguinate, Rank Rat, Fíli the Pathfinder, Mabel, Bitter Recluse, Tinybones, Bauble Burglar
+Confirmed on fresh games: +3.43 ± 0.44 -> kept
+  best bench cards (model): Tinybones, Bauble Burglar +0.58; Mabel, Bitter Recluse +0.38; Fíli the Pathfinder +0.34; Exsanguinate +0.26; Rank Rat +0.25; Basilisk Collar +0.19
+  weakest deck cards (model): Phyrexian Arena -0.99; Zombify -0.72; Way of the Mentor -0.54; The Sackville-Bagginses -0.48; Marauding Blight-Priest -0.39; Generous Revival -0.33
+== Black Widow, Double Agent round 2 (1013 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.76 with pairs (gamma 0.1, lambda 0.5934036895536291), 3.76 cards only, 8.92 predicting 0, noise floor 3.32
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.93, cards-only model 2.93, builder's scores 5.67 (rescaled 5.48), predicting 0 19.34. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.55 [95% -3.77, -1.41]
+Proposal (predicted +3.78 ± 1.44): out Hero in Training, Mind Stone, Nullpriest of Oblivion, Reverent Howl, Rewrite Regrets, Stony-Voiced Goblins | in H.E.R.B.I.E. Scout Unit, Tinybones, Pocket Nuisance, Stone by Sunlight, Basilisk Collar, Worn Powerstone, Break Under Pressure
+Confirmed on fresh games: +1.49 ± 0.45 -> kept
+  best bench cards (model): Tinybones, Pocket Nuisance +0.26; H.E.R.B.I.E. Scout Unit +0.23; Break Under Pressure +0.22; Stone by Sunlight +0.08; Archive Arbiter +0.07; Basilisk Collar +0.01
+  weakest deck cards (model): Mind Stone -0.91; Rewrite Regrets -0.66; Nullpriest of Oblivion -0.41; Reverent Howl -0.40; Hedron Archive -0.31; Stony-Voiced Goblins -0.30
+  pair +0.04: out The Vision + out Swamp
+  pair +0.04: out The Vision + in Plains
+  pair -0.04: out The Ten Rings + in Prayer of Binding
+  pair +0.04: out Reverent Howl + in Worn Powerstone
+  pair -0.04: out Tinybones, Bauble Burglar + out Valkyrie's Call
+  pair -0.04: out Rise of the Dark Realms + out Zetalpa, Primal Dawn
+  pair +0.04: out Gleaming Splendor + in Down, Down to Goblin-town
+  pair -0.04: out Fíli the Pathfinder + out Stony-Voiced Goblins
+optimiser took 3199 s
+judged [search opponents] optimised vs start: +4.22 ± 0.48 (table +4.90 ± 0.62, league +3.93 ± 0.63; 6000 games per set)
+judged [held-out peer half] optimised vs start: +6.35 ± 0.65 (table -, league +6.35 ± 0.65; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.70 ± 0.74 (table -, league +4.70 ± 0.74; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Bojuka Bog
+1 Break Under Pressure
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Exsanguinate
+1 Fisk Tower
+1 Fumigate
+1 Fíli the Pathfinder
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Inspiring Overseer
+1 Long-Bodied Grey Dog
+1 Mabel, Bitter Recluse
+1 Meticulous Commons
+1 Myojin of Night's Reach
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+8 Plains
+1 Political Triumph
+1 Rank Rat
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Stone by Sunlight
+1 Super-Adaptoid
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Kingpin of Crime
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Tinybones, Bauble Burglar
+1 Tinybones, Pocket Nuisance
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Worn Powerstone
+1 Zetalpa, Primal Dawn
+

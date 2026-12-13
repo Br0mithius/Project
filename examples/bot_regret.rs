@@ -78,13 +78,16 @@ fn main() {
                 answers,
             },
         };
-        let ds = review_with(
+        // `KINDS=mulligan`: only keep/mulligan decisions.
+        let only_mull = std::env::var("KINDS").is_ok_and(|v| v == "mulligan");
+        let ds = review_kinds(
             &rec,
             &db,
             screen,
             Some((points, seed0 + g)),
             (gap > 0.0).then_some((gap, confirm)),
             &ReviewProgress::default(),
+            only_mull.then_some(&[Kind::Mulligan][..]),
         );
         // Every option of every sampled point (`GAP=0`: no selection, so averages over these
         // rows are unbiased - the way to rate a kind of choice, not single cases).

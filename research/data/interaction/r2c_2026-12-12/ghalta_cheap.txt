@@ -1,0 +1,65 @@
+refined start in 1 s
+== Ghalta the Immovable round 1 (648 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.05 with pairs (gamma 0, lambda 0.3045803690732532), 5.05 cards only, 10.26 predicting 0, noise floor 5.17
+Proposal (predicted +7.82 ± 1.80): out Ancestor Dragon, Fateshaper Aspirant, Hedron Archive, Leyline Axe, The Prismatic Piper, Valkyrie's Call | in Soul-Guide Lantern, Moment of Glory, Worn Powerstone, Hinterland Sanctifier, Thalia, the Survivor, Karn, Argent Defender
+Confirmed on fresh games: -0.50 ± 0.47 -> not kept
+  best bench cards (model): Soul-Guide Lantern +0.68; Thalia, the Survivor +0.60; Hinterland Sanctifier +0.28; Moment of Glory +0.25; Karn, Argent Defender +0.17; Banishing Light -0.02
+  weakest deck cards (model): The Prismatic Piper -1.58; Hedron Archive -1.23; Fateshaper Aspirant -1.20; Leyline Axe -0.97; Ancestor Dragon -0.58; Valkyrie's Call -0.55
+optimiser took 649 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+final deck (Ghalta the Immovable):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Super-Soldier Serum
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Prismatic Piper
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

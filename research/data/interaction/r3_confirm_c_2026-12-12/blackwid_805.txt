@@ -1,0 +1,86 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1072 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.29 with pairs (gamma 0, lambda 0.5507856312220883), 4.29 cards only, 10.63 predicting 0, noise floor 3.78
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.55, cards-only model 4.55, builder's scores 8.29 (rescaled 6.60), predicting 0 37.35. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.05 [95% -3.83, -0.34]
+Proposal (predicted +1.46 ± 0.63): out Cast Away Doubt, Sanguine Indulgence | in Cloak and Dagger, Entwined, Exsanguinate
+Confirmed on fresh games: +1.66 ± 0.37 -> kept
+  best bench cards (model): Swamp +0.06; Cloak and Dagger, Entwined +0.04; Exsanguinate -0.05; Burglar Rat -0.16; Plains -0.17; H.E.R.B.I.E. Scout Unit -0.22
+  weakest deck cards (model): Sanguine Indulgence -0.93; Cast Away Doubt -0.53; Ghalta the Immovable -0.36; Way of the Mentor -0.28; Mind Stone -0.26; Visions of Villainy -0.25
+== Black Widow, Double Agent round 2 (992 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.38 with pairs (gamma 0.3, lambda 0.39897074751262085), 3.42 cards only, 13.43 predicting 0, noise floor 3.83
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.19, cards-only model 3.19, builder's scores 8.05 (rescaled 5.42), predicting 0 39.85. Pairs - cards -0.00 [95% -0.09, +0.09]; cards - builder -2.23 [95% -3.35, -1.17]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): H.E.R.B.I.E. Scout Unit +0.29; Too Evil to Stay Dead +0.16; Swamp +0.04; Ajani, Caller of the Pride -0.06; Plains -0.10; Down, Down to Goblin-town -0.13
+  weakest deck cards (model): Zombify -0.52; The Kingpin of Crime -0.41; Ghalta the Immovable -0.38; Way of the Mentor -0.28; Political Triumph -0.25; Celebrate the Mountain-king -0.24
+  pair -0.14: out Arbiter of Woe + in Archive Arbiter
+  pair +0.12: out Long-Bodied Grey Dog + in Burglar Rat
+  pair -0.12: out Exemplar of Light + in Stony-Voiced Goblins
+  pair -0.11: in The Master of Lake-town + out Swamp
+  pair -0.11: in The Master of Lake-town + in Plains
+  pair +0.11: out Way of the Mentor + in Take Up the Shield
+  pair -0.11: out Super-Adaptoid + in Prayer of Binding
+  pair -0.11: out Mind Stone + in Charming Prince
+optimiser took 3866 s
+judged [search opponents] optimised vs start: +1.44 ± 0.38 (table +1.13 ± 0.47, league +1.57 ± 0.50; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.02 ± 0.52 (table -, league +2.02 ± 0.52; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.20 ± 0.50 (table -, league +2.20 ± 0.50; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Exsanguinate
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Garruk, Veiled Butcher
+1 Generous Revival
+1 Ghalta the Immovable
+1 Head of the Hunt
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+1 Long-Bodied Grey Dog
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Mind Stone
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Path of Ancestry
+1 Phyrexian Arena
+8 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Scoured Barrens
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+10 Swamp
+1 The Arkenstone
+1 The Kingpin of Crime
+1 The Mind Stone
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

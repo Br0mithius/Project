@@ -37,7 +37,8 @@ from -1.86 to -3.07 on the same games), so a values or builder change needs both
 How much better the bots play than a fixed reference, in win-rate points for one seat.
 The reference pilot is the bots' decision rules at SIM_VERSION 22 (start of 75-card play,
 11 Dec): today's `exp::ADOPTED` minus every rule adopted since (WIN_REFIT, CMDR_BLOCK,
-COPY_AURA_HOST, CHUMP_OPEN as of SIM 28). Engine and card changes apply to both arms, so the
+COPY_AURA_HOST, CHUMP_OPEN as of SIM 28; PW_KEEP from SIM 30: bits 64-68, `REF` =
+571849066284996100096). Engine and card changes apply to both arms, so the
 number isolates pilot decisions.
 
 - Run: `MSH_AI_EXP` unset, `policy_ab <data dir> <deck> 6000 <REF>` with `REF` = the OR of the
