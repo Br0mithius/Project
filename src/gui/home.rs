@@ -147,8 +147,9 @@ impl GuiApp {
             {
                 todo.push((
                     format!(
-                        "{} card(s) with no job: {}.",
+                        "{} {} no lock, answer, card draw, ramp or threat role (filler), worth a look: {}.",
                         filler.len(),
+                        if filler.len() == 1 { "card has" } else { "cards have" },
                         filler.join(", ")
                     ),
                     Tab::Stats,

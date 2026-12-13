@@ -186,13 +186,13 @@ impl GuiApp {
         ui.horizontal_wrapped(|ui| {
             ui.label("Show:");
             let st = &mut self.arch;
-            ui.selectable_value(&mut st.kind, KindFilter::All, "all");
+            ui.selectable_value(&mut st.kind, KindFilter::All, "All");
             ui.selectable_value(&mut st.kind, KindFilter::Commander, "Commander archetypes");
-            ui.selectable_value(&mut st.kind, KindFilter::Traits, "set traits");
+            ui.selectable_value(&mut st.kind, KindFilter::Traits, "Set traits");
             ui.separator();
             ui.label("Sort by:");
-            ui.selectable_value(&mut st.by_deck, false, "pool fit");
-            ui.selectable_value(&mut st.by_deck, true, "deck fit");
+            ui.selectable_value(&mut st.by_deck, false, "Pool fit");
+            ui.selectable_value(&mut st.by_deck, true, "Deck fit");
         });
         ui.separator();
         let (kind, by_deck) = (self.arch.kind, self.arch.by_deck);
