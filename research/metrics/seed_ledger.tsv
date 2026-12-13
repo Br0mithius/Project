@@ -71,3 +71,4 @@ policy_ab	99540	99540	BURN_REACH screen, 9 decks one seat (pilot thread)	2026-12
 policy_ab	99541	99541	commander timing sizing probe, panel one seat (pilot thread)	2026-12-13	both directions lose
 bot_regret	99601	99609	mulligan audit KINDS=mulligan, one seed per league deck	2026-12-13	research/ai/mulligan_audit.md
 bot_regret	99610	99610	mulligan re-test JD 5-land keep	2026-12-13	did not replicate
+builder_bench	851	865	PR 114 follow-up: small Deep-optimise plan held-out check (SMALL_PLAN.md)	2026-12-13	
