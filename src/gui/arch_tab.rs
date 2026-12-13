@@ -2,7 +2,7 @@
 //! your deck are to it; the selected one's themes, commanders, key cards, build targets
 //! and an "Auto-build this archetype" button.
 
-use super::{Action, GuiApp, Tab};
+use super::{page_title, Action, GuiApp, Tab};
 use crate::archetypes::{self as ar, ARCHETYPES, Kind, SetArchetype};
 use eframe::egui::{self, Color32, RichText, ScrollArea, Ui, vec2};
 
@@ -176,7 +176,7 @@ impl GuiApp {
     }
 
     pub(super) fn archetypes_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.heading("Archetypes");
+        page_title(ui, "Archetypes");
         super::home::help(
             ui,
             "Deck plans the builder knows, and how close your pool and deck are to each.",
