@@ -61,3 +61,6 @@ pod_compare	28501	28501	Pet Avengers H4 strongest pod (Will+Will+Drake)	2026-12-
 pod_compare	28601	28603	table-weighted values knock-on (28601 pod, 28603 field)	2026-12-13	
 builder_bench	669	683	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 read, 675-683 started and killed unread: spent)	2026-12-13	next free 685
 gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-12-13	next free 1003
+policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fresh 99540+
+hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
+gate	1011	1011	PR 147 reviewer builder_gate	2026-12-13	

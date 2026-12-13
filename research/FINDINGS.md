@@ -2046,6 +2046,9 @@ points (gap >= 2 se), summed regret per 100 games, by decision type:
 | counter or not, instant responses | 5 | 0.1 |
 | discard, Thanos odd/even | 4 | 0.1 |
 
+The table ranks types; it is not an absolute regret level: the 2-se filter keeps only
+positive outliers (each sum is biased upward) and GAP=5 samples only a fraction of decisions
+(the totals understate full regret). "pts per 100 games" is sum of gaps / games, win-rate points.
 The tool samples no mulligan decisions, so mulligans (Forge-comparison P4) are not covered
 here. Reading the cases:
 
@@ -2070,6 +2073,12 @@ games, adopt if the 95% t-interval is above 0 and Thanos 75 is not below 0):
 - Refined (tokens keep the flat cost), fresh seeds 99520-99527: **panel +0.870 ± 0.023** (k=8,
   CI +0.816..+0.923, range +0.78..+0.97): Drake +2.49, JD +2.30, Will +0.41, Spencer +0.01,
   Andrew +0.01, **T75 0.000 on every seed** (unchanged). Passes.
+
+Reviewer (PR 147): fresh seeds 99530-99537 +0.904 ± 0.021 (8/8; T75 0.00 every seed); every
+seat with the refined rule -1.35 (99530-99531), so it holds as a best response. Field effect:
+with PW_KEEP on for every seat, Thanos 75 as hero falls 28.74 -> 27.46 (20k, seed 9401),
+because Drake's and JD's planeswalkers stop dying: a more accurate field, not a regression;
+note it in the SIM bump. builder_gate (seed 1011): on -0.03 ± 0.41 vs off -0.19 ± 0.42.
 
 The gain sits in The Theorist, Jace Beleren decks (Drake, JD): its -2 at 2 loyalty was a
 regular suicide. Adoption: add `PW_KEEP` to `exp::ADOPTED` in the next SIM bump, and add bit 68
