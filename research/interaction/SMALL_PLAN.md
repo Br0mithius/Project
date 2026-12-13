@@ -25,3 +25,7 @@ hit its cap (the 10-minute budget held), 38 of 56 cells kept nothing. Per seed: 
 **Small plan over the app's budgeted refine: +1.05 ± 0.19 (k = 8), 95% CI [+0.61, +1.49], one-sided
 LB +0.69.** On the search opponents: +1.06. The CI excludes 0, so per the rule above the UI may quote
 it, rounded down to the nearest 0.5: "about +1 win-rate point".
+
+Reviewer (PR 154, seeds 867-873 odd, run 49114318005, SIM 30): +0.94 ± 0.45 (k = 4; per seed +2.22,
++0.17, +0.80, +0.56). **Pooled over 12 seeds: +1.01 ± 0.18, 95% CI [+0.61, +1.41]**: "about +1" stands.
+Optimiser time per cell on 4-vCPU runners: 9-28 min, median 18 (native, with judging-free plan only).
