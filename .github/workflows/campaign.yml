@@ -72,6 +72,8 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      # Leave runners for CI and other runs.
+      max-parallel: 8
       matrix:
         deck: ${{ fromJson(needs.build.outputs.decks) }}
     env:
