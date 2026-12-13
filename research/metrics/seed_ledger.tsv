@@ -42,3 +42,18 @@ measure	27101	27101	SIM 27 Piper drift check (measure_commander, Andrew + John, 
 deck_compare	651	665	PR 135 reviewer (odd seeds; budgeted vs unbudgeted refine, King T'Challa)	2026-12-12	next free bench seed 669
 opt_time	667	667	PR 135 reviewer timing (Thanos refine 10 min)	2026-12-12	
 gate	909	909	PR 135 reviewer builder_gate --refine budgeted	2026-12-12	
+policy_ab	99310	99317	pilot release metric pilot_vs_ref_pts at SIM 28	2026-12-12	
+policy_ab	99001	99009	PR 133 reviewer (99001 also pilot Echo card level)	2026-12-12	
+policy_ab	99310	99320	PR 137 reviewer checked crash runs (overlaps pilot release 99310-99317, no estimate)	2026-12-12	
+policy_ab	99321	99327	PR 142 reviewer	2026-12-12	
+policy_ab	99330	99337	PR 144 reviewer replication of pilot_vs_ref_pts	2026-12-13	
+deck_compare	651	667	PR 135 reviewer	2026-12-12	
+gate	707	707	builder_gate SIM 27	2026-12-12	
+gate	909	910	builder_gate SIM 27 (909), SIM 28 (910)	2026-12-12	
+measure	28101	28101	SIM 28 drift check (measure_commander, Thanos 75 + Will, SIM 27 vs 28; Drake dropped)	2026-12-13	
+pod_compare	28201	28213	Dec 17 Thanos list re-check on SIM 28 (28201 pod screen, 28203 field screen, 28211/28213 Pet confirm 40k)	2026-12-13	
+pod_compare	28301	28303	Pet Avengers H1 removal density (28301 standard pod, 28303 removal-heavy pod)	2026-12-13	
+pod_compare	28501	28501	Pet Avengers H4 strongest pod (Will+Will+Drake)	2026-12-13	
+pod_compare	28601	28603	table-weighted values knock-on (28601 pod, 28603 field)	2026-12-13	
+builder_bench	669	683	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 read, 675-683 started and killed unread: spent)	2026-12-13	next free 685
+gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-12-13	next free 1003
