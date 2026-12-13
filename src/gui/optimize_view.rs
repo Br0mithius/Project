@@ -99,8 +99,7 @@ impl GuiApp {
             self.deck.clone(),
         );
         let refine = self.opt.refine_next;
-        // Never on the web: there `par::spawn` runs inline and would freeze the tab for hours.
-        let deep = self.opt.deep_next && !claims && !cfg!(target_arch = "wasm32");
+        let deep = self.opt.deep_next && !claims;
         // The app's time budget for the effort (claims tests are short and unbudgeted; the
         // deep optimiser sizes itself by its plan).
         let progress = Arc::new(if claims || deep {
@@ -113,7 +112,28 @@ impl GuiApp {
         if deep {
             // The card-interaction optimiser (`interact`): random multi-swap variants of the
             // deck on paired games, a model of each card's worth in this deck, swaps chosen
-            // on it and kept only on fresh games.
+            // on it and kept only on fresh games. On the web its games are split over the
+            // workers (phones and low-memory devices run the small plan); with no workers it
+            // doesn't start, since on the page it would freeze the tab for hours.
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            {
+                let (plan, rounds) = deep_plan();
+                if !crate::webjobs::deep(
+                    &deck,
+                    &coll,
+                    &rules,
+                    plan,
+                    rounds,
+                    weight,
+                    progress.clone(),
+                    tx.clone(),
+                ) {
+                    self.status =
+                        "Deep optimise needs web workers, which this browser didn't start.".into();
+                    return;
+                }
+            }
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             crate::par::spawn(move || {
                 let opp = Opponents {
                     table,
@@ -127,7 +147,7 @@ impl GuiApp {
                     &rules,
                     &opp,
                     &crate::interact::Plan::default(),
-                    2,
+                    crate::interact::ROUNDS,
                     &p,
                 ));
                 let _ = tx.send(r);
@@ -255,12 +275,20 @@ impl GuiApp {
         ui.horizontal_wrapped(|ui| {
             if let Some(job) = &self.opt.job {
                 let f = job.progress.fraction();
+                let secs = job.started.elapsed().as_secs_f32();
+                // A live estimate once a little of the job is done (its games are the work).
+                let left = if f > 0.02 && secs > 20.0 {
+                    format!(", about {} left", minutes(secs * (1.0 - f) / f))
+                } else {
+                    String::new()
+                };
                 ui.add(egui::ProgressBar::new(f).desired_width(320.0).text(format!(
-                    "{}: {} ({:.0} s)",
+                    "{}: {}",
                     job.what,
-                    job.progress.stage(),
-                    job.started.elapsed().as_secs_f32()
+                    job.progress.stage()
                 )));
+                // Outside the bar, so a long stage name doesn't hide it.
+                ui.label(format!("{}{}", minutes_elapsed(secs), left));
                 if ui.button("Stop").clicked() {
                     job.progress.cancel();
                 }
@@ -277,17 +305,10 @@ impl GuiApp {
                 {
                     self.start_opt(false, Effort::THOROUGH);
                 }
-                // Desktop only: on the web it would run on the page's one thread for hours.
-                if !cfg!(target_arch = "wasm32")
-                    && ui
-                        .add_enabled(
-                            has_cmd,
-                            egui::Button::new(
-                                "Deep optimise (card values in this deck, about 1 h, up to 1.5 h on 4 cores)",
-                            ),
-                        )
-                        .on_hover_text("Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games")
-                        .clicked()
+                if ui
+                    .add_enabled(has_cmd, egui::Button::new(deep_label()))
+                    .on_hover_text(deep_hover())
+                    .clicked()
                 {
                     self.opt.deep_next = true;
                     self.start_opt(false, Effort::THOROUGH);
@@ -506,4 +527,53 @@ fn show_claims(ui: &mut Ui, c: &ClaimReport) {
                 }
             });
     });
+}
+
+/// "N s" for the first minute, then "N min" (time so far).
+fn minutes_elapsed(secs: f32) -> String {
+    if secs < 60.0 {
+        format!("{secs:.0} s")
+    } else {
+        format!("{} min", (secs / 60.0) as u32)
+    }
+}
+
+/// "N min" or "H h M min".
+fn minutes(secs: f32) -> String {
+    let m = (secs / 60.0).ceil() as u32;
+    if m < 60 {
+        format!("{m} min")
+    } else {
+        format!("{} h {} min", m / 60, m % 60)
+    }
+}
+
+/// The Deep optimise plan here: the full plan, or on the web on a phone or low-memory
+/// device the small one.
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+fn deep_plan() -> (crate::interact::Plan, usize) {
+    if crate::webjobs::is_small_device() {
+        (
+            crate::interact::Plan::small(),
+            crate::interact::SMALL_ROUNDS,
+        )
+    } else {
+        (crate::interact::Plan::default(), crate::interact::ROUNDS)
+    }
+}
+
+fn deep_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    if crate::webjobs::is_small_device() {
+        return "Deep optimise (smaller plan for this device, keep the screen on)";
+    }
+    "Deep optimise (card values in this deck, about 1 h)"
+}
+
+fn deep_hover() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    if crate::webjobs::is_small_device() {
+        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+    }
+    "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
 }

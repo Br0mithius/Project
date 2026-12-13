@@ -32,7 +32,7 @@ use crate::lab::Progress;
 use crate::optimize::{Gain, Opponents, compare};
 
 /// How the experiment is sized. Win-rate points throughout.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Plan {
     /// Variants in the design.
     pub variants: usize,
@@ -48,6 +48,25 @@ pub struct Plan {
     /// Standard errors below its predicted gain a proposal is judged at (`KAPPA`).
     pub kappa: f64,
 }
+
+/// Rounds the app's Deep optimise runs with the full plan.
+pub const ROUNDS: usize = 2;
+
+impl Plan {
+    /// The phone and low-memory plan of the web app: one round (`SMALL_ROUNDS`) of 240
+    /// variants x 200 games, about a fifth of the full plan's games
+    /// (research/interaction/SMALL_PLAN.md).
+    pub fn small() -> Plan {
+        Plan {
+            variants: 240,
+            games: 200,
+            ..Plan::default()
+        }
+    }
+}
+
+/// Rounds of the small plan.
+pub const SMALL_ROUNDS: usize = 1;
 
 impl Default for Plan {
     fn default() -> Plan {
@@ -961,6 +980,55 @@ pub fn optimize(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The web build splits Deep optimise's games over its workers (`lab::farm`): the
+    /// report must be the same as from one process (the engine itself plays the same games
+    /// in wasm: research/tools/wasm_games.sh).
+    #[test]
+    fn deep_optimise_split_over_workers_gives_the_same_report() {
+        use crate::card::Card;
+        use crate::playtest::Prepared;
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = CardDb::load(&dir.join("cards.json")).unwrap();
+        let rules = Rules::default();
+        let all = Collection::new(
+            std::path::PathBuf::new(),
+            db.cards.iter().map(|c| (c.name.clone(), 1)).collect(),
+        );
+        let cmds: Vec<&Card> = db.cards.iter().filter(|c| c.can_be_commander()).collect();
+        let deck = crate::analysis::autobuild(cmds[0], &db, &all, &rules, None, None).0;
+        let league: Vec<Prepared> = cmds[1..4]
+            .iter()
+            .map(|c| {
+                Prepared::new(
+                    &crate::analysis::autobuild(c, &db, &all, &rules, None, None).0,
+                    &db,
+                )
+            })
+            .collect();
+        let opp = Opponents {
+            table: Vec::new(),
+            league,
+            table_weight: crate::optimize::DEFAULT_TABLE_WEIGHT,
+        };
+        let plan = Plan {
+            variants: 50,
+            games: 16,
+            bench: 8,
+            confirm_games: 200,
+            ..Plan::default()
+        };
+        let go = || {
+            let mut r = optimize(&deck, &db, &all, &rules, &opp, &plan, 1, &Progress::new());
+            if let Some(r) = r.as_mut() {
+                r.seconds = 0.0;
+            }
+            format!("{:?}", r)
+        };
+        let one = go();
+        assert!(one.starts_with("Some"), "{one}");
+        assert_eq!(crate::playtest::lab::farm::simulate(3, go), one);
+    }
 
     #[test]
     fn solve_matches_a_known_system() {
