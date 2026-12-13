@@ -294,13 +294,13 @@ impl GuiApp {
                 }
             } else {
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (up to 3 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(quick_label()))
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (up to 20 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(thorough_label()))
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
@@ -579,6 +579,30 @@ fn deep_plan() -> (crate::interact::Plan, usize) {
     } else {
         (crate::interact::Plan::default(), crate::interact::ROUNDS)
     }
+}
+
+// On the web the optimiser plays a 4-core desktop's games (`lab::budget_games`) at browser
+// speed, split over the workers: slower than the desktop, more so on a phone.
+fn quick_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    return if crate::webjobs::is_small_device() {
+        "Optimise deck (about 15 min, keep the screen on)"
+    } else {
+        "Optimise deck (about 7 min)"
+    };
+    #[allow(unreachable_code)]
+    "Optimise deck (up to 3 min)"
+}
+
+fn thorough_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    return if crate::webjobs::is_small_device() {
+        "Optimise thoroughly (over 1 h, keep the screen on)"
+    } else {
+        "Optimise thoroughly (about 45 min)"
+    };
+    #[allow(unreachable_code)]
+    "Optimise thoroughly (up to 20 min)"
 }
 
 fn deep_label() -> &'static str {
