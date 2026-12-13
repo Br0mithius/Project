@@ -180,7 +180,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    in the last bit). The f32 result moves by one bit for some inputs: league games are
 //    identical (10k, seed 7711), about 1 in 10k peer games plays differently (seed 7712),
 //    results checksums unchanged (reviewer, PR 154).
-pub const SIM_VERSION: u32 = 31;
+// 32: the league table and peer field change (no engine or bot change): no non-token
+//    planeswalkers in any opponent deck (Brom: no real deck runs one), each refilled from the
+//    same pool; Drake gains World War Hulk; Will rebuilt as a burst-Voltron deck (Desert
+//    Were-Worm, Dain Ironfoot, his equipment, eight Mountains) from every league card in his
+//    colours, fitted toward his real record (in-sample; research/burst_turns_2026-12-13.md).
+//    Card values and benches measured against the old table are stale.
+pub const SIM_VERSION: u32 = 32;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

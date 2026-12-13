@@ -39,7 +39,7 @@ identical to before, so the rebuild reproduces PR 99. Changes:
 
 | deck | out | in |
 |---|---|---|
-| Will | Ajani Unrelenting, Chandra Flameshaper, Garruk Veiled Butcher, Liliana Dreadhorde General | Desert Were-Worm, Dáin Ironfoot, Crash Through, Heraldic Banner |
+| Will | rebuilt (next section) | |
 | Drake | The Theorist, Jace Beleren | World War Hulk |
 | JD | Garruk Veiled Butcher, The Theorist | Ghalta the Immovable, Twinned Vision |
 | Javi | Garruk Veiled Butcher | New Horizons |
@@ -49,9 +49,11 @@ identical to before, so the rebuild reproduces PR 99. Changes:
 
 `league_data/decks/*.txt` had drifted from `table.json` for JD, Spencer, Thomas and Andrew (same PR,
 different 60-card bases); both now hold the table's version, so pod checks and the app play the same
-decks. `LEAGUE_DATA_VERSION` moved on.
+decks. `LEAGUE_DATA_VERSION` moved on, and `SIM_VERSION` is 32 (the table and peer field feed card values and benches).
 
-## Table strength (pod_compare, SIM 31, exploration seeds 31001-31013)
+## Table strength, planeswalkers removed (pod_compare, SIM 31, exploration seeds 31001-31013)
+
+Before Will's refit (next section):
 
 | | before | after |
 |---|---|---|
@@ -60,12 +62,37 @@ decks. `LEAGUE_DATA_VERSION` moved on.
 | Drake | 26.7% | 25.6% |
 | JD | 19.8% | 17.4% |
 
-Will's four planeswalkers were worth about 7 points; the burst cards give back only a little (one copy
-each in 75: the Worm reached the battlefield in 10 of 80 logged games). Real records (Mana Mixer Elo,
-21 games): Will (PrismGod) 5/11 = 45%, Drake 3/11 = 27%. So Drake is calibrated and the sim's Will is
-now too weak against the real one: his real deck is likely built harder around the burst (more Mountains
-for the Worm, more equipment for Dáin) than our stand-in. Next step if wanted: rebuild Will as a
-burst-Voltron deck (Worm + Dáin + max equipment + Mountains) and calibrate it to ~45%.
+Will's four planeswalkers were worth about 7 points; the burst cards gave back only a little (one copy
+each in 75: the Worm reached the battlefield in 10 of 80 logged games).
+
+## Will refitted to his real record (in-sample)
+
+Real records (Mana Mixer playgroup Elo, 13 Dec, 21 games): Will (PrismGod, confirmed by Brom) 5 of 11
+(45%; 95% Wilson 21-72%), Brom 3 of 9, Drakorex (assumed Drake) 3 of 11 (27%), JD/Javi 3/11 and 2/8,
+Thomas 2/10, Andrew 2/10, John 0/6, Spencer 0/9. The no-planeswalker Will from a Brom-sized pool was far
+too weak, so Will was rebuilt as a burst-Voltron deck and the pool size picked to match his record.
+League-wide win rate in random pods of the nine decks (Brom's Dec 17 list + eight opponents, `baseline`,
+12,000 games, seed 31071, no focus):
+
+| Will build (all: Desert Were-Worm, Dáin Ironfoot, no planeswalkers) | Will | Brom | Drake |
+|---|---|---|---|
+| Brom-sized pool (`--spares 70`), his 12 equipment | 28.3% | 52.7% | 40.9% |
+| every league card in B/R, his 12 equipment, 8 Mountains | 35.4% | 50.7% | 40.6% |
+| default pool (66 commons/uncommons per colour, 14 rares), auto-Voltron | 39.5% | 51.3% | 38.6% |
+| every league card in B/R, auto-Voltron (3 equipment) | 50.8% | 47.3% | 37.0% |
+| **every league card in B/R, at least 6 equipment incl. Shield, Mjölnir, Swiftfoot Boots, 8 Mountains (shipped)** | **47.8%** | 48.3% | 38.0% |
+| same with 8 equipment | 43.6% | 49.6% | 38.1% |
+
+Shipped: `build_standin <dir> "Smaug, Wicked Worm" BR Voltron 11 Will.txt --pool 400 100 --keep
+"Desert Were-Worm;Dáin Ironfoot;Captain America's Shield;Mjölnir, Hammer of Thor;Swiftfoot Boots"
+--keep-type Equipment:6` (data dir with `avoid.txt` = every planeswalker), then 8 Mountain / 5 Swamp
+(the Worm's +2/+0 per Mountain). 8 equipment, 36 rares/mythics (12 mythic): more than any known real
+list, so this is an upper-bound collection fitted to a result, not a claim about his cards. It is the
+only build that puts Will level with or ahead of Brom, as in real games. **This is an in-sample fit**:
+`CALIBRATED_THROUGH` moves to 13 Dec in `research/tools/calibration.py`; only games logged after it
+(Dec 17 onwards) are evidence. Drake is unchanged by the refit: 38% league-wide (real 27%) and 25.6% in
+the top pod at focus 1.0, so league-wide Drake still runs high; not refitted here (the sim's Brom also
+runs high league-wide, 48% against a real 33%, which the archenemy focus partly covers at his table).
 
 ## Bot rules (step 2-3), off by default
 
@@ -87,10 +114,18 @@ burst-Voltron deck (Worm + Dáin + max equipment + Mountains) and calibrate it t
 ## Dec 17 list (step 4)
 
 Base: `league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt` (unchanged, Saheeli stays).
-All 66 spares in for Ninja of the Hand, pod Will/Drake/JD rebuilt, 8,000 paired games, seed 32001.
-Leader: Vigorbloom Vanguard +0.60 ± 0.28 (z 2.1; not significant after 66 tries, Bonferroni z 3.2).
-Instant removal is worse than Ninja here: Hero's Downfall -0.68, Mortify -0.69, Vindictive Triumph
--0.66, Last Gasp -0.41, Essence Burn -0.41, Stingerquill Charm -0.38, Hour of Defeat -0.24, Unsummon
--0.16. Confirm on fresh seeds, 20,000 games: pod +0.34 ± 0.17 (32003), Will/Will/Drake +0.04 ± 0.15
-(32005, Thanos 14.3%). Fails the tough-pod check: **no swap holds; the list stays as it is.**
-Raw: /mnt/project-files/burst/.
+
+First pass (before Will's refit; pod Will/Drake/JD rebuilt): all 66 spares in for Ninja of the Hand,
+8,000 paired games, seed 32001. Leader Vigorbloom Vanguard +0.60 ± 0.28 (z 2.1, not significant after
+66 tries); fresh seeds, 20,000 games: pod +0.34 ± 0.17 (32003), Will/Will/Drake +0.04 ± 0.15 (32005).
+
+Final (SIM 32 tables, refitted Will), focus 1.3:
+- Thanos Dec 17 list: **19.3%** on the top-table mix (`research/tools/pods/brom_top_table.tsv`, PR 157;
+  24,000 games, seed 32007), **11.6%** against Will/Will/Drake (20,000 games, seed 32009).
+- All 66 spares in for Ninja of the Hand on the top-table mix, 6,000 paired games, seed 32011: best
+  Kree Commandos +0.37 ± 0.27 (z 1.4), Vigorbloom Vanguard +0.22, Vinelasher Adept +0.20, Kree Sentinel
+  +0.15, Pet Avengers +0.07. Nothing reaches the z >= 2 nomination bar, so nothing goes to a confirm.
+  Instant removal stays worse than Ninja: Last Gasp -0.72, Hero's Downfall -0.67, Vindictive Triumph
+  -0.50, Mortify -0.35.
+
+**No swap holds: the list stays as it is.** Raw: /mnt/project-files/burst/.

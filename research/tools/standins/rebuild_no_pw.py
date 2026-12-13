@@ -1,5 +1,7 @@
 """Rebuild opponent decks without non-token planeswalkers (+ burst cards for Will/Drake).
-Usage: rebuild.py <repo> <data dir> <out dir>"""
+Usage: rebuild_no_pw.py <repo> <data dir with avoid.txt listing every planeswalker> <out dir>
+Will was then rebuilt on its own (research/burst_turns_2026-12-13.md, "Will refitted"); this script gives the
+no-planeswalker Will that the refit replaced."""
 import json, re, sys, subprocess, os
 from concurrent.futures import ThreadPoolExecutor
 repo, ddir, out = sys.argv[1:4]

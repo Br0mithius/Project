@@ -97,3 +97,6 @@ pod_compare	31111	31111	Kree Sentinel for Saheeli on research/tools/pods/brom_to
 pod_compare	31001	31013	burst turns thread: Will/Drake burst-card and planeswalker-removal exploration (odd seeds)	2026-12-13	exploratory
 policy_ab	31021	31051	burst turns thread: BURST_PLAN, BURST_THREAT, PATIENT screens on the rebuilt table (odd seeds)	2026-12-13	exploratory
 pod_compare	32001	32005	burst turns thread: Dec 17 list 66-spare screen (32001), Vigorbloom Vanguard confirm pod (32003) and Will/Will/Drake (32005)	2026-12-13	no swap holds
+pod_compare	31061	31061	burst turns thread: Will rebuild variants in the top pod, focus 1.0	2026-12-13	exploratory
+baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, Will rebuild variants (in-sample fit)	2026-12-13	fit
+pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
