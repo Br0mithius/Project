@@ -1,0 +1,86 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1605 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.92 with pairs (gamma 0, lambda 0.6076795255473386), 3.92 cards only, 8.40 predicting 0, noise floor 3.18
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.66, cards-only model 3.63, builder's scores 8.92 (rescaled 6.72), predicting 0 14.56. Pairs - cards +0.04 [95% -0.03, +0.10]; cards - builder -3.09 [95% -4.75, -1.61]
+Proposal (predicted +7.26 ± 0.93): out Exemplar of Light, Marauding Blight-Priest, Mind Stone, Phyrexian Arena, Sanguine Indulgence, Visions of Villainy, Plains, Swamp | in Origin of the Avengers, Exsanguinate, Tinybones, Pocket Nuisance, Gilded Lotus, Charming Prince, Fíli the Pathfinder, Plains, Swamp
+Confirmed on fresh games: +4.65 ± 0.46 -> kept
+  best bench cards (model): Exsanguinate +0.66; Tinybones, Pocket Nuisance +0.56; Origin of the Avengers +0.37; Fíli the Pathfinder +0.36; Gilded Lotus +0.30; Charming Prince +0.12
+  weakest deck cards (model): Sanguine Indulgence -1.25; Mind Stone -0.80; Marauding Blight-Priest -0.63; Visions of Villainy -0.62; Exemplar of Light -0.60; Phyrexian Arena -0.59
+== Black Widow, Double Agent round 2 (1443 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.78 with pairs (gamma 0.1, lambda 0.6444456847005046), 3.80 cards only, 9.06 predicting 0, noise floor 3.55
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.00, cards-only model 3.99, builder's scores 9.69 (rescaled 7.73), predicting 0 33.53. Pairs - cards +0.02 [95% -0.04, +0.08]; cards - builder -3.74 [95% -5.82, -1.75]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Helpful Hunter +0.09; Archive Arbiter +0.05; Rank Rat -0.02; Plains -0.04; Soul-Guide Lantern -0.09; Mind Stone -0.13
+  weakest deck cards (model): Cast Away Doubt -0.74; The Sackville-Bagginses -0.40; Long-Bodied Grey Dog -0.35; Dáin, Lord of the Iron Hills -0.34; Generous Revival -0.27; Solemn Simulacrum -0.19
+  pair +0.04: in White Widow, Free Agent + out Plains
+  pair +0.04: in White Widow, Free Agent + in Swamp
+  pair +0.04: out Way of the Mentor + in Robot Domination
+  pair +0.04: out Cast Away Doubt + in Rage into the Valley
+  pair +0.04: out Captain Marvel, Earth's Protector + in The Master of Lake-town
+  pair +0.04: in Reverent Howl + in Robot Domination
+  pair +0.04: in Soul-Guide Lantern + out Plains
+  pair +0.04: in Soul-Guide Lantern + in Swamp
+optimiser took 4850 s
+judged [search opponents] optimised vs start: +5.55 ± 0.46 (table +5.62 ± 0.61, league +5.52 ± 0.60; 6000 games per set)
+judged [held-out peer half] optimised vs start: +6.30 ± 0.63 (table -, league +6.30 ± 0.63; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.23 ± 0.68 (table -, league +5.23 ± 0.68; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Captain Marvel, Earth's Protector
+1 Cast Away Doubt
+1 Celebrate the Mountain-king
+1 Charming Prince
+1 Command Tower
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Exsanguinate
+1 Fisk Tower
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Head of the Hunt
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Liliana, Dreadhorde General
+1 Long-Bodied Grey Dog
+1 Mazemind Tome
+1 Meticulous Commons
+1 Myojin of Night's Reach
+1 Origin of the Avengers
+1 Orzhov Guildgate
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Arkenstone
+1 The Mind Stone
+1 The Sackville-Bagginses
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Tinybones, Pocket Nuisance
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zombify
+

@@ -1,0 +1,81 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Captain Marvel, Earth's Protector round 1 (1264 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 3.99 with pairs (gamma 0, lambda 0.8454298635261569), 3.99 cards only, 8.37 predicting 0, noise floor 3.84
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.65, cards-only model 4.65, builder's scores 6.31 (rescaled 4.89), predicting 0 18.05. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.24 [95% -1.29, +0.84]
+Proposal (predicted +5.30 ± 0.89): out Ancestor Dragon, Basilisk Collar, Fateshaper Aspirant, Fíli the Pathfinder, Take Up the Shield, The Prismatic Piper | in Leyline Axe, Prayer of Binding, Solemn Simulacrum, Day of Judgment, Thought Vessel, Roads Go Ever, Ever On
+Confirmed on fresh games: +5.51 ± 0.52 -> kept
+  best bench cards (model): Leyline Axe +0.50; Solemn Simulacrum +0.47; Day of Judgment +0.12; Thought Vessel +0.09; Roads Go Ever, Ever On +0.00; Prayer of Binding -0.11
+  weakest deck cards (model): The Prismatic Piper -1.04; Basilisk Collar -0.89; Take Up the Shield -0.79; Fateshaper Aspirant -0.67; Ancestor Dragon -0.49; Fíli the Pathfinder -0.32
+== Captain Marvel, Earth's Protector round 2 (1209 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.20 with pairs (gamma 0.3, lambda 0.5378337914312133), 5.27 cards only, 12.52 predicting 0, noise floor 4.38
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.51, cards-only model 4.54, builder's scores 15.10 (rescaled 7.11), predicting 0 35.54. Pairs - cards -0.03 [95% -0.26, +0.23]; cards - builder -2.58 [95% -4.62, -0.68]
+Proposal (predicted +2.34 ± 0.93): out Crystal Barricade, Valkyrie's Call | in Archive Arbiter, Murdock's Crusade
+Confirmed on fresh games: +1.13 ± 0.41 -> kept
+  best bench cards (model): Archive Arbiter +0.47; Murdock's Crusade +0.00; Thalia, the Survivor -0.13; Long-Bodied Grey Dog -0.16; Worn Powerstone -0.20; Fíli the Pathfinder -0.23
+  weakest deck cards (model): Valkyrie's Call -1.19; Origin of the Avengers -0.70; Prayer of Binding -0.59; Crystal Barricade -0.37; Herald of Eternal Dawn -0.37; Captain America's Shield -0.33
+  pair -0.15: out Solemn Simulacrum + in Web Up
+  pair +0.15: out Ajani, Caller of the Pride + in Mind Stone
+  pair +0.14: out Crystal Barricade + out Valkyrie's Call
+  pair +0.14: in Thalia, the Survivor + in Darksteel Colossus
+  pair -0.14: in Super-Soldier Serum + in Thalia, the Survivor
+  pair -0.14: out The Arkenstone + in Mind Stone
+  pair +0.14: out Sire of Seven Deaths + in Memory Trap
+  pair -0.14: out Solemn Simulacrum + in Mind Stone
+optimiser took 4273 s
+judged [search opponents] optimised vs start: +5.68 ± 0.54 (table +4.67 ± 0.72, league +6.12 ± 0.71; 6000 games per set)
+judged [held-out peer half] optimised vs start: +5.32 ± 0.67 (table -, league +5.32 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.07 ± 0.71 (table -, league +1.07 ± 0.71; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Murdock's Crusade
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Thought Vessel
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

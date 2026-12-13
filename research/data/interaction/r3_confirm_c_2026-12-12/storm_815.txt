@@ -1,0 +1,82 @@
+refine stage: 930 s, changed the auto-build
+== Storm, Windrider round 1 (1481 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.93 with pairs (gamma 0, lambda 0.7549647583519213), 6.93 cards only, 11.30 predicting 0, noise floor 4.86
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.16, cards-only model 6.16, builder's scores 11.11 (rescaled 8.35), predicting 0 21.44. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.20 [95% -3.75, -0.62]
+Proposal (predicted +5.68 ± 1.21): out Preposterous Proportions, Ruric Thar, Magecrusher, The Vision, Treetop Snarespinner, Verdant Kraken, White Widow, Free Agent, Plains | in Austere Command, Attercop, Springbloom Druid, Thought Vessel, Arcane Signet, Stone by Sunlight, Forest
+Confirmed on fresh games: +4.41 ± 0.57 -> kept
+  best bench cards (model): Attercop +0.32; Austere Command +0.23; Thought Vessel +0.20; Stone by Sunlight +0.15; Worn Powerstone +0.12; Arcane Signet +0.11
+  weakest deck cards (model): Preposterous Proportions -1.68; Verdant Kraken -0.75; Treetop Snarespinner -0.54; Ruric Thar, Magecrusher -0.53; The Vision -0.51; Ancestor Dragon -0.49
+== Storm, Windrider round 2 (1508 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.35 with pairs (gamma 0, lambda 0.5578483959026318), 7.35 cards only, 14.38 predicting 0, noise floor 5.15
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.17, cards-only model 6.17, builder's scores 9.05 (rescaled 9.13), predicting 0 26.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.96 [95% -5.76, -0.56]
+Proposal (predicted +6.96 ± 1.32): out Ancestor Dragon, Austere Command, Greenhouse Propagator, Part in Friendship, Scavenging Ooze, Stone by Sunlight | in Verdant Kraken, Liliana the Faultless, Hero in Training, Serpent Specialist, Fynn, the Fangbearer, Exemplar of Light
+Confirmed on fresh games: +0.79 ± 0.55 -> not kept
+  best bench cards (model): Verdant Kraken +0.38; Liliana the Faultless +0.31; Fynn, the Fangbearer +0.26; Hero in Training +0.16; Exemplar of Light +0.15; Plains +0.02
+  weakest deck cards (model): Part in Friendship -1.33; Scavenging Ooze -1.19; Stone by Sunlight -1.10; Ancestor Dragon -0.88; Greenhouse Propagator -0.62; Austere Command -0.58
+optimiser took 3919 s
+judged [search opponents] optimised vs start: +4.28 ± 0.58 (table +2.53 ± 0.74, league +5.03 ± 0.77; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.87 ± 0.40 (table -2.05 ± 0.49, league -3.22 ± 0.53; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.97 ± 0.75 (table -, league +3.97 ± 0.75; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.58 ± 0.54 (table -, league -2.58 ± 0.54; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.37 ± 0.72 (table -, league +2.37 ± 0.72; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.05 ± 0.47 (table -, league -4.05 ± 0.47; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Attercop
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Beorn the Fierce
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+9 Forest
+1 Fumigate
+1 Garruk, Curse Breaker
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Greenhouse Propagator
+1 Herald of Eternal Dawn
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Kwia Vigorbloom
+1 Lull
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Part in Friendship
+1 Path of Ancestry
+1 Pelakka Wurm
+9 Plains
+1 Regal Caracal
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Roiling Canopy
+1 Scavenging Ooze
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sol Ring
+1 Springbloom Druid
+1 Stone by Sunlight
+1 Surveillance Room
+1 Thalia, the Survivor
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 Thornweald Archer
+1 Thought Vessel
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 Zetalpa, Primal Dawn
+

@@ -1,0 +1,88 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (1884 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.63 with pairs (gamma 0.1, lambda 0.5143311388538427), 6.65 cards only, 12.88 predicting 0, noise floor 4.37
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.56, cards-only model 5.40, builder's scores 14.04 (rescaled 8.15), predicting 0 30.81. Pairs - cards +0.16 [95% -0.07, +0.41]; cards - builder -2.76 [95% -4.79, -0.97]
+Proposal (predicted +4.69 ± 1.62): out Curator of Destinies, Mister Fantastic, Reed Richards, Prime Speaker Zegana, Restorative Technique, Uncover the Moon-Letters | in Hedron Archive, Traxos, Academy Guardian, Pym Particles, The Lord of the Eagles, Run Away Together
+Confirmed on fresh games: +4.80 ± 0.51 -> kept
+  best bench cards (model): Run Away Together +0.48; The Lord of the Eagles +0.23; Hedron Archive +0.18; Pym Particles +0.16; Traxos, Academy Guardian +0.06; Tam's Resistance -0.03
+  weakest deck cards (model): Curator of Destinies -1.05; Uncover the Moon-Letters -0.90; Prime Speaker Zegana -0.80; Restorative Technique -0.41; Mister Fantastic, Reed Richards -0.41; Way of the Paradox -0.39
+  pair +0.07: in Hedron Archive + out Island
+  pair +0.07: in Hedron Archive + in Forest
+  pair +0.06: out Kaito, Cunning Infiltrator + in Carnivorous Cultivator
+  pair -0.06: in Hedron Archive + in Something Worth Saving
+  pair -0.06: out Fblthp, Impossibly Lost + in Heraldic Banner
+  pair -0.06: out The Vision + out Forest
+  pair -0.06: out The Vision + in Island
+  pair +0.06: in Plunder the Trollshaws + in Protege's Awakening
+== Tatyova, Benthic Druid round 2 (1807 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.78 with pairs (gamma 0, lambda 1.850382024303196), 6.78 cards only, 11.62 predicting 0, noise floor 4.43
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.84, cards-only model 6.83, builder's scores 14.93 (rescaled 8.00), predicting 0 27.50. Pairs - cards +0.01 [95% -0.10, +0.10]; cards - builder -1.17 [95% -3.33, +1.06]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Restorative Technique +0.24; Forest +0.10; Plan for All Outcomes +0.07; Long-Bodied Grey Dog +0.04; Down in the Valley -0.10; Tam's Resistance -0.11
+  weakest deck cards (model): The Lord of the Eagles -0.58; Ruric Thar, Magecrusher -0.22; Cultivate -0.21; Fellwar Stone -0.14; Island -0.10; Surveillance Phantasm -0.06
+optimiser took 5493 s
+judged [search opponents] optimised vs start: +4.26 ± 0.50 (table +4.78 ± 0.69, league +4.03 ± 0.66; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.65 ± 0.63 (table -, league +3.65 ± 0.63; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +7.10 ± 0.69 (table -, league +7.10 ± 0.69; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Finale of Revelation
+7 Forest
+1 Fynn, the Fangbearer
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+9 Island
+1 Kaito, Cunning Infiltrator
+1 Kang the Conqueror
+1 Koma, World-Eater
+1 Leyline Axe
+1 Old Fat Spider
+1 Path of Ancestry
+1 Propaganda
+1 Pym Particles
+1 Pym Technologies
+1 Rite of Replication
+1 River's Rebuke
+1 Roiling Canopy
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Self-Reflection
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solemn Simulacrum
+1 Springbloom Druid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Temple of Mystery
+1 The Lord of the Eagles
+1 The Vision
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thought Vessel
+1 Transformative Commons
+1 Traxos, Academy Guardian
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+
