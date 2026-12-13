@@ -1,0 +1,75 @@
+refine stage: 723 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (515 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.89 with pairs (gamma 0, lambda 0.6368382727893972), 6.89 cards only, 9.97 predicting 0, noise floor 6.78
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.01, cards-only model 6.01, builder's scores 8.26 (rescaled 5.28), predicting 0 22.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.72 [95% -0.98, +2.45]
+Proposal (predicted +7.27 ± 1.83): out Arcane Signet, Ghalta, Primal Hunger, Mister Fantastic, Reed Richards, Old Fat Spider, Theorist's Proxy, Thought Vessel | in Troop of Ponies, Protege's Awakening, Run Away Together, Dancing from Dark to Dawn, Karn, Argent Defender, Quick Study
+Confirmed on fresh games: +2.36 ± 0.53 -> kept
+  best bench cards (model): Run Away Together +0.90; Dancing from Dark to Dawn +0.79; Karn, Argent Defender +0.61; Troop of Ponies +0.35; Protege's Awakening +0.33; Quick Study +0.29
+  weakest deck cards (model): Mister Fantastic, Reed Richards -1.09; Ghalta, Primal Hunger -0.69; Arcane Signet -0.64; Theorist's Proxy -0.56; Thought Vessel -0.53; Old Fat Spider -0.50
+optimiser took 1238 s
+judged [search opponents] optimised vs start: +2.71 ± 0.52 (table +3.28 ± 0.72, league +2.47 ± 0.67; 6000 games per set)
+judged [search opponents] auto-build vs start: -5.56 ± 0.39 (table -4.50 ± 0.49, league -6.02 ± 0.51; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.33 ± 0.69 (table -, league +3.33 ± 0.69; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -7.08 ± 0.52 (table -, league -7.08 ± 0.52; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.15 ± 0.72 (table -, league +3.15 ± 0.72; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -6.68 ± 0.53 (table -, league -6.68 ± 0.53; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Dancing from Dark to Dawn
+1 Darksteel Colossus
+1 Elvenking's Halls
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+10 Forest
+1 Fynn, the Fangbearer
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+8 Island
+1 Karn, Argent Defender
+1 Loot, Exuberant Explorer
+1 Multiversal Incursion
+1 Path of Ancestry
+1 Propaganda
+1 Protege's Awakening
+1 Pym Technologies
+1 Quick Study
+1 Quilled Greatwurm
+1 Restorative Technique
+1 Rite of Replication
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solemn Simulacrum
+1 Springbloom Druid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 The Theorist, Jace Beleren
+1 The Vision
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thranduil's Company
+1 Through the Forest Gate
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Troop of Ponies
+1 Verdant Kraken
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+

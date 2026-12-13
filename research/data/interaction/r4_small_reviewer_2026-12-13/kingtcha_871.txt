@@ -1,0 +1,75 @@
+refine stage: 615 s, no change
+== King T'Challa round 1 (448 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.56 with pairs (gamma 0, lambda 0.33316677352336205), 7.56 cards only, 13.02 predicting 0, noise floor 6.85
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.13, cards-only model 7.03, builder's scores 9.62 (rescaled 8.60), predicting 0 23.59. Pairs - cards +0.09 [95% +0.02, +0.18]; cards - builder -1.57 [95% -5.42, +1.65]
+Proposal (predicted +9.29 ± 2.08): out Austere Command, Captain America's Shield, Futurist Forge, Mazemind Tome, Protege's Awakening, The Ten Rings, Plains | in The Lord of the Eagles, Secret Invasion, Thalia, the Survivor, Traxos, Academy Guardian, Surveillance Phantasm, Swords to Plowshares, Island
+Confirmed on fresh games: +3.18 ± 0.55 -> kept
+  best bench cards (model): Surveillance Phantasm +1.45; Traxos, Academy Guardian +0.63; Thalia, the Survivor +0.37; Secret Invasion +0.27; Swords to Plowshares +0.17; The Lord of the Eagles +0.17
+  weakest deck cards (model): Austere Command -1.45; The Ten Rings -1.19; Captain America's Shield -1.09; Protege's Awakening -0.88; Mazemind Tome -0.80; Futurist Forge -0.75
+optimiser took 1063 s
+judged [search opponents] optimised vs start: +2.11 ± 0.55 (table -0.17 ± 0.73, league +3.08 ± 0.72; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.35 ± 0.71 (table -, league +2.35 ± 0.71; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.53 ± 0.70 (table -, league +4.53 ± 0.70; 6000 games per set)
+final deck (King T'Challa):
+1 Ajani, Caller of the Pride
+1 Archive Arbiter
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+8 Island
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Master's Councillors
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+7 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Swords to Plowshares
+1 Temple of Enlightenment
+1 Thalia, the Survivor
+1 The Lord of the Eagles
+1 The Vision
+1 Thought Vessel
+1 Tranquil Cove
+1 Traxos, Academy Guardian
+1 Valkyrie's Call
+1 Villainous Hideout
+

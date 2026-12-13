@@ -1,0 +1,75 @@
+refine stage: 832 s, changed the auto-build
+== Storm, Windrider round 1 (553 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.44 with pairs (gamma 0, lambda 2.1269106537539813), 7.44 cards only, 7.96 predicting 0, noise floor 6.98
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.67, cards-only model 7.67, builder's scores 13.48 (rescaled 8.41), predicting 0 11.50. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.74 [95% -2.09, +0.46]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Arcane Signet +0.53; Thought Vessel +0.44; Fynn, the Fangbearer +0.40; Attercop +0.39; Soul-Guide Lantern +0.37; Hero in Training +0.29
+  weakest deck cards (model): Dancing from Dark to Dawn -0.55; Kindred Judgment -0.47; Preposterous Proportions -0.30; Lull -0.29; Ruric Thar, Magecrusher -0.25; Primeval Bounty -0.25
+optimiser took 1385 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -3.15 ± 0.43 (table -2.87 ± 0.54, league -3.27 ± 0.57; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -3.15 ± 0.59 (table -, league -3.15 ± 0.59; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.25 ± 0.55 (table -, league -2.25 ± 0.55; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ajani, Caller of the Pride
+1 Anthem of Champions
+1 Archive Arbiter
+1 Avengers Tower
+1 Baxter Building
+1 Beorn the Fierce
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Castle Doom
+1 Command Tower
+1 Crystal Barricade
+1 Dancing from Dark to Dawn
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fierce Empath
+7 Forest
+1 Fumigate
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Loot, Exuberant Explorer
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Overgrown Farmland
+1 Part in Friendship
+1 Path of Ancestry
+1 Pelakka Wurm
+10 Plains
+1 Preposterous Proportions
+1 Primeval Bounty
+1 Regal Caracal
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Ruric Thar, Magecrusher
+1 Scavenging Ooze
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thornweald Archer
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 White Widow, Free Agent
+

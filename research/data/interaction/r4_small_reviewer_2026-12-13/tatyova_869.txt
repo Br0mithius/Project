@@ -1,0 +1,83 @@
+refine stage: 1107 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (602 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.00 with pairs (gamma 1, lambda 0.31354968785130016), 6.10 cards only, 11.41 predicting 0, noise floor 5.83
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.56, cards-only model 5.60, builder's scores 10.25 (rescaled 10.25), predicting 0 16.22. Pairs - cards -0.04 [95% -1.23, +1.05]; cards - builder -4.65 [95% -9.16, -1.33]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Ghalta, Primal Hunger +1.22; Llanowar Elves +0.41; Quick Study +0.41; Dancing from Dark to Dawn +0.40; Ruric Thar, Biomagus +0.36; Magnigoth Sentry +0.22
+  weakest deck cards (model): Uncover the Moon-Letters -1.50; The Ten Rings -1.08; Curator of Destinies -0.61; Spinner of Souls -0.44; Mister Fantastic, Reed Richards -0.38; Thought Vessel -0.37
+  pair -0.41: out Fblthp, Impossibly Lost + out Forest
+  pair -0.41: out Fblthp, Impossibly Lost + in Island
+  pair -0.40: in Garruk's Uprising + out Forest
+  pair -0.40: in Garruk's Uprising + in Island
+  pair -0.35: out Fblthp, Impossibly Lost + in Garruk's Uprising
+  pair -0.27: out The Theorist, Jace Beleren + out Theorist's Proxy
+  pair -0.25: out Super-Adaptoid + in The Lord of the Eagles
+  pair -0.25: in Long-Bodied Grey Dog + in Protege's Awakening
+optimiser took 1709 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.81 ± 0.37 (table -2.97 ± 0.53, league -1.32 ± 0.47; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.40 ± 0.47 (table -, league -2.40 ± 0.47; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.68 ± 0.53 (table -, league -4.68 ± 0.53; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Curator of Destinies
+1 Elvenking's Halls
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+11 Forest
+1 Fynn, the Fangbearer
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+6 Island
+1 Koma, World-Eater
+1 Leyline Axe
+1 Mister Fantastic, Reed Richards
+1 Multiversal Incursion
+1 Old Fat Spider
+1 Path of Ancestry
+1 Prime Speaker Zegana
+1 Propaganda
+1 Pym Technologies
+1 Restorative Technique
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solemn Simulacrum
+1 Spinner of Souls
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Ten Rings
+1 The Theorist, Jace Beleren
+1 The Vision
+1 Theorist's Proxy
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thought Vessel
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Uncover the Moon-Letters
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+

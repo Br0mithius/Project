@@ -1,0 +1,80 @@
+refine stage: 322 s, no change
+== Black Widow, Double Agent round 1 (325 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.85 with pairs (gamma 0.3, lambda 0.39903533487164733), 4.98 cards only, 7.89 predicting 0, noise floor 4.50
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.09, cards-only model 5.15, builder's scores 5.10 (rescaled 5.11), predicting 0 16.15. Pairs - cards -0.07 [95% -0.40, +0.26]; cards - builder +0.04 [95% -1.15, +1.31]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Mabel, Bitter Recluse +0.78; Exsanguinate +0.35; Ancestor Dragon +0.34; Rewrite Regrets +0.26; Down, Down to Goblin-town +0.19; Tinybones, Pocket Nuisance +0.16
+  weakest deck cards (model): Stony-Voiced Goblins -0.66; White Widow, Free Agent -0.63; Mazemind Tome -0.58; Sanguine Indulgence -0.52; Marauding Blight-Priest -0.48; Phyrexian Arena -0.46
+  pair -0.10: out Head of the Hunt + in Reverent Howl
+  pair +0.10: in Mabel, Bitter Recluse + out Plains
+  pair +0.10: in Mabel, Bitter Recluse + in Swamp
+  pair -0.09: out Felidar Retreat + in Tinybones, Pocket Nuisance
+  pair -0.09: out Zombify + in Charming Prince
+  pair -0.09: out Sanguine Indulgence + out Plains
+  pair -0.09: out Sanguine Indulgence + in Swamp
+  pair -0.08: out The Sentry, Golden Guardian + out Plains
+optimiser took 647 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Head of the Hunt
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Liliana, Dreadhorde General
+1 Long-Bodied Grey Dog
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Mind Stone
+1 Orzhov Guildgate
+1 Overwrite the Multiverse
+1 Painful Quandary
+1 Path of Ancestry
+1 Phyrexian Arena
+8 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Sanctum Lurker
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Stony-Voiced Goblins
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 White Widow, Free Agent
+1 Zombify
+

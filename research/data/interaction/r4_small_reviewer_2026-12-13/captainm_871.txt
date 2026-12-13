@@ -1,0 +1,77 @@
+refine stage: 659 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (441 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.85 with pairs (gamma 0.3, lambda 0.501096893135145), 4.87 cards only, 8.16 predicting 0, noise floor 5.11
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.32, cards-only model 4.19, builder's scores 6.71 (rescaled 5.48), predicting 0 18.14. Pairs - cards +0.12 [95% -0.12, +0.37]; cards - builder -1.29 [95% -3.74, +0.80]
+Proposal (predicted +3.66 ± 1.51): out Fateshaper Aspirant, Hero in Training, The Prismatic Piper | in Leyline Axe, Solemn Simulacrum, Day of Judgment
+Confirmed on fresh games: +3.28 ± 0.43 -> kept
+  best bench cards (model): Solemn Simulacrum +0.89; Leyline Axe +0.27; Day of Judgment +0.16; Leonin Vanguard +0.06; Healer's Hawk -0.06; Memory Trap -0.07
+  weakest deck cards (model): The Prismatic Piper -0.98; Fateshaper Aspirant -0.79; Take Up the Shield -0.44; Gilded Lotus -0.41; Hero in Training -0.30; Way of the Mentor -0.21
+  pair -0.09: out Super-Adaptoid + in Exemplar of Light
+  pair -0.09: out Ajani, Caller of the Pride + out Super-Adaptoid
+  pair -0.09: out Felidar Retreat + out Hero in Training
+  pair +0.08: out Crystal Barricade + in Repurposed Enforcer
+  pair -0.08: out Super-Adaptoid + in Worn Powerstone
+  pair -0.08: out Fíli the Pathfinder + in Murdock's Crusade
+  pair -0.08: out Sire of Seven Deaths + out Super-Adaptoid
+  pair +0.08: out Origin of the Avengers + in Solemn Simulacrum
+optimiser took 1100 s
+judged [search opponents] optimised vs start: +3.22 ± 0.44 (table +1.90 ± 0.57, league +3.78 ± 0.57; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.15 ± 0.31 (table -1.70 ± 0.38, league -0.92 ± 0.41; 6000 games per set)
+judged [held-out peer half] optimised vs start: +1.93 ± 0.55 (table -, league +1.93 ± 0.55; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -0.08 ± 0.42 (table -, league -0.08 ± 0.42; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.38 ± 0.57 (table -, league +2.38 ± 0.57; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.23 ± 0.39 (table -, league -1.23 ± 0.39; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+
