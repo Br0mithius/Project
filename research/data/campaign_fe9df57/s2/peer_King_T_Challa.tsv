@@ -1,0 +1,9 @@
+# measure_commander: King T'Challa - deck research/data/campaign_fe9df57/inputs/decks/peer_King_T_Challa.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Agent Maria Hill | Diviner of Victory | Guiding Hydra | Expedition Map | Aegis Turtle || Quick-Draw Katana | Refute Destiny | Into the Roil | Essence Scatter | Felidar Cub || Heraldic Banner | Captain America, Super-Soldier | Banishing Light | Ajani, Caller of the Pride | Cephalid Inkmage || Lightshell Duo | Way of the Healer | Sphinx of Forgotten Lore | Squad Rallier | Mister Fantastic, Reed Richards || Gilded Lotus | Cosmic Cube | Arc Reactor | Jace, Reality Sculptor | Fateshaper Aspirant || Ruric Thar, Biomagus | Extravagant Replication | Austere Command | Grappling Kraken | Archway Angel || Emrakul, the Exigent Doom | Omniscience | Darksteel Colossus | Meteor Golem | The Ten Rings
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Theorist, Jace Beleren	own	8.833	1.593	600	3.400	0.976	1400	5.030	0.834	30	91	2026-12-13
+Ajani Resolute	outside	-2.300	1.022	600	-1.057	0.715	1400	-1.430	0.587	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	1.367	0.840	600	-0.414	0.579	1400	0.120	0.477	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	-1.967	0.973	600	-0.486	0.685	1400	-0.930	0.561	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-1.300	0.998	600	-0.200	0.707	1400	-0.530	0.578	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	-0.133	0.858	600	1.800	0.732	1400	1.220	0.574	30	91	2026-12-13

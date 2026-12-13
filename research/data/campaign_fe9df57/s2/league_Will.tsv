@@ -1,0 +1,8 @@
+# measure_commander: Smaug, Wicked Worm - deck research/data/campaign_fe9df57/inputs/decks/league_Will.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Tidings of War | Burst Lightning | Mabel, Bitter Recluse | Ghitu Lavarunner | Adventuring Gear || Stingcaster Mage | Vampire Gourmand | Wishclaw Talisman | Gallia, Tragic Host | Kalastria Highborn || Untamed Hunger | The Master of Lake-town | Taurean Mauler | Nine-Lives Familiar | Danitha, Spear of Agony || Skeleton Archer | Revenge of the Rats | Desecration Demon | Avengers: Under Siege | Thunderbolts Conspiracy || Banner of Kinship | Dreaded Bat-Cloud | M.O.D.O.K. | Incinerating Blast | Crux of Fate || Arbiter of Woe | Crossway Troublemakers | Gandalf, Spark Starter | Kiora of Fire and Ashes | Rite of the Dragoncaller || Smaug, the Great Calamity | The Ten Rings | Terror of Mount Velus | Brass's Bounty | Darksteel Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Unrelenting	own	1.367	1.086	600	0.343	0.625	1400	0.650	0.545	30	91	2026-12-13
+Chandra, Flameshaper	own	-1.433	0.777	600	0.200	0.512	1400	-0.290	0.428	30	91	2026-12-13
+Garruk, Veiled Butcher	own	-0.467	1.054	600	1.014	0.569	1400	0.570	0.508	30	91	2026-12-13
+Liliana, Dreadhorde General	own	0.767	1.024	600	0.743	0.587	1400	0.750	0.513	30	91	2026-12-13
+Chandra, Torch of Defiance	outside	-1.067	0.860	600	0.200	0.496	1400	-0.180	0.432	30	91	2026-12-13

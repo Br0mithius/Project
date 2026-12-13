@@ -84,6 +84,8 @@ policy_ab	99540	99540	BURN_REACH screen, 9 decks one seat (pilot thread)	2026-12
 policy_ab	99541	99541	commander timing sizing probe, panel one seat (pilot thread)	2026-12-13	both directions lose
 bot_regret	99601	99609	mulligan audit KINDS=mulligan, one seed per league deck	2026-12-13	research/ai/mulligan_audit.md
 bot_regret	99610	99610	mulligan re-test JD 5-land keep	2026-12-13	did not replicate
+builder_bench	851	865	PR 114 follow-up: small Deep-optimise plan held-out check (SMALL_PLAN.md)	2026-12-13	
+builder_bench	709	724	planeswalker values SIM 30 (709-716 replace export, local; 717-724 redo-pool export, cloud run pw_values_bench); gate 1022-1024 reserved, not used	2026-12-13	next free 725
 policy_ab	99611	99618	pilot_vs_ref_pts at SIM 30, panel of 6 (pilot thread)	2026-12-13	+1.234 ± 0.033
 policy_ab	99620	99627	PR 151 reviewer: pilot_vs_ref_pts at SIM 30 replication	2026-12-13	+1.243 ± 0.021
 policy_ab	99540	99543	PR 148 reviewer checked runs (also pilot 99540/99541 above, different code; all read)	2026-12-13	shared numbers
@@ -94,3 +96,8 @@ builder_bench	729	736	refine close-call nomination, INVALID run (value_refine ca
 builder_bench	737	744	refine close-call nomination (variant 65536, BENCH_REFINE=3), re-run after cache fix	2026-12-13	next free 745
 builder_gate	1025	1027	Thanos gate for variant 65536 (REFINE_VARIANTS=65536 --refine)	2026-12-13	next free 1028
 pod_compare	31121	31121	Thanos draft vs hand list vs three-spell reversions on brom_top_table.tsv mix, 24k (SIM 31)	2026-12-13	
+builder_bench	867	873	PR 154 reviewer: small Deep-optimise plan (r4_small_reviewer, odd seeds)	2026-12-13	
+identity	7711	7712	PR 154 reviewer: SIM 31 exp change log-hash check (7711 league, 7712 peer)	2026-12-13	
+pod_compare	31101	31101	Kree Sentinel for Saheeli, Will/Drake/JD focus 1.3, 20k (SIM 31; also the --mix identity check)	2026-12-13	
+pod_compare	31103	31103	Kree Sentinel for Saheeli, Will/Will/Drake (tough table), 20k (SIM 31)	2026-12-13	
+pod_compare	31111	31111	Kree Sentinel for Saheeli on research/tools/pods/brom_top_table.tsv, 24k (SIM 31)	2026-12-13	

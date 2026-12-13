@@ -3,7 +3,7 @@
 
     export_values.py --commit 6a0cd97 --sim 9 [--out data/sim_card_values_default.tsv]
                      [--pool OLDER1,OLDER2,...] [--zmax 3] [--align]
-                     [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2]
+                     [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2] [--redo-pool 3]
 
 `--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
 one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
@@ -59,28 +59,49 @@ HEADER = """# Card power measured by playtests (see src/playtest/simvalues.rs): 
 """
 
 
-def campaign_values(rows, commit, newest=True):
+def _pool(vs):
+    w = [1 / s ** 2 for _, s, _ in vs]
+    v = sum(wi * x for wi, (x, _, _) in zip(w, vs)) / sum(w)
+    return v, math.sqrt(1 / sum(w)), sum(g for *_, g in vs)
+
+
+def campaign_values(rows, commit, newest=True, redo_pool=None):
     """Per card and deck of one campaign: (value, se, games, commander, date), its stages
     pooled by inverse variance; re-measured rows (stage r*) replace the card's rows. Those
     rows count once, with the newest campaign: an older one (`newest=False`) just leaves out
-    the cards they replace."""
+    the cards they replace. With `redo_pool` (a z, `--redo-pool`), re-measured rows instead
+    join the campaign's own rows unless the two differ by more than that many standard
+    errors (the card really changed): a targeted re-measure on a new engine then refines a
+    card it barely moved instead of replacing a precise value with a noisier one."""
     redone = {(r["deck"], r["subject"]) for r in rows if r["stage"].startswith("r")}
     acc = defaultdict(list)
+    redo = defaultdict(list)
     meta = {}
     for r in rows:
         key = (r["deck"], r["subject"])
+        x = (float(r["value"]), max(float(r["se"]), 0.1), int(r["games"]))
         if r["stage"].startswith("r"):
             if not newest:
                 continue
-        elif r["commit"] != commit or key in redone:
+            redo[key].append(x)
+        elif r["commit"] != commit:
             continue
-        acc[key].append((float(r["value"]), max(float(r["se"]), 0.1), int(r["games"])))
+        elif key in redone and (redo_pool is None or not newest):
+            continue
+        else:
+            acc[key].append(x)
         meta[key] = (r["commander"], max(meta.get(key, ("", ""))[1], r["date"]))
     out = {}
-    for key, vs in acc.items():
-        w = [1 / s ** 2 for _, s, _ in vs]
-        v = sum(wi * x for wi, (x, _, _) in zip(w, vs)) / sum(w)
-        out[key] = (v, math.sqrt(1 / sum(w)), sum(g for *_, g in vs)) + meta[key]
+    for key in set(acc) | set(redo):
+        if key in redo:
+            n = _pool(redo[key])
+            if key in acc and redo_pool is not None:
+                o = _pool(acc[key])
+                if abs(n[0] - o[0]) <= redo_pool * math.sqrt(n[1] ** 2 + o[1] ** 2):
+                    n = _pool(acc[key] + redo[key])
+            out[key] = n + meta[key]
+        else:
+            out[key] = _pool(acc[key]) + meta[key]
     return out
 
 
@@ -90,7 +111,8 @@ def main():
     out = o.get("out", os.path.join(HERE, "..", "..", "data", "sim_card_values_default.tsv"))
     zmax = float(o.get("zmax", "3"))
     rows = [r for r in load() if r["kind"] == "card_value"]
-    vals = campaign_values(rows, commit)
+    redo_pool = float(o["redo-pool"]) if "redo-pool" in o else None
+    vals = campaign_values(rows, commit, redo_pool=redo_pool)
     pooled = {k: [v] for k, v in vals.items()}
     older = [c for c in o.get("pool", "").split(",") if c]
     align = "align" in o
@@ -179,6 +201,8 @@ def main():
             f.write("# Older campaigns aligned: per-deck offset to the newest removed, campaign tau^2 added to their variance.\n")
         if center and align:
             f.write(f"# Each deck centred on the consensus of independent baselines (same typical draw: {', '.join(center)}).\n")
+        if redo_pool is not None:
+            f.write(f"# Re-measured rows (stage r*) pooled with the campaign's own unless more than {redo_pool:g} se apart.\n")
         if alias:
             f.write(f"# Deck aliases (older deck counted as the newest's): {', '.join(f'{v}={k}' for k, v in alias.items())}.\n")
         f.write("card\tdeck\tvalue\tse\tgames\tsim\tdate\n")

@@ -300,6 +300,18 @@ pub struct GameView {
     pub sources: Vec<SourceView>,
     /// Log lines since the previous view.
     pub new_log: Vec<String>,
+    /// The stack, bottom first (what waits to resolve while you're asked).
+    pub stack: Vec<StackView>,
+}
+
+/// A spell or ability on the stack, for the table.
+#[derive(Debug, Clone, Default)]
+pub struct StackView {
+    pub ctrl: usize,
+    /// The card's name (the face cast).
+    pub name: String,
+    /// A triggered or activated ability of `name`, not the spell itself.
+    pub ability: bool,
 }
 
 /// How the engine talks to whoever plays the human seat.
@@ -792,6 +804,28 @@ impl<'a> Game<'a> {
             pool: h.pool.get(),
             sources,
             new_log: log[from..].to_vec(),
+            stack: self
+                .stack
+                .iter()
+                .map(|it| {
+                    let (r, back, ability) = match &it.kind {
+                        super::state::StackKind::Spell(sp) => {
+                            ((sp.list as u8, sp.idx), sp.back, false)
+                        }
+                        super::state::StackKind::Ability(pe) => (pe.card, pe.back, true),
+                    };
+                    let c = self.card(r);
+                    let name = match (&c.back, back) {
+                        (Some(b), true) => b.name.clone(),
+                        _ => c.name.clone(),
+                    };
+                    StackView {
+                        ctrl: it.ctrl as usize,
+                        name,
+                        ability,
+                    }
+                })
+                .collect(),
         }
     }
 

@@ -1,0 +1,7 @@
+# measure_commander: Storm, Windrider - deck research/data/campaign_fe9df57/inputs/decks/peer_Storm_Windrider.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Basilisk Collar | Serpent Specialist | Feldon's Cane | Soul-Guide Lantern | Crowd of True Believers || Stone by Sunlight | Undercover Skrull | Wildborn Preserver | Dawnwing Marshal | Gleaming Barrier || Cultivate | Budding Insurgent | Agents of S.H.I.E.L.D. | Hero in Training | Heraldic Banner || Bestial Incursion | Surrak, the Hunt Caller | An Unexpected Party | Cackling Prowler | Black Panther, Vanguard || Lyra Dawnbringer | Super Strength | Beorn, Reluctant Host | Magnificent End | Claws Out || Savage Land Dinosaur | Boughside Wanderers | Apothecary Stomper | Ancestor Dragon | Primeval Bounty || Pelakka Wurm | Gate Colossus | Kindred Judgment | Ghalta the Immovable | Return to the Light Realms
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Resolute	outside	-0.433	0.752	600	-1.314	0.489	1400	-1.050	0.410	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	2.233	0.956	600	0.686	0.580	1400	1.150	0.497	30	91	2026-12-13
+Garruk, Curse Breaker	outside	3.233	1.003	600	2.829	0.609	1400	2.950	0.522	30	91	2026-12-13
+Vivien Reid	outside	0.400	0.813	600	0.829	0.512	1400	0.700	0.434	30	91	2026-12-13

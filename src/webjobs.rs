@@ -109,6 +109,8 @@ enum Job {
         refine: bool,
         weight: f32,
     },
+    /// Deep optimise (`interact::optimize`), its games split over the workers.
+    Deep { deck: Deck, plan: crate::interact::Plan, rounds: usize, weight: f32 },
     /// Measured card power in the deck (and every league deck with `league`).
     Measure { deck: Deck, games: u32, league: bool },
     /// The simulated season (`opponents::season`), as JSON (its cache's form).
@@ -286,6 +288,18 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             );
             ser(&out)
         }
+        Job::Deep { deck, plan, rounds, weight } => {
+            let p = Arc::new(crate::lab::Progress::new());
+            report_lab(p.clone());
+            let opp = crate::optimize::Opponents {
+                table: table(),
+                league: crate::table::peer_field(&db, &rules),
+                table_weight: weight,
+            };
+            web_sys::console::log_1(&format!("deep optimise inputs: {}", crate::interact::inputs_digest(&deck, &db, &coll, &rules, &opp)).into());
+            let out = crate::interact::optimize(&deck, &db, &coll, &rules, &opp, &plan, rounds, &p);
+            ser(&crate::optimize::JobResult::Opt(out))
+        }
         Job::Measure { deck, games, league } => {
             let d = Arc::new(AtomicUsize::new(0));
             report_count(d.clone());
@@ -418,6 +432,21 @@ fn pool() -> Option<Rc<RefCell<Pool>>> {
     })
 }
 
+/// Phones and tablets (touch screens) and devices with 4 GB or less.
+fn small_device(nav: &web_sys::Navigator, memory: Option<f64>) -> bool {
+    nav.max_touch_points() > 0 || memory.is_some_and(|m| m <= 4.0)
+}
+
+/// Whether this is a phone, tablet or low-memory device (they get 4 workers and the small
+/// Deep-optimise plan).
+pub fn is_small_device() -> bool {
+    web_sys::window().is_some_and(|w| {
+        let nav = w.navigator();
+        let memory = js_sys::Reflect::get(&nav, &"deviceMemory".into()).ok().and_then(|v| v.as_f64());
+        small_device(&nav, memory)
+    })
+}
+
 fn start_pool() -> Option<Rc<RefCell<Pool>>> {
     let window = web_sys::window()?;
     let nav = window.navigator();
@@ -426,7 +455,7 @@ fn start_pool() -> Option<Rc<RefCell<Pool>>> {
     let memory = js_sys::Reflect::get(&nav, &"deviceMemory".into())
         .ok()
         .and_then(|v| v.as_f64());
-    let small = nav.max_touch_points() > 0 || memory.is_some_and(|m| m <= 4.0);
+    let small = small_device(&nav, memory);
     let n = (nav.hardware_concurrency() as usize).clamp(1, if small { 4 } else { 8 });
     let script = WORKER_JS.replace("MODULE_URL", &String::from(MODULE_URL.with(Clone::clone)));
     let parts = js_sys::Array::of1(&script.into());
@@ -640,6 +669,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Farmed { job, .. } => job_name(job),
         Job::Forecast { .. } => "forecast",
         Job::Opt { .. } => "optimiser",
+        Job::Deep { .. } => "deep optimiser",
         Job::Measure { .. } => "card power",
         Job::Season { .. } => "season simulation",
         Job::Synergy { .. } => "synergy test",
@@ -999,6 +1029,28 @@ pub fn opt(
         weight,
     };
     run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
+        if let Some(r) = r {
+            let _ = tx.send(r);
+        }
+    })
+}
+
+/// Deep optimise with its games split over the workers (`interact::optimize` under
+/// `playtest::lab::farm`, as card power): the same answer as on one thread.
+#[allow(clippy::too_many_arguments)]
+pub fn deep(
+    deck: &Deck,
+    coll: &Collection,
+    rules: &Rules,
+    plan: crate::interact::Plan,
+    rounds: usize,
+    weight: f32,
+    progress: Arc<crate::lab::Progress>,
+    tx: Sender<crate::optimize::JobResult>,
+) -> bool {
+    let p = progress.clone();
+    let job = Job::Deep { deck: deck.clone(), plan, rounds, weight };
+    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }

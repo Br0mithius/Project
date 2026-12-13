@@ -175,7 +175,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    fresh seeds, mostly Drake's and JD's decks. League and peer games change. Thanos's hero
 //    rate drops about 1.3 points because Drake's and JD's planeswalkers now survive: the field
 //    got stronger, not a regression (the Thanos gate was not worse in review).
-pub const SIM_VERSION: u32 = 30;
+// 31: the bots' threat weighting (`ai::weight_from`) takes `exp` in f64 and rounds it to f32,
+//    so the web build plays the same games as the desktop (the browser's f32 `expf` differed
+//    in the last bit). The f32 result moves by one bit for some inputs: league games are
+//    identical (10k, seed 7711), about 1 in 10k peer games plays differently (seed 7712),
+//    results checksums unchanged (reviewer, PR 154).
+pub const SIM_VERSION: u32 = 31;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

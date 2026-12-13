@@ -1,0 +1,8 @@
+# measure_commander: Thorin Oakenshield - deck research/data/campaign_fe9df57/inputs/decks/league_Thomas.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Agent Maria Hill | Vandalblast | Swords to Plowshares | Moment of Glory | Expedition Map || The Eagles Are Coming! | Ballyrush Banneret | Medic's Kitesail | Hawkeye, Master Marksman | Dawnwing Marshal || Inspiring Overseer | Seismic Rupture | Brazen Scourge | Way of the Warlord | Taurean Mauler || Gundabad Opportunist | Skyraker Giant | Thorin's Last Stand | Burn, Burn, Tree and Fern | Leyline Axe || Ingenious Leonin | Invisible Woman, Sue Storm | Fateshaper Aspirant | Armasaur Guide | The Arkenstone || Etali, Primal Storm | Bifur, Melodic Rider | Austere Command | Gandalf, Spark Starter | Kiora of Fire and Ashes || Kindred Judgment | Ghalta the Immovable | Stone-Giant of High Pass | Craterclaw Colossus | Zetalpa, Primal Dawn
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Chandra, Torch of Defiance	own	1.333	0.682	600	-0.029	0.194	1400	0.380	0.245	30	91	2026-12-13
+Ajani Resolute	outside	0.033	0.454	600	0.214	0.203	1400	0.160	0.197	30	91	2026-12-13
+Ajani Unrelenting	outside	4.033	0.908	600	1.000	0.311	1400	1.910	0.349	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	3.367	0.869	600	0.643	0.259	1400	1.460	0.318	30	91	2026-12-13
+Chandra, Flameshaper	outside	1.200	0.648	600	0.143	0.190	1400	0.460	0.235	30	91	2026-12-13

@@ -95,7 +95,12 @@ fn main() {
     } else if std::env::var_os("IX_REFINE").is_some() {
         // The app's refine stage, stopped after `IX_REFINE_SECS` (default 3,600 s): on some
         // realistic pools it runs for hours (Kykar and Black Panther, bench seed 701).
-        let rp = std::sync::Arc::new(Progress::new());
+        // `IX_REFINE_BUDGET=1`: with the app's time budget for refine (PR 135), as the app runs it today.
+        let rp = std::sync::Arc::new(if std::env::var_os("IX_REFINE_BUDGET").is_some() {
+            Progress::for_effort(msh_deckbuilder::lab::Effort::REFINE, 1)
+        } else {
+            Progress::new()
+        });
         let limit: u64 = env("IX_REFINE_SECS", 3600);
         let watch = rp.clone();
         std::thread::spawn(move || {
