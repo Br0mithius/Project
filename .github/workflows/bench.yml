@@ -85,6 +85,8 @@ jobs:
           echo "row $ROW env [$envs] args [$args] cores $(nproc)" | tee "$OUT/$ROW.txt"
           # Only NAME=value words of [A-Z_]+=[A-Za-z0-9_.,/-]+ are passed on.
           set --
+          # VALUES=<repo path>: that card-values file in place of the shipped one.
+          for e in $envs; do case "$e" in VALUES=*) v="${e#VALUES=}"; [ -f "$v" ] && cp "$v" "$data/sim_card_values_default.tsv" && echo "values: $v" | tee -a "$OUT/$ROW.txt";; esac; done
           for e in $envs; do echo "$e" | grep -qE '^[A-Z_]+=[A-Za-z0-9_.,/-]+$' && set -- "$@" "$e"; done
           env "$@" BENCH_DUMP="$OUT/$ROW.dump.tsv" bin/builder_bench "$data" $args 2>"$OUT/$ROW.log" | tee -a "$OUT/$ROW.txt"
       - uses: actions/upload-artifact@v4
