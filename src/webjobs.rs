@@ -6,9 +6,10 @@
 //!
 //! Jobs: the commander ranking (split over all the workers, merged and finalized on the
 //! page as `ranking::rank_all` does); a Playtest Lab phase, measured card power and the
-//! synergy test (their games split over all the workers, see `run_farmed`); the Home
-//! forecast and the optimiser (and auto-build's refine), one worker each: the optimiser
-//! replays too much non-game work per round to gain from the split. Scryfall tags download
+//! synergy test, the optimiser (and auto-build's refine) and Deep optimise (their games
+//! split over all the workers, see `run_farmed`; the optimiser's slow non-game step, the
+//! whole-deck candidates, is built once a worker, `farm::cached`); the Home forecast, one
+//! worker. Scryfall tags download
 //! on a worker too, since only a worker may wait on the network. They run the same
 //! functions as the desktop app's threads.
 //!
