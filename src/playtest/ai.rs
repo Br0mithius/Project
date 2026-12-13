@@ -2118,7 +2118,11 @@ pub mod exp {
         | WIN_REFIT
         | CMDR_BLOCK
         | COPY_AURA_HOST
-        | CHUMP_OPEN;
+        | CHUMP_OPEN
+        | PW_KEEP;
+    // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
+    // our own non-token planeswalker unless it's worth the planeswalker; +0.87 author /
+    // +0.90 +- 0.02 reviewer on fresh seeds, mostly in Drake's and JD's decks.
     // CHUMP_OPEN adopted at SIM_VERSION 28 (12 Dec; pilot, PR 134): a chump-only block
     // doesn't halve the race, +0.080 +- 0.012 on 8 fresh seeds (reviewer confirmed).
     // CMDR_BLOCK and COPY_AURA_HOST adopted at SIM_VERSION 26 (12 Dec; pilot, PR 127, seeds
@@ -2556,6 +2560,12 @@ pub mod exp {
     /// chump) and the defender isn't low enough to chump: a lone 4/4 reach held back a 5/5
     /// flier, though the block planner predicts no block there.
     pub const CHUMP_OPEN: Bits = 1 << 67;
+    /// A loyalty ability that takes its planeswalker to 0 loyalty costs the planeswalker
+    /// (its value as a permanent), not a flat 2: Ajani at 3 fired its -3 and died where its
+    /// +1 kept it (self-review at SIM 29: +43; The Theorist at 2 did the same with its -2, +34).
+    /// Not for a planeswalker token (an empowered Jace is spent and made again: Thanos 75 lost
+    /// 0.17 when its Jace token was kept).
+    pub const PW_KEEP: Bits = 1 << 68;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -5767,7 +5777,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     v += if *n > 0 {
                         0.8 * *n as f32
                     } else if after == 0 {
-                        -2.0
+                        if exp_on(g, p, exp::PW_KEEP) && g.perms[h].tok == Tok::None { -perm_value(g, h).max(2.0) } else { -2.0 }
                     } else {
                         0.0
                     };
@@ -5781,7 +5791,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     v += if *n > 0 {
                         0.8 * *n as f32
                     } else if after == 0 {
-                        -2.0
+                        if exp_on(g, p, exp::PW_KEEP) && x.tok == Tok::None { -perm_value(g, i).max(2.0) } else { -2.0 }
                     } else {
                         0.0
                     };
