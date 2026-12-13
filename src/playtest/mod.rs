@@ -1998,7 +1998,12 @@ impl<'a> Game<'a> {
             self.entering_kicked = kicked;
             self.ext.entering_cast = true;
             self.ext.entering_from_hand = matches!(src, Src::Hand(_));
-            let entered = self.enter_card(list, idx, p, commander_slot > 0);
+            // A copy of a permanent spell becomes a token (CR 111.1, 707.12).
+            let entered = if copy {
+                self.enter_token_copy(p, (list as u8, idx))
+            } else {
+                self.enter_card(list, idx, p, commander_slot > 0)
+            };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
@@ -2570,7 +2575,7 @@ impl<'a> Game<'a> {
         if x.ctrl as usize != p {
             return None;
         }
-        let ab = self.abilities_of(x).get(k)?;
+        let ab = self.ability_at(x, k)?;
         if ab.from_graveyard {
             return None; // used from the graveyard only
         }
@@ -2680,6 +2685,11 @@ impl<'a> Game<'a> {
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
                     || extra.tap_host && self.tap_helpers(p, x.id, extra).is_empty()
                 {
+                    return None;
+                }
+                // "Activate only if ~ attacked this turn": this creature, not just any of
+                // its controller's (boast, Baron Helmut Zemo).
+                if extra.boast && !x.attacked_turn {
                     return None;
                 }
                 self.gy_cost(p, extra, None)?;
@@ -2848,7 +2858,7 @@ impl<'a> Game<'a> {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
-        if cfg!(debug_assertions) && !self.abilities_of(&self.perms[i]).get(k).is_some_and(ai::mana_only) {
+        if cfg!(debug_assertions) && !self.ability_at(&self.perms[i], k).is_some_and(ai::mana_only) {
             self.check_may_respond(p);
         }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
@@ -2873,7 +2883,7 @@ impl<'a> Game<'a> {
         // A {T} cost taps the source itself: it can't also tap for mana to pay the rest
         // ("{4}, {T}: Draw a card" on Baxter Building needs four other mana).
         let taps = matches!(
-            self.abilities_of(&self.perms[i]).get(k).map(|a| &a.trig),
+            self.ability_at(&self.perms[i], k).map(|a| &a.trig),
             Some(Trig::Activated { tap: true, .. })
         );
         let was_tapped = self.perms[i].tapped;
@@ -2896,7 +2906,7 @@ impl<'a> Game<'a> {
         let x = self.perms[i].clone();
         if self.log.is_some() {
             let d = self.perm_desc(&x);
-            let text = self.abilities_of(&x)[k].text.clone();
+            let Some(text) = self.ability_at(&x, k).map(|a| a.text.clone()) else { return false };
             let left = self.mana_available(p);
             let paid = if cost.total() > 0 {
                 format!(" (paid {}, {} mana left)", audit::fmt_mana(&cost), left)
@@ -2905,7 +2915,10 @@ impl<'a> Game<'a> {
             };
             self.note(|| format!("P{} activates {}: {}{}", p, d, text, paid));
         }
-        let ab = &self.abilities_of(&x)[k];
+        // A borrowed ability (Thranduil, the Elvenking): the lending card and its index,
+        // looked up before any cost moves cards out of the graveyard.
+        let lent = (k >= BORROW_BASE).then(|| self.borrowed(&x).get(k - BORROW_BASE).copied()).flatten();
+        let Some(ab) = self.ability_at(&x, k) else { return false };
         let mut snapshot = None;
         match &ab.trig {
             Trig::Activated {
@@ -3084,6 +3097,12 @@ impl<'a> Game<'a> {
         let card = x.card.unwrap_or((p as u8, NO_CARD));
         let snapshot =
             snapshot.or_else(|| (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()));
+        let (card, k, snapshot) = match lent {
+            // (The ability resolves from the lending card's text, with Thranduil as its
+            // source: CR 113.7a, it no longer needs the card in the graveyard.)
+            Some((r, j)) => (r, j, snapshot),
+            None => (card, k, snapshot),
+        };
         self.pending.push(Pending {
             ctrl: p as u8,
             source: Some(id),
