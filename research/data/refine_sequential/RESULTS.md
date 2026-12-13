@@ -24,6 +24,14 @@ Bar (bench z >= 2) not reached: the rule changes almost no deck.
   useful known-answer for value_refine: it found the planted Quinjet loss and the Kree Sentinel
   upgrade, and kept nothing harmful in the null.
 
+## The earlier "auto-build beats the hand list" signal did not confirm
+
+On the planted-null gate (seeds 1019-1020) the auto-build draft row read +0.67 and +0.47
+over the Dec 17 hand list. That row was a by-product, not the pre-registered test. The
+pre-registered draft gate (seeds 1013-1015) gives -0.35 / -0.75 / -0.32 for the same deck,
+and 1021 gave -0.54. Over all six seeds the mean is about -0.15, with a per-seed spread of
+about ±0.4: the earlier signal was seed noise. **The Dec 17 hand list stands.**
+
 ## Still worth knowing
 
 - The current final check's false-accept rate is above nominal: 6.7% with three
