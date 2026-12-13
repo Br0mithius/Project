@@ -1,0 +1,76 @@
+refine stage: 726 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (350 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 9.52 with pairs (gamma 1, lambda 0.6825701921788978), 9.84 cards only, 14.42 predicting 0, noise floor 5.85
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.40, cards-only model 9.30, builder's scores 10.16 (rescaled 9.75), predicting 0 21.77. Pairs - cards -0.91 [95% -2.37, +0.35]; cards - builder -0.45 [95% -3.04, +1.98]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Liliana the Faultless +0.63; Enlightened Confidant +0.25; Mind Stone +0.22; Thalia, the Survivor +0.14; Solemn Simulacrum +0.12; Crusader of Odric +0.09
+  weakest deck cards (model): Take Up the Shield -1.20; Gilded Lotus -0.87; Mazemind Tome -0.78; Ancestor Dragon -0.56; Captain America's Shield -0.51; Origin of the Avengers -0.44
+  pair -0.27: out Inspiring Overseer + in Stone by Sunlight
+  pair -0.22: out Austere Command + in Thought Vessel
+  pair -0.22: in Lyra Dawnbringer + in Stasis Snare
+  pair -0.21: out H.E.R.B.I.E. Scout Unit + in Stone by Sunlight
+  pair +0.21: out Inspiring Overseer + in Banishing Light
+  pair -0.21: in Enlightened Confidant + in Murdock's Crusade
+  pair -0.21: out Gleaming Splendor + in Stone by Sunlight
+  pair -0.20: out Gleaming Splendor + out Inspiring Overseer
+optimiser took 1075 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.55 ± 0.36 (table -0.97 ± 0.47, league -1.80 ± 0.48; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.28 ± 0.48 (table -, league -1.28 ± 0.48; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: +0.58 ± 0.45 (table -, league +0.58 ± 0.45; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

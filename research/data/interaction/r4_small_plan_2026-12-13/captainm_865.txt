@@ -1,0 +1,69 @@
+refine stage: 678 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (417 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 7.20 with pairs (gamma 0, lambda 0.9746816747305604), 7.20 cards only, 12.74 predicting 0, noise floor 6.29
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.77, cards-only model 5.77, builder's scores 14.75 (rescaled 8.31), predicting 0 32.19. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.54 [95% -5.61, -0.04]
+Proposal (predicted +3.12 ± 1.22): out Fíli the Pathfinder, Kindred Judgment, Way of the Mentor | in Enlightened Confidant, Worn Powerstone, Roads Go Ever, Ever On
+Confirmed on fresh games: -0.88 ± 0.44 -> not kept
+  best bench cards (model): Roads Go Ever, Ever On +1.00; Enlightened Confidant +0.09; Charming Prince +0.08; Worn Powerstone +0.07; Healer's Hawk +0.04; Solemn Simulacrum -0.08
+  weakest deck cards (model): Fíli the Pathfinder -0.75; Kindred Judgment -0.71; Way of the Mentor -0.50; Political Triumph -0.35; Valkyrie's Call -0.28; Scrawling Crawler -0.15
+optimiser took 1095 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.66 ± 0.38 (table -1.98 ± 0.49, league -1.52 ± 0.51; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.42 ± 0.49 (table -, league -2.42 ± 0.49; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.30 ± 0.45 (table -, league -1.30 ± 0.45; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

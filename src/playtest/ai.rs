@@ -219,7 +219,11 @@ fn weight_from(g: &Game, me: usize, o: usize, behind: f32) -> f32 {
     // they're all about even, and one who merely developed first isn't singled out.
     let pl = &g.players[me];
     let grudge = (pl.grudge[o] / 15.0).min(0.5);
-    1.0 + behind.exp() + grudge + low
+    // `exp` in f64, rounded to f32: the f32 `expf` of the browser build's maths library can
+    // differ from the desktop's in the last bit and flip a close threat pick. The f64 result
+    // rounded to f32 is the same on every platform (except at near-halfway cases); it can
+    // differ from a platform's own `expf` by one bit (SIM 31).
+    1.0 + (behind as f64).exp() as f32 + grudge + low
 }
 
 fn perm_value_uncached(g: &Game, i: usize) -> f32 {
