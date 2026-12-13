@@ -102,3 +102,11 @@ pod_compare	31101	31101	Kree Sentinel for Saheeli, Will/Drake/JD focus 1.3, 20k 
 pod_compare	31103	31103	Kree Sentinel for Saheeli, Will/Will/Drake (tough table), 20k (SIM 31)	2026-12-13	
 pod_compare	31111	31111	Kree Sentinel for Saheeli on research/tools/pods/brom_top_table.tsv, 24k (SIM 31)	2026-12-13	
 builder_bench	875	889	web quick/thorough at the web budget, held-out gain vs time (WEB_QUICK_PLAN.md, odd seeds, run r5_web_quick)	2026-12-13	
+pod_compare	31001	31013	burst turns thread: Will/Drake burst-card and planeswalker-removal exploration (odd seeds)	2026-12-13	exploratory
+policy_ab	31021	31051	burst turns thread: BURST_PLAN, BURST_THREAT, PATIENT screens on the rebuilt table (odd seeds)	2026-12-13	exploratory
+pod_compare	32001	32005	burst turns thread: Dec 17 list 66-spare screen (32001), Vigorbloom Vanguard confirm pod (32003) and Will/Will/Drake (32005)	2026-12-13	no swap holds
+pod_compare	31061	31061	burst turns thread: Will rebuild variants in the top pod, focus 1.0	2026-12-13	exploratory
+baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, Will rebuild variants (in-sample fit)	2026-12-13	fit
+pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
+baseline	31081	31081	burst turns thread: league-wide random pods, Drake rebuild variants (in-sample fit)	2026-12-13	fit
+pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on top-table mix (32013), Will/Will/Drake (32015), 66-spare screen on the mix (32017)	2026-12-13	see doc
