@@ -1,0 +1,12 @@
+# measure_commander: Thanos, the Mad Titan - deck /tmp/wdg/research/data/campaign_ec72db5/inputs/decks/owner_Thanos_75.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Serpent Specialist | Flourishing Grapple | Whiplash, Vengeful Engineer | Divine Resilience | Diregraf Ghoul || Way of the Necromancer | Winter Soldier, Icy Assassin | Gatekeeper of Malakir | Pinecone Strike | Valorous Stance || Simulacrum Shaper | Guttersnipe | Too Evil to Stay Dead | Ori, Keeper of Songs | Bilbo Baggins, Burglar || Day of Judgment | Elektra, Daughter of the Hand | Sphinx of False Conclusions | Taskmaster, Mercenary Mimic | Yuriko, Blade of the Mighty || Beorn the Fierce | Doc Samson, Super Psychiatrist | Crux of Fate | Fire Elemental | Heroes' Bane || Affectionate Indrik | Self-Reflection | Confiscate | Cantankerous Keepers | Liliana, Dreadhorde General || Drogskol Reaver | Atlantis Attacks | Kindred Judgment | Rune-Scarred Demon | Through the Forest Gate
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+HULK SMASH!	own	-1.317	0.594	1200	0.057	0.364	2800	-0.355	0.311	30	30211	2026-12-13
+Ninja of the Hand	own	-0.350	0.476	1200	-0.079	0.304	2800	-0.160	0.256	30	30211	2026-12-13
+Panther Pounce	own	-0.733	0.634	1200	0.071	0.373	2800	-0.170	0.323	30	30211	2026-12-13
+Artifist Acumen	outside	-0.650	0.523	1200	-0.007	0.330	2800	-0.200	0.279	30	30211	2026-12-13
+Ghalta the Unstoppable	outside	-0.483	0.512	1200	-0.293	0.323	2800	-0.350	0.273	30	30211	2026-12-13
+Infinite Coursework	outside	-0.650	0.546	1200	0.064	0.337	2800	-0.150	0.287	30	30211	2026-12-13
+Kree Sentinel	outside	-0.233	0.489	1200	-0.150	0.305	2800	-0.175	0.259	30	30211	2026-12-13
+Vindictive Triumph	outside	-0.733	0.513	1200	-0.186	0.318	2800	-0.350	0.271	30	30211	2026-12-13
+Warrior's Blades	outside	-0.400	0.524	1200	-0.257	0.322	2800	-0.300	0.275	30	30211	2026-12-13

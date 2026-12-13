@@ -900,6 +900,9 @@ const SEQ_FUTILITY: f32 = 0.0;
 const NOMINATE_MAX: usize = 6;
 const NOMINATE_GAP: f32 = 0.35;
 const NOMINATE_SE: f32 = 0.5;
+/// (Variant 65536) how many of the deck's lowest-valued spells the close-call nomination
+/// pairs each bench card with.
+const CLOSE_CUTS: usize = 8;
 
 /// How many cuts each nominated card is played against (`MSH_REFINE_CUTS`, default 3; 1 is
 /// the old one-cut nomination). Known-answer tests, 2 Dec (tested lists with two confirmed
@@ -987,12 +990,57 @@ pub fn value_refine(
             swaps.push((cut.clone(), add.clone()));
         }
     }
+    // Variant 65536 (close calls, 13 Dec; not adopted): nominate by the chance that the bench
+    // card beats the deck card, z = (add - cut) / sqrt(se_add^2 + se_cut^2), best first and
+    // with no gap threshold, so swaps the values cannot separate (or misrank within their
+    // noise) also get played. The Thanos draft loses Ninja of the Hand, Artifist Acumen and
+    // Panther Pounce to cards valued 0.1-0.15 higher, which the 0.35 gap never nominates,
+    // while paired games put each swap back at +0.7 to +1.2 in the field
+    // (research/data/draft_gap/).
+    if crate::analysis::variant_on(65536) {
+        let se = |n: &str| {
+            crate::analysis::measured_power(db, n, deck.commander.as_deref())
+                .map_or(NOMINATE_SE, |p| p.se)
+        };
+        let weakest: Vec<&(f32, String)> = ins.iter().take(CLOSE_CUTS).collect();
+        let mut pairs: Vec<(f32, String, String)> = Vec::new();
+        for (av, add) in &outs {
+            let sa = se(add);
+            for (cv, cut) in &weakest {
+                if cohesive
+                    && std::env::var_os("MSH_REFINE_PLAN").is_some()
+                    && !crate::cohesion::swap_keeps_plan(deck, db, cut, add, 1)
+                {
+                    continue;
+                }
+                let sc = se(cut);
+                let z = (av - cv) / (sa * sa + sc * sc).sqrt().max(1e-3);
+                pairs.push((z, cut.clone(), add.clone()));
+            }
+        }
+        pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+        // The `NOMINATE_MAX` best-ranked bench cards, each with its `refine_cuts()` best cuts.
+        let k = refine_cuts();
+        let mut adds: Vec<String> = Vec::new();
+        swaps.clear();
+        for (_, cut, add) in &pairs {
+            if !adds.contains(add) {
+                if adds.len() >= NOMINATE_MAX {
+                    continue;
+                }
+                adds.push(add.clone());
+            }
+            if swaps.iter().filter(|s| s.1 == *add).count() < k {
+                swaps.push((cut.clone(), add.clone()));
+            }
+        }
+    }
     // Several cuts per nominated card (`MSH_REFINE_CUTS`, default 3): the measured value
     // alone picked Web Up as Dependable Quinjet's cut, which didn't hold on fresh games where
     // Vampire Nighthawk's did. Each nominated card is played in place of its `k` weakest
     // eligible deck cards, and the games decide.
     let k = refine_cuts();
-    if k > 1 {
+    if k > 1 && !crate::analysis::variant_on(65536) {
         let adds: Vec<String> = swaps.iter().map(|s| s.1.clone()).collect();
         swaps.clear();
         for add in &adds {
