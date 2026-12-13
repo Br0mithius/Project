@@ -951,7 +951,9 @@ pub fn explore_with(
     // measured well).
     // Variant 4096: each card's worth shrunk toward what the card values say it should be
     // (`shrunk_worth`), so a card that measured low by chance in 1,500 games isn't the
-    // first offered as a cut ahead of one the values know is weak.
+    // first offered as a cut ahead of one the values know is weak. Not adopted: it changes
+    // which cuts are tried but no refined deck (0 of 176 on the refine bench, seeds 685-692;
+    // Thanos gate identical; research/data/refine_shrink/RESULTS.md).
     let shrink = crate::analysis::variant_on(4096);
     let mut cut_rank: Vec<(String, f32)> = worth
         .iter()
