@@ -220,8 +220,9 @@ fn weight_from(g: &Game, me: usize, o: usize, behind: f32) -> f32 {
     let pl = &g.players[me];
     let grudge = (pl.grudge[o] / 15.0).min(0.5);
     // `exp` in f64, rounded to f32: the f32 `expf` of the browser build's maths library can
-    // differ from the desktop's in the last bit and flip a close threat pick; the f64 result
-    // rounded to f32 is the same on every platform (and the same as the desktop's `expf`).
+    // differ from the desktop's in the last bit and flip a close threat pick. The f64 result
+    // rounded to f32 is the same on every platform (except at near-halfway cases); it can
+    // differ from a platform's own `expf` by one bit (SIM 31).
     1.0 + (behind as f64).exp() as f32 + grudge + low
 }
 
