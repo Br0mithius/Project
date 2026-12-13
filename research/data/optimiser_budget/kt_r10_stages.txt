@@ -1,0 +1,11 @@
+[stage     0.0s, 0 games] Building candidate decks
+[stage     7.4s, 0 games] Racing whole-deck candidates
+[stage    41.2s, 9360 games] Checking the leading candidates on fresh games
+[stage   110.0s, 28080 games] Swap search, round 1 of up to 2
+[stage   110.1s, 28080 games] Measuring what each card is worth
+[stage   222.4s, 58815 games] Measuring the deck's packages
+[stage   234.6s, 62230 games] Trying additions from your pool
+[stage   371.8s, 100471 games] Combining the best swaps
+[stage   371.8s, 100471 games] Confirming the best combination on fresh games
+[stage   454.7s, 123241 games] Done
+[stage   454.7s, 123241 games] Final check against your deck on fresh games

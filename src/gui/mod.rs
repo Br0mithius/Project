@@ -230,8 +230,8 @@ impl LabAuto {
             // The browser's workers are slower than the desktop app's threads: no time given.
             LabAuto::Quick if WEB => "a quick lab",
             LabAuto::Thorough if WEB => "a thorough lab",
-            LabAuto::Quick => "a quick lab (about 1 minute)",
-            LabAuto::Thorough => "a thorough lab (about 5 minutes)",
+            LabAuto::Quick => "a quick lab (up to about 3 minutes)",
+            LabAuto::Thorough => "a thorough lab (up to about 20 minutes)",
         }
     }
 }
@@ -2831,11 +2831,13 @@ impl GuiApp {
             self.deck.clone(),
         );
         let mut phases = Vec::new();
+        // The effort's time budget, shared by the phases.
+        let parts = target.league() as usize + table.is_some() as usize;
         if target.league() {
-            phases.push((false, std::sync::Arc::new(crate::lab::Progress::new())));
+            phases.push((false, std::sync::Arc::new(crate::lab::Progress::for_effort(effort, parts))));
         }
         if table.is_some() {
-            phases.push((true, std::sync::Arc::new(crate::lab::Progress::new())));
+            phases.push((true, std::sync::Arc::new(crate::lab::Progress::for_effort(effort, parts))));
         }
         let (tx, rx) = std::sync::mpsc::channel();
         let ps = phases.clone();
@@ -3060,6 +3062,32 @@ impl GuiApp {
         let force_cards = self.force_card_update;
         self.force_card_update = false;
         let (tx, rx) = std::sync::mpsc::channel();
+        // The web version: only Scryfall's tags (its API allows web pages; EDHREC,
+        // Playgroup.gg and the card database download stay desktop-only), on a worker.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            let save_dir = dir.clone();
+            let started = crate::webjobs::tags(&self.coll, &self.rules, self.db.league_sets(), move |r| {
+                let msg = match r.and_then(|(file, tags)| {
+                    crate::tags::save(&save_dir, &file).map(|cards| (cards, tags))
+                }) {
+                    Ok((cards, tags)) => format!(
+                        "Updated - Scryfall tags: {} cards, {} tags (EDHREC and Playgroup.gg ratings update in the desktop app).",
+                        cards, tags
+                    ),
+                    Err(_) => "Scryfall tags unavailable (offline?).".to_string(),
+                };
+                let _ = tx.send(msg);
+            });
+            let _ = (names, force_cards);
+            if started {
+                self.data_job = Some(rx);
+                self.status = "Downloading Scryfall tags in the background...".into();
+            } else {
+                self.status = "Ratings can't be downloaded here (no web workers).".into();
+            }
+        }
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         crate::par::spawn(move || {
             // New league cards from Scryfall (e.g. Nauctis once released) - only on request.
             let mut parts = Vec::new();
@@ -3116,8 +3144,11 @@ impl GuiApp {
             parts.push(d);
             let _ = tx.send(format!("Updated - {}.", parts.join("; ")));
         });
-        self.data_job = Some(rx);
-        self.status = "Downloading card ratings in the background...".into();
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        {
+            self.data_job = Some(rx);
+            self.status = "Downloading card ratings in the background...".into();
+        }
     }
 
     // ------------------------------------------------------------------ playtest lab
@@ -3229,7 +3260,7 @@ impl GuiApp {
                     acts.push(Action::RunLab(crate::lab::Effort::QUICK));
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (about 5 min)" }))
+                    .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (up to 20 min)" }))
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::THOROUGH));
@@ -3294,7 +3325,7 @@ impl GuiApp {
             ui.label("");
             if ui
                 .checkbox(&mut self.settings.refine_auto, "After auto-build, refine the deck by playtests and apply what clearly wins")
-                .on_hover_text("Auto-build drafts a deck from card values in an instant; then a playtest search (a minute or two, in the background) tries swaps from your pool and applies the ones that win on fresh games. Undo goes back to the draft.")
+                .on_hover_text("Auto-build drafts a deck from card values in an instant; then a playtest search (up to about 10 minutes, in the background) tries swaps from your pool and applies the ones that win on fresh games. Undo goes back to the draft.")
                 .changed()
             {
                 self.save_settings();

@@ -1578,3 +1578,65 @@ fn copy_aura_host_overwrites_the_cheapest_creature() {
         "the host's body is thrown away"
     );
 }
+
+#[test]
+fn chump_open_races_past_a_chump_blocker() {
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Bird", "{4}{U}", "Creature — Bird", "Flying", Some(("5", "5"))),
+        card("Sentry", "{3}{G}", "Creature — Spider", "Reach", Some(("4", "4"))),
+    ]);
+    // Our 5/5 flier against three players with a 4/4 reach each: a block only chumps.
+    // (`life`: theirs.)
+    let run = |flags: exp::Bits, life: i32| {
+        let mut g = game(&[&d, &d, &d, &d], flags);
+        put(&mut g, 0, 1);
+        for p in 1..4 {
+            put(&mut g, p, 2);
+            g.players[p].life = life;
+        }
+        g.players[0].life = 60;
+        g.active = 0;
+        declare_attacks(&g, 0).len()
+    };
+    // We're at 60, they're at 12: the race counts the 5 as half (2.5 of 12) by default.
+    // (Adopted at SIM 28: the bit now turns the rule off.)
+    assert_eq!(run(0, 12), 1, "a chump blocker doesn't halve the race");
+    assert_eq!(run(exp::CHUMP_OPEN, 12), 0, "off: half its damage, it stays home");
+    assert_eq!(run(0, 30), 0, "5 of 30 still loses the race");
+}
+
+#[test]
+fn pw_keep_keeps_the_planeswalker_alive() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card(
+            "Sage",
+            "{3}{U}",
+            "Legendary Planeswalker — Sage",
+            "[+1]: Draw a card.\n[−2]: Draw three cards.",
+            None,
+        ),
+    ]);
+    // Our planeswalker at `loyalty`: does the bot take the minus ability?
+    let run = |flags: exp::Bits, loyalty: i16| {
+        let mut g = game(&[&d, &d], flags);
+        let id = put(&mut g, 0, 1);
+        let i = g.idx(id).unwrap();
+        g.perms[i].loyalty = loyalty;
+        g.active = 0;
+        let minus: Vec<usize> = g
+            .activatable(&g.perms[i])
+            .into_iter()
+            .filter(|(_, a)| matches!(a.trig, Trig::Loyalty(n) if n < 0))
+            .map(|(k, _)| k)
+            .collect();
+        options(&g, 0, false)
+            .iter()
+            .any(|(_, _, a)| matches!(a, Act::Activate(x, k) if *x == id && minus.contains(k)))
+    };
+    // (Adopted at SIM 30: the bit now turns the rule off.)
+    assert!(!run(0, 2), "dying costs the planeswalker: +1 instead");
+    assert!(run(exp::PW_KEEP, 2), "off: the -2 kills it for three cards");
+    assert!(run(0, 5), "at 5 the -2 leaves it alive");
+}

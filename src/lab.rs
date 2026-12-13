@@ -118,7 +118,7 @@ impl From<EffortWire> for Effort {
 }
 
 impl Effort {
-    /// About a minute on 4 cores.
+    /// Up to about 3 minutes in the app (`budget_minutes`).
     pub const QUICK: Effort = Effort {
         name: "quick",
         screen: 800,
@@ -142,7 +142,8 @@ impl Effort {
         colors: 2000,
         max_swaps: 3,
     };
-    /// About five minutes on 4 cores.
+    /// Up to about 20 minutes in the app (`budget_minutes`); a full search at 75 cards takes
+    /// well over 40 minutes on 4 cores.
     pub const THOROUGH: Effort = Effort {
         name: "thorough",
         screen: 3000,
@@ -153,6 +154,51 @@ impl Effort {
         colors: 6000,
         max_swaps: 6,
     };
+
+    /// The same search on fewer games: every stage's games times `f` (at most 1), down to
+    /// floors that still tell a few-point swap from noise (screens 400, additions 600,
+    /// confirmations 2,000).
+    pub fn scaled(self, f: f32) -> Effort {
+        if f >= 1.0 {
+            return self;
+        }
+        let sc = |g: u32, floor: u32| ((g as f32 * f) as u32).max(floor.min(g));
+        Effort {
+            name: self.name,
+            screen: sc(self.screen, 400),
+            additions: sc(self.additions, 600),
+            bench: self.bench,
+            cut_slots: self.cut_slots,
+            confirm: sc(self.confirm, 2000),
+            colors: sc(self.colors, 600),
+            max_swaps: self.max_swaps,
+        }
+    }
+
+    /// Deck-games one lab round plays at this effort (an estimate: the land and package
+    /// checks and re-confirmations vary), for a deck of `spells` spells with `bench` bench
+    /// cards and `colour_sets` other colour sets (0 when only one).
+    pub fn round_games(&self, spells: usize, bench: usize, colour_sets: usize) -> usize {
+        let a = spells + 3 + 4;
+        let b = self.cut_slots * (self.bench.min(bench) + 1) + 1;
+        let c = 2 * self.max_swaps.min(4) + 2;
+        let d = if colour_sets > 1 { colour_sets + 1 } else { 0 };
+        a * self.screen as usize
+            + b * self.additions as usize
+            + c * self.confirm as usize
+            + d * self.colors as usize
+    }
+
+    /// The time budget the app gives this effort, in minutes on the reference machine
+    /// (4 cores): quick 3, the optimiser's refine 10, thorough 20. At 75 cards a full
+    /// thorough search took over 40 minutes and refine's swap search over 30 (12 Dec).
+    pub fn budget_minutes(&self) -> f32 {
+        match self.name {
+            "quick" => 3.0,
+            "refine" => 10.0,
+            _ => 20.0,
+        }
+    }
 
     pub fn parse(s: &str) -> Option<Effort> {
         match s.trim().to_lowercase().as_str() {
@@ -170,6 +216,113 @@ impl Effort {
 fn halving() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("MSH_HALVING").is_ok_and(|v| v != "0"))
+}
+
+/// Deck-games one core plays a second in 75-card games against the league's table (about
+/// 65 measured on the 4-core cloud runner, 12 Dec: 260 a second in all, King T'Challa's
+/// optimiser run).
+pub const DECK_GAMES_PER_CORE_SECOND: f32 = 65.0;
+
+/// The deck-games `minutes` of this machine's cores play (`Progress::set_budget`). The budget
+/// scales with the core count, not core speed: a machine with slower or busy cores plays the
+/// same games and takes longer (about 50% over on a loaded 4-core box). Cutoffs fall on game
+/// counts, so a seed gives the same deck on any machine with the same core count.
+pub fn budget_games(minutes: f32) -> usize {
+    let cores = crate::par::available_parallelism().map_or(1, |n| n.get()) as f32;
+    (minutes * 60.0 * DECK_GAMES_PER_CORE_SECOND * cores) as usize
+}
+
+/// How far a card's measured value (`analysis::measured_power`) may sit from what it is worth
+/// in this deck against this lab's opponents, beyond the two measurements' own errors, in
+/// win-rate points. Fitted on 42 single swaps of the Thanos 75 list (6,000 paired games each,
+/// SIM 28, `research/data/refine_shrink/`): the swap's gain against the difference of the
+/// two cards' values, residual variance beyond game noise 0.01 in the Will/Drake/JD pod and
+/// 0.28 in the league field; 0.5 squared covers both.
+pub const VALUE_PRIOR_TAU: f32 = 0.5;
+
+/// What the card values predict for replacing `cut` with `add` in a deck led by
+/// `commander`: (worth of `cut` over `add`, its standard error), win-rate points. None when
+/// either card has no measured value (a basic, the 2/2 stand-in, an unmeasured card).
+pub fn value_prior(db: &CardDb, cut: &str, add: &str, commander: &str) -> Option<(f32, f32)> {
+    let c = crate::analysis::measured_power(db, cut, Some(commander))?;
+    let a = crate::analysis::measured_power(db, add, Some(commander))?;
+    Some((
+        c.value - a.value,
+        (c.se * c.se + a.se * a.se + VALUE_PRIOR_TAU * VALUE_PRIOR_TAU).sqrt(),
+    ))
+}
+
+/// A playtested worth (`Measure`, win-rate fraction) combined with the card values'
+/// prediction (`value_prior`, points), each weighted by how sure it is (inverse variance).
+/// With no prediction, the measurement unchanged. Standalone so another search (the
+/// interaction optimiser) can use the same prior.
+pub fn shrunk_worth(raw: &Measure, prior: Option<(f32, f32)>) -> Measure {
+    let Some((pm, ps)) = prior else {
+        return *raw;
+    };
+    let (pm, ps) = (pm / 100.0, ps.max(1e-3) / 100.0);
+    if raw.stderr <= 0.0 {
+        return *raw;
+    }
+    let (wr, wp) = (1.0 / (raw.stderr * raw.stderr), 1.0 / (ps * ps));
+    Measure {
+        gain: (raw.gain * wr + pm * wp) / (wr + wp),
+        stderr: (1.0 / (wr + wp)).sqrt(),
+        games: raw.games,
+    }
+}
+
+/// What a sequential confirmation decided (`sequential_confirm`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Decision {
+    /// Cleared the boundary at a look: the pooled fresh measurement.
+    Accept(Measure),
+    /// Stopped for futility or ran out of looks: the pooled fresh measurement.
+    Reject(Measure),
+    /// Cancelled before a decision.
+    Cancelled,
+}
+
+/// Pocock boundaries (one-sided alpha 0.025, equal looks): the z a measurement must reach at
+/// any of `looks` looks so the chance of a false accept over all of them stays 2.5%.
+/// (1 look 1.96, 2 looks 2.18, 3 looks 2.29, 4 looks 2.36.)
+pub fn pocock_z(looks: usize) -> f32 {
+    match looks {
+        0 | 1 => 1.96,
+        2 => 2.178,
+        3 => 2.289,
+        _ => 2.361,
+    }
+}
+
+/// Group-sequential confirmation of one candidate on fresh games: `play(k)` plays look `k`
+/// (0-based, each on games no other look or stage saw) and returns its paired measurement
+/// against the deck. The looks are pooled; the candidate is accepted as soon as the pooled
+/// z reaches `pocock_z(looks)`, and dropped as soon as it falls below `futility` (only
+/// before the last look). Spends games on a close call and stops early on a clear one either
+/// way, with the false-accept rate of a single test at about z 2. Standalone so the
+/// interaction optimiser's confirm step can use the same rule.
+pub fn sequential_confirm(
+    looks: usize,
+    futility: f32,
+    mut play: impl FnMut(usize) -> Option<Measure>,
+) -> Decision {
+    let bound = pocock_z(looks);
+    let mut pooled: Option<Measure> = None;
+    for k in 0..looks.max(1) {
+        let Some(m) = play(k) else {
+            return Decision::Cancelled;
+        };
+        let p = pooled.map_or(m, |q| q.pool(&m));
+        pooled = Some(p);
+        if p.gain > 0.0 && p.z() >= bound {
+            return Decision::Accept(p);
+        }
+        if k + 1 < looks && p.z() < futility {
+            return Decision::Reject(p);
+        }
+    }
+    Decision::Reject(pooled.unwrap_or_default())
 }
 
 /// Seeds for each stage: every stage plays different games, so a change picked because it
@@ -211,6 +364,13 @@ pub struct Progress {
     pub total: AtomicUsize,
     pub cancel: AtomicBool,
     stage: Mutex<String>,
+    /// The most deck-games the job may play (0: no limit). The app sets it from a time
+    /// budget (`budget_games`); stages scale their games down to fit, and the optimiser
+    /// stops starting rounds once a round no longer fits.
+    pub budget: AtomicUsize,
+    /// Deck-games kept back for a later stage (the optimiser's final check): a lab round
+    /// sizes itself to the budget less this.
+    pub reserve: AtomicUsize,
 }
 
 impl Progress {
@@ -231,8 +391,36 @@ impl Progress {
         if let Ok(mut st) = self.stage.lock() {
             *st = s.to_string();
         }
+        if std::env::var("MSH_STAGE_LOG").is_ok() {
+            static T0: std::sync::OnceLock<web_time::Instant> = std::sync::OnceLock::new();
+            let t = T0.get_or_init(web_time::Instant::now).elapsed().as_secs_f32();
+            eprintln!("[stage {t:7.1}s, {} games] {s}", self.done.load(Ordering::Relaxed));
+        }
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
         crate::webjobs::tick();
+    }
+
+    /// A new job's progress with the app's time budget for `effort` (`Effort::budget_minutes`
+    /// of this machine's cores), split over `parts` jobs run one after another.
+    pub fn for_effort(effort: Effort, parts: usize) -> Progress {
+        let p = Progress::new();
+        p.set_budget(budget_games(effort.budget_minutes() / parts.max(1) as f32));
+        p
+    }
+
+    /// Caps the job at `games` deck-games (see `budget`).
+    pub fn set_budget(&self, games: usize) {
+        self.budget.store(games, Ordering::Relaxed);
+    }
+
+    /// Deck-games left in the budget for the current stage (the reserve kept back), or None
+    /// without a budget.
+    pub fn left(&self) -> Option<usize> {
+        let b = self.budget.load(Ordering::Relaxed);
+        (b > 0).then(|| {
+            b.saturating_sub(self.done.load(Ordering::Relaxed))
+                .saturating_sub(self.reserve.load(Ordering::Relaxed))
+        })
     }
 
     pub fn cancel(&self) {
@@ -591,6 +779,25 @@ pub fn explore_with(
         .filter(|(c, _)| !c.is_land())
         .collect();
     let colour_sets = color_options(commander, piper, db, coll, rules);
+    // With a budget (`Progress::budget`), every stage plays proportionally fewer games so
+    // the round fits in what's left.
+    let mut effort = effort;
+    if let Some(left) = progress.left() {
+        let sets = if effort.colors > 0 { colour_sets.len() } else { 0 };
+        let full = effort.round_games(spells.len(), bench.len(), sets);
+        if left < full {
+            effort = effort.scaled(left as f32 / full as f32);
+            notes.push(format!(
+                "Played on fewer games to fit the time budget ({:.0}% of the planned games).",
+                100.0 * effort.round_games(spells.len(), bench.len(), sets) as f32 / full as f32
+            ));
+        }
+    }
+    let colour_sets = if effort.colors > 0 {
+        colour_sets
+    } else {
+        Vec::new()
+    };
 
     // Rough plan of the work, refined as stages are planned.
     let stage_a = spells.len() + 3 + 4;
@@ -795,9 +1002,23 @@ pub fn explore_with(
     progress.set_stage("Trying additions from your pool");
     // The cards to make room from: the least valuable (a basic counts if one land fewer
     // measured well).
+    // Variant 4096: each card's worth shrunk toward what the card values say it should be
+    // (`shrunk_worth`), so a card that measured low by chance in 1,500 games isn't the
+    // first offered as a cut ahead of one the values know is weak. Not adopted: it changes
+    // which cuts are tried but no refined deck (0 of 176 on the refine bench, seeds 685-692;
+    // Thanos gate identical; research/data/refine_shrink/RESULTS.md).
+    let shrink = crate::analysis::variant_on(4096);
     let mut cut_rank: Vec<(String, f32)> = worth
         .iter()
-        .map(|w| (w.name.clone(), w.worth.gain))
+        .map(|w| {
+            let gain = if shrink {
+                shrunk_worth(&w.worth, value_prior(db, &w.name, &w.replacement, &commander.name))
+                    .gain
+            } else {
+                w.worth.gain
+            };
+            (w.name.clone(), gain)
+        })
         .collect();
     if let Some(m) = minus_land.as_ref().filter(|m| swap_ok(m)) {
         let g = out_a.diff(a_decks.len(), 0);
@@ -816,6 +1037,23 @@ pub fn explore_with(
         })
         .map(|c| c.0.clone())
         .collect();
+    // `MSH_LAB_TRACE`: the cut ranking both ways (raw and shrunk worth) and the cuts tried.
+    if std::env::var_os("MSH_LAB_TRACE").is_some() {
+        for w in &worth {
+            let p = value_prior(db, &w.name, &w.replacement, &commander.name);
+            let sh = shrunk_worth(&w.worth, p);
+            eprintln!(
+                "lab trace: {:<34} raw {:+.2} ± {:.2}  prior {}  shrunk {:+.2} ± {:.2}",
+                w.name,
+                w.worth.gain * 100.0,
+                w.worth.stderr * 100.0,
+                p.map_or("-".to_string(), |(m, s)| format!("{:+.2} ± {:.2}", m, s)),
+                sh.gain * 100.0,
+                sh.stderr * 100.0
+            );
+        }
+        eprintln!("lab trace: cuts tried {:?}", cuts);
+    }
     for name in &adds {
         if !heuristic.contains_key(name) {
             if let Some(c) = db.get(name) {
@@ -1555,7 +1793,83 @@ impl LabReport {
 
 #[cfg(test)]
 mod tests {
+    /// The rule's false-accept rate and power on simulated looks (normal draws, no games).
+    #[test]
+    fn sequential_confirm_error_rates() {
+        // Small deterministic generator (xorshift + Box-Muller): no extra dependency.
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut normal = || {
+            let mut u = || {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                ((x >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+            };
+            let (a, b) = (u(), u());
+            ((-2.0 * a.ln()).sqrt() * (std::f64::consts::TAU * b).cos()) as f32
+        };
+        let se = 0.006f32;
+        let trials = 20_000;
+        let mut rate = |true_gain: f32| {
+            let mut acc = 0;
+            for _ in 0..trials {
+                let d = sequential_confirm(3, 0.0, |_| {
+                    Some(Measure { gain: true_gain + se * normal(), stderr: se, games: 4000 })
+                });
+                if matches!(d, Decision::Accept(_)) {
+                    acc += 1;
+                }
+            }
+            acc as f32 / trials as f32
+        };
+        let null = rate(0.0);
+        assert!(null < 0.03, "false accepts {null}");
+        // A true gain of 2 se per look (z 2 on one look): accepted far more often than a
+        // single look at z >= 2 would (about half the time).
+        let power = rate(2.0 * se);
+        assert!(power > 0.7, "power {power}");
+    }
+
+    #[test]
+    fn shrunk_worth_weights_by_precision() {
+        let raw = Measure { gain: -0.012, stderr: 0.012, games: 1500 };
+        // No prior: unchanged.
+        assert_eq!(shrunk_worth(&raw, None), raw);
+        // Prior +1.0 ± 1.2 pts, as precise as the measurement: halfway, error / sqrt 2.
+        let s = shrunk_worth(&raw, Some((1.0, 1.2)));
+        assert!((s.gain - (-0.001)).abs() < 1e-6, "{}", s.gain);
+        assert!((s.stderr - 0.012 / 2f32.sqrt()).abs() < 1e-6);
+        assert_eq!(s.games, 1500);
+        // A much more precise prior dominates.
+        let s = shrunk_worth(&raw, Some((0.5, 0.12)));
+        assert!((s.gain - 0.005).abs() < 0.0003, "{}", s.gain);
+    }
+
     use super::*;
+
+    #[test]
+    fn budget_scales_effort_and_counts_what_is_left() {
+        let e = Effort::THOROUGH;
+        assert_eq!(e.scaled(1.0), e);
+        let h = e.scaled(0.5);
+        assert_eq!((h.screen, h.additions, h.confirm), (1500, 1200, 5000));
+        assert_eq!((h.bench, h.cut_slots, h.max_swaps), (e.bench, e.cut_slots, e.max_swaps));
+        // Floors: never below a few-point resolution.
+        let t = e.scaled(0.01);
+        assert_eq!((t.screen, t.additions, t.confirm), (400, 600, 2000));
+        assert!(h.round_games(40, 30, 0) * 2 <= e.round_games(40, 30, 0) + 10);
+        assert!(e.round_games(40, 30, 3) > e.round_games(40, 30, 0), "colour sets cost games");
+        let p = Progress::new();
+        assert_eq!(p.left(), None, "no budget, no limit");
+        p.set_budget(1000);
+        p.done.store(300, Ordering::Relaxed);
+        p.reserve.store(200, Ordering::Relaxed);
+        assert_eq!(p.left(), Some(500));
+        p.done.store(1500, Ordering::Relaxed);
+        assert_eq!(p.left(), Some(0));
+        assert!(Progress::for_effort(Effort::THOROUGH, 1).budget.load(Ordering::Relaxed)
+            > Progress::for_effort(Effort::QUICK, 1).budget.load(Ordering::Relaxed));
+    }
     use crate::card::COLORS;
     use crate::playtest::lab::{paired, play_all_threads};
     use std::collections::BTreeMap;
@@ -1979,25 +2293,8 @@ mod tests {
         stopped.cancel();
         assert!(explore(&stopped).is_none());
         // Split across 3 "workers" (the web build's farm): the same report.
-        use crate::playtest::lab::farm;
-        let mut memo = Vec::new();
-        let farmed = loop {
-            let mut parts = Vec::new();
-            let mut answer = None;
-            for slice in 0..3 {
-                let (r, part) = farm::run(memo.clone(), slice, 3, || explore(&Progress::new()));
-                match part {
-                    Some(p) => parts.push(p),
-                    None => answer = Some(r),
-                }
-            }
-            if let Some(r) = answer {
-                assert!(parts.is_empty());
-                break r.expect("finished");
-            }
-            memo.push(farm::merge(&parts).expect("parts fit"));
-        };
-        assert!(memo.len() >= 4);
+        let farmed = crate::playtest::lab::farm::simulate(3, || explore(&Progress::new()))
+            .expect("finished");
         assert_eq!(body(&farmed), body(&r));
     }
 }

@@ -1111,6 +1111,9 @@ impl<'a> Game<'a> {
                 Answer::Yes(k) => k,
                 _ => suggest,
             } || attempt == 6;
+            // A review's fork at this hand reshuffles here, so a mulligan draws a fresh hand
+            // (no-op otherwise: `fork` is unset outside reviews).
+            self.fork_check();
             if !keep {
                 self.note(|| format!("P{} mulligans", p));
                 continue;
@@ -1483,7 +1486,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             let name = self.perm_name(x);
-            for (k, a) in self.abilities_of(x).iter().enumerate() {
+            for (k, a) in self.activatable(x) {
                 let sorcery_speed = match &a.trig {
                     Trig::Activated { sorcery, .. } => *sorcery,
                     Trig::PowerUp(_) | Trig::Loyalty(_) => true,

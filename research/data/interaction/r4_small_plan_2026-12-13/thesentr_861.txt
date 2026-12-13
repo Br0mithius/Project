@@ -1,0 +1,68 @@
+refine stage: 627 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (306 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 9.57 with pairs (gamma 0, lambda 1.8172521848310663), 9.57 cards only, 15.97 predicting 0, noise floor 6.02
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 9.73, cards-only model 9.73, builder's scores 27.30 (rescaled 11.11), predicting 0 52.65. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.39 [95% -4.20, +1.52]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): White Widow, Free Agent +0.49; Long-Bodied Grey Dog -0.21; Exemplar of Light -0.22; Mind Stone -0.26; Solemn Simulacrum -0.27; Murdock's Crusade -0.33
+  weakest deck cards (model): Fellwar Stone -0.61; Gilded Lotus -0.38; Way of the Mentor -0.21; Ancestor Dragon -0.13; Fateshaper Aspirant -0.09; Helpful Hunter -0.00
+optimiser took 933 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -3.10 ± 0.39 (table -3.30 ± 0.53, league -3.02 ± 0.52; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.27 ± 0.48 (table -, league -2.27 ± 0.48; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.62 ± 0.49 (table -, league -1.62 ± 0.49; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Mind Stone
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

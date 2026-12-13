@@ -1,0 +1,3 @@
+ 60.29%  +0.00 ± 0.00 vs the first  se_r10_start.txt
+ 61.71%  +1.42 ± 0.20 vs the first  se_r10_best.txt
+ 60.71%  +0.41 ± 0.30 vs the first  se_t20_best.txt

@@ -1,0 +1,11 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck /tmp/wopt/research/data/campaign_ec72db5/inputs/decks/league_John.txt - SIM_VERSION 27
+# baseline: average of 5 typical cards of each cost (seed 1): Fleeting Distraction | Pym Particles | Primal Might | Feldon's Cane | Nasty Little Rabbit || Samut, Tyrant of Naktamun | Nessian Hornbeetle | Falcon's Wing Harness | Hydraulic Helper | Ravenous Amulet || Heroic Feast | Chandra, Chill of Compliance | Blanchwood Armor | Ant-Man's Army | Confusticate and Bebother || Silvan Reveler | Leyline Axe | Traxos, Academy Guardian | Solemn Simulacrum | The Theorist, Jace Beleren || Tajuru Pathwarden | Doc Samson, Super Psychiatrist | Skyship Buccaneer | The Notary Hobbits | Yargle, Goliath of Otaria || Prime Speaker Zegana | Grappling Kraken | Old Fat Spider | Extravagant Replication | Quilled Greatwurm || Gate Colossus | The Ten Rings | The Lord of the Eagles | Darksteel Colossus | Worlds Within Worlds
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Bilbo Baggins, Burglar	own	1.300	0.649	600	0.571	0.417	1400	0.790	0.351	27	27101	2026-12-12
+Futurist Forge	own	0.067	0.809	600	0.157	0.470	1400	0.130	0.409	27	27101	2026-12-12
+Goblin Firebomb	own	0.833	0.750	600	-0.643	0.407	1400	-0.200	0.363	27	27101	2026-12-12
+Plan for All Outcomes	own	1.467	0.808	600	0.171	0.456	1400	0.560	0.401	27	27101	2026-12-12
+Propaganda	own	3.267	0.875	600	1.657	0.405	1400	2.140	0.386	27	27101	2026-12-12
+Rite of Replication	own	2.133	0.864	600	0.571	0.480	1400	1.040	0.424	27	27101	2026-12-12
+Sire of Seven Deaths	own	1.667	0.841	600	1.300	0.448	1400	1.410	0.402	27	27101	2026-12-12
+Treetop Snarespinner	own	1.433	0.755	600	0.757	0.426	1400	0.960	0.374	27	27101	2026-12-12

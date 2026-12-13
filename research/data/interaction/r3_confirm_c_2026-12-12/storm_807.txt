@@ -1,0 +1,75 @@
+refine stage: 1061 s, changed the auto-build
+== Storm, Windrider round 1 (1689 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.17 with pairs (gamma 0, lambda 1.5109000622283284), 6.17 cards only, 7.82 predicting 0, noise floor 4.71
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.84, cards-only model 5.84, builder's scores 8.31 (rescaled 5.39), predicting 0 9.14. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.45 [95% -0.71, +1.54]
+Proposal (predicted +4.12 ± 1.08): out Archive Arbiter, Loot, Exuberant Explorer, Old Fat Spider, Part in Friendship, Sylvan Scavenging, Way of the Paradox | in Fíli the Pathfinder, Wilderland Scrounger, Political Triumph, Hero in Training, Austere Command, Solemn Simulacrum
+Confirmed on fresh games: +1.01 ± 0.54 -> not kept
+  best bench cards (model): Austere Command +0.62; Political Triumph +0.31; Mold Adder +0.22; Wilderland Scrounger +0.20; Hero in Training +0.19; Fíli the Pathfinder +0.19
+  weakest deck cards (model): Old Fat Spider -0.55; Part in Friendship -0.52; Archive Arbiter -0.43; Loot, Exuberant Explorer -0.34; Way of the Paradox -0.33; Sylvan Scavenging -0.28
+optimiser took 2750 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.44 ± 0.39 (table -1.25 ± 0.45, league -2.95 ± 0.52; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -3.20 ± 0.52 (table -, league -3.20 ± 0.52; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.05 ± 0.47 (table -, league -2.05 ± 0.47; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fierce Empath
+11 Forest
+1 Fumigate
+1 Gathering Place
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Herald of Eternal Dawn
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Loot, Exuberant Explorer
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Part in Friendship
+1 Path of Ancestry
+1 Pelakka Wurm
+7 Plains
+1 Preposterous Proportions
+1 Quilled Greatwurm
+1 Regal Caracal
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Thalia, the Survivor
+1 The Ten Rings
+1 The Vision
+1 Thornweald Archer
+1 Treetop Snarespinner
+1 Valkyrie's Call
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+

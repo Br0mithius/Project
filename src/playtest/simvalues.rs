@@ -152,7 +152,30 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (Sphinx's Approach) is exempt from singleton (the card overrides CR 903.5b, CR 101.1). League log hashes change in
 //    about 39% of games, peer 36%; hero Thanos S5 31.91 -> 31.74, Thanos 75 26.52 -> 26.35
 //    (20k, seed 16, both within one standard error); Andrew 3.9 -> 4.4.
-pub const SIM_VERSION: u32 = 27;
+// 28: rules batch 6: cards outside the league and peer decks (their values move; league and
+//    peer games are identical to 27 by log hashes, 10k each, seeds 7001/7002). I Am Iron Man
+//    can target a noncreature artifact; Puppet Crafting adds Construct; Sorcerous Spyglass
+//    stops the named card's abilities in graveyards and hands too (cycling); a creature put
+//    onto the battlefield "tapped and attacking" (Grim Reaper) attacks and can be blocked;
+//    Fishing Pole's granted bait ability works (the creature's {T}); Supper for Spiders'
+//    cards enter as Food artifacts with the Food ability; sneak counts as exact. Bots adopt
+//    CHUMP_OPEN (pilot, PR 134: a chump-only block doesn't halve the race, +0.080 +- 0.012),
+//    which does change league and peer games.
+// 29: rules batch 7: cards outside the league and peer decks (their values move; league and
+//    peer games are identical to 28 by log hashes, 10k each, seeds 7001/7002, and so is the
+//    Thanos 75 hero run). Free casts (`cast_foreign`) go on the stack as real spells: Baron
+//    Helmut Zemo and Uldaros Theorix cast their copies (cast triggers, counterable), and a
+//    permanent copy resolves into a token; boast needs Zemo himself to have attacked; an
+//    artifact creature fills one Uldaros type slot. Bolt Bend redirects a spell aimed at a
+//    player. Thranduil, the Elvenking has the activated (and mana) abilities of Elf cards in
+//    its controller's graveyard. Coverage 1,266 exact / 2 approximate (Echo, Scientist
+//    Supreme: bots don't respond to their own stack items) / 0 no effect, of 1,268.
+// 30: bots adopt PW_KEEP (pilot, PR 147): no minus loyalty ability that kills their own
+//    non-token planeswalker unless that's worth it; +0.90 +- 0.02 one seat on the reviewer's
+//    fresh seeds, mostly Drake's and JD's decks. League and peer games change. Thanos's hero
+//    rate drops about 1.3 points because Drake's and JD's planeswalkers now survive: the field
+//    got stronger, not a regression (the Thanos gate was not worse in review).
+pub const SIM_VERSION: u32 = 30;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -1041,6 +1064,12 @@ mod tests {
             assert!(b.se > 0.0);
         }
         assert_eq!(run(&vec![Vec::new(); 7]), old);
+        // Split over 3 web workers (`lab::farm`): the same measurements.
+        let farmed = crate::playtest::lab::farm::simulate(3, || {
+            let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+            measure_typical("t", deck, &[extra], opps, &rules, 40, 5, &done, &cancel, &own, &vanillas)
+        });
+        assert_eq!(farmed, same);
     }
 
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {

@@ -1,0 +1,77 @@
+refine stage: 717 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (448 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.22 with pairs (gamma 0.1, lambda 0.41856556672927525), 5.24 cards only, 9.55 predicting 0, noise floor 5.57
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.66, cards-only model 4.66, builder's scores 6.75 (rescaled 5.65), predicting 0 16.72. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.00 [95% -2.77, +0.66]
+Proposal (predicted +6.63 ± 2.19): out Ancestor Dragon, Basilisk Collar, Crystal Barricade, Ghalta the Immovable, Take Up the Shield, The Prismatic Piper | in Dazzling Angel, Liliana the Faultless, Solemn Simulacrum, Day of Judgment, Roads Go Ever, Ever On, Repurposed Enforcer
+Confirmed on fresh games: +3.65 ± 0.51 -> kept
+  best bench cards (model): Solemn Simulacrum +0.58; Dazzling Angel +0.30; Roads Go Ever, Ever On +0.23; Day of Judgment +0.10; Worn Powerstone +0.06; Repurposed Enforcer -0.00
+  weakest deck cards (model): The Prismatic Piper -1.33; Crystal Barricade -1.08; Take Up the Shield -0.80; Ghalta the Immovable -0.70; Basilisk Collar -0.69; Ancestor Dragon -0.55
+  pair -0.06: in Divine Resilience + in Stasis Snare
+  pair -0.05: out The Arkenstone + in Surgical Precision
+  pair +0.05: out Hedron Archive + in Captain America's Shield
+  pair -0.05: out Sol Ring + in Repurposed Enforcer
+  pair +0.05: out Kindred Judgment + in White Widow, Free Agent
+  pair -0.05: in Worn Powerstone + in Exemplar of Light
+  pair -0.05: out Ancestor Dragon + in Surgical Precision
+  pair +0.04: out Hedron Archive + in Repurposed Enforcer
+optimiser took 1166 s
+judged [search opponents] optimised vs start: +3.93 ± 0.51 (table +3.45 ± 0.67, league +4.13 ± 0.66; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.85 ± 0.39 (table -1.78 ± 0.51, league -3.30 ± 0.51; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.78 ± 0.65 (table -, league +2.78 ± 0.65; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.82 ± 0.50 (table -, league -2.82 ± 0.50; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.43 ± 0.68 (table -, league +2.43 ± 0.68; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.62 ± 0.50 (table -, league -1.62 ± 0.50; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Day of Judgment
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Liliana the Faultless
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Repurposed Enforcer
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

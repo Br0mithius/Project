@@ -1,0 +1,89 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1832 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.90 with pairs (gamma 0.1, lambda 0.11636682901280086), 5.94 cards only, 14.79 predicting 0, noise floor 4.13
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.26, cards-only model 5.08, builder's scores 14.07 (rescaled 12.19), predicting 0 25.29. Pairs - cards +0.18 [95% -0.11, +0.48]; cards - builder -7.12 [95% -10.29, -4.01]
+Proposal (predicted +15.28 ± 2.76): out Finale of Revelation, Futurist Forge, Mazemind Tome, Plunder the Trollshaws, Protege's Awakening, The Ten Rings | in Kykar, Zephyr Awakener, Ravenhill Flock, Fíli the Pathfinder, Ancestor Dragon, Spectral Sailor, Geist of Saint Thalia
+Confirmed on fresh games: +9.76 ± 0.51 -> kept
+  best bench cards (model): Ancestor Dragon +1.22; Fíli the Pathfinder +1.09; Kykar, Zephyr Awakener +1.01; Geist of Saint Thalia +1.00; Spectral Sailor +0.80; Traxos, Academy Guardian +0.61
+  weakest deck cards (model): The Ten Rings -1.92; Protege's Awakening -1.82; Finale of Revelation -1.70; Plunder the Trollshaws -1.31; Mazemind Tome -1.19; Futurist Forge -1.06
+  pair -0.15: in Kykar, Zephyr Awakener + in Sphinx's Approach
+  pair +0.15: out Master's Councillors + in Ancestor Dragon
+  pair +0.15: out Basilisk Collar + in Bold Biochemist
+  pair -0.15: out Emrakul, the Exigent Doom + in Sphinx's Approach
+  pair -0.14: out Hedron Archive + in Sphinx's Approach
+  pair -0.14: in Heraldic Banner + out Island
+  pair -0.14: in Heraldic Banner + in Plains
+  pair -0.14: out Austere Command + in Worn Powerstone
+== King T'Challa round 2 (1852 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.99 with pairs (gamma 0, lambda 0.6469746825900597), 5.99 cards only, 12.27 predicting 0, noise floor 4.82
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.42, cards-only model 6.42, builder's scores 8.31 (rescaled 8.69), predicting 0 26.77. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.27 [95% -3.78, -0.74]
+Proposal (predicted +4.59 ± 1.13): out Basilisk Collar, Hero in Training, Kykar, Zephyr Awakener, Master's Councillors, The Mind Stone, Plains | in Archive Arbiter, Arcane Signet, Dazzling Angel, Surveillance Phantasm, Stone by Sunlight, Island
+Confirmed on fresh games: -0.11 ± 0.54 -> not kept
+  best bench cards (model): Archive Arbiter +0.74; Arcane Signet +0.53; Dazzling Angel +0.33; Surveillance Phantasm +0.17; Island +0.11; Stone by Sunlight +0.02
+  weakest deck cards (model): Kykar, Zephyr Awakener -0.80; The Mind Stone -0.73; Hero in Training -0.39; Basilisk Collar -0.36; Master's Councillors -0.30; Bilbo Baggins, Burglar -0.26
+optimiser took 5486 s
+judged [search opponents] optimised vs start: +10.26 ± 0.50 (table +12.32 ± 0.69, league +9.38 ± 0.65; 6000 games per set)
+judged [held-out peer half] optimised vs start: +8.48 ± 0.64 (table -, league +8.48 ± 0.64; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +12.68 ± 0.69 (table -, league +12.68 ± 0.69; 6000 games per set)
+final deck (King T'Challa):
+1 Ancestor Dragon
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Crystal Barricade
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fíli the Pathfinder
+1 Geist of Saint Thalia
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+10 Island
+1 Kaito, Cunning Infiltrator
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lunar Insight
+1 Master's Councillors
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+6 Plains
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 Ravenhill Flock
+1 Rite of Replication
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sol Ring
+1 Spectral Sailor
+1 Surveillance Room
+1 Temple of Enlightenment
+1 The Mind Stone
+1 The Vision
+1 Theorist's Proxy
+1 Thought Vessel
+1 Tranquil Cove
+1 Valkyrie's Call
+1 Villainous Hideout
+

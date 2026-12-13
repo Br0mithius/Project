@@ -1,0 +1,9 @@
+# measure_commander: Tatyova, Benthic Druid - deck research/data/campaign_fe9df57/inputs/decks/league_Drake.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Adventuring Gear | Opt | Feldon's Cane | Pongify | Well-Worn Spatula || Geist of Saint Thalia | Shuri, Wakandan Inventor | Afterthought Sentry | Bejeweled Warg | Kitesail Corsair || Spinner of Souls | Broken Wings | Chandra, Chill of Compliance | Fireshrieker | Hercules, Prince of Power || S.H.I.E.L.D. Helicarrier | Lightshell Duo | Traxos, Academy Guardian | She-Hulk, Jade Defender | Sphinx of Forgotten Lore || Skyship Buccaneer | Dancing from Dark to Dawn | Part in Friendship | Tajuru Pathwarden | Yargle, Goliath of Otaria || Time Stop | Lake-town Mariners | Steel Hellkite | Extravagant Replication | The Thing, Ben Grimm || Pelakka Wurm | Gate Colossus | Omnipresence | Ghalta the Unstoppable | The Lord of the Eagles
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+The Theorist, Jace Beleren	own	7.767	1.239	600	5.757	0.813	1400	6.360	0.680	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	-1.133	0.661	600	-0.629	0.416	1400	-0.780	0.352	30	91	2026-12-13
+Garruk, Curse Breaker	outside	4.367	0.844	600	1.371	0.577	1400	2.270	0.477	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-0.133	0.778	600	0.729	0.503	1400	0.470	0.423	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	2.200	0.773	600	0.443	0.550	1400	0.970	0.450	30	91	2026-12-13
+Vivien Reid	outside	0.533	0.749	600	0.800	0.551	1400	0.720	0.446	30	91	2026-12-13

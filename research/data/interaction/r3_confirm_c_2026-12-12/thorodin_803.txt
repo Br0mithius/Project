@@ -1,0 +1,80 @@
+refine stage: 871 s, no change
+== Thor Odinson round 1 (978 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.51 with pairs (gamma 0.1, lambda 0.5757174682096411), 3.51 cards only, 7.66 predicting 0, noise floor 2.80
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.78, cards-only model 3.78, builder's scores 7.54 (rescaled 4.09), predicting 0 20.18. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.31 [95% -1.41, +0.77]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Artifist Acumen +0.17; Blasphemous Act +0.06; Plains +0.02; Karn, Argent Defender -0.07; Memory Trap -0.14; Stone by Sunlight -0.16
+  weakest deck cards (model): Prayer of Binding -0.72; Ancestor Dragon -0.55; Fateshaper Aspirant -0.53; Surgical Precision -0.41; Monologue Tax -0.29; Crystal Barricade -0.28
+  pair +0.04: in Hawkeye, Master Marksman + out Mountain
+  pair +0.04: in Hawkeye, Master Marksman + in Plains
+  pair -0.04: in Drakuseth, Maw of Flames + in Healer's Hawk
+  pair +0.04: out Archive Arbiter + in Karn, Argent Defender
+  pair +0.04: out White Widow, Free Agent + out Plains
+  pair +0.04: out White Widow, Free Agent + in Mountain
+  pair -0.04: out The Ten Rings + in Hinterland Sanctifier
+  pair -0.03: out Fíli the Pathfinder + out Super-Adaptoid
+optimiser took 1849 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+final deck (Thor Odinson):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Boros Guildgate
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dragonmaster Outcast
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Mind Stone
+1 Monologue Tax
+8 Mountain
+1 Origin of the Avengers
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Return to the Light Realms
+1 Secluded Courtyard
+1 Sol Ring
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 Take Up the Shield
+1 Temple of Triumph
+1 The Lonely Mountain
+1 The Sentry, Golden Guardian
+1 The Super Hero Civil War
+1 The Ten Rings
+1 Twinflame Tyrant
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Pyromancer
+1 White Widow, Free Agent
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+

@@ -662,6 +662,7 @@ impl RecalcInputs {
             attack_def: _,
             unblocked: _,
             sneaked: _,
+            enter_as_food: _,
             block_of: _,
             must_target: _,
             defer_damaged: _,
@@ -1136,6 +1137,11 @@ pub struct Perm {
     /// Its colours and creature types are set by an Aura ("is a green and white Citizen":
     /// Witness Protection) - the printed ones come back when it leaves.
     pub retyped: bool,
+    /// The creature type an Aura adds "in addition to its other types" ("enchanted
+    /// permanent is a Construct creature ...": Puppet Crafting), taken away when it leaves.
+    pub aura_sub: Option<String>,
+    /// A card turned into a Food artifact (Supper for Spiders): it has a Food's ability too.
+    pub food: bool,
     /// The colour chosen "as ~ enters" (Heraldic Banner, Uncharted Haven): one WUBRG bit.
     pub chosen_color: u8,
     /// The creature type chosen "as ~ enters" (Banner of Kinship): a `restrict` subtype id.
@@ -1401,6 +1407,8 @@ pub const RETURNS_TREASURE: u8 = 4;
 
 /// `Pending::ability` values from here on are emblem abilities (`SimCard::emblems`).
 pub const EMBLEM_BASE: u16 = 0x4000;
+/// Where the indices of borrowed abilities start (`Game::borrowed`).
+pub const BORROW_BASE: usize = 192;
 /// `Pending::ability` of a ward trigger (CR 702.21a): its source is the warded permanent
 /// (`snapshot` as it was), its `subject` the stack id of the spell or ability that targeted
 /// it, whose controller pays or it is countered (`Game::resolve_ward`).
@@ -2148,6 +2156,9 @@ pub struct GameExtra {
     /// Permanents that entered attacking during this combat (sneak), for `combat` to add
     /// to its attacks.
     pub sneaked: Vec<(u32, super::combat::Def)>,
+    /// The card entering now is a Food artifact as it enters (Supper for Spiders), so it
+    /// never enters as a creature (CR 614.12).
+    pub enter_as_food: bool,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
@@ -2540,6 +2551,11 @@ impl<'a> Game<'a> {
                 let c = self.card(r);
                 match (&c.back, perm.transformed) {
                     (Some(b), true) => &b.abilities,
+                    _ if perm.food => c.food_abilities.get_or_init(|| {
+                        let mut v = c.abilities.clone();
+                        v.extend(token_abilities(Tok::Food).iter().cloned());
+                        v
+                    }),
                     _ => &c.abilities,
                 }
             }
@@ -2550,6 +2566,91 @@ impl<'a> Game<'a> {
             },
             (t, _) => token_abilities(t),
         }
+    }
+
+    /// The activated abilities a permanent borrows from cards in its controller's graveyard
+    /// ("Thranduil has all activated abilities of all Elf cards in your graveyard"): each as
+    /// (the lending card, its ability index), in graveyard order. Mana abilities are left out
+    /// (they make Thranduil a mana source, `sources`), and so are abilities that work only
+    /// from the graveyard.
+    pub fn borrowed(&self, perm: &Perm) -> Vec<(CardRef, usize)> {
+        let Some(sub) = perm.card.and_then(|r| self.card(r).borrows_gy.as_deref()) else {
+            return Vec::new();
+        };
+        if perm.no_abilities || perm.blank || perm.transformed {
+            return Vec::new();
+        }
+        let p = perm.ctrl as usize;
+        let mut out = Vec::new();
+        for &gk in &self.players[p].graveyard {
+            let r = (p as u8, gk);
+            let c = self.card(r);
+            if !c.has_subtype(sub) {
+                continue;
+            }
+            for (k, a) in c.abilities.iter().enumerate() {
+                if matches!(a.trig, Trig::Activated { .. })
+                    && !a.from_graveyard
+                    && !a.graveyard_only()
+                    && !crate::playtest::ai::mana_only(a)
+                {
+                    out.push((r, k));
+                }
+            }
+        }
+        out
+    }
+
+    /// The graveyard card whose mana ability a permanent without its own uses (`borrowed`'s
+    /// mana abilities): plain "{T}: Add ..." abilities only, the most mana first.
+    fn borrowed_mana(&self, perm: &Perm, own: &'a SimCard) -> Option<&'a SimCard> {
+        let sub = own.borrows_gy.as_deref()?;
+        if own.mana_ability || perm.no_abilities || perm.blank {
+            return None;
+        }
+        let p = perm.ctrl as usize;
+        self.players[p]
+            .graveyard
+            .iter()
+            .map(|&gk| self.card((p as u8, gk)))
+            .filter(|c| {
+                c.has_subtype(sub)
+                    && c.mana_ability
+                    && !c.chooses_color
+                    && !c.mana_identity
+                    && !c.mana_opp_lands
+                    && c.counter_mana.is_none()
+            })
+            .max_by_key(|c| {
+                let n = match &c.mana_count {
+                    Some(w) if w.contains("power") => perm.p.clamp(0, 10) as u8,
+                    Some(w) => self.count_of(p, Some(perm.id), w).map_or(c.mana_amount, |k| k.clamp(0, 10) as u8),
+                    None => c.mana_amount,
+                };
+                (n, c.produces.count_ones())
+            })
+    }
+
+    /// Ability `k` of a permanent: its own, or (from `BORROW_BASE`) one it borrows
+    /// (`borrowed`).
+    pub fn ability_at(&self, perm: &Perm, k: usize) -> Option<&'a SimAbility> {
+        if k >= BORROW_BASE {
+            let (r, j) = *self.borrowed(perm).get(k - BORROW_BASE)?;
+            return self.card(r).abilities.get(j);
+        }
+        self.abilities_of(perm).get(k)
+    }
+
+    /// The abilities a player may try to activate on a permanent, with the index
+    /// `activate` takes: its own, then the borrowed ones.
+    pub fn activatable(&self, perm: &Perm) -> impl Iterator<Item = (usize, &'a SimAbility)> + 'a {
+        let lent: Vec<(usize, &'a SimAbility)> = self
+            .borrowed(perm)
+            .into_iter()
+            .enumerate()
+            .filter_map(|(n, (r, j))| Some((BORROW_BASE + n, self.card(r).abilities.get(j)?)))
+            .collect();
+        self.abilities_of(perm).iter().enumerate().chain(lent)
     }
 
     /// The rule-changing statics (`R_*`) a permanent has.
@@ -2855,10 +2956,22 @@ impl<'a> Game<'a> {
         // "... is a green and white Citizen creature" (Witness Protection): (the permanent,
         // its new colours and creature type).
         let mut retypes: Vec<(u32, u8, String)> = Vec::new();
+        // "... is a Construct creature ... in addition to its other types" (Puppet Crafting).
+        let mut added_subs: Vec<(u32, String)> = Vec::new();
         for x in &self.perms {
             if let (Some(r), Some(a)) = (x.card, x.attached) {
                 if let Some(s) = self.card(r).attached_sets.filter(|_| !x.no_abilities) {
                     sets.push((a, s, x.timestamp));
+                    if s.creature && s.retype.is_none() {
+                        let found = self.card(r).abilities.iter().find_map(|ab| {
+                            added_subtype_of(&ab.text).filter(|_| {
+                                ab.text.starts_with("enchanted") || ab.text.starts_with("equipped")
+                            })
+                        });
+                        if let Some(sub) = found {
+                            added_subs.push((a, sub));
+                        }
+                    }
                     if s.retype.is_some() {
                         let found = self.card(r).abilities.iter().find_map(|ab| {
                             retype_of(&ab.text).filter(|_| ab.text.starts_with("enchanted"))
@@ -2945,6 +3058,31 @@ impl<'a> Game<'a> {
                 }
             }
             x.eff_kw &= !(older & !newer);
+        }
+        // The creature type such an Aura adds, while it's attached (CR 205.1b, 613.1d).
+        for i in 0..self.perms.len() {
+            let id = self.perms[i].id;
+            let want = added_subs.iter().find(|r| r.0 == id).map(|r| r.1.clone());
+            if want == self.perms[i].aura_sub {
+                continue;
+            }
+            *moved = true;
+            let printed: Vec<String> = self.perms[i]
+                .card
+                .map(|r| self.card(r).subtypes.clone())
+                .unwrap_or_default();
+            let x = &mut self.perms[i];
+            if let Some(old) = x.aura_sub.take() {
+                if !printed.contains(&old) {
+                    x.subtypes.retain(|s| *s != old);
+                }
+            }
+            if let Some(new) = want {
+                if !x.subtypes.contains(&new) {
+                    x.subtypes.push(new.clone());
+                }
+                x.aura_sub = Some(new);
+            }
         }
         // The printed colours and creature types are back once such an Aura is gone.
         for i in 0..self.perms.len() {
@@ -3751,6 +3889,12 @@ impl<'a> Game<'a> {
                 continue;
             }
             let c = self.card(r);
+            // Thranduil, the Elvenking: a mana ability of an Elf card in the graveyard (the
+            // one making the most; each is "{T}: Add ...", and it taps once).
+            let c = match self.borrowed_mana(x, c) {
+                Some(b) => b,
+                None => c,
+            };
             let land = x.is(T_LAND);
             // 'Lands you control have "{T}: Add one mana of any color."' (Chromatic
             // Lantern): every land is a source of any colour.
@@ -5207,6 +5351,8 @@ impl<'a> Game<'a> {
             chosen_type: None,
             cc_until_cast: None,
             retyped: false,
+            aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv,
@@ -5343,6 +5489,12 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.enter_as_food) {
+            let x = &mut self.perms[i];
+            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
+            x.subtypes = vec!["food".into()];
+            x.food = true;
+        }
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
@@ -6670,6 +6822,8 @@ impl<'a> Game<'a> {
             chosen_type: None,
             cc_until_cast: None,
             retyped: false,
+            aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv: 0,

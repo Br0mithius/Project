@@ -1,0 +1,9 @@
+# measure_commander: The Mighty Thor, Jane Foster - deck research/data/campaign_fe9df57/inputs/decks/peer_The_Mighty_Thor_Jane_Foster.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Moment of Triumph | Feldon's Cane | Joust Through | Witness Protection | Goblin Firebomb || Roads Go Ever, Ever On | Repurposed Enforcer | Super Villain Lockup | Master's Councillors | Brave Brawler || S.H.I.E.L.D. Deployment Drone | Jace's Machinations | Rewrite History | Faebloom Trick | Lyra, Archangel of Dawn || Thorin's Last Stand | Ravenhill Flock | High Fae Trickster | Okoye, Dora Milaje Leader | Bard's Company || Regal Caracal | Armasaur Guide | The Arkenstone | Banner of Kinship | Fumigate || Curator of Destinies | Bard, King of Dale | Austere Command | Grappling Kraken | Lake-town Mariners || Gate Colossus | Return to the Light Realms | Darksteel Colossus | Multiversal Incursion | The Ten Rings
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Resolute	outside	-0.667	0.802	600	-1.057	0.531	1400	-0.940	0.443	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	-0.167	0.839	600	-0.057	0.526	1400	-0.090	0.446	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	-1.333	0.750	600	0.014	0.550	1400	-0.390	0.446	30	91	2026-12-13
+Jace, Reality Sculptor	outside	0.667	0.829	600	-0.129	0.541	1400	0.110	0.453	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	1.000	0.787	600	0.229	0.542	1400	0.460	0.447	30	91	2026-12-13
+The Theorist, Jace Beleren	outside	6.833	1.223	600	5.086	0.753	1400	5.610	0.642	30	91	2026-12-13

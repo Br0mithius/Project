@@ -219,7 +219,10 @@ fn weight_from(g: &Game, me: usize, o: usize, behind: f32) -> f32 {
     // they're all about even, and one who merely developed first isn't singled out.
     let pl = &g.players[me];
     let grudge = (pl.grudge[o] / 15.0).min(0.5);
-    1.0 + behind.exp() + grudge + low
+    // `exp` in f64, rounded to f32: the f32 `expf` of the browser build's maths library can
+    // differ from the desktop's in the last bit and flip a close threat pick; the f64 result
+    // rounded to f32 is the same on every platform (and the same as the desktop's `expf`).
+    1.0 + (behind as f64).exp() as f32 + grudge + low
 }
 
 fn perm_value_uncached(g: &Game, i: usize) -> f32 {
@@ -2117,7 +2120,14 @@ pub mod exp {
         | FREE_HELD
         | WIN_REFIT
         | CMDR_BLOCK
-        | COPY_AURA_HOST;
+        | COPY_AURA_HOST
+        | CHUMP_OPEN
+        | PW_KEEP;
+    // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
+    // our own non-token planeswalker unless it's worth the planeswalker; +0.87 author /
+    // +0.90 +- 0.02 reviewer on fresh seeds, mostly in Drake's and JD's decks.
+    // CHUMP_OPEN adopted at SIM_VERSION 28 (12 Dec; pilot, PR 134): a chump-only block
+    // doesn't halve the race, +0.080 +- 0.012 on 8 fresh seeds (reviewer confirmed).
     // CMDR_BLOCK and COPY_AURA_HOST adopted at SIM_VERSION 26 (12 Dec; pilot, PR 127, seeds
     // 96001-96008): COPY_AURA_HOST +0.41 (author, 96001-96008) / +0.45 (reviewer,
     // 97001-97008) one seat over Drake and John, the decks with Secret Invasion; CMDR_BLOCK a
@@ -2548,6 +2558,17 @@ pub mod exp {
     /// our least valuable creature: the host's own body is overwritten, so a big host is
     /// thrown away. (Drake enchanted a 21/21 Verdant Kraken to copy Kang: self-review, +117.)
     pub const COPY_AURA_HOST: Bits = 1 << 66;
+    /// The race check of the attack hold counts an attack as unblocked (all its damage, not
+    /// half) when the defender's only possible blockers would die without killing it (a
+    /// chump) and the defender isn't low enough to chump: a lone 4/4 reach held back a 5/5
+    /// flier, though the block planner predicts no block there.
+    pub const CHUMP_OPEN: Bits = 1 << 67;
+    /// A loyalty ability that takes its planeswalker to 0 loyalty costs the planeswalker
+    /// (its value as a permanent), not a flat 2: Ajani at 3 fired its -3 and died where its
+    /// +1 kept it (self-review at SIM 29: +43; The Theorist at 2 did the same with its -2, +34).
+    /// Not for a planeswalker token (an empowered Jace is spent and made again: Thanos 75 lost
+    /// 0.17 when its Jace token was kept).
+    pub const PW_KEEP: Bits = 1 << 68;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -5693,10 +5714,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 }
             }
         }
-        let abilities = g.abilities_of(x);
         // Planeswalkers: one loyalty ability, the best that keeps it alive.
         let mut best_loyalty: Option<(f32, usize)> = None;
-        for (k, a) in abilities.iter().enumerate() {
+        for (k, a) in g.activatable(x) {
             // Mana abilities are paid from when something needs the mana, never done for
             // their own sake (Ramos' counters would be thrown away).
             if mana_only(a) {
@@ -5760,7 +5780,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     v += if *n > 0 {
                         0.8 * *n as f32
                     } else if after == 0 {
-                        -2.0
+                        if exp_on(g, p, exp::PW_KEEP) && g.perms[h].tok == Tok::None { -perm_value(g, h).max(2.0) } else { -2.0 }
                     } else {
                         0.0
                     };
@@ -5774,7 +5794,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     v += if *n > 0 {
                         0.8 * *n as f32
                     } else if after == 0 {
-                        -2.0
+                        if exp_on(g, p, exp::PW_KEEP) && x.tok == Tok::None { -perm_value(g, i).max(2.0) } else { -2.0 }
                     } else {
                         0.0
                     };
@@ -5835,7 +5855,8 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                         };
                     }
                     // Tapping helpers and spending counters aren't free either.
-                    v -= 0.3 * extra.tap_others as f32 + 0.2 * extra.remove as f32;
+                    v -= 0.3 * (extra.tap_others + extra.tap_host as u8) as f32
+                        + 0.2 * extra.remove as f32;
                 }
                 Trig::PowerUp(full) => {
                     // (Experiment) a commander's once-only power-up waits for a real effect.
@@ -6985,6 +7006,23 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
 // ------------------------------------------------------------ instant speed
 
 /// Casts an instant from hand aimed at `focus` (if any). True if it was cast.
+/// "Change the target of target spell or ability with a single target" (Bolt Bend) for a
+/// harmful spell or ability aimed at player `owner`: cast if it's in hand and castable;
+/// true if it resolved (the caller moves the target).
+pub fn redirect_player(g: &mut Game, owner: usize, caster: usize) -> bool {
+    if g.is_human(owner) || g.ext.split_second || owner == caster {
+        return false;
+    }
+    let Some(h) = hand_find(g, owner, is_redirect) else {
+        return false;
+    };
+    g.ext.redirected = false;
+    if !cast_instant(g, owner, h, None, "redirect the spell or ability aimed at it") {
+        return false;
+    }
+    std::mem::take(&mut g.ext.redirected)
+}
+
 fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str) -> bool {
     if g.log.is_some() {
         let name = g.players[p].cards[g.players[p].hand[h] as usize]
@@ -7857,7 +7895,7 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
                 && x.is(T_PLANESWALKER)
                 && x.subtypes.iter().any(|s| s == "jace")
                 && x.loyalty_turn != g.ext.turn_no + 1;
-            for (k, a) in g.abilities_of(&x).iter().enumerate() {
+            for (k, a) in g.activatable(&x) {
                 if let (true, Trig::Loyalty(n)) = (jace_now, &a.trig) {
                     if g.activation_cost(p, i, k).is_none() {
                         continue;
@@ -9553,15 +9591,26 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
     // An attack nothing can block is free damage (`MSH_HOLD_FREE=0` turns this off).
     static FREE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let free_ok = *FREE.get_or_init(|| std::env::var("MSH_HOLD_FREE").map_or(true, |v| v != "0"));
-    let open = |id: u32, d: Def| {
+    let open_k = |id: u32, d: Def, k: u32| {
         let (Some(i), Some(o)) = (g.idx(id), g.def_player(d)) else {
             return false;
         };
-        !g.perms
-            .iter()
-            .enumerate()
-            .any(|(b, x)| x.ctrl as usize == o && x.is_creature() && !x.tapped && g.can_block(b, i))
+        // (`exp::CHUMP_OPEN`: in the race only; as a free attack it lost, -0.08.)
+        let chump_open = k == 2
+            && exp_on(g, me, exp::CHUMP_OPEN)
+            && g.players[o].life > 2 * dmg_of(g, &g.perms[i]).max(0);
+        !g.perms.iter().enumerate().any(|(b, x)| {
+            x.ctrl as usize == o
+                && x.is_creature()
+                && !x.tapped
+                && g.can_block(b, i)
+                && (!chump_open || {
+                    let c = clash(g, i, &[b]);
+                    c.att_dies || !c.dead.contains(&b)
+                })
+        })
     };
+    let open = |id: u32, d: Def| open_k(id, d, 1);
     if free_ok
         && out
             .iter()
@@ -9586,7 +9635,7 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
                 gain += dmg;
             }
             // Their side: what the attack takes of the defender's life (half if blockable).
-            let through = if open(id, d) { 1.0 } else { 0.5 };
+            let through = if open_k(id, d, 2) { 1.0 } else { 0.5 };
             theirs += dmg * through / g.players[o].life.max(1) as f32;
         }
         let exposed = crack_back(g, me, &sw, &out, &hand_def)

@@ -1,0 +1,94 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (1164 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.09 with pairs (gamma 0.1, lambda 0.6169187529400602), 3.10 cards only, 8.28 predicting 0, noise floor 3.16
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.60, cards-only model 2.62, builder's scores 5.08 (rescaled 4.75), predicting 0 19.89. Pairs - cards -0.02 [95% -0.08, +0.03]; cards - builder -2.13 [95% -3.54, -0.91]
+Proposal (predicted +5.36 ± 1.12): out Cast Away Doubt, Marauding Blight-Priest, Myojin of Night's Reach, Phyrexian Arena, Sanguine Indulgence, Visions of Villainy | in Dáin, Lord of the Iron Hills, Stony-Voiced Goblins, H.E.R.B.I.E. Scout Unit, Exsanguinate, Gilded Lotus, Swords to Plowshares
+Confirmed on fresh games: +5.67 ± 0.46 -> kept
+  best bench cards (model): Exsanguinate +0.64; H.E.R.B.I.E. Scout Unit +0.31; Dáin, Lord of the Iron Hills +0.24; Swords to Plowshares +0.22; Gilded Lotus +0.19; Stony-Voiced Goblins +0.15
+  weakest deck cards (model): Phyrexian Arena -0.79; Cast Away Doubt -0.60; Marauding Blight-Priest -0.58; Sanguine Indulgence -0.53; Visions of Villainy -0.50; Myojin of Night's Reach -0.46
+  pair -0.05: out Garruk, Veiled Butcher + in Midnight Reaper
+  pair -0.04: out Doctor Doom + in Valorous Stance
+  pair +0.04: out Head of the Hunt + out Swamp
+  pair +0.04: out Head of the Hunt + in Plains
+  pair -0.03: out Garruk, Veiled Butcher + in Helpful Hunter
+  pair +0.03: out Doctor Doom + in Burglar Rat
+  pair -0.03: out Sol Ring + in Stony-Voiced Goblins
+  pair -0.03: out Zetalpa, Primal Dawn + in Unliving Legionnaire
+== Black Widow, Double Agent round 2 (1107 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.19 with pairs (gamma 0.3, lambda 0.49904008427072244), 5.26 cards only, 11.01 predicting 0, noise floor 3.66
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.08, cards-only model 6.08, builder's scores 11.23 (rescaled 10.06), predicting 0 28.22. Pairs - cards +0.01 [95% -0.25, +0.26]; cards - builder -3.99 [95% -6.95, -1.49]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Tinybones, Pocket Nuisance +0.13; Helpful Hunter +0.08; Phyrexian Arena -0.01; Soul-Guide Lantern -0.02; Mabel, Bitter Recluse -0.02; Swamp -0.03
+  weakest deck cards (model): Inside Information -1.00; Celebrate the Mountain-king -0.62; Way of the Mentor -0.59; Ghalta the Immovable -0.43; Mind Stone -0.20; Dáin, Lord of the Iron Hills -0.10
+  pair -0.15: out Gilded Lotus + out Hedron Archive
+  pair -0.15: in Prayer of Binding + out Swamp
+  pair -0.15: in Prayer of Binding + in Plains
+  pair -0.15: out Long-Bodied Grey Dog + in Decoy Ploy
+  pair -0.13: out Felidar Retreat + in Gathering of Darkness
+  pair -0.12: out Vampire Nighthawk + in Reverent Howl
+  pair -0.12: in Myojin of Night's Reach + in Gathering of Darkness
+  pair +0.11: out Solemn Simulacrum + in Reverent Howl
+optimiser took 4073 s
+judged [search opponents] optimised vs start: +5.15 ± 0.46 (table +4.77 ± 0.59, league +5.32 ± 0.61; 6000 games per set)
+judged [held-out peer half] optimised vs start: +6.62 ± 0.63 (table -, league +6.62 ± 0.63; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +7.87 ± 0.67 (table -, league +7.87 ± 0.67; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Exsanguinate
+1 Felidar Retreat
+1 Fisk Tower
+1 Garruk, Veiled Butcher
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Head of the Hunt
+1 Hedron Archive
+1 Hero in Training
+1 Inside Information
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Long-Bodied Grey Dog
+1 Mazemind Tome
+1 Meticulous Commons
+1 Mind Stone
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+8 Plains
+1 Political Triumph
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Stony-Voiced Goblins
+1 Super-Adaptoid
+1 Surveillance Room
+10 Swamp
+1 Swords to Plowshares
+1 The Kingpin of Crime
+1 The Mind Stone
+1 The Ten Rings
+1 The Vision
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

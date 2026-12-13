@@ -1,0 +1,89 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1326 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.51 with pairs (gamma 0.1, lambda 0.45304907856368076), 4.52 cards only, 14.66 predicting 0, noise floor 4.57
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.81, cards-only model 4.81, builder's scores 6.10 (rescaled 6.14), predicting 0 24.31. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.33 [95% -2.99, +0.46]
+Proposal (predicted +6.51 ± 1.51): out Cloudblazer, Extravagant Replication, Finale of Revelation, Futurist Forge, The Arkenstone, Theorist's Proxy | in Fíli the Pathfinder, Murdock's Crusade, Secret Invasion, Arcane Signet, Dazzling Angel, Surveillance Phantasm
+Confirmed on fresh games: +4.87 ± 0.52 -> kept
+  best bench cards (model): Murdock's Crusade +0.20; Surveillance Phantasm +0.17; Secret Invasion +0.14; Dazzling Angel +0.13; Fíli the Pathfinder +0.08; Arcane Signet +0.06
+  weakest deck cards (model): Finale of Revelation -1.26; Futurist Forge -1.01; Cloudblazer -0.93; The Arkenstone -0.78; Extravagant Replication -0.68; Protege's Awakening -0.65
+  pair -0.07: in Mister Fantastic, Reed Richards + out Island
+  pair -0.07: in Mister Fantastic, Reed Richards + in Plains
+  pair +0.06: out Finale of Revelation + in Precise Redaction
+  pair +0.05: out Extravagant Replication + in Precise Redaction
+  pair -0.05: out Fellwar Stone + in Negate
+  pair -0.05: out Finale of Revelation + in Negate
+  pair +0.05: out Theorist's Proxy + in Opt
+  pair -0.05: out Cloudblazer + in Archive Arbiter
+== King T'Challa round 2 (1341 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.88 with pairs (gamma 0, lambda 0.43096348384004346), 5.88 cards only, 15.79 predicting 0, noise floor 4.76
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.54, cards-only model 7.54, builder's scores 8.69 (rescaled 7.20), predicting 0 34.59. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.33 [95% -1.88, +2.47]
+Proposal (predicted +4.87 ± 1.32): out Celebrate the Mountain-king, H.E.R.B.I.E. Scout Unit, Hedron Archive, Jace's Machinations, Mind Stone, Plunder the Trollshaws | in The Arkenstone, Archive Arbiter, Thalia, the Survivor, Traxos, Academy Guardian, Swords to Plowshares, Geist of Saint Thalia
+Confirmed on fresh games: +0.30 ± 0.52 -> not kept
+  best bench cards (model): Geist of Saint Thalia +0.60; Swords to Plowshares +0.25; Traxos, Academy Guardian +0.23; Archive Arbiter +0.16; The Arkenstone +0.07; Island +0.03
+  weakest deck cards (model): Celebrate the Mountain-king -0.97; Jace's Machinations -0.64; Mind Stone -0.63; Plunder the Trollshaws -0.57; H.E.R.B.I.E. Scout Unit -0.56; Protege's Awakening -0.48
+optimiser took 4469 s
+judged [search opponents] optimised vs start: +4.27 ± 0.53 (table +2.75 ± 0.71, league +4.92 ± 0.69; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.03 ± 0.67 (table -, league +4.03 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.90 ± 0.71 (table -, league +4.90 ± 0.71; 6000 games per set)
+final deck (King T'Challa):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Confiscate
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Fíli the Pathfinder
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+7 Island
+1 Jace's Machinations
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lunar Insight
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mind Stone
+1 Multiversal Incursion
+1 Murdock's Crusade
+1 Path of Ancestry
+9 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Temple of Enlightenment
+1 The Sentry, Golden Guardian
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn
+

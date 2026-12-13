@@ -20,6 +20,7 @@ Why: author benches have run ahead of the reviewer's fresh seeds on every values
 |---|---|---|
 | Card values, builder logic | `builder_bench` panel: mean paired difference vs main, win-rate points, per seed | §3, plus `builder_gate` on the current Thanos list not worse beyond its CI |
 | Bot / pilot rule | `policy_ab` one-seat gain, mean over the fixed 7-deck panel (S5/S6 or current Thanos, Drake, Will, JD, Andrew, Spencer), then every seat | §3 on the panel mean; a deck-only rule needs §4 |
+| Pilot release (scoreboard) | `pilot_vs_ref_pts`: one seat with the current pilot vs one seat with the frozen reference pilot (§1a), panel mean, 8 fresh seeds | reported each SIM bump that changes the pilot; no gate |
 | Deck list advice (swaps, slot scans, packages) | paired `slot_test` gain of the confirmed swap | screen, then confirm on fresh seeds (§4) |
 | Engine/rules change meant to be neutral | identical checksum and `--log-hash` vs main | exact equality |
 | Engine/rules change that changes play | tests per rule (CR number), exact-coverage count | no win-rate claim needed; SIM bump |
@@ -30,6 +31,35 @@ Why: author benches have run ahead of the reviewer's fresh seeds on every values
 realistic pools); `builder_gate` asks "does Brom's deck do better" (Thanos, his real pool).
 They can disagree (12 Dec: PR 109's values +2.09 on the bench, but the Thanos 75 gate went
 from -1.86 to -3.07 on the same games), so a values or builder change needs both.
+
+### 1a. Pilot release metric (`pilot_vs_ref_pts`)
+
+How much better the bots play than a fixed reference, in win-rate points for one seat.
+The reference pilot is the bots' decision rules at SIM_VERSION 22 (start of 75-card play,
+11 Dec): today's `exp::ADOPTED` minus every rule adopted since (WIN_REFIT, CMDR_BLOCK,
+COPY_AURA_HOST, CHUMP_OPEN as of SIM 28; PW_KEEP from SIM 30: bits 64-68, `REF` =
+571849066284996100096). Engine and card changes apply to both arms, so the
+number isolates pilot decisions.
+
+- Run: `MSH_AI_EXP` unset, `policy_ab <data dir> <deck> 6000 <REF>` with `REF` = the OR of the
+  bits adopted since SIM 22 (one seat turns them off: the reference). The metric is minus the
+  printed gain (current minus reference). Panel: current Thanos list, Drake, Will, JD,
+  Andrew, Spencer; data dir = data/* + research/s5_setup/*. 8 fresh ledger seeds; seed is the
+  unit; mean ± SE and 95% t-interval.
+- Each pilot rule adopted later adds its bit to `REF`. A rule that can't be switched off by a
+  bit (a rewrite) needs a frozen reference binary instead; say so in its PR.
+- What it measures exactly: the value of the **bit-gated** pilot rules adopted since SIM 22.
+  AI changes made without a bit apply to both arms and are invisible to it (since SIM 22:
+  tap_host valuation, PR 137; Bolt Bend's redirect_player and borrowed-ability loops, PR 142;
+  focus_us 1.5 -> 1.3, a field parameter). Rule: an AI behaviour change either gets a bit, or
+  its PR states that it moves the reference.
+- Direction: it is a reference seat's loss against the current bots (sign flipped), not a
+  current seat's gain against reference bots; the two differ when rules interact.
+- It is cumulative (vs SIM 22). For "this release beats the previous one", add a step row:
+  the same run with `REF` = only the bits adopted in this release (`pilot_step_pts`).
+- It is a one-seat measure against a field that plays the current pilot: it tells whether the
+  release plays better, not how strong the bots are in absolute terms (that is calibration, §7).
+- First rows: SIM 28 author +0.357 ± 0.038 (99310-99317); reviewer +0.326 ± 0.043 (99330-99337).
 
 ## 2. Units, intervals and labels
 
@@ -72,6 +102,12 @@ With few seeds the t row is the honest one.
 - Nominees are re-measured on **fresh seeds**; only that estimate is reported and used.
 - With m nominees confirmed at once, each must clear z ≥ Φ⁻¹(1 - 0.05/m) on the confirming
   games (Bonferroni; m=5 → z ≥ 2.58), or be replicated a second time.
+- In-app example (13 Dec, `research/data/refine_sequential/PREREG.md`): refine's final check
+  picks the best of 2-4 paths and accepts it at z >= 2 on the same games. With no path
+  really better that is a false accept 6.7% of the time for three independent contenders
+  (4.5% for two), not 2.3%; with one real path and two null ones, null accepts are
+  2.9-4.1%. Variant 32768 tests a fix: the batch only picks the leader, which is confirmed
+  on fresh looks (`lab::sequential_confirm`, Pocock bound).
 - Deck-specific bot profiles (rule on for one deck only): the per-deck bar (≥ +0.3, ≥ 2 SE,
   3 seeds, no negative seed) applies on fresh seeds after the deck was picked.
 
@@ -104,15 +140,39 @@ With few seeds the t row is the honest one.
 ## 7. Real-world calibration
 
 - The real record is small: 3 Thanos wins in 8 is consistent with any rate from 14% to 69%
-  (95% Wilson). One deck's record can't fit a parameter: the archenemy focus 1.5 was tuned
-  to it, yet 1.0 (sim 62%) and 1.25 (50%) are equally compatible. Treat focus 1.5 as an
-  assumption, not a measurement.
+  (95% Wilson). One deck's record can't fit a parameter: the archenemy focus (1.5, now 1.3)
+  was tuned to it, yet 1.0 (sim 62%) and 1.25 (50%) were equally compatible. Treat the focus as
+  an assumption, not a measurement.
 - Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
-  `game won|lost vs <players> [winner <player>]` after each game, `games tsv` to export rows.
-  `python3 research/tools/calibration.py [--record]` plays each logged pod in the simulator and
-  reports the hero's record vs the expected wins (exact Poisson-binomial p, Wilson interval) and
-  the log-loss per game against the 25% base rate, with a bootstrap interval over games; it also
-  checks the league leaderboard against today's deck files.
+  `game won|lost vs <players> [winner <player>]` after each game, then `games tsv`; drop the
+  export in with `python3 research/tools/calibration.py --import <data folder>/real_games.tsv
+  --as Brom --deck "<deck file in league_data/decks/>"` (renumbers, skips rows already there,
+  turns opponents without a deck file into "?").
+- `python3 research/tools/calibration.py [--record]` (builds `baseline` itself) plays each logged
+  pod in the simulator and reports:
+  - the hero's record vs expected wins (exact Poisson-binomial p, Wilson interval):
+    `calibration_thanos_abs_pts`, target <= 5 pts (in-sample: the focus was picked to make it small, so it shows FIT-CHECK);
+  - log-loss per logged game minus the 25% base rate, bootstrap over games:
+    `calibration_league_logloss`;
+  - the leaderboard players whose commander is unchanged, against today's deck files, with a
+    rough bootstrap over players (only 4 players, who shared pods);
+  - **headline `calibration_heldout_logloss`**: log-loss minus the base rate over logged games
+    dated after `CALIBRATED_THROUGH` in the script (12 Dec 2026), bootstrap 95% interval over games;
+  - `calibration_all_logloss`, a fit check: logged games and those players, one unit each with
+    equal weights.
+- In-sample vs held-out: the archenemy focus (1.3) was tuned to Brom's logged games 1-8 and the
+  Will/Drake stand-ins toward their leaderboard records, so every real result up to 12 Dec is
+  in-sample and biased toward "better than chance". Those rows show FIT-CHECK on the scoreboard and
+  can never be MET. The leaderboard players' units are not independent (they sat in the same pods;
+  one's win is another's loss), and logged games 1-6 are Brom's nights from the same leaderboard.
+  When a parameter is refitted to newer games, move `CALIBRATED_THROUGH` forward.
+- Decision rule: the simulator predicts real games better than chance only when the upper end of
+  the held-out interval (read from the row's "95% lo..hi", since bootstraps are asymmetric) is
+  below 0 (scoreboard MET). A negative value whose interval crosses 0 is OPEN, and nothing may be
+  claimed from it. A change meant to improve realism (focus, stand-ins, pilot) is judged on
+  held-out games only.
+- At SIM 28 (12 Dec): no held-out games yet (UNMEASURED). Fit check -0.079 nats (95% -0.20 to
+  +0.04) over 8 logged games + 4 players; Thanos sim 33.4% vs real 3/8 (p = 1.00).
 - Stand-ins built from assumptions (Will, Drake) are not evidence about real strength;
   any parameter tuned against a stand-in inherits its uncertainty.
 

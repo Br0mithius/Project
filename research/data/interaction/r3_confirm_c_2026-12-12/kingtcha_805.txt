@@ -1,0 +1,80 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1208 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.29 with pairs (gamma 0, lambda 0.47066632197953), 6.29 cards only, 13.30 predicting 0, noise floor 4.26
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.76, cards-only model 5.76, builder's scores 7.67 (rescaled 7.55), predicting 0 23.82. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.78 [95% -3.77, +0.13]
+Proposal (predicted +9.24 ± 1.20): out Finale of Revelation, Hedron Archive, Mazemind Tome, Protege's Awakening, Sphinx of False Conclusions, The Ten Rings | in The Lord of the Eagles, Secret Invasion, Traxos, Academy Guardian, Dazzling Angel, Surveillance Phantasm, Geist of Saint Thalia
+Confirmed on fresh games: +6.83 ± 0.51 -> kept
+  best bench cards (model): The Lord of the Eagles +1.12; Traxos, Academy Guardian +0.84; Geist of Saint Thalia +0.73; Dazzling Angel +0.49; Surveillance Phantasm +0.45; Secret Invasion +0.41
+  weakest deck cards (model): The Ten Rings -1.42; Mazemind Tome -1.13; Finale of Revelation -0.83; Protege's Awakening -0.66; Hedron Archive -0.64; Celebrate the Mountain-king -0.62
+== King T'Challa round 2 (1207 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.62 with pairs (gamma 0, lambda 0.5066135312498163), 6.62 cards only, 14.19 predicting 0, noise floor 4.77
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.55, cards-only model 7.45, builder's scores 11.28 (rescaled 8.65), predicting 0 35.96. Pairs - cards +0.10 [95% -0.05, +0.25]; cards - builder -1.21 [95% -3.47, +0.93]
+Proposal (predicted +4.66 ± 1.20): out Austere Command, Dazzling Angel, Fumigate, Geist of Saint Thalia, Master's Councillors, Pym Particles | in Finale of Revelation, The Ten Rings, Quick Study, Ancestor Dragon, Thalia, the Survivor, Murmuring Volume
+Confirmed on fresh games: +1.29 ± 0.53 -> kept
+  best bench cards (model): Quick Study +0.28; Ancestor Dragon +0.20; Finale of Revelation +0.14; The Ten Rings +0.05; Island -0.06; Thalia, the Survivor -0.10
+  weakest deck cards (model): Austere Command -1.45; Fumigate -0.73; Dazzling Angel -0.66; Master's Councillors -0.52; Geist of Saint Thalia -0.51; Mind Stone -0.40
+optimiser took 4216 s
+judged [search opponents] optimised vs start: +7.45 ± 0.53 (table +7.75 ± 0.73, league +7.32 ± 0.69; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.98 ± 0.67 (table -, league +3.98 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +7.13 ± 0.76 (table -, league +7.13 ± 0.76; 6000 games per set)
+final deck (King T'Challa):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America, Super-Soldier
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Crystal Barricade
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Finale of Revelation
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 H.E.R.B.I.E. Scout Unit
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+9 Island
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Mind Stone
+1 Murmuring Volume
+1 Path of Ancestry
+8 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Quick Study
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 Sol Ring
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Lord of the Eagles
+1 The Mind Stone
+1 The Ten Rings
+1 Thought Vessel
+1 Tranquil Cove
+1 Traxos, Academy Guardian
+1 Valkyrie's Call
+1 Villainous Hideout
+

@@ -1998,7 +1998,12 @@ impl<'a> Game<'a> {
             self.entering_kicked = kicked;
             self.ext.entering_cast = true;
             self.ext.entering_from_hand = matches!(src, Src::Hand(_));
-            let entered = self.enter_card(list, idx, p, commander_slot > 0);
+            // A copy of a permanent spell becomes a token (CR 111.1, 707.12).
+            let entered = if copy {
+                self.enter_token_copy(p, (list as u8, idx))
+            } else {
+                self.enter_card(list, idx, p, commander_slot > 0)
+            };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
@@ -2383,6 +2388,18 @@ impl<'a> Game<'a> {
 
     /// Permanents `p` would tap for a "tap N untapped artifacts / Elves you control" cost.
     fn tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
+        // The equipped creature's {T} (Fishing Pole): untapped, and not summoning sick.
+        if e.tap_host {
+            let host = self
+                .idx(src_id)
+                .and_then(|i| self.perms[i].attached)
+                .and_then(|h| self.idx(h))
+                .filter(|&h| {
+                    let x = &self.perms[h];
+                    x.ctrl as usize == p && !x.tapped && (!x.sick || x.has(HASTE))
+                });
+            return host.map(|h| self.perms[h].id).into_iter().collect();
+        }
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
@@ -2404,7 +2421,7 @@ impl<'a> Game<'a> {
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
     fn h_tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
         let bot = self.tap_helpers(p, src_id, e);
-        if !self.is_human(p) || bot.is_empty() {
+        if !self.is_human(p) || bot.is_empty() || e.tap_host {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
@@ -2558,7 +2575,7 @@ impl<'a> Game<'a> {
         if x.ctrl as usize != p {
             return None;
         }
-        let ab = self.abilities_of(x).get(k)?;
+        let ab = self.ability_at(x, k)?;
         if ab.from_graveyard {
             return None; // used from the graveyard only
         }
@@ -2666,7 +2683,13 @@ impl<'a> Game<'a> {
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
+                    || extra.tap_host && self.tap_helpers(p, x.id, extra).is_empty()
                 {
+                    return None;
+                }
+                // "Activate only if ~ attacked this turn": this creature, not just any of
+                // its controller's (boast, Baron Helmut Zemo).
+                if extra.boast && !x.attacked_turn {
                     return None;
                 }
                 self.gy_cost(p, extra, None)?;
@@ -2815,10 +2838,17 @@ impl<'a> Game<'a> {
         let Some(name) = x.card.map(|r| &self.card(r).name) else {
             return false;
         };
-        self.perms.iter().any(|y| {
-            y.named.is_some_and(|r| self.card(r).name == *name)
-                && self.perm_rules(y) & R_NAMES_CARD != 0
-        })
+        self.name_shut(name)
+    }
+
+    /// Does a Sorcerous Spyglass name this card name? Its abilities stop wherever the
+    /// source is: on the battlefield, in a graveyard, in a hand (cycling).
+    pub fn name_shut(&self, name: &str) -> bool {
+        self.rule_anywhere(R_NAMES_CARD)
+            && self.perms.iter().any(|y| {
+                y.named.is_some_and(|r| self.card(r).name == name)
+                    && self.perm_rules(y) & R_NAMES_CARD != 0
+            })
     }
 
     /// Activates ability `k` of permanent `id` (paying all its costs). False if it couldn't.
@@ -2828,7 +2858,7 @@ impl<'a> Game<'a> {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
-        if cfg!(debug_assertions) && !self.abilities_of(&self.perms[i]).get(k).is_some_and(ai::mana_only) {
+        if cfg!(debug_assertions) && !self.ability_at(&self.perms[i], k).is_some_and(ai::mana_only) {
             self.check_may_respond(p);
         }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
@@ -2853,7 +2883,7 @@ impl<'a> Game<'a> {
         // A {T} cost taps the source itself: it can't also tap for mana to pay the rest
         // ("{4}, {T}: Draw a card" on Baxter Building needs four other mana).
         let taps = matches!(
-            self.abilities_of(&self.perms[i]).get(k).map(|a| &a.trig),
+            self.ability_at(&self.perms[i], k).map(|a| &a.trig),
             Some(Trig::Activated { tap: true, .. })
         );
         let was_tapped = self.perms[i].tapped;
@@ -2876,7 +2906,7 @@ impl<'a> Game<'a> {
         let x = self.perms[i].clone();
         if self.log.is_some() {
             let d = self.perm_desc(&x);
-            let text = self.abilities_of(&x)[k].text.clone();
+            let Some(text) = self.ability_at(&x, k).map(|a| a.text.clone()) else { return false };
             let left = self.mana_available(p);
             let paid = if cost.total() > 0 {
                 format!(" (paid {}, {} mana left)", audit::fmt_mana(&cost), left)
@@ -2885,7 +2915,10 @@ impl<'a> Game<'a> {
             };
             self.note(|| format!("P{} activates {}: {}{}", p, d, text, paid));
         }
-        let ab = &self.abilities_of(&x)[k];
+        // A borrowed ability (Thranduil, the Elvenking): the lending card and its index,
+        // looked up before any cost moves cards out of the graveyard.
+        let lent = (k >= BORROW_BASE).then(|| self.borrowed(&x).get(k - BORROW_BASE).copied()).flatten();
+        let Some(ab) = self.ability_at(&x, k) else { return false };
         let mut snapshot = None;
         match &ab.trig {
             Trig::Activated {
@@ -3064,6 +3097,12 @@ impl<'a> Game<'a> {
         let card = x.card.unwrap_or((p as u8, NO_CARD));
         let snapshot =
             snapshot.or_else(|| (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()));
+        let (card, k, snapshot) = match lent {
+            // (The ability resolves from the lending card's text, with Thranduil as its
+            // source: CR 113.7a, it no longer needs the card in the graveyard.)
+            Some((r, j)) => (r, j, snapshot),
+            None => (card, k, snapshot),
+        };
         self.pending.push(Pending {
             ctrl: p as u8,
             source: Some(id),
@@ -3106,6 +3145,10 @@ impl<'a> Game<'a> {
         // "Exile ~ from your graveyard: ...", "{1}{B}: Return ~ from your graveyard to the
         // battlefield tapped".
         if !(extra.from_graveyard || ab.graveyard_only()) {
+            return None;
+        }
+        // Sorcerous Spyglass naming it ("sources with the chosen name", any zone).
+        if self.name_shut(&c.name) {
             return None;
         }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
@@ -3220,7 +3263,7 @@ impl<'a> Game<'a> {
         else {
             return None;
         };
-        if !extra.from_hand || c.cycling.is_some() {
+        if !extra.from_hand || c.cycling.is_some() || self.name_shut(&c.name) {
             return None;
         }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
@@ -3496,7 +3539,7 @@ impl<'a> Game<'a> {
         };
         self.check_may_respond(p);
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
-        if self.combat_lock() || !self.pay(p, &mana) {
+        if self.combat_lock() || self.name_shut(&c.name) || !self.pay(p, &mana) {
             return false;
         }
         let card = self.players[p].hand.remove(h);

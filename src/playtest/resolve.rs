@@ -191,6 +191,11 @@ const RULES_EXACT: &[&str] = &[
 /// casting, compiled statics) rather than when the ability resolves: (label, exact?, how).
 pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
     (
+        "copies abilities from the graveyard",
+        true,
+        "Thranduil, the Elvenking: the activated abilities of Elf cards in its controller's graveyard, listed after its own (`Game::borrowed`, `Game::activatable`); their mana abilities make it a mana source (CR 113.6, 113.7a)",
+    ),
+    (
         "can't stay in a graveyard",
         true,
         "a replacement: shuffled into its owner's library instead of the graveyard (`Game::shuffle_away_from_graveyard`)",
@@ -279,10 +284,6 @@ pub const RULES_ELSEWHERE: &[(&str, bool, &str)] = &[
 
 /// Labels the parser can name that nothing in the simulator plays, and why that's fine.
 pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
-    (
-        "copies abilities from the graveyard",
-        "Thranduil, the Elvenking only: Elf activated abilities from the graveyard",
-    ),
     (
         "gets an emblem",
         "an emblem's quoted ability (see \"you get an emblem\")",
@@ -2058,7 +2059,32 @@ impl<'a> Game<'a> {
                 return now;
             }
         }
-        let pick = choose(self);
+        let mut pick = choose(self);
+        // Bolt Bend in the targeted player's hand: a harmful spell or ability aimed at them
+        // goes to another legal target - another opponent for "target opponent", else its
+        // own controller (CR 115.7).
+        if let Some(o) = pick.filter(|&o| o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o)) {
+            let t = ctx.text;
+            let harmful = ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
+                .iter()
+                .any(|w| t.contains(w));
+            let alt = if t.contains("target opponent") {
+                self.opponents(ctx.ctrl)
+                    .into_iter()
+                    .filter(|&q| q != o && self.players[q].alive && !self.player_hexproof(q))
+                    .max_by_key(|&q| self.players[q].life)
+            } else if t.contains("target player") || t.contains("any target") {
+                Some(ctx.ctrl)
+            } else {
+                None
+            };
+            if let Some(alt) = alt.filter(|_| harmful) {
+                if ai::redirect_player(self, o, ctx.ctrl) {
+                    self.note(|| format!("  -> its target becomes P{}", alt));
+                    pick = Some(alt);
+                }
+            }
+        }
         if self.ext.announcing {
             if let Some(o) = pick {
                 if self.log.is_some() {
@@ -2471,6 +2497,9 @@ impl<'a> Game<'a> {
                     (Some(i), _) if self.perms[i].card.is_none() => {
                         self.abilities_of(&self.perms[i].clone())
                     }
+                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
+                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
+                    (None, Some(s)) if s.food => self.abilities_of(s),
                     _ => &c.abilities,
                 }
             }
@@ -3499,7 +3528,12 @@ impl<'a> Game<'a> {
             .is_some_and(|x| x.transformed && x.card == Some(pend.card));
         match (&c.back, pend.back || transformed) {
             (Some(b), true) => b.abilities.get(pend.ability as usize),
-            _ => c.abilities.get(pend.ability as usize),
+            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
+            _ => c.abilities.get(pend.ability as usize).or_else(|| {
+                c.food_abilities
+                    .get()
+                    .and_then(|v| v.get(pend.ability as usize))
+            }),
         }
     }
 
@@ -3804,100 +3838,83 @@ impl<'a> Game<'a> {
     }
 
     /// Casts card `r` (from any player's deck list) for player `me` without paying its mana
-    /// cost, from wherever the caller took it: cast triggers fire, a permanent enters under
-    /// `me` (as a token if it's a `copy`), an instant or sorcery resolves and then goes to its
-    /// owner's graveyard (unless it's a copy).
+    /// cost, from wherever the caller took it: a spell on the stack (CR 601.2) that can be
+    /// answered, cast triggers fire, and it resolves - a permanent enters under `me` (as a
+    /// token if it's a `copy`, CR 707.12, 111.1), an instant or sorcery goes to its owner's
+    /// graveyard (a copy ceases to exist, CR 707.10a).
     pub fn cast_foreign(&mut self, me: usize, r: CardRef, copy: bool) {
         let c = self.card(r);
-        self.note(|| format!("P{} casts {} for free", me, c.name));
+        self.note(|| format!("P{} casts {}{} for free", me, if copy { "a copy of " } else { "" }, c.name));
+        let id = self.next_stack_id;
+        self.next_stack_id += 1;
+        let outer = (self.casting, self.cur_x);
+        let outer_split = self.ext.split_second;
+        self.stack.push(StackItem {
+            id,
+            ctrl: me as u8,
+            kind: StackKind::Spell(Box::new(SpellOnStack {
+                ctrl: me,
+                list: r.0 as usize,
+                idx: r.1,
+                back: false,
+                src: super::Src::Exile(usize::MAX),
+                offspring: false,
+                x: None,
+                x_paid: None,
+                kicked: false,
+                overloaded: false,
+                teamwork: false,
+                gift: false,
+                from_graveyard: false,
+                commander_slot: 0,
+                hasty: false,
+                sneak: None,
+                goggles: None,
+                must_target: 0,
+                watch: None,
+                targets: None,
+                spell_types: c.types,
+                outer,
+                outer_split,
+                copy,
+                protected: false,
+            })),
+        });
+        self.casting = Some((r, false));
+        self.cur_x = None;
         self.on_cast(me, c);
-        if c.is_permanent() {
-            let i = if copy {
-                let t = self.new_perm(me, me, Some(r), Tok::Other);
-                let id = self.perms[t].id;
-                self.after_enter(t);
-                for (k, a) in c.abilities.iter().enumerate() {
-                    if matches!(a.trig, Trig::Enters) {
-                        self.pending.push(Pending {
-                            ctrl: me as u8,
-                            source: Some(id),
-                            card: r,
-                            back: false,
-                            ability: k as u16,
-                            snapshot: None,
-                            subject: None,
-                            teamwork: false,
-                            gift: false,
-                            from_graveyard: false,
-                            kicked: false,
-                            overloaded: false,
-                            x: None,
-                            cast: false,
-                        });
-                    }
-                }
-                self.idx(id)
-            } else {
-                self.enter_card(r.0 as usize, r.1, me, false)
-            };
-            // An Aura goes on the creature it suits.
-            if let (Some(i), true) = (i, c.is(T_AURA)) {
-                let id = self.perms[i].id;
-                let cands: Vec<usize> = (0..self.perms.len())
-                    .filter(|&j| self.perms[j].is_creature() && j != i)
-                    .filter(|&j| (self.perms[j].ctrl as usize == me) != c.harmful_aura)
-                    .collect();
-                let pick = if c.harmful_aura {
-                    ai::choose_victims(self, me, &cands, 1)
-                } else {
-                    ai::choose_friends(self, me, &cands, 1)
-                };
-                let pick: Vec<usize> = self
-                    .h_pick(
-                        me,
-                        &cands,
-                        "Attach the Aura to which creature?",
-                        pick.first().copied(),
-                        false,
-                    )
-                    .into_iter()
-                    .collect();
-                if let (Some(&t), Some(j)) = (pick.first(), self.idx(id)) {
-                    let tid = self.perms[t].id;
-                    self.attach_aura(j, tid);
-                }
-            }
-        } else {
-            let outer = self.casting;
-            self.casting = Some((r, false));
-            for (k, a) in c.abilities.iter().enumerate() {
-                if matches!(a.trig, Trig::Spell) {
-                    self.pending.push(Pending {
-                        ctrl: me as u8,
-                        source: None,
-                        card: r,
-                        back: false,
-                        ability: k as u16,
-                        snapshot: None,
-                        subject: None,
-                        teamwork: false,
-                        gift: false,
-                        from_graveyard: false,
-                        kicked: false,
-                        overloaded: false,
-                        x: None,
-                        cast: false,
-                    });
-                }
-            }
-            self.run_pending();
-            self.casting = outer;
-            if !copy {
-                self.spell_to_graveyard(r.0 as usize, r.1);
+        self.drive_copy(id);
+        self.run_pending();
+    }
+
+    /// A copy of permanent card `r` resolving for `me`: it enters as a token (CR 111.1),
+    /// its enter triggers queued.
+    pub(crate) fn enter_token_copy(&mut self, me: usize, r: CardRef) -> Option<usize> {
+        let c = self.card(r);
+        let t = self.new_perm(me, me, Some(r), Tok::Other);
+        let id = self.perms[t].id;
+        self.after_enter(t);
+        for (k, a) in c.abilities.iter().enumerate() {
+            if matches!(a.trig, Trig::Enters) {
+                self.pending.push(Pending {
+                    ctrl: me as u8,
+                    source: Some(id),
+                    card: r,
+                    back: false,
+                    ability: k as u16,
+                    snapshot: None,
+                    subject: None,
+                    teamwork: false,
+                    gift: false,
+                    from_graveyard: false,
+                    kicked: false,
+                    overloaded: false,
+                    x: None,
+                    cast: false,
+                });
             }
         }
-        self.run_pending();
-        self.sba();
+        self.idx(id)
     }
 
     /// Is a free card from library/graveyard/exile worth casting for `me` (not a land, not a
@@ -7313,13 +7330,10 @@ impl<'a> Game<'a> {
                     }
                     self.players[o].graveyard.remove(k);
                     self.emit(Ev::LeavesGraveyard, o, None);
-                    if let Some(i) = self.enter_card(o, c, me, false) {
-                        if text.contains("food artifacts") {
-                            let x = &mut self.perms[i];
-                            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
-                            x.subtypes = vec!["food".into()];
-                        }
-                    }
+                    // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
+                    self.ext.enter_as_food = text.contains("food artifacts");
+                    self.enter_card(o, c, me, false);
+                    self.ext.enter_as_food = false;
                 }
                 self.recalc();
             }
@@ -7427,6 +7441,25 @@ impl<'a> Game<'a> {
                     if let Some(i) = self.enter_card(o, c, me, false) {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
+                        }
+                        // "... to the battlefield tapped and attacking" (Grim Reaper): it
+                        // attacks the player its source attacks, without being declared
+                        // (CR 506.3a, 508.4); combat picks it up (`Ext::sneaked`).
+                        if text.contains("tapped and attacking")
+                            && self.in_combat
+                            && self.perms[i].is_creature()
+                        {
+                            let def = ctx
+                                .src
+                                .and_then(|s| self.ext.attack_def.iter().find(|a| a.0 == s))
+                                .map(|a| a.1 as usize)
+                                .or_else(|| self.opponents(me).first().copied());
+                            if let Some(d) = def {
+                                let id = self.perms[i].id;
+                                self.perms[i].attacking = true;
+                                self.ext.sneaked.push((id, super::combat::Def::Player(d)));
+                                self.ext.attack_def.push((id, d as u8));
+                            }
                         }
                         if let Some(h) = host {
                             self.attach_to(i, h);
@@ -11735,11 +11768,13 @@ impl<'a> Game<'a> {
         let main = T_CREATURE | T_ARTIFACT | T_ENCHANTMENT | T_PLANESWALKER | T_INSTANT | T_SORCERY;
         for k in order {
             let c = &pl.cards[pl.graveyard[k] as usize];
-            let t = c.types & main;
-            if t & types_used != 0 || mv + c.mv as u32 > total {
+            // One target for each card type: an artifact creature takes one free slot (the
+            // artifact or the creature one), not both.
+            let free = c.types & main & !types_used;
+            if free == 0 || mv + c.mv as u32 > total {
                 continue;
             }
-            types_used |= t;
+            types_used |= free & free.wrapping_neg();
             mv += c.mv as u32;
             picks.push(pl.graveyard[k]);
         }
@@ -11767,10 +11802,14 @@ impl<'a> Game<'a> {
                 could.len(),
             );
             let (mut types, mut sum, mut ok) = (0u16, 0u32, true);
-            for &j in &chosen {
+            // (Cards with fewer card types take their slots first, so a legal choice fits.)
+            let mut by_types = chosen.clone();
+            by_types.sort_by_key(|&j| (pl.cards[pl.graveyard[could[j]] as usize].types & main).count_ones());
+            for &j in &by_types {
                 let c = &pl.cards[pl.graveyard[could[j]] as usize];
-                ok &= c.types & main & types == 0;
-                types |= c.types & main;
+                let free = c.types & main & !types;
+                ok &= free != 0;
+                types |= free & free.wrapping_neg();
                 sum += c.mv as u32;
             }
             if ok && sum <= total {
@@ -11782,13 +11821,8 @@ impl<'a> Game<'a> {
                 self.players[me].graveyard.remove(k);
                 self.players[me].exile.push(c);
             }
-            let r = (me as u8, c);
-            if self.card(r).is_permanent() {
-                let i = self.new_perm(me, me, Some(r), Tok::Other);
-                self.after_enter(i);
-            } else {
-                self.copy_spell(me, (r, false));
-            }
+            // "You may cast ... from among the copies": each a cast spell (CR 707.12).
+            self.cast_foreign(me, (me as u8, c), true);
         }
         self.emit(Ev::LeavesGraveyard, me, None);
     }
@@ -12183,7 +12217,20 @@ impl<'a> Game<'a> {
                         let new_kw = (gains & !(x.eff_kw | x.temp_kw)).count_ones() as i16;
                         (pt.0 + pt.1) - (bp + bt) + 2 * new_kw
                     };
-                    let all = self.candidates(ctx, &t, false);
+                    let mut all = self.candidates(ctx, &t, false);
+                    // "Target artifact or creature" (I Am Iron Man): a noncreature artifact
+                    // is a legal target too, and becomes the creature.
+                    if text.contains("target artifact or creature") {
+                        let arts = Target {
+                            kind: Kind::Artifact,
+                            ..t.clone()
+                        };
+                        for i in self.candidates(ctx, &arts, false) {
+                            if !all.contains(&i) {
+                                all.push(i);
+                            }
+                        }
+                    }
                     let best = all
                         .iter()
                         .copied()

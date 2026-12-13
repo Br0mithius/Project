@@ -436,6 +436,28 @@ pub mod farm {
         Some(Outcomes { games, wins: vec![vec![false; games as usize]; decks] })
     }
 
+    /// Runs `job` the way the web build splits it over `slices` workers, one slice after
+    /// another in this process (for tests: the answer must equal `job()`'s).
+    pub fn simulate<R>(slices: usize, job: impl Fn() -> R) -> R {
+        let mut memo = Vec::new();
+        loop {
+            let mut parts = Vec::new();
+            let mut answer = None;
+            for slice in 0..slices {
+                let (r, part) = run(memo.clone(), slice, slices, &job);
+                match part {
+                    Some(p) => parts.push(p),
+                    None => answer = Some(r),
+                }
+            }
+            if let Some(r) = answer {
+                assert!(parts.is_empty(), "slices disagree on whether the job finished");
+                return r;
+            }
+            memo.push(merge(&parts).expect("parts fit together"));
+        }
+    }
+
     /// The outcomes of a call from all its slices' parts (None if they don't fit together
     /// or a game is missing).
     pub fn merge(parts: &[Part]) -> Option<Outcomes> {

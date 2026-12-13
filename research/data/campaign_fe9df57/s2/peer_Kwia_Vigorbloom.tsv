@@ -1,0 +1,7 @@
+# measure_commander: Kwia Vigorbloom - deck research/data/campaign_fe9df57/inputs/decks/peer_Kwia_Vigorbloom.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Basilisk Collar | Serpent Specialist | Feldon's Cane | Soul-Guide Lantern | Crowd of True Believers || Stone by Sunlight | Three Tree Mascot | Fellwar Stone | Thornweald Archer | Bishop's Soldier || Orcrist, Goblin-cleaver | Banishing Light | Mentor of the Meek | Web Up | Imperious Perfect || She-Hulk, Jade Defender | Luke Cage, Power Man | Troll Negotiations | Solemn Simulacrum | The Sentry, Golden Guardian || Luminous Rebuke | The Arkenstone | Fumigate | Tajuru Pathwarden | Captain Marvel, Earth's Protector || Austere Command | Savage Land Dinosaur | Guarded Heir | Apothecary Stomper | Boughside Wanderers || Return to the Light Realms | Gate Colossus | Omnipresence | Ghalta the Immovable | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Garruk, Curse Breaker	own	4.033	1.124	600	2.714	0.674	1400	3.110	0.580	30	91	2026-12-13
+Ajani Resolute	outside	1.333	0.910	600	0.629	0.538	1400	0.840	0.465	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	1.667	0.921	600	1.629	0.616	1400	1.640	0.512	30	91	2026-12-13
+Vivien Reid	outside	2.000	0.883	600	1.843	0.626	1400	1.890	0.512	30	91	2026-12-13
