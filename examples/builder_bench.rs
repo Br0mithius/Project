@@ -76,12 +76,12 @@ fn main() {
         .and_then(|v| v.parse().ok());
     // The value-nominated stage (`optimize::value_refine`) reads none of the variant bits
     // 4096 (lab cut ranking), 8192 (filler floor) or 32768 (search final check), so a deck it
-    // already refined is reused for those arms; only the swap search runs again. Bits it does
-    // read (`NOMINATED_BITS`, now 65536 close-call nomination) are part of the cache key: the
-    // first close-call bench (seeds 729-736) reused arm 0's result and so never ran 65536.
-    const NOMINATED_BITS: u32 = 65536;
+    // already refined is reused across arms that differ only in those (`NOT_NOMINATED_BITS`);
+    // every other bit is part of the cache key, so a new bit that value_refine reads can't
+    // silently reuse arm 0 (the first close-call bench, seeds 729-736, did that for 65536).
+    const NOT_NOMINATED_BITS: u32 = 4096 | 8192 | 32768;
     let nominated_cache: std::sync::Mutex<Vec<(u32, Deck, Option<Deck>)>> = Default::default();
-    let nominated_bits = || BUILD_VARIANT.load(Ordering::Relaxed) & NOMINATED_BITS;
+    let nominated_bits = || BUILD_VARIANT.load(Ordering::Relaxed) & !NOT_NOMINATED_BITS;
     let refine = |cmd: &msh_deckbuilder::card::Card,
                   pool: &msh_deckbuilder::db::Collection,
                   d: Deck|

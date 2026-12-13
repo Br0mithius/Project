@@ -1,4 +1,4 @@
-# Refine close-call nomination, variant 65536 (pre-registered 13 Dec ~11:30 UTC, SIM 30)
+# Refine close-call nomination, variant 65536 (pre-registered 13 Dec, committed 11:03 UTC before the gate and bench results, SIM 30)
 
 Diagnosis (research/data/draft_gap/RESULTS.md): the Thanos draft's wrong slots are swaps the card
 values misrank inside their noise (Ninja 0.41 vs Infinite Coursework 0.49, Acumen 0.55 vs
