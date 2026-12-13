@@ -552,6 +552,25 @@ fn minutes(secs: f32) -> String {
 /// device the small one.
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 fn deep_plan() -> (crate::interact::Plan, usize) {
+    // A sized-down plan for checks (browser storage `clo-deep-plan` = "variants,games,confirm").
+    let check = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("clo-deep-plan").ok().flatten())
+        .map(|v| {
+            v.split(',')
+                .filter_map(|x| x.trim().parse::<u32>().ok())
+                .collect::<Vec<u32>>()
+        })
+        .filter(|v| v.len() == 3);
+    if let Some(v) = check {
+        let plan = crate::interact::Plan {
+            variants: v[0] as usize,
+            games: v[1],
+            confirm_games: v[2],
+            ..crate::interact::Plan::default()
+        };
+        return (plan, 1);
+    }
     if crate::webjobs::is_small_device() {
         (
             crate::interact::Plan::small(),

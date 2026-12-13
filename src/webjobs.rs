@@ -296,6 +296,7 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
                 league: crate::table::peer_field(&db, &rules),
                 table_weight: weight,
             };
+            web_sys::console::log_1(&format!("deep optimise inputs: {}", crate::interact::inputs_digest(&deck, &db, &coll, &rules, &opp)).into());
             let out = crate::interact::optimize(&deck, &db, &coll, &rules, &opp, &plan, rounds, &p);
             ser(&crate::optimize::JobResult::Opt(out))
         }

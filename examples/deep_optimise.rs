@@ -42,17 +42,28 @@ fn main() {
         }
         None => (Plan::default(), interact::ROUNDS),
     };
-    let t = web_time::Instant::now();
-    let mut r = interact::optimize(
-        &deck,
-        &db,
-        &coll,
-        &rules,
-        &opp,
-        &plan,
-        rounds,
-        &Progress::new(),
+    eprintln!(
+        "deep optimise inputs: {}",
+        interact::inputs_digest(&deck, &db, &coll, &rules, &opp)
     );
+    let t = web_time::Instant::now();
+    let go = || {
+        interact::optimize(
+            &deck,
+            &db,
+            &coll,
+            &rules,
+            &opp,
+            &plan,
+            rounds,
+            &Progress::new(),
+        )
+    };
+    // `DEEP_FARM=n`: split the way the web app splits it over n workers (`lab::farm`).
+    let mut r = match std::env::var("DEEP_FARM").ok().and_then(|v| v.parse().ok()) {
+        Some(n) => msh_deckbuilder::playtest::lab::farm::simulate(n, go),
+        None => go(),
+    };
     eprintln!("took {:.0} s", t.elapsed().as_secs_f32());
     if let Some(r) = r.as_mut() {
         r.seconds = 0.0;

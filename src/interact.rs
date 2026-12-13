@@ -977,6 +977,44 @@ pub fn optimize(
     })
 }
 
+/// Short fingerprints of everything Deep optimise reads (rules without the data folder's
+/// path, pool, deck, card data, opponents), to check that two installs (the desktop app
+/// and the web app's workers) give it the same inputs.
+pub fn inputs_digest(
+    deck: &Deck,
+    db: &CardDb,
+    coll: &Collection,
+    rules: &Rules,
+    opp: &Opponents,
+) -> String {
+    fn h(s: &str) -> u64 {
+        s.bytes().fold(0xcbf2_9ce4_8422_2325u64, |a, b| {
+            (a ^ b as u64).wrapping_mul(0x100_0000_01b3)
+        })
+    }
+    let mut r = rules.clone();
+    r.data_dir = None;
+    let preps = |v: &[crate::playtest::Prepared]| {
+        h(&v.iter()
+            .map(|p| format!("{:?}{}{}", p.cards, p.ai_flags, p.ai_profile))
+            .collect::<String>())
+    };
+    format!(
+        "rules {:x} pool {:x} deck {:x} cards {:x} values {}+{} table {}:{:x} league {}:{:x} weight {}",
+        h(&format!("{r:?}")),
+        h(&format!("{:?}", coll.counts)),
+        h(&format!("{:?}", deck.cards)),
+        h(&format!("{:?}", db.cards)),
+        db.sim_values.shipped.len(),
+        db.sim_values.rows.len(),
+        opp.table.len(),
+        preps(&opp.table),
+        opp.league.len(),
+        preps(&opp.league),
+        opp.table_weight
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
