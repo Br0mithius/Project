@@ -1,0 +1,83 @@
+refine stage: 1720 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (1198 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.47 with pairs (gamma 0.1, lambda 0.6421746178438039), 4.48 cards only, 10.50 predicting 0, noise floor 4.11
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.91, cards-only model 4.85, builder's scores 9.69 (rescaled 6.46), predicting 0 25.02. Pairs - cards +0.06 [95% -0.16, +0.27]; cards - builder -1.60 [95% -3.21, -0.04]
+Proposal (predicted +3.70 ± 1.25): out Fateshaper Aspirant, Fellwar Stone, Fíli the Pathfinder, Generous Revival, Take Up the Shield | in Solemn Simulacrum, Day of Judgment, Exemplar of Light, Roads Go Ever, Ever On, Healer's Hawk
+Confirmed on fresh games: +1.99 ± 0.51 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.14; Solemn Simulacrum +0.13; Exemplar of Light +0.05; Healer's Hawk -0.01; Day of Judgment -0.04; Mind Stone -0.16
+  weakest deck cards (model): Fateshaper Aspirant -0.93; Fíli the Pathfinder -0.77; Fellwar Stone -0.62; Take Up the Shield -0.61; Basilisk Collar -0.42; Ancestor Dragon -0.38
+  pair -0.05: out Archive Arbiter + in Stasis Snare
+  pair -0.05: out Leyline Axe + in Leonin Vanguard
+  pair -0.05: out Austere Command + in Leonin Vanguard
+  pair -0.05: out Zetalpa, Primal Dawn + in Super-Soldier Serum
+  pair +0.05: out Dazzling Angel + in Leonin Vanguard
+  pair +0.05: out Leyline Axe + in Stone by Sunlight
+  pair -0.05: out Return to the Light Realms + in Murdock's Crusade
+  pair -0.05: out The Ten Rings + in Captain America's Shield
+== Captain Marvel, Earth's Protector round 2 (1093 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.52 with pairs (gamma 0, lambda 1.7337775803312203), 5.52 cards only, 12.05 predicting 0, noise floor 4.41
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.61, cards-only model 6.52, builder's scores 15.45 (rescaled 7.48), predicting 0 34.86. Pairs - cards +0.09 [95% -0.16, +0.33]; cards - builder -0.96 [95% -2.79, +0.93]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Hinterland Sanctifier +0.06; Thought Vessel -0.07; Enlightened Confidant -0.13; Soul-Guide Lantern -0.19; Long-Bodied Grey Dog -0.19; Liliana the Faultless -0.22
+  weakest deck cards (model): Ancestor Dragon -0.65; Basilisk Collar -0.57; Crystal Barricade -0.49; Gilded Lotus -0.40; Political Triumph -0.34; Valkyrie's Call -0.25
+optimiser took 4011 s
+judged [search opponents] optimised vs start: +1.78 ± 0.52 (table +1.45 ± 0.66, league +1.92 ± 0.68; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.59 ± 0.38 (table -1.15 ± 0.47, league -3.20 ± 0.50; 6000 games per set)
+judged [held-out peer half] optimised vs start: -0.05 ± 0.67 (table -, league -0.05 ± 0.67; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.53 ± 0.49 (table -, league -2.53 ± 0.49; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.07 ± 0.67 (table -, league +1.07 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.60 ± 0.48 (table -, league -1.60 ± 0.48; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Day of Judgment
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Healer's Hawk
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

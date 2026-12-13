@@ -1,0 +1,91 @@
+refine stage: 1494 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (951 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.62 with pairs (gamma 0.3, lambda 0.5944393493779183), 4.68 cards only, 10.70 predicting 0, noise floor 3.99
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.50, cards-only model 4.56, builder's scores 12.94 (rescaled 7.31), predicting 0 27.93. Pairs - cards -0.05 [95% -0.16, +0.05]; cards - builder -2.75 [95% -4.72, -0.87]
+Proposal (predicted +4.08 ± 1.37): out Ancestor Dragon, Crystal Barricade, Gilded Lotus, The Prismatic Piper | in Enlightened Confidant, Mind Stone, Exemplar of Light, Roads Go Ever, Ever On
+Confirmed on fresh games: +3.50 ± 0.47 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.48; Enlightened Confidant +0.14; Moment of Glory +0.02; Exemplar of Light -0.02; Mind Stone -0.09; Soul-Guide Lantern -0.24
+  weakest deck cards (model): The Prismatic Piper -1.21; Gilded Lotus -0.63; Crystal Barricade -0.53; Fateshaper Aspirant -0.52; Ancestor Dragon -0.37; Liliana the Faultless -0.32
+  pair +0.12: out The Prismatic Piper + in Roads Go Ever, Ever On
+  pair -0.12: out Political Triumph + in Surgical Precision
+  pair +0.12: in Mind Stone + in Stasis Snare
+  pair -0.11: in Dazzling Angel + in Stasis Snare
+  pair -0.11: out Mazemind Tome + in Banishing Light
+  pair +0.11: out Herald of Eternal Dawn + in Enlightened Confidant
+  pair +0.11: out Helpful Hunter + out The Vision
+  pair +0.11: out Mazemind Tome + in Mind Stone
+== The Sentry, Golden Guardian round 2 (876 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.62 with pairs (gamma 0.3, lambda 1.066634702799114), 5.63 cards only, 15.62 predicting 0, noise floor 4.10
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.72, cards-only model 5.72, builder's scores 25.20 (rescaled 9.88), predicting 0 44.61. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -4.16 [95% -8.41, -1.11]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Hinterland Sanctifier +0.02; Dazzling Angel -0.08; Solemn Simulacrum -0.09; Thalia, the Survivor -0.18; Day of Judgment -0.21; White Widow, Free Agent -0.33
+  weakest deck cards (model): Herald of Eternal Dawn -0.68; Fateshaper Aspirant -0.55; Take Up the Shield -0.45; Celebrate the Mountain-king -0.44; Fíli the Pathfinder -0.24; Archive Arbiter -0.22
+  pair -0.10: out Kindred Judgment + in Felidar Savior
+  pair -0.10: out Fumigate + in Surgical Precision
+  pair -0.09: out H.E.R.B.I.E. Scout Unit + in Stasis Snare
+  pair -0.09: out Emrakul, the Exigent Doom + in Surgical Precision
+  pair -0.09: out Super-Adaptoid + in Crystal Barricade
+  pair -0.09: out Ajani, Caller of the Pride + out Liliana the Faultless
+  pair -0.08: out Generous Revival + in Leonin Vanguard
+  pair -0.08: out Leyline Axe + in Leonin Vanguard
+optimiser took 3321 s
+judged [search opponents] optimised vs start: +3.24 ± 0.48 (table +2.83 ± 0.63, league +3.42 ± 0.62; 6000 games per set)
+judged [search opponents] auto-build vs start: -0.98 ± 0.29 (table -1.72 ± 0.40, league -0.67 ± 0.38; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.63 ± 0.57 (table -, league +3.63 ± 0.57; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.82 ± 0.37 (table -, league -1.82 ± 0.37; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.35 ± 0.58 (table -, league +1.35 ± 0.58; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.20 ± 0.36 (table -, league -2.20 ± 0.36; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Enlightened Confidant
+1 Exemplar of Light
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Liliana the Faultless
+1 Mazemind Tome
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

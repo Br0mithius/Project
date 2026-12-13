@@ -1,0 +1,95 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (1757 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.28 with pairs (gamma 0.3, lambda 0.19965185696474513), 5.41 cards only, 12.09 predicting 0, noise floor 4.83
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.81, cards-only model 5.06, builder's scores 10.34 (rescaled 7.35), predicting 0 21.00. Pairs - cards -0.25 [95% -0.55, +0.03]; cards - builder -2.29 [95% -4.57, -0.16]
+Proposal (predicted +8.84 ± 3.21): out Fynn, the Fangbearer, Greenhouse Propagator, Self-Reflection, Spinner of Souls, The Ten Rings, Uncover the Moon-Letters | in Ruric Thar, Magecrusher, Long-Bodied Grey Dog, Llanowar Elves, Tam's Resistance, Geist of Saint Thalia, Run Away Together
+Confirmed on fresh games: +4.15 ± 0.53 -> kept
+  best bench cards (model): Geist of Saint Thalia +0.42; Traxos, Academy Guardian +0.29; Ruric Thar, Magecrusher +0.19; Tam's Resistance +0.10; Pym Particles +0.07; Llanowar Elves +0.04
+  weakest deck cards (model): Uncover the Moon-Letters -2.56; The Ten Rings -1.14; Mister Fantastic, Reed Richards -0.92; Spinner of Souls -0.89; Greenhouse Propagator -0.70; Fynn, the Fangbearer -0.69
+  pair -0.22: out Rite of Replication + in Plan for All Outcomes
+  pair +0.22: out Vivien Reid + in Variable Chaser
+  pair -0.21: out Attercop + out Rite of Replication
+  pair +0.21: in Ms. Marvel, Kamala Khan + in Down in the Valley
+  pair -0.21: out Sol Ring + in Extravagant Replication
+  pair +0.20: out Sol Ring + in Mind Stone
+  pair +0.20: out Treetop Snarespinner + in Llanowar Elves
+  pair -0.20: out Fblthp, Impossibly Lost + out Treetop Snarespinner
+== Tatyova, Benthic Druid round 2 (1671 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.47 with pairs (gamma 0.1, lambda 0.5229336771187424), 5.47 cards only, 13.90 predicting 0, noise floor 4.77
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.23, cards-only model 5.20, builder's scores 18.26 (rescaled 9.76), predicting 0 29.81. Pairs - cards +0.02 [95% -0.23, +0.28]; cards - builder -4.56 [95% -6.93, -2.44]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Hedron Archive +0.42; Plunder the Trollshaws +0.24; Pym Particles +0.15; Forest +0.13; Quick Study +0.10; Island -0.04
+  weakest deck cards (model): Old Fat Spider -0.71; Thought Vessel -0.65; Llanowar Elves -0.48; Treetop Snarespinner -0.45; The Vision -0.42; Worn Powerstone -0.39
+  pair -0.07: out Leyline Axe + in Extravagant Replication
+  pair +0.06: in Traxos, Academy Guardian + out Forest
+  pair +0.06: in Traxos, Academy Guardian + in Island
+  pair -0.06: in Heraldic Banner + out Island
+  pair -0.06: in Heraldic Banner + in Forest
+  pair +0.06: in Plan for All Outcomes + out Island
+  pair +0.06: in Plan for All Outcomes + in Forest
+  pair +0.06: out Hexhaven Invigorator + in The Lord of the Eagles
+optimiser took 5231 s
+judged [search opponents] optimised vs start: +4.33 ± 0.53 (table +4.95 ± 0.70, league +4.07 ± 0.69; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.15 ± 0.68 (table -, league +3.15 ± 0.68; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +7.72 ± 0.71 (table -, league +7.72 ± 0.71; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+9 Forest
+1 Geist of Saint Thalia
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+8 Island
+1 Kang the Conqueror
+1 Koma, World-Eater
+1 Leyline Axe
+1 Llanowar Elves
+1 Long-Bodied Grey Dog
+1 Loot, Exuberant Explorer
+1 Mister Fantastic, Reed Richards
+1 Old Fat Spider
+1 Path of Ancestry
+1 Primeval Bounty
+1 Propaganda
+1 Pym Technologies
+1 Restorative Technique
+1 Rite of Replication
+1 River's Rebuke
+1 Roiling Canopy
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Simic Guildgate
+1 Sol Ring
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Room
+1 Tam's Resistance
+1 The Vision
+1 Theorist's Proxy
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thought Vessel
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+
