@@ -20,7 +20,10 @@ async function storeBuild(page) {
   const html = await page.clone().text();
   const files = filesOf(html);
   for (const f of files) {
-    if (await cache.match(f)) continue;
+    // Program files are named by content, so a cached one is current; the manifest and
+    // icon keep their names, so they are downloaded again.
+    const p = new URL(f).pathname;
+    if ((p.endsWith(".js") || p.endsWith(".wasm")) && await cache.match(f)) continue;
     try {
       const res = await fetch(f, { cache: "no-cache" });
       if (!res.ok) return false;
@@ -67,6 +70,18 @@ self.addEventListener("fetch", (e) => {
       } catch (_) {
         const cache = await caches.open(CACHE);
         return (await cache.match(self.registration.scope)) || Response.error();
+      }
+    })());
+  } else if (url.pathname.endsWith(".webmanifest") || url.pathname.endsWith(".svg")) {
+    // Small files whose names don't change between builds: fresh when online, cached copy offline.
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req, { cache: "no-cache" });
+        if (res.ok) await cache.put(req, res.clone());
+        return res;
+      } catch (_) {
+        return (await cache.match(req)) || Response.error();
       }
     })());
   } else {

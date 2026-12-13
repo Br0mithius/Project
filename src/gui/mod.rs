@@ -30,7 +30,8 @@ use std::path::PathBuf;
 /// The web build: runs the app in the page's `<canvas id="app">`, on the in-memory data
 /// folder (`paths::web_data_dir`).
 /// At most this many card images are downloaded up front (Scryfall's "normal" scans are
-/// about 60-100 KB, so on a phone this is roughly 100 MB at most); others load when shown.
+/// about 60-100 KB, so roughly 100 MB on a phone). It bounds the start-up download only:
+/// images opened later are cached too.
 const PREFETCH_MAX: usize = 1200;
 
 #[cfg(target_arch = "wasm32")]
@@ -715,8 +716,9 @@ impl GuiApp {
             // Fetch the images for everything you own and the open deck up front (cached
             // ones load from disk, or on the web from the browser's cache), so they are
             // there offline.
-            let mut names: Vec<&String> = app.coll.counts.keys().collect();
-            names.extend(app.deck.cards.keys().filter(|n| !app.coll.counts.contains_key(*n)));
+            // The open deck first (it's what you look at), then the rest of the pool.
+            let mut names: Vec<&String> = app.deck.cards.keys().collect();
+            names.extend(app.coll.counts.keys().filter(|n| !app.deck.cards.contains_key(*n)));
             let owned: Vec<Card> = names
                 .into_iter()
                 .filter_map(|n| app.db.get(n).cloned())

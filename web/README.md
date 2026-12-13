@@ -45,8 +45,9 @@ native build is unchanged):
 - Offline (`sw.js`): after one online visit the installed app works in airplane mode: the
   page and program files (service worker cache "clo-app"), the card database, card values
   and league data (compiled in), the pool, decks, settings and Scryfall tags (localStorage),
-  and card images (cache "clo-images"; the pool's and the open deck's are downloaded in the
-  background at start, at most 1,200). A new build is stored only once its program files
+  and card images (cache "clo-images": the open deck's and then the pool's are downloaded in
+  the background at start, at most 1,200 at start; images opened later are cached too, and
+  the cache has no size limit or eviction of its own). A new build is stored only once its program files
   are all downloaded, and only then is the old build dropped, so an update cut off half way
   still leaves a working app; the user's data is never touched by an update. The page asks
   for persistent storage (`navigator.storage.persist`) so the browser doesn't clear it.
