@@ -84,6 +84,7 @@ policy_ab	99540	99540	BURN_REACH screen, 9 decks one seat (pilot thread)	2026-12
 policy_ab	99541	99541	commander timing sizing probe, panel one seat (pilot thread)	2026-12-13	both directions lose
 bot_regret	99601	99609	mulligan audit KINDS=mulligan, one seed per league deck	2026-12-13	research/ai/mulligan_audit.md
 bot_regret	99610	99610	mulligan re-test JD 5-land keep	2026-12-13	did not replicate
+builder_bench	709	724	planeswalker values SIM 30 (709-716 replace export, local; 717-724 redo-pool export, cloud run pw_values_bench); gate 1022-1024 reserved, not used	2026-12-13	next free 725
 policy_ab	99611	99618	pilot_vs_ref_pts at SIM 30, panel of 6 (pilot thread)	2026-12-13	+1.234 ± 0.033
 policy_ab	99620	99627	PR 151 reviewer: pilot_vs_ref_pts at SIM 30 replication	2026-12-13	+1.243 ± 0.021
 policy_ab	99540	99543	PR 148 reviewer checked runs (also pilot 99540/99541 above, different code; all read)	2026-12-13	shared numbers
