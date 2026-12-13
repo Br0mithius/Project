@@ -272,6 +272,59 @@ pub fn shrunk_worth(raw: &Measure, prior: Option<(f32, f32)>) -> Measure {
     }
 }
 
+/// What a sequential confirmation decided (`sequential_confirm`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Decision {
+    /// Cleared the boundary at a look: the pooled fresh measurement.
+    Accept(Measure),
+    /// Stopped for futility or ran out of looks: the pooled fresh measurement.
+    Reject(Measure),
+    /// Cancelled before a decision.
+    Cancelled,
+}
+
+/// Pocock boundaries (one-sided alpha 0.025, equal looks): the z a measurement must reach at
+/// any of `looks` looks so the chance of a false accept over all of them stays 2.5%.
+/// (1 look 1.96, 2 looks 2.18, 3 looks 2.29, 4 looks 2.36.)
+pub fn pocock_z(looks: usize) -> f32 {
+    match looks {
+        0 | 1 => 1.96,
+        2 => 2.178,
+        3 => 2.289,
+        _ => 2.361,
+    }
+}
+
+/// Group-sequential confirmation of one candidate on fresh games: `play(k)` plays look `k`
+/// (0-based, each on games no other look or stage saw) and returns its paired measurement
+/// against the deck. The looks are pooled; the candidate is accepted as soon as the pooled
+/// z reaches `pocock_z(looks)`, and dropped as soon as it falls below `futility` (only
+/// before the last look). Spends games on a close call and stops early on a clear one either
+/// way, with the false-accept rate of a single test at about z 2. Standalone so the
+/// interaction optimiser's confirm step can use the same rule.
+pub fn sequential_confirm(
+    looks: usize,
+    futility: f32,
+    mut play: impl FnMut(usize) -> Option<Measure>,
+) -> Decision {
+    let bound = pocock_z(looks);
+    let mut pooled: Option<Measure> = None;
+    for k in 0..looks.max(1) {
+        let Some(m) = play(k) else {
+            return Decision::Cancelled;
+        };
+        let p = pooled.map_or(m, |q| q.pool(&m));
+        pooled = Some(p);
+        if p.gain > 0.0 && p.z() >= bound {
+            return Decision::Accept(p);
+        }
+        if k + 1 < looks && p.z() < futility {
+            return Decision::Reject(p);
+        }
+    }
+    Decision::Reject(pooled.unwrap_or_default())
+}
+
 /// Seeds for each stage: every stage plays different games, so a change picked because it
 /// screened well is judged on games that didn't pick it.
 const SEED_WORTH: u64 = 0x1AB_0001;
@@ -1740,6 +1793,43 @@ impl LabReport {
 
 #[cfg(test)]
 mod tests {
+    /// The rule's false-accept rate and power on simulated looks (normal draws, no games).
+    #[test]
+    fn sequential_confirm_error_rates() {
+        // Small deterministic generator (xorshift + Box-Muller): no extra dependency.
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut normal = || {
+            let mut u = || {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                ((x >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+            };
+            let (a, b) = (u(), u());
+            ((-2.0 * a.ln()).sqrt() * (std::f64::consts::TAU * b).cos()) as f32
+        };
+        let se = 0.006f32;
+        let trials = 20_000;
+        let mut rate = |true_gain: f32| {
+            let mut acc = 0;
+            for _ in 0..trials {
+                let d = sequential_confirm(3, 0.0, |_| {
+                    Some(Measure { gain: true_gain + se * normal(), stderr: se, games: 4000 })
+                });
+                if matches!(d, Decision::Accept(_)) {
+                    acc += 1;
+                }
+            }
+            acc as f32 / trials as f32
+        };
+        let null = rate(0.0);
+        assert!(null < 0.03, "false accepts {null}");
+        // A true gain of 2 se per look (z 2 on one look): accepted far more often than a
+        // single look at z >= 2 would (about half the time).
+        let power = rate(2.0 * se);
+        assert!(power > 0.7, "power {power}");
+    }
+
     #[test]
     fn shrunk_worth_weights_by_precision() {
         let raw = Measure { gain: -0.012, stderr: 0.012, games: 1500 };

@@ -66,8 +66,14 @@ fn main() {
         }
         for rv in arms {
             BUILD_VARIANT.store(rv, Ordering::Relaxed);
-            let draft =
-                msh_deckbuilder::archetypes::autobuild(&cmd, &db, &coll, &rules, None, None).0;
+            // GATE_START=<deck file>: refine that deck instead of the auto-build draft (planted
+            // known-answer tests: the tested list with known good cards swapped out).
+            let draft = match std::env::var("GATE_START") {
+                Ok(f) => Deck::load(std::path::Path::new(&f), &db).expect("GATE_START deck"),
+                Err(_) => {
+                    msh_deckbuilder::archetypes::autobuild(&cmd, &db, &coll, &rules, None, None).0
+                }
+            };
             let t0 = std::time::Instant::now();
             // OPT_BUDGET_MIN=<m>: the app's time budget for refine (m minutes of this machine).
             let progress = Progress::new();

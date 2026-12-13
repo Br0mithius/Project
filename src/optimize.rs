@@ -616,9 +616,16 @@ pub fn optimize(
     let mut paths: Vec<(Deck, Vec<Step>)> = Vec::new();
     // The lab's colour-set stage is only reported, never used here: skipped.
     let round_effort = Effort { colors: 0, ..effort };
+    // Variant 32768: the final check picks the leading path on its games, then confirms it
+    // alone on fresh games in up to `SEQ_LOOKS` looks (`lab::sequential_confirm`), so room
+    // for those looks is kept too.
+    let sequential = crate::analysis::variant_on(32768);
+    let extra_looks = if sequential { SEQ_LOOKS } else { 0 };
     let final_games = |n: usize| effort.confirm as usize * 2 * n.max(1) * per as usize;
     if budget > 0 {
-        progress.reserve.store(final_games(2).min(share), Ordering::Relaxed);
+        progress
+            .reserve
+            .store(final_games(2 + extra_looks).min(share), Ordering::Relaxed);
     }
     let spells = deck.cards.keys().filter(|n| db.get(n).is_some_and(|c| !c.is_land())).count();
     let full_round = round_effort.round_games(spells, round_effort.bench, 0);
@@ -673,8 +680,9 @@ pub fn optimize(
         .filter(|(d, _)| canon(d) != canon(original))
         .collect();
     let final_confirm = match progress.left() {
-        Some(l) if l < final_games(contenders.len()) => {
-            (effort.confirm as f32 * 2.0 * l as f32 / final_games(contenders.len()) as f32)
+        Some(l) if l < final_games(contenders.len() + extra_looks) => {
+            (effort.confirm as f32 * 2.0 * l as f32
+                / final_games(contenders.len() + extra_looks) as f32)
                 .max(2000.0) as u32
         }
         _ => effort.confirm * 2,
@@ -715,6 +723,40 @@ pub fn optimize(
         cur = contenders[best].0.clone();
         steps = contenders[best].1.clone();
         final_gain = g.into_iter().nth(best);
+        if sequential {
+            // The leader was chosen on those games, so they read high: only fresh looks count.
+            progress.set_stage("Confirming the best path on fresh games");
+            let leader = cur.clone();
+            let d = crate::lab::sequential_confirm(SEQ_LOOKS, SEQ_FUTILITY, |k| {
+                let g = compare(
+                    original,
+                    std::slice::from_ref(&leader),
+                    db,
+                    opp,
+                    rules,
+                    final_confirm,
+                    0x0F7_0010 + k as u64,
+                    progress,
+                );
+                (!progress.cancelled()).then(|| g[0].score)
+            });
+            match d {
+                crate::lab::Decision::Accept(m) => {
+                    final_gain = Some(Gain { score: m, table: None, league: None });
+                }
+                crate::lab::Decision::Reject(m) => {
+                    notes.push(format!(
+                        "The best path measured {} on {} fresh games: not clearly better, so your deck is kept.",
+                        pts(&m),
+                        m.games
+                    ));
+                    cur = original.clone();
+                    steps = Vec::new();
+                    final_gain = None;
+                }
+                crate::lab::Decision::Cancelled => return None,
+            }
+        }
     }
     Some(OptReport {
         start: original.clone(),
@@ -845,6 +887,12 @@ impl ClaimReport {
         s
     }
 }
+
+/// Looks and futility bound of the sequential final check (variant 32768): up to three
+/// looks of the final check's games each on the leading path alone, dropped after a look
+/// whose pooled measurement is below zero.
+const SEQ_LOOKS: usize = 3;
+const SEQ_FUTILITY: f32 = 0.0;
 
 /// How many swaps `value_refine` nominates, the least measured gap it nominates on (win-rate
 /// points) and the precision a value needs to nominate at all.

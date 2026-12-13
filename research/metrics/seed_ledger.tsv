@@ -70,3 +70,5 @@ policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fres
 hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
 gate	1011	1011	PR 147 reviewer builder_gate (same number as refine_shrink gate 1011 on other code; both read)	2026-12-13	
 measure	30101	30101	SIM 30 drift check (measure_commander, Will 4 planeswalkers + Thanos 75, SIM 29 vs 30)	2026-12-13	
+builder_bench	701	708	refine sequential final check (variant 32768, BENCH_REFINE=3), pre-registered research/data/refine_sequential/PREREG.md	2026-12-13	next free 709
+gate	1013	1021	refine sequential (1013-1015 draft, 1016-1018 planted minus Quinjet/Ninja, 1019-1021 planted null)	2026-12-13	next free 1022
