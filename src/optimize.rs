@@ -1234,3 +1234,53 @@ pub fn test_claims(
         seconds: t0.elapsed().as_secs_f32(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    /// The web build splits the optimiser's games over its workers (`lab::farm`): the
+    /// report must be the same as from one process.
+    /// About 5 minutes (each of 7 rounds replays the optimiser's auto-builds on every
+    /// slice): run with `--ignored`.
+    #[test]
+    #[ignore]
+    fn optimiser_split_over_workers_gives_the_same_report() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = CardDb::load(&dir.join("cards.json")).unwrap();
+        let rules = Rules::default();
+        let all = Collection::new(
+            PathBuf::new(),
+            db.cards.iter().map(|c| (c.name.clone(), 1)).collect(),
+        );
+        let cmds: Vec<&Card> = db.cards.iter().filter(|c| c.can_be_commander()).collect();
+        let cmd = cmds[0];
+        let deck = crate::analysis::autobuild(cmd, &db, &all, &rules, None, None).0;
+        let league: Vec<Prepared> = cmds[1..4]
+            .iter()
+            .map(|c| Prepared::new(&crate::analysis::autobuild(c, &db, &all, &rules, None, None).0, &db))
+            .collect();
+        let opp = Opponents { table: Vec::new(), league, table_weight: DEFAULT_TABLE_WEIGHT };
+        let effort = Effort {
+            name: "test",
+            screen: 20,
+            additions: 20,
+            bench: 2,
+            cut_slots: 1,
+            confirm: 40,
+            colors: 20,
+            max_swaps: 2,
+        };
+        let go = || {
+            let mut r = optimize(cmd, &deck, &db, &all, &rules, &opp, effort, 1, &Progress::new());
+            if let Some(r) = r.as_mut() {
+                r.seconds = 0.0;
+            }
+            format!("{:?}", r)
+        };
+        let one = go();
+        assert!(one.starts_with("Some"));
+        assert_eq!(crate::playtest::lab::farm::simulate(3, go), one);
+    }
+}

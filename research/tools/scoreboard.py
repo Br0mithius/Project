@@ -10,7 +10,9 @@
 Values come from research/metrics/scoreboard.tsv (one row per measurement; the newest row of
 a metric counts). A row is flagged STALE when it was measured on an older SIM_VERSION than the
 code's and the metric depends on game play, PRELIM when its evidence is the author's seeds only
-or k < 8 seeds (or a calibration on fewer than 30 real games), and UNMEASURED when nobody has measured it yet. Run from the repo root.
+or k < 8 seeds (or a calibration on fewer than 30 real games), and UNMEASURED when nobody has measured it yet.
+calibration_heldout_logloss is MET only when its whole 95% interval is at or below the target, and OPEN
+when the value is but the interval still crosses it. In-sample calibration rows show FIT-CHECK. Run from the repo root.
 """
 import csv, datetime, math, os, re, shutil, subprocess, sys, tempfile
 
@@ -29,7 +31,14 @@ METRICS = {
     "optimizer_heldout_logloss_gain": ("interaction model vs additive values, held-out decks", "nats/game", 0.0, True, True),
     "calibration_thanos_abs_pts": ("|sim - real| Thanos win rate at the real table", "pts", 5.0, False, True),
     "calibration_league_logloss": ("sim pod predictions vs all real games, minus base-rate log-loss", "nats/game", 0.0, False, True),
+    "calibration_all_logloss": ("fit check, in-sample: logged games + leaderboard players, minus base-rate log-loss", "nats/unit", 0.0, False, True),
+    "calibration_heldout_logloss": ("sim vs real games logged after the last fit, minus base-rate log-loss", "nats/game", 0.0, False, True),
 }
+# MET only when the whole 95% interval is at or below the target (the simulator beats chance on
+# held-out games). The upper end is read from the note's "95% lo..hi" (bootstraps are asymmetric).
+CI_TARGET = {"calibration_heldout_logloss"}
+# In-sample checks (parameters were fitted to these games; focus_us to the Thanos record itself): shown, never MET.
+FIT_ONLY = {"calibration_thanos_abs_pts", "calibration_league_logloss", "calibration_all_logloss"}
 
 
 def sim_version():
@@ -75,7 +84,13 @@ def status(r, cur_sim):
     if r["evidence"] == "unmeasured":
         return "UNMEASURED"
     v = float(r["value"])
-    if target is not None:
+    if name in FIT_ONLY:
+        flags.append("FIT-CHECK")
+    elif target is not None and name in CI_TARGET:
+        m = re.search(r"95% ([+-]?[\d.]+)\.\.([+-]?[\d.]+)", r["note"])
+        upper = float(m.group(2)) if m else v + 1.96 * float(r["se"] or 0)
+        flags.append("MET" if upper <= target else "OPEN" if v <= target else "ABOVE")
+    elif target is not None:
         flags.append("MET" if (v >= target if higher else v <= target) else "BELOW" if higher else "ABOVE")
     if playdep and r["sim"].isdigit() and int(r["sim"]) < cur_sim:
         flags.append("STALE")
@@ -105,7 +120,10 @@ def data_dir():
 
 
 def example(name):
-    for prof in ("ci", "release"):
+    # Build it first: a binary left from an older commit measures the wrong engine (the
+    # 12 Dec re-audit's first --live run read 88.6% exact from a stale sim_coverage).
+    subprocess.run(["cargo", "build", "--profile", "ci", "--example", name], cwd=ROOT, check=True)
+    for prof in ("ci",):
         p = os.path.join(os.environ.get("CARGO_TARGET_DIR", os.path.join(ROOT, "target")), prof, "examples", name)
         if os.path.exists(p):
             return p

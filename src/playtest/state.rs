@@ -1407,6 +1407,8 @@ pub const RETURNS_TREASURE: u8 = 4;
 
 /// `Pending::ability` values from here on are emblem abilities (`SimCard::emblems`).
 pub const EMBLEM_BASE: u16 = 0x4000;
+/// Where the indices of borrowed abilities start (`Game::borrowed`).
+pub const BORROW_BASE: usize = 192;
 /// `Pending::ability` of a ward trigger (CR 702.21a): its source is the warded permanent
 /// (`snapshot` as it was), its `subject` the stack id of the spell or ability that targeted
 /// it, whose controller pays or it is countered (`Game::resolve_ward`).
@@ -2564,6 +2566,91 @@ impl<'a> Game<'a> {
             },
             (t, _) => token_abilities(t),
         }
+    }
+
+    /// The activated abilities a permanent borrows from cards in its controller's graveyard
+    /// ("Thranduil has all activated abilities of all Elf cards in your graveyard"): each as
+    /// (the lending card, its ability index), in graveyard order. Mana abilities are left out
+    /// (they make Thranduil a mana source, `sources`), and so are abilities that work only
+    /// from the graveyard.
+    pub fn borrowed(&self, perm: &Perm) -> Vec<(CardRef, usize)> {
+        let Some(sub) = perm.card.and_then(|r| self.card(r).borrows_gy.as_deref()) else {
+            return Vec::new();
+        };
+        if perm.no_abilities || perm.blank || perm.transformed {
+            return Vec::new();
+        }
+        let p = perm.ctrl as usize;
+        let mut out = Vec::new();
+        for &gk in &self.players[p].graveyard {
+            let r = (p as u8, gk);
+            let c = self.card(r);
+            if !c.has_subtype(sub) {
+                continue;
+            }
+            for (k, a) in c.abilities.iter().enumerate() {
+                if matches!(a.trig, Trig::Activated { .. })
+                    && !a.from_graveyard
+                    && !a.graveyard_only()
+                    && !crate::playtest::ai::mana_only(a)
+                {
+                    out.push((r, k));
+                }
+            }
+        }
+        out
+    }
+
+    /// The graveyard card whose mana ability a permanent without its own uses (`borrowed`'s
+    /// mana abilities): plain "{T}: Add ..." abilities only, the most mana first.
+    fn borrowed_mana(&self, perm: &Perm, own: &'a SimCard) -> Option<&'a SimCard> {
+        let sub = own.borrows_gy.as_deref()?;
+        if own.mana_ability || perm.no_abilities || perm.blank {
+            return None;
+        }
+        let p = perm.ctrl as usize;
+        self.players[p]
+            .graveyard
+            .iter()
+            .map(|&gk| self.card((p as u8, gk)))
+            .filter(|c| {
+                c.has_subtype(sub)
+                    && c.mana_ability
+                    && !c.chooses_color
+                    && !c.mana_identity
+                    && !c.mana_opp_lands
+                    && c.counter_mana.is_none()
+            })
+            .max_by_key(|c| {
+                let n = match &c.mana_count {
+                    Some(w) if w.contains("power") => perm.p.clamp(0, 10) as u8,
+                    Some(w) => self.count_of(p, Some(perm.id), w).map_or(c.mana_amount, |k| k.clamp(0, 10) as u8),
+                    None => c.mana_amount,
+                };
+                (n, c.produces.count_ones())
+            })
+    }
+
+    /// Ability `k` of a permanent: its own, or (from `BORROW_BASE`) one it borrows
+    /// (`borrowed`).
+    pub fn ability_at(&self, perm: &Perm, k: usize) -> Option<&'a SimAbility> {
+        if k >= BORROW_BASE {
+            let (r, j) = *self.borrowed(perm).get(k - BORROW_BASE)?;
+            return self.card(r).abilities.get(j);
+        }
+        self.abilities_of(perm).get(k)
+    }
+
+    /// The abilities a player may try to activate on a permanent, with the index
+    /// `activate` takes: its own, then the borrowed ones.
+    pub fn activatable(&self, perm: &Perm) -> impl Iterator<Item = (usize, &'a SimAbility)> + 'a {
+        let lent: Vec<(usize, &'a SimAbility)> = self
+            .borrowed(perm)
+            .into_iter()
+            .enumerate()
+            .filter_map(|(n, (r, j))| Some((BORROW_BASE + n, self.card(r).abilities.get(j)?)))
+            .collect();
+        self.abilities_of(perm).iter().enumerate().chain(lent)
     }
 
     /// The rule-changing statics (`R_*`) a permanent has.
@@ -3802,6 +3889,12 @@ impl<'a> Game<'a> {
                 continue;
             }
             let c = self.card(r);
+            // Thranduil, the Elvenking: a mana ability of an Elf card in the graveyard (the
+            // one making the most; each is "{T}: Add ...", and it taps once).
+            let c = match self.borrowed_mana(x, c) {
+                Some(b) => b,
+                None => c,
+            };
             let land = x.is(T_LAND);
             // 'Lands you control have "{T}: Add one mana of any color."' (Chromatic
             // Lantern): every land is a source of any colour.
