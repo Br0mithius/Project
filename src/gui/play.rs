@@ -46,6 +46,8 @@ pub(super) struct PlayState {
     pub(super) opts: PlayOptions,
     opps: Option<Vec<Deck>>,
     opps_job: Option<Receiver<Vec<Deck>>>,
+    /// When the opponents' simulation started showing (screen time), for its timer.
+    opps_since: Option<f64>,
     pick: [usize; 3],
     // The current question's controls.
     picks: Vec<bool>,
@@ -634,6 +636,8 @@ impl GuiApp {
     }
 
     fn play_setup(&mut self, ui: &mut Ui) {
+        // Wrap long lines (a phone's tab body otherwise extends past the screen).
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
         ui.heading("Play a game by hand");
         super::home::help(
             ui,
@@ -701,10 +705,17 @@ impl GuiApp {
         self.play_poll(&ctx);
         match &self.play.opps {
             None => {
-                ui.horizontal(|ui| {
+                let now = ui.ctx().input(|i| i.time);
+                let since = *self.play.opps_since.get_or_insert(now);
+                ui.horizontal_wrapped(|ui| {
                     ui.spinner();
-                    ui.label("Simulating the league's opponent decks (cached afterwards)...");
+                    ui.label(format!(
+                        "Simulating the league's opponent decks ({:.0} s so far; only the first \
+                         time, the result is kept)...",
+                        now - since
+                    ));
                 });
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
             }
             Some(opps) if opps.is_empty() => {
                 ui.label(RichText::new("No opponent decks for these league rules.").color(BAD));
