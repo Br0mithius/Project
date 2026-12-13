@@ -451,7 +451,8 @@ pub fn review_with(
     review_kinds(rec, db, playouts, sample, confirm, prog, None)
 }
 
-/// `review_with`, only at decisions of the given kinds (`None`: all).
+/// `review_with`, only at decisions of the given kinds (`None`: all but mulligans, which
+/// are reviewed only when listed).
 pub fn review_kinds(
     rec: &GameRecord,
     db: &CardDb,
@@ -482,7 +483,9 @@ pub fn review_kinds(
             Ask::Mulligan { .. } => Kind::Mulligan,
             _ => continue,
         };
-        if kinds.is_some_and(|ks| !ks.contains(&kind)) {
+        // Mulligans only when asked for (`kinds`): the default sampling stays as it was, so
+        // earlier audits and the app's review reproduce.
+        if !kinds.map_or(kind != Kind::Mulligan, |ks| ks.contains(&kind)) {
             continue;
         }
         if matches!(

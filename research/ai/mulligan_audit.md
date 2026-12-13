@@ -30,8 +30,10 @@ Analysis (fixed now):
 
 ## Result (13 Dec, after the run)
 
-See FINDINGS "13 Dec: burn reach, mulligans and commander timing". 1,882 questions; no
-pooled class has the other answer ahead; one of 68 tested deck classes passed z >= 3 (JD,
-5-land first hand). The fresh-seed re-test (99610, pre-registered 06:40 UTC: replicates if
+See FINDINGS "13 Dec: burn reach, mulligans and commander timing". 2,476 questions; no
+pooled class has the other answer ahead; one of 76 tested deck classes passed z >= 3 (JD,
+5-land first hand; about 0.1 chance hits expected at that bar, so a 10% family-wise level,
+not 5%: 5% needs z >= 3.2, which JD also passes). Bottom choices after a mulligan are not
+covered. The fresh-seed re-test (99610, pre-registered 06:40 UTC: replicates if
 mean > 0 with z >= 2) gave +0.3 ± 0.7, so it did not replicate. No rule. Data:
 /mnt/project-files/pilot_ab/mulligan/.

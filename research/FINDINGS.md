@@ -2097,14 +2097,18 @@ pilot's remaining one-decision and timing mistakes are small.
 - **Mulligans** (pre-registered: `research/ai/mulligan_audit.md`). New: `bot_regret
   KINDS=mulligan` plays each keep/mulligan question out both ways, with every library
   reshuffled right after the answer, so a mulligan draws a fresh hand in each play-out.
-  9 decks x 200 games, seeds 99601-99609, 60 play-outs a question, 1,882 questions. Pooled by
+  9 decks x 200 games, seeds 99601-99609, 60 play-outs a question, 2,476 questions. Pooled by
   hand number x lands x the bot's answer, the bot's answer is never behind beyond noise:
   shipping 0-1 landers (other answer -4.8 ± 0.6) and the strict two-land rule (-2.3 ± 0.4) are
   right; keeping 3-5 landers is even (-0.4 to 0.0 ± 0.3-0.6). Cost per game with gaps over
-  2 SE: 0 to 0.8 win-rate points by deck, noise-inflated. One of 68 tested deck classes passed
-  z >= 3 (JD, first hand, 5 lands, kept: mulligan +5.3 ± 1.6 over 15 hands). With 68
-  comparisons, about one such hit is expected by chance. Re-test on fresh seed 99610 (600
-  games): +0.3 ± 0.7 over 72 hands. Did not replicate. No rule.
+  2 SE: 0 to 0.8 win-rate points by deck, noise-inflated. One of 76 tested deck classes
+  (n >= 10) passed z >= 3 (JD, first hand, 5 lands, kept: mulligan +5.3 ± 1.6 over 15
+  hands). At z >= 3 one-sided, 76 tests expect about 0.1 chance hits (about a 10% chance of
+  any), so the hit was unlikely to be chance alone; the fresh-seed re-test is what rules it
+  out: seed 99610 (600 games), +0.3 ± 0.7 over 72 hands. Did not replicate. No rule.
+  Not covered: which cards go to the bottom after a mulligan (a separate choice the audit
+  skips; MULL_BOTTOM measured flat on 3 Dec). The tool reviews mulligans only with
+  `KINDS=mulligan`; its default sampling is unchanged, so earlier audits reproduce.
 - **Commander timing** (sizing probe, seed 99541, one seat, 6,000 games, panel T75 / Drake /
   Will / JD / Andrew / Spencer, main 598276c = SIM 30). Two throwaway flags:
   - "cast the commander first, first cast or re-cast, every round": T75 -2.00 ± 0.32, Drake
