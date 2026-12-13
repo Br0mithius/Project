@@ -208,9 +208,9 @@ What has been measured, and the headroom left (details in FINDINGS, 12-13 Dec):
 
 | Area | How measured | Headroom left |
 |---|---|---|
-| Single decisions (targets, attacks, blocks, planeswalker abilities, timing, responses) | `bot_regret` audit, 450 games on 9 decks (99401-99409) | ≤ 0.4 pts per 100 games per type after PW_KEEP; the follow-up BURN_REACH rule was flat |
+| Single decisions (targets, attacks, planeswalker abilities, other choices, timing, responses) | `bot_regret` audit, 450 games on 9 decks (99401-99409) | no type stands out after PW_KEEP (largest 0.4 per 100 games among confirmed points; a ranking, not a bound: the 2-SE filter biases sums up and GAP=5 samples only part of the decisions); the follow-up BURN_REACH rule was flat |
 | Mulligans (keep or ship) | `bot_regret KINDS=mulligan`, 2,476 questions on 9 decks (99601-99610) | none found; the bot's answer is never behind in a pooled class. Bottom choices not covered |
-| Commander timing | cast-first and cast-later probes (99541) | none on these axes: both lose (cast-first -1 to -3 pts) |
+| Commander timing | cast-first and cast-later probes (99541) | none on these axes: both lose (cast-first 0 to -2.8: T75 -2.0, Drake -2.8, JD -1.4, Will -1.1, Andrew -0.25, Spencer 0; one round later 0 to -1.1) |
 | Racing and holding back | RACE_HOLD (adopted 6 Dec; off costs ~0.7) | not re-probed at 75 |
 | Threat focus across turns | archenemy focus, set to match real results (1.3) | a calibration parameter, not tuned for strength |
 | Lookahead / search | play-out cost | 100-1,000x over the speed floor; offline or hero-advise only |
