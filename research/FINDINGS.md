@@ -2083,3 +2083,41 @@ note it in the SIM bump. builder_gate (seed 1011): on -0.03 ± 0.41 vs off -0.19
 The gain sits in The Theorist, Jace Beleren decks (Drake, JD): its -2 at 2 loyalty was a
 regular suicide. Adoption: add `PW_KEEP` to `exp::ADOPTED` in the next SIM bump, and add bit 68
 to the `pilot_vs_ref_pts` reference set (METHODOLOGY 1a).
+
+## 13 Dec: burn reach, mulligans and commander timing: no headroom found
+
+Follow-ups to the decision-quality audit above. None produced a rule; all three say the
+pilot's remaining one-decision and timing mistakes are small.
+
+- **Burn that finishes a player in reach** (`BURN_REACH`, tried as bit 69, code not kept):
+  aim burn at a player when its damage plus our drains on the stack plus, before combat on our
+  turn, the attack that gets through their blockers covers their life (the audit's Thor case,
+  +83 on one decision). Screen, seed 99540, one seat, 6,000 games, 9 league decks: every deck
+  within ±0.05 and most exactly 0.000. It almost never fires. Dropped.
+- **Mulligans** (pre-registered: `research/ai/mulligan_audit.md`). New: `bot_regret
+  KINDS=mulligan` plays each keep/mulligan question out both ways, with every library
+  reshuffled right after the answer, so a mulligan draws a fresh hand in each play-out.
+  9 decks x 200 games, seeds 99601-99609, 60 play-outs a question, 2,476 questions. Pooled by
+  hand number x lands x the bot's answer, the bot's answer is never behind beyond noise:
+  shipping 0-1 landers (other answer -4.8 ± 0.6) and the strict two-land rule (-2.3 ± 0.4) are
+  right; keeping 3-5 landers is even (-0.4 to 0.0 ± 0.3-0.6). Cost per game with gaps over
+  2 SE: 0 to 0.8 win-rate points by deck, noise-inflated. One of 76 tested deck classes
+  (n >= 10) passed z >= 3 (JD, first hand, 5 lands, kept: mulligan +5.3 ± 1.6 over 15
+  hands). At z >= 3 one-sided, 76 tests expect about 0.1 chance hits (about a 10% chance of
+  any), so the hit was unlikely to be chance alone; the fresh-seed re-test is what rules it
+  out: seed 99610 (600 games), +0.3 ± 0.7 over 72 hands. Did not replicate. No rule.
+  Not covered: which cards go to the bottom after a mulligan (a separate choice the audit
+  skips; MULL_BOTTOM measured flat on 3 Dec). The tool reviews mulligans only with
+  `KINDS=mulligan`; its default sampling is unchanged, so earlier audits reproduce.
+- **Commander timing** (sizing probe, seed 99541, one seat, 6,000 games, panel T75 / Drake /
+  Will / JD / Andrew / Spencer, main 598276c = SIM 30). Two throwaway flags:
+  - "cast the commander first, first cast or re-cast, every round": T75 -2.00 ± 0.32, Drake
+    -2.77 ± 0.37, JD -1.45 ± 0.28, Will -1.11 ± 0.27, Andrew -0.25 ± 0.09, Spencer -0.01.
+  - "first cast one round past its mana value": Drake -1.06 ± 0.36, Will -0.21 ± 0.38,
+    Spencer -0.11, T75 -0.05 (the power-up wait already waits), Andrew -0.01, JD 0.000
+    (never on curve anyway).
+
+  Both directions lose, so the current timing (power-up wait for Thanos, plan value for the
+  rest) sits at or near a local optimum on these axes. Neither flag was kept. Calibration:
+  nothing adopted, so Thanos's sim-vs-real calibration does not move. (The probe also
+  confirms that Thanos's timing matters a lot: casting him eagerly costs 2 points.)
