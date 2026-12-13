@@ -2029,3 +2029,48 @@ Reviewer (PR 127 thread, SIM 27 build): one seat +0.079 ± 0.015 on seeds 99301-
 0.030 (99301-99302), so it is also a best response against a field that uses it. Forking
 paths: the race-only/free-attack split (MSH_CHUMP_MODE on seed 99101) was one extra
 comparison; the pre-chosen confirmation seeds and the reviewer's fresh seeds both hold it.
+
+## 13 Dec: decision-quality audit across all league decks; planeswalkers killed themselves (`PW_KEEP`, bit 68)
+
+Self-review (bot_regret on SIM 29 main 0c521c1, 50 games for each of the 9 league decks, GAP=5,
+seeds 99401-99409; classifier /mnt/project-files/pilot_ab/audit_sim29/classify.py). Confirmed
+points (gap >= 2 se), summed regret per 100 games, by decision type:
+
+| type | points | pts per 100 games |
+|---|---|---|
+| targeting / threat assessment | 10 | 0.4 |
+| attacks | 9 | 0.3 |
+| planeswalker ability choice | 7 | 0.3 |
+| other choices (copies, free casts, scry) | 13 | 0.4 |
+| pass / hold timing | 8 | 0.2 |
+| counter or not, instant responses | 5 | 0.1 |
+| discard, Thanos odd/even | 4 | 0.1 |
+
+The tool samples no mulligan decisions, so mulligans (Forge-comparison P4) are not covered
+here. Reading the cases:
+
+- **Planeswalkers.** The bots fired a minus ability that took their own planeswalker to 0:
+  Ajani Unrelenting at 3 used its -3 (+43 for the +1), The Theorist at 2 used its -2 (+34).
+  Dying cost a flat 2 in the bots' scoring. `PW_KEEP`: dying costs the planeswalker's value
+  as a permanent. A planeswalker token keeps the flat cost: an empowered Jace token is meant to
+  be spent (with the token included, Thanos 75 lost -0.17 ± 0.07 on 99510-99517).
+- **Targeting.** The largest single case (+83): Thor's 4 damage went to creatures while the
+  runaway player was at 5 and one more point of damage was coming that turn. Too rare to
+  build alone; noted for a "finish a player in reach" rule.
+- **Attacks.** Several cases "should have swung everything at the Thanos seat" or at a
+  planeswalker. `WALKER_ATTACK` (a planeswalker an attack kills is worth its real value)
+  screened flat (all six panel decks within ±0.03, seed 99502): dropped.
+
+`PW_KEEP` confirmation (pre-stated; one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 6,000
+games, adopt if the 95% t-interval is above 0 and Thanos 75 is not below 0):
+
+- First version (tokens included), seeds 99510-99517: panel +0.833 ± 0.018 (CI +0.791..+0.875);
+  Drake +2.45, JD +2.28, Will +0.42, Andrew/Spencer +0.02, **T75 -0.17** (fails the T75 condition).
+  Every seat (99510-99513, Drake/JD/Will): -1.683 ± 0.047, holds. Secondary: Javi +0.03, Thomas +0.13.
+- Refined (tokens keep the flat cost), fresh seeds 99520-99527: **panel +0.870 ± 0.023** (k=8,
+  CI +0.816..+0.923, range +0.78..+0.97): Drake +2.49, JD +2.30, Will +0.41, Spencer +0.01,
+  Andrew +0.01, **T75 0.000 on every seed** (unchanged). Passes.
+
+The gain sits in The Theorist, Jace Beleren decks (Drake, JD): its -2 at 2 loyalty was a
+regular suicide. Adoption: add `PW_KEEP` to `exp::ADOPTED` in the next SIM bump, and add bit 68
+to the `pilot_vs_ref_pts` reference set (METHODOLOGY 1a).

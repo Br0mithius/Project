@@ -50,3 +50,7 @@ policy_ab	99330	99337	PR 144 reviewer replication of pilot_vs_ref_pts	2026-12-13
 deck_compare	651	667	PR 135 reviewer	2026-12-12	
 gate	707	707	builder_gate SIM 27	2026-12-12	
 gate	909	910	builder_gate SIM 27 (909), SIM 28 (910)	2026-12-12	
+policy_ab	99401	99409	pilot decision-quality audit (bot_regret GAP=5, 50 games per league deck)	2026-12-13	
+policy_ab	99501	99502	pilot PW_KEEP / WALKER_ATTACK screens	2026-12-13	
+policy_ab	99510	99517	pilot PW_KEEP confirmation, first version	2026-12-13	
+policy_ab	99520	99527	pilot PW_KEEP confirmation, refined (tokens excluded)	2026-12-13	next fresh 99530+
