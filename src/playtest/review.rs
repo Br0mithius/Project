@@ -60,6 +60,9 @@ pub enum Kind {
     Block,
     Response,
     Choice,
+    /// Keep the opening hand or take a mulligan (the replacement hand, the rest of the game
+    /// and the other seats' luck are reshuffled right after the answer, the same for both).
+    Mulligan,
 }
 
 impl Kind {
@@ -70,6 +73,7 @@ impl Kind {
             Kind::Block => "blocks",
             Kind::Response => "responses and instant-speed plays",
             Kind::Choice => "other choices (targets, modes, yes/no)",
+            Kind::Mulligan => "mulligans (keep or ship the hand)",
         }
     }
 }
@@ -310,6 +314,9 @@ fn prompt_of(ask: &Ask) -> String {
         Ask::Pick { prompt, .. } | Ask::YesNo { prompt, .. } | Ask::Number { prompt, .. } => {
             prompt.clone()
         }
+        Ask::Mulligan {
+            hand, mulligans, ..
+        } => format!("hand #{}: {}", mulligans + 1, hand.join("; ")),
         _ => String::new(),
     }
 }
@@ -344,6 +351,18 @@ fn options(ask: &Ask, given: &Answer) -> Vec<(String, Answer)> {
             for (i, o) in options.iter().enumerate().take(12) {
                 out.push((o.clone(), Answer::Pick(vec![i])));
             }
+        }
+        // The other answer than the bot's (its own is added last, as `Auto`).
+        Ask::Mulligan {
+            suggest_keep,
+            mulligans,
+            ..
+        } if *mulligans < 6 => {
+            out.push(if *suggest_keep {
+                ("mulligan".into(), Answer::Yes(false))
+            } else {
+                ("keep".into(), Answer::Yes(true))
+            });
         }
         Ask::YesNo { .. } => {
             out.push(("yes".into(), Answer::Yes(true)));
@@ -429,6 +448,19 @@ pub fn review_with(
     confirm: Option<(f32, u32)>,
     prog: &ReviewProgress,
 ) -> Vec<Decision> {
+    review_kinds(rec, db, playouts, sample, confirm, prog, None)
+}
+
+/// `review_with`, only at decisions of the given kinds (`None`: all).
+pub fn review_kinds(
+    rec: &GameRecord,
+    db: &CardDb,
+    playouts: u32,
+    sample: Option<(usize, u64)>,
+    confirm: Option<(f32, u32)>,
+    prog: &ReviewProgress,
+    kinds: Option<&[Kind]>,
+) -> Vec<Decision> {
     use std::sync::atomic::Ordering::Relaxed;
     let report = &rec.report;
     let seat = report.setup.seat;
@@ -447,8 +479,12 @@ pub fn review_with(
             Ask::Attack { .. } => Kind::Attack,
             Ask::Block { .. } => Kind::Block,
             Ask::Pick { .. } | Ask::YesNo { .. } | Ask::Number { .. } => Kind::Choice,
+            Ask::Mulligan { .. } => Kind::Mulligan,
             _ => continue,
         };
+        if kinds.is_some_and(|ks| !ks.contains(&kind)) {
+            continue;
+        }
         if matches!(
             given,
             Answer::Tap { .. } | Answer::Filter { .. } | Answer::Edit(_)
