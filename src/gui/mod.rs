@@ -11,6 +11,7 @@ mod opponents;
 mod optimize_view;
 mod play;
 mod table_view;
+mod token_art;
 
 use crate::analysis::{self, SimResult, curve_label};
 use crate::card::{BASIC_FOR_COLOR, COLORS, Card, ColorSet, Role};
@@ -5500,6 +5501,7 @@ impl eframe::App for GuiApp {
         self.images.poll(&ctx);
         self.poll_jobs(&ctx);
         self.handle_dropped_files(&ctx);
+        self.play_autoplay();
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
         {
             let lost = crate::vfs::take_not_kept();
