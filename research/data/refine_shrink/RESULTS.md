@@ -24,7 +24,8 @@ same deck: gap -0.72 / -0.19 / -0.53 on seeds 1010 / 1011 / 1012 (1009, explorat
   z ≥ 2 on fresh games. With the app's time budget its best path on Thanos measures
   +0.9 ± 0.6 and is dropped either way. Across the panel, every refined deck ended the
   same with and without the variant. Where value_refine nominated, the swap search never
-  ran (second arm in 0 s in the logs).
+  ran (second arm in 0 s in the logs): 64 of the 176 refine builds, so 4096 was exercised
+  on 112 builds (reviewer count). The null stands.
 - Artifist Acumen and Panther Pounce do enter Thanos's pool under 8192, but they still lose
   on score, so the draft doesn't change. The floor is not what keeps them out.
 

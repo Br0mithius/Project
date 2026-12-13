@@ -8,8 +8,12 @@ not by its candidates.
 
 `optimize::optimize`'s final check today plays every contender path (2-4) on one batch of
 fresh games, keeps the best, and the caller accepts it at z >= 2 **on the same games it was
-chosen on**. Simulated with one real path and two null ones, that rule false-accepts a
-null path 6.6% of the time (not 2.3%) and accepts a true 2-se gain 52%.
+chosen on**. Simulated with independent contenders, when none is really better it
+accepts one 6.7% of the time with three contenders and 4.5% with two (nominal 2.3%); with
+one real path and two null ones the null-path accepts are 2.9-4.1%, and lower when
+contenders share games (correlation 0.5: all-null 5.8%) (reviewer's correction, 13 Dec;
+the first draft of this file said 6.6% for the one-real-path case). A true 2-se gain is
+accepted about 52% of the time.
 
 Variant 32768: that batch only chooses the leading path. The leader is then confirmed alone
 on fresh games by `lab::sequential_confirm`: up to 3 looks of the same size, pooled, accept

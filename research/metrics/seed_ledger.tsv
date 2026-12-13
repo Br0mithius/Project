@@ -72,3 +72,7 @@ gate	1011	1011	PR 147 reviewer builder_gate (same number as refine_shrink gate 1
 measure	30101	30101	SIM 30 drift check (measure_commander, Will 4 planeswalkers + Thanos 75, SIM 29 vs 30)	2026-12-13	
 builder_bench	701	708	refine sequential final check (variant 32768, BENCH_REFINE=3), pre-registered research/data/refine_sequential/PREREG.md	2026-12-13	next free 709
 gate	1013	1021	refine sequential (1013-1015 draft, 1016-1018 planted minus Quinjet/Ninja, 1019-1021 planted null)	2026-12-13	next free 1022
+gate	1012	1012	PR 148 reviewer (SIM 29 main arm; same number as refine_shrink gate 1012 on other code)	2026-12-13	
+hero	9402	9403	PR 149 reviewer	2026-12-13	
+identity	7701	7704	PR 149 reviewer log-hash identity (7703 league, 7704 peer)	2026-12-13	
+policy_ab	99540	99543	PR 149 reviewer	2026-12-13	next fresh 99544+

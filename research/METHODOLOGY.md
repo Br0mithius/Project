@@ -101,6 +101,12 @@ With few seeds the t row is the honest one.
 - Nominees are re-measured on **fresh seeds**; only that estimate is reported and used.
 - With m nominees confirmed at once, each must clear z ≥ Φ⁻¹(1 - 0.05/m) on the confirming
   games (Bonferroni; m=5 → z ≥ 2.58), or be replicated a second time.
+- In-app example (13 Dec, `research/data/refine_sequential/PREREG.md`): refine's final check
+  picks the best of 2-4 paths and accepts it at z >= 2 on the same games. With no path
+  really better that is a false accept 6.7% of the time for three independent contenders
+  (4.5% for two), not 2.3%; with one real path and two null ones, null accepts are
+  2.9-4.1%. Variant 32768 tests a fix: the batch only picks the leader, which is confirmed
+  on fresh looks (`lab::sequential_confirm`, Pocock bound).
 - Deck-specific bot profiles (rule on for one deck only): the per-deck bar (≥ +0.3, ≥ 2 SE,
   3 seeds, no negative seed) applies on fresh seeds after the deck was picked.
 
