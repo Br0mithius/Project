@@ -993,7 +993,8 @@ pub fn value_refine(
     // Variant 65536 (close calls, 13 Dec; not adopted): nominate by the chance that the bench
     // card beats the deck card, z = (add - cut) / sqrt(se_add^2 + se_cut^2), best first and
     // with no gap threshold, so swaps the values cannot separate (or misrank within their
-    // noise) also get played. The Thanos draft loses Ninja of the Hand, Artifist Acumen and
+    // noise) also get played. Not adopted: bench 737-744 -0.00 ± 0.11 (75 of 176 decks
+    // changed), Thanos gate +0.50 on 3 seeds. The Thanos draft loses Ninja of the Hand, Artifist Acumen and
     // Panther Pounce to cards valued 0.1-0.15 higher, which the 0.35 gap never nominates,
     // while paired games put each swap back at +0.7 to +1.2 in the field
     // (research/data/draft_gap/).

@@ -48,4 +48,6 @@ The gate's -0.47 is the field-weighted referee (70% peer field).
   flooding and keep rating "one more land" as a gain. The +1.06 field / +0.08 pod reading is that
   bias as much as a real gain; not changed here.
 
-Fix tried next: PREREG_close_calls.md (variant 65536, refine nominates close calls by z).
+Fix tried next: PREREG_close_calls.md (variant 65536, refine nominates close calls by z): NO EFFECT on the bench (-0.00 ± 0.11, 8 seeds), see RESULTS_close_calls.md.
+
+At Brom's tables (13 Dec seating rule, `pod_compare --mix research/tools/pods/brom_top_table.tsv`, SIM 31, seed 31121, 24k): hand list +0.48 ± 0.29 over the draft, three spells back +1.01 ± 0.23, plus the hand list's lands +1.31 ± 0.27 (mix_31121.txt). So the gap is not only in the peer field.

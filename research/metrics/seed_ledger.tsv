@@ -93,3 +93,4 @@ measure	30211	30211	SIM 30 re-measure of 9 draft-gap cards in owner_Thanos_75 (-
 builder_bench	729	736	refine close-call nomination, INVALID run (value_refine cache reused arm 0; 65536 never ran), see PREREG_close_calls.md amendment	2026-12-13	spent
 builder_bench	737	744	refine close-call nomination (variant 65536, BENCH_REFINE=3), re-run after cache fix	2026-12-13	next free 745
 builder_gate	1025	1027	Thanos gate for variant 65536 (REFINE_VARIANTS=65536 --refine)	2026-12-13	next free 1028
+pod_compare	31121	31121	Thanos draft vs hand list vs three-spell reversions on brom_top_table.tsv mix, 24k (SIM 31)	2026-12-13	
