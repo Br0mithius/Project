@@ -100,3 +100,5 @@ pod_compare	32001	32005	burst turns thread: Dec 17 list 66-spare screen (32001),
 pod_compare	31061	31061	burst turns thread: Will rebuild variants in the top pod, focus 1.0	2026-12-13	exploratory
 baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, Will rebuild variants (in-sample fit)	2026-12-13	fit
 pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
+baseline	31081	31081	burst turns thread: league-wide random pods, Drake rebuild variants (in-sample fit)	2026-12-13	fit
+pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on top-table mix (32013), Will/Will/Drake (32015), 66-spare screen on the mix (32017)	2026-12-13	see doc

@@ -157,7 +157,7 @@ With few seeds the t row is the honest one.
   - the leaderboard players whose commander is unchanged, against today's deck files, with a
     rough bootstrap over players (only 4 players, who shared pods);
   - **headline `calibration_heldout_logloss`**: log-loss minus the base rate over logged games
-    dated after `CALIBRATED_THROUGH` in the script (13 Dec 2026: Will refitted), bootstrap 95% interval over games;
+    dated after `CALIBRATED_THROUGH` in the script (13 Dec 2026: Will and Drake refitted), bootstrap 95% interval over games;
   - `calibration_all_logloss`, a fit check: logged games and those players, one unit each with
     equal weights.
 - In-sample vs held-out: the archenemy focus (1.3) was tuned to Brom's logged games 1-8 and the

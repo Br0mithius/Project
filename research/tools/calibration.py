@@ -53,7 +53,8 @@ PLAYER_DECK = {p: p + ".txt" for p in ["Andrew", "Drake", "JD", "Javi", "John", 
 # date are in-sample (a fit check); only games logged after it are held-out evidence. Move it forward
 # whenever a parameter is refitted to newer games.
 # 2026-12-13: Will's stand-in refitted toward his 13 Dec playgroup Elo record (PrismGod, 5 of 11;
-# research/burst_turns_2026-12-13.md), so games up to 13 Dec are in-sample.
+# research/burst_turns_2026-12-13.md), and Drake's toward Drakorex's 3 of 11, so games up to 13 Dec
+# are in-sample.
 CALIBRATED_THROUGH = "2026-12-13"
 CHANGED = {"JD": "Titania then, Nick Fury now", "Spencer": "Smaug then, Ramos now",
            "Javi": "Thranduil then, Super-Skrull now", "John": "The Great Goblin then, Elrond now"}

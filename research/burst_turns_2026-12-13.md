@@ -90,26 +90,38 @@ Shipped: `build_standin <dir> "Smaug, Wicked Worm" BR Voltron 11 Will.txt --pool
 list, so this is an upper-bound collection fitted to a result, not a claim about his cards. It is the
 only build that puts Will level with or ahead of Brom, as in real games. **This is an in-sample fit**:
 `CALIBRATED_THROUGH` moves to 13 Dec in `research/tools/calibration.py`; only games logged after it
-(Dec 17 onwards) are evidence. Drake is unchanged by the refit: 38% league-wide (real 27%) and 25.6% in
-the top pod at focus 1.0, so league-wide Drake still runs high; not refitted here (the sim's Brom also
-runs high league-wide, 48% against a real 33%, which the archenemy focus partly covers at his table).
+(Dec 17 onwards) are evidence.
 
-## Bot rules (step 2-3), off by default
+## Drake refitted to his real record (in-sample)
 
-- `exp::BURST_PLAN` (bit 69): the attack plan prices double strike from an attacking enabler and an
-  extra combat the group sets off. Found by log: the bots kept Dáin home ("would die for less") because
-  his trigger was valued with nobody attacking. Will, one seat: +0.17 ± 0.13 (seed 31021), +0.11 ± 0.08
-  (31023; table +0.33 ± 0.14). Drake 0.000.
-- `exp::BURST_THREAT` (bit 70): removal rates a combat multiplier by half the damage it adds to its
-  controller's next swing. Thanos one seat +0.01 ± 0.01 (31031).
-- Both, one seat, 6-deck panel (31041, 3,000 games): every deck within ±0.1 (most exactly 0): these
-  cards are too rare in 75-card singleton for the rules to fire often.
-- `exp::PATIENT` (bit 71, Drake's described style): hold every attack on the race check with K 0.1, and
-  go all in when everything through the blockers plus half the power of the seats before the target's
-  next turn reaches its life. Drake one seat (31051, 4,000 games): full rule -2.19 ± 0.32; K 0.2 -1.79;
-  all-in part alone -4.34 ± 0.41; hold part alone -0.78 ± 0.26; all-in only on a real kill -1.43. The
-  existing attack plan already does crack-back-aware chipping (the race hold, `MSH_RACE_K` 0.2) and
-  sends only what a kill needs; Drake's own words describe roughly that. Not adopted.
+With Will refitted, Drake (Tatyova) still won 36.8% league-wide against a real 3 of 11 (27%; 95% Wilson
+10-57%). He was rebuilt from smaller pools, always keeping his identity: Tatyova ramp, all his
+counterspells and interaction (Counterspell, Negate, An Offer You Can't Refuse, Voracious Greatshark,
+Refute, Essence Scatter, Flashfreeze, Sound the Trumpets, We Say Thee Nay!, Into the Roil, Primal Might,
+Reclamation Sage, Trygon Predator) and World War Hulk, with his earlier picks offered first
+(`build_standin <dir> "Tatyova, Benthic Druid" UG none <seed> Drake.txt --pool C R --with "<picks>;<kept>"
+--keep "<kept>"`, `avoid.txt` = every planeswalker). The bots' removal focus on Brom is the table's focus
+setting and is unchanged. League-wide, `baseline`, 12,000 games, seed 31081, no focus, refitted Will:
+
+| Drake build | Pool (C/U per colour, rares) | Drake | Will | Brom |
+|---|---|---|---|---|
+| before (SIM 32 deck data, World War Hulk added) | - | 36.8% | 46.5% | 49.9% |
+| D66 | 66, 14, seed 11 | 37.5% | | |
+| D40 | 40, 8, seed 11 | 31.9% | | |
+| D35 | 35, 7, seed 11 | 33.5% | | |
+| D30 | 30, 6 | 22.8% | | |
+| Brom-sized (`--spares 70` / 150 / 250) | | 19.2% / 24.0% / 22.5% | | |
+| **D40b (shipped)** | **40, 8, seed 12** | **27.4%** | 49.7% | 49.8% |
+
+Pool sampling moves the result by several points at the same size (D40 against D40b), so the pick is a
+fit to his record, not a claim about his collection. Shipped deck: 75 cards, no planeswalker, 15
+rares/mythics, 9 Forest / 8 Island. Out: Captain America's Shield, Castle Doom, Emrakul the Exigent Doom,
+Jiang Yanggu, Kang the Conqueror, Koma World-Eater, Preposterous Proportions, Quilled Greatwurm, River's
+Rebuke, Ruric Thar, Secret Invasion, Sire of Seven Deaths, Theorist's Sanctum, Verdant Kraken. In:
+Cultivate, Fellwar Stone, Mister Fantastic, Prime Speaker Zegana, Self-Reflection, Simulacrum Shaper,
+Spinner of Souls, The Ten Rings, Theorist's Proxy, Thought Vessel, Way of the Paradox, Wood Elves.
+**In-sample**, like Will's (same `CALIBRATED_THROUGH`, 13 Dec). The sim's Brom still runs high
+league-wide (50% against a real 33%); the archenemy focus partly covers that at his table.
 
 ## Dec 17 list (step 4)
 
@@ -127,5 +139,12 @@ Final (SIM 32 tables, refitted Will), focus 1.3:
   +0.15, Pet Avengers +0.07. Nothing reaches the z >= 2 nomination bar, so nothing goes to a confirm.
   Instant removal stays worse than Ninja: Last Gasp -0.72, Hero's Downfall -0.67, Vindictive Triumph
   -0.50, Mortify -0.35.
+
+After Drake's refit (SIM 32 as shipped), focus 1.3:
+- Thanos Dec 17 list: **20.0%** on the top-table mix (24,000 games, seed 32013), **11.9%** against
+  Will/Will/Drake (20,000 games, seed 32015).
+- 66-spare screen again on the mix, 6,000 paired games, seed 32017: best Kree Commandos +0.47 ± 0.30
+  (z 1.6), Vigorbloom Vanguard +0.42, Borough Backup +0.35. Nothing reaches z >= 2, so nothing goes to a
+  confirm. Worst: Gallia the Merrymaker -1.20, Project Deathlok Soldier -0.95.
 
 **No swap holds: the list stays as it is.** Raw: /mnt/project-files/burst/.
