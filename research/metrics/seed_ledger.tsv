@@ -68,4 +68,4 @@ gate	1009	1012	refine shrunk cuts (1009 exploratory: -0.67 both arms; 1010-1012 
 builder_bench	685	700	refine shrunk cuts (685-692 BENCH_REFINE=3, variant 4096) and filler floor (693-700, variant 8192), pre-registered	2026-12-13	next free 701
 policy_ab	99530	99537	PR 147 reviewer replication (PW_KEEP)	2026-12-13	next fresh 99540+
 hero	9401	9401	PR 147 reviewer hero T75 field effect	2026-12-13	
-gate	1011	1011	PR 147 reviewer builder_gate	2026-12-13	
+gate	1011	1011	PR 147 reviewer builder_gate (same number as refine_shrink gate 1011 on other code; both read)	2026-12-13	
