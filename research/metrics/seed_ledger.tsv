@@ -109,3 +109,6 @@ baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, 
 pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
 baseline	31081	31081	burst turns thread: league-wide random pods, Drake rebuild variants (in-sample fit)	2026-12-13	fit
 pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on top-table mix (32013), Will/Will/Drake (32015), 66-spare screen on the mix (32017)	2026-12-13	see doc
+campaign	92	94	campaign_a043502 (SIM 32): s1 seed 92, s2 seed 93, s3 cut-line seed 94; --typical-seed 2	2026-12-13	next campaign from 95
+builder_bench	747	754	SIM 32 values campaign_a043502: main vs A (s1+s2) vs B (+cut line), pre-registered	2026-12-13	next free 755
+builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	next free 1031
