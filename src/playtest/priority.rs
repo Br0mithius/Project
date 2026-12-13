@@ -275,7 +275,7 @@ impl<'a> Game<'a> {
         self.perms.iter().filter(|x| x.ctrl as usize == p).any(|x| {
             x.prepared && x.card.is_some_and(|r| back_instant(self.card(r)))
                 || x.card.is_some_and(|r| self.card(r).crew.is_some())
-                || self.abilities_of(x).iter().any(|a| {
+                || self.activatable(x).any(|(_, a)| {
                     matches!(a.trig, Trig::Activated { sorcery: false, .. }) && !ai::mana_only(a)
                         // Jace's Machinations: its Jaces' loyalty abilities this turn.
                         || matches!(a.trig, Trig::Loyalty(_))
