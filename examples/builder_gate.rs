@@ -134,83 +134,95 @@ fn main() {
             variants.push(if rv == 0 { 9999 } else { 10000 + rv });
         }
     }
-    let gains = compare(
-        &golden,
-        &builds,
-        &db,
-        &referee,
-        &rules,
-        games,
-        // GATE_SEED replicates the gate on other games (methodology audit, 12 Dec).
-        std::env::var("GATE_SEED")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0x6A7E),
-        &Progress::new(),
-    );
-    let size: u32 = golden.cards.values().sum();
+    // GATE_SEED replicates the gate on other games (methodology audit, 12 Dec); GATE_SEEDS
+    // (comma-separated) judges the same builds on several, without building again.
+    let seeds: Vec<u64> = std::env::var("GATE_SEEDS")
+        .or_else(|_| std::env::var("GATE_SEED"))
+        .ok()
+        .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect())
+        .filter(|v: &Vec<u64>| !v.is_empty())
+        .unwrap_or_else(|| vec![0x6A7E]);
     let mut pass = true;
-    for ((v, d), g) in variants.iter().zip(&builds).zip(&gains) {
-        let common: u32 = golden
-            .cards
-            .iter()
-            .map(|(n, k)| (*k).min(d.count_of(n)))
-            .sum();
-        let (gap, se) = (g.score.gain * 100.0, g.score.stderr * 100.0);
-        let ok = gap >= -MAX_GAP;
-        if *v == 0 || *v == 9999 {
-            pass = ok;
+    for &seed in &seeds {
+        if seeds.len() > 1 {
+            println!("gate seed {}", seed);
         }
-        println!(
-            "variant {}: {} of {} cards in common, gap to the tested deck {:+.2} ± {:.2} pts -> {}",
-            v,
-            common,
-            size,
-            gap,
-            se,
-            if ok { "PASS" } else { "FAIL" }
+        let gains = compare(
+            &golden,
+            &builds,
+            &db,
+            &referee,
+            &rules,
+            games,
+            // GATE_SEED replicates the gate on other games (methodology audit, 12 Dec).
+            seed,
+            &Progress::new(),
         );
-        let missing: Vec<String> = golden
-            .cards
-            .iter()
-            .filter(|(n, k)| d.count_of(n) < **k)
-            .map(|(n, k)| format!("{} {}", k - d.count_of(n), n))
-            .collect();
-        let extra: Vec<String> = d
-            .cards
-            .iter()
-            .filter(|(n, k)| golden.count_of(n) < **k)
-            .map(|(n, k)| format!("{} {}", k - golden.count_of(n), n))
-            .collect();
-        println!("    tested deck has, build lacks: {}", missing.join(", "));
-        println!("    build has instead:            {}", extra.join(", "));
-        // Why: each differing card's builder score (in the build without it) and its
-        // measured value.
-        let names = golden
-            .cards
-            .iter()
-            .filter(|(n, k)| d.count_of(n) < **k)
-            .chain(d.cards.iter().filter(|(n, k)| golden.count_of(n) < **k))
-            .map(|(n, _)| n.clone());
-        for n in names {
-            let Some(c) = db.get(&n).filter(|c| !c.is_land()) else {
-                continue;
-            };
-            let mut without = d.clone();
-            without.remove(&n, 1);
-            let (score, why) = msh_deckbuilder::analysis::score_card(c, &without, &db, &rules);
-            let p = db.sim_values.power(&c.name);
+        let size: u32 = golden.cards.values().sum();
+        let mut seed_pass = true;
+        for ((v, d), g) in variants.iter().zip(&builds).zip(&gains) {
+            let common: u32 = golden
+                .cards
+                .iter()
+                .map(|(n, k)| (*k).min(d.count_of(n)))
+                .sum();
+            let (gap, se) = (g.score.gain * 100.0, g.score.stderr * 100.0);
+            let ok = gap >= -MAX_GAP;
+            if *v == 0 || *v == 9999 {
+                seed_pass = ok;
+            }
             println!(
-                "      {:<30} score {:5.2}  measured {}  | {}",
-                n,
-                score,
-                p.map_or("-".to_string(), |p| format!(
-                    "{:+.2} ± {:.2}",
-                    p.value, p.se
-                )),
-                why.iter().take(4).cloned().collect::<Vec<_>>().join("; ")
+                "variant {}: {} of {} cards in common, gap to the tested deck {:+.2} ± {:.2} pts -> {}",
+                v,
+                common,
+                size,
+                gap,
+                se,
+                if ok { "PASS" } else { "FAIL" }
             );
+            let missing: Vec<String> = golden
+                .cards
+                .iter()
+                .filter(|(n, k)| d.count_of(n) < **k)
+                .map(|(n, k)| format!("{} {}", k - d.count_of(n), n))
+                .collect();
+            let extra: Vec<String> = d
+                .cards
+                .iter()
+                .filter(|(n, k)| golden.count_of(n) < **k)
+                .map(|(n, k)| format!("{} {}", k - golden.count_of(n), n))
+                .collect();
+            println!("    tested deck has, build lacks: {}", missing.join(", "));
+            println!("    build has instead:            {}", extra.join(", "));
+            // Why: each differing card's builder score (in the build without it) and its
+            // measured value.
+            let names = golden
+                .cards
+                .iter()
+                .filter(|(n, k)| d.count_of(n) < **k)
+                .chain(d.cards.iter().filter(|(n, k)| golden.count_of(n) < **k))
+                .map(|(n, _)| n.clone());
+            for n in names {
+                let Some(c) = db.get(&n).filter(|c| !c.is_land()) else {
+                    continue;
+                };
+                let mut without = d.clone();
+                without.remove(&n, 1);
+                let (score, why) = msh_deckbuilder::analysis::score_card(c, &without, &db, &rules);
+                let p = db.sim_values.power(&c.name);
+                println!(
+                    "      {:<30} score {:5.2}  measured {}  | {}",
+                    n,
+                    score,
+                    p.map_or("-".to_string(), |p| format!(
+                        "{:+.2} ± {:.2}",
+                        p.value, p.se
+                    )),
+                    why.iter().take(4).cloned().collect::<Vec<_>>().join("; ")
+                );
+            }
         }
+        pass &= seed_pass;
     }
     std::process::exit(if pass { 0 } else { 1 });
 }

@@ -39,7 +39,8 @@ the point estimate, not beyond its CI. Gap analysis (`/mnt/project-files/thanos_
 - 8192: plain `builder_bench`, 1,000 games, `BENCH_SEED` 693-700 (8 seeds), same run.
 - Thanos gate: `builder_gate` on data/* + research/s6_setup/* (Brom's pool), Dec 17 list,
   6,000 games, `--refine`, `OPT_BUDGET_MIN=10`, `REFINE_VARIANTS=4096,8192` (paired with
-  the standard refine arm 9999 on the same games), `GATE_SEED` 1010, 1011, 1012.
+  the standard refine arm 9999 on the same games), `GATE_SEEDS=1010,1011,1012` (one
+  build and refine per arm, judged on each seed: the refine stage plays fixed seeds).
   Seed 1009 is exploratory (first look at whether 4096 changes Thanos's cuts) and is not
   counted.
 
