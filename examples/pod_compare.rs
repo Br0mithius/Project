@@ -3,6 +3,14 @@
 //! `cargo run --release --example pod_compare -- <data dir> <games> [--focus K] [--seed N]
 //! --opp <opponent deck>... --decks <deck file>...`
 //!
+//! `--mix <file>` instead of `--opp`: a probability mix of tables, one per line,
+//! `weight<TAB>deck file<TAB>deck file...` (weights are normalised; `#` lines are notes). Each
+//! table plays its share of the games (at least 1) on its own seed, and the results are combined
+//! with those weights: win rate and paired gain are weighted means, the standard error
+//! sqrt(sum w^2 se^2). For leagues that seat you at a table drawn by ranking (13 Dec, Brom: only
+//! the top 2 and bottom 3 ranks are pinned; the middle shuffles), e.g.
+//! research/tools/pods/brom_top_table.tsv.
+//!
 //! (deck_compare's notes follow.) Plays several saved decks on the same games (same opponents, seats and shuffles) and
 //! prints each one's win rate and its paired difference from the first:
 //! `cargo run --release --example deck_compare -- <data dir> <games> [--focus K] [--gseed N]
@@ -65,6 +73,7 @@ fn main() {
     let (mut gseed, mut seed) = (2026u64, 20261029u64);
     let mut files = Vec::new();
     let mut opp_files: Vec<String> = Vec::new();
+    let mut mix_file: Option<String> = None;
     let mut into_opp = false;
     let mut k = 3;
     while k < args.len() {
@@ -72,6 +81,7 @@ fn main() {
             "--focus" => rules.focus_us = args[k + 1].parse().expect("focus"),
             "--gseed" => gseed = args[k + 1].parse().expect("gseed"),
             "--seed" => seed = args[k + 1].parse().expect("seed"),
+            "--mix" => mix_file = Some(args[k + 1].clone()),
             "--opp" => {
                 into_opp = true;
                 k += 1;
@@ -127,35 +137,85 @@ fn main() {
         paired.push(true);
     }
     let _ = gseed;
-    let gauntlet: Vec<Prepared> = opp_files
-        .iter()
-        .map(|f| Prepared::new(&Deck::load(std::path::Path::new(f), &db).unwrap(), &db))
-        .collect();
-    assert!(!gauntlet.is_empty(), "give the opponents with --opp");
+    // One table (`--opp`) or a weighted mix (`--mix`).
+    if mix_file.is_some() && !opp_files.is_empty() {
+        eprintln!("give the opponents with --opp or --mix, not both");
+        std::process::exit(2);
+    }
+    let tables: Vec<(f64, Vec<String>)> = match &mix_file {
+        Some(f) => std::fs::read_to_string(f)
+            .expect("mix file")
+            .lines()
+            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+            .map(|l| {
+                let mut p = l.split('\t');
+                let w: f64 = p.next().unwrap().trim().parse().expect("weight");
+                (w, p.map(|s| s.trim().to_string()).collect())
+            })
+            .collect(),
+        None => vec![(1.0, opp_files.clone())],
+    };
+    assert!(
+        !tables.is_empty() && tables.iter().all(|t| !t.1.is_empty()),
+        "give the opponents with --opp or --mix"
+    );
+    let wsum: f64 = tables.iter().map(|t| t.0).sum();
     let refs: Vec<&Prepared> = decks.iter().collect();
-    let o = playtest::lab::play_all(
-        &refs,
-        &gauntlet,
-        &rules,
-        games,
-        seed,
-        &AtomicUsize::new(0),
-        &AtomicBool::new(false),
-    );
-    println!(
-        "{} games each vs a fixed table of {} decks, focus {}, seed {}",
-        games,
-        opp_files.len(),
-        rules.focus_us,
-        seed
-    );
+    let n = files.len();
+    let (mut wr, mut gain, mut var) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for (t, (w, opps)) in tables.iter().enumerate() {
+        let w = w / wsum;
+        let gauntlet: Vec<Prepared> = opps
+            .iter()
+            .map(|f| Prepared::new(&Deck::load(std::path::Path::new(f), &db).unwrap(), &db))
+            .collect();
+        let g = if tables.len() == 1 {
+            games
+        } else {
+            ((games as f64 * w).round() as u32).max(1)
+        };
+        let o = playtest::lab::play_all(
+            &refs,
+            &gauntlet,
+            &rules,
+            g,
+            seed.wrapping_add(t as u64 * 7919),
+            &AtomicUsize::new(0),
+            &AtomicBool::new(false),
+        );
+        if tables.len() > 1 {
+            eprintln!("table {} (weight {:.3}, {} games): {}", t, w, g, opps.join(", "));
+        }
+        for i in 0..n {
+            let d = o.diff(i, 0);
+            wr[i] += w * o.win_rate(i) as f64;
+            gain[i] += w * d.gain as f64;
+            var[i] += w * w * (d.stderr as f64).powi(2);
+        }
+    }
+    match &mix_file {
+        Some(f) => println!(
+            "{} games each vs a mix of {} tables ({}), focus {}, seed {}",
+            games,
+            tables.len(),
+            f,
+            rules.focus_us,
+            seed
+        ),
+        None => println!(
+            "{} games each vs a fixed table of {} decks, focus {}, seed {}",
+            games,
+            opp_files.len(),
+            rules.focus_us,
+            seed
+        ),
+    }
     for (i, f) in files.iter().enumerate() {
-        let d = o.diff(i, 0);
         println!(
             "{:>6.2}%  {:+.2} ± {:.2} vs the first  {}{}",
-            o.win_rate(i) * 100.0,
-            d.gain * 100.0,
-            d.stderr * 100.0,
+            wr[i] * 100.0,
+            gain[i] * 100.0,
+            var[i].sqrt() * 100.0,
             f,
             if paired[i] {
                 ""

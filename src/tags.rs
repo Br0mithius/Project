@@ -171,7 +171,7 @@ pub fn fetch(data_dir: &Path, db: &CardDb) -> Result<(usize, usize), String> {
 
 /// Saves a downloaded tags file; the number of cards tagged.
 pub fn save(data_dir: &Path, file: &TagsFile) -> Result<usize, String> {
-    let json = serde_json::to_string_pretty(file).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(file).map_err(|e| e.to_string())?;
     crate::vfs::write(path(data_dir), json).map_err(|e| e.to_string())?;
     Ok(file.cards.len())
 }

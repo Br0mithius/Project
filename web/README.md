@@ -42,6 +42,16 @@ native build is unchanged):
   and the season run on one worker each. Up to 8 workers (4 on phones and
   low-memory devices). A stopped job's worker is shut down and replaced; a job that
   crashes says so in the status line.
+- Offline (`sw.js`): after one online visit the installed app works in airplane mode: the
+  page and program files (service worker cache "clo-app"), the card database, card values
+  and league data (compiled in), the pool, decks, settings and Scryfall tags (localStorage),
+  and card images (cache "clo-images": the open deck's and then the pool's are downloaded in
+  the background at start, at most 1,200 at start; images opened later are cached too, and
+  the cache has no size limit or eviction of its own). A new build is stored only once its program files
+  are all downloaded, and only then is the old build dropped, so an update cut off half way
+  still leaves a working app; the user's data is never touched by an update. The page asks
+  for persistent storage (`navigator.storage.persist`) so the browser doesn't clear it.
+  If the browser can't draw the app (WebGL off), the page says so instead of staying blank.
 - Network (`src/net.rs`): card images, which the page fetches from Scryfall and keeps in
   the browser (drawn stand-ins while offline), and Scryfall tags: "Update ratings now"
   downloads them on a worker (`webjobs::tags`), the only place a request may wait, with a
