@@ -47,5 +47,5 @@ pod_compare	28201	28213	Dec 17 Thanos list re-check on SIM 28 (28201 pod screen,
 pod_compare	28301	28303	Pet Avengers H1 removal density (28301 standard pod, 28303 removal-heavy pod)	2026-12-13	
 pod_compare	28501	28501	Pet Avengers H4 strongest pod (Will+Will+Drake)	2026-12-13	
 pod_compare	28601	28603	table-weighted values knock-on (28601 pod, 28603 field)	2026-12-13	
-builder_bench	669	673	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 odd, stopped early)	2026-12-13	next free 685 (675-683 started, killed unread)
+builder_bench	669	683	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 read, 675-683 started and killed unread: spent)	2026-12-13	next free 685
 gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-12-13	next free 1003
