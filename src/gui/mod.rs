@@ -1835,7 +1835,7 @@ impl GuiApp {
 
     fn pool_panel(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.horizontal(|ui| {
-            ui.heading(if self.whole_set {
+            page_title(ui, if self.whole_set {
                 "All league cards"
             } else {
                 "Your pool"
@@ -2327,7 +2327,7 @@ impl GuiApp {
                 // they ran off the right edge).
                 ui.set_max_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
-                    ui.heading(
+                    page_title(ui, 
                         self.deck
                             .commander
                             .clone()
@@ -2366,8 +2366,8 @@ impl GuiApp {
                     ui.separator();
                     ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
                     let before = self.settings.group_by_job;
-                    ui.selectable_value(&mut self.settings.group_by_job, false, "mana value");
-                    ui.selectable_value(&mut self.settings.group_by_job, true, "job")
+                    ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
+                    ui.selectable_value(&mut self.settings.group_by_job, true, "Job")
                         .on_hover_text("Columns by what the cards do: locks, answers, card advantage, ramp, threats - and filler, cards with no job.");
                     if before != self.settings.group_by_job {
                         self.save_settings();
@@ -3286,7 +3286,7 @@ impl GuiApp {
             }
         };
         ui.horizontal_wrapped(|ui| {
-            ui.heading("Playtest lab");
+            page_title(ui, "Playtest lab");
             ui.separator();
             for (v, label) in [
                 (lab_extra::LabView::Deck, "Deck lab"),
@@ -3778,7 +3778,7 @@ impl GuiApp {
             self.start_ranking();
         }
         ui.horizontal_wrapped(|ui| {
-            ui.heading("Your possible commanders");
+            page_title(ui, "Your possible commanders");
             if let Some(job) = &self.rank_job {
                 let done = job.done.load(std::sync::atomic::Ordering::Relaxed);
                 let f = done as f32 / job.total.max(1) as f32;
@@ -4124,7 +4124,7 @@ impl GuiApp {
     }
 
     fn draft_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.heading("Draft helper");
+        page_title(ui, "Draft helper");
         home::help(
             ui,
             "At a draft, add the cards in the pack to see which to take.",
@@ -4249,7 +4249,7 @@ impl GuiApp {
     // ------------------------------------------------------------------ trades & VP
 
     fn trade_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.heading("Trades & Value Points");
+        page_title(ui, "Trades & Value Points");
         // Two columns, or one under the other on a phone.
         let left = |this: &mut GuiApp, ui: &mut Ui, acts: &mut Vec<Action>| {
             ui.label(RichText::new("Trade-in plan for this round").strong().size(16.0));
@@ -4550,7 +4550,7 @@ impl GuiApp {
     }
 
     fn upgrades_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.heading("Upgrades for this deck");
+        page_title(ui, "Upgrades for this deck");
         if self.deck.commander.is_none() {
             ui.label("Choose a commander first (Commanders tab), then this shows the cards that would improve its deck and how to get them.");
             return;
@@ -4685,7 +4685,7 @@ impl GuiApp {
         let st = analysis::stats(&self.deck, &self.db);
         let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
         let targets = plan.curve;
-        ui.heading("Stats & playtest");
+        page_title(ui, "Stats & mana");
         ScrollArea::vertical()
             .id_salt("stats_scroll")
             .auto_shrink([false, false])
@@ -4937,7 +4937,7 @@ impl GuiApp {
                     if filler.is_empty() {
                         ui.label(RichText::new("No filler: every spell has a job.").color(Color32::from_rgb(150, 220, 150)));
                     } else {
-                        ui.label(RichText::new(format!("Filler ({}): no job", filler.len())).color(Color32::from_rgb(255, 190, 110)));
+                        ui.label(RichText::new(format!("Filler ({}): no clear role", filler.len())).color(Color32::from_rgb(255, 190, 110)));
                         for name in filler {
                             if ui.link(&name).clicked() {
                                 acts.push(Action::Select(name.clone()));
@@ -5079,7 +5079,7 @@ impl GuiApp {
     fn season_body(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         self.table_section(ui);
         ui.add_space(6.0);
-        ui.heading("Season 2 schedule & rules");
+        page_title(ui, "Season 2 schedule & rules");
         let next = league::upcoming_session().number;
         egui::Grid::new("schedule")
             .striped(true)
@@ -5247,7 +5247,7 @@ impl GuiApp {
     // ------------------------------------------------------------------ collection
 
     fn collection_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.heading("My league pool");
+        page_title(ui, "My league pool");
         ui.horizontal(|ui| {
             ui.label(format!(
                 "{} cards ({} different).",
@@ -5363,7 +5363,10 @@ impl GuiApp {
             .id_salt("coll_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                egui::Grid::new("coll").striped(true).min_col_width(0.0).show(ui, |ui| {
+                // Phone: rows close together (the buttons are already finger-sized), so a
+                // screen shows about 15 cards instead of 10.
+                let row_gap = if Self::narrow(ui) { 2.0 } else { ui.spacing().item_spacing.y };
+                egui::Grid::new("coll").striped(true).min_col_width(0.0).spacing(vec2(ui.spacing().item_spacing.x, row_gap)).show(ui, |ui| {
                     for (name, n) in rows {
                         let card = self.db.get(&name).cloned();
                         if step_button(ui, " - ").on_hover_text(format!("Remove one {}", name)).clicked() {
@@ -5674,7 +5677,7 @@ impl eframe::App for GuiApp {
         }
         if let Some(e) = &self.error {
             egui::CentralPanel::default().show(ui, |ui| {
-                ui.heading("Something went wrong loading your files");
+                page_title(ui, "Something went wrong loading your files");
                 ui.label(e.as_str());
             });
             return;
@@ -5778,4 +5781,10 @@ fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     } else {
         ui.small_button(text)
     }
+}
+
+/// A page or section title: heading size, in bright text (the default heading colour is the
+/// dim body grey, so titles looked disabled next to the gold section names).
+pub(super) fn page_title(ui: &mut Ui, text: impl Into<String>) -> egui::Response {
+    ui.label(RichText::new(text).heading().strong())
 }

@@ -295,12 +295,14 @@ impl GuiApp {
             } else {
                 if ui
                     .add_enabled(has_cmd, egui::Button::new(quick_label()))
+                    .on_hover_text(WEB_OPT_TIME)
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new(thorough_label()))
+                    .on_hover_text(WEB_OPT_TIME)
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
@@ -332,7 +334,7 @@ impl GuiApp {
                     .hint_text("card name")
                     .desired_width(200.0),
             );
-            if ui.button("Mark").clicked() {
+            if ui.button("Mark not claimable").clicked() {
                 let q = self.opt.unavailable_text.trim().to_string();
                 match self.db.get(&q).map(|c| c.name.clone()) {
                     Some(name) => match crate::upgrades::mark_unavailable(&self.data_dir, &name) {
@@ -380,7 +382,7 @@ impl GuiApp {
                     show_claims(ui, c);
                 }
                 if self.opt.report.is_none() && self.opt.claims.is_none() {
-                    ui.label(RichText::new("No results yet.").weak());
+                    ui.label(RichText::new("No results yet. Optimise races whole-deck builds and single swaps against your deck; Deep optimise is slower and learns what each card is worth in this deck; Test Public Pool claims ranks what you could claim. Your deck only changes if you apply a result.").weak());
                 }
             });
     }
@@ -604,11 +606,22 @@ fn thorough_label() -> &'static str {
     #[allow(unreachable_code)]
     "Optimise thoroughly (up to 20 min)"
 }
+/// The web version: the optimiser's games are split over the workers and it plays a 4-core
+/// desktop's games (the same deck), at browser speed.
+const WEB: bool = cfg!(target_arch = "wasm32");
+const WEB_OPT_TIME: &str = if WEB {
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: quick took about 7 min in a desktop browser (a phone likely 10-20 min), thorough several times that. Keep the page open and the screen on; the bar shows the time left."
+} else {
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games."
+};
 
 fn deep_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
         return "Deep optimise (smaller plan for this device, keep the screen on)";
+    }
+    if WEB {
+        return "Deep optimise (card values in this deck; the bar shows the time left)";
     }
     "Deep optimise (card values in this deck, about 1 h)"
 }
@@ -616,7 +629,10 @@ fn deep_label() -> &'static str {
 fn deep_hover() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). In a desktop browser the small plan took about 8 min (a phone likely 12-25 min). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+    }
+    if WEB {
+        return "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. In a browser on 4 cores each of its 2 rounds took about 22.5 min, plus a final check. Keep the page open and the screen on; the bar shows the time left.";
     }
     "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
 }

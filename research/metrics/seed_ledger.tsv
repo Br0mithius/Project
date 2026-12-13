@@ -89,6 +89,13 @@ builder_bench	709	724	planeswalker values SIM 30 (709-716 replace export, local;
 policy_ab	99611	99618	pilot_vs_ref_pts at SIM 30, panel of 6 (pilot thread)	2026-12-13	+1.234 ± 0.033
 policy_ab	99620	99627	PR 151 reviewer: pilot_vs_ref_pts at SIM 30 replication	2026-12-13	+1.243 ± 0.021
 policy_ab	99540	99543	PR 148 reviewer checked runs (also pilot 99540/99541 above, different code; all read)	2026-12-13	shared numbers
+deck_compare	30201	30201	Thanos draft-gap slot decomposition, peer field (research/data/draft_gap/)	2026-12-13	
+pod_compare	30203	30203	Thanos draft-gap slot decomposition, Will/Drake/JD focus 1.3	2026-12-13	
+measure	30211	30211	SIM 30 re-measure of 9 draft-gap cards in owner_Thanos_75 (--typical 5, 4000 games)	2026-12-13	
+builder_bench	729	736	refine close-call nomination, INVALID run (value_refine cache reused arm 0; 65536 never ran), see PREREG_close_calls.md amendment	2026-12-13	spent
+builder_bench	737	744	refine close-call nomination (variant 65536, BENCH_REFINE=3), re-run after cache fix	2026-12-13	next free 745
+builder_gate	1025	1027	Thanos gate for variant 65536 (REFINE_VARIANTS=65536 --refine)	2026-12-13	next free 1028
+pod_compare	31121	31121	Thanos draft vs hand list vs three-spell reversions on brom_top_table.tsv mix, 24k (SIM 31)	2026-12-13	
 builder_bench	867	873	PR 154 reviewer: small Deep-optimise plan (r4_small_reviewer, odd seeds)	2026-12-13	
 identity	7711	7712	PR 154 reviewer: SIM 31 exp change log-hash check (7711 league, 7712 peer)	2026-12-13	
 pod_compare	31101	31101	Kree Sentinel for Saheeli, Will/Drake/JD focus 1.3, 20k (SIM 31; also the --mix identity check)	2026-12-13	
