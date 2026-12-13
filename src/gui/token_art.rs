@@ -365,7 +365,9 @@ mod tests {
     #[test]
     fn token_card_carries_the_printing() {
         let db = TokenArtDb::shipped();
-        let x = perm("Soldier token", 2, 2, true, "");
+        // A 1/1 Soldier grown by a counter: matched on its printed size, drawn at 2/2.
+        let mut x = perm("Soldier token", 2, 2, true, "");
+        x.counters = 1;
         let k = db
             .find(&x, &["Black Panther, Vanguard".into()], &[])
             .unwrap();
