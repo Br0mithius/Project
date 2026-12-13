@@ -56,6 +56,8 @@ after merging main 59424cb (SIM 23).
 
 ## Results (13 Dec 2026)
 
+**Headline for users: +1.8 ± 0.4 over the app's refined build** (starts where refine finished; reviewer +2.08). Today's app refine runs on a 10-minute budget, about 0.9 below unbudgeted refine, so expect about +1.8 to +2.7 on top of auto-build plus refine. The pooled +3.65 below is the pre-registered metric, and much of it comes from starts where the old 30-minute refine cap cut refine short. Note: the "Confirmed on fresh games" figure in logs is also the keep test, so it reads slightly high. The held-out judge is the honest number.
+
 r3_confirm_c: binary 2325c96 (SIM 27), all 56 cells finished, 0 crashes (summarize.py). Primary
 metric per seed (mean over the 7 commanders of optimised minus start, mean of held-out peer half
 and test gauntlet): 801 +2.96, 803 +2.15, 805 +3.57, 807 +2.79, 809 +4.02, 811 +4.53, 813 +3.50,

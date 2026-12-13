@@ -99,7 +99,8 @@ impl GuiApp {
             self.deck.clone(),
         );
         let refine = self.opt.refine_next;
-        let deep = self.opt.deep_next && !claims;
+        // Never on the web: there `par::spawn` runs inline and would freeze the tab for hours.
+        let deep = self.opt.deep_next && !claims && !cfg!(target_arch = "wasm32");
         // The app's time budget for the effort (claims tests are short and unbudgeted; the
         // deep optimiser sizes itself by its plan).
         let progress = Arc::new(if claims || deep {
@@ -276,13 +277,17 @@ impl GuiApp {
                 {
                     self.start_opt(false, Effort::THOROUGH);
                 }
-                if ui
-                    .add_enabled(
-                        has_cmd,
-                        egui::Button::new("Deep optimise (card values in this deck, 20-60 min)"),
-                    )
-                    .on_hover_text("Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games")
-                    .clicked()
+                // Desktop only: on the web it would run on the page's one thread for hours.
+                if !cfg!(target_arch = "wasm32")
+                    && ui
+                        .add_enabled(
+                            has_cmd,
+                            egui::Button::new(
+                                "Deep optimise (card values in this deck, about 1 h, up to 1.5 h on 4 cores)",
+                            ),
+                        )
+                        .on_hover_text("Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games")
+                        .clicked()
                 {
                     self.opt.deep_next = true;
                     self.start_opt(false, Effort::THOROUGH);
