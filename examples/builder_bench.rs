@@ -74,10 +74,14 @@ fn main() {
     let refine_min: Option<f32> = std::env::var("BENCH_REFINE")
         .ok()
         .and_then(|v| v.parse().ok());
-    // The value-nominated stage (`optimize::value_refine`) reads neither variant bit tested
-    // with it (4096 lab cut ranking, 8192 filler floor), so a deck it already refined is
-    // reused for the other arms; only the swap search runs again.
-    let nominated_cache: std::sync::Mutex<Vec<(Deck, Option<Deck>)>> = Default::default();
+    // The value-nominated stage (`optimize::value_refine`) reads none of the variant bits
+    // 4096 (lab cut ranking), 8192 (filler floor) or 32768 (search final check), so a deck it
+    // already refined is reused for those arms; only the swap search runs again. Bits it does
+    // read (`NOMINATED_BITS`, now 65536 close-call nomination) are part of the cache key: the
+    // first close-call bench (seeds 729-736) reused arm 0's result and so never ran 65536.
+    const NOMINATED_BITS: u32 = 65536;
+    let nominated_cache: std::sync::Mutex<Vec<(u32, Deck, Option<Deck>)>> = Default::default();
+    let nominated_bits = || BUILD_VARIANT.load(Ordering::Relaxed) & NOMINATED_BITS;
     let refine = |cmd: &msh_deckbuilder::card::Card,
                   pool: &msh_deckbuilder::db::Collection,
                   d: Deck|
@@ -97,8 +101,8 @@ fn main() {
             .lock()
             .unwrap()
             .iter()
-            .find(|(k, _)| k.cards == d.cards)
-            .map(|(_, v)| v.clone());
+            .find(|(b, k, _)| *b == nominated_bits() && k.cards == d.cards)
+            .map(|(_, _, v)| v.clone());
         let nominated = cached.unwrap_or_else(|| {
             let r = msh_deckbuilder::optimize::value_refine(
                 &d,
@@ -111,7 +115,10 @@ fn main() {
             )
             .filter(|r| !r.steps.is_empty());
             let v = r.map(|r| held(Some(r)).unwrap_or_else(|| d.clone()));
-            nominated_cache.lock().unwrap().push((d.clone(), v.clone()));
+            nominated_cache
+                .lock()
+                .unwrap()
+                .push((nominated_bits(), d.clone(), v.clone()));
             v
         });
         let out = match nominated {

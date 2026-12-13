@@ -20,3 +20,10 @@ pre-registered comparison) AND the Thanos gate 65536 arm is not worse than arm 0
 Otherwise it stays off and is reported as a null, like 4096/8192/32768.
 Secondary (descriptive): how many of 176 refined decks change, and whether the Thanos refine
 nominates and keeps any of Ninja/Acumen/Pounce.
+
+## Amendment (13 Dec ~14:45 UTC, before any 65536 result was seen)
+The first bench (cloud run 49101615202, seeds 729-736) is INVALID: builder_bench's refine mode cached
+value_refine's result per deck across arms (written for 4096/8192, which value_refine does not
+read), so the 65536 arm reused arm 0's decks and reported 0 of 176 changed by construction. The
+cache is now keyed by the variant bits value_refine reads (65536). Re-run on fresh seeds 737-744,
+same settings and ship rule; 729-736 are recorded in the ledger as spent (arm 0 only).
