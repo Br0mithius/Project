@@ -138,6 +138,10 @@ fn main() {
     }
     let _ = gseed;
     // One table (`--opp`) or a weighted mix (`--mix`).
+    if mix_file.is_some() && !opp_files.is_empty() {
+        eprintln!("give the opponents with --opp or --mix, not both");
+        std::process::exit(2);
+    }
     let tables: Vec<(f64, Vec<String>)> = match &mix_file {
         Some(f) => std::fs::read_to_string(f)
             .expect("mix file")
