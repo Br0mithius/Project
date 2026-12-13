@@ -2338,6 +2338,9 @@ pub struct SimCard {
     /// Its mana is "of any color that a land an opponent controls could produce" (Fellwar
     /// Stone).
     pub mana_opp_lands: bool,
+    /// "~ has all activated abilities of all Elf cards in your graveyard" (Thranduil, the
+    /// Elvenking): the subtype whose cards lend their activated abilities ("elf").
+    pub borrows_gy: Option<String>,
     /// The creature token it creates when that has abilities in quotes or a name ("create
     /// Zabu, a legendary 2/2 green Cat creature token with \"Landfall — ...\""): those
     /// abilities, keywords and the legendary type (CR 111.4).
@@ -5575,6 +5578,11 @@ pub fn compile(card: &Card) -> SimCard {
         },
         mana_identity: lines.identity,
         mana_opp_lands: lines.opp_lands,
+        borrows_gy: front_text
+            .split("has all activated abilities of all ")
+            .nth(1)
+            .and_then(|r| r.split_once(" cards in your graveyard"))
+            .map(|(t, _)| t.trim().to_string()),
         token: token_card(card).map(Box::new),
         identity: card.identity().0 & 0b11111,
         mana_amount,

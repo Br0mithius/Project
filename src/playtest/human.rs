@@ -1483,7 +1483,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             let name = self.perm_name(x);
-            for (k, a) in self.abilities_of(x).iter().enumerate() {
+            for (k, a) in self.activatable(x) {
                 let sorcery_speed = match &a.trig {
                     Trig::Activated { sorcery, .. } => *sorcery,
                     Trig::PowerUp(_) | Trig::Loyalty(_) => true,
