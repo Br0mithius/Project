@@ -1,0 +1,45 @@
+# Thanos 75 Dec 17 list, single swaps, 6,000 paired games each, SIM 28 (pod_compare seed 28701 = Will/Drake/JD pod, 28703 = league field, focus 1.3).
+# Values: shipped values (power_for, Thanos) on SIM 28 main.
+add	cut	v_add	se_add	v_cut	se_cut	pod	pod_se	field	field_se
+Ghalta the Unstoppable	Artifist Acumen	0.685	0.149	0.554	0.154	+0.05	0.31	-0.20	0.34
+Infinite Coursework	Artifist Acumen	0.487	0.152	0.554	0.154	-0.17	0.30	-0.05	0.34
+Kree Sentinel	Artifist Acumen	0.859	0.150	0.554	0.154	+0.58	0.30	+0.60	0.34
+Pet Avengers	Artifist Acumen	0.694	0.146	0.554	0.154	+0.17	0.31	+0.48	0.35
+Variable Chaser	Artifist Acumen	0.639	0.145	0.554	0.154	+0.18	0.31	-0.07	0.35
+Vindictive Triumph	Artifist Acumen	0.679	0.161	0.554	0.154	-0.22	0.30	-0.53	0.33
+Warrior's Blades	Artifist Acumen	0.502	0.155	0.554	0.154	+0.30	0.32	-0.47	0.34
+Ghalta the Unstoppable	Dependable Quinjet	0.685	0.149	0.747	0.153	-0.63	0.32	-0.82	0.37
+Infinite Coursework	Dependable Quinjet	0.487	0.152	0.747	0.153	-1.05	0.30	-1.48	0.36
+Kree Sentinel	Dependable Quinjet	0.859	0.150	0.747	0.153	-0.22	0.31	-0.85	0.37
+Pet Avengers	Dependable Quinjet	0.694	0.146	0.747	0.153	-0.55	0.32	-0.20	0.37
+Variable Chaser	Dependable Quinjet	0.639	0.145	0.747	0.153	-1.13	0.32	-1.13	0.37
+Vindictive Triumph	Dependable Quinjet	0.679	0.161	0.747	0.153	-0.80	0.32	-1.33	0.35
+Warrior's Blades	Dependable Quinjet	0.502	0.155	0.747	0.153	-0.73	0.30	-1.57	0.36
+Ghalta the Unstoppable	HULK SMASH!	0.685	0.149	0.366	0.142	+0.67	0.30	+0.73	0.33
+Infinite Coursework	HULK SMASH!	0.487	0.152	0.366	0.142	+0.15	0.30	-0.25	0.33
+Kree Sentinel	HULK SMASH!	0.859	0.150	0.366	0.142	+0.27	0.29	+1.15	0.33
+Pet Avengers	HULK SMASH!	0.694	0.146	0.366	0.142	+0.62	0.30	+1.30	0.33
+Variable Chaser	HULK SMASH!	0.639	0.145	0.366	0.142	+0.37	0.31	+0.47	0.33
+Vindictive Triumph	HULK SMASH!	0.679	0.161	0.366	0.142	+0.02	0.28	-0.32	0.31
+Warrior's Blades	HULK SMASH!	0.502	0.155	0.366	0.142	+0.20	0.30	+0.18	0.33
+Ghalta the Unstoppable	Ninja of the Hand	0.685	0.149	0.409	0.146	-0.32	0.31	-0.93	0.34
+Infinite Coursework	Ninja of the Hand	0.487	0.152	0.409	0.146	-0.52	0.31	-1.80	0.35
+Kree Sentinel	Ninja of the Hand	0.859	0.150	0.409	0.146	+0.02	0.30	-0.45	0.33
+Pet Avengers	Ninja of the Hand	0.694	0.146	0.409	0.146	+0.30	0.30	-0.28	0.33
+Variable Chaser	Ninja of the Hand	0.639	0.145	0.409	0.146	-0.45	0.28	-0.97	0.32
+Vindictive Triumph	Ninja of the Hand	0.679	0.161	0.409	0.146	-0.47	0.30	-1.30	0.33
+Warrior's Blades	Ninja of the Hand	0.502	0.155	0.409	0.146	-0.15	0.31	-1.30	0.33
+Ghalta the Unstoppable	Panther Pounce	0.685	0.149	0.566	0.165	-0.43	0.30	+0.20	0.34
+Infinite Coursework	Panther Pounce	0.487	0.152	0.566	0.165	-0.05	0.31	-0.10	0.32
+Kree Sentinel	Panther Pounce	0.859	0.150	0.566	0.165	-0.18	0.30	+0.78	0.33
+Pet Avengers	Panther Pounce	0.694	0.146	0.566	0.165	-0.20	0.30	+0.33	0.35
+Variable Chaser	Panther Pounce	0.639	0.145	0.566	0.165	-0.10	0.31	+0.07	0.33
+Vindictive Triumph	Panther Pounce	0.679	0.161	0.566	0.165	+0.07	0.30	-0.20	0.31
+Warrior's Blades	Panther Pounce	0.502	0.155	0.566	0.165	-0.43	0.31	-0.05	0.33
+Ghalta the Unstoppable	Saheeli, Jewel of Avishkar	0.685	0.149	0.121	0.096	+0.63	0.30	+0.53	0.32
+Infinite Coursework	Saheeli, Jewel of Avishkar	0.487	0.152	0.121	0.096	+0.30	0.31	+0.18	0.33
+Kree Sentinel	Saheeli, Jewel of Avishkar	0.859	0.150	0.121	0.096	+1.03	0.29	+1.35	0.31
+Pet Avengers	Saheeli, Jewel of Avishkar	0.694	0.146	0.121	0.096	+0.92	0.26	+1.10	0.28
+Variable Chaser	Saheeli, Jewel of Avishkar	0.639	0.145	0.121	0.096	+0.25	0.29	+0.67	0.31
+Vindictive Triumph	Saheeli, Jewel of Avishkar	0.679	0.161	0.121	0.096	+0.50	0.30	-0.10	0.31
+Warrior's Blades	Saheeli, Jewel of Avishkar	0.502	0.155	0.121	0.096	+0.45	0.30	+0.55	0.30
