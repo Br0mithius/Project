@@ -282,7 +282,7 @@ impl GuiApp {
                 } else {
                     String::new()
                 };
-                ui.add(egui::ProgressBar::new(f).desired_width(320.0).text(format!(
+                ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(320.0)).text(format!(
                     "{}: {}",
                     job.what,
                     job.progress.stage()

@@ -126,9 +126,15 @@ impl GuiApp {
                     Tab::Build,
                 ));
             }
-            if lands > cap {
+            // The builder's limit is a rule of thumb, not a league rule: only a mana base
+            // outside the usual range is worth a to-do.
+            let (lo, hi) = analysis::land_range(&self.rules);
+            if lands > hi || lands < lo {
                 todo.push((
-                    format!("{} land-equivalents: over the cap of {}.", lands, cap),
+                    format!(
+                        "{} land-equivalents: outside the usual {}-{} (auto-build uses {}).",
+                        lands, lo, hi, cap
+                    ),
                     Tab::Stats,
                 ));
             }
@@ -325,7 +331,8 @@ impl GuiApp {
 /// A one-line summary with the full explanation behind a "(?)": shown on hover, and kept
 /// open below the line by a click or tap (a phone has no hover).
 pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
-    let id = egui::Id::unique(("help", short));
+    // Keyed by where it is drawn as well as its text, so two identical lines open separately.
+    let id = ui.make_persistent_id(("help", short));
     let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(short).weak());

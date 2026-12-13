@@ -376,6 +376,7 @@ impl LabJob {
 struct RankJob {
     done: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     total: usize,
+    started: web_time::Instant,
     rx: std::sync::mpsc::Receiver<crate::ranking::Rankings>,
     key: String,
 }
@@ -465,6 +466,8 @@ pub struct GuiApp {
     memo: Memo,
     /// The Play tab's game.
     play: play::PlayState,
+    /// The control sizes in use: touch-sized on a phone-width screen (Some(true)).
+    touch_style: Option<bool>,
     /// The last playtest lab report against my next table.
     lab_table: Option<crate::lab::LabReport>,
     /// Show the table report (when both exist).
@@ -692,6 +695,7 @@ impl GuiApp {
             rev: 1,
             memo: Memo::default(),
             play: Default::default(),
+            touch_style: None,
             lab_table: None,
             lab_show_table: false,
             lab_view: Default::default(),
@@ -1413,9 +1417,11 @@ impl GuiApp {
             ))
             .small(),
         );
+        // Desktop only: the images folder (the web keeps images in the browser).
+        #[cfg(not(target_arch = "wasm32"))]
         ui.horizontal(|ui| {
             ui.label(RichText::new(self.images.folder().display().to_string()).small().weak());
-            if cfg!(not(target_arch = "wasm32")) && ui.small_button("Open folder").clicked() {
+            if ui.small_button("Open folder").clicked() {
                 let dir = self.images.folder().to_path_buf();
                 let _ = crate::vfs::create_dir_all(&dir);
                 let opener = if cfg!(windows) {
@@ -1549,6 +1555,8 @@ impl GuiApp {
                      decks and settings are kept in this browser.",
                 );
             if Self::narrow(ui) {
+                // Phone: Settings fits on the title row, keeping the deck row short.
+                ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
                 ui.end_row();
             } else {
                 ui.separator();
@@ -1595,7 +1603,7 @@ impl GuiApp {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.deck_name)
                         .hint_text("Deck name")
-                        .desired_width((ui.available_width() - 150.0).max(110.0)),
+                        .desired_width((ui.available_width() - 100.0).max(100.0)),
                 );
                 ui.menu_button("Deck ▾", |ui| {
                     if ui.button("Save").clicked() {
@@ -1613,7 +1621,6 @@ impl GuiApp {
                     }
                     ui.menu_button("Export", |ui| self.export_menu(ui, acts));
                 });
-                ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
                 return;
             }
             ui.separator();
@@ -2412,7 +2419,7 @@ impl GuiApp {
                     // can wrap it to the next line (a plain group can't wrap: its width isn't
                     // known before it is drawn, and on a phone the row ran off the screen).
                     let h = ui.spacing().interact_size.y;
-                    ui.allocate_ui(vec2(165.0, h), |ui| ui.horizontal(|ui| {
+                    ui.allocate_ui(vec2(if Self::narrow(ui) { 190.0 } else { 165.0 }, h), |ui| ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(format!(" {} ", COLORS[i]))
                                 .background_color(fill)
@@ -2420,10 +2427,10 @@ impl GuiApp {
                                 .strong(),
                         );
                         ui.label(format!("{} {}", n, name));
-                        if ui.small_button("-").on_hover_text(format!("One {} fewer", name)).clicked() {
+                        if step_button(ui, "-").on_hover_text(format!("One {} fewer", name)).clicked() {
                             acts.push(Action::Remove(name.into(), 1));
                         }
-                        if ui.small_button("+").on_hover_text(format!("One more {}", name)).clicked() {
+                        if step_button(ui, "+").on_hover_text(format!("One more {}", name)).clicked() {
                             acts.push(Action::Add(name.into(), 1));
                         }
                     }));
@@ -2433,13 +2440,16 @@ impl GuiApp {
                 let (lo, hi) = analysis::land_range(&self.rules);
                 ui.add(egui::Label::new(
                     RichText::new(format!(
-                        "Lands: {} (cap {}) · castable on curve {:.0}%",
+                        "Lands: {} (usual {}-{}) · castable on curve {:.0}%",
                         st.lands,
-                        analysis::land_cap(&self.rules),
+                        lo,
+                        hi,
                         crate::mana::castability(&self.deck, &self.db).mean * 100.0
                     ))
+                    // Green inside the usual range. The builder's own limit (land_cap) is a
+                    // build heuristic, not a league rule, so a hand-tuned deck above it is fine.
                     .color(
-                        if st.lands >= lo.saturating_sub(1) && st.lands <= hi + 1 {
+                        if st.lands >= lo && st.lands <= hi {
                             Color32::from_rgb(140, 220, 140)
                         } else {
                             Color32::from_rgb(255, 190, 110)
@@ -2671,11 +2681,11 @@ impl GuiApp {
             );
             for (card, n) in group {
                 ui.horizontal(|ui| {
-                    if ui.small_button("-").clicked() {
+                    if step_button(ui, "-").clicked() {
                         acts.push(Action::Remove(card.name.clone(), 1));
                     }
                     ui.label(RichText::new(format!("{}", n)).monospace());
-                    if ui.small_button("+").clicked() {
+                    if step_button(ui, "+").clicked() {
                         acts.push(Action::Add(card.name.clone(), 1));
                     }
                     let color = cards::frame_color(card);
@@ -2764,7 +2774,12 @@ impl GuiApp {
     fn central(&mut self, ui: &mut Ui, id: &'static str, f: impl FnOnce(&mut Self, &mut Ui)) {
         egui::CentralPanel::default().show(ui, |ui| {
             if Self::narrow(ui) {
-                ScrollArea::horizontal().id_salt(("narrow_x", id)).auto_shrink([false, false]).show(ui, |ui| f(self, ui));
+                let w = ui.available_width();
+                ScrollArea::horizontal().id_salt(("narrow_x", id)).auto_shrink([false, false]).show(ui, |ui| {
+                    // Text wraps at the screen edge; only rows that can't wrap (tables) scroll.
+                    ui.set_max_width(w);
+                    f(self, ui)
+                });
             } else {
                 f(self, ui);
             }
@@ -2880,6 +2895,7 @@ impl GuiApp {
         self.rank_job = Some(RankJob {
             done,
             total,
+            started: web_time::Instant::now(),
             rx,
             key,
         });
@@ -3307,7 +3323,10 @@ impl GuiApp {
         }
         // One labelled row per job, so the controls read top to bottom instead of wrapping
         // into one long line.
-        egui::Grid::new("lab_controls").num_columns(2).spacing([14.0, 8.0]).show(ui, |ui| {
+        // Desktop: a two-column grid (label, controls). Phone: each label above its
+        // controls, so long rows aren't cut off at the screen edge.
+        let narrow = Self::narrow(ui);
+        let controls = |ui: &mut Ui| {
             ui.label(RichText::new("Play against").strong()).on_hover_text("Who the lab's games are against");
             ui.horizontal_wrapped(|ui| {
                         let before = self.settings.lab_target;
@@ -3343,7 +3362,7 @@ impl GuiApp {
                 } else {
                     String::new()
                 };
-                ui.add(egui::ProgressBar::new(f).desired_width(360.0).text(format!(
+                ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(360.0)).text(format!(
                     "{} {:.0}%{}",
                     job.stage(),
                     f * 100.0,
@@ -3355,12 +3374,22 @@ impl GuiApp {
             } else {
                 if ui
                     .add_enabled(has_cmd, egui::Button::new(if WEB { "Run quick lab" } else { "Run quick lab (about 1 min)" }))
+                    .on_hover_text(if WEB {
+                        "In a browser on a 4-core computer a quick lab took about 7 minutes; a phone is slower. Keep the page open and the screen on. The bar shows the time left once it starts."
+                    } else {
+                        "Plays your deck and changed versions of it in simulated games and suggests swaps that hold up."
+                    })
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::QUICK));
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new(if WEB { "Run thorough lab" } else { "Run thorough lab (up to 20 min)" }))
+                    .on_hover_text(if WEB {
+                        "Several times longer than the quick lab (up to 20 min in the desktop app, longer in a browser). Keep the page open and the screen on. The bar shows the time left once it starts."
+                    } else {
+                        "More games and more candidate swaps than the quick lab, for a surer answer."
+                    })
                     .clicked()
                 {
                     acts.push(Action::RunLab(crate::lab::Effort::THOROUGH));
@@ -3380,7 +3409,7 @@ impl GuiApp {
                 } else {
                     String::new()
                 };
-                ui.add(egui::ProgressBar::new(f).desired_width(300.0).text(format!(
+                ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(300.0)).text(format!(
                     "Measuring card power {:.0}%{}",
                     f * 100.0,
                     left
@@ -3431,7 +3460,12 @@ impl GuiApp {
                 self.save_settings();
             }
             ui.end_row();
-        });
+        };
+        if narrow {
+            ui.vertical(controls);
+        } else {
+            egui::Grid::new("lab_controls").num_columns(2).spacing([14.0, 8.0]).show(ui, controls);
+        }
         ui.separator();
         if self.lab.is_some() && self.lab_table.is_some() {
             ui.horizontal(|ui| {
@@ -3746,10 +3780,18 @@ impl GuiApp {
             ui.heading("Your possible commanders");
             if let Some(job) = &self.rank_job {
                 let done = job.done.load(std::sync::atomic::Ordering::Relaxed);
+                let f = done as f32 / job.total.max(1) as f32;
+                let secs = job.started.elapsed().as_secs_f32();
+                // A time estimate once enough is done to make one (the first decks are slow).
+                let left = if f >= 0.1 && secs > 10.0 {
+                    format!(" · about {} left", fmt_secs(secs * (1.0 - f) / f))
+                } else {
+                    String::new()
+                };
                 ui.add(
-                    egui::ProgressBar::new(done as f32 / job.total as f32)
-                        .desired_width(220.0)
-                        .text(format!("building test decks {}/{}", done, job.total)),
+                    egui::ProgressBar::new(f)
+                        .desired_width(ui.available_width().min(300.0))
+                        .text(format!("building test decks {}/{}{}", done, job.total, left)),
                 );
             }
         });
@@ -4647,6 +4689,8 @@ impl GuiApp {
             .id_salt("stats_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                // Notes wrap at the screen edge (on a phone a long line was cut off).
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
                 columns_or_stack(ui, 3, |col, ui| match col {
                     // Mana curve chart.
                     0 => {
@@ -4780,7 +4824,7 @@ impl GuiApp {
                         None => (analysis::recommended_lands(st.avg_mv, &self.rules), ""),
                     };
                     ui.label(format!(
-                        "Lands: {} · recommended {}{} (league range {}-{})",
+                        "Lands: {} · recommended {}{} (usual range {}-{})",
                         st.lands, rec, why, lo, hi
                     ));
                     // Castability: how often each spell can be cast on curve with this mana base.
@@ -4789,19 +4833,19 @@ impl GuiApp {
                     let cap = analysis::land_cap(&self.rules);
                     ui.label(
                         RichText::new(format!(
-                            "Castable on curve: {:.0}% on average · land-equivalents {} (cap {})",
+                            "Castable on curve: {:.0}% on average · land-equivalents {} (auto-build stops at {})",
                             cast.mean * 100.0,
                             le,
                             cap
                         ))
-                        .color(if le > cap {
+                        .color(if le > hi || le < lo {
                             Color32::from_rgb(255, 150, 110)
                         } else {
                             Color32::from_rgb(150, 220, 150)
                         }),
                     )
                     .on_hover_text(
-                        "The chance of having enough lands and the right colours to cast each spell on the turn its mana value says. Land-equivalents count lands and landcycling cards; no builder goes over the cap.",
+                        "The chance of having enough lands and the right colours to cast each spell on the turn its mana value says. Land-equivalents count lands and landcycling cards. Auto-build stops at its own limit (the middle of the usual range); it is a building rule of thumb, not a league rule.",
                     );
                     let hard: Vec<String> = cast
                         .cards
@@ -5321,12 +5365,12 @@ impl GuiApp {
                 egui::Grid::new("coll").striped(true).min_col_width(0.0).show(ui, |ui| {
                     for (name, n) in rows {
                         let card = self.db.get(&name).cloned();
-                        if ui.small_button(" - ").on_hover_text(format!("Remove one {}", name)).clicked() {
+                        if step_button(ui, " - ").on_hover_text(format!("Remove one {}", name)).clicked() {
                             acts.push(Action::Own(name.clone(), -1));
                         }
                         ui.label(RichText::new(n.to_string()).monospace())
                             .on_hover_text(format!("You own {}", n));
-                        if ui.small_button(" + ").on_hover_text(format!("Add one {}", name)).clicked() {
+                        if step_button(ui, " + ").on_hover_text(format!("Add one {}", name)).clicked() {
                             acts.push(Action::Own(name.clone(), 1));
                         }
                         match &card {
@@ -5429,6 +5473,30 @@ impl eframe::App for GuiApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let frame_start = web_time::Instant::now();
+        // Phone-width screens get finger-sized controls: buttons, checkboxes and menus at
+        // least 36 px tall with 8 px between rows (about 44 px per tap target, the usual
+        // touch guideline); the desktop keeps its compact sizes.
+        let narrow = ctx.content_rect().width() < NARROW_WIDTH;
+        if self.touch_style != Some(narrow) {
+            self.touch_style = Some(narrow);
+            ctx.global_style_mut(|s| {
+                if narrow {
+                    s.spacing.button_padding = vec2(12.0, 9.0);
+                    s.spacing.interact_size.y = 36.0;
+                    s.spacing.item_spacing = vec2(8.0, 8.0);
+                    s.spacing.icon_width = 20.0;
+                    s.spacing.icon_width_inner = 12.0;
+                } else {
+                    let d = egui::style::Spacing::default();
+                    s.spacing.button_padding = vec2(10.0, 5.0);
+                    s.spacing.interact_size.y = d.interact_size.y;
+                    s.spacing.item_spacing = vec2(8.0, 6.0);
+                    s.spacing.icon_width = d.icon_width;
+                    s.spacing.icon_width_inner = d.icon_width_inner;
+                }
+            });
+            ctx.request_repaint();
+        }
         self.images.poll(&ctx);
         self.poll_jobs(&ctx);
         self.handle_dropped_files(&ctx);
@@ -5698,5 +5766,14 @@ fn columns_or_stack(ui: &mut Ui, n: usize, mut f: impl FnMut(usize, &mut Ui)) {
                 f(col, ui);
             }
         });
+    }
+}
+
+/// A small - or + button: compact on the desktop, finger-sized on a phone.
+fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
+    if GuiApp::narrow(ui) {
+        ui.add(egui::Button::new(text).min_size(vec2(36.0, 36.0)))
+    } else {
+        ui.small_button(text)
     }
 }
