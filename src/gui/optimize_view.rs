@@ -592,7 +592,7 @@ fn deep_label() -> &'static str {
 fn deep_hover() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
     }
-    "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
+    "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
 }
