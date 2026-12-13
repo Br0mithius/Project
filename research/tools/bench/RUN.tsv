@@ -1,0 +1,18 @@
+#run=pw_values_bench
+# id	env	args
+o717	BENCH_SEED=717	1000
+p717	BENCH_SEED=717 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o718	BENCH_SEED=718	1000
+p718	BENCH_SEED=718 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o719	BENCH_SEED=719	1000
+p719	BENCH_SEED=719 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o720	BENCH_SEED=720	1000
+p720	BENCH_SEED=720 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o721	BENCH_SEED=721	1000
+p721	BENCH_SEED=721 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o722	BENCH_SEED=722	1000
+p722	BENCH_SEED=722 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o723	BENCH_SEED=723	1000
+p723	BENCH_SEED=723 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
+o724	BENCH_SEED=724	1000
+p724	BENCH_SEED=724 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv	1000
