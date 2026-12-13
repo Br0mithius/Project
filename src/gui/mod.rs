@@ -29,6 +29,10 @@ use std::path::PathBuf;
 
 /// The web build: runs the app in the page's `<canvas id="app">`, on the in-memory data
 /// folder (`paths::web_data_dir`).
+/// At most this many card images are downloaded up front (Scryfall's "normal" scans are
+/// about 60-100 KB, so on a phone this is roughly 100 MB at most); others load when shown.
+const PREFETCH_MAX: usize = 1200;
+
 #[cfg(target_arch = "wasm32")]
 pub fn start_web() {
     use wasm_bindgen::JsCast;
@@ -48,6 +52,15 @@ pub fn start_web() {
             .await;
         if let Err(e) = started {
             web_sys::console::error_1(&e);
+            // Say so on the page (`cloStartFailed` in web/index.html) instead of a blank screen;
+            // the usual cause is a browser with WebGL turned off.
+            let detail = e.as_string().unwrap_or_else(|| format!("{:?}", e));
+            let global = js_sys::global();
+            if let Ok(f) = js_sys::Reflect::get(&global, &"cloStartFailed".into())
+                .and_then(|f| f.dyn_into::<js_sys::Function>())
+            {
+                let _ = f.call1(&global, &detail.into());
+            }
         }
     });
 }
@@ -699,12 +712,15 @@ impl GuiApp {
             app.start_data_download();
         }
         if app.settings.real_images {
-            // Fetch the images for everything you own up front (cached ones load from disk).
-            let owned: Vec<Card> = app
-                .coll
-                .counts
-                .keys()
+            // Fetch the images for everything you own and the open deck up front (cached
+            // ones load from disk, or on the web from the browser's cache), so they are
+            // there offline.
+            let mut names: Vec<&String> = app.coll.counts.keys().collect();
+            names.extend(app.deck.cards.keys().filter(|n| !app.coll.counts.contains_key(*n)));
+            let owned: Vec<Card> = names
+                .into_iter()
                 .filter_map(|n| app.db.get(n).cloned())
+                .take(PREFETCH_MAX)
                 .collect();
             app.images.prefetch(owned.iter());
         }

@@ -27,8 +27,26 @@
     // eframe draws into the canvas; hide the loading text once it has.
     new MutationObserver(() => { document.getElementById('loading')?.remove(); })
       .observe(document.getElementById('app'), { attributes: true });
+    // The app couldn't start (src/gui/mod.rs start_web): show why instead of a blank page.
+    window.cloStartFailed = (detail) => {
+      const d = document.createElement('div');
+      d.id = 'loading';
+      d.style.padding = '24px';
+      d.style.textAlign = 'center';
+      d.textContent = "The deck optimizer couldn't start in this browser: it needs WebGL, which is "
+        + 'turned off or unavailable here. Try another browser, or turn on hardware acceleration '
+        + 'in the browser settings. (' + detail + ')';
+      document.getElementById('app')?.remove();
+      document.body.appendChild(d);
+    };
     // Keep the app on the device for fast, offline starts (sw.js).
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    // Ask the browser to keep this site's storage (pool, decks, card images) even when the
+    // phone runs low on space; without this a browser may clear it after weeks unused.
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persisted().then((p) => p || navigator.storage.persist())
+        .then((p) => console.log(p ? 'storage: persistent' : 'storage: best effort (the browser may clear it)'));
+    }
   </script>
 </body>
 </html>
