@@ -35,3 +35,18 @@ unless they differ by more than 3 se (`export/values_redo_pool.tsv`). Bench on f
 717-724 on GitHub runners (run `pw_values_bench`, rows o = main values, p = redo-pool),
 same statistic and bar. The pre-registered replace export (seeds 709-716) is reported in
 full either way. Thanos gate 1022-1024 for whichever export is proposed.
+
+## Results
+- Replace export (pre-registered, seeds 709-716, local): -0.10 / -0.15 / -0.13 / -0.00 /
+  +0.04 / +0.13 / -0.18 / -0.13, mean **-0.07 ± 0.04**; 5-10 of 44 decks change per seed
+  (`bench_replace/`). Just inside "not worse beyond CI".
+- Redo-pool export (amendment, seeds 717-724, GitHub run pw_values_bench): -0.15 / +0.05 /
+  -0.04 / +0.03 / -0.05 / +0.04 / -0.01 / +0.01, mean **-0.02 ± 0.02**; 2-5 of 44 decks
+  change (`research/data/pw_values_bench/`). Flat.
+- Thanos gate: Brom's pool holds no planeswalker, so the Thanos build is the same deck under
+  all three value files (`pwgate_*.txt`, gap -0.17 ± 0.40 on the default gate seed; main's
+  builder_gate has no GATE_SEEDS yet, so 1022-1024 were not used). Not worse by construction.
+- Shipped: the redo-pool export (`data/sim_card_values_default.tsv`, stamped 30). The Theorist,
+  Jace Beleren +3.39 -> +4.35 mean over 12 decks; other planeswalkers move within about
+  ±0.4; non-planeswalker rows shift by the re-aligned deck offsets only (mean |d| 0.002,
+  max 0.21). Stamp 30 = values carried forward on SIM 30 per the drift check.
