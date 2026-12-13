@@ -2118,7 +2118,11 @@ pub mod exp {
         | WIN_REFIT
         | CMDR_BLOCK
         | COPY_AURA_HOST
-        | CHUMP_OPEN;
+        | CHUMP_OPEN
+        | PW_KEEP;
+    // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
+    // our own non-token planeswalker unless it's worth the planeswalker; +0.87 author /
+    // +0.90 +- 0.02 reviewer on fresh seeds, mostly in Drake's and JD's decks.
     // CHUMP_OPEN adopted at SIM_VERSION 28 (12 Dec; pilot, PR 134): a chump-only block
     // doesn't halve the race, +0.080 +- 0.012 on 8 fresh seeds (reviewer confirmed).
     // CMDR_BLOCK and COPY_AURA_HOST adopted at SIM_VERSION 26 (12 Dec; pilot, PR 127, seeds

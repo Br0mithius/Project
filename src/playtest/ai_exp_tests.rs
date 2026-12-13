@@ -1635,7 +1635,8 @@ fn pw_keep_keeps_the_planeswalker_alive() {
             .iter()
             .any(|(_, _, a)| matches!(a, Act::Activate(x, k) if *x == id && minus.contains(k)))
     };
-    assert!(run(0, 2), "default: the -2 kills it for three cards");
-    assert!(!run(exp::PW_KEEP, 2), "dying costs the planeswalker: +1 instead");
-    assert!(run(exp::PW_KEEP, 5), "at 5 the -2 leaves it alive");
+    // (Adopted at SIM 30: the bit now turns the rule off.)
+    assert!(!run(0, 2), "dying costs the planeswalker: +1 instead");
+    assert!(run(exp::PW_KEEP, 2), "off: the -2 kills it for three cards");
+    assert!(run(0, 5), "at 5 the -2 leaves it alive");
 }
