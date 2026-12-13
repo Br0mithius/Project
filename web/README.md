@@ -35,13 +35,18 @@ native build is unchanged):
   split too (`playtest::lab::farm`): every worker replays the playtests measured so far
   and plays its share of the next one's games; the page merges the shares and starts the
   next round. The report is the same as on one worker (a quick Lab on Thanos in headless
-  Chromium with 4 workers: 424 s against 1,305 s on one). The optimiser, card power, the
-  synergy test, the forecast and the season run on one worker each. Up to 8 workers (4 on phones and
+  Chromium with 4 workers: 424 s against 1,305 s on one). Card power and the synergy test
+  are split the same way (reviewer's run on 4 workers: card power 501 s against 1,226 s on
+  one, synergy 29 s against 124 s, identical results). The optimiser stays on one worker: it replays its candidate builds every round,
+  and split over 4 workers auto-build's refine didn't finish in 50 minutes. The forecast
+  and the season run on one worker each. Up to 8 workers (4 on phones and
   low-memory devices). A stopped job's worker is shut down and replaced; a job that
   crashes says so in the status line.
-- Network (`src/net.rs`): off, except card images, which the page fetches from Scryfall
-  and keeps in the browser (drawn stand-ins while offline). Rating updates are
-  desktop-only.
+- Network (`src/net.rs`): card images, which the page fetches from Scryfall and keeps in
+  the browser (drawn stand-ins while offline), and Scryfall tags: "Update ratings now"
+  downloads them on a worker (`webjobs::tags`), the only place a request may wait, with a
+  synchronous request that Scryfall's API allows from other sites. EDHREC, Playgroup.gg and
+  the card database download don't allow web pages and stay desktop-only.
 - Time: `web-time` (the browser clock) instead of `std::time`.
 - Dropped files can't be read yet; paste a list instead.
 - Playing a game by hand (Play tab): the desktop engine waits on a second thread for your

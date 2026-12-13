@@ -1059,6 +1059,12 @@ mod tests {
             assert!(b.se > 0.0);
         }
         assert_eq!(run(&vec![Vec::new(); 7]), old);
+        // Split over 3 web workers (`lab::farm`): the same measurements.
+        let farmed = crate::playtest::lab::farm::simulate(3, || {
+            let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+            measure_typical("t", deck, &[extra], opps, &rules, 40, 5, &done, &cancel, &own, &vanillas)
+        });
+        assert_eq!(farmed, same);
     }
 
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {
