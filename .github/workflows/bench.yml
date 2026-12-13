@@ -1,0 +1,128 @@
+name: bench
+# Builder benchmark runs on GitHub runners (research/tools/bench/README.md).
+# Runs on a work branch (never the default branch) when a push there changes
+# research/tools/bench/RUN.tsv, or by manual dispatch once this file is on the default
+# branch. It reads research/tools/bench/RUN.tsv there: one
+# job per row runs examples/builder_bench (built at the branch head) with the row's
+# environment and arguments on data/* + research/s5_setup/*, and the outputs are committed
+# back to the branch under research/data/<run>/.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [research/tools/bench/RUN.tsv]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      rows: ${{ steps.rows.outputs.rows }}
+      run: ${{ steps.rows.outputs.run }}
+    steps:
+      - name: Never on the default branch
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          echo "The bench commits results to the branch it runs on: start it on a work branch."
+          exit 1
+      - uses: actions/checkout@v4
+      - name: Read RUN.tsv
+        id: rows
+        run: |
+          f=research/tools/bench/RUN.tsv
+          run=$(grep -E '^#run=[A-Za-z0-9_]+$' "$f" | head -1 | cut -d= -f2)
+          [ -n "$run" ] || { echo "RUN.tsv needs a '#run=<name>' line"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "rows=$(grep -v '^#' "$f" | grep -v '^$' | cut -f1 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+      - name: System libraries for the GUI crate
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Build builder_bench
+        run: |
+          cargo build --profile ci --locked --example builder_bench
+          mkdir bin && cp target/ci/examples/builder_bench bin/
+          { echo "commit $(git rev-parse HEAD)"; rustc --version; sha256sum bin/builder_bench; } > bin/BINARY.txt
+          cat bin/BINARY.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin
+          path: bin/
+
+  bench:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        row: ${{ fromJson(needs.build.outputs.rows) }}
+    env:
+      ROW: ${{ matrix.row }}
+      OUT: research/data/${{ needs.build.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Run
+        run: |
+          chmod +x bin/builder_bench
+          data="$RUNNER_TEMP/data" && mkdir -p "$data" && cp data/* "$data/" 2>/dev/null; cp research/s5_setup/* "$data/"
+          line=$(grep -P "^$ROW\t" research/tools/bench/RUN.tsv)
+          envs=$(echo "$line" | cut -f2)
+          args=$(echo "$line" | cut -f3)
+          mkdir -p "$OUT"
+          echo "row $ROW env [$envs] args [$args] cores $(nproc)" | tee "$OUT/$ROW.txt"
+          # Only NAME=value words of [A-Z_]+=[A-Za-z0-9_.,/-]+ are passed on.
+          set --
+          for e in $envs; do echo "$e" | grep -qE '^[A-Z_]+=[A-Za-z0-9_.,/-]+$' && set -- "$@" "$e"; done
+          env "$@" BENCH_DUMP="$OUT/$ROW.dump.tsv" bin/builder_bench "$data" $args 2>"$OUT/$ROW.log" | tee -a "$OUT/$ROW.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.row }}
+          path: research/data/${{ needs.build.outputs.run }}/${{ matrix.row }}*
+          if-no-files-found: ignore
+
+  collect:
+    needs: [build, bench]
+    if: always() && needs.build.result == 'success' && github.ref_name != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      OUT: research/data/${{ needs.build.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: ${{ env.OUT }}
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Commit the results to the branch
+        run: |
+          [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ] || { echo "refusing to push to the default branch"; exit 1; }
+          cp bin/BINARY.txt "$OUT/BINARY.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "Bench $OUT results (run $GITHUB_RUN_ID)" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 15
+          done
+          exit 1

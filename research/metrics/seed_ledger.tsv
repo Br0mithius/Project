@@ -57,3 +57,8 @@ pod_compare	28501	28501	Pet Avengers H4 strongest pod (Will+Will+Drake)	2026-12-
 pod_compare	28601	28603	table-weighted values knock-on (28601 pod, 28603 field)	2026-12-13	
 builder_bench	669	683	table-weight values bench (TABLE_W 1.0 / 0.7 vs shipped; 669-673 read, 675-683 started and killed unread: spent)	2026-12-13	next free 685
 gate	1001	1002	SIM 28 Thanos gate (1001 shipped values, 1002 TABLE_W 1.0)	2026-12-13	next free 1003
+gate	1003	1008	Thanos gap analysis SIM 28 (1003-1005 auto-build variants with old avoid list; 1006-1008 after avoid.txt fix: -0.47/-0.03/-0.67)	2026-12-13	
+pod_compare	28701	28723	Thanos gap swap matrix (28701 pod, 28703 field, 6k games) and auto-build+swap confirms incl. Kree Sentinel for Saheeli (28721 pod, 28723 field)	2026-12-13	
+pod_compare	29901	29903	reviewer replication Kree Sentinel for Saheeli (29901 pod, 29903 field)	2026-12-13	
+gate	1009	1012	refine shrunk cuts (1009 exploratory: -0.67 both arms; 1010-1012 pre-registered, research/data/refine_shrink/PREREG.md)	2026-12-13	next free 1013
+builder_bench	685	700	refine shrunk cuts (685-692 BENCH_REFINE=3, variant 4096) and filler floor (693-700, variant 8192), pre-registered	2026-12-13	next free 701

@@ -56,53 +56,83 @@ fn main() {
     // `--refine` (as the app's auto-build does): the standard draft after a quick playtest
     // search, judged as variant 9999.
     let mut builds = builds;
+    // `REFINE_VARIANTS=<bits>,...`: also refine the draft built with each of those variants,
+    // the variant on during the refine stage too, judged as 10000 + bits (paired with 9999
+    // on the same games).
     if a.iter().any(|x| x == "--refine") {
-        let t0 = std::time::Instant::now();
-        // OPT_BUDGET_MIN=<m>: the app's time budget for refine (m minutes of this machine).
-        let progress = Progress::new();
-        if let Some(m) = std::env::var("OPT_BUDGET_MIN").ok().and_then(|v| v.parse().ok()) {
-            progress.set_budget(msh_deckbuilder::lab::budget_games(m));
+        let mut arms: Vec<u32> = vec![0];
+        if let Ok(v) = std::env::var("REFINE_VARIANTS") {
+            arms.extend(v.split(',').filter_map(|x| x.trim().parse::<u32>().ok()));
         }
-        let nominated = msh_deckbuilder::optimize::value_refine(
-            &builds[0],
-            &db,
-            &coll,
-            &rules,
-            &referee,
-            std::env::var("MSH_REFINE_GAMES")
+        for rv in arms {
+            BUILD_VARIANT.store(rv, Ordering::Relaxed);
+            let draft =
+                msh_deckbuilder::archetypes::autobuild(&cmd, &db, &coll, &rules, None, None).0;
+            let t0 = std::time::Instant::now();
+            // OPT_BUDGET_MIN=<m>: the app's time budget for refine (m minutes of this machine).
+            let progress = Progress::new();
+            if let Some(m) = std::env::var("OPT_BUDGET_MIN")
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(6000),
-            &progress,
-        )
-        .filter(|r| !r.steps.is_empty());
-        if let Some(r) = &nominated {
-            for n in &r.notes {
-                eprintln!("  nominated: {}", n);
+            {
+                progress.set_budget(msh_deckbuilder::lab::budget_games(m));
             }
-        }
-        let rep = if nominated.is_some() {
-            nominated
-        } else {
-            msh_deckbuilder::optimize::optimize(
-                &cmd,
-                &builds[0],
+            let nominated = msh_deckbuilder::optimize::value_refine(
+                &draft,
                 &db,
                 &coll,
                 &rules,
                 &referee,
-                msh_deckbuilder::lab::Effort::REFINE,
-                2,
+                std::env::var("MSH_REFINE_GAMES")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(6000),
                 &progress,
             )
-        };
-        let refined = match rep {
-            Some(r) if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) => r.best,
-            _ => builds[0].clone(),
-        };
-        eprintln!("refine stage took {:.0} s", t0.elapsed().as_secs_f32());
-        builds.push(refined);
-        variants.push(9999);
+            .filter(|r| !r.steps.is_empty());
+            if let Some(r) = &nominated {
+                for n in &r.notes {
+                    eprintln!("  nominated: {}", n);
+                }
+            }
+            let rep = if nominated.is_some() {
+                nominated
+            } else {
+                msh_deckbuilder::optimize::optimize(
+                    &cmd,
+                    &draft,
+                    &db,
+                    &coll,
+                    &rules,
+                    &referee,
+                    msh_deckbuilder::lab::Effort::REFINE,
+                    2,
+                    &progress,
+                )
+            };
+            if std::env::var_os("GATE_LAB_TEXT").is_some() {
+                if let Some(r) = &rep {
+                    for n in &r.notes {
+                        eprintln!("  [{}] {}", rv, n);
+                    }
+                    for st in &r.steps {
+                        eprintln!("  [{}] step {:?}", rv, st);
+                    }
+                }
+            }
+            let refined = match rep {
+                Some(r) if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) => r.best,
+                _ => draft.clone(),
+            };
+            BUILD_VARIANT.store(0, Ordering::Relaxed);
+            eprintln!(
+                "refine stage ({}) took {:.0} s",
+                rv,
+                t0.elapsed().as_secs_f32()
+            );
+            builds.push(refined);
+            variants.push(if rv == 0 { 9999 } else { 10000 + rv });
+        }
     }
     let gains = compare(
         &golden,

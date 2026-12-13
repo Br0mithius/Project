@@ -232,6 +232,46 @@ pub fn budget_games(minutes: f32) -> usize {
     (minutes * 60.0 * DECK_GAMES_PER_CORE_SECOND * cores) as usize
 }
 
+/// How far a card's measured value (`analysis::measured_power`) may sit from what it is worth
+/// in this deck against this lab's opponents, beyond the two measurements' own errors, in
+/// win-rate points. Fitted on 42 single swaps of the Thanos 75 list (6,000 paired games each,
+/// SIM 28, `research/data/refine_shrink/`): the swap's gain against the difference of the
+/// two cards' values, residual variance beyond game noise 0.01 in the Will/Drake/JD pod and
+/// 0.28 in the league field; 0.5 squared covers both.
+pub const VALUE_PRIOR_TAU: f32 = 0.5;
+
+/// What the card values predict for replacing `cut` with `add` in a deck led by
+/// `commander`: (worth of `cut` over `add`, its standard error), win-rate points. None when
+/// either card has no measured value (a basic, the 2/2 stand-in, an unmeasured card).
+pub fn value_prior(db: &CardDb, cut: &str, add: &str, commander: &str) -> Option<(f32, f32)> {
+    let c = crate::analysis::measured_power(db, cut, Some(commander))?;
+    let a = crate::analysis::measured_power(db, add, Some(commander))?;
+    Some((
+        c.value - a.value,
+        (c.se * c.se + a.se * a.se + VALUE_PRIOR_TAU * VALUE_PRIOR_TAU).sqrt(),
+    ))
+}
+
+/// A playtested worth (`Measure`, win-rate fraction) combined with the card values'
+/// prediction (`value_prior`, points), each weighted by how sure it is (inverse variance).
+/// With no prediction, the measurement unchanged. Standalone so another search (the
+/// interaction optimiser) can use the same prior.
+pub fn shrunk_worth(raw: &Measure, prior: Option<(f32, f32)>) -> Measure {
+    let Some((pm, ps)) = prior else {
+        return *raw;
+    };
+    let (pm, ps) = (pm / 100.0, ps.max(1e-3) / 100.0);
+    if raw.stderr <= 0.0 {
+        return *raw;
+    }
+    let (wr, wp) = (1.0 / (raw.stderr * raw.stderr), 1.0 / (ps * ps));
+    Measure {
+        gain: (raw.gain * wr + pm * wp) / (wr + wp),
+        stderr: (1.0 / (wr + wp)).sqrt(),
+        games: raw.games,
+    }
+}
+
 /// Seeds for each stage: every stage plays different games, so a change picked because it
 /// screened well is judged on games that didn't pick it.
 const SEED_WORTH: u64 = 0x1AB_0001;
@@ -909,9 +949,21 @@ pub fn explore_with(
     progress.set_stage("Trying additions from your pool");
     // The cards to make room from: the least valuable (a basic counts if one land fewer
     // measured well).
+    // Variant 4096: each card's worth shrunk toward what the card values say it should be
+    // (`shrunk_worth`), so a card that measured low by chance in 1,500 games isn't the
+    // first offered as a cut ahead of one the values know is weak.
+    let shrink = crate::analysis::variant_on(4096);
     let mut cut_rank: Vec<(String, f32)> = worth
         .iter()
-        .map(|w| (w.name.clone(), w.worth.gain))
+        .map(|w| {
+            let gain = if shrink {
+                shrunk_worth(&w.worth, value_prior(db, &w.name, &w.replacement, &commander.name))
+                    .gain
+            } else {
+                w.worth.gain
+            };
+            (w.name.clone(), gain)
+        })
         .collect();
     if let Some(m) = minus_land.as_ref().filter(|m| swap_ok(m)) {
         let g = out_a.diff(a_decks.len(), 0);
@@ -930,6 +982,23 @@ pub fn explore_with(
         })
         .map(|c| c.0.clone())
         .collect();
+    // `MSH_LAB_TRACE`: the cut ranking both ways (raw and shrunk worth) and the cuts tried.
+    if std::env::var_os("MSH_LAB_TRACE").is_some() {
+        for w in &worth {
+            let p = value_prior(db, &w.name, &w.replacement, &commander.name);
+            let sh = shrunk_worth(&w.worth, p);
+            eprintln!(
+                "lab trace: {:<34} raw {:+.2} ± {:.2}  prior {}  shrunk {:+.2} ± {:.2}",
+                w.name,
+                w.worth.gain * 100.0,
+                w.worth.stderr * 100.0,
+                p.map_or("-".to_string(), |(m, s)| format!("{:+.2} ± {:.2}", m, s)),
+                sh.gain * 100.0,
+                sh.stderr * 100.0
+            );
+        }
+        eprintln!("lab trace: cuts tried {:?}", cuts);
+    }
     for name in &adds {
         if !heuristic.contains_key(name) {
             if let Some(c) = db.get(name) {
@@ -1669,6 +1738,21 @@ impl LabReport {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shrunk_worth_weights_by_precision() {
+        let raw = Measure { gain: -0.012, stderr: 0.012, games: 1500 };
+        // No prior: unchanged.
+        assert_eq!(shrunk_worth(&raw, None), raw);
+        // Prior +1.0 ± 1.2 pts, as precise as the measurement: halfway, error / sqrt 2.
+        let s = shrunk_worth(&raw, Some((1.0, 1.2)));
+        assert!((s.gain - (-0.001)).abs() < 1e-6, "{}", s.gain);
+        assert!((s.stderr - 0.012 / 2f32.sqrt()).abs() < 1e-6);
+        assert_eq!(s.games, 1500);
+        // A much more precise prior dominates.
+        let s = shrunk_worth(&raw, Some((0.5, 0.12)));
+        assert!((s.gain - 0.005).abs() < 0.0003, "{}", s.gain);
+    }
+
     use super::*;
 
     #[test]
