@@ -593,7 +593,7 @@ fn quick_label() -> &'static str {
         "Optimise deck (about 7 min)"
     };
     #[allow(unreachable_code)]
-    "Optimise deck (up to 3 min)"
+    "Optimise deck (about 4 min)"
 }
 
 fn thorough_label() -> &'static str {

@@ -118,7 +118,8 @@ impl From<EffortWire> for Effort {
 }
 
 impl Effort {
-    /// Up to about 3 minutes in the app (`budget_minutes`).
+    /// A 3-minute budget in the app (`budget_minutes`); the whole-deck race's floor (1,000 games a
+    /// candidate) can take it over, to about 4 minutes on 4 cores at 75 cards.
     pub const QUICK: Effort = Effort {
         name: "quick",
         screen: 800,

@@ -6,7 +6,8 @@
 //! the one the unsplit job gives.
 //!
 //! `cargo run --profile ci --example opt_farm -- <data dir> <deck file> <quick|thorough|refine>
-//!  <budget deck-games, 0 = none> <slices> [check]` (`check`: also run it unsplit and compare)
+//!  <budget deck-games, 0 = none> <slices, 0 = unsplit only> [check]` (`check`: also run it
+//!  unsplit and compare)
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::lab::{Effort, Progress};
@@ -58,6 +59,21 @@ fn main() {
         );
         (r, p.done.load(Relaxed))
     };
+    // 0 slices: the unsplit job only (as the desktop runs it), timed.
+    if slices == 0 {
+        let t = Instant::now();
+        let (r, done) = go();
+        println!("unsplit: {:.0} s, {} deck-games", t.elapsed().as_secs_f64(), done);
+        if let JobResult::Opt(Some(r)) = &r {
+            for n in &r.notes {
+                println!("note: {n}");
+            }
+            for l in msh_deckbuilder::optimize::differences(&r.start, &r.best) {
+                println!("{l}");
+            }
+        }
+        return;
+    }
     let t0 = Instant::now();
     // `OPT_FARM_MEMO=<file>`: start from (and save) the phases' outcomes, to time replays.
     let memo_file = std::env::var("OPT_FARM_MEMO").ok();
