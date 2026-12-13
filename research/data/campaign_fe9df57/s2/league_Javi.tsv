@@ -1,0 +1,9 @@
+# measure_commander: Super-Skrull - deck research/data/campaign_fe9df57/inputs/decks/league_Javi.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Rick Jones, Destined Sidekick | Mild-Mannered Librarian | Feldon's Cane | Giant Growth | Eaten Alive || Ravening Warg | Afterthought Sentry | Mazemind Tome | Nullpriest of Oblivion | Carnivorous Cultivator || Break Under Pressure | Vindictive Triumph | Vampire Nighthawk | My Precious | Dependable Quinjet || Deadly Plot | Gollum, Silent Slinker | Billowing Shriekmass | Elektra, Daughter of the Hand | She-Hulk, Jade Defender || Wrecking Gecko | Cosmic Cube | Gilded Lotus | Blasphemous Edict | Needletooth Pack || Old Fat Spider | Archway Angel | The Thing, Ben Grimm | Aggressive Mammoth | Earth's Mightiest Heroes || Verdant Kraken | Gate Colossus | Meteor Golem | Preposterous Proportions | Ruric Thar, Magecrusher
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Garruk, Veiled Butcher	own	0.067	0.406	600	0.257	0.241	1400	0.200	0.208	30	91	2026-12-13
+Ajani Resolute	outside	-0.267	0.432	600	0.086	0.232	1400	-0.020	0.208	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	0.733	0.622	600	0.229	0.232	1400	0.380	0.247	30	91	2026-12-13
+Garruk, Curse Breaker	outside	0.067	0.469	600	0.443	0.247	1400	0.330	0.223	30	91	2026-12-13
+Liliana, Dreadhorde General	outside	0.233	0.541	600	0.300	0.247	1400	0.280	0.237	30	91	2026-12-13
+Vivien Reid	outside	-0.767	0.398	600	-0.057	0.199	1400	-0.270	0.183	30	91	2026-12-13

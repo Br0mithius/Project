@@ -1,0 +1,9 @@
+# measure_commander: Bard the Bowman - deck research/data/campaign_fe9df57/inputs/decks/peer_Bard_the_Bowman.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Agent Maria Hill | Diviner of Victory | Guiding Hydra | Expedition Map | Aegis Turtle || Samut, Tyrant of Naktamun | The Wondrous Wasp | Vow to Erebor | Devout Decree | Fellwar Stone || I Am Iron Man | Captain America, Wings of Freedom | Banishing Light | Ajani, Caller of the Pride | Cephalid Inkmage || Traxos, Academy Guardian | Homunculus Horde | Squad Rallier | Ravenhill Flock | Semester Foreseer || Saheeli, Consul of Oversight | Archmage of Runes | Undulating Witness | Avengers Assemble! | Fumigate || Arcanis the Omnipotent | Archway Angel | Curator of Destinies | Guarded Heir | Self-Reflection || Omniscience | Drogskol Reaver | Meteor Golem | Emrakul, the Exigent Doom | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Chandra, Chill of Compliance	own	-0.033	1.040	600	-0.029	0.564	1400	-0.030	0.503	30	91	2026-12-13
+The Theorist, Jace Beleren	own	5.800	1.509	600	1.443	0.802	1400	2.750	0.721	30	91	2026-12-13
+Ajani Resolute	outside	0.167	1.028	600	-0.029	0.582	1400	0.030	0.511	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	1.000	0.909	600	0.543	0.492	1400	0.680	0.439	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-0.167	1.070	600	-0.743	0.578	1400	-0.570	0.516	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	3.000	1.102	600	1.186	0.607	1400	1.730	0.538	30	91	2026-12-13

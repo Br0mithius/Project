@@ -1,0 +1,7 @@
+# measure_commander: Bilbo, Thief in the Night - deck research/data/campaign_fe9df57/inputs/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Goblin Firebomb | Super Intelligence | Expedition Map | Aegis Turtle | Most Decrepit Old Bird || Hydraulic Helper | Loki, God of Mischief | A.I.M. Synthoids | Living Library | Ravenous Amulet || Rune-Sealed Wall | Ultron, Artificial Malevolence | The Black Arrow | Burnished Hart | Enchanted River's Grasp || High Fae Trickster | Solemn Simulacrum | Homunculus Horde | Juggernaut | Bigfin Bouncer || Jace, Reality Sculptor | Gandalf, Wandering Wizard | Voracious Greatshark | Yargle, Goliath of Otaria | Archmage of Runes || Time Stop | Lake-town Mariners | Self-Reflection | Archive Arbiter | Curator of Destinies || Emrakul, the Exigent Doom | Atlantis Attacks | The Ten Rings | Tolarian Terror | Multiversal Incursion
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Chandra, Chill of Compliance	outside	0.400	0.812	600	-0.429	0.399	1400	-0.180	0.371	30	91	2026-12-13
+Jace, Reality Sculptor	outside	4.233	1.044	600	-0.714	0.417	1400	0.770	0.428	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	1.567	0.980	600	0.500	0.469	1400	0.820	0.441	30	91	2026-12-13
+The Theorist, Jace Beleren	outside	7.567	1.262	600	3.000	0.611	1400	4.370	0.571	30	91	2026-12-13
