@@ -5362,7 +5362,10 @@ impl GuiApp {
             .id_salt("coll_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                egui::Grid::new("coll").striped(true).min_col_width(0.0).show(ui, |ui| {
+                // Phone: rows close together (the buttons are already finger-sized), so a
+                // screen shows about 15 cards instead of 10.
+                let row_gap = if Self::narrow(ui) { 2.0 } else { ui.spacing().item_spacing.y };
+                egui::Grid::new("coll").striped(true).min_col_width(0.0).spacing(vec2(ui.spacing().item_spacing.x, row_gap)).show(ui, |ui| {
                     for (name, n) in rows {
                         let card = self.db.get(&name).cloned();
                         if step_button(ui, " - ").on_hover_text(format!("Remove one {}", name)).clicked() {

@@ -332,8 +332,9 @@ impl GuiApp {
 /// A one-line summary with the full explanation behind a "(?)": shown on hover, and kept
 /// open below the line by a click or tap (a phone has no hover).
 pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
-    // Keyed by where it is drawn as well as its text, so two identical lines open separately.
-    let id = ui.make_persistent_id(("help", short));
+    // Keyed by where it is drawn (parent and position) as well as its text, so two identical
+    // lines open separately.
+    let id = ui.make_persistent_id(("help", short, ui.next_auto_id()));
     let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(short).weak());
