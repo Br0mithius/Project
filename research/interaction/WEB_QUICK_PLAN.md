@@ -41,8 +41,9 @@ Per seed, quick: +0.37, +0.21, +0.43, 0, 0, 0, 0, +0.38; thorough: +1.11, +1.21,
 +2.72, +0.49, +1.77, +1.06. Thorough beat quick on every seed (-1.30 ± 0.26). Search opponents
 agree (quick +0.17, thorough +1.37).
 
-Decision per the rule: both CIs exclude 0. Quick rounds down to 0, so its label says "a small gain
-(about +0.2)"; thorough quotes "about +1". For comparison (other seeds, SMALL_PLAN.md) the small Deep
+Decision per the rule: both CIs exclude 0. Quick rounds down to 0, so its label says the gain is small
+("under +0.5", reviewer PR 169); thorough quotes "about +1". On phones the small Deep plan is
+shown first and highlighted (coordinator, 14 Dec); quick is labelled "mostly confirms the build". For comparison (other seeds, SMALL_PLAN.md) the small Deep
 plan gave +1.01 ± 0.18 over the same kind of start in about 8 min in a 4-worker browser: on a phone,
 the small Deep plan (or thorough, ~3x the time for ~+1.5) is the better use of time than quick, which
-mostly confirms a refined build. Whether phones should default to Deep is left to the coordinator/Brom.
+mostly confirms a refined build. 
