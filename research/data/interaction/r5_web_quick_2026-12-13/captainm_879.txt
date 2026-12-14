@@ -1,0 +1,64 @@
+refine stage: 735 s, no change
+app quick optimiser: 305 s, 53000 deck-games (budget 46800), changed the start
+optimiser took 1040 s
+thorough swap search: 1844 s, 327554 deck-games, changed the start
+judged [search opponents] optimised vs start: +3.43 ± 0.39 (table +2.67 ± 0.50, league +3.75 ± 0.51; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +2.24 ± 0.38 (table +1.98 ± 0.48, league +2.35 ± 0.50; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.75 ± 0.51 (table -, league +2.75 ± 0.51; 6000 games per set)
+judged [held-out peer half] thorough swap search vs start: +1.53 ± 0.49 (table -, league +1.53 ± 0.49; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.33 ± 0.51 (table -, league +3.33 ± 0.51; 6000 games per set)
+judged [built-in test gauntlet] thorough swap search vs start: +1.35 ± 0.50 (table -, league +1.35 ± 0.50; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Long-Bodied Grey Dog
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

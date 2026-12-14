@@ -1,0 +1,73 @@
+refine stage: 1043 s, changed the auto-build
+app quick optimiser: 146 s, 24000 deck-games (budget 46800), no change
+optimiser took 1189 s
+thorough swap search: 1956 s, 327430 deck-games, changed the start
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +4.42 ± 0.47 (table +3.70 ± 0.66, league +4.73 ± 0.62; 6000 games per set)
+judged [search opponents] auto-build vs start: -2.93 ± 0.40 (table -3.50 ± 0.55, league -2.68 ± 0.52; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] thorough swap search vs start: +4.13 ± 0.59 (table -, league +4.13 ± 0.59; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.62 ± 0.53 (table -, league -1.62 ± 0.53; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] thorough swap search vs start: +3.28 ± 0.66 (table -, league +3.28 ± 0.66; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.08 ± 0.56 (table -, league -4.08 ± 0.56; 6000 games per set)
+final deck (King T'Challa):
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Extravagant Replication
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Futurist Forge
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+7 Island
+1 Kindred Judgment
+1 Lake-town
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mazemind Tome
+1 Mind Stone
+1 Path of Ancestry
+11 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sol Ring
+1 Sphinx of False Conclusions
+1 Sphinx of the Final Word
+1 Surveillance Room
+1 The Arkenstone
+1 The Lord of the Eagles
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Theorist, Jace Beleren
+1 The Vision
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+
