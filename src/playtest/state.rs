@@ -5716,11 +5716,37 @@ impl<'a> Game<'a> {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;
-        let ctrl = self.perms[i].ctrl as usize;
         // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
         // "whenever a creature with power 4 or greater enters" looks at.
         self.recalc();
+        self.entered(id);
+        self.recalc();
+    }
+
+    /// `after_enter` for permanents that entered at the same time ("create a token that's a
+    /// copy of each creature ..."): one recalc for all of them, then each one's enter
+    /// triggers and events, with the others already on the battlefield (CR 603.6a: abilities
+    /// that trigger on the event see every permanent that entered with it).
+    pub fn after_enter_together(&mut self, ids: &[u32]) {
+        if self.auditing() {
+            for &id in ids {
+                if let Some(i) = self.idx(id) {
+                    self.audit_enter(i);
+                }
+            }
+        }
+        self.recalc();
+        for &id in ids {
+            self.entered(id);
+        }
+        self.recalc();
+    }
+
+    /// What follows a permanent's entering, the board already recalculated: its enter
+    /// triggers, Sagas' lore, living weapon, naming, and the enter events.
+    fn entered(&mut self, id: u32) {
         let Some(i) = self.idx(id) else { return };
+        let ctrl = self.perms[i].ctrl as usize;
         let snap = self.perms[i].clone();
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).
@@ -5818,7 +5844,6 @@ impl<'a> Game<'a> {
                 self.emit(Ev::Tokens, ctrl, Some(id));
             }
         }
-        self.recalc();
     }
 
     // ------------------------------------------------------------ triggers

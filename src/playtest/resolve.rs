@@ -422,6 +422,10 @@ fn counted(phrase: &str) -> (&str, u64) {
     (&phrase[from as usize..to as usize], facts)
 }
 
+/// The most tokens one player controls (`Game::tokens_made`): a safety net against
+/// unbounded token growth.
+pub const TOKEN_CAP: usize = 1000;
+
 impl<'a> Game<'a> {
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
@@ -451,10 +455,18 @@ impl<'a> Game<'a> {
     /// two Parallel Lives make four times as many). "Creature tokens" (Parallel Lives, Ojer
     /// Taq) multiplies only creature tokens; "if one or more tokens would be created"
     /// without "under your control" (Primal Vigor) applies to every player.
+    ///
+    /// A safety net, not a rule: no player gets more than `TOKEN_CAP` tokens. Self-copying
+    /// tokens double without limit (Homunculus Horde, which every copy of triggers again,
+    /// with a draw engine drawing a second card on every player's turn: 17,000 tokens by
+    /// round 22 under Propaganda), and every effect then costs time in the board's size;
+    /// the game is decided long before the cap.
     pub fn tokens_made(&self, p: usize, n: i32, creature: bool) -> i32 {
         if n <= 0 {
             return n;
         }
+        let have = self.perms.iter().filter(|x| x.ctrl as usize == p && x.is_token()).count();
+        let room = TOKEN_CAP.saturating_sub(have) as i64;
         let mut f: i64 = 1;
         for x in &self.perms {
             for a in self.abilities_of(x) {
@@ -484,7 +496,7 @@ impl<'a> Game<'a> {
                 f = (f * m).min(1 << 10);
             }
         }
-        (n as i64 * f).min(i32::MAX as i64) as i32
+        (n as i64 * f).min(room).min(i32::MAX as i64) as i32
     }
 
     /// How many counters of `kind` end up on a permanent player `p` controls (a creature or
@@ -10178,8 +10190,13 @@ impl<'a> Game<'a> {
         // planeswalker, sacrifice this creature"' (Face Yourself): kept while its controller
         // has a planeswalker.
         let unless_walker = sac_at_end && text.contains("if you don't control a planeswalker");
+        // All the copies are created at once (one event, CR 111.1, 603.6a): they enter
+        // together, then each one's enter abilities trigger (`after_enter_together`). How
+        // many each model makes depends only on whether it's a creature (`tokens_made`).
+        let (k_creature, k_other) = (self.tokens_made(me, n, true), self.tokens_made(me, n, false));
+        let mut own_enters: Vec<(u32, CardRef)> = Vec::new();
         for m in &token_models {
-            let k = self.tokens_made(me, n, m.is(T_CREATURE));
+            let k = if m.is(T_CREATURE) { k_creature } else { k_other };
             for _ in 0..k.min(10) {
                 let t = self.make_token(
                     me,
@@ -10198,12 +10215,11 @@ impl<'a> Game<'a> {
                     self.ext.sac_unless_walker.push(id);
                 }
                 made.push(id);
-                self.after_enter(t);
             }
         }
         for (r, model) in &models {
             let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
-            let k = self.tokens_made(me, n, creature);
+            let k = if creature { k_creature } else { k_other };
             for _ in 0..k.min(10) {
                 let t = self.new_perm(me, me, Some(*r), Tok::Other);
                 let x = &mut self.perms[t];
@@ -10234,14 +10250,19 @@ impl<'a> Game<'a> {
                     self.ext.sac_unless_walker.push(id);
                 }
                 made.push(id);
-                self.after_enter(t);
+                own_enters.push((id, *r));
+            }
+        }
+        self.after_enter_together(&made);
+        for &(id, r) in &own_enters {
+            {
                 // Its own enters abilities trigger too.
-                for (ai, a) in self.card(*r).abilities.iter().enumerate() {
+                for (ai, a) in self.card(r).abilities.iter().enumerate() {
                     if matches!(a.trig, Trig::Enters) {
                         self.pending.push(Pending {
                             ctrl: me as u8,
                             source: Some(id),
-                            card: *r,
+                            card: r,
                             back: false,
                             ability: ai as u16,
                             snapshot: None,

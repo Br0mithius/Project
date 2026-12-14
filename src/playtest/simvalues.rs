@@ -188,7 +188,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    colours, fitted toward his real record; Drake rebuilt from a smaller pool (same ramp,
 //    counters and World War Hulk) toward his (both in-sample; research/burst_turns_2026-12-13.md).
 //    Card values and benches measured against the old table are stale.
-pub const SIM_VERSION: u32 = 32;
+// 33: token copies made by one effect enter together (CR 111.1, 603.6a: one recalc, then
+//    each copy's enter triggers, seeing the others; a copied "whenever another creature you
+//    control enters" counts every copy made with it), the token-doubler count is made once
+//    per effect, and no player gets more than 1,000 tokens (resolve::TOKEN_CAP, a safety
+//    net: Homunculus Horde's self-copies hung builder bench seed 753 at 17,679 permanents).
+//    40 of 10k league games (seed 7001) and 35 of 10k peer games (seed 7002) change; win
+//    rates move by 0.1 point at most; hero Thanos S5 29.98 and Thanos 75 23.59, the same as
+//    SIM 32 (20k, seeds 9410/9411) (PR 172).
+pub const SIM_VERSION: u32 = 33;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
