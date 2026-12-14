@@ -1130,7 +1130,7 @@ fn stats_are_capped_instead_of_wrapping() {
     assert_eq!(g.perms[i].damage, cap);
     // A wide number is capped, not cut to its low 16 bits: a 70,000/70,000 token (70,000
     // as an i16 is 4,464).
-    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]);
+    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]).unwrap();
     assert_eq!((g.perms[tok].p, g.perms[tok].base_t), (cap, cap));
 }
 
@@ -1203,7 +1203,7 @@ pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> 
 }
 
 pub(super) fn token(g: &mut Game, p: usize, power: i32) -> u32 {
-    let i = g.make_token(p, power, power, 0, vec![]);
+    let i = g.make_token(p, power, power, 0, vec![]).unwrap();
     g.perms[i].sick = false;
     g.perms[i].id
 }
@@ -7114,14 +7114,14 @@ fn draconic_visitor_turns_artifact_tokens_into_dragons() {
     fire_card(&mut g, 1, 0, None);
     let goblins = g.perms.iter().filter(|x| x.tok != Tok::None).count();
     assert_eq!(goblins, 2, "Goblin tokens are not doubled");
-    let id = g.make_item(0, "treasure");
+    let id = g.make_item(0, "treasure").unwrap();
     g.recalc();
     let x = perm(&g, id);
     assert!(x.is_creature() && x.has(FLYING), "a Dragon, not a Treasure");
     assert_eq!((x.p, x.t), (5, 5));
     assert_eq!(x.subtypes, vec!["dragon".to_string()]);
     // The opponent's Treasures are still Treasures.
-    let id = g.make_item(1, "treasure");
+    let id = g.make_item(1, "treasure").unwrap();
     assert!(!perm(&g, id).is_creature());
 }
 
@@ -13140,7 +13140,7 @@ fn audit_garruk_draws_for_its_own_beast() {
     let mut g = game(&[&d, &d]);
     let gk = put(&mut g, 0, 1);
     let before = g.players[0].hand.len();
-    let i = g.make_token(0, 4, 4, 0, vec![]);
+    let i = g.make_token(0, 4, 4, 0, vec![]).unwrap();
     g.after_enter(i);
     g.run_pending();
     assert_eq!(
@@ -13470,7 +13470,7 @@ fn token_ability_table_matches_its_shortcut() {
         (Tok::Equip(1, 0), false),
     ];
     for (tok, has) in kinds {
-        let i = g.make_token(0, 1, 1, 0, vec![]);
+        let i = g.make_token(0, 1, 1, 0, vec![]).unwrap();
         g.perms[i].tok = tok;
         g.perms[i].card = None;
         let n = g.abilities_of(&g.perms[i]).len();

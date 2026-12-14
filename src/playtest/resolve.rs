@@ -3728,6 +3728,18 @@ impl<'a> Game<'a> {
         self.emit_about(Ev::Counters, x.ctrl as usize, &x);
     }
 
+    /// Can player `p` get another token (`TOKEN_CAP`)?
+    pub fn token_room(&self, p: usize) -> bool {
+        self.perms.iter().filter(|x| x.ctrl as usize == p && x.is_token()).count() < TOKEN_CAP
+    }
+
+    /// A token for `ctrl` (`new_perm`), or None at the cap (`TOKEN_CAP`): every token is
+    /// created through here, `make_token` or `make_item`.
+    pub fn new_token(&mut self, ctrl: usize, owner: usize, card: Option<CardRef>, tok: Tok) -> Option<usize> {
+        self.token_room(ctrl).then(|| self.new_perm(ctrl, owner, card, tok))
+    }
+
+    /// A creature token (None at the cap: `new_token`).
     pub fn make_token(
         &mut self,
         ctrl: usize,
@@ -3735,8 +3747,8 @@ impl<'a> Game<'a> {
         t: i32,
         kw: u32,
         subtypes: Vec<String>,
-    ) -> usize {
-        let i = self.new_perm(ctrl, ctrl, None, Tok::Creature);
+    ) -> Option<usize> {
+        let i = self.new_token(ctrl, ctrl, None, Tok::Creature)?;
         let x = &mut self.perms[i];
         x.base_p = stat(p);
         x.base_t = stat(t);
@@ -3746,21 +3758,22 @@ impl<'a> Game<'a> {
         x.t = stat(t);
         x.kw = kw;
         x.subtypes = subtypes;
-        i
+        Some(i)
     }
 
-    pub fn make_item(&mut self, ctrl: usize, kind: &str) -> u32 {
+    /// An artifact token ("treasure", "food", ...): its id, or None at the cap.
+    pub fn make_item(&mut self, ctrl: usize, kind: &str) -> Option<u32> {
         self.make_item_tapped(ctrl, kind, false)
     }
 
     /// `make_item`, entering tapped or not; returns the token's id.
-    pub fn make_item_tapped(&mut self, ctrl: usize, kind: &str, tapped: bool) -> u32 {
+    pub fn make_item_tapped(&mut self, ctrl: usize, kind: &str, tapped: bool) -> Option<u32> {
         if let Some((p, t, kw, subs)) = self.artifact_tokens_become(ctrl) {
-            let i = self.make_token(ctrl, p, t, kw, subs);
+            let i = self.make_token(ctrl, p, t, kw, subs)?;
             self.perms[i].tapped = tapped;
             let id = self.perms[i].id;
             self.after_enter(i);
-            return id;
+            return Some(id);
         }
         let tok = match kind {
             "treasure" | "powerstone" | "gold" => Tok::Treasure,
@@ -3786,12 +3799,12 @@ impl<'a> Game<'a> {
             }
             _ => Tok::Other,
         };
-        let i = self.new_perm(ctrl, ctrl, None, tok);
+        let i = self.new_token(ctrl, ctrl, None, tok)?;
         self.perms[i].sick = false;
         self.perms[i].tapped = tapped;
         let id = self.perms[i].id;
         self.after_enter(i);
-        id
+        Some(id)
     }
 
     /// Discards a card the player chooses (the worst one).
@@ -3903,7 +3916,7 @@ impl<'a> Game<'a> {
     /// its enter triggers queued.
     pub(crate) fn enter_token_copy(&mut self, me: usize, r: CardRef) -> Option<usize> {
         let c = self.card(r);
-        let t = self.new_perm(me, me, Some(r), Tok::Other);
+        let t = self.new_token(me, me, Some(r), Tok::Other)?;
         let id = self.perms[t].id;
         self.after_enter(t);
         for (k, a) in c.abilities.iter().enumerate() {
@@ -4056,7 +4069,9 @@ impl<'a> Game<'a> {
                             angels
                                 .clone()
                                 .unwrap_or((p as i32, t as i32, kw, subtypes.clone()));
-                        let i = self.make_token(ctrl as usize, p, t, kw, subs);
+                        let Some(i) = self.make_token(ctrl as usize, p, t, kw, subs) else {
+                            break;
+                        };
                         self.after_enter(i);
                     }
                 }
@@ -6248,14 +6263,15 @@ impl<'a> Game<'a> {
                 if text.contains("recruit") {
                     if let Some(&c) = self.players[me].graveyard.get(before) {
                         if !self.players[me].cards[c as usize].is(T_LAND) {
-                            let i = self.make_token(
+                            if let Some(i) = self.make_token(
                                 me,
                                 1,
                                 1,
                                 0,
                                 vec!["human".into(), "soldier".into()],
-                            );
-                            self.after_enter(i);
+                            ) {
+                                self.after_enter(i);
+                            }
                         }
                     }
                 }
@@ -6511,12 +6527,16 @@ impl<'a> Game<'a> {
                 };
                 for _ in 0..n.min(cap) {
                     if let Some((p, t, kw, subs)) = dragons.clone() {
-                        let i = self.make_token(me, p, t, kw, subs);
+                        let Some(i) = self.make_token(me, p, t, kw, subs) else {
+                            break;
+                        };
                         made.push(self.perms[i].id);
                         self.after_enter(i);
                         continue;
                     }
-                    let i = self.make_token(me, *power, *toughness, kw, subs.clone());
+                    let Some(i) = self.make_token(me, *power, *toughness, kw, subs.clone()) else {
+                        break;
+                    };
                     if artifact {
                         self.perms[i].types |= T_ARTIFACT;
                     }
@@ -6594,7 +6614,7 @@ impl<'a> Game<'a> {
                 let tapped = text.contains(&format!("tapped {}", kind));
                 let mut made = Vec::new();
                 for _ in 0..n.min(10) {
-                    made.push(self.make_item_tapped(to, &kind, tapped));
+                    made.extend(self.make_item_tapped(to, &kind, tapped));
                 }
                 // "... named Sturdy Shield ... Attach it to ~" (U.S.Agent).
                 if kind.starts_with("equipment") && text.contains("attach it to ~") {
@@ -8201,7 +8221,9 @@ impl<'a> Game<'a> {
                 let i = match jace {
                     Some(i) => i,
                     None => {
-                        let i = self.new_perm(me, me, None, Tok::Jace);
+                        let Some(i) = self.new_token(me, me, None, Tok::Jace) else {
+                            return;
+                        };
                         self.perms[i].sick = false;
                         self.after_enter(i);
                         self.perms
@@ -8262,7 +8284,9 @@ impl<'a> Game<'a> {
                 let i = match army {
                     Some(i) => i,
                     None => {
-                        let i = self.new_perm(me, me, None, Tok::Army);
+                        let Some(i) = self.new_token(me, me, None, Tok::Army) else {
+                            return;
+                        };
                         self.perms[i].colors = 1 << 2;
                         if let Some(s) = kind {
                             self.perms[i].subtypes.push(s.to_string());
@@ -10198,13 +10222,15 @@ impl<'a> Game<'a> {
         for m in &token_models {
             let k = if m.is(T_CREATURE) { k_creature } else { k_other };
             for _ in 0..k.min(10) {
-                let t = self.make_token(
+                let Some(t) = self.make_token(
                     me,
                     m.base_p as i32,
                     m.base_t as i32,
                     m.kw | if haste { HASTE } else { 0 },
                     m.subtypes.clone(),
-                );
+                ) else {
+                    break;
+                };
                 let x = &mut self.perms[t];
                 x.tok_src = m.tok_src;
                 x.colors = m.colors;
@@ -10221,7 +10247,9 @@ impl<'a> Game<'a> {
             let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
             let k = if creature { k_creature } else { k_other };
             for _ in 0..k.min(10) {
-                let t = self.new_perm(me, me, Some(*r), Tok::Other);
+                let Some(t) = self.new_token(me, me, Some(*r), Tok::Other) else {
+                    break;
+                };
                 let x = &mut self.perms[t];
                 if let Some(m) = model {
                     // Copiable values: printed P/T and keywords, not counters or damage.
@@ -10820,7 +10848,9 @@ impl<'a> Game<'a> {
                     .iter()
                     .filter(|(k, _)| with.contains(k))
                     .fold(0, |m, (_, b)| m | b);
-                let i = self.make_token(o, p, t, kw, token_subtypes(text));
+                let Some(i) = self.make_token(o, p, t, kw, token_subtypes(text)) else {
+                    return;
+                };
                 // Abilities in quotes, a name ("The Void, a legendary ... token with "The
                 // Void attacks each combat if able""): the card's token.
                 if let Some(r) = ctx
@@ -11121,8 +11151,9 @@ impl<'a> Game<'a> {
                 });
                 if let (Some(o), [p, t]) = (ctrl, pt.as_slice()) {
                     if self.players.get(o).is_some_and(|pl| pl.alive) {
-                        let i = self.make_token(o, *p, *t, 0, token_subtypes(text));
-                        self.after_enter(i);
+                        if let Some(i) = self.make_token(o, *p, *t, 0, token_subtypes(text)) {
+                            self.after_enter(i);
+                        }
                     }
                 }
             }

@@ -1606,7 +1606,7 @@ fn self_copying_tokens_stop_at_the_cap() {
         g.run_pending();
     };
     for _ in 0..resolve::TOKEN_CAP - 1 {
-        let t = g.make_token(0, 1, 1, 0, vec!["squirrel".into()]);
+        let t = g.make_token(0, 1, 1, 0, vec!["squirrel".into()]).unwrap();
         g.after_enter(t);
     }
     g.run_pending();
@@ -1614,27 +1614,30 @@ fn self_copying_tokens_stop_at_the_cap() {
     assert_eq!(tokens(&g), resolve::TOKEN_CAP, "one more copy, up to the cap");
     copy(&mut g);
     assert_eq!(tokens(&g), resolve::TOKEN_CAP, "none past it");
+    // Every other way to make a token stops there too (`Game::new_token`).
+    assert!(g.make_item(0, "treasure").is_none());
+    assert!(g.make_token(0, 1, 1, 0, vec![]).is_none());
+    assert!(g.make_token(1, 1, 1, 0, vec![]).is_some(), "the cap is per player");
 }
 
 /// Face Yourself on a board of hundreds of tokens (a Squirrel Girl deck): the copies enter
-/// together and the spell resolves in reasonable time (builder bench seed 753 hung here).
+/// together, so the board is recalculated a fixed number of times, not once or twice per
+/// copy (builder bench seed 753 hung on 15,754 copies, each one recalculating the board).
 #[test]
-fn face_yourself_copies_a_big_token_board_quickly() {
+fn face_yourself_recalcs_once_for_all_its_copies() {
     let db = db();
     let d = prep_db(&db, &["Face Yourself", "The Unbeatable Squirrel Girl", "Swamp"]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
     for _ in 0..300 {
-        let t = g.make_token(1, 1, 1, 0, vec!["squirrel".into()]);
+        let t = g.make_token(1, 1, 1, 0, vec!["squirrel".into()]).unwrap();
         g.after_enter(t);
     }
     g.run_pending();
-    let before = g.perms.len();
-    let t0 = std::time::Instant::now();
+    let ticks = g.tick;
     resolve_as(&mut g, 0, 0);
-    let ms = t0.elapsed().as_millis();
     let made = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count();
-    eprintln!("face yourself: {} perms before, {} copies, {} ms", before, made, ms);
     assert_eq!(made, 300, "a copy of each Squirrel");
-    assert!(ms < 2000, "{ms} ms");
+    let recalcs = g.tick - ticks;
+    assert!(recalcs < 30, "{recalcs} recalcs for 300 copies");
 }

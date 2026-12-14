@@ -166,7 +166,7 @@ fn token_copies_have_their_own_dies_triggers() {
     let t = g.new_perm(0, 0, Some((0, 0)), Tok::Other);
     g.after_enter(t);
     // A plain creature token dies with it: no trigger of its own.
-    let plain = g.make_token(0, 1, 1, 0, vec!["spirit".into()]);
+    let plain = g.make_token(0, 1, 1, 0, vec!["spirit".into()]).unwrap();
     g.after_enter(plain);
     for x in g.perms.iter_mut() {
         x.damage = 9;
