@@ -112,3 +112,5 @@ pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on to
 campaign	92	94	campaign_a043502 (SIM 32): s1 seed 92, s2 seed 93, s3 cut-line seed 94; --typical-seed 2	2026-12-13	next campaign from 95
 builder_bench	747	754	SIM 32 values campaign_a043502: main vs A (s1+s2) vs B (+cut line), pre-registered	2026-12-13	next free 755
 builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	next free 1031
+deck_compare	32101	32101	SIM 32 values export A Thanos build (Lockup for Ghalta) vs main build, field 24k	2026-12-14	
+pod_compare	32103	32103	same, brom_top_table mix 24k	2026-12-14	
