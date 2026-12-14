@@ -1085,28 +1085,6 @@ pub fn deep(
     })
 }
 
-/// Deep optimise with its games split over the workers (`interact::optimize` under
-/// `playtest::lab::farm`, as card power): the same answer as on one thread.
-#[allow(clippy::too_many_arguments)]
-pub fn deep(
-    deck: &Deck,
-    coll: &Collection,
-    rules: &Rules,
-    plan: crate::interact::Plan,
-    rounds: usize,
-    weight: f32,
-    progress: Arc<crate::lab::Progress>,
-    tx: Sender<crate::optimize::JobResult>,
-) -> bool {
-    let p = progress.clone();
-    let job = Job::Deep { deck: deck.clone(), plan, rounds, weight };
-    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
-        if let Some(r) = r {
-            let _ = tx.send(r);
-        }
-    })
-}
-
 /// Measured card power on a worker (`simvalues::PoolJob::run`).
 #[allow(clippy::too_many_arguments)]
 pub fn measure(
