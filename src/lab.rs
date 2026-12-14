@@ -2317,6 +2317,8 @@ mod tests {
             explore(&p)
         };
         let one = budgeted().expect("finished");
+        // The budget does cut it short (else this would pass with the budget ignored).
+        assert_ne!(body(&one), body(&r));
         let farmed = crate::playtest::lab::farm::simulate(3, budgeted).expect("finished");
         assert_eq!(body(&farmed), body(&one));
     }
