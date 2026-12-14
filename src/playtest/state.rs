@@ -4883,7 +4883,9 @@ impl<'a> Game<'a> {
         }
         for (ctrl, p, t, kind) in wolves {
             if self.players[ctrl].alive {
-                let w = self.make_token(ctrl, p, t, 0, vec![kind]);
+                let Some(w) = self.make_token(ctrl, p, t, 0, vec![kind]) else {
+                    continue;
+                };
                 self.note(|| {
                     format!(
                         "  P{} creates a {}/{} token (death exiled instead)",
@@ -5757,10 +5759,11 @@ impl<'a> Game<'a> {
             let c = self.card(r);
             // (The legend rule is a state-based action: `legend_rule`.)
             if c.living_weapon {
-                let g = self.new_perm(ctrl, ctrl, None, Tok::Germ);
-                self.perms[g].sick = true;
-                if let Some(e) = self.idx(id) {
-                    self.attach_to(e, self.perms[g].id);
+                if let Some(g) = self.new_token(ctrl, ctrl, None, Tok::Germ) {
+                    self.perms[g].sick = true;
+                    if let Some(e) = self.idx(id) {
+                        self.attach_to(e, self.perms[g].id);
+                    }
                 }
             }
             // A Saga enters with a lore counter (CR 715.3a) - two with Doc Samson's "that

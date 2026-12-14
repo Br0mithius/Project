@@ -2074,10 +2074,11 @@ impl<'a> Game<'a> {
                 }
             }
             if offspring && c.offspring.is_some() {
-                let t = self.new_perm(p, p, Some((list as u8, idx)), Tok::Other);
-                self.perms[t].base_p = 1;
-                self.perms[t].base_t = 1;
-                self.after_enter(t);
+                if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
+                    self.perms[t].base_p = 1;
+                    self.perms[t].base_t = 1;
+                    self.after_enter(t);
+                }
             }
         } else {
             let abilities: &'a [SimAbility] = if back {
