@@ -110,10 +110,11 @@ baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, 
 pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
 baseline	31081	31081	burst turns thread: league-wide random pods, Drake rebuild variants (in-sample fit)	2026-12-13	fit
 pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on top-table mix (32013), Will/Will/Drake (32015), 66-spare screen on the mix (32017)	2026-12-13	see doc
-pod_compare	32021	32031	burst turns thread SIM 32: Dec 17 list on top-table mix by targeting case (focus on Brom 32021, on Will 32023, none 32025) and 66-spare screens per case (32027/32029/32031)	2026-12-14	exploratory
+pod_compare	32021	32037	burst turns thread: Dec 17 list on top-table mix by targeting case (focus on Brom 32021, on Will 32023 via local MSH_FOCUS_OPP hook = PR 167 --focus-opp, none 32025), 66-spare screens per case (32027/32029/32031), Thor Odinson confirm (32033/32035/32037)	2026-12-14	no swap holds
 pod_compare	35001	35099	trade targets thread SIM 32: pool/shop candidate screens for the Dec 17 list (mix, Will/Will/Drake; focus on Brom / Will / none)	2026-12-14	exploratory
 pod_compare	33001	33004	reviewer: PR 161 and PR 167 checks	2026-12-14	review
 baseline	33101	33104	reviewer: PR 161	2026-12-14	review
 builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
 builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
 identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review
+pod_compare	33005	33006	reviewer: PR 168 spot checks (no focus, focus on Will)	2026-12-14	review
