@@ -2308,5 +2308,16 @@ mod tests {
         let farmed = crate::playtest::lab::farm::simulate(3, || explore(&Progress::new()))
             .expect("finished");
         assert_eq!(body(&farmed), body(&r));
+        // With a budget that cuts it short (the web worker gets the page's), split or not:
+        // the same report.
+        let budget = progress.done.load(Ordering::Relaxed) / 2;
+        let budgeted = || {
+            let p = Progress::new();
+            p.set_budget(budget);
+            explore(&p)
+        };
+        let one = budgeted().expect("finished");
+        let farmed = crate::playtest::lab::farm::simulate(3, budgeted).expect("finished");
+        assert_eq!(body(&farmed), body(&one));
     }
 }
