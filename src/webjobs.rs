@@ -89,7 +89,8 @@ enum Job {
     /// The commander ranking's options `slice`, `slice + slices`, ...
     Rank { slice: usize, slices: usize },
     /// One Playtest Lab phase: against the next table (`table::gauntlet`) or the league.
-    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool },
+    /// `budget`: the phase's time budget in deck-games (`lab::Progress::budget`; 0: none).
+    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool, budget: usize },
     /// One slice of a job split over the workers (`playtest::lab::farm`): the games
     /// already measured, and which games of the next batch this worker plays.
     Farmed {
@@ -267,9 +268,10 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             }
             ser(&out)
         }
-        Job::Lab { commander, deck, effort, table: vs_table } => {
+        Job::Lab { commander, deck, effort, table: vs_table, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
+            p.set_budget(budget);
             report_lab(p.clone());
             let report = if vs_table {
                 crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &table(), &p)
@@ -997,7 +999,10 @@ pub fn lab(
     tx: Sender<(bool, Option<crate::lab::LabReport>)>,
 ) -> bool {
     let p = progress.clone();
-    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table };
+    // The page's budget for the phase (`Progress::for_effort`): the worker keeps to it, as
+    // the desktop does.
+    let budget = progress.budget.load(Relaxed);
+    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table, budget };
     // Split over the workers each round times only itself: the report shows the phase's.
     let started = js_sys::Date::now();
     run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
