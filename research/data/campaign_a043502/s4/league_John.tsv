@@ -1,0 +1,7 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck research/data/campaign_a043502/inputs/decks/league_John.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Reptil, Dinomorpher | Serpent Specialist | Rapid Rescue | Key to the Side-Door | Vibranium Energy Daggers || Dwarven Mattock | Ravenous Amulet | Marwyn, the Preserver | Medic's Kitesail | Woodland Weavemaster || Elven Raft-Steerer | Trygon Predator | Great Gilded Boat | Beast-Kin Ranger | Pia, Aether Ascetic || Elvish Regrower | Uneasy Partings | Juggernaut | Dwynen, Gilt-Leaf Daen | Thranduil's Company || Shipwreck Dowser | Icewind Elemental | Undulating Witness | Wakandan Royal Guard | Garruk, Curse Breaker || Old Fat Spider | Vinelasher Adept | Quakestrider Ceratops | Ruric Thar, Biomagus | Steel Hellkite || Multiversal Incursion | Meteor Golem | Omnipresence | Ghalta the Unstoppable | Pelakka Wurm
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Beorn the Fierce	outside	2.408	0.455	2400	0.507	0.211	5600	1.077	0.201	32	95	2026-12-14
+Captain America's Shield	outside	0.492	0.404	2400	-0.225	0.198	5600	-0.010	0.184	32	95	2026-12-14
+Llanowar Elves	outside	2.450	0.456	2400	0.311	0.206	5600	0.952	0.199	32	95	2026-12-14
+Self-Reflection	outside	1.033	0.400	2400	0.239	0.186	5600	0.477	0.177	32	95	2026-12-14

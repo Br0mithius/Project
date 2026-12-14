@@ -1,0 +1,7 @@
+# measure_commander: Bilbo, Thief in the Night - deck research/data/campaign_a043502/inputs/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Spectral Sailor | Fleeting Distraction | Key to the Side-Door | Aegis Turtle | Most Decrepit Old Bird || Old Thrush | Elvenking's Harper | Loki, God of Mischief | Shuri, Wakandan Inventor | Troop of Ponies || Adaptive Automaton | Enchanted River's Grasp | Sphinx's Approach | Commander's Sphere | Cancel || Plan for All Outcomes | Micromancer | Uncharted Voyage | Homunculus Horde | Leyline Axe || Gilded Lotus | Banner of Kinship | Fateful Discovery | Voracious Greatshark | Undulating Witness || Self-Reflection | Archive Arbiter | Curator of Destinies | Grappling Kraken | Lake-town Mariners || Multiversal Incursion | Tolarian Terror | Sphinx of the Final Word | Emrakul, the Exigent Doom | Meteor Golem
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Jace, Reality Sculptor	outside	1.325	0.431	2400	0.275	0.203	5600	0.590	0.192	32	95	2026-12-14
+Kaito, Cunning Infiltrator	outside	1.867	0.451	2400	0.471	0.217	5600	0.890	0.203	32	95	2026-12-14
+Protege's Awakening	outside	0.533	0.410	2400	0.329	0.211	5600	0.390	0.192	32	95	2026-12-14
+Ravenhill Flock	outside	1.117	0.391	2400	0.346	0.206	5600	0.577	0.186	32	95	2026-12-14

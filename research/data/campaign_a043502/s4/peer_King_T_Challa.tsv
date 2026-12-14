@@ -1,0 +1,7 @@
+# measure_commander: King T'Challa - deck research/data/campaign_a043502/inputs/decks/peer_King_T_Challa.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Agent Maria Hill | Most Decrepit Old Bird | Fleeting Distraction | Goblin Firebomb | Stature, Size Shifter || Medic's Kitesail | Brave Brawler | Iron Hills Blacksmith | Gleaming Splendor | Mystic Archaeologist || Dazzling Angel | Velvetwing Butterflies | Gateway Sneak | Atlantean Cavalry | Quake, Agent of S.H.I.E.L.D. || Traxos, Scourge Eternal | Homunculus Horde | Micromancer | Prayer of Binding | Lightshell Duo || Invisible Woman, Sue Storm | Yargle, Goliath of Otaria | Way of the Mind Sculptor | Gandalf, Wandering Wizard | Jace, Reality Sculptor || Time Stop | Extravagant Replication | Arcanis the Omnipotent | Austere Command | Archway Angel || Return to the Light Realms | Kindred Judgment | Emrakul, the Exigent Doom | Tolarian Terror | Atlantis Attacks
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Confiscate	own	2.308	0.698	2400	1.375	0.423	5600	1.655	0.363	32	95	2026-12-14
+Kaito, Cunning Infiltrator	outside	2.425	0.539	2400	1.804	0.366	5600	1.990	0.303	32	95	2026-12-14
+Kindred Judgment	outside	1.383	0.608	2400	0.571	0.383	5600	0.815	0.324	32	95	2026-12-14
+Lunar Insight	outside	1.383	0.554	2400	2.339	0.384	5600	2.053	0.316	32	95	2026-12-14
