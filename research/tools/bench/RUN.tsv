@@ -1,18 +1,10 @@
-#run=values_sim32_bench
+#run=values_sim32_bench_b
 # id	env (NAME=value words)	builder_bench args after the data dir
-m747	BENCH_SEED=747	1000
-a747	BENCH_SEED=747 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m748	BENCH_SEED=748	1000
-a748	BENCH_SEED=748 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m749	BENCH_SEED=749	1000
-a749	BENCH_SEED=749 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m750	BENCH_SEED=750	1000
-a750	BENCH_SEED=750 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m751	BENCH_SEED=751	1000
-a751	BENCH_SEED=751 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m752	BENCH_SEED=752	1000
-a752	BENCH_SEED=752 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m753	BENCH_SEED=753	1000
-a753	BENCH_SEED=753 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
-m754	BENCH_SEED=754	1000
-a754	BENCH_SEED=754 VALUES=research/data/campaign_a043502/export/values_A.tsv	1000
+b747	BENCH_SEED=747 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b748	BENCH_SEED=748 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b749	BENCH_SEED=749 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b750	BENCH_SEED=750 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b751	BENCH_SEED=751 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b752	BENCH_SEED=752 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b753	BENCH_SEED=753 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
+b754	BENCH_SEED=754 VALUES=research/data/campaign_a043502/export/values_B.tsv	1000
