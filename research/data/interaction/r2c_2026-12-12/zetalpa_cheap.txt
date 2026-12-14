@@ -1,0 +1,78 @@
+refined start in 1 s
+== Zetalpa, Primal Dawn round 1 (616 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 7.15 with pairs (gamma 0, lambda 1.0165087073435803), 7.15 cards only, 12.87 predicting 0, noise floor 6.49
+Proposal (predicted +8.54 ± 1.64): out Fíli the Pathfinder, Herald of Eternal Dawn, Kindred Judgment, Leyline Axe, Take Up the Shield, Valkyrie's Call | in Murdock's Crusade, Arcane Signet, The Ten Rings, Enlightened Confidant, Exemplar of Light, Hinterland Sanctifier
+Confirmed on fresh games: +3.42 ± 0.54 -> kept
+  best bench cards (model): The Ten Rings +1.80; Hinterland Sanctifier +0.89; Exemplar of Light +0.86; Murdock's Crusade +0.55; Enlightened Confidant +0.42; Banishing Light +0.22
+  weakest deck cards (model): Fíli the Pathfinder -0.93; Leyline Axe -0.76; Valkyrie's Call -0.62; Kindred Judgment -0.55; Take Up the Shield -0.51; Herald of Eternal Dawn -0.47
+== Zetalpa, Primal Dawn round 2 (508 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 8.93 with pairs (gamma 1, lambda 1.3559699395939089), 9.01 cards only, 12.10 predicting 0, noise floor 6.96
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Kindred Judgment +0.49; Swords to Plowshares +0.46; Solemn Simulacrum +0.39; Herald of Eternal Dawn +0.33; Healer's Hawk +0.31; Karn, Argent Defender +0.05
+  weakest deck cards (model): Fellwar Stone -0.54; Murdock's Crusade -0.51; Super-Soldier Serum -0.42; Enlightened Confidant -0.42; Political Triumph -0.40; Captain America's Shield -0.33
+  pair -0.19: out Captain Marvel, Earth's Protector + in Take Up the Shield
+  pair -0.18: out Super-Adaptoid + in Worn Powerstone
+  pair -0.16: out Helpful Hunter + in Prayer of Binding
+  pair +0.16: in Herald of Eternal Dawn + in Solemn Simulacrum
+  pair +0.15: out Captain Marvel, Earth's Protector + out Murdock's Crusade
+  pair +0.15: out Murdock's Crusade + in Worn Powerstone
+  pair +0.15: out Political Triumph + in Worn Powerstone
+  pair -0.15: out Ghalta the Immovable + in Soul-Guide Lantern
+optimiser took 1124 s
+judged [search opponents] optimised vs start: +3.53 ± 0.47 (table +2.91 ± 0.61, league +3.79 ± 0.62; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.64 ± 0.58 (table -, league +2.64 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.30 ± 0.59 (table -, league +1.30 ± 0.59; 8000 games per set)
+final deck (Zetalpa, Primal Dawn):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Enlightened Confidant
+1 Exemplar of Light
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Hinterland Sanctifier
+1 Inspiring Overseer
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Murdock's Crusade
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Super-Soldier Serum
+1 Surveillance Room
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+

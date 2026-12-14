@@ -1,0 +1,77 @@
+refine stage: 1453 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (986 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.88 with pairs (gamma 0.3, lambda 0.5239374445728741), 5.89 cards only, 12.74 predicting 0, noise floor 4.38
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.70, cards-only model 5.56, builder's scores 12.81 (rescaled 7.13), predicting 0 31.52. Pairs - cards +0.14 [95% -0.37, +0.61]; cards - builder -1.58 [95% -3.53, +0.25]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Roads Go Ever, Ever On +0.68; Mind Stone -0.02; Divine Resilience -0.09; Karn, Argent Defender -0.12; Liliana the Faultless -0.24; Exemplar of Light -0.27
+  weakest deck cards (model): Ancestor Dragon -0.65; Day of Judgment -0.62; Take Up the Shield -0.44; Generous Revival -0.43; Fellwar Stone -0.41; Dazzling Angel -0.41
+  pair +0.20: in Arcane Signet + in White Widow, Free Agent
+  pair -0.17: in Surgical Precision + in Banishing Light
+  pair -0.14: out Cosmic Cube + in Prayer of Binding
+  pair +0.14: out Hero in Training + in Soul-Guide Lantern
+  pair +0.14: in Divine Resilience + in Healer's Hawk
+  pair +0.14: in Solemn Simulacrum + in Crusader of Odric
+  pair +0.14: out Ghalta the Immovable + in Raise the Past
+  pair +0.13: out Take Up the Shield + out The Arkenstone
+optimiser took 2439 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -3.26 ± 0.42 (table -2.53 ± 0.53, league -3.57 ± 0.55; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -3.65 ± 0.52 (table -, league -3.65 ± 0.52; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.78 ± 0.50 (table -, league -4.78 ± 0.50; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Day of Judgment
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Murdock's Crusade
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

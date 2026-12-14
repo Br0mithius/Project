@@ -1,0 +1,107 @@
+refined start in 5 s
+== Nick Fury, Agent of S.H.I.E.L.D. round 1 (1715 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 1.46 with pairs (gamma 0.3, lambda 0.41365532604745087), 1.48 cards only, 2.89 predicting 0, noise floor 1.67
+Proposal (predicted +10.36): out Avengers Assemble!, Fateshaper Aspirant, Garruk's Uprising, Old Fat Spider Can't See Me, Phyrexian Arena, The Master of Lake-town | in Tinybones, Pocket Nuisance, Confiscate, Ghalta the Immovable, Mindseeker Oculus, Fellwar Stone, Restore with Empathy
+Confirmed on fresh games: +6.87 ± 0.39 -> kept
+  best bench cards (model): Confiscate +1.02; Tinybones, Pocket Nuisance +0.82; Ghalta the Immovable +0.71; Restore with Empathy +0.67; Arcane Signet +0.59; Fellwar Stone +0.59
+  weakest deck cards (model): The Master of Lake-town -1.04; Avengers Assemble! -0.99; Phyrexian Arena -0.94; Fateshaper Aspirant -0.94; Garruk's Uprising -0.92; Old Fat Spider Can't See Me -0.74
+  pair -0.09: out Twinflame Tyrant + in Restore with Empathy
+  pair -0.09: out Fateshaper Aspirant + out The Vision
+  pair -0.09: out Kwia Vigorbloom + out Twinflame Tyrant
+  pair -0.09: in Old Fat Spider + in Fierce Empath
+  pair -0.08: out Twinflame Tyrant + in Self-Reflection
+  pair +0.08: out Fateshaper Aspirant + out Mister Fantastic, Reed Richards
+  pair -0.08: in Twisted Fates + in Zombify
+  pair -0.08: out Twinflame Tyrant + in Arcane Signet
+== Nick Fury, Agent of S.H.I.E.L.D. round 2 (1689 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 1.64 with pairs (gamma 0.1, lambda 0.24124452107853045), 1.66 cards only, 3.92 predicting 0, noise floor 2.77
+Proposal (predicted +5.67): out Austere Command, Craftwork Crusher, Mister Fantastic, Reed Richards, Saheeli, Jewel of Avishkar, Training Regimen, Way of the Mentor | in Political Triumph, Arcane Signet, Way of the Paradox, Super Intelligence, Zombify, Self-Reflection
+Confirmed on fresh games: +4.26 ± 0.44 -> kept
+  best bench cards (model): Self-Reflection +0.48; Way of the Paradox +0.46; Arcane Signet +0.44; Zombify +0.42; Political Triumph +0.29; Old Fat Spider Can't See Me +0.21
+  weakest deck cards (model): Saheeli, Jewel of Avishkar -0.78; Craftwork Crusher -0.74; Training Regimen -0.57; Way of the Mentor -0.54; Austere Command -0.51; Mister Fantastic, Reed Richards -0.43
+  pair +0.07: out Rune-Scarred Demon + in Elvish Regrower
+  pair +0.07: out Kwia Vigorbloom + in Doc Samson, Super Psychiatrist
+  pair +0.07: out Arbiter of Woe + in Elvish Regrower
+  pair -0.07: out Lunar Insight + out Scrawling Crawler
+  pair -0.06: out Saheeli, Jewel of Avishkar + in Skyship Buccaneer
+  pair -0.06: out Tinybones, Pocket Nuisance + in Bilbo Baggins, Burglar
+  pair -0.06: out The Vision + in Greenhouse Propagator
+  pair +0.06: out Craftwork Crusher + in Crux of Fate
+optimiser took 3409 s
+optimised vs start on gate games: +11.53 ± 0.38
+final deck (Nick Fury, Agent of S.H.I.E.L.D.):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Avengers Tower
+1 Baxter Building
+1 Blasphemous Act
+1 Bloodfell Caves
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dedicated Commons
+1 Dismal Backwater
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fellwar Stone
+1 Formidable Commons
+1 Futurist Forge
+1 Garruk, Curse Breaker
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 Gleaming Splendor
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hapatra, the Desert Fang
+1 Hedron Archive
+1 Hero in Training
+1 Hidden Lair
+1 Innovative Commons
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Jungle Hollow
+1 Konstrari Annex
+1 Kwia Vigorbloom
+1 Lunar Insight
+1 Meticulous Commons
+1 Mindseeker Oculus
+1 Part in Friendship
+1 Path of Ancestry
+1 Plains
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Technologies
+1 Quilled Greatwurm
+1 Restore with Empathy
+1 Rugged Highlands
+1 Rune-Scarred Demon
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Shipwreck Marsh
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Stingerquill Annex
+1 Super Intelligence
+1 Surveillance Room
+1 Swiftwater Cliffs
+1 The Arkenstone
+1 The Coming of Galactus
+1 The Vision
+1 Theorix Annex
+1 Tinybones, Pocket Nuisance
+1 Training Compound
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Twinflame Tyrant
+1 Valkyrie's Call
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wind-Scarred Crag
+1 Zombify
+

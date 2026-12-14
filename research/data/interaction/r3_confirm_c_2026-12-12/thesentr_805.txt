@@ -1,0 +1,88 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== The Sentry, Golden Guardian round 1 (1527 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.29 with pairs (gamma 0.3, lambda 0.48299852953839184), 5.33 cards only, 12.42 predicting 0, noise floor 4.04
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.72, cards-only model 6.87, builder's scores 14.15 (rescaled 9.05), predicting 0 31.66. Pairs - cards -0.14 [95% -0.53, +0.24]; cards - builder -2.18 [95% -4.09, -0.16]
+Proposal (predicted +6.18 ± 2.39): out Ancestor Dragon, Arcane Signet, Captain America's Shield, Fateshaper Aspirant, Fellwar Stone, Take Up the Shield | in Leyline Axe, Charming Prince, Solemn Simulacrum, Day of Judgment, Banishing Light, Thalia, the Survivor
+Confirmed on fresh games: +3.67 ± 0.54 -> kept
+  best bench cards (model): Leyline Axe +0.39; Thalia, the Survivor +0.11; Solemn Simulacrum +0.02; Charming Prince +0.01; Day of Judgment -0.14; Exemplar of Light -0.18
+  weakest deck cards (model): Captain America's Shield -1.65; Take Up the Shield -0.88; Fellwar Stone -0.67; Arcane Signet -0.64; Ancestor Dragon -0.49; Fateshaper Aspirant -0.39
+  pair +0.19: out Captain Marvel, Earth's Protector + out Crystal Barricade
+  pair +0.17: in Banishing Light + in Thalia, the Survivor
+  pair +0.16: out H.E.R.B.I.E. Scout Unit + in Banishing Light
+  pair -0.14: out Gleaming Splendor + in Panther Pounce
+  pair -0.14: out Captain Marvel, Earth's Protector + in Gleaming Barrier
+  pair +0.14: in Banishing Light + in Leonin Vanguard
+  pair -0.14: out Captain America, Super-Soldier + out Crystal Barricade
+  pair +0.14: out Ancestor Dragon + in Day of Judgment
+== The Sentry, Golden Guardian round 2 (1366 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.58 with pairs (gamma 0.1, lambda 0.5373936784061133), 4.59 cards only, 12.20 predicting 0, noise floor 4.26
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.81, cards-only model 4.78, builder's scores 12.96 (rescaled 7.32), predicting 0 30.25. Pairs - cards +0.03 [95% -0.42, +0.48]; cards - builder -2.54 [95% -4.38, -0.87]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Roads Go Ever, Ever On +0.15; Healer's Hawk +0.14; Mind Stone -0.09; Moment of Glory -0.19; White Widow, Free Agent -0.19; Liliana the Faultless -0.22
+  weakest deck cards (model): Crystal Barricade -0.93; Charming Prince -0.83; Banishing Light -0.74; Ghalta the Immovable -0.57; Fíli the Pathfinder -0.48; H.E.R.B.I.E. Scout Unit -0.37
+  pair -0.05: out Celebrate the Mountain-king + out The Vision
+  pair -0.05: out Herald of Eternal Dawn + in Take Up the Shield
+  pair +0.05: in Arcane Signet + in Fateshaper Aspirant
+  pair +0.05: out Mazemind Tome + in Stasis Snare
+  pair +0.05: out Zetalpa, Primal Dawn + in Take Up the Shield
+  pair +0.05: out Charming Prince + in Web Up
+  pair -0.05: out Captain Marvel, Earth's Protector + out Day of Judgment
+  pair +0.05: out Fumigate + out Inspiring Overseer
+optimiser took 4695 s
+judged [search opponents] optimised vs start: +3.80 ± 0.53 (table +3.27 ± 0.72, league +4.03 ± 0.70; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.10 ± 0.66 (table -, league +2.10 ± 0.66; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.13 ± 0.67 (table -, league +2.13 ± 0.67; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Banishing Light
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Charming Prince
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Mind Stone
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

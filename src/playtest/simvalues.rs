@@ -175,7 +175,20 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    fresh seeds, mostly Drake's and JD's decks. League and peer games change. Thanos's hero
 //    rate drops about 1.3 points because Drake's and JD's planeswalkers now survive: the field
 //    got stronger, not a regression (the Thanos gate was not worse in review).
-pub const SIM_VERSION: u32 = 30;
+// 31: the bots' threat weighting (`ai::weight_from`) takes `exp` in f64 and rounds it to f32,
+//    so the web build plays the same games as the desktop (the browser's f32 `expf` differed
+//    in the last bit). The f32 result moves by one bit for some inputs: league games are
+//    identical (10k, seed 7711), about 1 in 10k peer games plays differently (seed 7712),
+//    results checksums unchanged (reviewer, PR 154).
+// 32: the league table and peer field change (no engine change; bot code added behind off
+//    bits 69-71): no non-token
+//    planeswalkers in any opponent deck (Brom: no real deck runs one), each refilled from the
+//    same pool; Drake gains World War Hulk; Will rebuilt as a burst-Voltron deck (Desert
+//    Were-Worm, Dain Ironfoot, his equipment, eight Mountains) from every league card in his
+//    colours, fitted toward his real record; Drake rebuilt from a smaller pool (same ramp,
+//    counters and World War Hulk) toward his (both in-sample; research/burst_turns_2026-12-13.md).
+//    Card values and benches measured against the old table are stale.
+pub const SIM_VERSION: u32 = 32;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

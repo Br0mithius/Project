@@ -1,0 +1,80 @@
+refine stage: 461 s, no change
+== Black Widow, Double Agent round 1 (463 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.52 with pairs (gamma 1, lambda 0.9102526646369773), 3.58 cards only, 4.41 predicting 0, noise floor 3.32
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.40, cards-only model 3.49, builder's scores 6.25 (rescaled 4.26), predicting 0 7.62. Pairs - cards -0.09 [95% -0.26, +0.04]; cards - builder -0.77 [95% -1.50, -0.10]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Archive Arbiter +0.33; Too Evil to Stay Dead +0.27; Swords to Plowshares +0.24; Exsanguinate +0.22; Ancestor Dragon +0.12; Fíli the Pathfinder +0.08
+  weakest deck cards (model): The Arkenstone -0.33; The Kingpin of Crime -0.32; Ghalta the Immovable -0.25; Reverent Howl -0.23; Zombify -0.23; Along the Crooked Way -0.19
+  pair +0.13: out Way of the Mentor + out Plains
+  pair +0.13: out Way of the Mentor + in Swamp
+  pair +0.12: out Cast Away Doubt + out Plains
+  pair +0.12: out Cast Away Doubt + in Swamp
+  pair -0.11: out Cast Away Doubt + in Unliving Legionnaire
+  pair -0.11: out Super-Adaptoid + out Swamp
+  pair -0.11: out Super-Adaptoid + in Plains
+  pair +0.10: out Reverent Howl + out Plains
+optimiser took 924 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Along the Crooked Way
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inside Information
+1 Inspiring Overseer
+1 Long-Bodied Grey Dog
+1 Marauding Blight-Priest
+1 Massacre Wurm
+1 Meticulous Commons
+1 Mind Stone
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Overwrite the Multiverse
+1 Painful Quandary
+1 Path of Ancestry
+8 Plains
+1 Political Triumph
+1 Reverent Howl
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Arkenstone
+1 The Kingpin of Crime
+1 The Mind Stone
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zombify
+

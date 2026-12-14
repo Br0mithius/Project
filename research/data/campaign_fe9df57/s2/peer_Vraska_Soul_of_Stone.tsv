@@ -1,0 +1,12 @@
+# measure_commander: Vraska, Soul of Stone - deck research/data/campaign_fe9df57/inputs/decks/peer_Vraska_Soul_of_Stone.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Super Speed | Key to the Side-Door | Vandalblast | Stromkirk Noble | Yuriko, Hope from the Shadows || Charming Prince | Origin of the Avengers | Pacifism | Team Tactics | Campus Crier || Koth, the Geomancer | Fulminous Forte | Fiery Annihilation | Frostbite Pyromental | Memory Trap || Spider-Woman, Secret Agent | Heartstring Puller | Chandra, Torch of Defiance | H.E.R.B.I.E. Scout Unit | Mockingbird, Ace Agent || Wonder Man, Hollywood Hero | Fateful Discovery | Ingenious Leonin | Dragon Trainer | Jace, Reality Sculptor || Thranduil's Decree | Kiora of Fire and Ashes | Shivan Dragon | Grappling Kraken | Steel Hellkite || Tolarian Terror | Craterclaw Colossus | Kindred Judgment | Ovika, Enigma Goliath | Stone-Giant of High Pass
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Unrelenting	own	0.667	1.348	600	3.443	0.853	1400	2.610	0.721	30	91	2026-12-13
+Chandra, Flameshaper	own	-0.667	1.085	600	0.729	0.665	1400	0.310	0.568	30	91	2026-12-13
+The Theorist, Jace Beleren	own	4.967	1.306	600	5.129	0.830	1400	5.080	0.701	30	91	2026-12-13
+Ajani Resolute	outside	-0.767	0.911	600	0.100	0.601	1400	-0.160	0.502	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	1.733	0.954	600	1.957	0.646	1400	1.890	0.535	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	-0.267	0.896	600	0.814	0.580	1400	0.490	0.487	30	91	2026-12-13
+Chandra, Torch of Defiance	outside	0.900	0.947	600	0.671	0.609	1400	0.740	0.512	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-0.767	0.874	600	-0.257	0.559	1400	-0.410	0.471	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	-0.100	0.906	600	1.457	0.595	1400	0.990	0.497	30	91	2026-12-13

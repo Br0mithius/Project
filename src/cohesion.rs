@@ -418,7 +418,12 @@ pub fn is_filler_for(card: &Card, db: &crate::db::CardDb, commander: Option<&str
     } else {
         db.sim_values.level(commander) + MEASURED_JOB_FLOOR
     };
-    is_filler(card) && !p.is_some_and(|p| p.value - p.se >= floor)
+    // Variant 8192: the measured value itself must clear the floor, not the value less one
+    // standard error (Artifist Acumen +0.55 ± 0.15 and Panther Pounce +0.57 ± 0.16 against
+    // Thanos's 0.53 are kept in the pool then). Not adopted: 2 of 352 bench builds change
+    // (seeds 693-700), Thanos's none (research/data/refine_shrink/RESULTS.md).
+    let margin = if crate::analysis::variant_on(8192) { 0.0 } else { 1.0 };
+    is_filler(card) && !p.is_some_and(|p| p.value - margin * p.se >= floor)
 }
 
 /// `coll` without filler: the pool a cohesive build may draw from (lands kept).

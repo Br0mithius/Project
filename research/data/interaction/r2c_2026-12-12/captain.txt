@@ -1,0 +1,72 @@
+refined start in 1 s
+== Captain Marvel, Earth's Protector round 1 (877 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.09 with pairs (gamma 0.3, lambda 0.574353195595667), 6.19 cards only, 12.04 predicting 0, noise floor 4.39
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Solemn Simulacrum +0.32; Archive Arbiter +0.15; Soul-Guide Lantern +0.11; Karn, Argent Defender +0.01; Mind Stone -0.11; Roads Go Ever, Ever On -0.14
+  weakest deck cards (model): Basilisk Collar -1.00; Fateshaper Aspirant -0.75; The Prismatic Piper -0.71; Fíli the Pathfinder -0.60; Super-Soldier Serum -0.39; Herald of Eternal Dawn -0.39
+  pair -0.19: out The Vision + in Karn, Argent Defender
+  pair +0.16: out Helpful Hunter + out Leyline Axe
+  pair -0.15: out Hero in Training + in Healer's Hawk
+  pair +0.15: out Gilded Lotus + in Divine Resilience
+  pair +0.15: out Kindred Judgment + in Archive Arbiter
+  pair +0.14: out Political Triumph + in Enlightened Confidant
+  pair +0.14: out Origin of the Avengers + in Banishing Light
+  pair +0.14: out Fateshaper Aspirant + in Hedron Archive
+optimiser took 877 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Super-Soldier Serum
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Mind Stone
+1 The Prismatic Piper
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

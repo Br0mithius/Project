@@ -42,6 +42,8 @@ pub struct OptState {
     pub auto_apply: bool,
     /// The next job is the refine stage (value-nominated swaps first).
     pub refine_next: bool,
+    /// The next job is the card-interaction optimiser (`interact`).
+    pub deep_next: bool,
 }
 
 impl GuiApp {
@@ -97,32 +99,89 @@ impl GuiApp {
             self.deck.clone(),
         );
         let refine = self.opt.refine_next;
-        // The app's time budget for the effort (claims tests are short and unbudgeted).
-        let progress = Arc::new(if claims {
+        let deep = self.opt.deep_next && !claims;
+        // The app's time budget for the effort (claims tests are short and unbudgeted; the
+        // deep optimiser sizes itself by its plan).
+        let progress = Arc::new(if claims || deep {
             Progress::new()
         } else {
             Progress::for_effort(if refine { Effort::REFINE } else { effort }, 1)
         });
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
-        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-        let on_workers = crate::webjobs::opt(
-            &cmd.name, &deck, &coll, &rules, claims, &names, effort, refine, weight, progress.clone(), tx.clone(),
-        );
-        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-        let on_workers = false;
-        if !on_workers {
+        if deep {
+            // The card-interaction optimiser (`interact`): random multi-swap variants of the
+            // deck on paired games, a model of each card's worth in this deck, swaps chosen
+            // on it and kept only on fresh games. On the web its games are split over the
+            // workers (phones and low-memory devices run the small plan); with no workers it
+            // doesn't start, since on the page it would freeze the tab for hours.
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            {
+                let (plan, rounds) = deep_plan();
+                if !crate::webjobs::deep(
+                    &deck,
+                    &coll,
+                    &rules,
+                    plan,
+                    rounds,
+                    weight,
+                    progress.clone(),
+                    tx.clone(),
+                ) {
+                    self.status =
+                        "Deep optimise needs web workers, which this browser didn't start.".into();
+                    return;
+                }
+            }
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             crate::par::spawn(move || {
                 let opp = Opponents {
                     table,
                     league: crate::table::peer_field(&db, &rules),
                     table_weight: weight,
                 };
-                let r = crate::optimize::run_job(
-                    &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
-                );
+                let r = OptResult::Opt(crate::interact::optimize(
+                    &deck,
+                    &db,
+                    &coll,
+                    &rules,
+                    &opp,
+                    &crate::interact::Plan::default(),
+                    crate::interact::ROUNDS,
+                    &p,
+                ));
                 let _ = tx.send(r);
             });
+        } else {
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            let on_workers = crate::webjobs::opt(
+                &cmd.name,
+                &deck,
+                &coll,
+                &rules,
+                claims,
+                &names,
+                effort,
+                refine,
+                weight,
+                progress.clone(),
+                tx.clone(),
+            );
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+            let on_workers = false;
+            if !on_workers {
+                crate::par::spawn(move || {
+                    let opp = Opponents {
+                        table,
+                        league: crate::table::peer_field(&db, &rules),
+                        table_weight: weight,
+                    };
+                    let r = crate::optimize::run_job(
+                        &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
+                    );
+                    let _ = tx.send(r);
+                });
+            }
         }
         self.opt.job = Some(OptJob {
             progress,
@@ -216,27 +275,67 @@ impl GuiApp {
         ui.horizontal_wrapped(|ui| {
             if let Some(job) = &self.opt.job {
                 let f = job.progress.fraction();
-                ui.add(egui::ProgressBar::new(f).desired_width(320.0).text(format!(
-                    "{}: {} ({:.0} s)",
+                let secs = job.started.elapsed().as_secs_f32();
+                // A live estimate once a little of the job is done (its games are the work).
+                let left = if f > 0.02 && secs > 20.0 {
+                    format!(", about {} left", minutes(secs * (1.0 - f) / f))
+                } else {
+                    String::new()
+                };
+                ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(320.0)).text(format!(
+                    "{}: {}",
                     job.what,
-                    job.progress.stage(),
-                    job.started.elapsed().as_secs_f32()
+                    job.progress.stage()
                 )));
+                // Outside the bar, so a long stage name doesn't hide it.
+                ui.label(format!("{}{}", minutes_elapsed(secs), left));
                 if ui.button("Stop").clicked() {
                     job.progress.cancel();
                 }
             } else {
+                // On phones and low-memory devices Deep optimise's small plan comes first,
+                // highlighted: the most gain for the time (about +1 in ~8 min in a 4-worker
+                // browser, SMALL_PLAN.md; quick about +0.2, WEB_QUICK_PLAN.md).
+                #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+                let small = crate::webjobs::is_small_device();
+                #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+                let small = false;
+                if small
+                    && ui
+                        .add_enabled(
+                            has_cmd,
+                            egui::Button::new(egui::RichText::new(deep_label()).strong())
+                                .fill(ui.visuals().selection.bg_fill),
+                        )
+                        .on_hover_text(deep_hover())
+                        .clicked()
+                {
+                    self.opt.deep_next = true;
+                    self.start_opt(false, Effort::THOROUGH);
+                    self.opt.deep_next = false;
+                }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise deck (up to 3 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(quick_label()))
+                    .on_hover_text(QUICK_HOVER)
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
-                    .add_enabled(has_cmd, egui::Button::new("Optimise thoroughly (up to 20 min)"))
+                    .add_enabled(has_cmd, egui::Button::new(thorough_label()))
+                    .on_hover_text(THOROUGH_HOVER)
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
+                }
+                if !small && ui
+                    .add_enabled(has_cmd, egui::Button::new(deep_label()))
+                    .on_hover_text(deep_hover())
+                    .clicked()
+                {
+                    self.opt.deep_next = true;
+                    self.start_opt(false, Effort::THOROUGH);
+                    self.opt.deep_next = false;
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new("Test Public Pool claims"))
@@ -256,7 +355,7 @@ impl GuiApp {
                     .hint_text("card name")
                     .desired_width(200.0),
             );
-            if ui.button("Mark").clicked() {
+            if ui.button("Mark not claimable").clicked() {
                 let q = self.opt.unavailable_text.trim().to_string();
                 match self.db.get(&q).map(|c| c.name.clone()) {
                     Some(name) => match crate::upgrades::mark_unavailable(&self.data_dir, &name) {
@@ -304,7 +403,7 @@ impl GuiApp {
                     show_claims(ui, c);
                 }
                 if self.opt.report.is_none() && self.opt.claims.is_none() {
-                    ui.label(RichText::new("No results yet.").weak());
+                    ui.label(RichText::new("No results yet. Optimise races whole-deck builds and single swaps against your deck; Deep optimise is slower and learns what each card is worth in this deck; Test Public Pool claims ranks what you could claim. Your deck only changes if you apply a result.").weak());
                 }
             });
     }
@@ -451,4 +550,119 @@ fn show_claims(ui: &mut Ui, c: &ClaimReport) {
                 }
             });
     });
+}
+
+/// "N s" for the first minute, then "N min" (time so far).
+fn minutes_elapsed(secs: f32) -> String {
+    if secs < 60.0 {
+        format!("{secs:.0} s")
+    } else {
+        format!("{} min", (secs / 60.0) as u32)
+    }
+}
+
+/// "N min" or "H h M min".
+fn minutes(secs: f32) -> String {
+    let m = (secs / 60.0).ceil() as u32;
+    if m < 60 {
+        format!("{m} min")
+    } else {
+        format!("{} h {} min", m / 60, m % 60)
+    }
+}
+
+/// The Deep optimise plan here: the full plan, or on the web on a phone or low-memory
+/// device the small one.
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+fn deep_plan() -> (crate::interact::Plan, usize) {
+    // A sized-down plan for checks (browser storage `clo-deep-plan` = "variants,games,confirm").
+    let check = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("clo-deep-plan").ok().flatten())
+        .map(|v| {
+            v.split(',')
+                .filter_map(|x| x.trim().parse::<u32>().ok())
+                .collect::<Vec<u32>>()
+        })
+        .filter(|v| v.len() == 3);
+    if let Some(v) = check {
+        let plan = crate::interact::Plan {
+            variants: v[0] as usize,
+            games: v[1],
+            confirm_games: v[2],
+            ..crate::interact::Plan::default()
+        };
+        return (plan, 1);
+    }
+    if crate::webjobs::is_small_device() {
+        (
+            crate::interact::Plan::small(),
+            crate::interact::SMALL_ROUNDS,
+        )
+    } else {
+        (crate::interact::Plan::default(), crate::interact::ROUNDS)
+    }
+}
+
+// On the web the optimiser plays a 4-core desktop's games (`lab::budget_games`) at browser
+// speed, split over the workers: slower than the desktop, more so on a phone.
+fn quick_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    return if crate::webjobs::is_small_device() {
+        "Quick check (mostly confirms the build; about 15 min)"
+    } else {
+        "Optimise deck (quick, mostly confirms the build; about 7 min)"
+    };
+    #[allow(unreachable_code)]
+    "Optimise deck (quick, mostly confirms the build; about 4 min)"
+}
+
+fn thorough_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    return if crate::webjobs::is_small_device() {
+        "Optimise thoroughly (about +1; about 45 min, keep the screen on)"
+    } else {
+        "Optimise thoroughly (about +1; about 25 min)"
+    };
+    #[allow(unreachable_code)]
+    "Optimise thoroughly (about +1; up to 20 min)"
+}
+/// The web version: the optimiser's games are split over the workers and it plays a 4-core
+/// desktop's games (the same deck), at browser speed.
+const WEB: bool = cfg!(target_arch = "wasm32");
+// Gains: held-out opponents over the app's refined auto-build, 7 commanders x 8 seeds at the
+// web budget (research/interaction/WEB_QUICK_PLAN.md): measured quick +0.17 (changed 4 of 56
+// decks; rounds down to 0, so the label says small, under +0.5) and thorough +1.47 (95% CI
+// +0.9 to +2.0; label "about +1", rounded down per the pre-registered rule).
+const QUICK_HOVER: &str = if WEB {
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. On a refined auto-build it rarely finds a change that holds (a small gain, under +0.5 win-rate points on average); thorough (about +1) or Deep optimise (about +1, smaller plan) find more. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: about 7 min in a desktop browser, a phone likely 10-20 min. Keep the page open and the screen on; the bar shows the time left."
+} else {
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. On a refined auto-build it rarely finds a change that holds (a small gain, under +0.5 win-rate points on average); thorough finds more (about +1)."
+};
+const THOROUGH_HOVER: &str = if WEB {
+    "Races whole-deck builds against yours, then searches single swaps over up to 4 rounds, and checks the result on fresh games. On average about +1 win-rate point over a refined auto-build. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: about 25 min in a desktop browser, a phone likely 35-70 min. Keep the page open and the screen on; the bar shows the time left."
+} else {
+    "Races whole-deck builds against yours, then searches single swaps over up to 4 rounds, and checks the result on fresh games. On average about +1 win-rate point over a refined auto-build."
+};
+
+fn deep_label() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    if crate::webjobs::is_small_device() {
+        return "Recommended here: Deep optimise (about +1, smaller plan; keep the screen on)";
+    }
+    if WEB {
+        return "Deep optimise (card values in this deck; the bar shows the time left)";
+    }
+    "Deep optimise (card values in this deck, about 1 h)"
+}
+
+fn deep_hover() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    if crate::webjobs::is_small_device() {
+        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). In a desktop browser the small plan took about 8 min (a phone likely 12-25 min). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+    }
+    if WEB {
+        return "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. In a browser on 4 cores each of its 2 rounds took about 22.5 min, plus a final check. Keep the page open and the screen on; the bar shows the time left.";
+    }
+    "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
 }

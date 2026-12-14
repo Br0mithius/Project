@@ -1,0 +1,16 @@
+# measure_commander: Thanos, the Mad Titan - deck research/data/campaign_fe9df57/inputs/decks/owner_Thanos_75.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Serpent Specialist | Flourishing Grapple | Whiplash, Vengeful Engineer | Divine Resilience | Diregraf Ghoul || Way of the Necromancer | Winter Soldier, Icy Assassin | Gatekeeper of Malakir | Pinecone Strike | Valorous Stance || Simulacrum Shaper | Guttersnipe | Too Evil to Stay Dead | Ori, Keeper of Songs | Bilbo Baggins, Burglar || Day of Judgment | Elektra, Daughter of the Hand | Sphinx of False Conclusions | Taskmaster, Mercenary Mimic | Yuriko, Blade of the Mighty || Beorn the Fierce | Doc Samson, Super Psychiatrist | Crux of Fate | Fire Elemental | Heroes' Bane || Affectionate Indrik | Self-Reflection | Confiscate | Cantankerous Keepers | Liliana, Dreadhorde General || Drogskol Reaver | Atlantis Attacks | Kindred Judgment | Rune-Scarred Demon | Through the Forest Gate
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Resolute	outside	0.200	0.799	600	-1.343	0.390	1400	-0.880	0.363	30	91	2026-12-13
+Ajani Unrelenting	outside	1.867	0.767	600	0.871	0.483	1400	1.170	0.409	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	0.867	0.839	600	0.014	0.437	1400	0.270	0.396	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	-0.633	0.623	600	0.086	0.400	1400	-0.130	0.336	30	91	2026-12-13
+Chandra, Flameshaper	outside	0.867	0.725	600	0.157	0.447	1400	0.370	0.381	30	91	2026-12-13
+Chandra, Torch of Defiance	outside	-1.133	0.748	600	0.014	0.440	1400	-0.330	0.381	30	91	2026-12-13
+Garruk, Curse Breaker	outside	3.533	0.828	600	1.729	0.526	1400	2.270	0.444	30	91	2026-12-13
+Garruk, Veiled Butcher	outside	1.700	0.757	600	0.586	0.500	1400	0.920	0.417	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-1.133	0.589	600	-0.914	0.383	1400	-0.980	0.321	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	1.367	0.758	600	-0.129	0.406	1400	0.320	0.364	30	91	2026-12-13
+Liliana, Dreadhorde General	outside	1.700	0.820	600	1.300	0.525	1400	1.420	0.442	30	91	2026-12-13
+The Theorist, Jace Beleren	outside	6.367	1.027	600	2.871	0.587	1400	3.920	0.514	30	91	2026-12-13
+Vivien Reid	outside	0.867	0.702	600	0.157	0.421	1400	0.370	0.362	30	91	2026-12-13

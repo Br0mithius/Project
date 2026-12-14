@@ -1,0 +1,16 @@
+# measure_commander: Ramos, Dragon Engine - deck research/data/campaign_fe9df57/inputs/decks/league_Spencer.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Perfected Theory | Giant Growth | Swords to Plowshares | Lich's Relic | Kellan, Planar Trailblazer || Swab Goblin | Rank Rat | Bloodline Recollector | Medic's Kitesail | Wargling || Epic Fight | Goblin Boarders | Way of the Deathbringer | Way of the Paradox | Inspired Tethermage || Micromancer | Vanguard Seraph | Jiang Yanggu, Never Alone | Rewrite Regrets | Killmonger, Scourge of Wakanda || Undulating Witness | M.O.D.O.K. | Captain Marvel, Earth's Protector | The Arkenstone | Thor, God of Thunder || Shivan Dragon | Hexhaven Battalion | Primeval Bounty | Thousand-Year Storm | Maalfeld Twins || Terror of Mount Velus | Gate Colossus | Koma, World-Eater | Omnipresence | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Resolute	outside	-0.367	0.191	600	-0.057	0.081	1400	-0.150	0.081	30	91	2026-12-13
+Ajani Unrelenting	outside	1.800	0.581	600	0.300	0.200	1400	0.750	0.224	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	1.300	0.506	600	0.086	0.129	1400	0.450	0.177	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	0.300	0.354	600	-0.057	0.113	1400	0.050	0.132	30	91	2026-12-13
+Chandra, Flameshaper	outside	-0.033	0.120	600	0.157	0.167	1400	0.100	0.122	30	91	2026-12-13
+Chandra, Torch of Defiance	outside	0.300	0.385	600	-0.057	0.103	1400	0.050	0.136	30	91	2026-12-13
+Garruk, Curse Breaker	outside	0.633	0.369	600	0.371	0.208	1400	0.450	0.183	30	91	2026-12-13
+Garruk, Veiled Butcher	outside	0.633	0.384	600	0.014	0.125	1400	0.200	0.145	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-0.033	0.192	600	-0.129	0.087	1400	-0.100	0.084	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	0.300	0.338	600	-0.057	0.113	1400	0.050	0.128	30	91	2026-12-13
+Liliana, Dreadhorde General	outside	0.800	0.405	600	0.514	0.240	1400	0.600	0.207	30	91	2026-12-13
+The Theorist, Jace Beleren	outside	3.800	0.808	600	1.086	0.309	1400	1.900	0.325	30	91	2026-12-13
+Vivien Reid	outside	0.967	0.450	600	-0.057	0.121	1400	0.250	0.159	30	91	2026-12-13

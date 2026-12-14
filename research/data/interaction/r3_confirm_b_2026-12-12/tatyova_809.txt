@@ -1,0 +1,22 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (2004 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.63 with pairs (gamma 0, lambda 0.9949542465321479), 4.63 cards only, 8.30 predicting 0, noise floor 4.14
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.07, cards-only model 5.07, builder's scores 8.96 (rescaled 5.55), predicting 0 20.30. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.47 [95% -1.77, +0.80]
+Proposal (predicted +3.56 ± 0.95): out Fellwar Stone, Ms. Marvel, Kamala Khan, Ruric Thar, Magecrusher, Surveillance Phantasm, The Lord of the Eagles, Island | in Run Away Together, Wood Elves, Restorative Technique, Tam's Resistance, Gilded Lotus, Forest
+Confirmed on fresh games: +3.47 ± 0.52 -> kept
+  best bench cards (model): Wood Elves +0.39; Restorative Technique +0.31; Tam's Resistance +0.28; Run Away Together +0.11; Forest +0.10; Island +0.02
+  weakest deck cards (model): Ms. Marvel, Kamala Khan -0.77; Surveillance Phantasm -0.60; The Lord of the Eagles -0.50; Grappling Kraken -0.50; Secret Invasion -0.43; Old Fat Spider -0.29
+== Tatyova, Benthic Druid round 2 (1839 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.18 with pairs (gamma 0, lambda 1.0935705490114658), 4.18 cards only, 8.86 predicting 0, noise floor 4.63
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.85, cards-only model 4.82, builder's scores 15.04 (rescaled 6.90), predicting 0 26.66. Pairs - cards +0.03 [95% -0.04, +0.09]; cards - builder -2.08 [95% -3.99, -0.49]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Pelakka Wurm +0.00; Fog Bank -0.07; Forest -0.09; Master's Councillors -0.13; Thought Vessel -0.19; Wilderland Scrounger -0.20
+  weakest deck cards (model): Grappling Kraken -0.84; Ghalta, Primal Hunger -0.48; Traxos, Academy Guardian -0.32; Ravenhill Flock -0.29; Secret Invasion -0.23; Self-Reflection -0.18
+optimiser took 5646 s
+
+thread '<unnamed>' (4163) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 63 but the index is 63
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2377) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

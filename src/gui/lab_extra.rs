@@ -372,7 +372,7 @@ impl GuiApp {
                 } else {
                     String::new()
                 };
-                ui.add(egui::ProgressBar::new(f).desired_width(300.0).text(format!(
+                ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(300.0)).text(format!(
                     "Measuring card power {:.0}%{}",
                     f * 100.0,
                     left
@@ -608,7 +608,7 @@ impl GuiApp {
                 } else {
                     String::new()
                 };
-                ui.add(egui::ProgressBar::new(f).desired_width(360.0).text(format!(
+                ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(360.0)).text(format!(
                     "Testing the package {:.0}%{}",
                     f * 100.0,
                     left

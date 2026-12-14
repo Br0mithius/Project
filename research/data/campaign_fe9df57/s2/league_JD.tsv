@@ -1,0 +1,16 @@
+# measure_commander: Nick Fury, Agent of S.H.I.E.L.D. - deck research/data/campaign_fe9df57/inputs/decks/league_JD.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Pompous Battlemage | Go Nuts! | Tethermage's Advantage | Liliana the Faultless | Key to the Side-Door || Surveillance Phantasm | Raft Security Officer | Black Widow, Super Spy | Master's Councillors | Wary Thespian || Sound the Trumpets | Hallway Heckler | Tribute to Hunger | Perforating Artist | Bilbo's Deadly Slice || Juggernaut | Raise the Past | Bolt Bend | Hidetsugu's Second Rite | Deadly Plot || Hungering Puppetbeast | Twisted Fates | Smaug, Wicked Worm | Massacre Girl, Most Wanted | Angelic Edict || Shivan Dragon | Hexhaven Battalion | Quakestrider Ceratops | Thousand-Year Storm | Massacre Wurm || Verdant Kraken | Craterclaw Colossus | Dragon Mage | Darksteel Colossus | Progenitus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Garruk, Veiled Butcher	own	1.900	0.915	600	1.043	0.521	1400	1.300	0.456	30	91	2026-12-13
+The Theorist, Jace Beleren	own	6.233	1.296	600	2.871	0.566	1400	3.880	0.555	30	91	2026-12-13
+Ajani Resolute	outside	0.300	0.718	600	0.257	0.390	1400	0.270	0.348	30	91	2026-12-13
+Ajani Unrelenting	outside	2.467	0.856	600	2.114	0.515	1400	2.220	0.443	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	2.133	0.818	600	0.614	0.380	1400	1.070	0.362	30	91	2026-12-13
+Chandra, Chill of Compliance	outside	0.133	0.682	600	-0.457	0.360	1400	-0.280	0.324	30	91	2026-12-13
+Chandra, Flameshaper	outside	1.967	0.849	600	0.829	0.431	1400	1.170	0.395	30	91	2026-12-13
+Chandra, Torch of Defiance	outside	-0.033	0.763	600	0.614	0.440	1400	0.420	0.384	30	91	2026-12-13
+Garruk, Curse Breaker	outside	2.633	0.951	600	1.043	0.469	1400	1.520	0.435	30	91	2026-12-13
+Jace, Reality Sculptor	outside	-0.700	0.635	600	0.043	0.353	1400	-0.180	0.312	30	91	2026-12-13
+Kaito, Cunning Infiltrator	outside	2.800	0.868	600	0.757	0.385	1400	1.370	0.375	30	91	2026-12-13
+Liliana, Dreadhorde General	outside	1.633	0.760	600	0.757	0.444	1400	1.020	0.386	30	91	2026-12-13
+Vivien Reid	outside	0.967	0.755	600	0.971	0.417	1400	0.970	0.369	30	91	2026-12-13

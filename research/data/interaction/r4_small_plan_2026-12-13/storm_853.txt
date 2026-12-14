@@ -1,0 +1,76 @@
+refine stage: 378 s, changed the auto-build
+== Storm, Windrider round 1 (390 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.09 with pairs (gamma 0, lambda 1.0224471598440419), 5.09 cards only, 6.49 predicting 0, noise floor 5.91
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.41, cards-only model 4.41, builder's scores 12.52 (rescaled 5.55), predicting 0 7.56. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.14 [95% -2.58, +0.01]
+Proposal (predicted +5.61 ± 1.38): out Anthem of Champions, Ghalta the Immovable, Preposterous Proportions, Treetop Snarespinner, Valkyrie's Call, White Widow, Free Agent, Plains | in Political Triumph, Dazzling Angel, Attercop, Soul-Guide Lantern, Arcane Signet, Thought Vessel, Forest
+Confirmed on fresh games: +3.10 ± 0.54 -> kept
+  best bench cards (model): Attercop +0.55; Dazzling Angel +0.41; Arcane Signet +0.36; Forest +0.29; Soul-Guide Lantern +0.25; Stone by Sunlight +0.22
+  weakest deck cards (model): White Widow, Free Agent -0.91; Anthem of Champions -0.56; Treetop Snarespinner -0.48; Valkyrie's Call -0.43; Preposterous Proportions -0.41; Ghalta the Immovable -0.37
+optimiser took 768 s
+judged [search opponents] optimised vs start: +2.53 ± 0.55 (table +2.63 ± 0.70, league +2.48 ± 0.72; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.08 ± 0.25 (table -1.02 ± 0.29, league -1.10 ± 0.34; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.80 ± 0.70 (table -, league +2.80 ± 0.70; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.00 ± 0.32 (table -, league -1.00 ± 0.32; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.25 ± 0.70 (table -, league +3.25 ± 0.70; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.85 ± 0.30 (table -, league -0.85 ± 0.30; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Archive Arbiter
+1 Attercop
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fierce Empath
+10 Forest
+1 Fumigate
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Loot, Exuberant Explorer
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+1 Pelakka Wurm
+7 Plains
+1 Political Triumph
+1 Primeval Bounty
+1 Quilled Greatwurm
+1 Restore with Empathy
+1 Roads Go Ever, Ever On
+1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Soul-Guide Lantern
+1 Spinner of Souls
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thornweald Archer
+1 Thought Vessel
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 Zetalpa, Primal Dawn
+

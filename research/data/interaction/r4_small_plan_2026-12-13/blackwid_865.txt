@@ -1,0 +1,82 @@
+refine stage: 622 s, changed the auto-build
+== Black Widow, Double Agent round 1 (303 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.82 with pairs (gamma 1, lambda 1.1539622318728555), 2.84 cards only, 3.87 predicting 0, noise floor 3.07
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.69, cards-only model 2.69, builder's scores 2.94 (rescaled 2.31), predicting 0 6.98. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.39 [95% -0.41, +1.14]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Soul-Guide Lantern +0.08; Gilded Lotus +0.08; Swords to Plowshares +0.07; Burglar Rat +0.07; Too Evil to Stay Dead +0.07; Mabel, Bitter Recluse +0.05
+  weakest deck cards (model): Marauding Blight-Priest -0.56; Visions of Villainy -0.43; Mazemind Tome -0.24; Along the Crooked Way -0.15; Exemplar of Light -0.13; Dáin, Lord of the Iron Hills -0.10
+  pair -0.10: in Solemn Simulacrum + out Plains
+  pair -0.10: in Solemn Simulacrum + in Swamp
+  pair +0.09: out Generous Revival + in Soul-Guide Lantern
+  pair -0.09: out Hero in Training + out Swamp
+  pair -0.09: out Hero in Training + in Plains
+  pair -0.08: out Zetalpa, Primal Dawn + in Long-Bodied Grey Dog
+  pair -0.08: out Fumigate + in Gilded Lotus
+  pair +0.08: out Way of the Mentor + in Long-Bodied Grey Dog
+optimiser took 925 s
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.46 ± 0.36 (table -2.98 ± 0.55, league -0.80 ± 0.46; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.05 ± 0.50 (table -, league -1.05 ± 0.50; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.63 ± 0.71 (table -, league -1.63 ± 0.71; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Along the Crooked Way
+1 Arbiter of Woe
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Crystal Barricade
+1 Desecration Demon
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Fisk Tower
+1 Fumigate
+1 Fíli the Pathfinder
+1 Gathering of Darkness
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 High-Society Hunter
+1 Inspiring Overseer
+1 Liliana, Dreadhorde General
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Myojin of Night's Reach
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+8 Plains
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Secluded Courtyard
+1 Sol Ring
+1 Surveillance Room
+10 Swamp
+1 Temple of Silence
+1 The Arkenstone
+1 The Kingpin of Crime
+1 The Master of Lake-town
+1 The Mind Stone
+1 The Vision
+1 Tinybones, Pocket Nuisance
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

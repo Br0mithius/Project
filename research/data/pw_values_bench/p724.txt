@@ -1,0 +1,4 @@
+row p724 env [BENCH_SEED=724 VALUES=research/data/campaign_fe9df57/export/values_redo_pool.tsv] args [1000] cores 4
+values: research/data/campaign_fe9df57/export/values_redo_pool.tsv
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 21.83%
+card values: 20 cards use stale values (measured on simulator version 22 or older; the code is at 30): re-measure to refresh them

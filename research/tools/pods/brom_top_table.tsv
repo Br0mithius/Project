@@ -1,0 +1,16 @@
+# Brom's table under the 13 Dec seating rule (Brom): the top 2 and bottom 3 Elo ranks are pinned,
+# the middle ranks shuffle 30 min before the session, weighted by recent Elo change.
+# Playgroup Elo 13 Dec (Mana Mixer, 21 games): PrismGod 1614 = Will (Brom confirmed), Brom 1544,
+# Hispanic@dadisco 1525, Boomdabah 1512, Drakorex 1500, Thomas 1494, Andrew Webb 1485,
+# nomorekings 1428, spencerjjohnson38 1399. 9 players -> top table of 4 (Will + Brom pinned + 2 of
+# the middle 4), bottom table of 5 (Andrew, nomorekings, Spencer pinned + the other 2).
+# Assumed mapping: Drakorex = Drake, Thomas = Thomas, dadisco and Boomdabah = Javi and JD (either
+# way round: both are middle ranks, so the mix is the same), nomorekings = John (bottom table).
+# Weights: all 6 pairs of the middle 4 equal (recent Elo changes not known). Paths from the repo root.
+# weight	opponent decks
+1	league_data/decks/Will.txt	league_data/decks/Javi.txt	league_data/decks/JD.txt
+1	league_data/decks/Will.txt	league_data/decks/Javi.txt	league_data/decks/Drake.txt
+1	league_data/decks/Will.txt	league_data/decks/Javi.txt	league_data/decks/Thomas.txt
+1	league_data/decks/Will.txt	league_data/decks/JD.txt	league_data/decks/Drake.txt
+1	league_data/decks/Will.txt	league_data/decks/JD.txt	league_data/decks/Thomas.txt
+1	league_data/decks/Will.txt	league_data/decks/Drake.txt	league_data/decks/Thomas.txt

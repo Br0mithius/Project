@@ -1,0 +1,84 @@
+refine stage: 427 s, changed the auto-build
+== Black Widow, Double Agent round 1 (440 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.91 with pairs (gamma 0.3, lambda 0.4105125266963317), 5.03 cards only, 7.87 predicting 0, noise floor 4.54
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.55, cards-only model 5.05, builder's scores 7.08 (rescaled 5.74), predicting 0 13.99. Pairs - cards -0.49 [95% -1.52, +0.41]; cards - builder -0.69 [95% -2.24, +0.74]
+Proposal (predicted +8.25 ± 2.93): out Generous Revival, Long-Bodied Grey Dog, Mind Stone, Nullpriest of Oblivion, Sanguine Indulgence, The Kingpin of Crime, Swamp | in Stony-Voiced Goblins, Burglar Rat, Cloak and Dagger, Entwined, Archive Arbiter, Down, Down to Goblin-town, Mabel, Bitter Recluse, Plains
+Confirmed on fresh games: +2.10 ± 0.45 -> kept
+  best bench cards (model): Cloak and Dagger, Entwined +1.17; Archive Arbiter +0.77; Down, Down to Goblin-town +0.46; Robot Domination +0.33; Mabel, Bitter Recluse +0.31; Burglar Rat +0.26
+  weakest deck cards (model): Generous Revival -0.77; Sanguine Indulgence -0.76; Mind Stone -0.71; Cast Away Doubt -0.68; Long-Bodied Grey Dog -0.65; Nullpriest of Oblivion -0.65
+  pair -0.12: in Valorous Stance + out Swamp
+  pair -0.12: in Valorous Stance + in Plains
+  pair +0.11: out Political Triumph + out Way of the Mentor
+  pair -0.10: out Bloodthirsty Conqueror + out Swamp
+  pair -0.10: out Bloodthirsty Conqueror + in Plains
+  pair -0.10: out Sanctum Lurker + in Stony-Voiced Goblins
+  pair -0.09: out Bloodthirsty Conqueror + out Way of the Mentor
+  pair +0.09: out Inspiring Overseer + out Swamp
+optimiser took 866 s
+judged [search opponents] optimised vs start: +1.76 ± 0.45 (table +3.72 ± 0.60, league +0.92 ± 0.59; 6000 games per set)
+judged [search opponents] auto-build vs start: -0.83 ± 0.23 (table -0.22 ± 0.30, league -1.10 ± 0.31; 6000 games per set)
+judged [held-out peer half] optimised vs start: +1.45 ± 0.61 (table -, league +1.45 ± 0.61; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.30 ± 0.32 (table -, league -1.30 ± 0.32; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.93 ± 0.67 (table -, league +1.93 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.18 ± 0.35 (table -, league -2.18 ± 0.35; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Burglar Rat
+1 Captain Marvel, Earth's Protector
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Crystal Barricade
+1 Down, Down to Goblin-town
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Garruk, Veiled Butcher
+1 Ghalta the Immovable
+1 Head of the Hunt
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+1 Mabel, Bitter Recluse
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Myojin of Night's Reach
+1 Orzhov Guildgate
+1 Path of Ancestry
+12 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Reverent Howl
+1 Rise of the Dark Realms
+1 Sanctum Lurker
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Stony-Voiced Goblins
+1 Surveillance Room
+5 Swamp
+1 Temple of Silence
+1 The Arkenstone
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

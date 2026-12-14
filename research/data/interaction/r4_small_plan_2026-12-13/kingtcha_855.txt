@@ -1,0 +1,86 @@
+refine stage: 1004 s, changed the auto-build
+== King T'Challa round 1 (690 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 13.48 with pairs (gamma 0.1, lambda 0.42533199373711383), 13.52 cards only, 25.55 predicting 0, noise floor 7.63
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 18.31, cards-only model 18.31, builder's scores 27.46 (rescaled 24.65), predicting 0 63.12. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -6.34 [95% -13.71, +0.23]
+Proposal (predicted +9.97 ± 3.27): out Bilbo Baggins, Burglar, Extravagant Replication, Futurist Forge, Master's Councillors, Protege's Awakening, Self-Reflection, Island | in Fblthp, Impossibly Lost, Thalia, the Survivor, Arcane Signet, Traxos, Academy Guardian, Dazzling Angel, Geist of Saint Thalia, Plains
+Confirmed on fresh games: +4.97 ± 0.56 -> kept
+  best bench cards (model): Traxos, Academy Guardian +1.50; Geist of Saint Thalia +0.68; Arcane Signet +0.62; Plains +0.38; Thalia, the Survivor +0.36; Fblthp, Impossibly Lost +0.18
+  weakest deck cards (model): Protege's Awakening -1.36; Master's Councillors -1.09; Futurist Forge -0.89; Extravagant Replication -0.68; Self-Reflection -0.65; Bilbo Baggins, Burglar -0.52
+  pair -0.07: in Worn Powerstone + in Precise Redaction
+  pair -0.07: in Geist of Saint Thalia + out Plains
+  pair -0.07: in Geist of Saint Thalia + in Island
+  pair +0.07: out Multiversal Incursion + out Self-Reflection
+  pair -0.07: in Countersculpt + in Prayer of Binding
+  pair +0.06: out Austere Command + out Thought Vessel
+  pair -0.06: out River's Rebuke + out The Theorist, Jace Beleren
+  pair +0.06: out River's Rebuke + out Plains
+optimiser took 1694 s
+judged [search opponents] optimised vs start: +4.37 ± 0.56 (table +5.52 ± 0.70, league +3.88 ± 0.74; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.97 ± 0.50 (table -1.08 ± 0.62, league -2.35 ± 0.66; 6000 games per set)
+judged [held-out peer half] optimised vs start: +5.25 ± 0.75 (table -, league +5.25 ± 0.75; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -1.00 ± 0.67 (table -, league -1.00 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.45 ± 0.66 (table -, league +4.45 ± 0.66; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.27 ± 0.60 (table -, league -4.27 ± 0.60; 6000 games per set)
+final deck (King T'Challa):
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Crystal Barricade
+1 Dazzling Angel
+1 Deserted Beach
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fíli the Pathfinder
+1 Geist of Saint Thalia
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+6 Island
+1 Kaito, Cunning Infiltrator
+1 Lake-town
+1 Mind Stone
+1 Multiversal Incursion
+1 Opt
+1 Path of Ancestry
+9 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 Return to the Light Realms
+1 Rite of Replication
+1 River's Rebuke
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Thalia, the Survivor
+1 The Sentry, Golden Guardian
+1 The Theorist, Jace Beleren
+1 The Vision
+1 Theorist's Proxy
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Traxos, Academy Guardian
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn
+

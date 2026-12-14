@@ -46,6 +46,8 @@ pub(super) struct PlayState {
     pub(super) opts: PlayOptions,
     opps: Option<Vec<Deck>>,
     opps_job: Option<Receiver<Vec<Deck>>>,
+    /// When the opponents' simulation started showing (screen time), for its timer.
+    opps_since: Option<f64>,
     pick: [usize; 3],
     // The current question's controls.
     picks: Vec<bool>,
@@ -58,6 +60,8 @@ pub(super) struct PlayState {
     report_wait: bool,
     report_status: String,
     log_filter: String,
+    /// Log lines the table shows (the latest; more on request).
+    log_shown: usize,
     // The table view.
     /// Show the plain text view instead of the table.
     classic: bool,
@@ -94,6 +98,19 @@ pub(super) struct PlayState {
     /// Where this frame drew each permanent and each player's mat (for combat arrows).
     perm_rects: std::collections::HashMap<u32, egui::Rect>,
     mat_rects: Vec<Option<egui::Rect>>,
+    /// Each token's Scryfall printing (`token_art`), picked once when it arrived.
+    token_pick: std::collections::HashMap<u32, Option<usize>>,
+    /// The token under the pointer, for the preview (tokens aren't in the card database).
+    token_hover: Option<(String, crate::card::Card)>,
+    /// Hold the browser's replay for one frame after an answer (see `play_poll`).
+    pump_next: bool,
+    /// The table's area last frame (where panels over it open).
+    table_rect: Option<egui::Rect>,
+    /// When the latest view arrived (screen time), for changes that fade in and settle.
+    changed_at: Option<f64>,
+    /// The test hook (`autoplay`) was read.
+    autoplay_read: bool,
+    autoplay_seed: Option<u64>,
 }
 
 /// The caster and card of a "P2 casts Name (MV 3) for ..." log line.
@@ -144,6 +161,13 @@ impl PlayState {
                 self.life_delta.clear();
             }
         }
+        // Token art: picked on arrival, while its maker is still easy to spot.
+        let arts = super::token_art::TokenArtDb::shipped();
+        for x in v.perms.iter().filter(|x| x.token) {
+            self.token_pick
+                .entry(x.id)
+                .or_insert_with(|| arts.find_on_table(v, x));
+        }
         self.out_round.resize(v.players.len(), None);
         for (k, p) in v.players.iter().enumerate() {
             if !p.alive && self.out_round[k].is_none() {
@@ -158,6 +182,20 @@ impl PlayState {
                 }
             }
         }
+    }
+
+    /// 1 just after the latest view arrived, falling to 0 over `secs` (keeps repainting
+    /// until then).
+    fn fade(&self, ctx: &egui::Context, secs: f64) -> f32 {
+        let Some(at) = self.changed_at else {
+            return 0.0;
+        };
+        let age = ctx.input(|i| i.time) - at;
+        if age >= secs {
+            return 0.0;
+        }
+        ctx.request_repaint();
+        (1.0 - age / secs).clamp(0.0, 1.0) as f32
     }
 
     fn running(&self) -> bool {
@@ -232,6 +270,29 @@ fn private_to_a_bot(line: &str, seat: usize, players: usize) -> bool {
     })
 }
 
+/// A test hook for screenshots and checks: open the Play tab and start a game with this
+/// seed as soon as the opponents are ready. Browser storage `clo-autoplay` = "seed" (deck
+/// list text in `clo-autoplay-deck`), or on the desktop MSH_AUTOPLAY = "seed" (a deck file
+/// in MSH_AUTOPLAY_DECK). Without a deck, the Deck Builder's deck plays.
+fn autoplay_hook() -> Option<(u64, Option<String>)> {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    let (seed, deck) = {
+        let s = web_sys::window()?.local_storage().ok()??;
+        (
+            s.get_item("clo-autoplay").ok()??,
+            s.get_item("clo-autoplay-deck").ok().flatten(),
+        )
+    };
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    let (seed, deck) = (
+        std::env::var("MSH_AUTOPLAY").ok()?,
+        std::env::var("MSH_AUTOPLAY_DECK")
+            .ok()
+            .and_then(|p| std::fs::read_to_string(p).ok()),
+    );
+    Some((seed.trim().parse().ok()?, deck))
+}
+
 fn now_secs() -> u64 {
     web_time::SystemTime::now()
         .duration_since(web_time::UNIX_EPOCH)
@@ -263,6 +324,21 @@ fn view_text(v: &GameView) -> String {
 }
 
 impl GuiApp {
+    /// The test hook (`autoplay_hook`), read on the first frame: switches to the Play tab.
+    pub(super) fn play_autoplay(&mut self) {
+        if self.play.autoplay_read {
+            return;
+        }
+        self.play.autoplay_read = true;
+        if let Some((seed, deck)) = autoplay_hook() {
+            if let Some(text) = deck {
+                self.deck = Deck::from_text("autoplay deck", &text, &self.db);
+            }
+            self.play.autoplay_seed = Some(seed);
+            self.tab = super::Tab::Play;
+        }
+    }
+
     /// Reads what the engine sent.
     fn play_poll(&mut self, ctx: &egui::Context) {
         if let Some(rx) = &self.play.opps_job {
@@ -276,7 +352,12 @@ impl GuiApp {
             }
         }
         let mut msgs = Vec::new();
-        if let Some(h) = &self.play.handle {
+        if self.play.pump_next {
+            // An answer was just sent: draw one frame that shows it went (the browser
+            // replays the game in `pump`, which holds the page for a moment), then play on.
+            self.play.pump_next = false;
+            ctx.request_repaint();
+        } else if let Some(h) = &self.play.handle {
             h.pump();
             while let Ok(m) = h.rx.try_recv() {
                 msgs.push(m);
@@ -312,6 +393,7 @@ impl GuiApp {
                         }
                     }
                     self.play.view = Some(*view);
+                    self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.ask = Some(ask);
                     self.play.edits_ok = edits_ok;
                     self.play.menu = None;
@@ -350,6 +432,7 @@ impl GuiApp {
     fn play_send(&mut self, a: Answer) {
         if let Some(h) = &self.play.handle {
             let _ = h.tx.send(ToEngine::Answer(a.clone()));
+            self.play.pump_next = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
             self.play.sent.push(a);
             self.play.ask = None;
             self.play.fresh_casts.clear();
@@ -389,6 +472,7 @@ impl GuiApp {
             seed,
             opts,
             pick,
+            autoplay_read: true,
             ..Default::default()
         };
         self.status = "Game started: you are P0 (bottom). Tap lands for mana, then cast.".into();
@@ -552,6 +636,8 @@ impl GuiApp {
     }
 
     fn play_setup(&mut self, ui: &mut Ui) {
+        // Wrap long lines (a phone's tab body otherwise extends past the screen).
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
         ui.heading("Play a game by hand");
         super::home::help(
             ui,
@@ -619,10 +705,17 @@ impl GuiApp {
         self.play_poll(&ctx);
         match &self.play.opps {
             None => {
-                ui.horizontal(|ui| {
+                let now = ui.ctx().input(|i| i.time);
+                let since = *self.play.opps_since.get_or_insert(now);
+                ui.horizontal_wrapped(|ui| {
                     ui.spinner();
-                    ui.label("Simulating the league's opponent decks (cached afterwards)...");
+                    ui.label(format!(
+                        "Simulating the league's opponent decks ({:.0} s so far; only the first \
+                         time, the result is kept)...",
+                        now - since
+                    ));
                 });
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
             }
             Some(opps) if opps.is_empty() => {
                 ui.label(RichText::new("No opponent decks for these league rules.").color(BAD));
@@ -696,6 +789,12 @@ impl GuiApp {
         if self.deck.commander.is_none() {
             ui.label(RichText::new("Pick a commander in the Deck Builder first.").color(WARN));
         }
+        if ready {
+            if let Some(seed) = self.play.autoplay_seed.take() {
+                self.play.seed = seed;
+                self.start_game();
+            }
+        }
     }
 
     // ------------------------------------------------------------ the side panel
@@ -723,6 +822,7 @@ impl GuiApp {
                     seed,
                     opts,
                     pick,
+                    autoplay_read: true,
                     ..Default::default()
                 };
                 return;

@@ -7,6 +7,8 @@
 # after the second audit round (146 more rule fixes; ten of the twelve decks improved).
 # 2026-12-11: the league moved to 75-card singleton; each deck grown from its 60 cards to 75
 # (every card kept, the builder adds the rest from its pool; examples/build_standin, seed 22).
+# 2026-12-13: no real league deck runs a planeswalker (Brom), so each deck's non-token planeswalkers
+# were refilled from the same pool (research/tools/standins/rebuild_no_pw.py, seed 22).
 ===
 Commander
 1 King T'Challa
@@ -29,6 +31,7 @@ Deck
 1 Fatehold Annex
 1 Fblthp, Impossibly Lost
 1 Fumigate
+1 Ghalta the Immovable
 1 Giant's Boulder
 1 Gleaming Bastion
 1 Hapatra, the Desert Frost
@@ -36,7 +39,7 @@ Deck
 1 Helpful Hunter
 1 Herald of Eternal Dawn
 1 Inspiring Overseer
-9 Island
+10 Island
 1 Jace's Machinations
 1 Justice, Vance Astrovik
 1 Kykar, Zephyr Awakener
@@ -47,7 +50,7 @@ Deck
 1 Night Nurse, Healer of Heroes
 1 Opt
 1 Path of Ancestry
-8 Plains
+7 Plains
 1 Plunder the Trollshaws
 1 Political Triumph
 1 Pongify
@@ -65,7 +68,6 @@ Deck
 1 Temple of Enlightenment
 1 The Lord of the Eagles
 1 The Sentry, Golden Guardian
-1 The Theorist, Jace Beleren
 1 The Vision
 1 Tranquil Cove
 1 Valorous Stance
@@ -99,6 +101,7 @@ Deck
 1 Fblthp, Impossibly Lost
 1 Felidar Retreat
 1 Fumigate
+1 Ghalta the Immovable
 1 Hapatra, the Desert Frost
 1 Hedron Archive
 1 Helpful Hunter
@@ -128,7 +131,6 @@ Deck
 1 The Lord of the Eagles
 1 The Mind Stone
 1 The Sentry, Golden Guardian
-1 The Theorist, Jace Beleren
 1 The Vision
 1 Tranquil Cove
 1 Valkyrie's Call
@@ -161,7 +163,7 @@ Deck
 1 Exotic Orchard
 1 Felidar Retreat
 7 Forest
-1 Garruk, Curse Breaker
+1 Ghalta the Immovable
 1 Ghalta the Unstoppable
 1 Ghalta, Primal Hunger
 1 Gleaming Splendor
@@ -204,6 +206,7 @@ Commander
 1 Bard the Bowman
 
 Deck
+1 Arcane Epiphany
 1 Avengers Hangar
 1 Avengers Tower
 1 Azorius Guildgate
@@ -213,7 +216,6 @@ Deck
 1 Captain Marvel, Earth's Protector
 1 Castle Doom
 1 Celebrate the Mountain-king
-1 Chandra, Chill of Compliance
 1 Cloudblazer
 1 Command Tower
 1 Exotic Orchard
@@ -257,10 +259,10 @@ Deck
 1 Super-Adaptoid
 1 Surveillance Room
 1 Swords to Plowshares
-1 The Theorist, Jace Beleren
 1 The Vision
 1 Theorist's Proxy
 1 Tranquil Cove
+1 Valorous Stance
 1 Villainous Hideout
 1 Zetalpa, Primal Dawn
 ===
@@ -268,7 +270,6 @@ Commander
 1 Vraska, Soul of Stone
 
 Deck
-1 Ajani Unrelenting
 1 Arcane Epiphany
 1 Archive Arbiter
 1 Asgardian Citadel
@@ -282,7 +283,6 @@ Deck
 1 Boros Guildgate
 1 Captain Marvel, Earth's Protector
 1 Celebrate the Mountain-king
-1 Chandra, Flameshaper
 1 Cloudblazer
 1 Command Tower
 1 Confiscate
@@ -298,6 +298,7 @@ Deck
 1 Fblthp, Impossibly Lost
 1 Felidar Retreat
 1 Fumigate
+1 Ghalta the Immovable
 1 Hapatra, the Desert Frost
 1 Hedron Archive
 1 Helpful Hunter
@@ -309,13 +310,14 @@ Deck
 1 Izzet Guildgate
 1 Justice, Vance Astrovik
 1 Kree Sentinel
+1 Kykar, Zephyr Awakener
 1 Lake-town
 1 Mind Stone
-1 Mountain
+2 Mountain
 1 Old Fat Spider Can't See Me
 1 Opt
 1 Path of Ancestry
-3 Plains
+2 Plains
 1 Plunder the Trollshaws
 1 Political Triumph
 1 Propaganda
@@ -330,10 +332,10 @@ Deck
 1 Temple of Enlightenment
 1 The Lonely Mountain
 1 The Mind Stone
-1 The Theorist, Jace Beleren
 1 The Vision
 1 Theorist's Proxy
 1 Theorist's Sanctum
+1 Thranduil's Decree
 1 Tranquil Cove
 1 Twinned Vision
 1 Villainous Hideout
@@ -347,6 +349,7 @@ Deck
 1 Arcane Signet
 1 Archive Arbiter
 1 Asgardian Citadel
+1 Attercop
 1 Avengers Hangar
 1 Avengers Tower
 1 Avengers: Under Siege
@@ -357,6 +360,7 @@ Deck
 1 Birnin Zana Plaza
 1 Bloodfell Caves
 1 Blossoming Sands
+1 Burglar Rat
 1 Celebrate the Mountain-king
 1 Command Tower
 1 Confiscate
@@ -386,7 +390,6 @@ Deck
 1 Jace's Machinations
 1 Jungle Hollow
 1 Konstrari Annex
-1 Liliana, Dreadhorde General
 1 Meticulous Commons
 1 Mind Stone
 1 Old Fat Spider
@@ -416,7 +419,6 @@ Deck
 1 Treetop Snarespinner
 1 Vigorbloom Annex
 1 Villainous Hideout
-1 Vivien Reid
 ===
 Commander
 1 Black Widow, Double Agent
@@ -632,7 +634,7 @@ Deck
 1 Dáin, Lord of the Iron Hills
 1 Exemplar of Light
 1 Exotic Orchard
-6 Forest
+8 Forest
 1 Fumigate
 1 Gleaming Splendor
 1 Greenhouse Propagator
@@ -649,7 +651,7 @@ Deck
 1 New Horizons
 1 Old Fat Spider
 1 Path of Ancestry
-11 Plains
+9 Plains
 1 Political Triumph
 1 Prayer of Binding
 1 Punishing Punch
@@ -679,13 +681,13 @@ Commander
 1 Bifur, Melodic Rider
 
 Deck
-1 Ajani Unrelenting
 1 Archive Arbiter
 1 Asgardian Citadel
 1 Avengers Tower
 1 Basilisk Collar
 1 Baxter Building
 1 Boros Guildgate
+1 Burn, Burn, Tree and Fern
 1 Captain America's Shield
 1 Captain Marvel, Earth's Protector
 1 Carnelian Orb of Dragonkind
@@ -716,10 +718,10 @@ Deck
 1 Linden, the Steadfast Queen
 1 Mind Stone
 1 Mjölnir, Hammer of Thor
-7 Mountain
+6 Mountain
 1 Origin of the Avengers
 1 Path of Ancestry
-10 Plains
+11 Plains
 1 Political Triumph
 1 Rapacious Dragon
 1 Red Hulk
@@ -763,7 +765,7 @@ Deck
 1 Finale of Revelation
 1 H.E.R.B.I.E. Scout Unit
 1 Hapatra, the Desert Frost
-23 Island
+22 Island
 1 Jace's Machinations
 1 Justice, Vance Astrovik
 1 Lightshell Duo
@@ -791,6 +793,7 @@ Deck
 1 The Vision
 1 The Wondrous Wasp
 1 Theorist's Sanctum
+1 Thranduil's Decree
 1 Traxos, Academy Guardian
 1 Variable Chaser
 1 Villainous Hideout

@@ -37,7 +37,8 @@ from -1.86 to -3.07 on the same games), so a values or builder change needs both
 How much better the bots play than a fixed reference, in win-rate points for one seat.
 The reference pilot is the bots' decision rules at SIM_VERSION 22 (start of 75-card play,
 11 Dec): today's `exp::ADOPTED` minus every rule adopted since (WIN_REFIT, CMDR_BLOCK,
-COPY_AURA_HOST, CHUMP_OPEN as of SIM 28). Engine and card changes apply to both arms, so the
+COPY_AURA_HOST, CHUMP_OPEN as of SIM 28; PW_KEEP from SIM 30: bits 64-68, `REF` =
+571849066284996100096). Engine and card changes apply to both arms, so the
 number isolates pilot decisions.
 
 - Run: `MSH_AI_EXP` unset, `policy_ab <data dir> <deck> 6000 <REF>` with `REF` = the OR of the
@@ -101,6 +102,12 @@ With few seeds the t row is the honest one.
 - Nominees are re-measured on **fresh seeds**; only that estimate is reported and used.
 - With m nominees confirmed at once, each must clear z ≥ Φ⁻¹(1 - 0.05/m) on the confirming
   games (Bonferroni; m=5 → z ≥ 2.58), or be replicated a second time.
+- In-app example (13 Dec, `research/data/refine_sequential/PREREG.md`): refine's final check
+  picks the best of 2-4 paths and accepts it at z >= 2 on the same games. With no path
+  really better that is a false accept 6.7% of the time for three independent contenders
+  (4.5% for two), not 2.3%; with one real path and two null ones, null accepts are
+  2.9-4.1%. Variant 32768 tests a fix: the batch only picks the leader, which is confirmed
+  on fresh looks (`lab::sequential_confirm`, Pocock bound).
 - Deck-specific bot profiles (rule on for one deck only): the per-deck bar (≥ +0.3, ≥ 2 SE,
   3 seeds, no negative seed) applies on fresh seeds after the deck was picked.
 
@@ -150,7 +157,7 @@ With few seeds the t row is the honest one.
   - the leaderboard players whose commander is unchanged, against today's deck files, with a
     rough bootstrap over players (only 4 players, who shared pods);
   - **headline `calibration_heldout_logloss`**: log-loss minus the base rate over logged games
-    dated after `CALIBRATED_THROUGH` in the script (12 Dec 2026), bootstrap 95% interval over games;
+    dated after `CALIBRATED_THROUGH` in the script (13 Dec 2026: Will and Drake refitted), bootstrap 95% interval over games;
   - `calibration_all_logloss`, a fit check: logged games and those players, one unit each with
     equal weights.
 - In-sample vs held-out: the archenemy focus (1.3) was tuned to Brom's logged games 1-8 and the

@@ -2,7 +2,7 @@
 //! your deck are to it; the selected one's themes, commanders, key cards, build targets
 //! and an "Auto-build this archetype" button.
 
-use super::{Action, GuiApp, Tab};
+use super::{page_title, Action, GuiApp, Tab};
 use crate::archetypes::{self as ar, ARCHETYPES, Kind, SetArchetype};
 use eframe::egui::{self, Color32, RichText, ScrollArea, Ui, vec2};
 
@@ -176,7 +176,7 @@ impl GuiApp {
     }
 
     pub(super) fn archetypes_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.heading("Archetypes");
+        page_title(ui, "Archetypes");
         super::home::help(
             ui,
             "Deck plans the builder knows, and how close your pool and deck are to each.",
@@ -186,13 +186,13 @@ impl GuiApp {
         ui.horizontal_wrapped(|ui| {
             ui.label("Show:");
             let st = &mut self.arch;
-            ui.selectable_value(&mut st.kind, KindFilter::All, "all");
+            ui.selectable_value(&mut st.kind, KindFilter::All, "All");
             ui.selectable_value(&mut st.kind, KindFilter::Commander, "Commander archetypes");
-            ui.selectable_value(&mut st.kind, KindFilter::Traits, "set traits");
+            ui.selectable_value(&mut st.kind, KindFilter::Traits, "Set traits");
             ui.separator();
             ui.label("Sort by:");
-            ui.selectable_value(&mut st.by_deck, false, "pool fit");
-            ui.selectable_value(&mut st.by_deck, true, "deck fit");
+            ui.selectable_value(&mut st.by_deck, false, "Pool fit");
+            ui.selectable_value(&mut st.by_deck, true, "Deck fit");
         });
         ui.separator();
         let (kind, by_deck) = (self.arch.kind, self.arch.by_deck);

@@ -1,0 +1,25 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Black Widow, Double Agent round 1 (887 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.90 with pairs (gamma 0, lambda 0.5601406222492422), 5.90 cards only, 10.71 predicting 0, noise floor 3.85
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.60, cards-only model 5.60, builder's scores 7.30 (rescaled 6.22), predicting 0 24.36. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.61 [95% -1.74, +0.51]
+Proposal (predicted +4.85 ± 1.19): out Marauding Blight-Priest, Massacre Wurm, Mind Stone, Sanguine Indulgence, Visions of Villainy, White Widow, Free Agent | in Day of Judgment, Dáin, Lord of the Iron Hills, Vampire Nighthawk, Blasphemous Edict, Basilisk Collar, H.E.R.B.I.E. Scout Unit
+Confirmed on fresh games: +5.25 ± 0.50 -> kept
+  best bench cards (model): Vampire Nighthawk +1.06; Dáin, Lord of the Iron Hills +0.18; Day of Judgment +0.02; Basilisk Collar +0.00; Plains -0.02; Blasphemous Edict -0.02
+  weakest deck cards (model): Visions of Villainy -0.75; Sanguine Indulgence -0.73; Marauding Blight-Priest -0.64; Massacre Wurm -0.58; White Widow, Free Agent -0.53; Mind Stone -0.42
+== Black Widow, Double Agent round 2 (935 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.90 with pairs (gamma 0, lambda 0.45363189599458825), 5.90 cards only, 14.39 predicting 0, noise floor 4.49
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.92, cards-only model 5.92, builder's scores 9.32 (rescaled 7.80), predicting 0 39.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.88 [95% -3.94, +0.04]
+Proposal (predicted +2.59 ± 1.04): out Generous Revival, Ghalta the Immovable, Origin of the Avengers, Zombify, Plains, Swamp | in Sanguine Indulgence, Burglar Rat, Mind Stone, Mabel, Bitter Recluse, Plains, Swamp
+Confirmed on fresh games: -0.91 ± 0.47 -> not kept
+  best bench cards (model): Burglar Rat +0.25; Plains +0.11; Swamp +0.07; Mind Stone -0.12; Sanguine Indulgence -0.13; Mabel, Bitter Recluse -0.17
+  weakest deck cards (model): Ghalta the Immovable -0.79; Generous Revival -0.65; Dáin, Lord of the Iron Hills -0.63; Zombify -0.50; Origin of the Avengers -0.46; Nullpriest of Oblivion -0.44
+optimiser took 3623 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +5.93 ± 0.51 (table +5.10 ± 0.64, league +6.28 ± 0.67; 6000 games per set)
+
+thread '<unnamed>' (3663) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2171) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

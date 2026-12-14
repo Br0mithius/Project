@@ -1,0 +1,78 @@
+refined start in 2 s
+== Doctor Doom round 1 (1538 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 2.40 with pairs (gamma 0, lambda 0.22636632201718346), 2.40 cards only, 8.26 predicting 0, noise floor 3.55
+Proposal (predicted +9.11): out Decoy Ploy, Madame Masque, Reverent Howl, Rewrite Regrets, Tinybones, Bauble Burglar, Visions of Villainy | in Gilded Lotus, Fellwar Stone, Arcane Signet, Break Under Pressure, Extended Absence, Blasphemous Edict
+Confirmed on fresh games: +5.50 ± 0.49 -> kept
+  best bench cards (model): Blasphemous Edict +0.81; Fellwar Stone +0.52; Gilded Lotus +0.48; Break Under Pressure +0.46; Arcane Signet +0.46; Extended Absence +0.44
+  weakest deck cards (model): Reverent Howl -1.34; Madame Masque -1.14; Visions of Villainy -1.03; Decoy Ploy -0.88; Rewrite Regrets -0.81; Tinybones, Bauble Burglar -0.75
+== Doctor Doom round 2 (1473 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 2.43 with pairs (gamma 0.1, lambda 0.18948593210698317), 2.45 cards only, 10.22 predicting 0, noise floor 3.96
+Proposal (predicted +5.38): out Basilisk Collar, High-Society Hunter, Ninja of the Hand, Robot Domination, The Master of Lake-town, Zombify | in Crux of Fate, Thought Vessel, Ravening Warg, Mind Stone, Gollum, Riddle Master, Burglar Rat
+Confirmed on fresh games: +3.21 ± 0.51 -> kept
+  best bench cards (model): Gollum, Riddle Master +0.47; Mind Stone +0.33; Thought Vessel +0.20; Burglar Rat -0.00; Crux of Fate -0.06; Ravening Warg -0.13
+  weakest deck cards (model): Robot Domination -1.06; The Master of Lake-town -0.93; High-Society Hunter -0.71; Basilisk Collar -0.66; Zombify -0.57; Cosmic Cube -0.54
+  pair +0.12: out Doom Reigns Supreme + in Karn, Argent Defender
+  pair +0.11: out Head of the Hunt + in Cast Away Doubt
+  pair -0.09: out Rise of the Dark Realms + in Solemn Simulacrum
+  pair -0.09: out Hedron Archive + in Karn, Argent Defender
+  pair +0.08: out Blasphemous Edict + in Cast Away Doubt
+  pair -0.08: out Cosmic Cube + in Crux of Fate
+  pair -0.08: in Lich's Relic + in Macabre Waltz
+  pair -0.08: out Sire of Seven Deaths + in Sanguine Indulgence
+optimiser took 3013 s
+optimised vs start on gate games: +8.96 ± 0.48
+final deck (Doctor Doom):
+1 Arbiter of Woe
+1 Arcane Signet
+1 Avengers Tower
+1 Baxter Building
+1 Blasphemous Edict
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Break Under Pressure
+1 Burglar Rat
+1 Captain America's Shield
+1 Castle Doom
+1 Command Tower
+1 Construct a Cosmic Cube
+1 Cosmic Cube
+1 Crux of Fate
+1 Desecration Demon
+1 Doom Reigns Supreme
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Exsanguinate
+1 Extended Absence
+1 Fellwar Stone
+1 Gilded Lotus
+1 Gollum, Riddle Master
+1 H.E.R.B.I.E. Scout Unit
+1 Head of the Hunt
+1 Hedron Archive
+1 Inside Information
+1 Long-Bodied Grey Dog
+1 Massacre Wurm
+1 Mazemind Tome
+1 Mind Stone
+1 Myojin of Night's Reach
+1 Painful Quandary
+1 Path of Ancestry
+1 Rank Rat
+1 Ravening Warg
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Stony-Voiced Goblins
+1 Super-Adaptoid
+1 Surveillance Room
+22 Swamp
+1 The Vision
+1 Thought Vessel
+1 Tinybones, Pocket Nuisance
+1 Vampire Nighthawk
+1 Villainous Hideout
+
