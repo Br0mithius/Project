@@ -126,9 +126,15 @@ impl GuiApp {
                     Tab::Build,
                 ));
             }
-            if lands > cap {
+            // The builder's limit is a rule of thumb, not a league rule: only a mana base
+            // outside the usual range is worth a to-do.
+            let (lo, hi) = analysis::land_range(&self.rules);
+            if lands > hi || lands < lo {
                 todo.push((
-                    format!("{} land-equivalents: over the cap of {}.", lands, cap),
+                    format!(
+                        "{} land-equivalents: outside the usual {}-{} (auto-build uses {}).",
+                        lands, lo, hi, cap
+                    ),
                     Tab::Stats,
                 ));
             }
@@ -141,8 +147,9 @@ impl GuiApp {
             {
                 todo.push((
                     format!(
-                        "{} card(s) with no job: {}.",
+                        "{} {} no lock, answer, card draw, ramp or threat role (filler), worth a look: {}.",
                         filler.len(),
+                        if filler.len() == 1 { "card has" } else { "cards have" },
                         filler.join(", ")
                     ),
                     Tab::Stats,
@@ -180,10 +187,23 @@ impl GuiApp {
             let left = |this: &mut GuiApp, ui: &mut Ui| {
                 card(ui, "Your deck", |ui| match this.deck.commander.clone() {
                     None => {
-                        ui.label("No deck yet.");
-                        if ui.button("Choose a commander").clicked() {
-                            this.tab = Tab::Commanders;
+                        ui.label("No deck yet. How it works:");
+                        // First-run guidance: the four steps, in the order they're done.
+                        for step in [
+                            "1. Check My pool lists the cards you own (import your Mana Mixer list there).",
+                            "2. Pick a commander: Deck > Commanders ranks the ones you own.",
+                            "3. Auto-build, then playtest it: Playtest > Lab & optimiser suggests swaps.",
+                            "4. Save it, and copy it for Mana Mixer with Export (on a phone: Deck menu).",
+                        ] {
+                            ui.label(RichText::new(step).weak());
                         }
+                        // In a row, so the button is its own width (the panel stretches
+                        // controls placed straight in it).
+                        ui.horizontal(|ui| {
+                            if ui.button("Choose a commander").clicked() {
+                                this.tab = Tab::Commanders;
+                            }
+                        });
                     }
                     Some(cmd) => {
                         ui.label(RichText::new(&cmd).size(18.0).strong());
@@ -302,9 +322,11 @@ impl GuiApp {
                         .small(),
                     );
                     ui.add_space(4.0);
-                    if ui.button("Log a game / my table").clicked() {
-                        this.tab = Tab::Season;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui.button("Log a game / my table").clicked() {
+                            this.tab = Tab::Season;
+                        }
+                    });
                 });
             };
             if GuiApp::narrow(ui) {
@@ -322,11 +344,26 @@ impl GuiApp {
     }
 }
 
-/// A one-line summary with the full explanation on hover (a "(?)" marks it).
+/// A one-line summary with the full explanation behind a "(?)": shown on hover, and kept
+/// open below the line by a click or tap (a phone has no hover).
 pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
+    // Keyed by where it is drawn (parent and position) as well as its text, so two identical
+    // lines open separately.
+    let id = ui.make_persistent_id(("help", short, ui.next_auto_id()));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(short).weak());
-        ui.label(RichText::new("(?)").color(GOLD))
-            .on_hover_text(long);
+        let mark = if open { "(hide)" } else { "(?)" };
+        let r = ui
+            .add(egui::Label::new(RichText::new(mark).color(GOLD)).sense(egui::Sense::click()))
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let r = if open { r } else { r.on_hover_text(long) };
+        if r.clicked() {
+            open = !open;
+            ui.data_mut(|d| d.insert_temp(id, open));
+        }
     });
+    if open {
+        ui.label(RichText::new(long).small());
+    }
 }

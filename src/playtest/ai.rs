@@ -220,8 +220,9 @@ fn weight_from(g: &Game, me: usize, o: usize, behind: f32) -> f32 {
     let pl = &g.players[me];
     let grudge = (pl.grudge[o] / 15.0).min(0.5);
     // `exp` in f64, rounded to f32: the f32 `expf` of the browser build's maths library can
-    // differ from the desktop's in the last bit and flip a close threat pick; the f64 result
-    // rounded to f32 is the same on every platform (and the same as the desktop's `expf`).
+    // differ from the desktop's in the last bit and flip a close threat pick. The f64 result
+    // rounded to f32 is the same on every platform (except at near-halfway cases); it can
+    // differ from a platform's own `expf` by one bit (SIM 31).
     1.0 + (behind as f64).exp() as f32 + grudge + low
 }
 
@@ -650,7 +651,12 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
                 .filter(|(owner, _)| *owner as usize == me)
                 .map(|&(_, r)| g.card(r).value.max(0.0))
                 .sum();
-            (focus + perm_value(g, i) * w + back, i)
+            let burst = if owner != me && exp_on(g, me, exp::BURST_THREAT) {
+                burst_potential(g, i)
+            } else {
+                0.0
+            };
+            (focus + (perm_value(g, i) + burst) * w + back, i)
         })
         .collect();
     v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
@@ -659,6 +665,51 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
         .take(n)
         .map(|(_, i)| i)
         .collect()
+}
+
+/// `exp::BURST_THREAT`: what permanent `i` adds to its controller's next swing as a combat
+/// multiplier, half of it (the swing may not come): the power of the creatures its attack
+/// trigger gives double strike (the equipped ones if it says so), or the whole team's power
+/// for an additional combat phase or doubled power (scaled down while the team is short of a
+/// "total power N" threshold). 0 for anything else.
+pub(crate) fn burst_potential(g: &Game, i: usize) -> f32 {
+    let x = &g.perms[i];
+    let p = x.ctrl as usize;
+    let mine = || {
+        g.perms
+            .iter()
+            .filter(move |y| y.ctrl as usize == p && y.is_creature() && !y.has(DEFENDER))
+    };
+    let team: i32 = mine().map(|y| y.p.max(0) as i32).sum();
+    let mut best = 0.0f32;
+    for ab in g.abilities_of(x) {
+        let t = &ab.text;
+        let add = if t.contains("double strike") && t.contains("attacking") {
+            let eq = t.contains("equipped");
+            mine()
+                .filter(|y| !y.has(DOUBLE_STRIKE))
+                .filter(|y| {
+                    !eq || g.perms.iter().any(|z| z.attached == Some(y.id) && z.is(T_EQUIPMENT))
+                })
+                .map(|y| y.p.max(0) as i32)
+                .sum::<i32>() as f32
+        } else if t.contains("additional combat phase") {
+            let need = t
+                .split("total power ")
+                .nth(1)
+                .and_then(|s| s.split(' ').next())
+                .and_then(|n| n.parse::<i32>().ok())
+                .unwrap_or(0);
+            let reach = if need > 0 { (team as f32 / need as f32).min(1.0) } else { 1.0 };
+            team as f32 * reach
+        } else if t.contains("double the power") && t.contains("each creature you control") {
+            team as f32
+        } else {
+            0.0
+        };
+        best = best.max(add);
+    }
+    0.5 * best
 }
 
 /// What `me` gives up paying the ward of permanent `i`, on the scale of `perm_value`
@@ -2569,6 +2620,31 @@ pub mod exp {
     /// Not for a planeswalker token (an empowered Jace is spent and made again: Thanos 75 lost
     /// 0.17 when its Jace token was kept).
     pub const PW_KEEP: Bits = 1 << 68;
+    /// The attack plan prices the burst a group sets off (13 Dec, Brom's league: decks
+    /// "spike out of nowhere"): an attacker whose attack trigger gives the attacking (or
+    /// equipped attacking) creatures double strike (Dáin Ironfoot) is worth the extra damage
+    /// those attackers then deal, so it isn't dropped as "dying for less"; and a group that
+    /// sets off an additional combat phase ("whenever you attack with creatures with total
+    /// power 12 or greater", Desert Were-Worm; "whenever ~ attacks for the first time each
+    /// turn", Aurelia) is worth a second swing. Before: the trigger was valued with nobody
+    /// attacking yet (about 0), so Dáin stayed home and the Worm's threshold was ignored.
+    pub const BURST_PLAN: Bits = 1 << 69;
+    /// Removal sees combat multipliers: an opponent's permanent that gives its team double
+    /// strike when it attacks (Dáin Ironfoot: the equipped attackers), an additional combat
+    /// phase (Desert Were-Worm, Aurelia) or doubled power (Unnatural Growth) is worth, as a
+    /// removal target, half the damage it adds to its controller's next swing
+    /// (`burst_potential`). Before: Dáin was rated as a 1/4.
+    pub const BURST_THREAT: Bits = 1 << 70;
+    /// A patient, one-shot attack style (Drake, 13 Dec, in his own words via Brom: "I rarely
+    /// attack unless I can make it worthwhile and my wincon is to 1 shot people"; he chips
+    /// when the crack-back is small, and goes all in when the swing kills a player or leaves
+    /// them low enough for the players after him to finish before their next turn). The race
+    /// hold (`RACE_HOLD`) judges every attack, not only small ones, with `MSH_PATIENT_K`
+    /// (default 0.1) for `MSH_RACE_K`; and when everything we have, through that player's
+    /// blockers, plus `MSH_PATIENT_FINISH` (0.5) of the power of the players who act between
+    /// us and them, reaches their life, every attacker goes at them (`patient_all_in`). A
+    /// deck-profile rule (`deck_profile`), for Drake's list only.
+    pub const PATIENT: Bits = 1 << 71;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -9224,7 +9300,108 @@ fn group_value(g: &Game, o: usize, w: f32, group: &[usize]) -> (f32, Vec<usize>,
         }
         value += net;
     }
+    // `exp::BURST_PLAN`: the double strike and extra combat the group sets off.
+    if exp_on(g, me, exp::BURST_PLAN) {
+        let (bonus, keep) = burst_value(g, me, o, group, &blocks, w);
+        if bonus > 0.0 {
+            value += bonus;
+            // A burst enabler that dies is still worth sending.
+            bad.retain(|a| !keep.contains(a));
+        }
+    }
     (value, bad, blocks.len())
+}
+
+/// `exp::BURST_PLAN`: what `group` attacking `o` gains from combat multipliers beyond its
+/// printed damage, given the predicted `blocks`: the second strike of attackers an
+/// attacking enabler gives double strike to (Dáin Ironfoot: the equipped ones), and a second
+/// combat set off by the attack (Desert Were-Worm's total power 12, Aurelia's first attack):
+/// about the first swing's unblocked damage again. Also the enablers, which shouldn't be
+/// dropped from the group for dying. `w`: the damage weight `group_value` uses.
+fn burst_value(
+    g: &Game,
+    me: usize,
+    o: usize,
+    group: &[usize],
+    blocks: &[(u32, u32)],
+    w: f32,
+) -> (f32, Vec<usize>) {
+    let unblocked = |a: usize| -> i32 {
+        let id = g.perms[a].id;
+        let bl: Vec<usize> = blocks
+            .iter()
+            .filter(|(_, x)| *x == id)
+            .filter_map(|(b, _)| g.idx(*b))
+            .collect();
+        if bl.is_empty() || (g.perms[a].has(MENACE) && bl.len() == 1) {
+            g.combat_power(&g.perms[a]).max(0) as i32
+        } else {
+            clash(g, a, &bl).through.max(0) / if g.perms[a].has(DOUBLE_STRIKE) { 2 } else { 1 }
+        }
+    };
+    let equipped = |a: usize| {
+        let id = g.perms[a].id;
+        g.perms.iter().any(|x| x.attached == Some(id) && x.is(T_EQUIPMENT))
+    };
+    let mut bonus = 0.0;
+    let mut keep = Vec::new();
+    // Double strike for the attackers (once, however many enablers).
+    let enabler = group.iter().copied().find_map(|e| {
+        g.abilities_of(&g.perms[e]).iter().find_map(|ab| {
+            (matches!(ab.trig, Trig::Attacks)
+                && ab.text.contains("double strike")
+                && ab.text.contains("attacking"))
+            .then(|| (e, ab.text.contains("equipped")))
+        })
+    });
+    let mut ds = 0;
+    if let Some((e, only_equipped)) = enabler {
+        for &a in group {
+            if g.perms[a].has(DOUBLE_STRIKE) || (only_equipped && !equipped(a)) {
+                continue;
+            }
+            ds += unblocked(a);
+        }
+        if ds > 0 {
+            bonus += ds as f32 * 0.6 * w;
+            keep.push(e);
+        }
+    }
+    // An additional combat phase.
+    let total: i32 = group.iter().map(|&a| g.perms[a].p.max(0) as i32).sum();
+    let extra = g.perms.iter().enumerate().any(|(i, x)| {
+        x.ctrl as usize == me
+            && g.abilities_of(x).iter().enumerate().any(|(k, ab)| {
+                if !ab.text.contains("additional combat phase")
+                    || (ab.once_per_turn || ab.text.contains("first time each turn"))
+                        && k < 32
+                        && x.fired & (1 << k) != 0
+                {
+                    return false;
+                }
+                match ab.trig {
+                    Trig::Attacks => group.contains(&i),
+                    Trig::Event(Ev::OthersAttack, _) => {
+                        let need = ab
+                            .text
+                            .split("total power ")
+                            .nth(1)
+                            .and_then(|t| t.split(' ').next())
+                            .and_then(|n| n.parse::<i32>().ok())
+                            .unwrap_or(0);
+                        total >= need
+                    }
+                    _ => false,
+                }
+            })
+    });
+    if extra && g.players[me].extra_combats == 0 {
+        let first: i32 = group.iter().map(|&a| unblocked(a)).sum::<i32>() + ds;
+        // The blockers are untapped again, so a bit less gets through the second time.
+        bonus += first as f32 * 0.6 * w * tuned!("MSH_BURST_EXTRA", 0.7);
+    }
+    let _ = o;
+    (bonus, keep)
 }
 
 /// During our combat, before blocks: the creature of a player we attack whose not blocking
@@ -9517,11 +9694,84 @@ fn lifeline(g: &Game, i: usize) -> bool {
     lost && exp_on(g, p, exp::HERALD_SAFE) && g.perm_rules(x) & R_CANT_LOSE != 0
 }
 
+/// `exp::PATIENT`: every attacker we have at the one opponent this swing kills, or leaves
+/// low enough for the players acting before that opponent's next turn to finish (half of
+/// their creatures' power, `MSH_PATIENT_FINISH`); the one with the most to spare. None
+/// when no opponent is that low, or attacking them costs a tax.
+fn patient_all_in(g: &Game, me: usize, why: Option<&mut Vec<String>>) -> Option<Vec<(u32, Def)>> {
+    let ready: Vec<usize> = (0..g.perms.len())
+        .filter(|&i| g.perms[i].ctrl as usize == me && g.can_attack(i))
+        .collect();
+    if ready.is_empty() {
+        return None;
+    }
+    let n = g.players.len();
+    let mut best: Option<(i32, usize, i32, i32)> = None;
+    for o in g.opponents(me) {
+        if g.attack_tax(o) > 0 {
+            continue;
+        }
+        let mut order: Vec<usize> = ready
+            .iter()
+            .copied()
+            .filter(|&a| g.may_attack_player(a, o))
+            .collect();
+        if order.is_empty() {
+            continue;
+        }
+        order.sort_by(|&x, &y| g.perms[y].p.cmp(&g.perms[x].p));
+        order.sort_by_key(|&a| !evades_all(g, o, a));
+        let through = lethal_through(g, o, &order, &blocker_toughness(g, o));
+        if through <= 0 {
+            continue;
+        }
+        // The players after us and before `o`, in seat order.
+        let mut others = 0.0f32;
+        let mut k = (me + 1) % n;
+        while k != o && k != me {
+            if g.players[k].alive {
+                others += g
+                    .perms
+                    .iter()
+                    .filter(|x| x.ctrl as usize == k && x.is_creature() && !x.has(DEFENDER))
+                    .map(|x| x.p.max(0) as f32)
+                    .sum::<f32>();
+            }
+            k = (k + 1) % n;
+        }
+        let others = (others * tuned!("MSH_PATIENT_FINISH", 0.5)) as i32;
+        let spare = through + others - g.players[o].life;
+        if spare >= 0 && best.is_none_or(|b| spare > b.0) {
+            best = Some((spare, o, through, others));
+        }
+    }
+    let (_, o, through, others) = best?;
+    if let Some(w) = why {
+        w.push(format!(
+            "all in on P{} (patient): {} gets through, the next players add about {}, vs life {}",
+            o, through, others, g.players[o].life
+        ));
+    }
+    Some(
+        ready
+            .iter()
+            .filter(|&&a| g.may_attack_player(a, o))
+            .map(|&a| (g.perms[a].id, Def::Player(o)))
+            .collect(),
+    )
+}
+
 /// The attack plan, less the middle-rounds hold (see `exp::NO_HOLD_MID`).
 fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -> Vec<(u32, Def)> {
     let mut out = declare_attacks_inner(g, me, why.as_deref_mut());
     // (Experiment) our "can't lose" creature stays home while it is all that keeps us in.
     out.retain(|(id, _)| g.idx(*id).is_none_or(|i| !lifeline(g, i)));
+    let patient = exp_on(g, me, exp::PATIENT);
+    if patient {
+        if let Some(all) = patient_all_in(g, me, why.as_deref_mut()) {
+            return all;
+        }
+    }
     if exp_on(g, me, exp::NO_HOLD_MID) {
         return out;
     }
@@ -9539,11 +9789,13 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
         )
     });
     // (Experiment) the race decides, not the round.
-    let race = exp_on(g, me, exp::RACE_HOLD);
+    let race = exp_on(g, me, exp::RACE_HOLD) || patient;
     if !race && (g.round < from || g.round > to) {
         return out;
     }
-    let most = if race {
+    let most = if patient {
+        usize::MAX
+    } else if race {
         tuned!("MSH_RACE_MOST", 3.0) as usize
     } else {
         most
@@ -9642,7 +9894,12 @@ fn declare_attacks_mid(g: &Game, me: usize, mut why: Option<&mut Vec<String>>) -
             - crack_back(g, me, &sw, &stay, &hand_def)
             - gain;
         let ours = exposed / g.players[me].life.max(1) as f32;
-        if ours <= tuned!("MSH_RACE_K", 0.2) * theirs {
+        let k = if patient {
+            tuned!("MSH_PATIENT_K", 0.1)
+        } else {
+            tuned!("MSH_RACE_K", 0.2)
+        };
+        if ours <= k * theirs {
             return out;
         }
         if let Some(wh) = why.as_deref_mut() {

@@ -89,3 +89,31 @@ builder_bench	709	724	planeswalker values SIM 30 (709-716 replace export, local;
 policy_ab	99611	99618	pilot_vs_ref_pts at SIM 30, panel of 6 (pilot thread)	2026-12-13	+1.234 ± 0.033
 policy_ab	99620	99627	PR 151 reviewer: pilot_vs_ref_pts at SIM 30 replication	2026-12-13	+1.243 ± 0.021
 policy_ab	99540	99543	PR 148 reviewer checked runs (also pilot 99540/99541 above, different code; all read)	2026-12-13	shared numbers
+deck_compare	30201	30201	Thanos draft-gap slot decomposition, peer field (research/data/draft_gap/)	2026-12-13	
+pod_compare	30203	30203	Thanos draft-gap slot decomposition, Will/Drake/JD focus 1.3	2026-12-13	
+measure	30211	30211	SIM 30 re-measure of 9 draft-gap cards in owner_Thanos_75 (--typical 5, 4000 games)	2026-12-13	
+builder_bench	729	736	refine close-call nomination, INVALID run (value_refine cache reused arm 0; 65536 never ran), see PREREG_close_calls.md amendment	2026-12-13	spent
+builder_bench	737	744	refine close-call nomination (variant 65536, BENCH_REFINE=3), re-run after cache fix	2026-12-13	next free 745
+builder_gate	1025	1027	Thanos gate for variant 65536 (REFINE_VARIANTS=65536 --refine)	2026-12-13	next free 1028
+pod_compare	31121	31121	Thanos draft vs hand list vs three-spell reversions on brom_top_table.tsv mix, 24k (SIM 31)	2026-12-13	
+builder_bench	867	873	PR 154 reviewer: small Deep-optimise plan (r4_small_reviewer, odd seeds)	2026-12-13	
+identity	7711	7712	PR 154 reviewer: SIM 31 exp change log-hash check (7711 league, 7712 peer)	2026-12-13	
+pod_compare	31101	31101	Kree Sentinel for Saheeli, Will/Drake/JD focus 1.3, 20k (SIM 31; also the --mix identity check)	2026-12-13	
+pod_compare	31103	31103	Kree Sentinel for Saheeli, Will/Will/Drake (tough table), 20k (SIM 31)	2026-12-13	
+pod_compare	31111	31111	Kree Sentinel for Saheeli on research/tools/pods/brom_top_table.tsv, 24k (SIM 31)	2026-12-13	
+builder_bench	875	889	web quick/thorough at the web budget, held-out gain vs time (WEB_QUICK_PLAN.md, odd seeds, run r5_web_quick)	2026-12-13	
+pod_compare	31001	31013	burst turns thread: Will/Drake burst-card and planeswalker-removal exploration (odd seeds)	2026-12-13	exploratory
+policy_ab	31021	31051	burst turns thread: BURST_PLAN, BURST_THREAT, PATIENT screens on the rebuilt table (odd seeds)	2026-12-13	exploratory
+pod_compare	32001	32005	burst turns thread: Dec 17 list 66-spare screen (32001), Vigorbloom Vanguard confirm pod (32003) and Will/Will/Drake (32005)	2026-12-13	no swap holds
+pod_compare	31061	31061	burst turns thread: Will rebuild variants in the top pod, focus 1.0	2026-12-13	exploratory
+baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, Will rebuild variants (in-sample fit)	2026-12-13	fit
+pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
+baseline	31081	31081	burst turns thread: league-wide random pods, Drake rebuild variants (in-sample fit)	2026-12-13	fit
+pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on top-table mix (32013), Will/Will/Drake (32015), 66-spare screen on the mix (32017)	2026-12-13	see doc
+pod_compare	32021	32031	burst turns thread SIM 32: Dec 17 list on top-table mix by targeting case (focus on Brom 32021, on Will 32023, none 32025) and 66-spare screens per case (32027/32029/32031)	2026-12-14	exploratory
+pod_compare	35001	35099	trade targets thread SIM 32: pool/shop candidate screens for the Dec 17 list (mix, Will/Will/Drake; focus on Brom / Will / none)	2026-12-14	exploratory
+pod_compare	33001	33004	reviewer: PR 161 and PR 167 checks	2026-12-14	review
+baseline	33101	33104	reviewer: PR 161	2026-12-14	review
+builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
+builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
+identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review

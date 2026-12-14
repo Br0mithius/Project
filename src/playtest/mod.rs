@@ -29,6 +29,8 @@ pub mod combat;
 pub mod compile;
 #[cfg(test)]
 mod conformance_tests;
+#[cfg(test)]
+mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
 pub mod human;

@@ -1,0 +1,317 @@
+# Token art: Scryfall token printings for tokens the cards in data/cards.json create.
+# Fetched from Scryfall (all_parts of each card) on 2026-12-13.
+# T<TAB>set/number<TAB>name<TAB>type line<TAB>power<TAB>toughness<TAB>colours<TAB>keywords
+# C<TAB>creating card<TAB>set/number
+T	tfdn/26	Copy	Token				
+T	tfra/5	Jace	Token Planeswalker — Jace			U	Surveil
+T	tfra/11	Heartwood	Token Artifact — Heartwood			GR	
+T	tmsh/17	Clue	Token Artifact — Clue				
+T	tmsh/25	Villain	Token Creature — Villain	2	1	B	Menace
+T	tfra/2	Ajani's Pridemate	Token Creature — Cat Soldier	2	2	W	
+T	tfra/1	Cadet	Token Creature — Wizard Soldier	2	2		
+T	tfdn/2	Cat	Token Creature — Cat	2	2	W	
+T	tmsh/11	Alien	Token Creature — Alien	1	1	R	Haste
+T	tfdn/23	Treasure	Token Artifact — Treasure				
+T	thob/6	Dwarf	Token Creature — Dwarf	2	2	R	
+T	tmsh/27	Treasure	Token Artifact — Treasure				
+T	tmsh/19	Food	Token Artifact — Food				
+T	tmsh/12	Insect	Token Creature — Insect	1	1	G	
+T	tfdn/1	Cat	Token Creature — Cat	1	1	W	
+T	tmsh/5	Leviathan	Token Creature — Leviathan	6	5	U	Hexproof
+T	thob/4	Goblin Army	Token Creature — Goblin Army	0	0	B	
+T	tfdn/22	Food	Token Artifact — Food				
+T	thob/2	Human Soldier	Token Creature — Human Soldier	1	1	W	
+T	ttrc/11	Beast	Token Creature — Beast	3	3	G	
+T	thob/13	Treasure	Token Artifact — Treasure				
+T	tfra/8	Beast	Token Creature — Beast	4	4	G	Trample
+T	tmsh/23	Soldier	Token Creature — Soldier	1	1	W	
+T	tmsh/2	Hero	Token Creature — Hero	3	2	W	Vigilance
+T	tmsh/18	Doombot	Token Artifact Creature — Robot Villain	3	3		
+T	thob/9	Wolf	Token Creature — Wolf	2	2	G	
+T	thob/7	Bear	Token Creature — Bear	2	2	G	
+T	thob/8	Elf	Token Creature — Elf	1	1	G	
+T	tfra/7	Dragon	Token Creature — Dragon	5	5	R	Flying
+T	tfdn/18	Goblin	Token Creature — Goblin	1	1	R	
+T	tfdn/16	Dragon	Token Creature — Dragon	4	4	R	Flying
+T	ttdc/14	Dragon	Token Creature — Dragon	5	5	R	Flying
+T	tfdn/8	Drake	Token Creature — Drake	2	2	U	Flying
+T	tfdn/15	Zombie	Token Creature — Zombie	2	2	B	
+T	tfdn/19	Elf Warrior	Token Creature — Elf Warrior	1	1	G	
+T	thob/10	Axe	Token Artifact — Equipment				Equip
+T	ttrc/8	Copy	Token				
+T	tfdn/9	Faerie	Token Creature — Faerie	1	1	U	Flying
+T	tmsh/7	Redwing	Token Legendary Creature — Bird Scout	1	1	U	Flying,Surveil
+T	tfdn/28	Cat Beast	Token Creature — Cat Beast	2	2	W	
+T	tfdn/10	Fish	Token Creature — Fish	1	1	U	
+T	tfdn/4	Knight	Token Creature — Knight	3	3	W	
+T	tfdn/5	Rabbit	Token Creature — Rabbit	1	1	W	
+T	tfdn/6	Soldier	Token Creature — Soldier	1	1	W	
+T	tfdn/21	Insect	Token Creature — Insect	1	1	BG	Flying
+T	tmsh/1	Wall	Token Creature — Wall	0	4		Defender
+T	tfra/10	Mowu	Token Legendary Creature — Dog	3	3	G	
+T	tmsh/16	Zabu	Token Legendary Creature — Cat	2	2	G	Landfall
+T	tfdn/12	Ninja	Token Creature — Ninja	2	1	U	
+T	tfra/6	Leviathan	Token Creature — Leviathan	8	8	U	Hexproof
+T	tfdn/13	Scion of the Deep	Token Legendary Creature — Octopus	8	8	U	
+T	tfdn/11	Koma's Coil	Token Creature — Serpent	3	3	U	
+T	tfra/12	Lotus	Token Artifact				
+T	tfdn/7	Spirit	Token Creature — Spirit	1	1	W	Flying
+T	tfra/3	Angel	Token Creature — Angel	3	3	U	Flying
+T	tmsh/13	Moloid	Token Creature — Minion	1	1	G	Mill
+T	tmsh/24	Merfolk	Token Creature — Merfolk	1	1	U	
+T	tfdn/31	Phyrexian Goblin	Token Creature — Phyrexian Goblin	1	1	R	
+T	tfra/14	Thopter	Token Artifact Creature — Thopter	1	1		Flying
+T	ttrc/10	Ape	Token Creature — Ape	3	3	G	
+T	tfdn/32	Beast	Token Creature — Beast	3	3	G	
+T	teoc/6	Beast	Token Creature — Beast	4	4	G	
+T	ttdm/16	Treasure	Token Artifact — Treasure				
+T	tfdn/30	Rat	Token Creature — Rat	1	1	B	
+T	tfdn/27	Cat	Token Creature — Cat	1	1	W	Lifelink
+T	ttdc/3	Dog	Token Creature — Dog	1	1	W	
+T	tfdn/14	Rat	Token Creature — Rat	1	1	B	
+T	tsos/1	Copy	Token				
+T	tfdn/17	Dragon	Token Creature — Dragon	5	5	R	Flying
+T	tmsh/26	Robot Villain	Token Artifact Creature — Robot Villain	2	2		
+T	tsos/12	Treasure	Token Artifact — Treasure				
+T	thob/11	Stone Boulder	Token Artifact Creature — Wall	3	1		Defender
+T	ttdc/5	Human	Token Creature — Human	1	1	W	
+T	tfdn/20	Raccoon	Token Creature — Raccoon	3	3	G	
+T	tmsh/8	Galactus	Token Legendary Creature — Elder Alien	16	16	B	Flying,Trample
+T	thob/1	Bird Soldier	Token Creature — Bird Soldier	4	4	W	Flying
+T	thob/5	Dragon	Token Creature — Dragon	6	6	R	Flying
+T	tmsh/10	The Void	Token Legendary Creature — Horror Villain	5	5	B	Flying,Indestructible
+T	tfra/4	Illusion	Token Creature — Illusion	1	1	U	
+T	tmsh/14	Squirrel	Token Creature — Squirrel	1	1	G	
+T	tmsh/21	Sturdy Shield	Token Artifact — Equipment				Equip
+T	tfra/9	Forest Tentacle	Token Land Creature — Forest Tentacle	3	3	G	
+T	tfra/13	Sculpture Treasure	Token Artifact Creature — Sculpture Treasure	1	1		
+T	tfra/15	Treasure	Token Artifact — Treasure				
+T	tmsh/15	The Tiger God	Token Legendary Creature — Cat God	4	4	G	
+C	Abyssal Harvester	tfdn/26
+C	Academic Ascent	tfra/5
+C	Aerid Konstrari	tfra/11
+C	Agent 13, Sharon Carter	tmsh/17
+C	Agents of HYDRA	tmsh/25
+C	Ajani Resolute	tfra/2
+C	Ajani Unrelenting	tfra/1
+C	Ajani, Caller of the Pride	tfdn/2
+C	Alien Invasion	tmsh/11
+C	An Offer You Can't Refuse	tfdn/23
+C	An Unexpected Party	thob/6
+C	Ant-Man's Army	tmsh/27
+C	Ant-Man's Army	tmsh/19
+C	Ant-Man, Colony Commander	tmsh/12
+C	Arahbo, the First Fang	tfdn/1
+C	Arcane Amphisbaena	tfra/5
+C	Arnim Zola, Bio-Fanatic	tmsh/25
+C	Atlantis Attacks	tmsh/5
+C	Avatar of Burgeoning Echoes	tfra/5
+C	Avengers: Under Siege	tmsh/27
+C	Avengers: Under Siege	tmsh/25
+C	Azog, Moria's Ruin	thob/4
+C	Bake into a Pie	tfdn/22
+C	Bard's Company	thob/2
+C	Beast Within	ttrc/11
+C	Bejeweled Warg	thob/13
+C	Bestial Incursion	tfra/8
+C	Bilbo's Gambit	thob/13
+C	Black Panther, Vanguard	tmsh/23
+C	Bolg of the North	thob/4
+C	Borough Backup	tmsh/2
+C	Bothersome Noisemaker	thob/4
+C	Brass's Bounty	tfdn/23
+C	Campus Crier	tfra/5
+C	Castle Doom	tmsh/18
+C	Cat Collector	tfdn/1
+C	Cat Collector	tfdn/22
+C	Celebrate the Mountain-king	thob/2
+C	Chandra, Flameshaper	tfdn/26
+C	Chief Warg's Company	thob/9
+C	Command the Stage	tfra/1
+C	Construct a Cosmic Cube	tmsh/25
+C	Corsair Captain	tfdn/23
+C	Countersculpt	tfra/5
+C	Craftwork Crusher	tfra/1
+C	Dancing from Dark to Dawn	thob/7
+C	Death to Our Enemies	tmsh/27
+C	Doctor Doom	tmsh/18
+C	Dori, Bearer of Friends	thob/13
+C	Down in the Valley	thob/8
+C	Down, Down to Goblin-town	thob/4
+C	Draconic Visitor	tfra/7
+C	Dragon Fodder	tfdn/18
+C	Dragon Trainer	tfdn/16
+C	Dragonmaster Outcast	ttdc/14
+C	Drake Hatcher	tfdn/8
+C	Dread Summons	tfdn/15
+C	Dwarven Shortsword	thob/6
+C	Dwynen's Elite	tfdn/19
+C	Dáin Ironfoot	thob/10
+C	Eager Trufflesnout	tfdn/22
+C	Electroduplicate	tfdn/26
+C	Elfsworn Giant	tfdn/19
+C	Esgaroth Garrison	thob/2
+C	Extravagant Replication	tfdn/26
+C	Face Yourself	ttrc/8
+C	Faebloom Trick	tfdn/9
+C	Fake Your Own Death	tfdn/23
+C	Falcon, Winged Wonder	tmsh/7
+C	Fatehold Chronologist	tfra/1
+C	Fearsome Goblin Pair	thob/4
+C	Felidar Retreat	tfdn/28
+C	Fishing Pole	tfdn/10
+C	Fíli the Pathfinder	thob/6
+C	Garruk, Curse Breaker	tfra/8
+C	Garruk, Veiled Butcher	tfra/8
+C	Gathering of Darkness	thob/4
+C	Germinate Recruits	tfra/1
+C	Gleaming Barrier	tfdn/23
+C	Gleaming Splendor	thob/13
+C	Goblin Negotiation	tfdn/18
+C	Goblin Plate Mail	thob/4
+C	Goblin Surprise	tfdn/18
+C	Goblin-town Flunkies	thob/4
+C	Goldvein Pick	tfdn/23
+C	Great Gilded Boat	thob/2
+C	Guarded Heir	tfdn/4
+C	HYDRA Troopers	tmsh/25
+C	Hare Apparent	tfdn/5
+C	Head of the Hunt	thob/9
+C	Heartstring Puller	tfra/1
+C	Heartwood Crafter	tfra/11
+C	Heroic Feast	tmsh/19
+C	Heroic Reinforcements	tfdn/6
+C	Hexhaven Battalion	tfra/1
+C	Hexhaven Battalion	tfra/5
+C	Hire a Crew	tmsh/25
+C	Homunculus Horde	tfdn/26
+C	Hungering Puppetbeast	tfra/11
+C	Imperious Perfect	tfdn/19
+C	Infestation Sage	tfdn/21
+C	Ingris Stingerquill	tfra/1
+C	Inspired Tethermage	tfra/5
+C	Invisible Woman, Sue Storm	tmsh/1
+C	Involuntary Employment	tfdn/23
+C	Iron Hills Blacksmith	thob/10
+C	Jace's Machinations	tfra/5
+C	Jiang Yanggu, Never Alone	tfra/10
+C	Ka-Zar of the Savage Land	tmsh/16
+C	Kaito, Cunning Infiltrator	tfdn/12
+C	Keeper of the Quiet Hour	tfra/5
+C	Kiora of Fire and Ashes	tfra/7
+C	Kiora of Salt and Sand	tfra/6
+C	Kiora, the Rising Tide	tfdn/13
+C	Koma, World-Eater	tfdn/11
+C	Konstrari Improviser	tfra/11
+C	Krenko, Mob Boss	tfdn/18
+C	Kwia Vigorbloom	tfra/12
+C	Kykar, Zephyr Awakener	tfdn/7
+C	Lake-town Lookout	thob/2
+C	Lathliss, Dragon Queen	ttdc/14
+C	Lathril, Blade of the Elves	tfdn/19
+C	Liliana, Dreadhorde General	tfdn/15
+C	Long Lake Nuisance	thob/2
+C	Long-Bodied Grey Dog	thob/13
+C	Lyra, Tolarian Archangel	tfra/3
+C	Maalfeld Twins	tfdn/15
+C	Madame Hydra	tmsh/25
+C	Madame Masque	tmsh/25
+C	Midnight Snack	tfdn/22
+C	Mindseeker Oculus	tfra/5
+C	Mischievous Mystic	tfdn/9
+C	Misty Mountains Raider	thob/4
+C	Mole Man, Moloid Master	tmsh/13
+C	Monologue Tax	tmsh/27
+C	Multiversal Incursion	ttrc/8
+C	Namor the Sub-Mariner	tmsh/24
+C	No Admittance	tfra/5
+C	Okoye, Dora Milaje Leader	tmsh/23
+C	Orcrist, Goblin-cleaver	thob/13
+C	Overwrite the Multiverse	tfra/5
+C	Ovika, Enigma Goliath	tfdn/31
+C	Panther Pounce	tmsh/17
+C	Patient Instructor	thob/2
+C	Pet Avengers	tmsh/2
+C	Pia, Determined Rebuilder	tfra/14
+C	Plan for All Outcomes	tfra/5
+C	Pongify	ttrc/10
+C	Prideful Parent	tfdn/1
+C	Primeval Bounty	tfdn/32
+C	Protege's Awakening	tfra/5
+C	Prudent Fateseer	tfra/1
+C	Rage into the Valley	thob/4
+C	Rampaging Baloths	teoc/6
+C	Rapacious Dragon	ttdm/16
+C	Recursive Recruitment	tfra/1
+C	Redcap Gutter-Dweller	tfdn/30
+C	Regal Caracal	tfdn/27
+C	Release the Dogs	ttdc/3
+C	Repurposed Enforcer	tfra/5
+C	Resolute Reinforcements	tfdn/6
+C	Revenge of the Rats	tfdn/14
+C	Rewrite Regrets	tfra/5
+C	Rhovanion Rampager	thob/4
+C	Rite of Replication	tsos/1
+C	Rite of the Dragoncaller	tfdn/17
+C	Robot Domination	tmsh/26
+C	S.H.I.E.L.D. Deployment Drone	tmsh/23
+C	S.H.I.E.L.D. Helicarrier	tmsh/23
+C	Saheeli, Consul of Oversight	tfra/14
+C	Saheeli, Jewel of Avishkar	tfra/14
+C	Searslicer Goblin	tfdn/18
+C	Seize the Spoils	tsos/12
+C	Self-Reflection	tfdn/26
+C	Semester Foreseer	tfra/1
+C	Smaug the Magnificent	thob/13
+C	Smaug, Wicked Worm	thob/13
+C	Solve for Disappointment	tfra/5
+C	Sound the Trumpets	thob/2
+C	Sphinx of False Conclusions	ttrc/8
+C	Stark Industries Executive	tmsh/27
+C	Stingerquill Charm	tfra/1
+C	Stone-Giant of High Pass	thob/11
+C	Stroke of Midnight	ttdc/5
+C	Super-Skrull	tmsh/1
+C	Suspicious Shambler	tfdn/15
+C	Sylvan Scavenging	tfdn/20
+C	Tam's Resistance	tfra/5
+C	Tenured Tethermage	tfra/11
+C	The Astonishing Ant-Man	tmsh/12
+C	The Coming of Galactus	tmsh/8
+C	The Eagles Are Coming!	thob/1
+C	The Lonely Mountain	thob/6
+C	The Misty Mountains Cold	thob/13
+C	The Misty Mountains Cold	thob/5
+C	The Mountain-king's Return	thob/2
+C	The Notary Hobbits	ttrc/8
+C	The Queen of Dale	thob/2
+C	The Sackville-Bagginses	thob/13
+C	The Sentry, Golden Guardian	tmsh/10
+C	The Theorist, Jace Beleren	tfra/4
+C	The Unbeatable Squirrel Girl	tmsh/14
+C	Theorist's Proxy	tfra/5
+C	Thranduil, Sindarin Liege	thob/8
+C	Tidings of War	thob/4
+C	U.S.Agent, John Walker	tmsh/21
+C	Ultron Drone	tmsh/26
+C	Ultron, Artificial Malevolence	tmsh/26
+C	Verdant Kraken	tfra/9
+C	Violent Echoes	tfra/5
+C	Vraska's Final Mercy	tfra/5
+C	Vraska, Soul of Stone	tfra/13
+C	Vraska, the Cutting Glare	tfra/15
+C	Way of the Cryomancer	tfra/5
+C	Way of the Deathbringer	tfra/8
+C	Way of the Deathbringer	tfra/5
+C	Way of the Healer	tfra/1
+C	Way of the Healer	tfra/5
+C	Way of the Mentor	tfra/5
+C	Way of the Mind Sculptor	tfra/5
+C	Way of the Necromancer	tfra/5
+C	Way of the Paradox	tfra/5
+C	Way of the Pyromancer	tfra/5
+C	Way of the Warlord	tfra/5
+C	Way of the Wildspeaker	tfra/8
+C	Way of the Wildspeaker	tfra/5
+C	White Tiger, Ava Ayala	tmsh/15
+C	Woodwork Prodigy	tfra/11
