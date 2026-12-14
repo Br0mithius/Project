@@ -41,3 +41,40 @@ No planeswalker work (Brom: no league deck runs one). No lands stage (land rows 
   - an independent review says merge.
 - A flat result (|z| < 2.24) is reported as flat. It ships only if the reviewer agrees it is
   needed because SIM 32 makes the old rows biased, as with PR 152.
+
+## Results (14 Dec)
+**Campaign.** All three stages are complete on the cloud:
+- s1: 12,946 rows, all 21 decks.
+- s2: 2,836 picks.
+- s3: 420 cut-line rows at 8,000 games.
+
+Row counts match the picks in every deck.
+
+**Bench** (research/data/values_sim32_bench{,_b}/, export/bench_A_vs_main.txt, builder_bench 1,000 games, 44 decks):
+- **A vs main: +0.49 ± 0.11 over 8 seeds (z 4.65).** Per seed: +0.54, +0.60, +0.63, -0.01, +0.51, +0.95, +0.56, +0.15. 40-43 of 44 decks change per seed.
+- **B vs main: +0.50 ± 0.13 over 7 seeds** (747-752, 754): +0.45, +0.58, +0.76, -0.14, +0.59, +0.93, +0.34.
+- **B vs A: +0.02 ± 0.04 over the same 7 seeds.** The cut-line top-up adds nothing measurable.
+- **Seed 753 for B never finished.** It ran for hours where every other cell took about 7 minutes.
+  - Reproduced locally: one game spins in `Game::token_copies` -> `after_enter` -> `recalc`. That is token copies multiplying (Face Yourself / Multiversal Incursion are the cards that copy every creature).
+  - This is an engine bug, independent of the values. It was handed to the rules thread with the reproduction: builder_bench, values_B, BENCH_SEED=753, 1,000 games.
+  - These panel means come from the job logs, because the hung cell blocks the dump commit.
+
+**Thanos 75 gate** (seeds 1028-1030, 6,000 games):
+- main: +0.09, -0.57, -0.60.
+- A: -0.62, -0.87, -1.25.
+- B: -0.69, -0.67, -1.31.
+
+A and B build the same Thanos deck, which is main's draft with Super Villain Lockup for Ghalta the Unstoppable. Played directly (thanos_check/, 24k paired games):
+- field: -0.32 ± 0.17 (z -1.9),
+- Brom's table mix: +0.02 ± 0.16.
+
+So it is not worse beyond its CI, and level at Brom's real tables.
+
+**Decision under the pre-registered rule.**
+- Both exports clear the bar against main.
+- B is complete on 7 of 8 pre-registered seeds only, because of the engine hang, and is level with A.
+- A is complete on all 8 seeds. Proposed: **ship A** (data/sim_card_values_default.tsv = export/values_A.tsv, stamped 32).
+- The s3 cut-line rows stay in the results table for the next campaign's pool.
+- If the reviewer prefers B, it is equally supported on 7 seeds. The choice changes nothing measurable.
+
+**What the cut line taught us.** 8,000 more games on the 20 cards nearest each deck's cut cut their se only from about 0.21 to 0.15 after pooling: older campaigns' tau² dominates. The cut-line rows also did not move the Thanos draft: Acumen now out-values Blades (0.76 vs 0.53) and Ninja out-values Coursework, but the score heuristics keep the draft. Values precision alone won't close the Thanos draft gap. The heuristic part of the score (removal bonus, filler flag) is the next suspect.
