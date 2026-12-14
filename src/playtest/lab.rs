@@ -289,18 +289,56 @@ fn one_game(
         .collect();
     let seat = g as usize % seats;
     let game_seed = rng.next();
+    let hated = archenemy_seat(&picks, seats, seat, rules.focus_opp);
     decks
         .iter()
         .map(|&d| {
             let mut table = opponents.clone();
             table.insert(seat, d);
             let mut game = Game::new(&table, rules, Rng::new(game_seed));
-            if rules.focus_us > 1.0 {
-                game.ext.hated = Some((seat, rules.focus_us));
+            if let (Some(h), true) = (hated, rules.focus_us > 1.0) {
+                game.ext.hated = Some((h, rules.focus_us));
             }
             play(&mut game) == seat
         })
         .collect()
+}
+
+/// The table's archenemy in a lab game: our `seat`, or with `focus_opp` = Some(k) the seat of
+/// the first opponent playing gauntlet deck k (opponent i plays `picks[i % len]` and sits at
+/// i, or i + 1 once past our seat); None when deck k isn't at the table.
+fn archenemy_seat(
+    picks: &[usize],
+    seats: usize,
+    seat: usize,
+    focus_opp: Option<usize>,
+) -> Option<usize> {
+    match focus_opp {
+        None => Some(seat),
+        Some(k) => (0..seats - 1)
+            .find(|&i| picks[i % picks.len()] == k)
+            .map(|i| if i < seat { i } else { i + 1 }),
+    }
+}
+
+#[cfg(test)]
+mod archenemy_tests {
+    use super::archenemy_seat;
+
+    #[test]
+    fn archenemy_is_our_seat_or_the_named_opponents() {
+        // Four seats, we sit at 2; opponents 0, 1, 2 play gauntlet decks 2, 0, 1.
+        let picks = [2, 0, 1];
+        assert_eq!(archenemy_seat(&picks, 4, 2, None), Some(2));
+        // Deck 0 is opponent 1 (seat 1, before ours); deck 1 is opponent 2 (seat 3).
+        assert_eq!(archenemy_seat(&picks, 4, 2, Some(0)), Some(1));
+        assert_eq!(archenemy_seat(&picks, 4, 2, Some(1)), Some(3));
+        assert_eq!(archenemy_seat(&picks, 4, 2, Some(2)), Some(0));
+        // A deck not at the table: no archenemy.
+        assert_eq!(archenemy_seat(&picks, 3, 0, Some(1)), None);
+        // We sit first: every opponent moves up one seat.
+        assert_eq!(archenemy_seat(&picks, 4, 0, Some(2)), Some(1));
+    }
 }
 
 fn threads() -> usize {

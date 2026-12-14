@@ -16,6 +16,9 @@
 //! `cargo run --release --example deck_compare -- <data dir> <games> [--focus K] [--gseed N]
 //! [--seed N] <deck file>...`
 //! `--focus K`: every opponent weighs our seat K times as a target (like `lab focus`, K = 2.5).
+//! `--focus-opp N` (with `--focus K`): the table's archenemy is opponent deck N instead (0 = the
+//! first deck of each `--opp` list or mix line), weighed K times by the other players, us
+//! included; `--focus 1` is no focus on anyone.
 //! `--gseed N`: the simulated season the opponents come from (default 2026); `--seed N`: the
 //! games' seed (default 20261029).
 //!
@@ -79,6 +82,7 @@ fn main() {
     while k < args.len() {
         match args[k].as_str() {
             "--focus" => rules.focus_us = args[k + 1].parse().expect("focus"),
+            "--focus-opp" => rules.focus_opp = Some(args[k + 1].parse().expect("focus-opp")),
             "--gseed" => gseed = args[k + 1].parse().expect("gseed"),
             "--seed" => seed = args[k + 1].parse().expect("seed"),
             "--mix" => mix_file = Some(args[k + 1].clone()),
@@ -193,20 +197,26 @@ fn main() {
             var[i] += w * w * (d.stderr as f64).powi(2);
         }
     }
+    let focus_on = match rules.focus_opp {
+        Some(n) => format!(" on opponent deck {}", n),
+        None => String::new(),
+    };
     match &mix_file {
         Some(f) => println!(
-            "{} games each vs a mix of {} tables ({}), focus {}, seed {}",
+            "{} games each vs a mix of {} tables ({}), focus {}{}, seed {}",
             games,
             tables.len(),
             f,
             rules.focus_us,
+            focus_on,
             seed
         ),
         None => println!(
-            "{} games each vs a fixed table of {} decks, focus {}, seed {}",
+            "{} games each vs a fixed table of {} decks, focus {}{}, seed {}",
             games,
             opp_files.len(),
             rules.focus_us,
+            focus_on,
             seed
         ),
     }
