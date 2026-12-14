@@ -1,0 +1,98 @@
+# measure_commander: Thorin Oakenshield - deck research/data/campaign_a043502/inputs/decks/league_Thomas.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Hawkeye's Bow | Savannah Lions | Moment of Glory | Boltwave | Joust Through || Bilbo's Gambit | Sting, Bilbo's Sword | Stone by Sunlight | Speed, Young Avenger | Vow to Erebor || The Scarlet Witch | Agents of S.H.I.E.L.D. | Ultron, Artificial Malevolence | Agent 13, Sharon Carter | Angel of Vitality || S.H.I.E.L.D. Helicarrier | Twinblade Paladin | Traxos, Scourge Eternal | Exemplar of Light | Jazal Goldmane || Pyromancer's Goggles | Iron Hills Stalwart | Ingenious Leonin | Twinflame Tyrant | Avengers Assemble! || Austere Command | Gandalf, Spark Starter | Guarded Heir | Steel Hellkite | Shivan Dragon || Blasphemous Act | Ghalta the Immovable | Meteor Golem | Face Yourself | Kindred Judgment
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Aurelia, the Warleader	own	0.933	0.823	450	0.724	0.308	1050	0.787	0.328	32	93	2026-12-14
+Captain America's Shield	own	0.356	1.005	450	0.210	0.390	1050	0.253	0.407	32	93	2026-12-14
+Carnelian Orb of Dragonkind	own	0.044	0.774	450	-0.152	0.354	1050	-0.093	0.340	32	93	2026-12-14
+Celebrate the Mountain-king	own	1.422	0.898	450	0.800	0.326	1050	0.987	0.353	32	93	2026-12-14
+Chromatic Lantern	own	-1.111	0.765	450	-0.476	0.284	1050	-0.667	0.304	32	93	2026-12-14
+Dáin, Lord of the Iron Hills	own	0.000	0.879	450	1.029	0.332	1050	0.720	0.351	32	93	2026-12-14
+Emrakul, the Exigent Doom	own	1.689	0.799	450	1.238	0.395	1050	1.373	0.366	32	93	2026-12-14
+Fellwar Stone	own	1.156	0.856	450	0.610	0.361	1050	0.773	0.360	32	93	2026-12-14
+Gate Colossus	own	0.533	0.752	450	0.000	0.290	1050	0.160	0.304	32	93	2026-12-14
+Hedron Archive	own	1.244	0.833	450	-0.152	0.288	1050	0.267	0.321	32	93	2026-12-14
+Herald of Eternal Dawn	own	2.400	0.978	450	1.048	0.351	1050	1.453	0.383	32	93	2026-12-14
+Hoarding Dragon	own	1.556	0.833	450	0.838	0.412	1050	1.053	0.382	32	93	2026-12-14
+Political Triumph	own	1.156	0.766	450	0.800	0.360	1050	0.907	0.341	32	93	2026-12-14
+Ragged Short Spear	own	-0.089	0.897	450	0.400	0.369	1050	0.253	0.373	32	93	2026-12-14
+Scrawling Crawler	own	1.689	0.719	450	0.971	0.372	1050	1.187	0.338	32	93	2026-12-14
+Sire of Seven Deaths	own	2.267	0.911	450	0.419	0.308	1050	0.973	0.348	32	93	2026-12-14
+Sol Ring	own	2.000	1.072	450	0.800	0.393	1050	1.160	0.423	32	93	2026-12-14
+Super-Adaptoid	own	1.733	0.741	450	0.800	0.330	1050	1.080	0.321	32	93	2026-12-14
+The Vision	own	1.289	0.730	450	0.305	0.311	1050	0.600	0.309	32	93	2026-12-14
+Ajani Unrelenting	outside	2.533	0.846	450	0.933	0.342	1050	1.413	0.349	32	93	2026-12-14
+Ajani's Anguish	outside	-0.356	0.495	450	-0.210	0.213	1050	-0.253	0.210	32	93	2026-12-14
+Ajani, Caller of the Pride	outside	3.200	0.925	450	0.743	0.363	1050	1.480	0.376	32	93	2026-12-14
+Archive Arbiter	outside	-0.133	0.525	450	0.267	0.209	1050	0.147	0.215	32	93	2026-12-14
+Banishing Light	outside	-0.133	0.485	450	0.457	0.282	1050	0.280	0.245	32	93	2026-12-14
+Basilisk Collar	outside	1.422	0.834	450	0.267	0.263	1050	0.613	0.311	32	93	2026-12-14
+Bolt Bend	outside	1.422	0.706	450	0.267	0.190	1050	0.613	0.250	32	93	2026-12-14
+Bulk Up	outside	0.311	0.612	450	0.076	0.225	1050	0.147	0.242	32	93	2026-12-14
+Chandra, Flameshaper	outside	0.533	0.586	450	0.552	0.310	1050	0.547	0.279	32	93	2026-12-14
+Chandra, Torch of Defiance	outside	0.756	0.701	450	0.076	0.248	1050	0.280	0.273	32	93	2026-12-14
+Chaos Warp	outside	-0.356	0.603	450	0.552	0.285	1050	0.280	0.270	32	93	2026-12-14
+Charge the Sanctum	outside	0.089	0.651	450	0.267	0.225	1050	0.213	0.251	32	93	2026-12-14
+Cosmic Cube	outside	2.311	0.793	450	1.219	0.355	1050	1.547	0.344	32	93	2026-12-14
+Curse-Marred Demon	outside	2.311	0.793	450	-0.114	0.191	1050	0.613	0.273	32	93	2026-12-14
+Dependable Quinjet	outside	0.756	0.794	450	0.552	0.321	1050	0.613	0.328	32	93	2026-12-14
+Dragonmaster Outcast	outside	1.200	0.853	450	0.648	0.335	1050	0.813	0.347	32	93	2026-12-14
+Dwalin, Weaponmaster	outside	-0.133	0.612	450	-0.114	0.200	1050	-0.120	0.231	32	93	2026-12-14
+Exemplar of Light	outside	1.200	0.656	450	-0.114	0.170	1050	0.280	0.230	32	93	2026-12-14
+Eye of Jace	outside	0.089	0.695	450	0.076	0.269	1050	0.080	0.281	32	93	2026-12-14
+Fanatical Firebrand	outside	0.756	0.642	450	0.552	0.298	1050	0.613	0.284	32	93	2026-12-14
+Felidar Retreat	outside	2.089	0.723	450	0.552	0.272	1050	1.013	0.289	32	93	2026-12-14
+Flamewake Phoenix	outside	-0.133	0.464	450	-0.114	0.225	1050	-0.120	0.211	32	93	2026-12-14
+Fumigate	outside	0.978	0.664	450	0.457	0.282	1050	0.613	0.281	32	93	2026-12-14
+Gandalf, Goblins' Bane	outside	0.756	0.523	450	0.362	0.252	1050	0.480	0.236	32	93	2026-12-14
+Ghalta the Immovable	outside	1.200	0.656	450	0.076	0.225	1050	0.413	0.252	32	93	2026-12-14
+Giant's Boulder	outside	-0.356	0.620	450	-0.210	0.213	1050	-0.253	0.238	32	93	2026-12-14
+Gleaming Splendor	outside	1.644	0.791	450	0.171	0.273	1050	0.613	0.305	32	93	2026-12-14
+Goldvein Pick	outside	0.311	0.627	450	0.076	0.241	1050	0.147	0.253	32	93	2026-12-14
+Gratuitous Violence	outside	2.311	0.755	450	0.171	0.259	1050	0.813	0.290	32	93	2026-12-14
+Hawkeye, Young Avenger	outside	1.200	0.609	450	0.362	0.245	1050	0.613	0.250	32	93	2026-12-14
+Hex Magic	outside	0.311	0.702	450	-0.019	0.221	1050	0.080	0.261	32	93	2026-12-14
+Inspiring Overseer	outside	0.756	0.672	450	0.267	0.241	1050	0.413	0.263	32	93	2026-12-14
+Inspiring Paladin	outside	-0.578	0.464	450	0.171	0.213	1050	-0.053	0.204	32	93	2026-12-14
+Jazal Goldmane	outside	-0.356	0.570	450	-0.114	0.191	1050	-0.187	0.217	32	93	2026-12-14
+Jessica Jones, Private Eye	outside	-0.133	0.612	450	-0.400	0.204	1050	-0.320	0.233	32	93	2026-12-14
+Karn, Argent Defender	outside	0.089	0.666	450	0.171	0.266	1050	0.147	0.273	32	93	2026-12-14
+Key to the Side-Door	outside	-1.022	0.626	450	0.171	0.279	1050	-0.187	0.271	32	93	2026-12-14
+Knight of Grace	outside	0.756	0.657	450	-0.210	0.165	1050	0.080	0.229	32	93	2026-12-14
+Lake-town Lookout	outside	0.311	0.658	450	0.267	0.248	1050	0.280	0.263	32	93	2026-12-14
+Last Light of Durin's Day	outside	-0.578	0.627	450	-0.114	0.209	1050	-0.253	0.238	32	93	2026-12-14
+Marwyn, the Clearcutter	outside	-0.356	0.587	450	0.267	0.307	1050	0.080	0.278	32	93	2026-12-14
+Mind Stone	outside	1.422	0.810	450	0.267	0.324	1050	0.613	0.333	32	93	2026-12-14
+Mindsparker	outside	0.533	0.533	450	-0.305	0.147	1050	-0.053	0.190	32	93	2026-12-14
+Misty Knight, Hero for Hire	outside	-0.578	0.611	450	-0.114	0.200	1050	-0.253	0.231	32	93	2026-12-14
+Patriot, Shield Wielder	outside	-0.356	0.570	450	-0.114	0.191	1050	-0.187	0.217	32	93	2026-12-14
+Pompous Battlemage	outside	-1.022	0.700	450	-0.210	0.176	1050	-0.453	0.243	32	93	2026-12-14
+Quick-Draw Katana	outside	-1.022	0.503	450	-0.019	0.221	1050	-0.320	0.216	32	93	2026-12-14
+Return to the Light Realms	outside	2.533	0.869	450	1.981	0.447	1050	2.147	0.407	32	93	2026-12-14
+Roads Go Ever, Ever On	outside	0.089	0.620	450	-0.114	0.233	1050	-0.053	0.247	32	93	2026-12-14
+S.H.I.E.L.D. Spy Kit	outside	0.978	0.762	450	-0.210	0.195	1050	0.147	0.266	32	93	2026-12-14
+Saheeli, Consul of Oversight	outside	0.978	0.708	450	-0.019	0.195	1050	0.280	0.252	32	93	2026-12-14
+Seismic Rupture	outside	1.422	0.733	450	0.267	0.269	1050	0.613	0.290	32	93	2026-12-14
+Seize the Spoils	outside	1.200	0.656	450	0.171	0.237	1050	0.480	0.257	32	93	2026-12-14
+Serra Angel	outside	1.422	0.677	450	0.457	0.262	1050	0.747	0.274	32	93	2026-12-14
+Shivan Dragon	outside	0.311	0.578	450	0.076	0.217	1050	0.147	0.231	32	93	2026-12-14
+Slagstorm	outside	1.422	0.706	450	0.457	0.282	1050	0.747	0.290	32	93	2026-12-14
+Smaug's Fury	outside	0.311	0.743	450	0.076	0.217	1050	0.147	0.270	32	93	2026-12-14
+Smaug, the Great Calamity	outside	0.311	0.578	450	0.171	0.245	1050	0.213	0.244	32	93	2026-12-14
+Solitary Cell	outside	-0.578	0.627	450	0.171	0.279	1050	-0.053	0.271	32	93	2026-12-14
+Soul-Guide Lantern	outside	0.978	0.774	450	0.076	0.248	1050	0.347	0.290	32	93	2026-12-14
+Stroke of Midnight	outside	-0.133	0.561	450	0.457	0.282	1050	0.280	0.260	32	93	2026-12-14
+Sure Strike	outside	0.311	0.612	450	0.171	0.237	1050	0.213	0.247	32	93	2026-12-14
+Terror of Mount Velus	outside	0.756	0.577	450	0.267	0.248	1050	0.413	0.245	32	93	2026-12-14
+Tetsuko Umezawa, Pursuer	outside	1.422	0.616	450	-0.305	0.134	1050	0.213	0.207	32	93	2026-12-14
+The Arkenstone	outside	3.644	0.900	450	1.410	0.397	1050	2.080	0.388	32	93	2026-12-14
+The Black Arrow	outside	0.756	0.729	450	0.076	0.217	1050	0.280	0.266	32	93	2026-12-14
+The Eagles Are Coming!	outside	-0.133	0.595	450	-0.019	0.245	1050	-0.053	0.247	32	93	2026-12-14
+The Mind Stone	outside	0.756	0.830	450	0.171	0.298	1050	0.347	0.325	32	93	2026-12-14
+The Sentry, Golden Guardian	outside	2.756	0.896	450	0.838	0.312	1050	1.413	0.346	32	93	2026-12-14
+The Super Hero Civil War	outside	1.200	0.714	450	0.076	0.241	1050	0.413	0.273	32	93	2026-12-14
+The Ten Rings	outside	2.089	0.789	450	1.600	0.419	1050	1.747	0.377	32	93	2026-12-14
+Thrór's Map	outside	1.422	0.834	450	-0.210	0.195	1050	0.280	0.285	32	93	2026-12-14
+Twinflame Tyrant	outside	2.311	0.793	450	0.267	0.241	1050	0.880	0.292	32	93	2026-12-14
+Valkyrie's Call	outside	2.089	0.763	450	0.552	0.285	1050	1.013	0.304	32	93	2026-12-14
+Way of the Pyromancer	outside	0.533	0.635	450	-0.210	0.195	1050	0.013	0.234	32	93	2026-12-14
+Zetalpa, Primal Dawn	outside	4.089	0.970	450	1.790	0.431	1050	2.480	0.419	32	93	2026-12-14

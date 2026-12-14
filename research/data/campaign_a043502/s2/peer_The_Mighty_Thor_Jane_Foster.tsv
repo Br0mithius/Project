@@ -1,0 +1,107 @@
+# measure_commander: The Mighty Thor, Jane Foster - deck research/data/campaign_a043502/inputs/decks/peer_The_Mighty_Thor_Jane_Foster.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Guiding Hydra | Well-Worn Spatula | Diviner of Victory | Goblin Firebomb | Fleeting Flight || Troop of Ponies | Super Suit | Into the Roil | Quick-Draw Katana | Origin of the Avengers || Great Gilded Boat | Koth of the Homestead | Germinate Recruits | Inspiring Paladin | Viv Vision, Teen Synthezoid || An Unexpected Party | Release the Dogs | Trickster's Stratagem | Luke Cage, Power Man | Uneasy Partings || Ingenious Leonin | Lyra Dawnbringer | Esgaroth Garrison | Magnificent End | Yargle, Goliath of Otaria || Guarded Heir | Thranduil's Decree | Time Stop | Bard, King of Dale | River's Rebuke || Meteor Golem | Gate Colossus | The Ten Rings | Return to the Light Realms | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Archive Arbiter	own	0.489	1.265	450	1.486	0.790	1050	1.187	0.671	32	93	2026-12-14
+Bilbo Baggins, Burglar	own	3.156	1.185	450	1.429	0.677	1050	1.947	0.592	32	93	2026-12-14
+Celebrate the Mountain-king	own	1.689	1.434	450	1.676	0.818	1050	1.680	0.716	32	93	2026-12-14
+Confiscate	own	1.867	1.197	450	0.400	0.708	1050	0.840	0.612	32	93	2026-12-14
+Dáin, Lord of the Iron Hills	own	4.089	1.252	450	1.771	0.795	1050	2.467	0.671	32	93	2026-12-14
+Emrakul, the Exigent Doom	own	1.467	1.059	450	2.914	0.781	1050	2.480	0.632	32	93	2026-12-14
+Fblthp, Impossibly Lost	own	0.000	1.228	450	1.048	0.727	1050	0.733	0.628	32	93	2026-12-14
+Felidar Retreat	own	2.978	1.041	450	1.924	0.754	1050	2.240	0.613	32	93	2026-12-14
+Hedron Archive	own	-0.444	1.291	450	0.552	0.727	1050	0.253	0.640	32	93	2026-12-14
+Herald of Eternal Dawn	own	4.711	1.347	450	2.705	0.820	1050	3.307	0.702	32	93	2026-12-14
+Inspiring Overseer	own	0.933	1.036	450	1.524	0.637	1050	1.347	0.544	32	93	2026-12-14
+Mind Stone	own	2.978	1.223	450	0.133	0.740	1050	0.987	0.635	32	93	2026-12-14
+Opt	own	2.533	1.187	450	0.210	0.709	1050	0.907	0.611	32	93	2026-12-14
+Political Triumph	own	2.533	1.148	450	0.971	0.720	1050	1.440	0.611	32	93	2026-12-14
+Propaganda	own	7.956	1.257	450	4.648	0.805	1050	5.640	0.678	32	93	2026-12-14
+Rite of Replication	own	3.956	1.343	450	0.190	0.676	1050	1.320	0.622	32	93	2026-12-14
+Ruric Thar, Biomagus	own	1.067	1.050	450	1.048	0.706	1050	1.053	0.586	32	93	2026-12-14
+Sol Ring	own	4.311	1.348	450	2.019	0.778	1050	2.707	0.678	32	93	2026-12-14
+Super-Adaptoid	own	1.511	1.250	450	2.552	0.756	1050	2.240	0.648	32	93	2026-12-14
+The Black Arrow	own	1.956	1.246	450	0.171	0.622	1050	0.707	0.574	32	93	2026-12-14
+The Mind Stone	own	1.200	1.433	450	1.238	0.766	1050	1.227	0.687	32	93	2026-12-14
+Valkyrie's Call	own	0.978	1.156	450	1.638	0.772	1050	1.440	0.642	32	93	2026-12-14
+Zetalpa, Primal Dawn	own	4.000	1.194	450	3.086	0.797	1050	3.360	0.663	32	93	2026-12-14
+A.I.M. Scientists	outside	0.844	0.886	450	-0.057	0.670	1050	0.213	0.539	32	93	2026-12-14
+Aerial Doombot	outside	-1.156	0.995	450	-0.057	0.619	1050	-0.387	0.526	32	93	2026-12-14
+Arcanis the Omnipotent	outside	0.400	0.919	450	1.276	0.708	1050	1.013	0.567	32	93	2026-12-14
+Arni, Humble Scribe	outside	1.067	0.965	450	0.229	0.652	1050	0.480	0.540	32	93	2026-12-14
+Banishing Light	outside	-0.933	1.165	450	0.229	0.690	1050	-0.120	0.596	32	93	2026-12-14
+Bard's Company	outside	1.733	1.189	450	0.324	0.683	1050	0.747	0.596	32	93	2026-12-14
+Basilisk Collar	outside	4.178	1.212	450	1.276	0.695	1050	2.147	0.608	32	93	2026-12-14
+Cancel	outside	-0.044	0.780	450	0.990	0.593	1050	0.680	0.476	32	93	2026-12-14
+Chromatic Lantern	outside	1.956	1.079	450	0.324	0.619	1050	0.813	0.541	32	93	2026-12-14
+Clinquant Skymage	outside	0.622	0.822	450	0.419	0.620	1050	0.480	0.499	32	93	2026-12-14
+Confusticate and Bebother	outside	-0.044	0.727	450	0.229	0.536	1050	0.147	0.434	32	93	2026-12-14
+Curator of Destinies	outside	2.178	1.298	450	1.467	0.772	1050	1.680	0.666	32	93	2026-12-14
+Dependable Quinjet	outside	1.067	0.934	450	0.133	0.610	1050	0.413	0.511	32	93	2026-12-14
+Dive Down	outside	-0.711	0.785	450	0.324	0.583	1050	0.013	0.471	32	93	2026-12-14
+Diviner of Victory	outside	-0.044	1.021	450	0.038	0.594	1050	0.013	0.516	32	93	2026-12-14
+Empyrean Eagle	outside	2.178	1.026	450	0.514	0.636	1050	1.013	0.541	32	93	2026-12-14
+Exemplar of Light	outside	2.844	1.093	450	1.086	0.685	1050	1.613	0.581	32	93	2026-12-14
+Eye of Jace	outside	1.511	1.071	450	0.133	0.642	1050	0.547	0.552	32	93	2026-12-14
+Falcon, Winged Wonder	outside	1.067	0.857	450	0.324	0.645	1050	0.547	0.519	32	93	2026-12-14
+Fateshaper Aspirant	outside	0.178	0.903	450	0.990	0.670	1050	0.747	0.542	32	93	2026-12-14
+Finale of Revelation	outside	0.400	1.021	450	2.324	0.727	1050	1.747	0.594	32	93	2026-12-14
+Fleeting Distraction	outside	-0.267	0.835	450	0.705	0.661	1050	0.413	0.526	32	93	2026-12-14
+Fumigate	outside	1.067	1.144	450	2.229	0.772	1050	1.880	0.640	32	93	2026-12-14
+Gate Colossus	outside	0.178	0.946	450	0.324	0.631	1050	0.280	0.525	32	93	2026-12-14
+Ghalta the Immovable	outside	0.622	0.914	450	1.848	0.675	1050	1.480	0.546	32	93	2026-12-14
+Giant's Boulder	outside	-0.933	1.001	450	-1.105	0.717	1050	-1.053	0.585	32	93	2026-12-14
+Gleaming Splendor	outside	1.733	0.968	450	1.371	0.744	1050	1.480	0.596	32	93	2026-12-14
+Goldvein Pick	outside	2.844	1.017	450	0.038	0.626	1050	0.880	0.534	32	93	2026-12-14
+Grappling Kraken	outside	1.067	1.044	450	-0.533	0.587	1050	-0.053	0.517	32	93	2026-12-14
+Infinite Coursework	outside	-0.489	1.087	450	0.514	0.683	1050	0.213	0.579	32	93	2026-12-14
+Inspiring Paladin	outside	-1.156	0.758	450	0.229	0.482	1050	-0.187	0.407	32	93	2026-12-14
+Jace's Machinations	outside	1.289	0.802	450	0.610	0.649	1050	0.813	0.514	32	93	2026-12-14
+Jace, Reality Sculptor	outside	0.400	0.982	450	0.895	0.675	1050	0.747	0.556	32	93	2026-12-14
+Jazal Goldmane	outside	1.289	1.165	450	0.229	0.609	1050	0.547	0.551	32	93	2026-12-14
+Kang the Conqueror	outside	6.622	1.217	450	2.610	0.769	1050	3.813	0.650	32	93	2026-12-14
+Karn, Argent Defender	outside	-3.378	1.024	450	-0.819	0.701	1050	-1.587	0.579	32	93	2026-12-14
+Key to the Side-Door	outside	-0.044	1.002	450	0.229	0.590	1050	0.147	0.511	32	93	2026-12-14
+King T'Challa	outside	1.289	0.838	450	3.752	0.769	1050	3.013	0.594	32	93	2026-12-14
+Kitesail Corsair	outside	1.511	0.844	450	-0.914	0.548	1050	-0.187	0.460	32	93	2026-12-14
+Knight of Grace	outside	1.956	0.952	450	0.133	0.592	1050	0.680	0.503	32	93	2026-12-14
+Lake-town Lookout	outside	1.511	1.062	450	0.419	0.652	1050	0.747	0.556	32	93	2026-12-14
+Lake-town Mariners	outside	-0.267	0.823	450	0.038	0.643	1050	-0.053	0.514	32	93	2026-12-14
+Lunar Insight	outside	2.400	1.095	450	3.657	0.768	1050	3.280	0.630	32	93	2026-12-14
+Lyra, Tolarian Archangel	outside	0.400	1.096	450	0.038	0.632	1050	0.147	0.551	32	93	2026-12-14
+Multiversal Incursion	outside	2.400	1.058	450	1.848	0.702	1050	2.013	0.585	32	93	2026-12-14
+Mystic Archaeologist	outside	1.956	0.983	450	-0.057	0.645	1050	0.547	0.539	32	93	2026-12-14
+Patient Instructor	outside	1.511	0.943	450	0.514	0.670	1050	0.813	0.547	32	93	2026-12-14
+Patriot, Shield Wielder	outside	1.289	0.970	450	-0.438	0.598	1050	0.080	0.510	32	93	2026-12-14
+Proctor of Potential	outside	-0.933	1.059	450	-0.057	0.712	1050	-0.320	0.591	32	93	2026-12-14
+Proft, Consulting Detective	outside	1.289	0.949	450	0.895	0.609	1050	1.013	0.513	32	93	2026-12-14
+Protege's Awakening	outside	2.178	0.946	450	1.371	0.712	1050	1.613	0.573	32	93	2026-12-14
+Pym Particles	outside	0.178	1.007	450	0.705	0.647	1050	0.547	0.545	32	93	2026-12-14
+Quick-Draw Katana	outside	-0.044	0.941	450	-0.533	0.602	1050	-0.387	0.507	32	93	2026-12-14
+Return to the Light Realms	outside	1.067	0.833	450	4.324	0.761	1050	3.347	0.589	32	93	2026-12-14
+River's Rebuke	outside	-0.711	1.244	450	2.229	0.772	1050	1.347	0.657	32	93	2026-12-14
+Roads Go Ever, Ever On	outside	0.400	1.021	450	-0.152	0.700	1050	0.013	0.578	32	93	2026-12-14
+Run Away Together	outside	1.067	1.054	450	0.800	0.695	1050	0.880	0.580	32	93	2026-12-14
+S.H.I.E.L.D. Spy Kit	outside	-0.489	0.982	450	-0.438	0.628	1050	-0.453	0.529	32	93	2026-12-14
+Scrawling Crawler	outside	1.289	1.173	450	1.276	0.666	1050	1.280	0.584	32	93	2026-12-14
+Secret Invasion	outside	1.733	1.155	450	0.324	0.704	1050	0.747	0.602	32	93	2026-12-14
+Self-Reflection	outside	0.178	0.987	450	1.276	0.679	1050	0.947	0.560	32	93	2026-12-14
+Shipwreck Dowser	outside	1.067	0.833	450	0.133	0.662	1050	0.413	0.526	32	93	2026-12-14
+Sire of Seven Deaths	outside	4.622	1.150	450	2.133	0.738	1050	2.880	0.621	32	93	2026-12-14
+Skyship Buccaneer	outside	0.400	0.886	450	1.562	0.644	1050	1.213	0.524	32	93	2026-12-14
+Soul-Guide Lantern	outside	-0.267	0.881	450	0.133	0.656	1050	0.013	0.530	32	93	2026-12-14
+Sound the Trumpets	outside	0.178	0.798	450	0.895	0.585	1050	0.680	0.475	32	93	2026-12-14
+Spider-Woman, Secret Agent	outside	0.622	1.220	450	-0.248	0.699	1050	0.013	0.611	32	93	2026-12-14
+Starlight Snare	outside	-0.267	1.092	450	-0.438	0.650	1050	-0.387	0.561	32	93	2026-12-14
+Super Intelligence	outside	1.956	1.051	450	0.514	0.610	1050	0.947	0.531	32	93	2026-12-14
+The Arkenstone	outside	2.622	0.843	450	0.990	0.673	1050	1.480	0.535	32	93	2026-12-14
+The Eagles Are Coming!	outside	1.511	0.867	450	0.229	0.593	1050	0.613	0.490	32	93	2026-12-14
+The Sentry, Golden Guardian	outside	5.511	1.070	450	1.657	0.788	1050	2.813	0.638	32	93	2026-12-14
+The Ten Rings	outside	0.400	1.002	450	1.943	0.736	1050	1.480	0.596	32	93	2026-12-14
+The Theorist, Jace Beleren	outside	8.178	1.433	450	8.133	1.012	1050	8.147	0.829	32	93	2026-12-14
+The Vision	outside	3.289	1.108	450	1.657	0.668	1050	2.147	0.574	32	93	2026-12-14
+Thrór's Map	outside	-0.489	1.031	450	1.467	0.725	1050	0.880	0.595	32	93	2026-12-14
+Uncharted Voyage	outside	-0.489	0.886	450	1.181	0.678	1050	0.680	0.544	32	93	2026-12-14
+Variable Chaser	outside	3.067	0.886	450	0.705	0.582	1050	1.413	0.487	32	93	2026-12-14
+Well-Worn Spatula	outside	2.622	1.052	450	1.181	0.691	1050	1.613	0.578	32	93	2026-12-14
+Witness Protection	outside	-1.156	1.099	450	0.990	0.707	1050	0.347	0.595	32	93	2026-12-14
+Wizard's Staff	outside	0.622	0.822	450	-0.724	0.599	1050	-0.320	0.487	32	93	2026-12-14
