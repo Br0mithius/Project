@@ -293,21 +293,42 @@ impl GuiApp {
                     job.progress.cancel();
                 }
             } else {
+                // On phones and low-memory devices Deep optimise's small plan comes first,
+                // highlighted: the most gain for the time (about +1 in ~8 min in a 4-worker
+                // browser, SMALL_PLAN.md; quick about +0.2, WEB_QUICK_PLAN.md).
+                #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+                let small = crate::webjobs::is_small_device();
+                #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+                let small = false;
+                if small
+                    && ui
+                        .add_enabled(
+                            has_cmd,
+                            egui::Button::new(egui::RichText::new(deep_label()).strong())
+                                .fill(ui.visuals().selection.bg_fill),
+                        )
+                        .on_hover_text(deep_hover())
+                        .clicked()
+                {
+                    self.opt.deep_next = true;
+                    self.start_opt(false, Effort::THOROUGH);
+                    self.opt.deep_next = false;
+                }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new(quick_label()))
-                    .on_hover_text(WEB_OPT_TIME)
+                    .on_hover_text(QUICK_HOVER)
                     .clicked()
                 {
                     self.start_opt(false, Effort::QUICK);
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new(thorough_label()))
-                    .on_hover_text(WEB_OPT_TIME)
+                    .on_hover_text(THOROUGH_HOVER)
                     .clicked()
                 {
                     self.start_opt(false, Effort::THOROUGH);
                 }
-                if ui
+                if !small && ui
                     .add_enabled(has_cmd, egui::Button::new(deep_label()))
                     .on_hover_text(deep_hover())
                     .clicked()
@@ -588,37 +609,46 @@ fn deep_plan() -> (crate::interact::Plan, usize) {
 fn quick_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     return if crate::webjobs::is_small_device() {
-        "Optimise deck (about 15 min, keep the screen on)"
+        "Quick check (mostly confirms the build; about 15 min)"
     } else {
-        "Optimise deck (about 7 min)"
+        "Optimise deck (quick, mostly confirms the build; about 7 min)"
     };
     #[allow(unreachable_code)]
-    "Optimise deck (about 4 min)"
+    "Optimise deck (quick, mostly confirms the build; about 4 min)"
 }
 
 fn thorough_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     return if crate::webjobs::is_small_device() {
-        "Optimise thoroughly (about 45 min, keep the screen on)"
+        "Optimise thoroughly (about +1; about 45 min, keep the screen on)"
     } else {
-        "Optimise thoroughly (about 25 min)"
+        "Optimise thoroughly (about +1; about 25 min)"
     };
     #[allow(unreachable_code)]
-    "Optimise thoroughly (up to 20 min)"
+    "Optimise thoroughly (about +1; up to 20 min)"
 }
 /// The web version: the optimiser's games are split over the workers and it plays a 4-core
 /// desktop's games (the same deck), at browser speed.
 const WEB: bool = cfg!(target_arch = "wasm32");
-const WEB_OPT_TIME: &str = if WEB {
-    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: quick took about 7 min and thorough about 25 min in a desktop browser (a phone likely 1.5-3 times as long). Keep the page open and the screen on; the bar shows the time left."
+// Gains: held-out opponents over the app's refined auto-build, 7 commanders x 8 seeds at the
+// web budget (research/interaction/WEB_QUICK_PLAN.md): measured quick +0.17 (changed 4 of 56
+// decks; rounds down to 0, so the label says small, under +0.5) and thorough +1.47 (95% CI
+// +0.9 to +2.0; label "about +1", rounded down per the pre-registered rule).
+const QUICK_HOVER: &str = if WEB {
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. On a refined auto-build it rarely finds a change that holds (a small gain, under +0.5 win-rate points on average); thorough (about +1) or Deep optimise (about +1, smaller plan) find more. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: about 7 min in a desktop browser, a phone likely 10-20 min. Keep the page open and the screen on; the bar shows the time left."
 } else {
-    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games."
+    "Races whole-deck builds against yours, then searches single swaps, and checks the result on fresh games. On a refined auto-build it rarely finds a change that holds (a small gain, under +0.5 win-rate points on average); thorough finds more (about +1)."
+};
+const THOROUGH_HOVER: &str = if WEB {
+    "Races whole-deck builds against yours, then searches single swaps over up to 4 rounds, and checks the result on fresh games. On average about +1 win-rate point over a refined auto-build. In a browser it plays the same games as a 4-core desktop (the same result), split over the page's workers: about 25 min in a desktop browser, a phone likely 35-70 min. Keep the page open and the screen on; the bar shows the time left."
+} else {
+    "Races whole-deck builds against yours, then searches single swaps over up to 4 rounds, and checks the result on fresh games. On average about +1 win-rate point over a refined auto-build."
 };
 
 fn deep_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Deep optimise (smaller plan for this device, keep the screen on)";
+        return "Recommended here: Deep optimise (about +1, smaller plan; keep the screen on)";
     }
     if WEB {
         return "Deep optimise (card values in this deck; the bar shows the time left)";
