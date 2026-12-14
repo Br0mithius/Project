@@ -1,0 +1,3 @@
+row m754 env [BENCH_SEED=754] args [1000] cores 4
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 25.07%
+card values: 1206 cards use stale values (measured on simulator version 30 or older; the code is at 32): re-measure to refresh them
