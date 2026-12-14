@@ -1,0 +1,23 @@
+# measure_commander: Elrond, Moon-Reader + The Prismatic Piper - deck research/data/campaign_a043502/inputs/decks/league_John.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Reptil, Dinomorpher | Serpent Specialist | Rapid Rescue | Key to the Side-Door | Vibranium Energy Daggers || Dwarven Mattock | Ravenous Amulet | Marwyn, the Preserver | Medic's Kitesail | Woodland Weavemaster || Elven Raft-Steerer | Trygon Predator | Great Gilded Boat | Beast-Kin Ranger | Pia, Aether Ascetic || Elvish Regrower | Uneasy Partings | Juggernaut | Dwynen, Gilt-Leaf Daen | Thranduil's Company || Shipwreck Dowser | Icewind Elemental | Undulating Witness | Wakandan Royal Guard | Garruk, Curse Breaker || Old Fat Spider | Vinelasher Adept | Quakestrider Ceratops | Ruric Thar, Biomagus | Steel Hellkite || Multiversal Incursion | Meteor Golem | Omnipresence | Ghalta the Unstoppable | Pelakka Wurm
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Archive Arbiter	own	0.375	0.414	2400	0.782	0.233	5600	0.660	0.205	32	94	2026-12-14
+Beast Within	own	-0.067	0.388	2400	0.268	0.190	5600	0.168	0.177	32	94	2026-12-14
+Ghalta, Primal Hunger	own	-0.183	0.444	2400	0.486	0.229	5600	0.285	0.208	32	94	2026-12-14
+Giant's Boulder	own	-1.108	0.437	2400	0.086	0.222	5600	-0.273	0.203	32	94	2026-12-14
+Gilded Lotus	own	-0.033	0.424	2400	0.196	0.221	5600	0.127	0.200	32	94	2026-12-14
+Goblin Firebomb	own	-1.392	0.420	2400	-0.093	0.213	5600	-0.483	0.195	32	94	2026-12-14
+Master's Councillors	own	-0.225	0.432	2400	0.404	0.212	5600	0.215	0.197	32	94	2026-12-14
+Plunder the Trollshaws	own	-0.050	0.447	2400	0.836	0.229	5600	0.570	0.209	32	94	2026-12-14
+Pongify	own	0.058	0.569	2400	0.400	0.267	5600	0.298	0.253	32	94	2026-12-14
+Thought Vessel	own	-0.267	0.431	2400	0.511	0.219	5600	0.277	0.201	32	94	2026-12-14
+Arcanis the Omnipotent	outside	1.808	0.399	2400	1.321	0.226	5600	1.467	0.199	32	94	2026-12-14
+Garruk, Curse Breaker	outside	2.725	0.447	2400	1.804	0.240	5600	2.080	0.215	32	94	2026-12-14
+Greenhouse Propagator	outside	2.100	0.405	2400	1.125	0.199	5600	1.418	0.185	32	94	2026-12-14
+Hellcat, Undying Vigilante	outside	-0.400	0.344	2400	0.232	0.179	5600	0.043	0.162	32	94	2026-12-14
+Multiversal Incursion	outside	2.433	0.442	2400	1.554	0.230	5600	1.817	0.209	32	94	2026-12-14
+Prime Speaker Zegana	outside	1.558	0.411	2400	2.018	0.267	5600	1.880	0.224	32	94	2026-12-14
+Quilled Greatwurm	outside	1.683	0.403	2400	1.250	0.215	5600	1.380	0.193	32	94	2026-12-14
+Spinner of Souls	outside	1.767	0.381	2400	1.250	0.215	5600	1.405	0.189	32	94	2026-12-14
+The Ten Rings	outside	1.642	0.366	2400	1.982	0.243	5600	1.880	0.203	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	6.558	0.566	2400	4.214	0.317	5600	4.918	0.279	32	94	2026-12-14

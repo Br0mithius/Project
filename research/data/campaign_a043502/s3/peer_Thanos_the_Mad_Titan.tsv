@@ -1,0 +1,23 @@
+# measure_commander: Thanos, the Mad Titan - deck research/data/campaign_a043502/inputs/decks/peer_Thanos_the_Mad_Titan.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Super Intelligence | Eaten Alive | Divine Resilience | Bushwhack | Whiplash, Vengeful Engineer || Scorching Dragonfire | Run Away Together | Wargling | Courageous Goblin | Goblin Plate Mail || Loot, the Nexus | Mindseeker Oculus | Seismic Rupture | Mindsparker | Dropkick Bomber || Radagast of Rhosgobel | Squad Rallier | Vanguard Seraph | Titanbones, Towering Heart | Alien Invasion || Jace, Reality Sculptor | Yargle, Glutton of Urborg | Hungering Puppetbeast | Misty Mountains Raider | Blasphemous Edict || Arcanis the Omnipotent | Self-Reflection | River's Rebuke | Apex Witchstalker | Extravagant Replication || Terror of Mount Velus | Stone-Giant of High Pass | Atlantis Attacks | Return to the Light Realms | Darksteel Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Archive Arbiter	own	0.300	0.509	2400	1.179	0.341	5600	0.915	0.283	32	94	2026-12-14
+Avengers: Under Siege	own	0.233	0.515	2400	0.354	0.321	5600	0.317	0.273	32	94	2026-12-14
+Burglar Rat	own	0.575	0.526	2400	0.725	0.322	5600	0.680	0.275	32	94	2026-12-14
+Dáin, Lord of the Iron Hills	own	0.725	0.514	2400	0.968	0.312	5600	0.895	0.267	32	94	2026-12-14
+Evil's Thrall	own	-0.242	0.486	2400	-0.311	0.304	5600	-0.290	0.258	32	94	2026-12-14
+Hapatra, the Desert Frost	own	-0.542	0.552	2400	0.179	0.326	5600	-0.038	0.282	32	94	2026-12-14
+Hedron Archive	own	0.417	0.570	2400	0.882	0.346	5600	0.743	0.297	32	94	2026-12-14
+Mind Stone	own	0.075	0.580	2400	0.982	0.355	5600	0.710	0.303	32	94	2026-12-14
+Proft, Sinister Mastermind	own	0.042	0.451	2400	-0.232	0.272	5600	-0.150	0.234	32	94	2026-12-14
+Red Hulk	own	0.292	0.512	2400	0.664	0.338	5600	0.553	0.282	32	94	2026-12-14
+Garruk, Curse Breaker	outside	3.375	0.478	2400	3.975	0.330	5600	3.795	0.272	32	94	2026-12-14
+Liliana, Dreadhorde General	outside	2.167	0.482	2400	3.654	0.343	5600	3.207	0.280	32	94	2026-12-14
+Muldrotha, the Gravetide	outside	2.333	0.460	2400	4.029	0.330	5600	3.520	0.269	32	94	2026-12-14
+Painful Quandary	outside	1.083	0.420	2400	2.939	0.298	5600	2.382	0.244	32	94	2026-12-14
+Return to the Light Realms	outside	2.167	0.451	2400	4.011	0.331	5600	3.457	0.269	32	94	2026-12-14
+Rise of the Dark Realms	outside	3.667	0.470	2400	6.421	0.369	5600	5.595	0.294	32	94	2026-12-14
+Storm, Windrider	outside	3.375	0.494	2400	5.439	0.361	5600	4.820	0.293	32	94	2026-12-14
+Super-Adaptoid	outside	3.083	0.511	2400	3.243	0.325	5600	3.195	0.274	32	94	2026-12-14
+The Mind Stone	outside	1.750	0.523	2400	2.868	0.323	5600	2.533	0.275	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	6.625	0.576	2400	6.939	0.391	5600	6.845	0.324	32	94	2026-12-14

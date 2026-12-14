@@ -1,0 +1,23 @@
+# measure_commander: Elenda, Saint of Dusk - deck research/data/campaign_a043502/inputs/decks/peer_Elenda_Saint_of_Dusk.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Healer's Hawk | Vibranium Energy Daggers | Eaten Alive | Guiding Hydra | Giant's Boulder || Belladonna Took | Super-Adaptoid | Supper for Spiders | Super Villain Lockup | Wishclaw Talisman || Generous Revival | Stasis Snare | Koth of the Homestead | Long-Bodied Grey Dog | Inspiring Paladin || Robot Domination | U.S.Agent, John Walker | Traxos, Scourge Eternal | Elektra, Daughter of the Hand | Hour of Defeat || Invisible Woman, Sue Storm | Yargle, Glutton of Urborg | Twisted Fates | Fateshaper Aspirant | M.O.D.O.K. || Maalfeld Twins | Massacre Wurm | Steel Hellkite | Overwrite the Multiverse | Liliana, Dreadhorde General || Ghalta the Immovable | Return to the Light Realms | The Ten Rings | Rise of the Dark Realms | Kindred Judgment
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Apex Witchstalker	own	0.325	0.449	2400	-0.104	0.225	5600	0.025	0.207	32	94	2026-12-14
+Archive Arbiter	own	0.192	0.440	2400	-0.007	0.238	5600	0.053	0.213	32	94	2026-12-14
+Azog, Moria's Ruin	own	-0.192	0.432	2400	-0.196	0.216	5600	-0.195	0.199	32	94	2026-12-14
+Basilisk Collar	own	0.975	0.446	2400	0.200	0.230	5600	0.433	0.209	32	94	2026-12-14
+Doom Reigns Supreme	own	-0.417	0.387	2400	-0.214	0.207	5600	-0.275	0.186	32	94	2026-12-14
+Driver of the Dead	own	-0.433	0.390	2400	-0.386	0.205	5600	-0.400	0.185	32	94	2026-12-14
+Front Porch Sentries	own	0.092	0.422	2400	-0.054	0.213	5600	-0.010	0.195	32	94	2026-12-14
+Loot, the Anomaly	own	-0.092	0.337	2400	0.132	0.175	5600	0.065	0.159	32	94	2026-12-14
+Political Triumph	own	1.583	0.476	2400	0.479	0.240	5600	0.810	0.220	32	94	2026-12-14
+Valkyrie's Call	own	0.167	0.434	2400	0.489	0.235	5600	0.393	0.210	32	94	2026-12-14
+Bloodline Recollector	outside	-0.025	0.369	2400	-0.018	0.197	5600	-0.020	0.177	32	94	2026-12-14
+Bloodthirsty Conqueror	outside	4.725	0.496	2400	1.696	0.250	5600	2.605	0.230	32	94	2026-12-14
+Captain America, Super-Soldier	outside	-0.817	0.384	2400	0.661	0.215	5600	0.217	0.190	32	94	2026-12-14
+Cosmic Cube	outside	1.225	0.400	2400	1.446	0.234	5600	1.380	0.203	32	94	2026-12-14
+Rise of the Dark Realms	outside	2.100	0.413	2400	3.018	0.265	5600	2.742	0.223	32	94	2026-12-14
+Sire of Seven Deaths	outside	4.142	0.465	2400	0.786	0.235	5600	1.793	0.216	32	94	2026-12-14
+Super-Adaptoid	outside	2.517	0.447	2400	2.464	0.261	5600	2.480	0.227	32	94	2026-12-14
+Tragic Banshee	outside	0.100	0.433	2400	-0.554	0.191	5600	-0.358	0.186	32	94	2026-12-14
+Vampire Nighthawk	outside	0.933	0.421	2400	0.625	0.200	5600	0.717	0.189	32	94	2026-12-14
+Way of the Mentor	outside	0.142	0.370	2400	0.607	0.216	5600	0.468	0.188	32	94	2026-12-14
