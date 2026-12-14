@@ -50,4 +50,4 @@ mostly confirms a refined build.
 
 Reviewer (PR 169, seeds 891-897 odd, run 49214656070 on SIM 32, 28 cells): quick +0.14 ± 0.08
 (CI -0.11 to +0.39), thorough +1.34 ± 0.06 (CI +1.17 to +1.52). Pooled over 12 seeds: quick about
-+0.16, thorough about +1.40. The labels hold ("under +0.5", "about +1").
++0.16, thorough about +1.43. The labels hold ("under +0.5", "about +1").
