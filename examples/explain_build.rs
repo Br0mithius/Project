@@ -33,7 +33,7 @@ fn main() {
         let (s, why) = analysis::score_card(c, &deck, &db, &rules);
         println!("OUT {:<32} {:6.2}  {}", name, s, why.join("; "));
     }
-    for v in [0u32, 8192] {
+    for v in [0u32, 8192, 131072] {
         analysis::BUILD_VARIANT.store(v, std::sync::atomic::Ordering::Relaxed);
         println!(
             "variant {} level {:.3}",

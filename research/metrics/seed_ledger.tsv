@@ -118,3 +118,4 @@ builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
 builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
 identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review
 pod_compare	33005	33006	reviewer: PR 168 spot checks (no focus, focus on Will)	2026-12-14	review
+builder_gate	1036	1036	exploratory: refined gate (OPT_BUDGET_MIN=10) main vs SIM 32 values A, research/data/filler_benefit	2026-12-14	next free 1037

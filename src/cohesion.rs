@@ -422,7 +422,19 @@ pub fn is_filler_for(card: &Card, db: &crate::db::CardDb, commander: Option<&str
     // standard error (Artifist Acumen +0.55 ± 0.15 and Panther Pounce +0.57 ± 0.16 against
     // Thanos's 0.53 are kept in the pool then). Not adopted: 2 of 352 bench builds change
     // (seeds 693-700), Thanos's none (research/data/refine_shrink/RESULTS.md).
-    let margin = if crate::analysis::variant_on(8192) { 0.0 } else { 1.0 };
+    // Variant 131072 (14 Dec, PREREG research/data/filler_benefit/PREREG.md): a job-less
+    // card leaves the pool only when measured clearly below the floor (value + 1 se under
+    // it), so a measured card whose interval reaches the floor competes on its score like a
+    // card with a job of the same value. On the SIM 32 values Ghalta the Unstoppable
+    // (+0.40 ± 0.12, no job) left Thanos's pool while Super Villain Lockup (+0.39 ± 0.13,
+    // a Lock job) stayed, and the draft that swaps them gated -0.5 (campaign_a043502).
+    let margin = if crate::analysis::variant_on(131072) {
+        -1.0
+    } else if crate::analysis::variant_on(8192) {
+        0.0
+    } else {
+        1.0
+    };
     is_filler(card) && !p.is_some_and(|p| p.value - margin * p.se >= floor)
 }
 
