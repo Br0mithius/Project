@@ -118,3 +118,4 @@ builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
 builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
 identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review
 pod_compare	33005	33006	reviewer: PR 168 spot checks (no focus, focus on Will)	2026-12-14	review
+builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 32 (odd seeds, run 49214656070, r5_web_quick_reviewer)	2026-12-14	quick +0.14, thorough +1.34
