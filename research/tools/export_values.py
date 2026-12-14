@@ -4,6 +4,7 @@
     export_values.py --commit 6a0cd97 --sim 9 [--out data/sim_card_values_default.tsv]
                      [--pool OLDER1,OLDER2,...] [--zmax 3] [--align]
                      [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2] [--redo-pool 3]
+                     [--group OLD1+OLD2,...]
 
 `--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
 one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
@@ -25,6 +26,9 @@ offsets over groups of campaigns, where the campaigns listed (the newest one and
 drew the same typical baseline cards, `--typical-seed`) form one group and every other
 campaign is its own group. One typical baseline draw sets a deck-wide offset that pooling
 campaigns with the same draw can't average out.
+`--group OLD1+OLD2,...` (with `--center`, 13 Dec): older campaigns that drew the same typical
+baseline as each other but not as the newest (e.g. ec72db5 and 07f4923, both `--typical-seed 1`,
+when the newest used seed 2) count as one baseline group instead of one each.
 
 Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
 research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
@@ -153,7 +157,10 @@ def main():
     center = [x for x in o.get("center", "").split(",") if x]
     if center and align:
         groups = [[commit] + [c for c in older if c in center]]
-        groups += [[c] for c in older if c not in center]
+        joined = [[c for c in g.split("+") if c in older] for g in o.get("group", "").split(",") if g]
+        joined = [g for g in joined if g]
+        done = set(center) | {c for g in joined for c in g}
+        groups += joined + [[c] for c in older if c not in done]
         target = {}
         for deck in {d for d, _ in vals}:
             g_off = []
@@ -200,7 +207,8 @@ def main():
         if align:
             f.write("# Older campaigns aligned: per-deck offset to the newest removed, campaign tau^2 added to their variance.\n")
         if center and align:
-            f.write(f"# Each deck centred on the consensus of independent baselines (same typical draw: {', '.join(center)}).\n")
+            f.write(f"# Each deck centred on the consensus of independent baselines (same typical draw: {', '.join(center)}"
+                    + "".join(f"; {'+'.join(g)}" for g in joined) + ").\n")
         if redo_pool is not None:
             f.write(f"# Re-measured rows (stage r*) pooled with the campaign's own unless more than {redo_pool:g} se apart.\n")
         if alias:

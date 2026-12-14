@@ -1,0 +1,17 @@
+centred on 7 baseline groups: deck shifts -0.60 .. +0.48
+54 land rows (54 in the previous file, 0 from the campaign's lands folder)
+pooled with ec72db5: 43 card values left out (changed by more than 3 se)
+  aligned: tau 0.000, 21 deck offsets -1.28 .. +0.25
+pooled with 07f4923: 68 card values left out (changed by more than 3 se)
+  aligned: tau 0.000, 21 deck offsets -0.90 .. +0.62
+pooled with a61a571: 42 card values left out (changed by more than 3 se)
+  aligned: tau 0.000, 21 deck offsets -0.87 .. +0.38
+pooled with bd64a7a: 91 card values left out (changed by more than 3 se)
+  aligned: tau 0.243, 21 deck offsets -0.47 .. +1.04
+pooled with 78a86f0: 113 card values left out (changed by more than 3 se)
+  aligned: tau 0.364, 21 deck offsets -0.61 .. +0.47
+pooled with 524a618: 89 card values left out (changed by more than 3 se)
+  aligned: tau 0.292, 21 deck offsets -0.66 .. +0.77
+pooled with b732666: 84 card values left out (changed by more than 3 se)
+  aligned: tau 0.285, 21 deck offsets -0.62 .. +0.70
+12946 rows (21 decks, 1186 cards) written to research/data/campaign_a043502/export/values_A.tsv
