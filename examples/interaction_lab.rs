@@ -9,7 +9,9 @@
 //! `IX_KAPPA` (the search's lower bound), `IX_OBS=<file>` (append every observation: commander, round, gain, se, cards out, cards
 //! in - data for a model across commanders), `IX_REFINE=1` (start from the value-refined
 //! auto-build; `IX_REFINE=app`: the app's whole refine stage), `IX_THOROUGH=1` (also judge the
-//! app's thorough playtest optimiser from the same start), `IX_DECK=<file>` (start from this deck instead).
+//! app's thorough playtest optimiser from the same start; `IX_THOROUGH_BUDGET=<n|web>` with the
+//! app's budget), `IX_APP=quick` (0 rounds: the optimised deck is the app's quick optimiser's,
+//! `IX_APP_BUDGET`), `IX_DECK=<file>` (start from this deck instead).
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::interact::{Obs, Plan, design_for, finish, measure, variants};
@@ -21,6 +23,14 @@ fn env<T: std::str::FromStr>(k: &str, d: T) -> T {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(d)
+}
+
+/// The web app's budget for `effort` (`lab::budget_games` at `WEB_BUDGET_CORES`).
+fn web_budget(effort: msh_deckbuilder::lab::Effort) -> usize {
+    (effort.budget_minutes()
+        * 60.0
+        * msh_deckbuilder::lab::DECK_GAMES_PER_CORE_SECOND
+        * msh_deckbuilder::lab::WEB_BUDGET_CORES) as usize
 }
 
 fn main() {
@@ -166,6 +176,35 @@ fn main() {
         deck = Deck::load(std::path::Path::new(f), &db).expect("IX_JUDGE deck");
     }
     let rounds = if judge_only.is_some() { 0 } else { rounds };
+    // `IX_APP=quick` (with 0 rounds): the optimised deck is the Optimise tab's quick optimiser's
+    // (`optimize::run_job`) at `IX_APP_BUDGET` deck-games (default: the web app's budget, a
+    // 4-core desktop's 3 minutes), kept when its final check holds at z >= 2 (as the thorough arm).
+    if let Some(e) = std::env::var("IX_APP").ok().filter(|_| judge_only.is_none()) {
+        let effort = msh_deckbuilder::lab::Effort::parse(&e).expect("IX_APP effort");
+        let ap = Progress::new();
+        ap.set_budget(env("IX_APP_BUDGET", web_budget(effort)));
+        let t = std::time::Instant::now();
+        let res = msh_deckbuilder::optimize::run_job(
+            &cmd, &start, &db, &coll, &rules, &opp, false, &[], effort, false, &ap,
+        );
+        let kept = match res {
+            msh_deckbuilder::optimize::JobResult::Opt(Some(r))
+                if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) =>
+            {
+                deck = r.best;
+                true
+            }
+            _ => false,
+        };
+        println!(
+            "app {} optimiser: {:.0} s, {} deck-games (budget {}), {}",
+            e,
+            t.elapsed().as_secs_f32(),
+            ap.done.load(std::sync::atomic::Ordering::Relaxed),
+            ap.budget.load(std::sync::atomic::Ordering::Relaxed),
+            if kept { "changed the start" } else { "no change" }
+        );
+    }
     for r in 0..rounds {
         let t = std::time::Instant::now();
         let mut design = design_for(&deck, &db, &coll, &rules, plan.bench);
@@ -314,6 +353,14 @@ fn main() {
         // Capped like the refine stage (`IX_THOROUGH_SECS`, default 2,400 s): a run that hits
         // the cap is reported, not dropped.
         let tp = std::sync::Arc::new(Progress::new());
+        // `IX_THOROUGH_BUDGET=<deck-games>` (`web`: the web app's): with the app's time budget.
+        if let Ok(b) = std::env::var("IX_THOROUGH_BUDGET") {
+            tp.set_budget(if b == "web" {
+                web_budget(msh_deckbuilder::lab::Effort::THOROUGH)
+            } else {
+                b.parse().expect("IX_THOROUGH_BUDGET")
+            });
+        }
         let limit: u64 = env("IX_THOROUGH_SECS", 2400);
         let watch = tp.clone();
         std::thread::spawn(move || {
@@ -342,8 +389,9 @@ fn main() {
         if let Some(r) = res {
             let kept = r.final_gain.is_some_and(|g| g.score.z() >= 2.0);
             println!(
-                "thorough swap search: {:.0} s, {}",
+                "thorough swap search: {:.0} s, {} deck-games, {}",
                 t.elapsed().as_secs_f32(),
+                tp.done.load(std::sync::atomic::Ordering::Relaxed),
                 if kept {
                     "changed the start"
                 } else {

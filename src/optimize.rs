@@ -520,7 +520,8 @@ pub fn optimize(
     let deck = &replace_filler(deck, db, coll, rules, cohesive, &mut notes);
     // ------------------------------------------------ whole-deck candidates
     progress.set_stage("Building candidate decks");
-    let cands: Vec<(String, Deck)> = candidates(cmd, db, coll, rules)
+    // Split over the web workers, every round replays the job: build these once a worker.
+    let cands: Vec<(String, Deck)> = crate::playtest::lab::farm::cached(|| candidates(cmd, db, coll, rules))
         .into_iter()
         .filter(|(_, d)| canon(d) != canon(deck))
         // A control deck's alternatives keep its plan (locks, answers, card advantage, ramp).
@@ -550,10 +551,16 @@ pub fn optimize(
             (screen, effort.confirm)
         }
     };
+    // The bar's total (display only): with a budget, about what the job plays - the
+    // whole-deck race (at least its floor), the swap search up to the budget, the final check.
+    let race = ((screen as usize) * (cands.len() + 1) + (race_confirm as usize) * 4) * per as usize;
+    let unbudgeted = race + (effort.confirm as usize) * 4 * per as usize + rounds * 80_000;
     progress.total.store(
-        (screen as usize) * (cands.len() + 1) * per as usize
-            + (effort.confirm as usize) * 4 * per as usize
-            + rounds * 80_000,
+        if budget > 0 {
+            unbudgeted.min(budget.max(race) + effort.confirm as usize * 4 * per as usize)
+        } else {
+            unbudgeted
+        },
         Ordering::Relaxed,
     );
     let mut cur = deck.clone();
@@ -1340,10 +1347,8 @@ mod tests {
 
     /// The web build splits the optimiser's games over its workers (`lab::farm`): the
     /// report must be the same as from one process.
-    /// About 5 minutes (each of 7 rounds replays the optimiser's auto-builds on every
-    /// slice): run with `--ignored`.
+    /// About 45 s (a worker builds the whole-deck candidates once, `farm::cached`).
     #[test]
-    #[ignore]
     fn optimiser_split_over_workers_gives_the_same_report() {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
         let db = CardDb::load(&dir.join("cards.json")).unwrap();

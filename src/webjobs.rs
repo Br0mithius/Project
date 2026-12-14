@@ -6,9 +6,10 @@
 //!
 //! Jobs: the commander ranking (split over all the workers, merged and finalized on the
 //! page as `ranking::rank_all` does); a Playtest Lab phase, measured card power and the
-//! synergy test (their games split over all the workers, see `run_farmed`); the Home
-//! forecast and the optimiser (and auto-build's refine), one worker each: the optimiser
-//! replays too much non-game work per round to gain from the split. Scryfall tags download
+//! synergy test, the optimiser (and auto-build's refine) and Deep optimise (their games
+//! split over all the workers, see `run_farmed`; the optimiser's slow non-game step, the
+//! whole-deck candidates, is built once a worker, `farm::cached`); the Home forecast, one
+//! worker. Scryfall tags download
 //! on a worker too, since only a worker may wait on the network. They run the same
 //! functions as the desktop app's threads.
 //!
@@ -88,11 +89,14 @@ enum Job {
     /// The commander ranking's options `slice`, `slice + slices`, ...
     Rank { slice: usize, slices: usize },
     /// One Playtest Lab phase: against the next table (`table::gauntlet`) or the league.
-    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool },
+    /// `budget`: the phase's time budget in deck-games (`lab::Progress::budget`; 0: none).
+    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool, budget: usize },
     /// One slice of a job split over the workers (`playtest::lab::farm`): the games
     /// already measured, and which games of the next batch this worker plays.
     Farmed {
         job: Box<Job>,
+        /// Names this run of the job (values a worker keeps between its rounds, `farm::cached`).
+        id: u64,
         memo: Vec<crate::playtest::lab::Outcomes>,
         slice: usize,
         slices: usize,
@@ -108,6 +112,8 @@ enum Job {
         effort: crate::lab::Effort,
         refine: bool,
         weight: f32,
+        /// The time budget in deck-games (`lab::Progress::budget`; 0: none).
+        budget: usize,
     },
     /// Deep optimise (`interact::optimize`), its games split over the workers.
     Deep { deck: Deck, plan: crate::interact::Plan, rounds: usize, weight: f32 },
@@ -224,8 +230,8 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
     let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
     let coll = Collection::new(dir.join("collection.txt"), ctx.pool);
     let out = match job {
-        Job::Farmed { job, memo, slice, slices } => {
-            let (out, part) = crate::playtest::lab::farm::run(memo, slice, slices, || {
+        Job::Farmed { job, id, memo, slice, slices } => {
+            let (out, part) = crate::playtest::lab::farm::run(id, memo, slice, slices, || {
                 exec(*job, &db, &rules, &dir, &coll)
             });
             ser(&match part {
@@ -262,9 +268,10 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             }
             ser(&out)
         }
-        Job::Lab { commander, deck, effort, table: vs_table } => {
+        Job::Lab { commander, deck, effort, table: vs_table, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
+            p.set_budget(budget);
             report_lab(p.clone());
             let report = if vs_table {
                 crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &table(), &p)
@@ -274,9 +281,10 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             ser(&report)
         }
         Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
-        Job::Opt { commander, deck, claims, names, effort, refine, weight } => {
+        Job::Opt { commander, deck, claims, names, effort, refine, weight, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
+            p.set_budget(budget);
             report_lab(p.clone());
             let opp = crate::optimize::Opponents {
                 table: table(),
@@ -697,6 +705,7 @@ fn run_farmed<O: DeserializeOwned + 'static>(
     }
     let st = Rc::new(FarmState {
         job,
+        id: next_farm_id(),
         coll: coll.clone(),
         rules: rules.clone(),
         slices,
@@ -711,8 +720,21 @@ fn run_farmed<O: DeserializeOwned + 'static>(
     true
 }
 
+/// A new id for a farmed run: this page's count of them, after the page's start time.
+fn next_farm_id() -> u64 {
+    thread_local! {
+        static NEXT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    }
+    let n = NEXT.with(|c| {
+        c.set(c.get() + 1);
+        c.get()
+    });
+    ((js_sys::Date::now() as u64) << 16) ^ n
+}
+
 struct FarmState {
     job: Job,
+    id: u64,
     coll: Collection,
     rules: Rules,
     slices: usize,
@@ -758,6 +780,7 @@ fn farm_round(st: &Rc<FarmState>) {
 fn farm_slice(st: &Rc<FarmState>, slice: usize) {
     let job = Job::Farmed {
         job: Box::new(st.job.clone()),
+        id: st.id,
         memo: st.round.borrow().memo.clone(),
         slice,
         slices: st.slices,
@@ -976,7 +999,10 @@ pub fn lab(
     tx: Sender<(bool, Option<crate::lab::LabReport>)>,
 ) -> bool {
     let p = progress.clone();
-    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table };
+    // The page's budget for the phase (`Progress::for_effort`): the worker keeps to it, as
+    // the desktop does.
+    let budget = progress.budget.load(Relaxed);
+    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table, budget };
     // Split over the workers each round times only itself: the report shows the phase's.
     let started = js_sys::Date::now();
     run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
@@ -1003,7 +1029,8 @@ pub fn forecast(
     })
 }
 
-/// The optimiser on a worker (`optimize::run_job`).
+/// The optimiser (`optimize::run_job`) with its games split over the workers, as Deep
+/// optimise: the same answer as on one thread for the same budget (`progress`'s).
 #[allow(clippy::too_many_arguments)]
 pub fn opt(
     commander: &str,
@@ -1027,8 +1054,9 @@ pub fn opt(
         effort,
         refine,
         weight,
+        budget: progress.budget.load(Relaxed),
     };
-    run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
+    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }

@@ -101,6 +101,7 @@ identity	7711	7712	PR 154 reviewer: SIM 31 exp change log-hash check (7711 leagu
 pod_compare	31101	31101	Kree Sentinel for Saheeli, Will/Drake/JD focus 1.3, 20k (SIM 31; also the --mix identity check)	2026-12-13	
 pod_compare	31103	31103	Kree Sentinel for Saheeli, Will/Will/Drake (tough table), 20k (SIM 31)	2026-12-13	
 pod_compare	31111	31111	Kree Sentinel for Saheeli on research/tools/pods/brom_top_table.tsv, 24k (SIM 31)	2026-12-13	
+builder_bench	875	889	web quick/thorough at the web budget, held-out gain vs time (WEB_QUICK_PLAN.md, odd seeds, run r5_web_quick)	2026-12-13	
 pod_compare	31001	31013	burst turns thread: Will/Drake burst-card and planeswalker-removal exploration (odd seeds)	2026-12-13	exploratory
 policy_ab	31021	31051	burst turns thread: BURST_PLAN, BURST_THREAT, PATIENT screens on the rebuilt table (odd seeds)	2026-12-13	exploratory
 pod_compare	32001	32005	burst turns thread: Dec 17 list 66-spare screen (32001), Vigorbloom Vanguard confirm pod (32003) and Will/Will/Drake (32005)	2026-12-13	no swap holds
@@ -114,3 +115,11 @@ builder_bench	747	754	SIM 32 values campaign_a043502: main vs A (s1+s2) vs B (+c
 builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	next free 1031
 deck_compare	32101	32101	SIM 32 values export A Thanos build (Lockup for Ghalta) vs main build, field 24k	2026-12-14	
 pod_compare	32103	32103	same, brom_top_table mix 24k	2026-12-14	
+pod_compare	32021	32037	burst turns thread: Dec 17 list on top-table mix by targeting case (focus on Brom 32021, on Will 32023 via local MSH_FOCUS_OPP hook = PR 167 --focus-opp, none 32025), 66-spare screens per case (32027/32029/32031), Thor Odinson confirm (32033/32035/32037)	2026-12-14	no swap holds
+pod_compare	35001	35099	trade targets thread SIM 32: pool/shop candidate screens for the Dec 17 list (mix, Will/Will/Drake; focus on Brom / Will / none)	2026-12-14	exploratory
+pod_compare	33001	33004	reviewer: PR 161 and PR 167 checks	2026-12-14	review
+baseline	33101	33104	reviewer: PR 161	2026-12-14	review
+builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
+builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
+identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review
+pod_compare	33005	33006	reviewer: PR 168 spot checks (no focus, focus on Will)	2026-12-14	review

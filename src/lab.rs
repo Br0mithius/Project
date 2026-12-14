@@ -118,7 +118,8 @@ impl From<EffortWire> for Effort {
 }
 
 impl Effort {
-    /// Up to about 3 minutes in the app (`budget_minutes`).
+    /// A 3-minute budget in the app (`budget_minutes`); the whole-deck race's floor (1,000 games a
+    /// candidate) can take it over, to about 4 minutes on 4 cores at 75 cards.
     pub const QUICK: Effort = Effort {
         name: "quick",
         screen: 800,
@@ -223,11 +224,22 @@ fn halving() -> bool {
 /// optimiser run).
 pub const DECK_GAMES_PER_CORE_SECOND: f32 = 65.0;
 
+/// The cores the web app budgets as (`budget_games`).
+pub const WEB_BUDGET_CORES: f32 = 4.0;
+
 /// The deck-games `minutes` of this machine's cores play (`Progress::set_budget`). The budget
 /// scales with the core count, not core speed: a machine with slower or busy cores plays the
 /// same games and takes longer (about 50% over on a loaded 4-core box). Cutoffs fall on game
 /// counts, so a seed gives the same deck on any machine with the same core count.
+///
+/// The web app has no threads (its cores are the workers, `webjobs`), so it budgets as a
+/// desktop with `WEB_BUDGET_CORES` cores: the optimiser, its games split over the workers,
+/// gives the same deck as on such a desktop. The browser plays at about 60% of native speed,
+/// so it takes longer, more so on a phone (web/README.md).
 pub fn budget_games(minutes: f32) -> usize {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    let cores = WEB_BUDGET_CORES;
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     let cores = crate::par::available_parallelism().map_or(1, |n| n.get()) as f32;
     (minutes * 60.0 * DECK_GAMES_PER_CORE_SECOND * cores) as usize
 }
@@ -2296,5 +2308,18 @@ mod tests {
         let farmed = crate::playtest::lab::farm::simulate(3, || explore(&Progress::new()))
             .expect("finished");
         assert_eq!(body(&farmed), body(&r));
+        // With a budget that cuts it short (the web worker gets the page's), split or not:
+        // the same report.
+        let budget = progress.done.load(Ordering::Relaxed) / 2;
+        let budgeted = || {
+            let p = Progress::new();
+            p.set_budget(budget);
+            explore(&p)
+        };
+        let one = budgeted().expect("finished");
+        // The budget does cut it short (else this would pass with the budget ignored).
+        assert_ne!(body(&one), body(&r));
+        let farmed = crate::playtest::lab::farm::simulate(3, budgeted).expect("finished");
+        assert_eq!(body(&farmed), body(&one));
     }
 }
