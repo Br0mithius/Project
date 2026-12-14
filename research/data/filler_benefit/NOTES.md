@@ -1,6 +1,6 @@
 # Why the SIM 32 values (A) build Super Villain Lockup over Ghalta the Unstoppable (14 Dec, exploratory)
 
-These are exploratory notes, not pre-registered. Code: variant 131072 in src/cohesion.rs (off by default).
+These are exploratory notes, not pre-registered. Variant 131072 was a local patch to src/cohesion.rs on branch claude/builder-role-picks-1797239136. It is not merged, because it had no effect on the Thanos draft.
 
 - The draft score is about 98% measured value. The removal or role bonus does not decide this pick:
   explain_build gives Lockup +0.4 (score 6.41) and Ghalta +0.4/+0.5 (6.54/6.71) under A and A'.
