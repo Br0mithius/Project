@@ -28,3 +28,28 @@ builds, so those cards get more games. General rule, not a per-card patch.
    worse"): mean + 2 se >= 0. Unpaired single-gate CIs are not used for this.
 3. Ship A' only if 1 and 2 pass. If Ghalta's topped-up value still ranks it below Lockup, the gate
    result stands as measured and A' does not ship; report it as a values-vs-play disagreement.
+
+## Results (14 Dec ~09:30 UTC)
+- Stage 4: run 49238844863, 162 cards, rows in results.tsv (stage 4). Export A' =
+  export/values_Aprime.tsv (A's flags; A reproduced byte for byte from the same table minus
+  stages 3-4 first).
+- Ghalta the Unstoppable (owner_Thanos_75): A 0.327 ± 0.197 (25,000) -> A' 0.264 ± 0.146 (33,000).
+  The 8,000 new games (raw -0.30 ± 0.22) agree with s1/s2: the top-up confirms the low value.
+  Super Villain Lockup was not a flip (outside the cut in both rankings) and stays 0.570 ± 0.234.
+- Thanos gate, paired, same seed both arms (export/gate_1032-1035_*.txt):
+
+  | seed | main | A' | A' - main |
+  |---|---|---|---|
+  | 1032 | -0.89 | -1.26 | -0.37 |
+  | 1033 | -0.43 | -1.04 | -0.61 |
+  | 1034 | -0.05 | -0.75 | -0.70 |
+  | 1035 | -0.53 | -0.80 | -0.27 |
+  | mean | | | **-0.49 ± 0.10** |
+
+  A' builds the same draft as A (Super Villain Lockup for Ghalta the Unstoppable). Fails
+  (mean + 2 se = -0.29 < 0). Per rule 3, A' does not ship; the bench (759-766) was not run, since
+  it cannot change the decision. Seeds 759-766 stay unused.
+- Reading: values say Ghalta - Lockup = -0.31 ± 0.28; direct play in the draft says +0.33 ± 0.17
+  (field). Disagreement 0.64 ± 0.33 (z ~1.9). Ghalta is now well measured; Lockup (17,500 games,
+  se 0.23) is the noisier side, and a rank-flip rule cannot reach it because the builder picks it
+  for its removal role, not its value rank.

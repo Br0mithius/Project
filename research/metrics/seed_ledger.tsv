@@ -123,3 +123,5 @@ builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
 builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
 identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review
 pod_compare	33005	33006	reviewer: PR 168 spot checks (no focus, focus on Will)	2026-12-14	review
+campaign	95	95	campaign_a043502 s4 rank-flip top-up (162 cards, 8000 games), PREREG_flips.md	2026-12-14	next campaign from 96
+builder_gate	1032	1035	Thanos gate paired main vs A' (s1+s2+s4)	2026-12-14	A' - main -0.49 +/- 0.10, fails; next free 1036

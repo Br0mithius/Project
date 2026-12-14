@@ -1,0 +1,17 @@
+centred on 7 baseline groups: deck shifts -0.60 .. +0.48
+54 land rows (54 in the previous file, 0 from the campaign's lands folder)
+pooled with ec72db5: 44 card values left out (changed by more than 3 se)
+  aligned: tau 0.000, 21 deck offsets -1.28 .. +0.25
+pooled with 07f4923: 72 card values left out (changed by more than 3 se)
+  aligned: tau 0.000, 21 deck offsets -0.89 .. +0.62
+pooled with a61a571: 44 card values left out (changed by more than 3 se)
+  aligned: tau 0.000, 21 deck offsets -0.86 .. +0.39
+pooled with bd64a7a: 90 card values left out (changed by more than 3 se)
+  aligned: tau 0.235, 21 deck offsets -0.49 .. +1.04
+pooled with 78a86f0: 113 card values left out (changed by more than 3 se)
+  aligned: tau 0.359, 21 deck offsets -0.62 .. +0.47
+pooled with 524a618: 92 card values left out (changed by more than 3 se)
+  aligned: tau 0.284, 21 deck offsets -0.66 .. +0.77
+pooled with b732666: 84 card values left out (changed by more than 3 se)
+  aligned: tau 0.282, 21 deck offsets -0.62 .. +0.70
+12946 rows (21 decks, 1186 cards) written to /tmp/flip/Ap.tsv
