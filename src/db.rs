@@ -411,7 +411,9 @@ pub struct Rules {
     /// archenemy is the seat of opponent deck N (0 = the first opponent listed) instead of
     /// ours, weighed `focus_us` times by every other player. For checking a list when another
     /// player draws the table's attention (14 Dec, Brom: targeting shifts between sessions,
-    /// Will likely next). `None`: the archenemy is our seat, as before. Not saved.
+    /// Will likely next). Two copies of deck N's file at the table: only the first is the
+    /// archenemy. A game where deck N doesn't sit (gauntlet larger than the table) has no
+    /// archenemy. `None`: the archenemy is our seat, as before. Not saved.
     #[serde(skip)]
     pub focus_opp: Option<usize>,
     /// Playtest lab only: a land goal for this run in place of the league's (`lab lands 25`).
