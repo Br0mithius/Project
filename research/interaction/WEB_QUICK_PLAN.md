@@ -25,3 +25,24 @@ and the small Deep plan (+1.0, ~8 min on a 4-worker browser, SMALL_PLAN.md)?
   quote times from the headless-browser runs (posing as a phone: 4 workers).
 - Not decided by this run: whether phones default to the small Deep plan instead of quick. That
   is a UI choice for the coordinator/Brom; this run gives the gain per minute for it.
+
+## Result (14 Dec 2026)
+
+r5_web_quick: all 56 cells finished (run 49165945067, binary at abdb197 = PR 165's branch, SIM 31;
+main moved to SIM 32 during the run, a deck-data change to Will/Drake and no planeswalkers in
+opponent decks: a deviation, the numbers are for SIM 31's field). No refine or thorough hit its cap.
+
+| arm (web budget) | held-out gain over refined start | 95% CI | LB | changed | optimiser time, 4-vCPU native |
+|---|---|---|---|---|---|
+| quick (46,800) | **+0.17 ± 0.07** | [+0.01, +0.34] | +0.04 | 4 of 56 | median 214 s, max 475 s |
+| thorough (312,000) | **+1.47 ± 0.24** | [+0.91, +2.03] | +1.02 | 22 of 56 | median 1,196 s, max 2,130 s |
+
+Per seed, quick: +0.37, +0.21, +0.43, 0, 0, 0, 0, +0.38; thorough: +1.11, +1.21, +1.88, +1.53,
++2.72, +0.49, +1.77, +1.06. Thorough beat quick on every seed (-1.30 ± 0.26). Search opponents
+agree (quick +0.17, thorough +1.37).
+
+Decision per the rule: both CIs exclude 0. Quick rounds down to 0, so its label says "a small gain
+(about +0.2)"; thorough quotes "about +1". For comparison (other seeds, SMALL_PLAN.md) the small Deep
+plan gave +1.01 ± 0.18 over the same kind of start in about 8 min in a 4-worker browser: on a phone,
+the small Deep plan (or thorough, ~3x the time for ~+1.5) is the better use of time than quick, which
+mostly confirms a refined build. Whether phones should default to Deep is left to the coordinator/Brom.
