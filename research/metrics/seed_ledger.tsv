@@ -110,3 +110,4 @@ baseline	31071	31071	burst turns thread: league-wide random pods of nine decks, 
 pod_compare	32007	32011	burst turns thread SIM 32: Dec 17 list on top-table mix (32007), Will/Will/Drake (32009), 66-spare screen on the mix (32011)	2026-12-13	no swap nominated
 baseline	31081	31081	burst turns thread: league-wide random pods, Drake rebuild variants (in-sample fit)	2026-12-13	fit
 pod_compare	32013	32017	burst turns thread SIM 32 Drake refit: Dec 17 list on top-table mix (32013), Will/Will/Drake (32015), 66-spare screen on the mix (32017)	2026-12-13	see doc
+pod_compare	32021	32037	burst turns thread: Dec 17 list on top-table mix by targeting case (focus on Brom 32021, on Will 32023 via local MSH_FOCUS_OPP hook = PR 167 --focus-opp, none 32025), 66-spare screens per case (32027/32029/32031), Thor Odinson confirm (32033/32035/32037)	2026-12-14	no swap holds
