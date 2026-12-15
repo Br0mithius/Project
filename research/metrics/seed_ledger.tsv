@@ -123,3 +123,5 @@ pod_compare	33007	33014	reviewer: trade-target top-3 replication + Ninja->Swamp 
 identity	7001	7002	PR 172 author: token-copy fix log hashes vs main 0254ba9 (recipe seeds, reused: 40/10k league, 35/10k peer games change)	2026-12-14	SIM 33
 builder_bench	753	753	PR 172 author: reproduce/confirm the token-copy hang fix (builder thread's seed, export B values)	2026-12-14	SIM 33
 hero	9410	9411	PR 172 author: SIM 33 hero baseline, Thanos S5 (9410) and 75 (9411), main vs PR, 20k	2026-12-14	SIM 33
+policy_ab	99701	99701	SAC_HOLD screen, 8 decks one seat (pilot thread)	2026-12-15	flat
+policy_ab	99710	99718	SAC_HOLD T75 one seat 99710-99717, every seat 99718 (pilot thread)	2026-12-15	+0.036 +- 0.015; every seat -0.05
