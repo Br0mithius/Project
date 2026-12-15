@@ -1671,3 +1671,35 @@ fn etb_payable_blinks_what_does_something_with_no_mana_open() {
     assert!(pick(exp::ETB_PAYABLE, 0), "the bit off: the Relic, as before");
     assert!(pick(0, 2), "{{2}} open: the Relic's removal");
 }
+
+/// `SAC_HOLD`: told to sacrifice a permanent, the bot keeps the enchantment that holds an
+/// opponent's 6/6 exiled until it leaves and gives up a 1/1 (Celebrate the Mountain-king
+/// over a Soldier token, Brom's Play tab, 15 Dec).
+#[test]
+fn sac_hold_keeps_the_jailer() {
+    let d = prep(&[
+        card(
+            "Jailer",
+            "{3}{W}",
+            "Enchantment",
+            "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.",
+            None,
+        ),
+        vanilla("Soldier", "{W}", "1", "1"),
+        vanilla("Giant", "{4}{G}{G}", "6", "6"),
+    ]);
+    let run = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        let jailer = put(&mut g, 0, 0);
+        let soldier = put(&mut g, 0, 1);
+        let i = g.idx(jailer).unwrap();
+        g.perms[i].holding.clear();
+        g.perms[i].holding.push((1, (1, 2)));
+        let pick = sacrifice_choice(&g, 0, T_ENCHANTMENT | T_CREATURE).map(|k| g.perms[k].id);
+        (pick, jailer, soldier)
+    };
+    let (pick, _, soldier) = run(0);
+    assert_eq!(pick, Some(soldier), "default (adopted): the 6/6 would go back, so the 1/1");
+    let (pick, jailer, _) = run(exp::SAC_HOLD);
+    assert_eq!(pick, Some(jailer), "the bit, the old way: the jailer (worth the 0.2 floor)");
+}

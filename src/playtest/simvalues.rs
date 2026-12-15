@@ -202,6 +202,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    prompt uses the same amounts). 2 of 10k league (seed 7001) and 1 of 10k peer (seed
 //    7002) games change; reviewer fresh seeds 7729/7730: 1 and 3 (all a deathtouch Zetalpa
 //    trampling over an indestructible blocker) (PR 177).
+// 35: bots adopt SAC_HOLD (ai::exp bit 73): a sacrifice counts what the permanent holds
+//    exiled "until it leaves" (opponents' cards go back to them), so Celebrate the
+//    Mountain-king is kept over a 1/1 token (Brom's Play tab, 15 Dec). Flat on 8 league
+//    decks (seed 99701); Thanos 75 one seat +0.036 +- 0.015 over 8 seeds (99710-99717);
+//    every seat -0.05 +- 0.05 (99718); reviewer +0.027 +- 0.012 (99630-99637), every
+//    seat +0.003 (99638) (PR 178).
 // 36: bots adopt ETB_PAYABLE (bit 72, 15 Dec, Brom's Play tab game): a blink (The Mind
 //    Stone's end-step blink) or a copy of our own legend counts an enters ability's "you
 //    may pay ..." part only when that cost (mana, life, a discard) can be paid now. With no
