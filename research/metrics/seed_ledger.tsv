@@ -123,6 +123,16 @@ pod_compare	33007	33014	reviewer: trade-target top-3 replication + Ninja->Swamp 
 identity	7001	7002	PR 172 author: token-copy fix log hashes vs main 0254ba9 (recipe seeds, reused: 40/10k league, 35/10k peer games change)	2026-12-14	SIM 33
 builder_bench	753	753	PR 172 author: reproduce/confirm the token-copy hang fix (builder thread's seed, export B values)	2026-12-14	SIM 33
 hero	9410	9411	PR 172 author: SIM 33 hero baseline, Thanos S5 (9410) and 75 (9411), main vs PR, 20k	2026-12-14	SIM 33
+campaign	92	94	campaign_a043502 (SIM 32): s1 seed 92, s2 seed 93, s3 cut-line seed 94; --typical-seed 2 (branch claude/values-sim32-1797197765, PR 171 closed)	2026-12-13	next campaign from 95
+builder_bench	747	754	SIM 32 values campaign_a043502: main vs A (s1+s2) vs B (+cut line), pre-registered	2026-12-13	A +0.49 +/- 0.11
+builder_bench	755	758	reviewer: PR 171 main vs values A	2026-12-14	+0.24 +/- 0.11; pooled 12 seeds +0.41 +/- 0.08
+builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	
+builder_gate	1031	1031	reviewer: PR 171 Thanos gate main vs A	2026-12-14	paired A - main 1028-1031 -0.53 +/- 0.09
+deck_compare	32101	32101	SIM 32 values export A Thanos build (Lockup for Ghalta) vs main build, field 24k	2026-12-14	-0.32 +/- 0.17
+pod_compare	32103	32103	same, brom_top_table mix 24k	2026-12-14	+0.02 +/- 0.16
+campaign	95	95	campaign_a043502 s4 rank-flip top-up (162 cards, 8000 games), PREREG_flips.md	2026-12-14	next campaign from 96
+builder_gate	1032	1035	Thanos gate paired main vs A' (s1+s2+s4)	2026-12-14	A' - main -0.49 +/- 0.10, fails
+builder_gate	1036	1036	exploratory: refined gate (OPT_BUDGET_MIN=10) main vs SIM 32 values A, research/data/filler_benefit	2026-12-14	next free gate 1037, bench 759
 policy_ab	99701	99701	SAC_HOLD screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99710	99718	SAC_HOLD T75 one seat 99710-99717, every seat 99718 (pilot thread)	2026-12-15	+0.036 +- 0.015; every seat -0.05
 policy_ab	99630	99638	PR 178 reviewer: SAC_HOLD T75 one seat + every seat	2026-12-15	+0.027 +- 0.012
