@@ -1640,3 +1640,34 @@ fn pw_keep_keeps_the_planeswalker_alive() {
     assert!(run(exp::PW_KEEP, 2), "off: the -2 kills it for three cards");
     assert!(run(0, 5), "at 5 the -2 leaves it alive");
 }
+
+#[test]
+fn etb_payable_blinks_what_does_something_with_no_mana_open() {
+    // The Mind Stone's end-step blink with no mana open (Brom's Play tab game, 15 Dec): Lich's
+    // Relic's "you may pay {2}. When you do, for each opponent, destroy ..." does nothing, so
+    // Stony-Voiced Goblins (each opponent discards) is the blink. With mana open, the Relic.
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+    let cards: Vec<Card> = ["Swamp", "Lich's Relic", "Stony-Voiced Goblins", "Vampire Nighthawk"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    let d = prep(&cards);
+    let nonland = 0xFFFF & !T_LAND;
+    let pick = |flags: exp::Bits, open: usize| {
+        let mut g = game(&[&d, &d, &d, &d], flags);
+        for p in 1..4 {
+            put(&mut g, p, 3);
+        }
+        let relic = put(&mut g, 0, 1);
+        let goblins = put(&mut g, 0, 2);
+        lands(&mut g, 0, open);
+        let i = ai::blink_choice(&g, 0, None, nonland).expect("a blink");
+        let id = g.perms[i].id;
+        assert!(id == relic || id == goblins);
+        id == relic
+    };
+    assert!(!pick(0, 0), "no mana open: the Goblins");
+    assert!(pick(exp::ETB_PAYABLE, 0), "the bit off: the Relic, as before");
+    assert!(pick(0, 2), "{{2}} open: the Relic's removal");
+}
