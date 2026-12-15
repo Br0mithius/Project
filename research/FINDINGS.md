@@ -2154,3 +2154,29 @@ of each other near the cut line, at se 0.13-0.23, so a campaign spread evenly ov
 them. Pre-register extra games on owner_Thanos_75: the draft-vs-list differences and the cards around
 its cut (for example Ghalta the Unstoppable, Super Villain Lockup, Ninja of the Hand), and read the
 gate paired.
+
+## 15 Dec: a blink valued a paid ETB it couldn't pay (`ETB_PAYABLE`, bit 72)
+
+Brom's Play tab game: at his end step The Mind Stone's blink suggested Lich's Relic over
+Stony-Voiced Goblins with no mana open. The Relic's enters ability is "you may pay {2}. When
+you do, for each opponent, destroy up to one target creature or planeswalker that player
+controls": without the {2} it does nothing, so no targets were offered. `blink_gain` read the
+card's enters effects at their fixed value (`arrival_value`), whatever the board.
+
+The Relic itself plays to the rules: with {2} open it pays, and the Play tab asks one target
+per opponent (4-player test `an_unpayable_may_pay_says_so`).
+
+Fix (`arrival_now`, adopted; the bit turns it off): a blink or a copy of our own legend counts
+the part of an enters ability behind an optional "you may pay ..." only when that cost can
+be paid now (mana, life or a discard: costs that don't depend on the arriving permanent).
+The Play tab's question now says "you can't pay {2} now" instead of a bare "pay the cost?".
+
+Measurement (one seat with the bit off, sign flipped; 6,000 games per seed, seeds
+99650-99657, panel per METHODOLOGY, decision rule: adopt as a correctness fix if the
+panel mean is not negative beyond noise and Thanos 75 doesn't drop):
+- Thanos 75: +0.108 ± 0.029 (t 95% CI +0.04 to +0.18; 7 of 8 seeds positive).
+- Will: -0.007 ± 0.005 (tiny; Will's deck has Lich's Relic but no blink). Drake, JD, Andrew,
+  Spencer: exactly 0 on every seed (Spencer's Mind Stone has no paid enters ability to see).
+- Panel mean per seed: +0.017 ± 0.005 (CI +0.006 to +0.028).
+Measured on main fc08a6e (before SIM 34's trample fix); author's seeds, reviewer to replicate.
+Games changed vs main fc08a6e: 187 of 10k league games (seed 7001), 0 of 10k peer (7002).

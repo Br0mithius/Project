@@ -136,3 +136,5 @@ builder_gate	1036	1036	exploratory: refined gate (OPT_BUDGET_MIN=10) main vs SIM
 policy_ab	99701	99701	SAC_HOLD screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99710	99718	SAC_HOLD T75 one seat 99710-99717, every seat 99718 (pilot thread)	2026-12-15	+0.036 +- 0.015; every seat -0.05
 policy_ab	99630	99638	PR 178 reviewer: SAC_HOLD T75 one seat + every seat	2026-12-15	+0.027 +- 0.012
+identity	7001	7002	ETB_PAYABLE (SIM 36) author: log hashes vs main fc08a6e (recipe seeds, reused): 187/10k league games change, 0/10k peer	2026-12-15	SIM 36
+policy_ab	99650	99657	ETB_PAYABLE (bit 72, SIM 36) author: one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 6,000 games	2026-12-15	see FINDINGS 15 Dec

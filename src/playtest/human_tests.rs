@@ -3876,3 +3876,44 @@ fn a_jace_tokens_ability_on_the_stack_is_named_after_the_token() {
     assert_eq!(v.stack[0].name, "Jace");
     assert!(v.stack[0].ability);
 }
+#[test]
+fn an_unpayable_may_pay_says_so() {
+    // Lich's Relic entering with no mana open (The Mind Stone's end-step blink): the
+    // question says the {2} can't be paid, and the bot's suggestion is no.
+    let db = db();
+    let cards: Vec<Card> = ["Lich's Relic", "Swamp", "Vampire Nighthawk"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    let d = prep(&cards);
+    for open in [0, 2] {
+        let mut g = game(&[&d, &d, &d, &d]);
+        for _ in 0..open {
+            put(&mut g, 0, 1);
+        }
+        let foes: Vec<u32> = (1..4).map(|p| put(&mut g, p, 2)).collect();
+        let asks = human(&mut g, |ask, _| match ask {
+            Ask::YesNo { .. } => Answer::Yes(true),
+            _ => Answer::Auto,
+        });
+        put(&mut g, 0, 0);
+        let asks = asks.borrow();
+        let Some(Ask::YesNo { prompt, suggested }) =
+            asks.iter().find(|a| matches!(a, Ask::YesNo { .. }))
+        else {
+            panic!("asked whether to pay");
+        };
+        let alive = foes.iter().filter(|f| g.idx(**f).is_some()).count();
+        if open == 0 {
+            assert!(prompt.contains("can't pay {2} now"), "{prompt}");
+            assert!(!suggested, "the bot says no");
+            assert_eq!(alive, 3, "nothing paid, nothing destroyed");
+        } else {
+            assert!(prompt.ends_with("pay the cost?"), "{prompt}");
+            assert!(suggested, "worth {{2}}: one creature of each opponent");
+            let picks = asks.iter().filter(|a| matches!(a, Ask::Pick { .. })).count();
+            assert_eq!(picks, 3, "a target chosen for each opponent");
+            assert_eq!(alive, 0, "each opponent's creature destroyed");
+        }
+    }
+}

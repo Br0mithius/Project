@@ -1137,7 +1137,7 @@ pub fn copy_gain(g: &Game, me: usize, i: usize) -> f32 {
         if x.commander > 0 {
             return 0.0;
         }
-        x.card.map_or(0.0, |r| arrival_value(g.card(r)))
+        x.card.map_or(0.0, |r| arrival_now(g, me, g.card(r)))
     } else {
         perm_value(g, i)
     }
@@ -1148,6 +1148,39 @@ fn arrival_value(c: &SimCard) -> f32 {
         .iter()
         .filter(|a| matches!(a.trig, Trig::Enters))
         .flat_map(|a| a.effects.iter())
+        .map(effect_value)
+        .sum()
+}
+
+/// `arrival_value` for a card entering under `p` now: an enters ability's part behind a
+/// "you may pay ..." that `p` can't (or wouldn't) pay now counts nothing. The Mind Stone, at
+/// the end step with no mana open, blinked Lich's Relic ("When this Equipment enters, you
+/// may pay {2}. When you do, for each opponent, destroy ...": nothing without the {2}) over
+/// Stony-Voiced Goblins (each opponent discards). With `exp::ETB_PAYABLE` off: as before.
+fn arrival_now(g: &Game, p: usize, c: &SimCard) -> f32 {
+    if !exp_on(g, p, exp::ETB_PAYABLE) {
+        return arrival_value(c);
+    }
+    c.abilities
+        .iter()
+        .filter(|a| matches!(a.trig, Trig::Enters))
+        .flat_map(|a| {
+            // (Only costs that don't depend on the arriving permanent itself: mana, life, a
+            // discard.)
+            let unpaid = a.pay.as_ref().is_some_and(|pc| {
+                pc.optional
+                    && matches!(
+                        pc.cost,
+                        ResCost::Mana(_) | ResCost::Life(_) | ResCost::LifeAny | ResCost::Discard
+                    )
+                    && pay_price(g, p, None, pc).is_none()
+            });
+            let upto = match (&a.pay, unpaid) {
+                (Some(pc), true) => pc.first as usize,
+                _ => a.effects.len(),
+            };
+            a.effects.iter().take(upto)
+        })
         .map(effect_value)
         .sum()
 }
@@ -1167,7 +1200,7 @@ pub fn blink_choice_now(g: &Game, me: usize, not: Option<u32>, types: u16) -> Op
 fn blink_gain(g: &Game, i: usize) -> f32 {
     let x = &g.perms[i];
     let c = g.card(x.card.unwrap());
-    let mut v = arrival_value(c);
+    let mut v = arrival_now(g, x.ctrl as usize, c);
     // "Exile target ... until ~ leaves the battlefield" (Web Up, Stasis Snare, Celebrate the
     // Mountain-king) gives its catch back first: only a better catch is a gain. (The Mind
     // Stone blinked Web Up to exile the same creature again in 14 of 30 such blinks.)
@@ -2211,10 +2244,13 @@ pub mod exp {
         | COPY_AURA_HOST
         | CHUMP_OPEN
         | PW_KEEP
+        | ETB_PAYABLE
         | SAC_HOLD;
     // SAC_HOLD adopted at SIM_VERSION 35 (15 Dec; pilot): a sacrifice counts the cards the
     // permanent holds exiled until it leaves. A correctness fix from a real game (Brom's
     // Play tab); flat on 8 decks, Thanos 75 +0.036 +- 0.015 (8 fresh seeds).
+    // ETB_PAYABLE adopted at SIM_VERSION 36 (15 Dec; Brom's Play tab): a blink counts a paid
+    // enters ability only when payable now. Thanos 75 one seat +0.108 +- 0.029, others 0.
     // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
     // our own non-token planeswalker unless it's worth the planeswalker; +0.87 author /
     // +0.90 +- 0.02 reviewer on fresh seeds, mostly in Drake's and JD's decks.
@@ -2686,6 +2722,13 @@ pub mod exp {
     /// us and them, reaches their life, every attacker goes at them (`patient_all_in`). A
     /// deck-profile rule (`deck_profile`), for Drake's list only.
     pub const PATIENT: Bits = 1 << 71;
+    /// A blink (The Mind Stone's end-step blink, any "exile ..., then return it") or a copy
+    /// of our own legend counts an enters ability's paid part only when the cost can be paid
+    /// now (`arrival_now`): with no mana open, Lich's Relic's "you may pay {2}. When you do,
+    /// destroy ..." does nothing, so Stony-Voiced Goblins (each opponent discards) is the
+    /// better blink (Brom's Play tab game, 15 Dec). ADOPTED (a correctness fix); the bit
+    /// turns it off.
+    pub const ETB_PAYABLE: Bits = 1 << 72;
     /// (Adopted: on by default, the bit turns it off.) A sacrifice counts what the permanent
     /// holds exiled "until ~ leaves the battlefield":
     /// opponents' cards go back to them (a loss), ours come back (a gain), each as

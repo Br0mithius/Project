@@ -2714,13 +2714,29 @@ impl<'a> Game<'a> {
         if !self.is_human(ctx.ctrl) {
             return ai_pick;
         }
+        // A mana cost the player can't pay now (Lich's Relic blinked at the end step with no
+        // mana open): the question says so, instead of a bare "pay the cost?" whose yes
+        // ends in nothing (no targets offered).
+        let short_of = match &pc.cost {
+            ResCost::Mana(m) if !m.x && !self.can_pay(ctx.ctrl, m) => Some(mana_str(m)),
+            _ => None,
+        };
         match self.ask(
             Ask::YesNo {
-                prompt: format!(
-                    "{}: \"{}\" - pay the cost?",
-                    self.source_label(ctx),
-                    short(&ab.text)
-                ),
+                prompt: match &short_of {
+                    Some(cost) => format!(
+                        "{}: \"{}\" - you can't pay {} now (not enough untapped mana), so this \
+                         does nothing. Try to pay anyway?",
+                        self.source_label(ctx),
+                        short(&ab.text),
+                        cost
+                    ),
+                    None => format!(
+                        "{}: \"{}\" - pay the cost?",
+                        self.source_label(ctx),
+                        short(&ab.text)
+                    ),
+                },
                 suggested: ai_pick,
             },
             false,
