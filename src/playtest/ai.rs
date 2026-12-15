@@ -780,6 +780,43 @@ pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
         .collect()
 }
 
+/// What a card held in exile would be worth back on the battlefield: a creature by its
+/// power and toughness, else its card value (as `held_back` rates it, without the factor).
+fn held_card_worth(c: &SimCard) -> f32 {
+    let body = if c.is(T_CREATURE) {
+        c.power.max(0) as f32 + 0.6 * c.toughness.max(0) as f32
+    } else {
+        0.0
+    };
+    body.max(c.value).max(0.0)
+}
+
+/// What giving up permanent `i` (a sacrifice) costs its controller: its worth, and with
+/// `exp::SAC_HOLD` what it holds exiled until it leaves (others' cards go back to them,
+/// ours come back to us).
+pub(crate) fn sac_value(g: &Game, i: usize) -> f32 {
+    let v = perm_value(g, i);
+    let x = &g.perms[i];
+    let me = x.ctrl as usize;
+    if !exp_on(g, me, exp::SAC_HOLD) || (x.holding.is_empty() && x.holding_hand.is_empty()) {
+        return v;
+    }
+    let sign = |owner: u8| if owner as usize == me { -1.0 } else { 1.0 };
+    let held: f32 = x
+        .holding
+        .iter()
+        .map(|&(owner, r)| sign(owner) * held_card_worth(g.card(r)))
+        .sum::<f32>()
+        + x.holding_hand
+            .iter()
+            .map(|&(owner, c)| {
+                let pl = &g.players[owner as usize];
+                sign(owner) * 0.5 * card_worth(g, owner as usize, &pl.cards[c as usize])
+            })
+            .sum::<f32>();
+    (v + held).max(0.0)
+}
+
 /// Our cards that permanent `i` holds exiled until it leaves, which come back to us when it
 /// goes (`exp::FREE_HELD`): each as `perm_value` would rate it back on the battlefield
 /// (a creature by its power and toughness, else its card value), times `MSH_FREE_HELD`
@@ -987,7 +1024,7 @@ pub fn sacrifice_choice_r(g: &Game, o: usize, types: u16, r: &Restr) -> Option<u
     g.keep_greatest(r, &mut cands);
     cands
         .into_iter()
-        .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
+        .min_by(|&a, &b| sac_value(g, a).partial_cmp(&sac_value(g, b)).unwrap())
 }
 
 /// The opponent a "target opponent sacrifices a creature" should hit: the one whose
@@ -1014,8 +1051,8 @@ pub fn fodder(g: &Game, p: usize, types: u16, src_id: u32) -> Option<usize> {
                 && x.commander == 0
                 && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
         })
-        .filter(|&i| perm_value(g, i) < 3.0 || g.perms[i].is_token())
-        .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
+        .filter(|&i| sac_value(g, i) < 3.0 || g.perms[i].is_token())
+        .min_by(|&a, &b| sac_value(g, a).partial_cmp(&sac_value(g, b)).unwrap())
 }
 
 /// What `p` sacrifices to pay a cost that must be paid ("as an additional cost to cast this
@@ -1030,7 +1067,7 @@ pub fn sac_for_cost(g: &Game, p: usize, types: u16) -> Option<usize> {
                 x.ctrl as usize == p
                     && (x.commander == 0 || spent_ok && sac_cost_value(g, i) < perm_value(g, i))
                     && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
-                    && (!fodder_only || x.commander != 0 || perm_value(g, i) < 3.0 || x.is_token())
+                    && (!fodder_only || x.commander != 0 || sac_value(g, i) < 3.0 || x.is_token())
             })
             .min_by(|&a, &b| {
                 sac_cost_value(g, a)
@@ -1048,7 +1085,7 @@ pub fn sac_for_cost(g: &Game, p: usize, types: u16) -> Option<usize> {
 /// power-up commander whose power-up is spent (`exp::SAC_SPENT_CMDR`) only the share
 /// `engine_loss` counts when it dies (the re-cast re-arms the power-up).
 pub(crate) fn sac_cost_value(g: &Game, i: usize) -> f32 {
-    let v = perm_value(g, i);
+    let v = sac_value(g, i);
     let x = &g.perms[i];
     if x.commander != 0 && x.powered && exp_on(g, x.ctrl as usize, exp::SAC_SPENT_CMDR) {
         v * engine_loss(g, i)
@@ -2173,7 +2210,11 @@ pub mod exp {
         | CMDR_BLOCK
         | COPY_AURA_HOST
         | CHUMP_OPEN
-        | PW_KEEP;
+        | PW_KEEP
+        | SAC_HOLD;
+    // SAC_HOLD adopted at SIM_VERSION 35 (15 Dec; pilot): a sacrifice counts the cards the
+    // permanent holds exiled until it leaves. A correctness fix from a real game (Brom's
+    // Play tab); flat on 8 decks, Thanos 75 +0.036 +- 0.015 (8 fresh seeds).
     // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
     // our own non-token planeswalker unless it's worth the planeswalker; +0.87 author /
     // +0.90 +- 0.02 reviewer on fresh seeds, mostly in Drake's and JD's decks.
@@ -2645,6 +2686,14 @@ pub mod exp {
     /// us and them, reaches their life, every attacker goes at them (`patient_all_in`). A
     /// deck-profile rule (`deck_profile`), for Drake's list only.
     pub const PATIENT: Bits = 1 << 71;
+    /// (Adopted: on by default, the bit turns it off.) A sacrifice counts what the permanent
+    /// holds exiled "until ~ leaves the battlefield":
+    /// opponents' cards go back to them (a loss), ours come back (a gain), each as
+    /// `held_card_worth` rates it. Without it, Celebrate the Mountain-king (its enter
+    /// abilities spent, worth the 0.2 floor) went before a 1/1 token, handing each opponent
+    /// back the permanent it had exiled (Brom's Play tab, 15 Dec). Measured flat on 8 league
+    /// decks (seed 99701, the spot is rare); Thanos 75 +0.036 ± 0.015 over 8 seeds.
+    pub const SAC_HOLD: Bits = 1 << 73;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
