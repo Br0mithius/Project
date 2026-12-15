@@ -1249,10 +1249,25 @@ fn a_granted_loyalty_ability_is_an_action_paid_by_the_walker_the_player_names() 
     let ch = put(&mut g, 0, 1);
     let i = g.idx(ch).unwrap();
     g.perms[i].loyalty = 6;
-    // The bot would have the Jace token (7) pay.
-    let log = rebel(&mut g, "4/4 green beast");
+    // The bot would have the Jace token (7) pay. The granted ability is each planeswalker's
+    // own: one action on the Jace token, one on Chandra, and the player takes Chandra's.
+    let seen: Rc<RefCell<Vec<String>>> = Default::default();
+    let (s2, done) = (seen.clone(), Cell::new(false));
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } if !done.replace(true) => {
+            s2.borrow_mut().extend(actions.iter().map(|a| a.label.clone()));
+            let k = actions
+                .iter()
+                .position(|a| a.label.starts_with("Chandra") && a.label.contains("4/4 green beast"))
+                .expect("Chandra has the Way's ability");
+            Answer::AutoTap(k)
+        }
+        _ => Answer::Pass,
+    });
     g.human_main(0, false);
-    assert!(picked(&log, "Chandra"), "{:?}", log.borrow());
+    let labels = seen.borrow();
+    assert!(labels.iter().any(|l| l.starts_with("Jace: [-4]")), "{:?}", labels);
+    assert!(!labels.iter().any(|l| l.starts_with("Way of the Wildspeaker: [-4]")), "{:?}", labels);
     assert_eq!(perm(&g, ch).loyalty, 2);
     assert_eq!(g.perms.iter().filter(|x| x.is_creature()).count(), 1);
 }
@@ -3152,6 +3167,45 @@ fn the_player_may_keep_trample_damage_on_the_blocker() {
     }
 }
 
+/// Trample with deathtouch at the table (CR 702.19b, 702.2c): 1 is lethal, so the player
+/// may send 6 of 7 over a 4/4; or keep more on the blocker; less than 1 tramples nothing.
+#[test]
+fn the_player_tramples_over_with_deathtouch_after_one_damage() {
+    let d = prep(&[
+        card(
+            "Adaptoid",
+            "{3}{G}",
+            "Creature — Construct",
+            "Deathtouch, trample",
+            Some(("7", "7")),
+        ),
+        creature("Kodiak", "4", "4"),
+    ]);
+    for (answer, through) in [(1, 6), (3, 4), (0, 0)] {
+        let mut g = game(&[&d, &d]);
+        let x = put(&mut g, 0, 0);
+        let k = put(&mut g, 1, 1);
+        let life = g.players[1].life;
+        let log = numbers(
+            &mut g,
+            match answer {
+                1 => &[1],
+                3 => &[3],
+                _ => &[0],
+            },
+        );
+        let attacks = [Attack {
+            attacker: x,
+            def: Def::Player(1),
+            blockers: vec![k],
+            blocked: true,
+        }];
+        g.damage_step(0, &attacks, false);
+        assert!(log.borrow()[0].contains("1 is lethal"), "{:?}", log.borrow());
+        assert_eq!(life - g.players[1].life, through, "{} to the Kodiak", answer);
+    }
+}
+
 #[test]
 fn the_player_targets_their_own_cant_block_effect_in_combat() {
     let d0 = prep(&[
@@ -3649,4 +3703,176 @@ fn a_replay_ending_in_a_dump_request_shows_only_the_dump() {
         };
         assert_eq!(used.len(), k);
     }
+}
+
+/// Sanctum Lurker's '"[+2]: This planeswalker deals 1 damage ..."' belongs to the Jace token
+/// it empowers (and any other planeswalker), so the table lists it on the token, by id (the
+/// token has no card), and not on the creature. Choosing it resolves the Lurker's ability
+/// with the token paying the loyalty. (Before, the table offered it as "Sanctum Lurker:
+/// [+2]", and abilities were found by card name, so the card-less token's own were never
+/// on it.)
+#[test]
+fn a_jace_token_has_the_loyalty_ability_sanctum_lurker_grants() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sanctum Lurker").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let seen: Rc<RefCell<Vec<ActOption>>> = Default::default();
+    let s2 = seen.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } => {
+            let first = s2.borrow().is_empty();
+            if first {
+                s2.borrow_mut().extend(actions.iter().cloned());
+                if let Some(k) = actions.iter().position(|a| a.label.starts_with("Jace: [+2]")) {
+                    return Answer::Pick(vec![k]);
+                }
+            }
+            Answer::Pass
+        }
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    let lurker = put(&mut g, 0, 0);
+    let jace = g
+        .perms
+        .iter()
+        .find(|x| x.tok == Tok::Jace)
+        .map(|x| x.id)
+        .expect("empower Jace 1 makes a Jace token");
+    let ji = g.idx(jace).unwrap();
+    assert!(g.perms[ji].is(T_PLANESWALKER) && g.perms[ji].loyalty == 1);
+    let (life0, life1) = (g.players[0].life, g.players[1].life);
+    g.human_main(0, false);
+    let acts = seen.borrow();
+    let labels: Vec<&str> = acts.iter().map(|a| a.label.as_str()).collect();
+    let plus = acts
+        .iter()
+        .find(|a| a.label.starts_with("Jace: [+2]"))
+        .unwrap_or_else(|| panic!("the token offers the [+2]: {:?}", labels));
+    assert_eq!(plus.perm, Some(jace), "found on the table by the token's id");
+    assert!(
+        acts.iter().any(|a| a.label.starts_with("Jace: [-1]") && a.perm == Some(jace)),
+        "and its own [-1]: {:?}",
+        labels
+    );
+    assert!(
+        !labels.iter().any(|l| l.starts_with("Sanctum Lurker: [+2]")),
+        "the creature doesn't have it: {:?}",
+        labels
+    );
+    let ji = g.idx(jace).unwrap();
+    assert_eq!(g.perms[ji].loyalty, 3, "the token paid +2");
+    assert_eq!(g.players[1].life, life1 - 1, "the Lurker's ability resolved");
+    assert_eq!(g.players[0].life, life0 + 1);
+    assert!(g.idx(lurker).is_some());
+}
+
+/// A bot (no host named) activates the granted [+2] through the creature; the Jace token
+/// pays and the Lurker's ability resolves. With two planeswalkers, a named host pays.
+#[test]
+fn a_granted_loyalty_ability_resolves_with_a_jace_token_paying() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sanctum Lurker").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let lurker = put(&mut g, 0, 0);
+    let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).unwrap().id;
+    let li = g.idx(lurker).unwrap();
+    let k = g
+        .activatable(&g.perms[li])
+        .find(|(_, a)| a.trig == Trig::Loyalty(2))
+        .map(|(k, _)| k)
+        .unwrap();
+    let life1 = g.players[1].life;
+    assert!(g.activate(0, lurker, k));
+    assert_eq!(g.players[1].life, life1 - 1);
+    let ji = g.idx(jace).unwrap();
+    assert_eq!(g.perms[ji].loyalty, 3);
+    // Once per turn per planeswalker: the token has used its loyalty activation.
+    assert!(g.activation_plan(0, ji, 0).is_none(), "its [-1] waits for next turn");
+    assert!(!g.activate(0, lurker, k), "no other planeswalker can pay");
+    assert_eq!(g.players[1].life, life1 - 1);
+}
+
+/// Jace's Machinations: this turn the Jace token's loyalty abilities, its own and the one
+/// Sanctum Lurker grants, are actions in an instant-speed window too; without it they wait
+/// for a main phase.
+#[test]
+fn jaces_machinations_offers_the_tokens_loyalty_abilities_at_instant_speed() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sanctum Lurker").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    for machinations in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        g.ext.turn_no = 4;
+        let seen: Rc<RefCell<Vec<String>>> = Default::default();
+        let s2 = seen.clone();
+        human(&mut g, move |ask, _| {
+            if let Ask::Act { actions, .. } = ask {
+                s2.borrow_mut().extend(actions.iter().map(|a| a.label.clone()));
+            }
+            Answer::Pass
+        });
+        put(&mut g, 0, 0);
+        if machinations {
+            g.players[0].px.jace_instant = g.ext.turn_no;
+        }
+        g.human_window(0, "a window", |_| {});
+        let labels = seen.borrow();
+        for l in ["Jace: [-1]", "Jace: [+2]"] {
+            assert_eq!(labels.iter().any(|s| s.starts_with(l)), machinations, "{} {:?}", l, labels);
+        }
+    }
+}
+
+/// A Jace token's "[-1]: Surveil 1" waits on the stack while something above it asks the
+/// player a question: the table names it after the token. (The stack view looked the
+/// ability's card up, and a card-less token's is none: the Play tab crashed, in 13 of 200
+/// human-seat games of a Jace-heavy list.)
+#[test]
+fn a_jace_tokens_ability_on_the_stack_is_named_after_the_token() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sanctum Lurker").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    human(&mut g, |_, _| Answer::Pass);
+    put(&mut g, 0, 0);
+    let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).unwrap().id;
+    g.stack.push(StackItem {
+        id: 1,
+        ctrl: 0,
+        kind: StackKind::Ability(Pending {
+            ctrl: 0,
+            source: Some(jace),
+            card: (0, NO_CARD),
+            back: false,
+            ability: 0,
+            snapshot: None,
+            subject: None,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+        }),
+    });
+    let v = g.view();
+    assert_eq!(v.stack.len(), 1);
+    assert_eq!(v.stack[0].name, "Jace");
+    assert!(v.stack[0].ability);
 }

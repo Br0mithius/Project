@@ -2074,10 +2074,11 @@ impl<'a> Game<'a> {
                 }
             }
             if offspring && c.offspring.is_some() {
-                let t = self.new_perm(p, p, Some((list as u8, idx)), Tok::Other);
-                self.perms[t].base_p = 1;
-                self.perms[t].base_t = 1;
-                self.after_enter(t);
+                if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
+                    self.perms[t].base_p = 1;
+                    self.perms[t].base_t = 1;
+                    self.after_enter(t);
+                }
             }
         } else {
             let abilities: &'a [SimAbility] = if back {
@@ -2222,14 +2223,41 @@ impl<'a> Game<'a> {
     /// loyalty ability this turn and can pay, the one with the most loyalty.
     pub fn loyalty_host(&self, p: usize, n: i8) -> Option<usize> {
         (0..self.perms.len())
-            .filter(|&i| {
-                let x = &self.perms[i];
-                x.ctrl as usize == p
-                    && x.is(T_PLANESWALKER)
-                    && x.loyalty_turn != self.ext.turn_no + 1
-                    && x.loyalty + n as i16 >= 0
-            })
+            .filter(|&i| self.can_host(p, i, n))
             .max_by_key(|&i| self.perms[i].loyalty)
+    }
+
+    /// Can permanent `i` of player `p` pay for a granted loyalty ability with cost `n`: a
+    /// planeswalker they control that hasn't used a loyalty ability this turn and has the
+    /// loyalty.
+    pub fn can_host(&self, p: usize, i: usize, n: i8) -> bool {
+        let x = &self.perms[i];
+        x.ctrl as usize == p
+            && x.is(T_PLANESWALKER)
+            && x.loyalty_turn != self.ext.turn_no + 1
+            && x.loyalty + n as i16 >= 0
+    }
+
+    /// The loyalty abilities other permanents of planeswalker `perm`'s controller grant it
+    /// ('Planeswalkers you control have "[+2]: ..."', Sanctum Lurker): each as (the granting
+    /// permanent's id, its ability index). The planeswalker has them, so the
+    /// table lists them on it.
+    pub fn granted_loyalty(&self, perm: &Perm) -> Vec<(u32, usize)> {
+        if !perm.is(T_PLANESWALKER) || perm.no_abilities || perm.blank {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for y in &self.perms {
+            if y.ctrl != perm.ctrl || y.id == perm.id || y.is(T_PLANESWALKER) {
+                continue;
+            }
+            for (j, a) in self.abilities_of(y).iter().enumerate() {
+                if matches!(a.trig, Trig::Loyalty(_)) {
+                    out.push((y.id, j));
+                }
+            }
+        }
+        out
     }
 
     /// The kinds of permanent an activated "sacrifice a ..." cost takes.
@@ -2855,6 +2883,14 @@ impl<'a> Game<'a> {
 
     /// Activates ability `k` of permanent `id` (paying all its costs). False if it couldn't.
     pub fn activate(&mut self, p: usize, id: u32, k: usize) -> bool {
+        self.activate_via(p, id, k, None)
+    }
+
+    /// `activate`, with the planeswalker `host` paying for a loyalty ability that permanent
+    /// `id` grants to its controller's planeswalkers (Sanctum Lurker: the player picked
+    /// "Jace: [+2]: ..." on the table). Without a host (or one that can't pay), the engine
+    /// picks one (`loyalty_host`).
+    pub fn activate_via(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let cause = match (self.perms[i].card, self.perms[i].tok) {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
@@ -2865,7 +2901,7 @@ impl<'a> Game<'a> {
         }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
-        let ok = self.activate_inner(p, id, k);
+        let ok = self.activate_inner(p, id, k, host);
         self.cause = outer;
         if let (true, Some(name), Some(s)) = (ok, name, self.stats.as_mut()) {
             s.cards.push(audit::CardEvent::Activate {
@@ -2877,7 +2913,7 @@ impl<'a> Game<'a> {
         ok
     }
 
-    fn activate_inner(&mut self, p: usize, id: u32, k: usize) -> bool {
+    fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
             return false;
@@ -3052,20 +3088,16 @@ impl<'a> Game<'a> {
                 let (i, id) = if self.perms[i].is(T_PLANESWALKER) {
                     (i, id)
                 } else {
-                    let Some(h) = self.loyalty_host(p, *n) else {
+                    let chosen = host.and_then(|h| self.idx(h)).filter(|&h| self.can_host(p, h, *n));
+                    let Some(h) = chosen.or_else(|| self.loyalty_host(p, *n)) else {
                         return false;
                     };
                     // (The player at the table says which of their planeswalkers pays.)
-                    let h = if self.is_human(p) {
-                        let cands: Vec<usize> = (0..self.perms.len())
-                            .filter(|&i| {
-                                let x = &self.perms[i];
-                                x.ctrl as usize == p
-                                    && x.is(T_PLANESWALKER)
-                                    && x.loyalty_turn != self.ext.turn_no + 1
-                                    && x.loyalty + *n as i16 >= 0
-                            })
-                            .collect();
+                    let h = if chosen.is_some() {
+                        h
+                    } else if self.is_human(p) {
+                        let cands: Vec<usize> =
+                            (0..self.perms.len()).filter(|&i| self.can_host(p, i, *n)).collect();
                         if cands.len() > 1 {
                             self.h_pick(
                                 p,

@@ -22,6 +22,39 @@ pub struct Attack {
     pub blocked: bool,
 }
 
+/// Lethal damage for assigning combat damage to `b` (CR 702.19b, 510.1c-d): its toughness
+/// less the damage already marked on it and the combat damage other creatures have already
+/// been assigned to deal it in this step (`pending`), never below 0. From a source with
+/// deathtouch any nonzero amount is lethal (CR 702.2c), so at most 1; and nothing more is
+/// needed once a deathtouch source has assigned it some. Effects that would change the
+/// damage actually dealt (prevention, protection, wither) don't count.
+pub(crate) fn assign_lethal(b: &Perm, deathtouch: bool, pending: &[(u32, i16, bool)]) -> i16 {
+    let (already, dt_hit) = pending
+        .iter()
+        .find(|e| e.0 == b.id)
+        .map_or((0, false), |e| (e.1, e.2));
+    if dt_hit {
+        return 0;
+    }
+    let need = (b.t - b.damage - already).max(0);
+    if deathtouch {
+        need.min(1)
+    } else {
+        need
+    }
+}
+
+/// Record `n` combat damage assigned to `id` in this step (`assign_lethal`'s `pending`).
+fn note_pending(pending: &mut Vec<(u32, i16, bool)>, id: u32, n: i16, deathtouch: bool) {
+    match pending.iter_mut().find(|e| e.0 == id) {
+        Some(e) => {
+            e.1 += n;
+            e.2 |= deathtouch && n > 0;
+        }
+        None => pending.push((id, n, deathtouch && n > 0)),
+    }
+}
+
 impl<'a> Game<'a> {
     pub fn can_attack(&self, i: usize) -> bool {
         let x = &self.perms[i];
@@ -1026,6 +1059,9 @@ impl<'a> Game<'a> {
         // Each blocker's attackers: a creature blocking several divides its damage among
         // them (CR 510.1d).
         let mut blocked_by: Vec<(u32, Vec<u32>)> = Vec::new();
+        // Combat damage already assigned to each creature in this step, and whether any of
+        // it comes from a source with deathtouch: "lethal" counts it (CR 702.19b, 702.2c).
+        let mut pending: Vec<(u32, i16, bool)> = Vec::new();
         for at in attacks {
             let Some(ai_) = self.idx(at.attacker) else {
                 continue;
@@ -1034,7 +1070,9 @@ impl<'a> Game<'a> {
             let mut blockers: Vec<usize> =
                 at.blockers.iter().filter_map(|b| self.idx(*b)).collect();
             if blockers.len() > 1 {
-                // The attacking player orders the blockers for damage (CR 510.1c).
+                // The attacking player divides the damage among the blockers as they choose
+                // (CR 510.1c; there is no damage assignment order since 2024): the bot's
+                // plan kills the most valuable blockers it can first.
                 blockers = ai::damage_order(self, ai_, &blockers);
             }
             let power = self.combat_power(&x);
@@ -1047,17 +1085,17 @@ impl<'a> Game<'a> {
                 } else {
                     // (The player at the table divides the damage among several blockers,
                     // and between a blocker and the defender with trample.)
+                    let lethals: Vec<i16> = blockers
+                        .iter()
+                        .map(|&bi| assign_lethal(&self.perms[bi], x.has(DEATHTOUCH), &pending))
+                        .collect();
                     let asked = (self.is_human(x.ctrl as usize)
                         && (blockers.len() > 1 || x.has(TRAMPLE) && !blockers.is_empty()))
-                    .then(|| self.h_combat_damage(&x, &blockers, power));
+                    .then(|| self.h_combat_damage(&x, &blockers, &lethals, power));
                     let mut left = power;
                     for (k, &bi) in blockers.iter().enumerate() {
                         let b = &self.perms[bi];
-                        let lethal = if x.has(DEATHTOUCH) {
-                            1
-                        } else {
-                            (b.t - b.damage).max(0)
-                        };
+                        let lethal = lethals[k];
                         let last = k + 1 == blockers.len();
                         let give = if let Some(v) = &asked {
                             v[k]
@@ -1068,6 +1106,7 @@ impl<'a> Game<'a> {
                         };
                         if give > 0 {
                             to_perms.push((b.id, give, x.id));
+                            note_pending(&mut pending, b.id, give, x.has(DEATHTOUCH));
                         }
                         left -= give;
                     }
@@ -1102,18 +1141,18 @@ impl<'a> Game<'a> {
                 continue;
             }
             // Blocking several attackers: lethal damage to each in turn, the rest to the
-            // last (the player at the table divides it).
+            // last (the player at the table divides it, CR 510.1d).
+            let lethals: Vec<i16> = targets
+                .iter()
+                .map(|&ti| assign_lethal(&self.perms[ti], bl.has(DEATHTOUCH), &pending))
+                .collect();
             let asked = self
                 .is_human(bl.ctrl as usize)
-                .then(|| self.h_combat_damage(&bl, &targets, power));
+                .then(|| self.h_combat_damage(&bl, &targets, &lethals, power));
             let mut left = power;
             for (k, &ti) in targets.iter().enumerate() {
                 let t = &self.perms[ti];
-                let lethal = if bl.has(DEATHTOUCH) {
-                    1
-                } else {
-                    (t.t - t.damage).max(0)
-                };
+                let lethal = lethals[k];
                 let give = if let Some(v) = &asked {
                     v[k]
                 } else if k + 1 == targets.len() {
@@ -1123,6 +1162,7 @@ impl<'a> Game<'a> {
                 };
                 if give > 0 {
                     to_perms.push((t.id, give, b));
+                    note_pending(&mut pending, t.id, give, bl.has(DEATHTOUCH));
                 }
                 left -= give;
             }
