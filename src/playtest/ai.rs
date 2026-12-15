@@ -780,6 +780,56 @@ pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
         .collect()
 }
 
+/// (`exp::FLICKER_KEEP`) What losing permanent `i` costs its controller's repeatable blink:
+/// how much the best target's `blink_gain` drops without it, times the blink's weight (1 for
+/// a blink that works now, 0.5 for an Infinity Stone's not yet harnessed). 0 without such a
+/// blink or for a permanent a blink can't take (a token, a land).
+fn flicker_loss(g: &Game, i: usize) -> f32 {
+    let x = &g.perms[i];
+    let me = x.ctrl as usize;
+    if x.tok != Tok::None || x.card.is_none() || x.is(T_LAND) {
+        return 0.0;
+    }
+    let w = (0..g.perms.len())
+        .filter(|&k| k != i && g.perms[k].ctrl as usize == me)
+        .flat_map(|k| {
+            let y = &g.perms[k];
+            g.abilities_of(y).iter().filter_map(move |a| {
+                let repeat = !matches!(a.trig, Trig::Enters | Trig::Spell);
+                (repeat && a.effects.contains(&Effect::Blink)).then(|| {
+                    if matches!(a.cond, Cond::Harnessed) && !y.powered {
+                        0.5
+                    } else {
+                        1.0
+                    }
+                })
+            })
+        })
+        .fold(0.0, f32::max);
+    if w == 0.0 {
+        return 0.0;
+    }
+    let gain = |k: usize| {
+        let y = &g.perms[k];
+        if y.ctrl as usize == me
+            && y.tok == Tok::None
+            && y.card.is_some()
+            && !y.is(T_LAND)
+            && (y.commander == 0 || y.owner as usize == me)
+        {
+            blink_gain(g, k).max(0.0)
+        } else {
+            0.0
+        }
+    };
+    let with = gain(i);
+    let without = (0..g.perms.len())
+        .filter(|&k| k != i)
+        .map(gain)
+        .fold(0.0, f32::max);
+    w * (with - without).max(0.0)
+}
+
 /// What a card held in exile would be worth back on the battlefield: a creature by its
 /// power and toughness, else its card value (as `held_back` rates it, without the factor).
 fn held_card_worth(c: &SimCard) -> f32 {
@@ -795,9 +845,14 @@ fn held_card_worth(c: &SimCard) -> f32 {
 /// `exp::SAC_HOLD` what it holds exiled until it leaves (others' cards go back to them,
 /// ours come back to us).
 pub(crate) fn sac_value(g: &Game, i: usize) -> f32 {
-    let v = perm_value(g, i);
     let x = &g.perms[i];
     let me = x.ctrl as usize;
+    let v = perm_value(g, i)
+        + if exp_on(g, me, exp::FLICKER_KEEP) {
+            flicker_loss(g, i)
+        } else {
+            0.0
+        };
     if !exp_on(g, me, exp::SAC_HOLD) || (x.holding.is_empty() && x.holding_hand.is_empty()) {
         return v;
     }
@@ -2246,7 +2301,11 @@ pub mod exp {
         | PW_KEEP
         | ETB_PAYABLE
         | SAC_HOLD
-        | LETHAL_KW;
+        | LETHAL_KW
+        | FLICKER_KEEP;
+    // FLICKER_KEEP adopted at SIM_VERSION 38 (15 Dec; pilot): a sacrifice counts the
+    // permanent's worth as our repeatable blink's target (Brom asked: The Mind Stone).
+    // Flat on 8 decks; Thanos 75 -0.011 +- 0.007 (8 fresh seeds, CI includes 0).
     // LETHAL_KW adopted at SIM_VERSION 37 (15 Dec; pilot): the lethal predictors count a
     // deathtouch trampler's 1 per blocker and both hits of double strike. A correctness fix
     // (trample thread, PR 177); flat on 8 decks, Thanos 75 +0.018 +- 0.017 (8 fresh seeds).
@@ -2749,6 +2808,12 @@ pub mod exp {
     /// its full toughness against Super-Adaptoid with deathtouch and trample, and double
     /// strike counted once (trample thread, PR 177).
     pub const LETHAL_KW: Bits = 1 << 74;
+    /// (Adopted: on by default, the bit turns it off.) A sacrifice counts what the
+    /// permanent is worth as a target of our repeatable blink
+    /// (The Mind Stone's end-step blink, half while the Stone isn't harnessed yet): the best
+    /// blink's gain with it minus the best without it (`blink_gain`). Brom's Play tab game
+    /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target.
+    pub const FLICKER_KEEP: Bits = 1 << 75;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so

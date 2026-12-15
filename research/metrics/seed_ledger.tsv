@@ -141,3 +141,5 @@ policy_ab	99650	99657	ETB_PAYABLE (bit 72, SIM 36) author: one seat, panel T75/D
 policy_ab	99702	99702	LETHAL_KW screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99730	99739	LETHAL_KW T75 one seat 99730-99737, every seat T75 99738 JD 99739 (pilot)	2026-12-15	+0.018 +- 0.017
 policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657, every seat 99658	2026-12-15	-0.004 +- 0.012
+policy_ab	99703	99703	FLICKER_KEEP screen, 8 decks one seat (pilot thread)	2026-12-15	flat
+policy_ab	99740	99748	FLICKER_KEEP T75 one seat 99740-99747, every seat 99748 (pilot)	2026-12-15	-0.011 +- 0.007

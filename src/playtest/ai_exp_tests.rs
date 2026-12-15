@@ -1750,3 +1750,43 @@ fn lethal_kw_counts_deathtouch_and_double_strike_trample() {
     assert_eq!(cmdr(0), 2, "default (adopted): 1 to the 0/5, 2 through");
     assert_eq!(cmdr(exp::LETHAL_KW), 0, "the bit, the old way: the 0/5 soaks 5");
 }
+
+/// `FLICKER_KEEP`: with an end-step blink on our board, a sacrifice keeps the creature whose
+/// arrival draws two (the blink's target) and gives up a vanilla 2/2; without the blink, the
+/// cheaper 1/1 goes as before.
+#[test]
+fn flicker_keep_keeps_the_blink_target() {
+    let d = prep(&[
+        card(
+            "Stone",
+            "{1}{W}",
+            "Artifact",
+            "At the beginning of your end step, exile up to one other target nonland permanent you control, then return that card to the battlefield under its owner's control.",
+            None,
+        ),
+        card(
+            "Seer",
+            "{2}{U}",
+            "Creature — Human",
+            "When this creature enters, draw two cards.",
+            Some(("1", "1")),
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    let run = |flags: exp::Bits, stone: bool| {
+        let mut g = game(&[&d, &d], flags);
+        if stone {
+            put(&mut g, 0, 0);
+        }
+        let seer = put(&mut g, 0, 1);
+        let bear = put(&mut g, 0, 2);
+        let pick = sacrifice_choice(&g, 0, T_CREATURE).map(|k| g.perms[k].id);
+        (pick, seer, bear)
+    };
+    let (pick, seer, _) = run(0, false);
+    assert_eq!(pick, Some(seer), "no blink: the 1/1");
+    let (pick, seer, _) = run(exp::FLICKER_KEEP, true);
+    assert_eq!(pick, Some(seer), "the bit, the old way: the 1/1 even with the blink");
+    let (pick, _, bear) = run(0, true);
+    assert_eq!(pick, Some(bear), "default (adopted): the blink's target stays, the 2/2 goes");
+}
