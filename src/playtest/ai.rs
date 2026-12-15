@@ -2212,7 +2212,7 @@ pub mod exp {
         | CHUMP_OPEN
         | PW_KEEP
         | SAC_HOLD;
-    // SAC_HOLD adopted at SIM_VERSION 36 (15 Dec; pilot): a sacrifice counts the cards the
+    // SAC_HOLD adopted at SIM_VERSION 35 (15 Dec; pilot): a sacrifice counts the cards the
     // permanent holds exiled until it leaves. A correctness fix from a real game (Brom's
     // Play tab); flat on 8 decks, Thanos 75 +0.036 +- 0.015 (8 fresh seeds).
     // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
