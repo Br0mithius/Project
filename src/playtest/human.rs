@@ -1930,19 +1930,24 @@ impl<'a> Game<'a> {
     /// Combat damage of the attacker `x` (power `power`) among its `blockers` (board
     /// indices, in the bot's order), one amount each: the player at the table divides it
     /// (CR 510.1c). With trample what isn't assigned goes on to the defender, once every
-    /// blocker has lethal damage; without it the last blocker takes what is left.
-    pub(crate) fn h_combat_damage(&self, x: &Perm, blockers: &[usize], power: i16) -> Vec<i16> {
+    /// blocker has lethal damage (`lethal`, one each: `combat::assign_lethal`, so 1 with
+    /// deathtouch and less for damage already marked or assigned, CR 702.19b, 702.2c); the
+    /// excess may stay on the blockers instead. Without trample, or short of lethal on any
+    /// blocker, the last blocker takes what is left.
+    pub(crate) fn h_combat_damage(
+        &self,
+        x: &Perm,
+        blockers: &[usize],
+        lethal: &[i16],
+        power: i16,
+    ) -> Vec<i16> {
         let trample = x.has(TRAMPLE);
         let mut left = power;
         let mut all_lethal = true;
         let mut out: Vec<i16> = Vec::new();
         for (k, &bi) in blockers.iter().enumerate() {
             let b = &self.perms[bi];
-            let lethal = if x.has(DEATHTOUCH) {
-                1
-            } else {
-                (b.t - b.damage).max(0)
-            };
+            let lethal = lethal[k];
             let last = k + 1 == blockers.len();
             let give = if left <= 0 {
                 0

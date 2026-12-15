@@ -196,7 +196,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    40 of 10k league games (seed 7001) and 35 of 10k peer games (seed 7002) change; win
 //    rates move by 0.1 point at most; hero Thanos S5 29.98 and Thanos 75 23.59, the same as
 //    SIM 32 (20k, seeds 9410/9411) (PR 172).
-pub const SIM_VERSION: u32 = 33;
+// 34: trample lethal damage (CR 702.19b, 702.2c): counts the combat damage other creatures
+//    assign to the same creature in the same step, and with deathtouch is 0, not 1, for a
+//    creature that already has lethal damage marked (combat::assign_lethal; the Play tab
+//    prompt uses the same amounts). 2 of 10k league (seed 7001) and 1 of 10k peer (seed
+//    7002) games change; reviewer fresh seeds 7729/7730: 1 and 3 (all a deathtouch Zetalpa
+//    trampling over an indestructible blocker) (PR 177).
+pub const SIM_VERSION: u32 = 34;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -3167,6 +3167,45 @@ fn the_player_may_keep_trample_damage_on_the_blocker() {
     }
 }
 
+/// Trample with deathtouch at the table (CR 702.19b, 702.2c): 1 is lethal, so the player
+/// may send 6 of 7 over a 4/4; or keep more on the blocker; less than 1 tramples nothing.
+#[test]
+fn the_player_tramples_over_with_deathtouch_after_one_damage() {
+    let d = prep(&[
+        card(
+            "Adaptoid",
+            "{3}{G}",
+            "Creature — Construct",
+            "Deathtouch, trample",
+            Some(("7", "7")),
+        ),
+        creature("Kodiak", "4", "4"),
+    ]);
+    for (answer, through) in [(1, 6), (3, 4), (0, 0)] {
+        let mut g = game(&[&d, &d]);
+        let x = put(&mut g, 0, 0);
+        let k = put(&mut g, 1, 1);
+        let life = g.players[1].life;
+        let log = numbers(
+            &mut g,
+            match answer {
+                1 => &[1],
+                3 => &[3],
+                _ => &[0],
+            },
+        );
+        let attacks = [Attack {
+            attacker: x,
+            def: Def::Player(1),
+            blockers: vec![k],
+            blocked: true,
+        }];
+        g.damage_step(0, &attacks, false);
+        assert!(log.borrow()[0].contains("1 is lethal"), "{:?}", log.borrow());
+        assert_eq!(life - g.players[1].life, through, "{} to the Kodiak", answer);
+    }
+}
+
 #[test]
 fn the_player_targets_their_own_cant_block_effect_in_combat() {
     let d0 = prep(&[
