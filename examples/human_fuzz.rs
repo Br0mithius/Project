@@ -242,6 +242,10 @@ fn main() {
         if !msg.is_empty() || !at.is_empty() {
             *last_panic.lock().unwrap() = format!("{} ({})", msg, at);
         }
+        // HUMAN_FUZZ_BT=1: where it panicked (with `--only`, for one failing game).
+        if std::env::var_os("HUMAN_FUZZ_BT").is_some() {
+            eprintln!("{}", std::backtrace::Backtrace::force_capture());
+        }
     }));
 
     let next = AtomicU64::new(0);
