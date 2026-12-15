@@ -118,6 +118,8 @@ builder_gate	1028	1028	reviewer: PR 161	2026-12-14	review
 builder_bench	745	746	reviewer: PR 162 identity	2026-12-14	review
 identity	7720	7722	reviewer: PRs 159/165	2026-12-14	review
 pod_compare	33005	33006	reviewer: PR 168 spot checks (no focus, focus on Will)	2026-12-14	review
+pod_compare	35101	35118	trade targets thread: confirm 7 single swaps (35101-35108) and Smaug/Fellwar/Reaver combinations (35111-35118), 6 cases	2026-12-14	all hold (Holm)
+pod_compare	33007	33014	reviewer: trade-target top-3 replication + Ninja->Swamp control (33007-33010), pair and end-state replication (33011-33014)	2026-12-14	review
 identity	7001	7002	PR 172 author: token-copy fix log hashes vs main 0254ba9 (recipe seeds, reused: 40/10k league, 35/10k peer games change)	2026-12-14	SIM 33
 builder_bench	753	753	PR 172 author: reproduce/confirm the token-copy hang fix (builder thread's seed, export B values)	2026-12-14	SIM 33
 hero	9410	9411	PR 172 author: SIM 33 hero baseline, Thanos S5 (9410) and 75 (9411), main vs PR, 20k	2026-12-14	SIM 33
