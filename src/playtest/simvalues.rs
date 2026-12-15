@@ -208,11 +208,18 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    decks (seed 99701); Thanos 75 one seat +0.036 +- 0.015 over 8 seeds (99710-99717);
 //    every seat -0.05 +- 0.05 (99718); reviewer +0.027 +- 0.012 (99630-99637), every
 //    seat +0.003 (99638) (PR 178).
+// 36: bots adopt ETB_PAYABLE (bit 72, 15 Dec, Brom's Play tab game): a blink (The Mind
+//    Stone's end-step blink) or a copy of our own legend counts an enters ability's "you
+//    may pay ..." part only when that cost (mana, life, a discard) can be paid now. With no
+//    mana open the Mind Stone blinked Lich's Relic (its {2} removal can't happen) over
+//    Stony-Voiced Goblins. 187 of 10k league games change (seed 7001), peer games are
+//    identical (seed 7002); one seat Thanos 75 +0.11 +- 0.03 (seeds 99650-99657), the other
+//    panel decks 0. The Play tab's "pay the cost?" question says when the cost can't be
+//    paid.
 // 37: bots adopt LETHAL_KW (ai::exp bit 74): the lethal predictors (lethal_through,
 //    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
 //    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
 //    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
-//    Goes after SIM 36 (Lich's Relic, PR 179).
 pub const SIM_VERSION: u32 = 37;
 
 pub const FILE: &str = "sim_card_values.tsv";
