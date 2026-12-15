@@ -216,7 +216,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    identical (seed 7002); one seat Thanos 75 +0.11 +- 0.03 (seeds 99650-99657), the other
 //    panel decks 0. The Play tab's "pay the cost?" question says when the cost can't be
 //    paid.
-pub const SIM_VERSION: u32 = 36;
+// 37: bots adopt LETHAL_KW (ai::exp bit 74): the lethal predictors (lethal_through,
+//    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
+//    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
+//    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
+pub const SIM_VERSION: u32 = 37;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

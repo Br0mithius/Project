@@ -2245,7 +2245,11 @@ pub mod exp {
         | CHUMP_OPEN
         | PW_KEEP
         | ETB_PAYABLE
-        | SAC_HOLD;
+        | SAC_HOLD
+        | LETHAL_KW;
+    // LETHAL_KW adopted at SIM_VERSION 37 (15 Dec; pilot): the lethal predictors count a
+    // deathtouch trampler's 1 per blocker and both hits of double strike. A correctness fix
+    // (trample thread, PR 177); flat on 8 decks, Thanos 75 +0.018 +- 0.017 (8 fresh seeds).
     // SAC_HOLD adopted at SIM_VERSION 35 (15 Dec; pilot): a sacrifice counts the cards the
     // permanent holds exiled until it leaves. A correctness fix from a real game (Brom's
     // Play tab); flat on 8 decks, Thanos 75 +0.036 +- 0.015 (8 fresh seeds).
@@ -2737,6 +2741,14 @@ pub mod exp {
     /// back the permanent it had exiled (Brom's Play tab, 15 Dec). Measured flat on 8 league
     /// decks (seed 99701, the spot is rare); Thanos 75 +0.036 ± 0.015 over 8 seeds.
     pub const SAC_HOLD: Bits = 1 << 73;
+    /// (Adopted: on by default, the bit turns it off.) The lethal predictors
+    /// (`lethal_through`, `cmdr_through`) count a trampler's damage
+    /// past its blockers as the rules do: a deathtouch trampler needs to assign only 1 to
+    /// each blocker (CR 702.19c, 702.2c), and a double striker deals its damage twice (the
+    /// second hit tramples past a blocker the first one killed). Without it a blocker soaked
+    /// its full toughness against Super-Adaptoid with deathtouch and trample, and double
+    /// strike counted once (trample thread, PR 177).
+    pub const LETHAL_KW: Bits = 1 << 74;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -9136,13 +9148,24 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
     let mut nb = blockers.len();
     for &a in group {
         let at = &g.perms[a];
+        let kw = exp_on(g, at.ctrl as usize, exp::LETHAL_KW);
+        // Damage a trampler gets past blockers of toughness `t` (`exp::LETHAL_KW`).
+        let past = |t: &[i16]| -> i32 {
+            if kw {
+                let soak: i32 = t
+                    .iter()
+                    .map(|&x| if at.has(DEATHTOUCH) { x.clamp(0, 1) } else { x.max(0) } as i32)
+                    .sum();
+                (dmg_of(g, at) - soak).max(0)
+            } else {
+                (at.p - t.iter().copied().sum::<i16>()).max(0) as i32
+            }
+        };
         // A menace attacker takes two blockers.
         if at.has(MENACE) && nb >= 2 && !evades_all(g, o, a) {
             nb -= 2;
             if at.has(TRAMPLE) {
-                let soak = blockers.get(nb).copied().unwrap_or(0)
-                    + blockers.get(nb + 1).copied().unwrap_or(0);
-                through += (at.p - soak).max(0) as i32;
+                through += past(&blockers[nb..(nb + 2).min(blockers.len())]);
             }
             continue;
         }
@@ -9151,7 +9174,7 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
         } else {
             nb -= 1;
             if at.has(TRAMPLE) {
-                through += (at.p - blockers.get(nb).copied().unwrap_or(0)).max(0) as i32;
+                through += past(&blockers[nb..(nb + 1).min(blockers.len())]);
             }
         }
     }
@@ -9178,7 +9201,12 @@ fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
     if !at.has(TRAMPLE) {
         return 0;
     }
-    let soak: i32 = tough.iter().map(|&t| t.max(0) as i32).sum();
+    // A deathtouch trampler need assign each blocker only 1 (`exp::LETHAL_KW`).
+    let dt = at.has(DEATHTOUCH) && exp_on(g, at.ctrl as usize, exp::LETHAL_KW);
+    let soak: i32 = tough
+        .iter()
+        .map(|&t| if dt { t.clamp(0, 1) } else { t.max(0) } as i32)
+        .sum();
     (dmg_of(g, at) - soak).max(0)
 }
 
