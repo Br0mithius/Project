@@ -2122,6 +2122,39 @@ pilot's remaining one-decision and timing mistakes are small.
   nothing adopted, so Thanos's sim-vs-real calibration does not move. (The probe also
   confirms that Thanos's timing matters a lot: casting him eagerly costs 2 points.)
 
+## 14 Dec: SIM 32 values campaign not shipped; ties the values can't break
+
+Campaign campaign_a043502 (SIM 32) lives on branch `claude/values-sim32-1797197765` (PR 171, closed).
+Its README, PREREG_flips.md and exports A, A' and B are there.
+
+**Result.** Values A (stages 1+2) beat main on the builder bench: +0.49 ± 0.11 on seeds 747-754, and the
+reviewer got +0.24 on 755-758. Pooled over 12 seeds that is +0.41 ± 0.08. They fail the Thanos 75 gate,
+read paired (same seed in both arms): A minus main is -0.53 ± 0.09 on 1028-1031. The cut-line top-up (B)
+added nothing (+0.02 ± 0.04 over A). The pre-registered rank-flip top-up (A', stage 4) built the same
+draft and failed too: -0.49 ± 0.10 on 1032-1035. Main keeps its values. A stays parked for a later revisit.
+
+**Cause.** One pick: A's Thanos draft plays Super Villain Lockup in place of Ghalta the Unstoppable.
+- The two values tie. For Thanos, A gives Ghalta 0.47 ± 0.13 and Lockup 0.39 ± 0.13; A' gives 0.40 vs 0.39.
+  Main had Ghalta at 0.68.
+- Play prefers Ghalta. Paired over 9 gate seeds A minus main is -0.41 ± 0.11, and in the field the
+  swap measures -0.32 ± 0.17.
+- The role/removal bonus is not the cause: the draft score is about 98% measured value.
+- The filler pre-filter is asymmetric. A card with no job must clear level + 0.23 after subtracting 1 se,
+  while a card with a job (Lockup's Lock) skips the test. A symmetric version was tried as a local patch.
+  It kept Ghalta in the pool but did not change the draft, because the 0.3-point edge is under the
+  upgrade pass's 0.5 noise margin. The app's refine stage does not swap the pair either.
+  Notes: research/data/filler_benefit/NOTES.md.
+
+**Same pattern elsewhere.** In SIM 32 Ninja of the Hand plays about like a basic land in Brom's Thanos
+list (Ninja -> Swamp +0.24, trade-targets thread), yet the values keep it. That is another tie the
+values can't break at their current precision.
+
+**For the next values campaign.** Weight games toward the Thanos list. Its cards sit within about 0.1
+of each other near the cut line, at se 0.13-0.23, so a campaign spread evenly over 21 decks can't rank
+them. Pre-register extra games on owner_Thanos_75: the draft-vs-list differences and the cards around
+its cut (for example Ghalta the Unstoppable, Super Villain Lockup, Ninja of the Hand), and read the
+gate paired.
+
 ## 15 Dec: a blink valued a paid ETB it couldn't pay (`ETB_PAYABLE`, bit 72)
 
 Brom's Play tab game: at his end step The Mind Stone's blink suggested Lich's Relic over
