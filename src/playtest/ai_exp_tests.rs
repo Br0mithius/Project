@@ -1783,10 +1783,10 @@ fn flicker_keep_keeps_the_blink_target() {
         let pick = sacrifice_choice(&g, 0, T_CREATURE).map(|k| g.perms[k].id);
         (pick, seer, bear)
     };
-    let (pick, seer, _) = run(0, false);
+    let (pick, seer, _) = run(exp::FLICKER_KEEP, false);
     assert_eq!(pick, Some(seer), "no blink: the 1/1");
-    let (pick, seer, _) = run(exp::FLICKER_KEEP, true);
-    assert_eq!(pick, Some(seer), "the bit, the old way: the 1/1 even with the blink");
-    let (pick, _, bear) = run(0, true);
-    assert_eq!(pick, Some(bear), "default (adopted): the blink's target stays, the 2/2 goes");
+    let (pick, seer, _) = run(0, true);
+    assert_eq!(pick, Some(seer), "default (off): the 1/1 even with the blink");
+    let (pick, _, bear) = run(exp::FLICKER_KEEP, true);
+    assert_eq!(pick, Some(bear), "the bit: the blink's target stays, the 2/2 goes");
 }

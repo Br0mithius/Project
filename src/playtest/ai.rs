@@ -2301,11 +2301,10 @@ pub mod exp {
         | PW_KEEP
         | ETB_PAYABLE
         | SAC_HOLD
-        | LETHAL_KW
-        | FLICKER_KEEP;
-    // FLICKER_KEEP adopted at SIM_VERSION 38 (15 Dec; pilot): a sacrifice counts the
-    // permanent's worth as our repeatable blink's target (Brom asked: The Mind Stone).
-    // Flat on 8 decks; Thanos 75 -0.011 +- 0.007 (8 fresh seeds, CI includes 0).
+        | LETHAL_KW;
+    // FLICKER_KEEP (bit 75, 15 Dec; pilot) NOT adopted: Thanos 75 -0.012 +- 0.004 over 16
+    // fresh seeds (reviewer CI wholly below 0, pre-registered rule): keeping the Mind
+    // Stone's target sacrificed something worth more on the board. Off by default.
     // LETHAL_KW adopted at SIM_VERSION 37 (15 Dec; pilot): the lethal predictors count a
     // deathtouch trampler's 1 per blocker and both hits of double strike. A correctness fix
     // (trample thread, PR 177); flat on 8 decks, Thanos 75 +0.018 +- 0.017 (8 fresh seeds).
@@ -2808,11 +2807,12 @@ pub mod exp {
     /// its full toughness against Super-Adaptoid with deathtouch and trample, and double
     /// strike counted once (trample thread, PR 177).
     pub const LETHAL_KW: Bits = 1 << 74;
-    /// (Adopted: on by default, the bit turns it off.) A sacrifice counts what the
-    /// permanent is worth as a target of our repeatable blink
+    /// (Off by default, the bit turns it on.) A sacrifice counts what the permanent is
+    /// worth as a target of our repeatable blink
     /// (The Mind Stone's end-step blink, half while the Stone isn't harnessed yet): the best
     /// blink's gain with it minus the best without it (`blink_gain`). Brom's Play tab game
-    /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target.
+    /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target. Measured
+    /// -0.012 +- 0.004 for Thanos 75 over 16 fresh seeds: not adopted.
     pub const FLICKER_KEEP: Bits = 1 << 75;
 }
 

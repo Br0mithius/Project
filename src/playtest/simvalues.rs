@@ -220,12 +220,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
 //    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
 //    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
-// 38: bots adopt FLICKER_KEEP (ai::exp bit 75): with a repeatable blink on our board (The
-//    Mind Stone's end-step blink; half until harnessed), a sacrifice counts how much the best
-//    blink target's gain drops without the permanent (Brom's Play tab, 15 Dec). Flat on 8
-//    league decks (seed 99703); Thanos 75 one seat -0.011 +- 0.007 over 8 seeds
-//    (99740-99747, CI -0.027..+0.006); every seat +0.023 +- 0.016 (99748) (pilot).
-pub const SIM_VERSION: u32 = 38;
+pub const SIM_VERSION: u32 = 37;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
