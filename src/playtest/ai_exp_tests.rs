@@ -1725,6 +1725,7 @@ fn lethal_kw_counts_deathtouch_and_double_strike_trample() {
         ),
         vanilla("Wall", "{4}{G}", "5", "5"),
         vanilla("Bear", "{1}{G}", "2", "2"),
+        vanilla("Wall of Wood", "{G}", "0", "5"),
     ]);
     let run = |flags: exp::Bits, attacker: u16, blocker: u16| {
         let mut g = game(&[&d, &d], flags);
@@ -1738,4 +1739,14 @@ fn lethal_kw_counts_deathtouch_and_double_strike_trample() {
     assert_eq!(run(exp::LETHAL_KW, 0, 2), 0, "the bit, the old way: the 5/5 soaks all 3");
     assert_eq!(run(0, 1, 3), 4, "default (adopted): both hits, 6 less the 2/2's 2");
     assert_eq!(run(exp::LETHAL_KW, 1, 3), 1, "the bit, the old way: double strike once");
+    // `cmdr_through`: a deathtouch trampler against a 0/5 that can block it.
+    let cmdr = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        let a = put(&mut g, 0, 0);
+        put(&mut g, 1, 4);
+        g.recalc();
+        cmdr_through(&g, 1, g.idx(a).unwrap())
+    };
+    assert_eq!(cmdr(0), 2, "default (adopted): 1 to the 0/5, 2 through");
+    assert_eq!(cmdr(exp::LETHAL_KW), 0, "the bit, the old way: the 0/5 soaks 5");
 }
