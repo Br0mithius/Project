@@ -126,3 +126,5 @@ hero	9410	9411	PR 172 author: SIM 33 hero baseline, Thanos S5 (9410) and 75 (941
 policy_ab	99701	99701	SAC_HOLD screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99710	99718	SAC_HOLD T75 one seat 99710-99717, every seat 99718 (pilot thread)	2026-12-15	+0.036 +- 0.015; every seat -0.05
 policy_ab	99630	99638	PR 178 reviewer: SAC_HOLD T75 one seat + every seat	2026-12-15	+0.027 +- 0.012
+policy_ab	99702	99702	LETHAL_KW screen, 8 decks one seat (pilot thread)	2026-12-15	flat
+policy_ab	99730	99739	LETHAL_KW T75 one seat 99730-99737, every seat T75 99738 JD 99739 (pilot)	2026-12-15	+0.018 +- 0.017

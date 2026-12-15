@@ -208,7 +208,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    decks (seed 99701); Thanos 75 one seat +0.036 +- 0.015 over 8 seeds (99710-99717);
 //    every seat -0.05 +- 0.05 (99718); reviewer +0.027 +- 0.012 (99630-99637), every
 //    seat +0.003 (99638) (PR 178).
-pub const SIM_VERSION: u32 = 35;
+// 37: bots adopt LETHAL_KW (ai::exp bit 74): the lethal predictors (lethal_through,
+//    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
+//    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
+//    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
+//    Goes after SIM 36 (Lich's Relic, PR 179).
+pub const SIM_VERSION: u32 = 37;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
