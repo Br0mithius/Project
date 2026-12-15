@@ -202,13 +202,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    prompt uses the same amounts). 2 of 10k league (seed 7001) and 1 of 10k peer (seed
 //    7002) games change; reviewer fresh seeds 7729/7730: 1 and 3 (all a deathtouch Zetalpa
 //    trampling over an indestructible blocker) (PR 177).
-// 36 (number set at merge; SIM 35 = SAC_HOLD, PR 178): bots adopt ETB_PAYABLE (bit 72,
-//    15 Dec, Brom's Play tab game): a blink (The Mind Stone's end-step blink) or a copy of our own legend counts an enters ability's "you
+// 36: bots adopt ETB_PAYABLE (bit 72, 15 Dec, Brom's Play tab game): a blink (The Mind
+//    Stone's end-step blink) or a copy of our own legend counts an enters ability's "you
 //    may pay ..." part only when that cost (mana, life, a discard) can be paid now. With no
 //    mana open the Mind Stone blinked Lich's Relic (its {2} removal can't happen) over
 //    Stony-Voiced Goblins. 187 of 10k league games change (seed 7001), peer games are
 //    identical (seed 7002); one seat Thanos 75 +0.11 +- 0.03 (seeds 99650-99657), the other
-//    panel decks 0. The Play tab's "pay the cost?" question says when the cost can't be paid.
+//    panel decks 0. The Play tab's "pay the cost?" question says when the cost can't be
+//    paid.
 pub const SIM_VERSION: u32 = 36;
 
 pub const FILE: &str = "sim_card_values.tsv";
