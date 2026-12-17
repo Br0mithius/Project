@@ -144,3 +144,4 @@ policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657,
 policy_ab	99703	99703	FLICKER_KEEP screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99740	99748	FLICKER_KEEP T75 one seat 99740-99747, every seat 99748 (pilot)	2026-12-15	-0.011 +- 0.007
 policy_ab	99659	99667	PR 181 reviewer: FLICKER_KEEP T75 99659-99666, every seat 99667	2026-12-15	-0.012 +- 0.004 (not adopted)
+builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 32 (odd seeds, run 49214656070, r5_web_quick_reviewer)	2026-12-14	quick +0.14, thorough +1.34

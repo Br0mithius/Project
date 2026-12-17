@@ -47,3 +47,7 @@ shown first and highlighted (coordinator, 14 Dec); quick is labelled "mostly con
 plan gave +1.01 ± 0.18 over the same kind of start in about 8 min in a 4-worker browser: on a phone,
 the small Deep plan (or thorough, ~3x the time for ~+1.5) is the better use of time than quick, which
 mostly confirms a refined build. 
+
+Reviewer (PR 169, seeds 891-897 odd, run 49214656070 on SIM 32, 28 cells): quick +0.14 ± 0.08
+(CI -0.11 to +0.39), thorough +1.34 ± 0.06 (CI +1.17 to +1.52). Pooled over 12 seeds: quick about
++0.16, thorough about +1.43. The labels hold ("under +0.5", "about +1").
