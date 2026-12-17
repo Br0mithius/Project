@@ -257,7 +257,7 @@ impl GuiApp {
                         ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
                     }
                     for (text, tab) in &todo {
-                        ui.horizontal_wrapped(|ui| {
+                        super::text_row(ui, |ui| {
                             ui.label(RichText::new("•").color(WARN));
                             if ui.link(text.as_str()).clicked() {
                                 this.tab = *tab;
@@ -351,12 +351,20 @@ pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
     // lines open separately.
     let id = ui.make_persistent_id(("help", short, ui.next_auto_id()));
     let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
-    ui.horizontal_wrapped(|ui| {
+    super::text_row(ui, |ui| {
         ui.label(RichText::new(short).weak());
         let mark = if open { "(hide)" } else { "(?)" };
         let r = ui
             .add(egui::Label::new(RichText::new(mark).color(GOLD)).sense(egui::Sense::click()))
             .on_hover_cursor(egui::CursorIcon::PointingHand);
+        // The rows here are a text line high: a bigger tap area around the mark, so it
+        // is still easy to hit on a phone (without making the row taller).
+        let r = if super::GuiApp::narrow(ui) {
+            let tap = r.rect.expand2(egui::vec2(10.0, 12.0));
+            r | ui.interact(tap, id.with("tap"), egui::Sense::click())
+        } else {
+            r
+        };
         let r = if open { r } else { r.on_hover_text(long) };
         if r.clicked() {
             open = !open;

@@ -132,7 +132,7 @@ hero	9410	9411	PR 172 author: SIM 33 hero baseline, Thanos S5 (9410) and 75 (941
 campaign	92	94	campaign_a043502 (SIM 32): s1 seed 92, s2 seed 93, s3 cut-line seed 94; --typical-seed 2 (branch claude/values-sim32-1797197765, PR 171 closed)	2026-12-13	next campaign from 95
 builder_bench	747	754	SIM 32 values campaign_a043502: main vs A (s1+s2) vs B (+cut line), pre-registered	2026-12-13	A +0.49 +/- 0.11
 builder_bench	755	758	reviewer: PR 171 main vs values A	2026-12-14	+0.24 +/- 0.11; pooled 12 seeds +0.41 +/- 0.08
-builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	
+builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	1028 also used later by the PR 161 review (overlap noted in 17 Dec audit; different experiment)
 builder_gate	1031	1031	reviewer: PR 171 Thanos gate main vs A	2026-12-14	paired A - main 1028-1031 -0.53 +/- 0.09
 deck_compare	32101	32101	SIM 32 values export A Thanos build (Lockup for Ghalta) vs main build, field 24k	2026-12-14	-0.32 +/- 0.17
 pod_compare	32103	32103	same, brom_top_table mix 24k	2026-12-14	+0.02 +/- 0.16
@@ -146,7 +146,7 @@ identity	7001	7002	ETB_PAYABLE (SIM 36) author: log hashes vs main fc08a6e (reci
 policy_ab	99650	99657	ETB_PAYABLE (bit 72, SIM 36) author: one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 6,000 games	2026-12-15	see FINDINGS 15 Dec
 policy_ab	99702	99702	LETHAL_KW screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99730	99739	LETHAL_KW T75 one seat 99730-99737, every seat T75 99738 JD 99739 (pilot)	2026-12-15	+0.018 +- 0.017
-policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657, every seat 99658	2026-12-15	-0.004 +- 0.012
+policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657, every seat 99658	2026-12-15	-0.004 +- 0.012; 99650-99657 also ETB_PAYABLE author seeds (overlap noted in 17 Dec audit; different flag)
 policy_ab	99703	99703	FLICKER_KEEP screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99740	99748	FLICKER_KEEP T75 one seat 99740-99747, every seat 99748 (pilot)	2026-12-15	-0.011 +- 0.007
 policy_ab	99659	99667	PR 181 reviewer: FLICKER_KEEP T75 99659-99666, every seat 99667	2026-12-15	-0.012 +- 0.004 (not adopted)
@@ -165,3 +165,13 @@ policy_ab	99800	99807	pilot_vs_ref_pts on SIM 38 (REF bits 64-68,72-74), panel o
 policy_ab	99808	99809	CMDR_COUNTER (bit 76) screen 8 decks one seat 99808, every seat T75 99809 (pilot)	2026-12-17	flat (Drake +0.105 +- 0.055, rest 0); dropped
 policy_ab	99820	99827	PR 188 reviewer: pilot_vs_ref_pts replication on SIM 38, panel of 6	2026-12-17	+0.262 +- 0.043
 policy_ab	99828	99829	PR 188 reviewer: PW_KEEP alone (bit 68) on Drake/JD/T75	2026-12-17	all 0.000 (rule never fires at SIM 38)
+identity	7001	7002	S3a batch 2 (author, SIM 39): log hashes vs main 7b5a9d2, 10k each	2026-12-17	league 4,198 logs differ (resolve-line order), results within 0.11; peer 5,711 differ, within 0.27
+hero	9414	9414	S3a batch 2 (author, SIM 39): Thanos 75 hero peer field, 20k, main vs PR	2026-12-17	18.39 vs 18.37
+fuzz	621	623	S3a batch 2 (author): human_fuzz 300x3 league decks + 16-card smoke list	2026-12-17	0 failures
+checked	9502	9502	S3a batch 2 (author): checked verify-recalc, smoke hero 2,000 games	2026-12-17	no panic
+identity	7735	7736	PR 187 reviewer (SIM 39): log hashes vs main, 10k each	2026-12-17	league 4,237 change, wins within 0.04; peer 5,685 change, within 0.3
+hero	9421	9421	PR 187 reviewer (SIM 39): Thanos 75 hero peer field, 20k	2026-12-17	19.14 vs 19.11
+builder_gate	1039	1040	PR 187 reviewer (SIM 39): paired Thanos 75 gate	2026-12-17	PR minus main -0.02 / -0.01, both PASS
+speed	7736	7736	PR 187 reviewer (SIM 39): peer speed recheck 2x5k	2026-12-17	noise, equal
+bot_regret	99810	99813	T75 choice census KINDS=choice POINTS=40 GAP=5 (pilot), stopped at about 50 games	2026-12-17	/mnt/project-files/pilot_ab/target_fit/census_partial
+bot_regret	99820000	99820134	TARGET_FIT data: T75 harmful-target points, GAP=0 SCREEN=40, chunks j=0..26 at 99820000+5j (pilot)	2026-12-17	262 points: bot beats random +1.3, fitted scorer -0.4 +- 0.8 (LOGO); no rule

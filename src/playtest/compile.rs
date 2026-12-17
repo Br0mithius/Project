@@ -1487,9 +1487,11 @@ pub enum SlotKind {
     /// haste counter on ~. Do the same for ..." (Super-Adaptoid): the creature whose
     /// keywords it copies, chosen as the effect chooses (`Game::keyword_source`).
     Keywords,
-    /// "When this Equipment enters, attach it to target creature you control" (Iron Man
-    /// Armor): the creature of ours, chosen as `Effect::Attach` chooses it.
-    Attach,
+    /// A permanent an effect picks its own way (`Game::perm_target`): "attach it to target
+    /// creature you control" (Iron Man Armor), "target creature that attacked this turn
+    /// becomes prepared" (Hexhaven Dueling Arena), "create a token that's a copy of target
+    /// creature" (Self-Reflection).
+    Perm,
 }
 
 /// The target of a `SlotKind::Keywords` slot: another creature, anyone's.
@@ -1591,7 +1593,7 @@ fn blinks_one_target(text: &str) -> bool {
 }
 
 /// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
-static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+pub(crate) static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
         kind: crate::abilities::Kind::Creature,
         whose: crate::abilities::Whose::Yours,
@@ -1647,8 +1649,13 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let ok_effect = match e {
         Effect::Drain { each, .. } => !*each,
         Effect::Mill { .. } | Effect::Draw { .. } => true,
-        // ("That player reveals their hand. You choose ..." is excluded below.)
-        Effect::Discard { opponents: true } => does.contains("target opponent discards"),
+        // "Target opponent discards two cards"; "target opponent reveals their hand. You
+        // choose a nonland card from it. That player discards that card" (Duress): the
+        // revealed player is the target (`Game::reveal_and_take`).
+        Effect::Discard { opponents: true } => {
+            does.contains("target opponent discards")
+                || does.starts_with("target opponent reveals their hand. you choose ")
+        }
         Effect::Edict { each_opponent: false } => {
             does.contains("target opponent sacrifices") || does.contains("target player sacrifices")
         }
@@ -1658,6 +1665,8 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
         }
         _ => false,
     };
+    // ("That player discards that card" after a reveal is the target's own discard.)
+    let does = &does.replace("that player discards that card", "");
     ok_effect
         && body.matches("target").count() == 1
         && (body.contains("target opponent") || body.contains("target player"))
@@ -1675,6 +1684,27 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
         .iter()
         .any(|w| does.contains(w))
 }
+
+/// "Create a token that's a copy of target creature (you control)", perhaps "except it has
+/// haste and ...": one target creature, which `Game::token_copies` picks (`SlotKind::Perm`).
+pub fn copies_target_creature(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    body.starts_with("create a token that's a copy of target creature")
+        && body.matches("target").count() == 1
+        && !["nonland", "another", "for each", "tokens that are copies"].iter().any(|w| body.contains(w))
+}
+
+/// Any creature, for a `SlotKind::Perm` slot's legality on resolution.
+pub(crate) static ANY_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::read("creature"),
+    });
 
 /// Tap or lock wordings that read more than one plain target, or a cost or count of their
 /// own: still chosen on resolution.
@@ -1721,8 +1751,13 @@ static GRAVEYARD_CARD: std::sync::LazyLock<crate::abilities::Target> =
 /// controller's graveyard, nothing more said about it.
 fn returns_graveyard_card(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
-    body.contains("return target ")
-        && body.contains(" card from your graveyard to ")
+    // ("Return target creature or planeswalker card with mana value 6 or less from your
+    // graveyard to the battlefield": Rewrite Regrets; "return up to one target ...".)
+    let what = ["return target ", "return up to one target "]
+        .iter()
+        .find_map(|w| body.split_once(w).map(|x| x.1))
+        .and_then(|r| r.split_once(" from your graveyard to ").map(|x| x.0));
+    what.is_some_and(|w| w.contains(" card") && !w.contains('.') && !w.contains(" and "))
         && body.matches("target").count() == 1
         && !["discard", "teamwork", "return it", "that card", "then ", "if "]
             .iter()
@@ -1744,16 +1779,43 @@ fn exiles_graveyard_card_to_play(text: &str) -> bool {
             .any(|w| body.contains(w))
 }
 
+/// Does the ability choose a target of its own on the stack that the S3a census counts? Not
+/// when "target" is only in its trigger ("whenever you cast a spell that targets ...",
+/// "whenever ~ becomes the target of ..."), and not for a counterspell's "counter target
+/// spell": the bots and the table cast it in response to that spell, so its target is
+/// chosen as it is cast (`ai::respond_to_spell`).
+pub fn targets_on_its_own(ab: &SimAbility) -> bool {
+    let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
+    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+        body.split_once(", ").map_or(body, |x| x.1)
+    } else {
+        body
+    };
+    let counters_only = ab.effects.contains(&Effect::CounterSpell)
+        && does.matches("target").count() == does.matches("counter target").count();
+    does.contains("target") && !counters_only
+}
+
 /// "Return target creature to its owner's hand." and nothing else (Unsummon): one target,
 /// bounced as the spell resolves (CR 608.2b), chosen as it is cast.
 pub fn bounces_one_target(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
-    matches!(
-        body.trim_end_matches('.'),
-        "return target creature to its owner's hand"
-            | "return target nonland permanent to its owner's hand"
-            | "return target creature an opponent controls to its owner's hand"
-    )
+    // (Also as a trigger's effect: "when ~ enters, (you may) return target creature an
+    // opponent controls to its owner's hand" - Bigfin Bouncer, Harbinger of the Tides.)
+    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+        body.split_once(", ").map_or(body, |x| x.1)
+    } else {
+        body
+    };
+    let does = does.strip_prefix("you may ").unwrap_or(does).trim_end_matches('.');
+    does.strip_prefix("return target ")
+        .and_then(|r| r.strip_suffix(" to its owner's hand"))
+        .is_some_and(|what| {
+            !what.contains('.')
+                && !what.contains("target")
+                && !what.contains("you control")
+                && !what.contains(" and ")
+        })
 }
 
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
@@ -1936,7 +1998,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
     };
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
-        (if **w == "another" { does.contains(*w) } else { ab.text.contains(*w) })
+        (if ["another", "equipped creature", "enchanted creature"].contains(w) {
+            does.contains(*w)
+        } else {
+            ab.text.contains(*w)
+        })
+            // ("Whenever equipped creature attacks, tap target creature defending player
+            // controls": Captain America's Shield. The tap picks among that player's.)
+            && !(**w == "defending player" && matches!(ab.effects.first(), Some(Effect::Lock { .. })) && ab.effects.len() == 1)
             && !(per_opponent && **w == "that player controls")
             && !(returns && (**w == "return" || **w == "another"))
             && !(plays_grave_card && **w == "target equipment")
@@ -2086,14 +2155,31 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // "When ~ enters, attach it to target creature you control" (Iron Man Armor),
             // perhaps with "that creature gains indestructible until end of turn" after it.
             Effect::Attach if k == 0 && attaches_to_target(text) => {
-                out.push(slot(&*OWN_CREATURE, false, SlotKind::Attach));
+                out.push(slot(&*OWN_CREATURE, false, SlotKind::Perm));
                 attach_prev = true;
+                continue;
+            }
+            Effect::Prepared
+                if only && (text.ends_with("target creature becomes prepared.") || text.contains("target creature that attacked this turn becomes prepared")) =>
+            {
+                out.push(slot(&*ANY_CREATURE, false, SlotKind::Perm));
+                continue;
+            }
+            Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
+                out.push(slot(&*ANY_CREATURE, false, SlotKind::Perm));
                 continue;
             }
             // "Tap target creature" (Quake), "tap target creature and put a stun counter on
             // it" (Cryotheory Adept), "tap target creature an opponent controls. That
             // creature can't become untapped ..." (Spider-Woman): a plain pick.
-            Effect::Lock { target, .. } if k == 0 && !LOCK_NOT_YET.iter().any(|w| text.contains(w)) => {
+            Effect::Lock { target, .. }
+                if k == 0
+                    && !LOCK_NOT_YET.iter().any(|w| {
+                        // ("Whenever equipped creature attacks, tap ...": the trigger's.)
+                        let r = if ["equipped", "enchanted"].contains(w) { does } else { text };
+                        r.contains(w)
+                    }) =>
+            {
                 (target, true, SlotKind::Pick)
             }
             Effect::Dig if only && plays_grave_card => {
