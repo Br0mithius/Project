@@ -300,7 +300,7 @@ impl GuiApp {
                 let gap = 6.0;
                 // A phone's opponents get a little less than half (their boards open full
                 // size with "Open").
-                let share = if Self::narrow(ui) { 0.4 } else { 0.5 };
+                let share = if Self::narrow(ui) { 0.3 } else { 0.5 };
                 let half = (full.height() - gap) * share;
                 let n = opps.len().max(1) as f32;
                 let bw = (full.width() - gap * (n - 1.0)) / n;
@@ -1029,7 +1029,9 @@ impl GuiApp {
                     if !casts.is_empty() {
                         ui.separator();
                         ui.label(RichText::new("Cast since your last move:").small().weak());
-                        let shown = casts.len().saturating_sub(8);
+                        // A phone shows the last four (more wrapped the bar onto your board).
+                        let keep = if Self::narrow(ui) { 4 } else { 8 };
+                        let shown = casts.len().saturating_sub(keep);
                         if shown > 0 {
                             ui.label(RichText::new(format!("+{} more", shown)).small().weak());
                         }
@@ -1111,8 +1113,10 @@ impl GuiApp {
                 ui.horizontal(|ui| {
                     let life = ui.label(
                         RichText::new(format!("{}", pl.life))
-                            .size(if me {
+                            .size(if me && !phone {
                                 26.0
+                            } else if me {
+                                20.0
                             } else if phone {
                                 18.0
                             } else {
@@ -1185,7 +1189,7 @@ impl GuiApp {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     for (name, tax) in &pl.command {
                         let card = hand_card(&self.db, name);
-                        let w = if me {
+                        let w = if me && !phone {
                             40.0
                         } else if phone {
                             22.0
@@ -1244,9 +1248,12 @@ impl GuiApp {
                             ),
                         );
                         if !pl.commander_damage.is_empty() {
-                            ui.label(RichText::new("cmdr dmg").small().color(WARN)).on_hover_text(
-                                format!("Commander damage taken: {}", pl.commander_damage.join(", ")),
-                            );
+                            ui.label(
+                                RichText::new(format!("cmdr {}", pl.commander_damage.join(", ")))
+                                    .small()
+                                    .color(WARN),
+                            )
+                            .on_hover_text("Commander damage taken (21 from one commander loses)");
                         }
                         if !pl.alive {
                             ui.label(RichText::new("out").small().color(BAD));
@@ -1346,7 +1353,9 @@ impl GuiApp {
                         }
                     }
                                 };
-                if compact {
+                // A phone: text-height rows for your own counts too, so your battlefield
+                // starts higher in its small box.
+                if phone {
                     crate::gui::text_row(ui, row2);
                 } else {
                     ui.horizontal_wrapped(row2);

@@ -357,6 +357,14 @@ pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
         let r = ui
             .add(egui::Label::new(RichText::new(mark).color(GOLD)).sense(egui::Sense::click()))
             .on_hover_cursor(egui::CursorIcon::PointingHand);
+        // The rows here are a text line high: a bigger tap area around the mark, so it
+        // is still easy to hit on a phone (without making the row taller).
+        let r = if super::GuiApp::narrow(ui) {
+            let tap = r.rect.expand2(egui::vec2(10.0, 12.0));
+            r | ui.interact(tap, id.with("tap"), egui::Sense::click())
+        } else {
+            r
+        };
         let r = if open { r } else { r.on_hover_text(long) };
         if r.clicked() {
             open = !open;

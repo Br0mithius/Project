@@ -129,9 +129,9 @@ pub(super) fn cast_of(line: &str) -> Option<(usize, String)> {
 }
 
 impl PlayState {
-    /// A game is on the table (running or just finished).
+    /// A game is running (not over yet).
     pub(super) fn in_game(&self) -> bool {
-        self.handle.is_some()
+        self.handle.is_some() && self.over.is_none()
     }
 
     /// What changed since the previous view: new permanents, life totals.
