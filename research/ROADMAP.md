@@ -210,7 +210,8 @@ almost all Drake's and JD's walkers. The Thanos seat's gain rose (+0.8 to +1.0).
 decision audit (bot_regret, 30 games each on Thanos 75, Will, Drake, JD; seeds 99760-99763)
 found confirmed regret of about 5 points per 100 games, spread thin: targeting 1.1, copy choices
 0.7, attacks 0.6, land choice 0.5, counter-or-not 0.4. A copy-ETB rule (bit 76) screened flat
-and was dropped. Scoreboard live rows re-recorded on SIM 38: rules exact 99.84%, speed 7,392
+and was dropped; so did a commander-counter rule (bit 76 again: a commander spell's threat at half
+when deciding to counter it; Drake +0.11 ± 0.06, others 0). Scoreboard live rows re-recorded on SIM 38: rules exact 99.84%, speed 7,392
 games/min/core (cloud container, 4 cores).
 
 Release metric (METHODOLOGY 1a): `pilot_vs_ref_pts` = **+1.23 ± 0.03** win-rate points for one

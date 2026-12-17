@@ -162,3 +162,4 @@ bot_regret	99760	99763	SIM 37 decision audit (GAP=5, 30 games each: T75, Will, D
 policy_ab	99770	99770	COPY_ETB (bit 76) screen, 8 decks one seat (pilot)	2026-12-17	flat (Drake +0.13 +- 0.15, rest 0); dropped
 policy_ab	99790	99797	pilot_vs_ref_pts on SIM 37, aborted at 23 of 48 runs when SIM 38 merged (pilot)	2026-12-17	not used
 policy_ab	99800	99807	pilot_vs_ref_pts on SIM 38 (REF bits 64-68,72-74), panel of 6 (pilot)	2026-12-17	+0.298 +- 0.042
+policy_ab	99808	99809	CMDR_COUNTER (bit 76) screen 8 decks one seat 99808, every seat T75 99809 (pilot)	2026-12-17	flat (Drake +0.105 +- 0.055, rest 0); dropped
