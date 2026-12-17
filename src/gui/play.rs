@@ -129,6 +129,11 @@ pub(super) fn cast_of(line: &str) -> Option<(usize, String)> {
 }
 
 impl PlayState {
+    /// A game is running (not over yet).
+    pub(super) fn in_game(&self) -> bool {
+        self.handle.is_some() && self.over.is_none()
+    }
+
     /// What changed since the previous view: new permanents, life totals.
     fn note_changes(&mut self, v: &GameView) {
         match &self.view {
@@ -574,7 +579,19 @@ impl GuiApp {
         let ctx = ui.ctx().clone();
         self.play_poll(&ctx);
         if self.play.handle.is_none() {
-            self.central(ui, "play_setup", |this, ui| this.play_setup(ui));
+            self.central(ui, "play_setup", |this, ui| {
+                // Scrolls, so Start game is never below the fold on a phone, and the
+                // options wrap at the screen edge instead of running off it.
+                ScrollArea::vertical()
+                    .id_salt("play_setup_scroll")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        if Self::narrow(ui) {
+                            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                        }
+                        this.play_setup(ui)
+                    });
+            });
             return;
         }
         if self.play.classic {
@@ -731,19 +748,28 @@ impl GuiApp {
                         )
                     })
                     .collect();
+                let narrow = Self::narrow(ui);
                 for k in 0..3 {
-                    ui.horizontal(|ui| {
+                    // A phone: the label over the box, which takes the screen's width.
+                    let row = |ui: &mut Ui| {
                         ui.label(format!("Opponent P{}:", k + 1));
                         let cur = self.play.pick[k] % names.len();
+                        let w = ui.available_width().min(380.0);
                         egui::ComboBox::from_id_salt(("play_opp", k))
                             .selected_text(&names[cur])
-                            .width(380.0)
+                            .truncate()
+                            .width(w)
                             .show_ui(ui, |ui| {
                                 for (i, n) in names.iter().enumerate() {
                                     ui.selectable_value(&mut self.play.pick[k], i, n);
                                 }
                             });
-                    });
+                    };
+                    if narrow {
+                        ui.vertical(row);
+                    } else {
+                        ui.horizontal(row);
+                    }
                 }
             }
         }
