@@ -143,6 +143,10 @@ With few seeds the t row is the honest one.
   (95% Wilson). One deck's record can't fit a parameter: the archenemy focus (1.5, now 1.3)
   was tuned to it, yet 1.0 (sim 62%) and 1.25 (50%) were equally compatible. Treat the focus as
   an assumption, not a measurement.
+- Re-fit the focus only by maximum likelihood over all logged games (`calibration.py` at each
+  candidate focus), not before about 30 games, and quote it with its likelihood-ratio interval
+  (the focus values within 1.92 log-likelihood units of the best). A re-fit moves
+  `CALIBRATED_THROUGH` forward.
 - Record every real game (pod, commanders, winner) in `league_data/real_games.tsv`. In the app:
   `game won|lost vs <players> [winner <player>]` after each game, then `games tsv`; drop the
   export in with `python3 research/tools/calibration.py --import <data folder>/real_games.tsv
