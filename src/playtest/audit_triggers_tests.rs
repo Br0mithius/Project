@@ -2300,9 +2300,10 @@ fn which_one_player_effects_and_removal_riders_announce() {
     );
     assert_eq!(
         slots("Sorcery", "Target opponent sacrifices a creature. You gain life equal to that creature's toughness."),
-        None
+        Some(1) // (since batch 3: the gain reads what was sacrificed)
     );
-    assert_eq!(slots(art, "{T}: Another target creature you control gains flying until end of turn."), None);
+    // (Since batch 3, "another target creature you control" announces too.)
+    assert_eq!(slots(art, "{T}: Another target creature you control gains flying until end of turn."), Some(1));
 }
 
 fn player_trigger_game(text: &str) -> (Game<'static>, u32) {
@@ -2475,4 +2476,95 @@ fn a_copy_of_target_creature_is_announced() {
     assert!(at("targets Shy") < at("resolves Shy"), "{log:#?}");
     assert!(at("resolves Shy") < at("none of its targets is legal"), "{log:#?}");
     assert_eq!(g.perms.iter().filter(|x| x.is_creature()).count(), 1, "nothing copied: {log:#?}");
+}
+
+/// Batch 3 of S3a: "another target creature you control" (`Game::candidates` keeps the
+/// source out), bounce and blink triggers in more wordings, "if it was kicked" enter
+/// triggers, removal riders on the removed permanent, "its owner puts it on the top or
+/// bottom", and spells whose other abilities choose nothing.
+#[test]
+fn which_batch_three_wordings_announce() {
+    let ability = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone()
+    };
+    let slots = |kind: &str, text: &str| compile::announce_slots_or_gap(&ability(kind, text)).map(|s| s.len()).ok();
+    let cr = "Creature — Human";
+    assert_eq!(slots(cr, "{2}, {T}: Another target creature you control gets +2/+0 until end of turn."), Some(1));
+    assert_eq!(slots(cr, "{1}, {T}: Another target creature you control with power 2 or less can't be blocked this turn."), Some(1));
+    assert_eq!(slots(cr, "When this creature enters, return up to one other target permanent you control to its owner's hand."), Some(1));
+    assert_eq!(slots(cr, "Whenever you cast a creature spell, exile up to one other target creature you control, then return that card to the battlefield under its owner's control."), Some(1));
+    assert_eq!(slots("Artifact", "When this artifact enters, exile up to one target creature you control. Return that card to the battlefield under its owner's control."), Some(1));
+    assert_eq!(slots(cr, "Kicker {4}\nWhen this creature enters, if it was kicked, target player sacrifices a creature."), Some(1));
+    assert_eq!(slots(cr, "Kicker {3}\nWhen this creature enters, if it was kicked, return target creature card from your graveyard to the battlefield."), Some(1));
+    assert_eq!(slots("Sorcery", "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value."), Some(1));
+    assert_eq!(slots("Instant", "Destroy target creature. If it wasn't attacking, its controller draws a card."), Some(1));
+    assert_eq!(slots("Instant", "Target creature's owner puts it on their choice of the top or bottom of their library."), Some(1));
+    // ("Another" twice, or a fight: not yet.)
+    assert_eq!(slots(cr, "When this creature enters, another target creature you control fights up to one target creature an opponent controls."), None);
+    // A spell whose other abilities choose nothing announces its first.
+    let two = compile::compile(&card("Probe", "{2}{R}", "Sorcery", "Probe deals 2 damage to target creature.\nYou may discard a card. If you do, draw a card.", None));
+    assert!(two.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell)).count() > 1);
+    assert!(compile::announced_spell(&two).is_some());
+    let both = compile::compile(&card("Probe", "{2}{R}", "Sorcery", "Probe deals 2 damage to target creature.\nYou may discard a card. If you do, Probe deals 1 damage to target creature.", None));
+    assert!(compile::announced_spell(&both).is_none());
+}
+
+/// A spell with a second ability that targets nothing ("... deals 2 damage to target
+/// creature. You may discard a card. If you do, draw a card"): the target is chosen as it
+/// is cast, and when that target is no longer legal the whole spell doesn't resolve - the
+/// second ability doesn't happen either (CR 608.2b).
+#[test]
+fn a_spell_with_an_untargeted_second_ability_announces_and_fizzles_whole() {
+    let blast = "Blast deals 2 damage to target creature.\nYou may discard a card. If you do, draw a card.";
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Blast", "{R}", "Sorcery", blast, None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Shy",
+        "{1}{G}",
+        "Creature — Elf",
+        "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("4", "4")),
+    )])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'R');
+    put(&mut g, 1, 0);
+    g.players[0].hand = vec![1, 0];
+    g.players[0].library = vec![0, 0, 0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Shy") < at("resolves Shy"), "{log:#?}");
+    assert!(at("resolves Shy") < at("none of its targets is legal"), "{log:#?}");
+    assert_eq!(g.players[0].library.len(), 3, "no loot: {log:#?}");
+    assert_eq!(g.perms.iter().find(|x| x.is_creature()).map(|x| x.damage), Some(0), "{log:#?}");
+}
+
+/// The bot's copy-of-target pick passes over a creature it can't target (hexproof) to the
+/// best one it can, instead of copying nothing.
+#[test]
+fn a_copy_of_target_creature_skips_a_hexproof_best_pick() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Mirror", "{U}", "Sorcery", "Create a token that's a copy of target creature.", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Warded", "{5}{G}", "Creature — Wurm", "Hexproof", Some(("8", "8"))),
+        card("Plain", "{1}{G}", "Creature — Elf", "", Some(("3", "3"))),
+    ])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    put(&mut g, 1, 0);
+    put(&mut g, 1, 1);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let mine: Vec<(i16, i16)> = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).map(|x| (x.p, x.t)).collect();
+    assert_eq!(mine, vec![(3, 3)], "{log:#?}");
 }

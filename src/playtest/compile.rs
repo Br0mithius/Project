@@ -1429,14 +1429,54 @@ pub struct SimAbility {
 /// The one spell ability of an instant or sorcery whose targets are chosen as it is cast
 /// (`announce_slots`), if the card is such a spell.
 pub fn announced_spell(c: &SimCard) -> Option<&SimAbility> {
+    announced_spell_as(c, CastAs::default())
+}
+
+/// What was decided as a spell was cast that its abilities' conditions read: kicked, the
+/// gift promised, teamwork used, cast from a graveyard (flashback).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CastAs {
+    pub kicked: bool,
+    pub gift: bool,
+    pub teamwork: bool,
+    pub from_graveyard: bool,
+}
+
+/// Whether a spell ability's condition holds for a spell cast `how`, if it is one known as
+/// the spell is cast ("if this spell was kicked", "... instead").
+pub fn spell_cond(c: &Cond, how: CastAs) -> Option<bool> {
+    match c {
+        Cond::Always => Some(true),
+        Cond::Kicked => Some(how.kicked),
+        Cond::Gift => Some(how.gift),
+        Cond::Teamwork => Some(how.teamwork),
+        Cond::CastFromGraveyard => Some(how.from_graveyard),
+        Cond::Not(inner) => spell_cond(inner, how).map(|b| !b),
+        _ => None,
+    }
+}
+
+/// `announced_spell` for a spell cast `how`: of "X. If this spell was kicked, Y instead"
+/// (Rite of Replication, Helicarrier Strike), the ability that will happen.
+pub fn announced_spell_as(c: &SimCard, how: CastAs) -> Option<&SimAbility> {
     if !c.is(T_INSTANT | T_SORCERY) {
         return None;
     }
-    let mut own = c.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
-    match (own.next(), own.next()) {
-        (Some(ab), None) if announce_slots(ab).is_some() => Some(ab),
-        _ => None,
+    let spell = || c.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
+    if spell().any(|a| spell_cond(&a.cond, how).is_none()) {
+        return None;
     }
+    let mut own = spell().filter(|a| spell_cond(&a.cond, how) == Some(true));
+    let first = own.next()?;
+    // ("Return target nonland permanent to its owner's hand. Addendum - if you cast this
+    // spell during your main phase, draw a card" - Into the Roil: the first ability
+    // targets, the others choose nothing. Only the first takes the targets
+    // (`Game::resolve_pending`), and if none is legal any more the others don't happen
+    // either, CR 608.2b.)
+    let rest_untargeted = own.all(|a| {
+        !a.text.contains("target") && !a.effects.contains(&crate::abilities::Effect::Copy)
+    });
+    (rest_untargeted && announce_slots(first).is_some()).then_some(first)
 }
 
 /// One target an announced ability chooses: which effect asks for it, the target, whether
@@ -1573,9 +1613,15 @@ fn blinks_one_target(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     let body = body.split_once(" — ").map_or(body, |x| x.1);
     // ("At the beginning of your end step, exile ...": the trigger's own words first.)
+    // ("Whenever you cast a creature spell, exile ..." - Flickering Hound - likewise.)
     let lead = body
         .strip_prefix("at the beginning of your end step, ")
         .unwrap_or(body);
+    let lead = if ["when", "whenever"].iter().any(|w| lead.starts_with(w)) {
+        lead.split_once(", ").map_or(lead, |x| x.1)
+    } else {
+        lead
+    };
     let exile = lead.split(['.', ',']).next().unwrap_or("");
     [
         "exile target ",
@@ -1589,7 +1635,10 @@ fn blinks_one_target(text: &str) -> bool {
         && body.matches("target").count() == 1
         && (body.contains("if you do, return it to the battlefield")
             || body.contains("then return that card to the battlefield")
-            || body.contains("then return it to the battlefield"))
+            || body.contains("then return it to the battlefield")
+            // ("Exile up to one target creature you control. Return that card to the
+            // battlefield under its owner's control" - S.H.I.E.L.D. Flying Car.)
+            || body.contains(". return that card to the battlefield"))
 }
 
 /// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
@@ -1633,6 +1682,17 @@ static TARGET_PLAYER: std::sync::LazyLock<crate::abilities::Target> =
 /// "target opponent sacrifices a creature": one target player and nothing else targeted,
 /// which picks through `Game::player_target`. "And you gain N life" may follow (Vengeful
 /// Bloodwitch), as a `GainLife` effect of its own.
+/// What an ability does, after its trigger condition ("when ~ enters, ") and an
+/// intervening "if it was kicked, " (the trigger carries that, `Pending::kicked`).
+fn after_trigger(body: &str) -> &str {
+    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+        body.split_once(", ").map_or(body, |x| x.1)
+    } else {
+        body
+    };
+    does.strip_prefix("if it was kicked, ").unwrap_or(does)
+}
+
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // (What a token's quoted ability says is not this ability's: The Void "attacks each
@@ -1641,11 +1701,7 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let body = body.as_str();
     // The words below are read in what the ability does, not in its trigger condition
     // ("whenever you draw your second card each turn, target player mills three cards").
-    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
-        body.split_once(", ").map_or(body, |x| x.1)
-    } else {
-        body
-    };
+    let does = after_trigger(body);
     let ok_effect = match e {
         Effect::Drain { each, .. } => !*each,
         Effect::Mill { .. } | Effect::Draw { .. } => true,
@@ -1667,6 +1723,9 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     };
     // ("That player discards that card" after a reveal is the target's own discard.)
     let does = &does.replace("that player discards that card", "");
+    // ("Target opponent sacrifices a creature. You gain life equal to that creature's
+    // toughness" - Tribute to Hunger: the gain reads what was sacrificed, no target.)
+    let does = &does.replace(". you gain life equal to that creature's", ".");
     ok_effect
         && body.matches("target").count() == 1
         && (body.contains("target opponent") || body.contains("target player"))
@@ -1751,6 +1810,11 @@ static GRAVEYARD_CARD: std::sync::LazyLock<crate::abilities::Target> =
 /// controller's graveyard, nothing more said about it.
 fn returns_graveyard_card(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
+    // ("When ~ enters, if it was kicked, return target ..." - Nullpriest of Oblivion.)
+    let body = &body.replacen(", if it was kicked, ", ", ", 1);
+    // ("... to your hand. If it's a Zombie card, draw a card" - Cemetery Recruitment: a
+    // gated rider, `Gate`.)
+    let body = body.split(". if it's a ").next().unwrap_or(body);
     // ("Return target creature or planeswalker card with mana value 6 or less from your
     // graveyard to the battlefield": Rewrite Regrets; "return up to one target ...".)
     let what = ["return target ", "return up to one target "]
@@ -1786,14 +1850,24 @@ fn exiles_graveyard_card_to_play(text: &str) -> bool {
 /// chosen as it is cast (`ai::respond_to_spell`).
 pub fn targets_on_its_own(ab: &SimAbility) -> bool {
     let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
-    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
-        body.split_once(", ").map_or(body, |x| x.1)
-    } else {
-        body
-    };
+    let does = after_trigger(body);
     let counters_only = ab.effects.contains(&Effect::CounterSpell)
         && does.matches("target").count() == does.matches("counter target").count();
     does.contains("target") && !counters_only
+}
+
+/// "Untap target creature", "untap another target creature you control. If that creature
+/// is a Bear, ..." (Little Bear: a gated rider): one target, picked by `Effect::Untap`
+/// through `Game::perm_target`.
+pub fn untaps_one_target(text: &str) -> bool {
+    let does = after_trigger(text.split_once(": ").map_or(text, |x| x.1));
+    let mut parts = does.trim_end_matches('.').splitn(2, ". ");
+    let first = parts.next().unwrap_or("");
+    let rest = parts.next().unwrap_or("");
+    (first.starts_with("untap target ") || first.starts_with("untap another target "))
+        && does.matches("target").count() == 1
+        && !first.contains(" and ")
+        && (rest.is_empty() || rest.starts_with("if that creature is a "))
 }
 
 /// "Return target creature to its owner's hand." and nothing else (Unsummon): one target,
@@ -1802,20 +1876,27 @@ pub fn bounces_one_target(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // (Also as a trigger's effect: "when ~ enters, (you may) return target creature an
     // opponent controls to its owner's hand" - Bigfin Bouncer, Harbinger of the Tides.)
-    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
-        body.split_once(", ").map_or(body, |x| x.1)
-    } else {
-        body
-    };
+    let does = after_trigger(body);
     let does = does.strip_prefix("you may ").unwrap_or(does).trim_end_matches('.');
-    does.strip_prefix("return target ")
-        .and_then(|r| r.strip_suffix(" to its owner's hand"))
-        .is_some_and(|what| {
-            !what.contains('.')
-                && !what.contains("target")
-                && !what.contains("you control")
-                && !what.contains(" and ")
-        })
+    // ("Return up to one (other) target permanent you control" - Mischievous Pup - and
+    // "up to one target nonland, nontoken permanent" - Justice: one target, perhaps none;
+    // `Target::other` keeps the source out.)
+    [
+        "return target ",
+        "return up to one target ",
+        "return up to one other target ",
+        "return another target ",
+    ]
+    .iter()
+    .find_map(|w| does.strip_prefix(w))
+    .and_then(|r| r.strip_suffix(" to its owner's hand"))
+    .or_else(|| {
+        // "Target creature's owner puts it on their choice of the top or bottom of their
+        // library" (Uneasy Partings): the same one target, put back another way.
+        does.strip_prefix("target ")
+            .and_then(|r| r.strip_suffix("'s owner puts it on their choice of the top or bottom of their library"))
+    })
+    .is_some_and(|what| !what.contains('.') && !what.contains("target") && !what.contains(" and "))
 }
 
 /// Wordings the pump and grant effects treat specially (the target of another effect, a
@@ -1936,8 +2017,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // the ability goes on the stack (`Game::announce_on_stack`, CR 603.4), and the targets
     // are chosen only if it holds. What the ability itself carries (kicker, X, the
     // triggering creature, a resolution count) is not checked there yet.
+    // ("When ~ enters, if it was kicked, ..." - Gatekeeper of Malakir: the trigger carries
+    // whether it was, `Pending::kicked`.)
     if !matches!(ab.cond, Cond::Always)
-        && !(announces_on_stack(&ab.trig) && cond_of_state(&ab.cond))
+        && !(announces_on_stack(&ab.trig)
+            && (cond_of_state(&ab.cond) || matches!(ab.cond, Cond::Kicked)))
+        // (A spell's kicker, gift or teamwork is known as it is cast: `announced_spell_as`.)
+        && !(matches!(ab.trig, Trig::Spell) && spell_cond(&ab.cond, CastAs::default()).is_some())
     {
         return Err(G::Condition);
     }
@@ -1953,8 +2039,22 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.pay.is_some() {
         return Err(G::Pays);
     }
-    if ab.gate.is_some() {
-        return Err(G::Gated);
+    // "If that creature is a Bear, put a +1/+1 counter on it", "if it's a Zombie card, draw
+    // a card": a gated rider on what the ability did (`Game::focus_is`, `last_targets`),
+    // chosen nothing of its own. The rest announces as without it.
+    let gated = |k: usize| ab.gate.as_ref().is_some_and(|g| (g.from as usize..g.to as usize).contains(&k));
+    if let Some(g) = &ab.gate {
+        let rider = |e: &Effect| match e {
+            Effect::Draw { amount, you: true } => !amount.x,
+            Effect::GainLife(n) => !n.x,
+            Effect::PlusCounters { to, .. } | Effect::Grant { to, .. } | Effect::Pump { to, .. } => {
+                !to.mass && (to.kind == Kind::It || to.restr.has(PREV))
+            }
+            _ => false,
+        };
+        if g.from == 0 || !(g.from as usize..g.to as usize).all(|k| ab.effects.get(k).is_some_and(rider)) {
+            return Err(G::Gated);
+        }
     }
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
@@ -1982,21 +2082,19 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         || blinks_one_target(&ab.text)
         || bounces_one_target(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
-    let gains = |e: &Effect| matches!(e, Effect::GainLife(n) if !n.x);
+    let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
+    let gains = |e: &Effect| matches!(e, Effect::GainLife(n) if !n.x || sac_gain);
     let one_player = ab.effects.iter().filter(|e| !gains(e)).count() == 1
         && ab.effects.iter().filter(|e| !gains(e)).all(|e| targets_one_player(&ab.text, e))
         && !ab.text.contains("each player gains");
     // What the ability does, after its cost and its trigger condition: "another" there
     // ("another target creature") is a target restriction not taught yet; in the trigger
     // ("whenever ~ or another creature you control dies", Vengeful Bloodwitch) it isn't.
-    let does = {
-        let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
-        if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
-            body.split_once(", ").map_or(body, |x| x.1)
-        } else {
-            body
-        }
-    };
+    let does = after_trigger(ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1));
+    // ("Another target creature you control gets +2/+0": `Game::candidates` reads
+    // "another" in the text and keeps the source out, for the picks that go through it -
+    // checked once the slots are known.)
+    let another_target = does.matches("another").count() == 1 && does.contains("another target ");
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         (if ["another", "equipped creature", "enchanted creature"].contains(w) {
             does.contains(*w)
@@ -2008,6 +2106,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(**w == "defending player" && matches!(ab.effects.first(), Some(Effect::Lock { .. })) && ab.effects.len() == 1)
             && !(per_opponent && **w == "that player controls")
             && !(returns && (**w == "return" || **w == "another"))
+            && !(another_target && **w == "another")
             && !(plays_grave_card && **w == "target equipment")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
@@ -2031,16 +2130,24 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 .iter()
                 .any(|k| text.contains(&format!("{k} counter on")))
     };
-    let only = ab.effects.len() == 1;
+    let only = (0..ab.effects.len()).filter(|&k| !gated(k)).count() == 1;
     // What may follow a destroy or exile and still let it announce: the destroyed or exiled
     // permanent's controller gets a token or gains life (Beast Within, Swords to
     // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
     // +1/+1 counter goes on the source (She-Hulk, Jade Defender), or you gain N life.
     let land_rider = text.contains("controller may search their library for a basic land");
     let after_removal = |e: &Effect| match e {
+        // ("You lose life equal to that permanent's mana value" - Feed the Swarm: what the
+        // destroy removed, `last_left`.)
         Effect::Rule(l) => {
             l.starts_with("its controller gets a ")
                 || l == "its controller gains life equal to its power"
+                || l == "you lose life equal to it" && !text.contains("cards drawn this way")
+        }
+        // "Destroy target creature. If it wasn't attacking, its controller draws a card"
+        // (Prophesied End): the destroyed creature's controller.
+        Effect::Draw { you: false, .. } => {
+            text.contains("if it wasn't attacking, its controller draws")
         }
         Effect::PlusCounters { to, .. } => {
             to.kind == Kind::It && !to.restr.has(PREV) && !to.mass && !text.contains(" fights")
@@ -2073,6 +2180,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let mut prev: Option<&crate::abilities::Target> = None;
     let mut attach_prev = false;
     for (k, e) in ab.effects.iter().enumerate() {
+        if gated(k) {
+            continue;
+        }
         let slot = |target, harmful, kind| Slot {
             effect: k,
             target,
@@ -2098,6 +2208,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     continue
                 }
                 Effect::GainLife(n) if !n.x && !text.contains("each player gains") => continue,
+                // "Target creature gets +2/+2 and gains reach until end of turn. Untap it"
+                // (Tethermage's Advantage): the target just chosen (`last_targets`).
+                Effect::Untap(_) if text.trim_end_matches('.').ends_with(". untap it") => continue,
                 // "... and put a stun counter on it" after a tap (Grappling Kraken).
                 Effect::OtherCounters(c)
                     if c == "stun" && matches!(ab.effects[0], Effect::Lock { .. })
@@ -2151,7 +2264,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 continue;
             }
             // "... and you gain 1 life" after the player's effect: no target.
-            Effect::GainLife(n) if one_player && !n.x => continue,
+            Effect::GainLife(n) if one_player && (!n.x || sac_gain) => continue,
             // "When ~ enters, attach it to target creature you control" (Iron Man Armor),
             // perhaps with "that creature gains indestructible until end of turn" after it.
             Effect::Attach if k == 0 && attaches_to_target(text) => {
@@ -2164,6 +2277,22 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             {
                 out.push(slot(&*ANY_CREATURE, false, SlotKind::Perm));
                 continue;
+            }
+            // "(When ~ enters,) target creature (an opponent controls) gets -1/-0 until end
+            // of turn" (Burrog Befuddler, Fleeting Distraction): one creature, picked as
+            // the resolution's own `choose` does.
+            Effect::Untap(t) if only && untaps_one_target(text) => {
+                out.push(slot(t, false, SlotKind::Perm));
+                continue;
+            }
+            Effect::Rule(l)
+                if only
+                    && l == "weakens a creature's attack"
+                    && text.matches("target").count() == 1
+                    && (text.contains("target creature gets -") || text.contains("target creature an opponent controls gets -"))
+                    && !text.contains("gets -x") =>
+            {
+                (&*THEIR_CREATURE, true, SlotKind::Pick)
             }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
                 out.push(slot(&*ANY_CREATURE, false, SlotKind::Perm));
@@ -2249,6 +2378,17 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     }
     // Each new target is one "target" in the text, so nothing else in it is a target that
     // would still be chosen on resolution.
+    if another_target
+        && !returns
+        && out.iter().any(|s| {
+            !matches!(
+                s.kind,
+                SlotKind::Pick | SlotKind::Destroy | SlotKind::Exile | SlotKind::Damage | SlotKind::Same | SlotKind::Perm
+            )
+        })
+    {
+        return Err(G::Wording("another"));
+    }
     let chosen = out.iter().filter(|s| s.kind != SlotKind::Same).count();
     if !only && text.matches("target").count() != chosen {
         return Err(G::TargetCount);

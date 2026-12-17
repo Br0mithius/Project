@@ -1628,6 +1628,12 @@ impl<'a> Game<'a> {
             return;
         };
         let (p, list, idx, back) = (sp.ctrl, sp.list, sp.idx, sp.back);
+        let how = compile::CastAs {
+            kicked: sp.kicked,
+            gift: sp.gift,
+            teamwork: sp.teamwork,
+            from_graveyard: sp.from_graveyard,
+        };
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         if back || sp.overloaded {
             return;
@@ -1636,7 +1642,7 @@ impl<'a> Game<'a> {
             self.announce_aura(id);
             return;
         }
-        let Some(ab) = announced_spell(c) else {
+        let Some(ab) = compile::announced_spell_as(c, how) else {
             return;
         };
         let Some(slots) = announce_slots(ab) else {

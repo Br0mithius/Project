@@ -1544,6 +1544,18 @@ pub struct SpellOnStack {
     pub protected: bool,
 }
 
+impl SpellOnStack {
+    /// What its abilities' cast conditions read (`compile::announced_spell_as`).
+    pub fn cast_as(&self) -> super::compile::CastAs {
+        super::compile::CastAs {
+            kicked: self.kicked,
+            gift: self.gift,
+            teamwork: self.teamwork,
+            from_graveyard: self.from_graveyard,
+        }
+    }
+}
+
 /// Context for resolving a spell's own abilities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CastFlags {

@@ -188,7 +188,30 @@ fn gaps(db: &CardDb, files: &[String]) {
                 if matches!(a.trig, Trig::Static) || !compile::targets_on_its_own(a) {
                     continue;
                 }
-                let Err(g) = compile::announce_slots_or_gap(a) else { continue };
+                // (A spell's ability announces only as the card's one spell ability:
+                // `compile::announced_spell`.)
+                let own_spell = matches!(a.trig, Trig::Spell)
+                    && c.abilities.iter().any(|x| std::ptr::eq(x, a))
+                    && ![(false, false, false, false), (true, false, false, false), (false, true, false, false), (false, false, true, false), (false, false, false, true)]
+                        .iter()
+                        .any(|&(kicked, gift, teamwork, from_graveyard)| {
+                            let how = compile::CastAs { kicked, gift, teamwork, from_graveyard };
+                            compile::announced_spell_as(&c, how).is_some_and(|x| std::ptr::eq(x, a))
+                        });
+                let g = match compile::announce_slots_or_gap(a) {
+                    Ok(_) if own_spell => None,
+                    Ok(_) => continue,
+                    Err(g) => Some(g),
+                };
+                let Some(g) = g else {
+                    let e = out
+                        .entry("several spell abilities".to_string())
+                        .or_default()
+                        .entry(card.name.clone())
+                        .or_insert((0, a.text.to_string()));
+                    e.0 += 1;
+                    continue;
+                };
                 let why = match g {
                     compile::AnnounceGap::Effect(k) | compile::AnnounceGap::NotPlain(k) => {
                         let e = format!("{:?}", a.effects[k]);

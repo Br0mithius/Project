@@ -471,6 +471,18 @@ Not done yet, and known:
   rechecked on resolution, ward and "becomes the target" on announcement). The census now
   leaves out counterspells and abilities whose only "target" is in the trigger
   (`targets_on_its_own`).
+- (SIM 40, 17 Dec.) 46 more cards announce. `compile::announced_spell_as` takes a spell
+  whose first active ability targets and whose others choose nothing, by what was decided
+  as it was cast (`CastAs`: kicked, gift, teamwork, from a graveyard; `spell_cond`), so
+  "X. If this spell was kicked, Y instead" announces the ability that will happen. Only
+  that ability takes the targets (`resolve_pending`), and if none is legal on resolution
+  the spell's other abilities are skipped too (CR 608.2b). Also: gated riders (the gate
+  reads what was done), "another target" through `candidates` (Pick, Destroy, Exile,
+  Damage, Same, Perm slots), "if it was kicked" enter triggers (`Pending::kicked`), "untap
+  target" through `perm_target`, "-N/-0", removal riders on the removed permanent, a
+  sacrifice's life gain, top-or-bottom tucks, bounce and blink triggers. The census now
+  reports "several spell abilities" for spells that pass `announce_slots` but don't
+  announce.
 - (SIM 20, PR 87, with the pilot's FREE_HELD.) Super-Adaptoid's "choose another target
   creature" is a target chosen as the trigger goes on the stack (`SlotKind::Keywords`,
   `Game::keyword_source`): its ward is paid then, and the bot skips a ward it can't pay;

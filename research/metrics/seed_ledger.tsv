@@ -166,3 +166,7 @@ identity	7735	7736	PR 187 reviewer (SIM 39): log hashes vs main, 10k each	2026-1
 hero	9421	9421	PR 187 reviewer (SIM 39): Thanos 75 hero peer field, 20k	2026-12-17	19.14 vs 19.11
 builder_gate	1039	1040	PR 187 reviewer (SIM 39): paired Thanos 75 gate	2026-12-17	PR minus main -0.02 / -0.01, both PASS
 speed	7736	7736	PR 187 reviewer (SIM 39): peer speed recheck 2x5k	2026-12-17	noise, equal
+identity	7001	7002	S3a batch 3 (author, SIM 40): log hashes vs main edcb20f, 10k each	2026-12-17	league 5,979 logs differ (added "targets" lines), results within 0.11; peer 6,426, within 0.26
+hero	9415	9415	S3a batch 3 (author, SIM 40): Thanos 75 hero peer field, 20k, main vs PR	2026-12-17	18.20 vs 18.19
+fuzz	631	633	S3a batch 3 (author): human_fuzz 300x3 league decks + 46-card smoke list	2026-12-17	0 failures
+checked	9503	9503	S3a batch 3 (author): checked verify-recalc, smoke hero 2,000 games	2026-12-17	no panic
