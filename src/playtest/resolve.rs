@@ -1705,7 +1705,7 @@ impl<'a> Game<'a> {
                 | SlotKind::Player
                 | SlotKind::Fighter
                 | SlotKind::Keywords
-                | SlotKind::Attach => super::audit::effect_kind(effect),
+                | SlotKind::Perm => super::audit::effect_kind(effect),
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1754,7 +1754,7 @@ impl<'a> Game<'a> {
                 | SlotKind::Blink
                 | SlotKind::Player
                 | SlotKind::Keywords
-                | SlotKind::Attach => {
+                | SlotKind::Perm => {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     std::mem::take(&mut self.ext.announce_out)
@@ -1956,6 +1956,55 @@ impl<'a> Game<'a> {
                     self.note(|| line);
                 }
                 self.ext.announce_out.push(card_subject(o, c, self.players[o].grave_stamp(c)));
+            }
+            return None;
+        }
+        pick
+    }
+
+    /// A target permanent that an effect picks its own way (`SlotKind::Perm`: "attach it to
+    /// target creature you control", "target creature becomes prepared", "create a token
+    /// that's a copy of target creature"): announced, the one chosen then if it is still a
+    /// legal target for `t` (CR 608.2b); while announcing, chosen as the effect chooses and
+    /// made a target (its ward paid if it is an opponent's), and nothing more happens;
+    /// otherwise chosen now.
+    pub(crate) fn perm_target(
+        &mut self,
+        ctx: &Ctx,
+        t: &Target,
+        choose: impl FnOnce(&mut Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let now = ids
+                    .first()
+                    .copied()
+                    .filter(|&id| self.legal_now(ctx, t, id))
+                    .and_then(|id| self.idx(id));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now;
+            }
+        }
+        let pick = choose(self);
+        if self.ext.announcing {
+            if let Some(i) = pick {
+                let me = ctx.ctrl;
+                if self.perms[i].ctrl as usize == me || self.ward_target(me, i) {
+                    let id = self.perms[i].id;
+                    if self.log.is_some() {
+                        let line = format!(
+                            "    {} targets {}",
+                            self.source_label(ctx),
+                            self.perm_desc(&self.perms[i])
+                        );
+                        self.note(|| line);
+                    }
+                    self.actor = me as u8;
+                    self.emit_targeted(id);
+                    self.ext.announce_out.push(id);
+                }
             }
             return None;
         }
@@ -8885,14 +8934,21 @@ impl<'a> Game<'a> {
                                 && (!attacked || x.attacked_turn)
                         })
                         .collect();
-                    let pick = self.h_pick(
-                        me,
-                        &cands,
-                        "Which creature becomes prepared?",
-                        cands.first().copied(),
-                        false,
-                    );
-                    if let Some(i) = pick {
+                    let t = &*super::compile::ANY_CREATURE;
+                    let pick = self.perm_target(ctx, t, |g| {
+                        g.h_pick(
+                            me,
+                            &cands,
+                            "Which creature becomes prepared?",
+                            cands.first().copied(),
+                            false,
+                        )
+                    });
+                    if self.ext.announcing {
+                        return;
+                    }
+                    // (On resolution it must still be able to become prepared.)
+                    if let Some(i) = pick.filter(|&i| can(self, i) && (!attacked || self.perms[i].attacked_turn)) {
                         let id = self.perms[i].id;
                         self.actor = me as u8;
                         self.emit_targeted(id);
@@ -9124,44 +9180,16 @@ impl<'a> Game<'a> {
                         whose: Whose::Yours,
                         ..t
                     };
-                    // Announced (`SlotKind::Attach`): the creature chosen as the trigger went
+                    // Announced (`SlotKind::Perm`): the creature chosen as the trigger went
                     // on the stack, if it is still a legal target (CR 608.2b).
-                    let stored = (!self.ext.announcing && self.ext.stored_targets.is_some())
-                        .then(|| self.take_stored_slot())
-                        .flatten();
-                    let c = if let Some(ids) = stored {
-                        let now = ids
-                            .first()
-                            .copied()
-                            .filter(|&id| self.legal_now(ctx, &t, id))
-                            .and_then(|id| self.idx(id));
-                        if now.is_none() && !ids.is_empty() {
-                            self.note(|| "    (its target is gone or no longer legal)".into());
-                        }
-                        now
-                    } else {
-                        let cands = self.candidates(ctx, &t, false);
-                        let ai_pick = ai::choose_friends(self, me, &cands, 1).first().copied();
-                        self.h_pick(me, &cands, "Attach it to which creature?", ai_pick, false)
-                    };
+                    let c = self.perm_target(ctx, &t, |g| {
+                        let cands = g.candidates(ctx, &t, false);
+                        let ai_pick = ai::choose_friends(g, me, &cands, 1).first().copied();
+                        g.h_pick(me, &cands, "Attach it to which creature?", ai_pick, false)
+                    });
                     let Some(c) = c else {
                         return;
                     };
-                    if self.ext.announcing {
-                        let id = self.perms[c].id;
-                        if self.log.is_some() {
-                            let line = format!(
-                                "    {} targets {}",
-                                self.source_label(ctx),
-                                self.perm_desc(&self.perms[c])
-                            );
-                            self.note(|| line);
-                        }
-                        self.actor = me as u8;
-                        self.emit_targeted(id);
-                        self.ext.announce_out.push(id);
-                        return;
-                    }
                     // ("Untap that creature" after it - Super Suit - is this one.)
                     self.targeted = true;
                     self.last_targets = vec![self.perms[c].id];
@@ -10198,25 +10226,42 @@ impl<'a> Game<'a> {
             } else {
                 ai::best_to_copy(self, me, !yours)
             };
-            // The player at the table says what is copied.
-            let pick = if self.is_human(me) {
+            // The player at the table says what is copied. (Announced, `SlotKind::Perm`: the
+            // creature chosen as the spell was cast, if still a legal target.)
+            let t = if yours { &*super::compile::OWN_CREATURE } else { &*super::compile::ANY_CREATURE };
+            let announced = super::compile::copies_target_creature(text);
+            let choose = |g: &mut Self| -> Option<usize> {
+                if !g.is_human(me) {
+                    // (Only a legal target: not a creature with hexproof or shroud.)
+                    return pick.filter(|&i| !announced || g.legal_now(ctx, t, g.perms[i].id));
+                }
                 let nonland = text.contains("nonland permanent");
-                let cands: Vec<usize> = (0..self.perms.len())
+                let cands: Vec<usize> = (0..g.perms.len())
                     .filter(|&i| {
-                        let x = &self.perms[i];
+                        let x = &g.perms[i];
                         if nonland {
                             x.ctrl as usize == me
                                 && !x.is(T_LAND)
                                 && x.card.is_some()
                                 && Some(x.id) != ctx.src
                         } else {
-                            x.is_creature() && x.card.is_some() && (!yours || x.ctrl as usize == me)
+                            x.is_creature()
+                                && x.card.is_some()
+                                && (!yours || x.ctrl as usize == me)
+                                && (!announced || g.legal_now(ctx, t, x.id))
                         }
                     })
                     .collect();
-                self.h_pick(me, &cands, "Create a copy of which permanent?", pick, false)
+                g.h_pick(me, &cands, "Create a copy of which permanent?", pick, false)
+            };
+            let pick = if announced {
+                let p = self.perm_target(ctx, t, choose);
+                if self.ext.announcing {
+                    return;
+                }
+                p
             } else {
-                pick
+                choose(self)
             };
             if let Some(i) = pick {
                 models.extend(card_of(&self.perms[i].clone()));

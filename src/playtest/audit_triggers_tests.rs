@@ -2296,7 +2296,7 @@ fn which_one_player_effects_and_removal_riders_announce() {
     assert_eq!(slots("Instant", "Destroy target creature. Create a Food token."), Some(1));
     assert_eq!(
         slots("Sorcery", "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card."),
-        None
+        Some(1)
     );
     assert_eq!(
         slots("Sorcery", "Target opponent sacrifices a creature. You gain life equal to that creature's toughness."),
@@ -2420,4 +2420,59 @@ fn a_tap_trigger_announces_its_creature() {
     assert!(at("targets Shy") < at("resolves Shy"), "{log:#?}");
     assert!(at("resolves Shy") < at("none of its targets is legal"), "{log:#?}");
     assert!(!perm(&g, shy).tapped, "hexproof in response: {log:#?}");
+}
+
+/// Batch 2 of S3a's long tail: a graveyard return with a mana value limit (Rewrite Regrets),
+/// a reveal-and-discard of target opponent (Duress), a tap named in an Equipment's attack
+/// trigger (Captain America's Shield), "create a token that's a copy of target creature"
+/// (Self-Reflection) and "target creature becomes prepared" (Hexhaven Dueling Arena) choose
+/// on announcement. The census leaves out counterspells (they are cast at the spell they
+/// counter) and "target" in a trigger ("whenever you cast a spell that targets ...").
+#[test]
+fn which_batch_two_wordings_announce() {
+    let ability = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone()
+    };
+    let slots = |kind: &str, text: &str| compile::announce_slots_or_gap(&ability(kind, text)).map(|s| s.len()).ok();
+    assert_eq!(slots("Sorcery", "Return target creature or planeswalker card with mana value 6 or less from your graveyard to the battlefield."), Some(1));
+    assert_eq!(slots("Sorcery", "Return up to one target creature card from your graveyard to your hand."), Some(1));
+    assert_eq!(slots("Sorcery", "Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card."), Some(1));
+    assert_eq!(slots("Artifact — Equipment", "Whenever equipped creature attacks, tap target creature defending player controls.\nEquip {2}"), Some(1));
+    assert_eq!(slots("Sorcery", "Create a token that's a copy of target creature you control."), Some(1));
+    assert_eq!(slots("Land", "{4}, {T}: Target creature becomes prepared."), Some(1));
+    assert_eq!(slots("Sorcery", "Create a token that's a copy of target nonland permanent."), None);
+    assert!(!compile::targets_on_its_own(&ability("Instant", "Counter target spell.")));
+    assert!(!compile::targets_on_its_own(&ability("Creature — Human", "Whenever you cast a spell that targets one or more creatures, those creatures gain flying until end of turn.")));
+    assert!(compile::targets_on_its_own(&ability("Instant", "Destroy target creature.")));
+}
+
+/// "Create a token that's a copy of target creature" chooses the creature as it is cast;
+/// one that gained hexproof in response is no longer a legal target and nothing is copied
+/// (CR 608.2b). (Before, the copy was chosen on resolution, ignoring hexproof.)
+#[test]
+fn a_copy_of_target_creature_is_announced() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Mirror", "{U}", "Sorcery", "Create a token that's a copy of target creature.", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Shy",
+        "{1}{G}",
+        "Creature — Elf",
+        "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("4", "4")),
+    )])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Shy") < at("resolves Shy"), "{log:#?}");
+    assert!(at("resolves Shy") < at("none of its targets is legal"), "{log:#?}");
+    assert_eq!(g.perms.iter().filter(|x| x.is_creature()).count(), 1, "nothing copied: {log:#?}");
 }

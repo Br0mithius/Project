@@ -158,3 +158,11 @@ builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 3
 identity	7733	7734	PR 183 reviewer (SIM 38): log hashes vs main f43dff8, 10k each	2026-12-17	league 0 change, peer 2,247 change, wins move <=0.1
 hero	9420	9420	PR 183 reviewer (SIM 38): Thanos 75 hero peer field, 20k	2026-12-17	19.43 both
 builder_gate	1037	1038	PR 183 reviewer (SIM 38): paired Thanos 75 gate	2026-12-17	byte-identical to main (-1.02, -0.73), paired diff 0
+identity	7001	7002	S3a batch 2 (author, SIM 39): log hashes vs main 7b5a9d2, 10k each	2026-12-17	league 4,198 logs differ (resolve-line order), results within 0.11; peer 5,711 differ, within 0.27
+hero	9414	9414	S3a batch 2 (author, SIM 39): Thanos 75 hero peer field, 20k, main vs PR	2026-12-17	18.39 vs 18.37
+fuzz	621	623	S3a batch 2 (author): human_fuzz 300x3 league decks + 16-card smoke list	2026-12-17	0 failures
+checked	9502	9502	S3a batch 2 (author): checked verify-recalc, smoke hero 2,000 games	2026-12-17	no panic
+identity	7735	7736	PR 187 reviewer (SIM 39): log hashes vs main, 10k each	2026-12-17	league 4,237 change, wins within 0.04; peer 5,685 change, within 0.3
+hero	9421	9421	PR 187 reviewer (SIM 39): Thanos 75 hero peer field, 20k	2026-12-17	19.14 vs 19.11
+builder_gate	1039	1040	PR 187 reviewer (SIM 39): paired Thanos 75 gate	2026-12-17	PR minus main -0.02 / -0.01, both PASS
+speed	7736	7736	PR 187 reviewer (SIM 39): peer speed recheck 2x5k	2026-12-17	noise, equal

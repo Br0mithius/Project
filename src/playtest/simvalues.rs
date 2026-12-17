@@ -223,10 +223,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 38: 23 more abilities choose targets on announcement (CR 601.2c, 603.3d): "target
 //    opponent discards / sacrifices", a drain with "you gain N life", "another" only in the
 //    trigger, removal followed by surveil or a Food, taps and stuns (SlotKind::Pick), and
-//    Equipment "attach it to target creature you control" (SlotKind::Attach). League games
+//    Equipment "attach it to target creature you control" (SlotKind::Attach, now Perm). League
 //    identical (seed 7001); 2,277 of 10k peer games change (seed 7002); Thanos 75 hero
 //    23.71 unchanged (seed 9413).
-pub const SIM_VERSION: u32 = 38;
+// 39: 13 more cards choose targets on announcement: "return target ... card from your
+//    graveyard", Duress and Pilfer, bounce triggers, Captain America's Shield's tap,
+//    "becomes prepared", and copy-of-target-creature tokens (which now respect hexproof),
+//    through SlotKind::Perm and `Game::perm_target`. League results equal within 0.11
+//    (seed 7001; differing logs only move a resolve line), peer within 0.27 (7002);
+//    Thanos 75 hero 18.39 vs 18.37 (seed 9414).
+pub const SIM_VERSION: u32 = 39;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
