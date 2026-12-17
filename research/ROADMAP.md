@@ -203,10 +203,11 @@ Brom's Play tab games; FLICKER_KEEP (bit 75) measured slightly worse and ships o
 in FINDINGS (15 Dec).
 
 17 Dec, SIM 38: `pilot_vs_ref_pts` = **+0.30 ± 0.04** (REF now bits 64-68 and 72-74; seeds
-99800-99807, 8 of 8 positive, 95% CI +0.20..+0.40; author, reviewer replication pending). By deck:
+99800-99807, 8 of 8 positive, 95% CI +0.20..+0.40; reviewer +0.26 ± 0.04 on 99820-99827). By deck:
 Thanos 75 +1.03, Will +0.27, JD +0.26, Spencer +0.15, Drake +0.14, Andrew -0.07. It fell from
-+1.23 because SIM 32 took the planeswalkers out of the opponent decks, and PW_KEEP's gain was
-almost all Drake's and JD's walkers. The Thanos seat's gain rose (+0.8 to +1.0). A SIM 37
++1.23 mainly because SIM 32 took the planeswalkers out of the opponent decks, and PW_KEEP's gain
+was almost all Drake's and JD's walkers (PW_KEEP alone now measures exactly 0; SIM 32 also rebuilt
+those decks). The Thanos seat's gain rose (+0.8 to +1.0). A SIM 37
 decision audit (bot_regret, 30 games each on Thanos 75, Will, Drake, JD; seeds 99760-99763)
 found confirmed regret of about 5 points per 100 games, spread thin: targeting 1.1, copy choices
 0.7, attacks 0.6, land choice 0.5, counter-or-not 0.4. A copy-ETB rule (bit 76) screened flat
