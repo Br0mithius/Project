@@ -72,9 +72,13 @@ jobs:
           path: out/MSH-Deckbuilder-${{ matrix.system }}.zip
           if-no-files-found: error
 
+  # Publishes even when a build leg failed (GitHub's macOS runners sometimes never start: "not
+  # acquired ... capacity constraints", 14 and 17 Dec 2026), so Windows and Linux stay current.
+  # The rolling `latest` release then keeps the previous macOS zip and says which commit it is
+  # from; a version release (tag) still needs all three zips.
   publish:
     needs: build
-    if: github.event_name == 'push'
+    if: ${{ !cancelled() && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -93,6 +97,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -l out
+          missing=""
+          for sys in windows linux macos; do
+            [ -f "out/MSH-Deckbuilder-$sys.zip" ] || missing="$missing $sys"
+          done
+          echo "missing:${missing:- none}"
+          if [ -n "$missing" ] && { [ "$GITHUB_REF_TYPE" = tag ] || [ "$missing" != " macos" ]; }; then
+            echo "::error::not publishing: no zip for$missing"
+            exit 1
+          fi
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             gh release create "$GITHUB_REF_NAME" out/*.zip --verify-tag --title "Commander League Deck Optimizer $GITHUB_REF_NAME" --generate-notes
           else
@@ -104,13 +117,26 @@ jobs:
               echo "- Linux: unzip, run ./msh-deckbuilder (needs glibc 2.39+, e.g. Ubuntu 24.04)."
               echo "- macOS (Apple silicon): unzip, in Terminal inside the folder run \`xattr -dr com.apple.quarantine .\` once, then ./msh-deckbuilder."
             } > notes.md
+            if [ "$missing" = " macos" ]; then
+              # Keep the previous macOS zip (deleting the release would drop it) and say how old it is.
+              # The zip's own commit: the note of an earlier kept zip, else the release title.
+              old=$(gh release view latest --json body --jq .body 2>/dev/null | sed -n 's/.*macOS zip is from main \([0-9a-f]*\).*/\1/p' | head -n 1)
+              [ -n "$old" ] || old=$(gh release view latest --json name --jq .name 2>/dev/null | sed -n 's/.*main \([0-9a-f]*\).*/\1/p')
+              gh release download latest -p MSH-Deckbuilder-macos.zip -D out || true
+              if [ -f out/MSH-Deckbuilder-macos.zip ]; then
+                echo "- The macOS zip is from main ${old:-an earlier commit}: this run's macOS build failed or didn't start." >> notes.md
+              else
+                echo "- No macOS zip this time: the macOS build failed or didn't start." >> notes.md
+              fi
+            fi
             # Recreate the rolling release at this commit (the old one and its tag go first).
             gh release delete latest --cleanup-tag --yes || true
             gh release create latest out/*.zip --prerelease --target "$GITHUB_SHA" --title "Latest build (main $short)" --notes-file notes.md
             # The first push to main with a new version in Cargo.toml also makes that
             # version's release (tag v<version>), which stays.
             v=v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-            if ! gh release view "$v" > /dev/null 2>&1; then
+            # (Not with a kept macOS zip: that release waits for a push whose three builds all ran.)
+            if [ -z "$missing" ] && ! gh release view "$v" > /dev/null 2>&1; then
               gh release create "$v" out/*.zip --target "$GITHUB_SHA" --title "Commander League Deck Optimizer $v" --generate-notes
             fi
           fi
