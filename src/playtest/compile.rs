@@ -1744,6 +1744,23 @@ fn exiles_graveyard_card_to_play(text: &str) -> bool {
             .any(|w| body.contains(w))
 }
 
+/// Does the ability choose a target of its own on the stack that the S3a census counts? Not
+/// when "target" is only in its trigger ("whenever you cast a spell that targets ...",
+/// "whenever ~ becomes the target of ..."), and not for a counterspell's "counter target
+/// spell": the bots and the table cast it in response to that spell, so its target is
+/// chosen as it is cast (`ai::respond_to_spell`).
+pub fn targets_on_its_own(ab: &SimAbility) -> bool {
+    let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
+    let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+        body.split_once(", ").map_or(body, |x| x.1)
+    } else {
+        body
+    };
+    let counters_only = ab.effects.contains(&Effect::CounterSpell)
+        && does.matches("target").count() == does.matches("counter target").count();
+    does.contains("target") && !counters_only
+}
+
 /// "Return target creature to its owner's hand." and nothing else (Unsummon): one target,
 /// bounced as the spell resolves (CR 608.2b), chosen as it is cast.
 pub fn bounces_one_target(text: &str) -> bool {
