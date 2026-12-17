@@ -196,7 +196,9 @@ fn gaps(db: &CardDb, files: &[String]) {
         println!("  {:>4}  {}", n, why);
         let mut cs: Vec<_> = cards.into_iter().collect();
         cs.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
-        for (name, (k, text)) in cs.iter().take(12) {
+        // (GAPS_ALL=1: every card of the shape, not the first 12.)
+        let shown = if std::env::var_os("GAPS_ALL").is_some() { usize::MAX } else { 12 };
+        for (name, (k, text)) in cs.iter().take(shown) {
             println!("        {:>2}  {}: {}", k, name, text.chars().take(110).collect::<String>());
         }
     }

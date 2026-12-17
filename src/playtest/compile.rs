@@ -1487,6 +1487,9 @@ pub enum SlotKind {
     /// haste counter on ~. Do the same for ..." (Super-Adaptoid): the creature whose
     /// keywords it copies, chosen as the effect chooses (`Game::keyword_source`).
     Keywords,
+    /// "When this Equipment enters, attach it to target creature you control" (Iron Man
+    /// Armor): the creature of ours, chosen as `Effect::Attach` chooses it.
+    Attach,
 }
 
 /// The target of a `SlotKind::Keywords` slot: another creature, anyone's.
@@ -1624,8 +1627,10 @@ static TARGET_PLAYER: std::sync::LazyLock<crate::abilities::Target> =
 
 /// "Target opponent loses N life", "~ deals N damage to target opponent", "target player
 /// mills N cards", "target player draws N cards", "exile all cards from target player's
-/// graveyard", "target opponent creates <a token>": one target player and nothing else
-/// targeted, as the only effect, which picks through `Game::player_target`.
+/// graveyard", "target opponent creates <a token>", "target opponent discards two cards",
+/// "target opponent sacrifices a creature": one target player and nothing else targeted,
+/// which picks through `Game::player_target`. "And you gain N life" may follow (Vengeful
+/// Bloodwitch), as a `GainLife` effect of its own.
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // (What a token's quoted ability says is not this ability's: The Void "attacks each
@@ -1642,6 +1647,11 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let ok_effect = match e {
         Effect::Drain { each, .. } => !*each,
         Effect::Mill { .. } | Effect::Draw { .. } => true,
+        // ("That player reveals their hand. You choose ..." is excluded below.)
+        Effect::Discard { opponents: true } => does.contains("target opponent discards"),
+        Effect::Edict { each_opponent: false } => {
+            does.contains("target opponent sacrifices") || does.contains("target player sacrifices")
+        }
         Effect::Rule(l) => {
             l == "an opponent creates a creature token"
                 || l == "exiles a graveyard" && body.contains("target player's graveyard")
@@ -1655,7 +1665,7 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
             "that player",
             "unless",
             "exactly",
-            "you gain",
+            "you gain life equal",
             "each",
             "two target",
             "where x",
@@ -1664,6 +1674,33 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
         ]
         .iter()
         .any(|w| does.contains(w))
+}
+
+/// Tap or lock wordings that read more than one plain target, or a cost or count of their
+/// own: still chosen on resolution.
+const LOCK_NOT_YET: &[&str] = &[
+    "that many",
+    "enchanted",
+    "equipped",
+    "costs",
+    "for each opponent",
+    "loses all abilities until end of turn",
+    "stun counters on it",
+    "one or two",
+];
+
+/// "When this Equipment enters, attach it to target creature (Dwarf, Pirate) you control":
+/// one target of ours, which `Effect::Attach` picks.
+fn attaches_to_target(text: &str) -> bool {
+    text.contains("attach it to target ")
+        && text
+            .split("attach it to target ")
+            .nth(1)
+            .is_some_and(|r| r.split(['.', ';']).next().unwrap_or("").ends_with("you control"))
+        && text.matches("target").count() == 1
+        && !["if it's a", " to it", "to that creature", "untap"]
+            .iter()
+            .any(|w| text.contains(w))
 }
 
 /// The target of a `SlotKind::Card` slot: a card in its controller's graveyard (what kind
@@ -1882,9 +1919,24 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let returns = returns_graveyard_card(&ab.text)
         || blinks_one_target(&ab.text)
         || bounces_one_target(&ab.text);
-    let one_player = ab.effects.len() == 1 && targets_one_player(&ab.text, &ab.effects[0]);
+    // (One player-targeting effect, and perhaps "you gain N life".)
+    let gains = |e: &Effect| matches!(e, Effect::GainLife(n) if !n.x);
+    let one_player = ab.effects.iter().filter(|e| !gains(e)).count() == 1
+        && ab.effects.iter().filter(|e| !gains(e)).all(|e| targets_one_player(&ab.text, e))
+        && !ab.text.contains("each player gains");
+    // What the ability does, after its cost and its trigger condition: "another" there
+    // ("another target creature") is a target restriction not taught yet; in the trigger
+    // ("whenever ~ or another creature you control dies", Vengeful Bloodwitch) it isn't.
+    let does = {
+        let body = ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1);
+        if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
+            body.split_once(", ").map_or(body, |x| x.1)
+        } else {
+            body
+        }
+    };
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
-        ab.text.contains(*w)
+        (if **w == "another" { does.contains(*w) } else { ab.text.contains(*w) })
             && !(per_opponent && **w == "that player controls")
             && !(returns && (**w == "return" || **w == "another"))
             && !(plays_grave_card && **w == "target equipment")
@@ -1936,6 +1988,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // battlefield" (Demolition Field): the controller's search is the destroy's own
         // (`Effect::Destroy`); ours has no target.
         Effect::FetchLand { .. } => land_rider,
+        // "Destroy target creature. Surveil 1" (Hour of Defeat); "... Create a Food token"
+        // (Bake into a Pie): ours, no target.
+        Effect::Scry(n) => !n.x && (text.contains(". surveil ") || text.contains(". scry ")),
+        Effect::ItemTokens { amount, .. } => {
+            !amount.x && text.contains(". create a") && !text.contains("its controller creates")
+        }
         _ => false,
     };
     let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))
@@ -1944,6 +2002,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let mut out: Vec<Slot> = Vec::new();
     // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
     let mut prev: Option<&crate::abilities::Target> = None;
+    let mut attach_prev = false;
     for (k, e) in ab.effects.iter().enumerate() {
         let slot = |target, harmful, kind| Slot {
             effect: k,
@@ -1970,7 +2029,23 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     continue
                 }
                 Effect::GainLife(n) if !n.x && !text.contains("each player gains") => continue,
+                // "... and put a stun counter on it" after a tap (Grappling Kraken).
+                Effect::OtherCounters(c)
+                    if c == "stun" && matches!(ab.effects[0], Effect::Lock { .. })
+                        && text.contains("stun counter on it") =>
+                {
+                    continue
+                }
                 _ => {}
+            }
+        }
+        // "That creature gains indestructible until end of turn" after an attach (Stolen
+        // Stark Tech): the creature it was attached to (`last_targets`).
+        if attach_prev {
+            if let Effect::Pump { to, .. } | Effect::Grant { to, .. } = e {
+                if pump_ok && to.restr.has(PREV) && !to.mass {
+                    continue;
+                }
             }
         }
         if removal_first && k > 0 {
@@ -1995,11 +2070,31 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
-            Effect::Drain { .. } | Effect::Mill { .. } | Effect::Draw { .. } | Effect::Rule(_)
+            Effect::Drain { .. }
+            | Effect::Mill { .. }
+            | Effect::Draw { .. }
+            | Effect::Discard { .. }
+            | Effect::Edict { .. }
+            | Effect::Rule(_)
                 if one_player =>
             {
                 out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
                 continue;
+            }
+            // "... and you gain 1 life" after the player's effect: no target.
+            Effect::GainLife(n) if one_player && !n.x => continue,
+            // "When ~ enters, attach it to target creature you control" (Iron Man Armor),
+            // perhaps with "that creature gains indestructible until end of turn" after it.
+            Effect::Attach if k == 0 && attaches_to_target(text) => {
+                out.push(slot(&*OWN_CREATURE, false, SlotKind::Attach));
+                attach_prev = true;
+                continue;
+            }
+            // "Tap target creature" (Quake), "tap target creature and put a stun counter on
+            // it" (Cryotheory Adept), "tap target creature an opponent controls. That
+            // creature can't become untapped ..." (Spider-Woman): a plain pick.
+            Effect::Lock { target, .. } if k == 0 && !LOCK_NOT_YET.iter().any(|w| text.contains(w)) => {
+                (target, true, SlotKind::Pick)
             }
             Effect::Dig if only && plays_grave_card => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));

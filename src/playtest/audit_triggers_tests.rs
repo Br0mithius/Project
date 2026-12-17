@@ -2271,3 +2271,153 @@ fn demolition_field_chooses_its_land_as_it_is_activated() {
     assert!(g.idx(vault).is_some(), "{log:#?}");
 }
 
+
+/// More one-player effects choose their player on announcement (CR 601.2c, 603.3d):
+/// "target opponent discards", "target opponent sacrifices", a drain followed by "you gain
+/// N life", and "another" in the trigger condition doesn't hold them back. A removal
+/// spell's own surveil or Food comes along. A player chosen from what the ability reveals
+/// ("that player discards that card") or life gained from what was sacrificed still choose
+/// on resolution.
+#[test]
+fn which_one_player_effects_and_removal_riders_announce() {
+    let slots = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        let ab = c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone();
+        compile::announce_slots_or_gap(&ab).map(|s| s.len()).ok()
+    };
+    let art = "Artifact";
+    assert_eq!(slots(art, "When this artifact enters, target opponent discards two cards."), Some(1));
+    assert_eq!(slots(art, "When this artifact enters, target opponent sacrifices a creature of their choice."), Some(1));
+    assert_eq!(
+        slots(art, "Whenever another artifact you control is put into a graveyard from the battlefield, target opponent loses 1 life and you gain 1 life."),
+        Some(1)
+    );
+    assert_eq!(slots("Instant", "Destroy target creature. Surveil 1."), Some(1));
+    assert_eq!(slots("Instant", "Destroy target creature. Create a Food token."), Some(1));
+    assert_eq!(
+        slots("Sorcery", "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card."),
+        None
+    );
+    assert_eq!(
+        slots("Sorcery", "Target opponent sacrifices a creature. You gain life equal to that creature's toughness."),
+        None
+    );
+    assert_eq!(slots(art, "{T}: Another target creature you control gains flying until end of turn."), None);
+}
+
+fn player_trigger_game(text: &str) -> (Game<'static>, u32) {
+    let d0: &'static Prepared =
+        Box::leak(Box::new(prep(&[card("Blade", "{2}{B}", "Artifact", text, None)])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("5", "5"))),
+        card("Opt", "{U}", "Instant", "Draw a card.", None),
+    ])));
+    let mut g = game(&[d0, d1]);
+    let giant = put(&mut g, 1, 0);
+    g.players[1].hand = vec![1, 1];
+    g.log = Some(Vec::new());
+    (g, giant)
+}
+
+/// "When ~ enters, target opponent sacrifices a creature of their choice" (Crude Bent
+/// Blade): the opponent is chosen as the trigger goes on the stack, then sacrifices.
+#[test]
+fn an_edict_trigger_announces_its_opponent() {
+    let (mut g, giant) = player_trigger_game(
+        "When this artifact enters, target opponent sacrifices a creature of their choice.",
+    );
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets P1") < at("resolves Blade"), "{log:#?}");
+    assert!(g.idx(giant).is_none(), "{log:#?}");
+}
+
+/// "When ~ enters, target opponent discards two cards" (HYDRA Infiltration): chosen as the
+/// trigger goes on the stack; a player who has left the game by then is no legal target.
+#[test]
+fn a_discard_trigger_announces_its_opponent() {
+    let (mut g, _) =
+        player_trigger_game("When this artifact enters, target opponent discards two cards.");
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets P1") < at("resolves Blade"), "{log:#?}");
+    assert!(g.players[1].hand.is_empty(), "{log:#?}");
+}
+
+/// Taps and attaches choose on announcement too: "tap target creature" (Quake), "... and
+/// put a stun counter on it" (Grappling Kraken), "attach it to target creature you control"
+/// (Iron Man Armor) with "that creature gains ..." after it. A tap that counts its targets
+/// ("one or two", "that many") or an attach followed by its own target ("untap that
+/// creature", which the reader takes for a new one) still chooses on resolution.
+#[test]
+fn which_taps_and_attaches_announce() {
+    let slots = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        let ab = c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone();
+        compile::announce_slots_or_gap(&ab).map(|s| s.len()).ok()
+    };
+    let gear = "Artifact — Equipment";
+    assert_eq!(slots("Instant", "Tap target creature."), Some(1));
+    assert_eq!(
+        slots("Creature — Kraken", "Whenever a land you control enters, tap target creature an opponent controls and put a stun counter on it."),
+        Some(1)
+    );
+    assert_eq!(slots(gear, "When this Equipment enters, attach it to target creature you control.\nEquip {2}"), Some(1));
+    assert_eq!(
+        slots(gear, "When this Equipment enters, attach it to target creature you control. That creature gains indestructible until end of turn.\nEquip {2}"),
+        Some(1)
+    );
+    assert_eq!(slots("Instant", "Tap one or two target creatures."), None);
+    assert_eq!(slots(gear, "When this Equipment enters, attach it to target creature you control. Untap that creature.\nEquip {2}"), None);
+}
+
+/// The creature an Equipment's enters trigger attaches it to is chosen as the trigger goes
+/// on the stack (CR 603.3d), and on resolution it must still be ours (CR 608.2b).
+#[test]
+fn an_attach_trigger_announces_its_creature() {
+    let d: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Armor", "{3}", "Artifact — Equipment", "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+1.\nEquip {2}", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d, d]);
+    let bear = put(&mut g, 0, 1);
+    g.log = Some(Vec::new());
+    let armor = put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("resolves Armor"), "{log:#?}");
+    let a = g.idx(armor).unwrap();
+    assert_eq!(g.perms[a].attached, Some(bear), "{log:#?}");
+    assert_eq!(perm(&g, bear).p, 4, "{log:#?}");
+}
+
+/// A tap trigger chooses its creature as it goes on the stack; a creature that gains
+/// hexproof in response is no longer a legal target and stays untapped.
+#[test]
+fn a_tap_trigger_announces_its_creature() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Tapper",
+        "{2}{U}",
+        "Creature — Wizard",
+        "When this creature enters, tap target creature an opponent controls.",
+        Some(("1", "1")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Shy",
+        "{1}{G}",
+        "Creature — Elf",
+        "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.",
+        Some(("2", "2")),
+    )])));
+    let mut g = game(&[d0, d1]);
+    let shy = put(&mut g, 1, 0);
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Shy") < at("resolves Shy"), "{log:#?}");
+    assert!(at("resolves Shy") < at("none of its targets is legal"), "{log:#?}");
+    assert!(!perm(&g, shy).tapped, "hexproof in response: {log:#?}");
+}

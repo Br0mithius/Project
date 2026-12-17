@@ -450,6 +450,16 @@ Not done yet, and known:
   another opponent; Thanos S5 hero 74.67 on 20,000 games, unchanged. Shipped as SIM 19
   (PR 84); the zone stamp, the blink check ("nontoken") and the human's Aura host followed
   in PR 85 with no game change.
+- (SIM 38, 17 Dec.) 23 more pool abilities announce: one-player effects "target opponent
+  discards N" and "target opponent sacrifices" (`targets_one_player`, through
+  `Game::player_target`), a player drain followed by "you gain N life"; "another" read only
+  in what the ability does, not its trigger (Vengeful Bloodwitch, Massacre Girl, Mabel);
+  destroy or exile followed by surveil/scry or "create a Food"; taps and stuns
+  (`Effect::Lock`, `LOCK_NOT_YET` for counted, costed or per-opponent wordings); and
+  "attach it to target creature you control" (`SlotKind::Attach`, with "that creature
+  gains ..." after it). Pool census (`GAPS_ALL=1 sim_coverage --gaps <every card>`): about
+  270 abilities still choose on resolution, biggest shapes "return", optional reflexive
+  ("when you do"), "another target", "target opponent" reveals.
 - (SIM 20, PR 87, with the pilot's FREE_HELD.) Super-Adaptoid's "choose another target
   creature" is a target chosen as the trigger goes on the stack (`SlotKind::Keywords`,
   `Game::keyword_source`): its ward is paid then, and the bot skips a ward it can't pay;
