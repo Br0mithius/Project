@@ -18,6 +18,12 @@ policy_ab	81001	81008	pilot WIN_REFIT confirmation (PR 116)	2026-12-12
 policy_ab	89001	89008	PR 116 reviewer replication	2026-12-12	
 policy_ab	93001	93009	PR 115 reviewer peer checks	2026-12-12	
 policy_ab	90000	90999	CI rotating seed, 90000+run number (PR 118)	2026-12-12	reserved
+policy_ab	91001	91005	pilot WIN_REFIT deployment checks	2026-12-12	
+baseline	25025	25026	rules thread SIM 25 checks	2026-12-12	
+baseline	6261	6262	PR 106/115 checked games	2026-12-12	
+baseline	4343	4343	PR 115 Thanos --hero	2026-12-12	
+baseline	20261212	20261212	calibration.py and scoreboard --live fixed seed	2026-12-12	fixed by design
+policy_ab	90001	90002	PR 118 review spot-checks (inside the CI range)	2026-12-12	
 campaign	21	84	card-value campaign stage seeds (v17 21-24 ... v22 81-84)	2026-12-11	next campaign from 91
 policy_ab	77001	77001	pilot one-seat/every-seat A/B	2026-12-07	also 4242001, 88001
 policy_ab	93001	93301	pilot round-2 self-review (bot_regret GAP=8, 60 games each: 93001 Will, 93101 Drake, 93201 JD, 93301 T75)	2026-12-12	overlaps PR 115 reviewer 93001-93009 (different tool)
@@ -148,3 +154,4 @@ identity	7001	7002	S3a batch (author): log hashes vs main 7c7447d, 10k each: lea
 hero	9413	9413	S3a batch (author): Thanos 75 hero main vs PR, 20k	2026-12-17	23.71 both, identical checksum
 fuzz	601	613	S3a batch (author): human_fuzz 500x3 all league decks + Jace list (601-603), 300x3 after the change incl. changed-card smoke list (611-613)	2026-12-17	0 failures
 checked	9501	9501	S3a batch (author): checked build verify-recalc, smoke list hero 2,000 games	2026-12-17	no panic
+builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 32 (odd seeds, run 49214656070, r5_web_quick_reviewer)	2026-12-14	quick +0.14, thorough +1.34

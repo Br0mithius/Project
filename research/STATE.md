@@ -1,5 +1,11 @@
 # Where everything stands (5 Dec 2026)
 
+**17 Dec (audit): SIM_VERSION 37; this page is mostly a 5-11 Dec snapshot.** For what is true
+now read `METHODOLOGY.md` and the scoreboard (`python3 research/tools/scoreboard.py`), the
+version log at the top of `src/playtest/simvalues.rs`, the dated `FINDINGS.md` entries
+(13-15 Dec), `ROADMAP.md` (Pilot status) and the Dec 17 list,
+`league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`.
+
 **11 Dec: the league is 75-card singleton from Session 6 (17 Dec), SIM_VERSION 22.** What
 changed, the assumptions and the owner's 75-card list: `league_75_singleton_2026-12-11.md`.
 The 60-card lists and numbers below are history until re-measured.

@@ -198,6 +198,10 @@ land values.)
 
 ## Pilot status (13 Dec, SIM 30)
 
+Since (15 Dec): SAC_HOLD, ETB_PAYABLE and LETHAL_KW adopted (bits 72-74, SIM 35-37), from
+Brom's Play tab games; FLICKER_KEEP (bit 75) measured slightly worse and ships off. Details
+in FINDINGS (15 Dec). `pilot_vs_ref_pts` has not been re-measured since SIM 30.
+
 Release metric (METHODOLOGY 1a): `pilot_vs_ref_pts` = **+1.23 ± 0.03** win-rate points for one
 seat (95% CI +1.16..+1.31, seeds 99611-99618, 8 of 8 positive), up from +0.36 at SIM 28.
 By deck: Drake +3.4, JD +2.4, Thanos 75 +0.9, Will +0.6, Andrew and Spencer 0. It counts only

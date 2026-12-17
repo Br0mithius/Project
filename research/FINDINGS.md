@@ -2178,5 +2178,22 @@ panel mean is not negative beyond noise and Thanos 75 doesn't drop):
 - Will: -0.007 ± 0.005 (tiny; Will's deck has Lich's Relic but no blink). Drake, JD, Andrew,
   Spencer: exactly 0 on every seed (Spencer's Mind Stone has no paid enters ability to see).
 - Panel mean per seed: +0.017 ± 0.005 (CI +0.006 to +0.028).
-Measured on main fc08a6e (before SIM 34's trample fix); author's seeds, reviewer to replicate.
+Measured on main fc08a6e (before SIM 34's trample fix); author's seeds. Reviewer (PR 179, fresh
+seeds): Thanos 75 +0.130 ± 0.024, merged as SIM 36.
 Games changed vs main fc08a6e: 187 of 10k league games (seed 7001), 0 of 10k peer (7002).
+
+## 15 Dec: the other Play-tab fixes (SIM 34, 35, 37) and FLICKER_KEEP (not adopted)
+
+Written up in the 17 Dec audit; the numbers are the ones in `simvalues.rs` and the seed ledger.
+- SIM 34 (PR 177), trample lethal damage (CR 702.19b, 702.2c): counts damage other attackers
+  assign to the same blocker, and deathtouch needs 0 more for an already-lethal blocker. 2 of
+  10k league and 1 of 10k peer games change (reviewer fresh seeds: 1 and 3).
+- SIM 35 (PR 178), `SAC_HOLD` (bit 73): a sacrifice counts the cards the permanent holds in
+  exile "until it leaves". Thanos 75 one seat +0.036 ± 0.015 (99710-99717); reviewer +0.027
+  ± 0.012 (99630-99637); every seat flat.
+- SIM 37 (PR 180), `LETHAL_KW` (bit 74): the lethal predictors count a deathtouch trampler's 1
+  per blocker and both double-strike hits. Thanos 75 +0.018 ± 0.017 (99730-99737); reviewer
+  -0.004 ± 0.012 (99649-99656). Adopted as a correctness fix (not negative beyond noise).
+- `FLICKER_KEEP` (bit 75, PR 181): a sacrifice keeps the blink's best target. Thanos 75
+  -0.011 ± 0.007 (author) and -0.012 ± 0.004 (reviewer, 99659-99666, CI wholly below 0), so it
+  ships off and main stays SIM 37.
