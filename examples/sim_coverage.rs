@@ -10,6 +10,7 @@
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::playtest::compile::{self, Cond, Ev, Trig};
 use msh_deckbuilder::playtest::coverage::{card_coverage, cond_name, keyword_base, trig_name};
+use msh_deckbuilder::playtest::coverage_audit;
 use msh_deckbuilder::playtest::effect_handling;
 use std::collections::BTreeMap;
 
@@ -18,7 +19,9 @@ fn main() {
     let db = CardDb::load(&dir.join("cards.json")).unwrap();
     let mut triggers: BTreeMap<String, (&str, u32)> = BTreeMap::new();
     let mut conds: BTreeMap<String, (&str, u32)> = BTreeMap::new();
-    let mut effects: BTreeMap<String, (&str, &str, u32)> = BTreeMap::new();
+    // Effect kind -> (the kind's note, count per final handling: the coverage audit's
+    // verdict for the ability where it has one, else the kind's default).
+    let mut effects: BTreeMap<String, (&str, BTreeMap<&str, u32>)> = BTreeMap::new();
     let mut keywords: BTreeMap<String, (&str, u32)> = BTreeMap::new();
     let mut rules: BTreeMap<String, (&str, u32)> = BTreeMap::new();
     let mut totals: BTreeMap<&str, u32> = BTreeMap::new();
@@ -34,7 +37,7 @@ fn main() {
             .abilities
             .iter()
             .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
-            .filter(|a| !matches!(a.trig, Trig::Static) && a.text.contains("target"))
+            .filter(|a| !matches!(a.trig, Trig::Static) && compile::targets_on_its_own(a))
             .count() as u32;
         announced_on_stack += c
             .abilities
@@ -57,8 +60,10 @@ fn main() {
             }
             let (cn, chow) = cond_name(&a.cond);
             conds.entry(cn).or_insert((chow, 0)).1 += 1;
+            let verdict = coverage_audit::audited(&card.name, &a.text).map(|v| v.how.label());
             for e in &a.effects {
-                let (how, note) = effect_handling(e);
+                let (default_how, note) = effect_handling(e);
+                let how = verdict.unwrap_or(default_how);
                 let name = match e {
                     msh_deckbuilder::abilities::Effect::Rule(l) => {
                         rules.entry(l.clone()).or_insert((how, 0)).1 += 1;
@@ -69,12 +74,12 @@ fn main() {
                         d.split([' ', '(', '{']).next().unwrap_or(&d).to_string()
                     }
                 };
-                let (how_row, note_row) = if name.starts_with("Rule") {
-                    ("mixed", "special rules: each listed below")
+                let note_row = if name.starts_with("Rule") {
+                    "special rules: each listed below"
                 } else {
-                    (how, note)
+                    note
                 };
-                effects.entry(name).or_insert((how_row, note_row, 0)).2 += 1;
+                *effects.entry(name).or_insert((note_row, BTreeMap::new())).1.entry(how).or_default() += 1;
                 *totals.entry(how).or_default() += 1;
             }
         }
@@ -91,9 +96,21 @@ fn main() {
             keywords.entry(name).or_insert((how, 0)).1 += 1;
         }
     }
-    println!("== Effects ({} total)", totals.values().sum::<u32>());
-    for (k, (how, note, n)) in &effects {
-        println!("  {:<16} {:>5}  {:<13} {}", k, n, how, note);
+    // (Per ability: the audit's verdict where it has one, else the effect kind's default -
+    // the same reading as each card's status.)
+    println!("== Effects ({} total; exact / approximated / not simulated per ability)", totals.values().sum::<u32>());
+    for (k, (note, hows)) in &effects {
+        let n: u32 = hows.values().sum();
+        let get = |h: &str| hows.get(h).copied().unwrap_or(0);
+        println!(
+            "  {:<16} {:>5}  {:>4} / {:>3} / {:>3}  {}",
+            k,
+            n,
+            get("exact"),
+            get("approximated"),
+            get("not simulated") + get("no effect"),
+            note
+        );
     }
     for (how, n) in &totals {
         println!("  -> {}: {}", how, n);
@@ -168,7 +185,7 @@ fn gaps(db: &CardDb, files: &[String]) {
             let Some(card) = by_name.get(name) else { continue };
             let c = compile::compile(card);
             for a in c.abilities.iter().chain(c.back.iter().flat_map(|b| b.abilities.iter())) {
-                if matches!(a.trig, Trig::Static) || !a.text.contains("target") {
+                if matches!(a.trig, Trig::Static) || !compile::targets_on_its_own(a) {
                     continue;
                 }
                 let Err(g) = compile::announce_slots_or_gap(a) else { continue };
