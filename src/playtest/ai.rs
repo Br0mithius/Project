@@ -780,6 +780,98 @@ pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
         .collect()
 }
 
+/// (`exp::FLICKER_KEEP`) What losing permanent `i` costs its controller's repeatable blink:
+/// how much the best target's `blink_gain` drops without it, times the blink's weight (1 for
+/// a blink that works now, 0.5 for an Infinity Stone's not yet harnessed). 0 without such a
+/// blink or for a permanent a blink can't take (a token, a land).
+fn flicker_loss(g: &Game, i: usize) -> f32 {
+    let x = &g.perms[i];
+    let me = x.ctrl as usize;
+    if x.tok != Tok::None || x.card.is_none() || x.is(T_LAND) {
+        return 0.0;
+    }
+    let w = (0..g.perms.len())
+        .filter(|&k| k != i && g.perms[k].ctrl as usize == me)
+        .flat_map(|k| {
+            let y = &g.perms[k];
+            g.abilities_of(y).iter().filter_map(move |a| {
+                let repeat = !matches!(a.trig, Trig::Enters | Trig::Spell);
+                (repeat && a.effects.contains(&Effect::Blink)).then(|| {
+                    if matches!(a.cond, Cond::Harnessed) && !y.powered {
+                        0.5
+                    } else {
+                        1.0
+                    }
+                })
+            })
+        })
+        .fold(0.0, f32::max);
+    if w == 0.0 {
+        return 0.0;
+    }
+    let gain = |k: usize| {
+        let y = &g.perms[k];
+        if y.ctrl as usize == me
+            && y.tok == Tok::None
+            && y.card.is_some()
+            && !y.is(T_LAND)
+            && (y.commander == 0 || y.owner as usize == me)
+        {
+            blink_gain(g, k).max(0.0)
+        } else {
+            0.0
+        }
+    };
+    let with = gain(i);
+    let without = (0..g.perms.len())
+        .filter(|&k| k != i)
+        .map(gain)
+        .fold(0.0, f32::max);
+    w * (with - without).max(0.0)
+}
+
+/// What a card held in exile would be worth back on the battlefield: a creature by its
+/// power and toughness, else its card value (as `held_back` rates it, without the factor).
+fn held_card_worth(c: &SimCard) -> f32 {
+    let body = if c.is(T_CREATURE) {
+        c.power.max(0) as f32 + 0.6 * c.toughness.max(0) as f32
+    } else {
+        0.0
+    };
+    body.max(c.value).max(0.0)
+}
+
+/// What giving up permanent `i` (a sacrifice) costs its controller: its worth, and with
+/// `exp::SAC_HOLD` what it holds exiled until it leaves (others' cards go back to them,
+/// ours come back to us).
+pub(crate) fn sac_value(g: &Game, i: usize) -> f32 {
+    let x = &g.perms[i];
+    let me = x.ctrl as usize;
+    let v = perm_value(g, i)
+        + if exp_on(g, me, exp::FLICKER_KEEP) {
+            flicker_loss(g, i)
+        } else {
+            0.0
+        };
+    if !exp_on(g, me, exp::SAC_HOLD) || (x.holding.is_empty() && x.holding_hand.is_empty()) {
+        return v;
+    }
+    let sign = |owner: u8| if owner as usize == me { -1.0 } else { 1.0 };
+    let held: f32 = x
+        .holding
+        .iter()
+        .map(|&(owner, r)| sign(owner) * held_card_worth(g.card(r)))
+        .sum::<f32>()
+        + x.holding_hand
+            .iter()
+            .map(|&(owner, c)| {
+                let pl = &g.players[owner as usize];
+                sign(owner) * 0.5 * card_worth(g, owner as usize, &pl.cards[c as usize])
+            })
+            .sum::<f32>();
+    (v + held).max(0.0)
+}
+
 /// Our cards that permanent `i` holds exiled until it leaves, which come back to us when it
 /// goes (`exp::FREE_HELD`): each as `perm_value` would rate it back on the battlefield
 /// (a creature by its power and toughness, else its card value), times `MSH_FREE_HELD`
@@ -987,7 +1079,7 @@ pub fn sacrifice_choice_r(g: &Game, o: usize, types: u16, r: &Restr) -> Option<u
     g.keep_greatest(r, &mut cands);
     cands
         .into_iter()
-        .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
+        .min_by(|&a, &b| sac_value(g, a).partial_cmp(&sac_value(g, b)).unwrap())
 }
 
 /// The opponent a "target opponent sacrifices a creature" should hit: the one whose
@@ -1014,8 +1106,8 @@ pub fn fodder(g: &Game, p: usize, types: u16, src_id: u32) -> Option<usize> {
                 && x.commander == 0
                 && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
         })
-        .filter(|&i| perm_value(g, i) < 3.0 || g.perms[i].is_token())
-        .min_by(|&a, &b| perm_value(g, a).partial_cmp(&perm_value(g, b)).unwrap())
+        .filter(|&i| sac_value(g, i) < 3.0 || g.perms[i].is_token())
+        .min_by(|&a, &b| sac_value(g, a).partial_cmp(&sac_value(g, b)).unwrap())
 }
 
 /// What `p` sacrifices to pay a cost that must be paid ("as an additional cost to cast this
@@ -1030,7 +1122,7 @@ pub fn sac_for_cost(g: &Game, p: usize, types: u16) -> Option<usize> {
                 x.ctrl as usize == p
                     && (x.commander == 0 || spent_ok && sac_cost_value(g, i) < perm_value(g, i))
                     && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
-                    && (!fodder_only || x.commander != 0 || perm_value(g, i) < 3.0 || x.is_token())
+                    && (!fodder_only || x.commander != 0 || sac_value(g, i) < 3.0 || x.is_token())
             })
             .min_by(|&a, &b| {
                 sac_cost_value(g, a)
@@ -1048,7 +1140,7 @@ pub fn sac_for_cost(g: &Game, p: usize, types: u16) -> Option<usize> {
 /// power-up commander whose power-up is spent (`exp::SAC_SPENT_CMDR`) only the share
 /// `engine_loss` counts when it dies (the re-cast re-arms the power-up).
 pub(crate) fn sac_cost_value(g: &Game, i: usize) -> f32 {
-    let v = perm_value(g, i);
+    let v = sac_value(g, i);
     let x = &g.perms[i];
     if x.commander != 0 && x.powered && exp_on(g, x.ctrl as usize, exp::SAC_SPENT_CMDR) {
         v * engine_loss(g, i)
@@ -1100,7 +1192,7 @@ pub fn copy_gain(g: &Game, me: usize, i: usize) -> f32 {
         if x.commander > 0 {
             return 0.0;
         }
-        x.card.map_or(0.0, |r| arrival_value(g.card(r)))
+        x.card.map_or(0.0, |r| arrival_now(g, me, g.card(r)))
     } else {
         perm_value(g, i)
     }
@@ -1111,6 +1203,39 @@ fn arrival_value(c: &SimCard) -> f32 {
         .iter()
         .filter(|a| matches!(a.trig, Trig::Enters))
         .flat_map(|a| a.effects.iter())
+        .map(effect_value)
+        .sum()
+}
+
+/// `arrival_value` for a card entering under `p` now: an enters ability's part behind a
+/// "you may pay ..." that `p` can't (or wouldn't) pay now counts nothing. The Mind Stone, at
+/// the end step with no mana open, blinked Lich's Relic ("When this Equipment enters, you
+/// may pay {2}. When you do, for each opponent, destroy ...": nothing without the {2}) over
+/// Stony-Voiced Goblins (each opponent discards). With `exp::ETB_PAYABLE` off: as before.
+fn arrival_now(g: &Game, p: usize, c: &SimCard) -> f32 {
+    if !exp_on(g, p, exp::ETB_PAYABLE) {
+        return arrival_value(c);
+    }
+    c.abilities
+        .iter()
+        .filter(|a| matches!(a.trig, Trig::Enters))
+        .flat_map(|a| {
+            // (Only costs that don't depend on the arriving permanent itself: mana, life, a
+            // discard.)
+            let unpaid = a.pay.as_ref().is_some_and(|pc| {
+                pc.optional
+                    && matches!(
+                        pc.cost,
+                        ResCost::Mana(_) | ResCost::Life(_) | ResCost::LifeAny | ResCost::Discard
+                    )
+                    && pay_price(g, p, None, pc).is_none()
+            });
+            let upto = match (&a.pay, unpaid) {
+                (Some(pc), true) => pc.first as usize,
+                _ => a.effects.len(),
+            };
+            a.effects.iter().take(upto)
+        })
         .map(effect_value)
         .sum()
 }
@@ -1130,7 +1255,7 @@ pub fn blink_choice_now(g: &Game, me: usize, not: Option<u32>, types: u16) -> Op
 fn blink_gain(g: &Game, i: usize) -> f32 {
     let x = &g.perms[i];
     let c = g.card(x.card.unwrap());
-    let mut v = arrival_value(c);
+    let mut v = arrival_now(g, x.ctrl as usize, c);
     // "Exile target ... until ~ leaves the battlefield" (Web Up, Stasis Snare, Celebrate the
     // Mountain-king) gives its catch back first: only a better catch is a gain. (The Mind
     // Stone blinked Web Up to exile the same creature again in 14 of 30 such blinks.)
@@ -2173,7 +2298,21 @@ pub mod exp {
         | CMDR_BLOCK
         | COPY_AURA_HOST
         | CHUMP_OPEN
-        | PW_KEEP;
+        | PW_KEEP
+        | ETB_PAYABLE
+        | SAC_HOLD
+        | LETHAL_KW;
+    // FLICKER_KEEP (bit 75, 15 Dec; pilot) NOT adopted: Thanos 75 -0.012 +- 0.004 over 16
+    // fresh seeds (reviewer CI wholly below 0, pre-registered rule): keeping the Mind
+    // Stone's target sacrificed something worth more on the board. Off by default.
+    // LETHAL_KW adopted at SIM_VERSION 37 (15 Dec; pilot): the lethal predictors count a
+    // deathtouch trampler's 1 per blocker and both hits of double strike. A correctness fix
+    // (trample thread, PR 177); flat on 8 decks, Thanos 75 +0.018 +- 0.017 (8 fresh seeds).
+    // SAC_HOLD adopted at SIM_VERSION 35 (15 Dec; pilot): a sacrifice counts the cards the
+    // permanent holds exiled until it leaves. A correctness fix from a real game (Brom's
+    // Play tab); flat on 8 decks, Thanos 75 +0.036 +- 0.015 (8 fresh seeds).
+    // ETB_PAYABLE adopted at SIM_VERSION 36 (15 Dec; Brom's Play tab): a blink counts a paid
+    // enters ability only when payable now. Thanos 75 one seat +0.108 +- 0.029, others 0.
     // PW_KEEP adopted at SIM_VERSION 30 (13 Dec; pilot, PR 147): no minus ability that kills
     // our own non-token planeswalker unless it's worth the planeswalker; +0.87 author /
     // +0.90 +- 0.02 reviewer on fresh seeds, mostly in Drake's and JD's decks.
@@ -2645,6 +2784,36 @@ pub mod exp {
     /// us and them, reaches their life, every attacker goes at them (`patient_all_in`). A
     /// deck-profile rule (`deck_profile`), for Drake's list only.
     pub const PATIENT: Bits = 1 << 71;
+    /// A blink (The Mind Stone's end-step blink, any "exile ..., then return it") or a copy
+    /// of our own legend counts an enters ability's paid part only when the cost can be paid
+    /// now (`arrival_now`): with no mana open, Lich's Relic's "you may pay {2}. When you do,
+    /// destroy ..." does nothing, so Stony-Voiced Goblins (each opponent discards) is the
+    /// better blink (Brom's Play tab game, 15 Dec). ADOPTED (a correctness fix); the bit
+    /// turns it off.
+    pub const ETB_PAYABLE: Bits = 1 << 72;
+    /// (Adopted: on by default, the bit turns it off.) A sacrifice counts what the permanent
+    /// holds exiled "until ~ leaves the battlefield":
+    /// opponents' cards go back to them (a loss), ours come back (a gain), each as
+    /// `held_card_worth` rates it. Without it, Celebrate the Mountain-king (its enter
+    /// abilities spent, worth the 0.2 floor) went before a 1/1 token, handing each opponent
+    /// back the permanent it had exiled (Brom's Play tab, 15 Dec). Measured flat on 8 league
+    /// decks (seed 99701, the spot is rare); Thanos 75 +0.036 ± 0.015 over 8 seeds.
+    pub const SAC_HOLD: Bits = 1 << 73;
+    /// (Adopted: on by default, the bit turns it off.) The lethal predictors
+    /// (`lethal_through`, `cmdr_through`) count a trampler's damage
+    /// past its blockers as the rules do: a deathtouch trampler needs to assign only 1 to
+    /// each blocker (CR 702.19c, 702.2c), and a double striker deals its damage twice (the
+    /// second hit tramples past a blocker the first one killed). Without it a blocker soaked
+    /// its full toughness against Super-Adaptoid with deathtouch and trample, and double
+    /// strike counted once (trample thread, PR 177).
+    pub const LETHAL_KW: Bits = 1 << 74;
+    /// (Off by default, the bit turns it on.) A sacrifice counts what the permanent is
+    /// worth as a target of our repeatable blink
+    /// (The Mind Stone's end-step blink, half while the Stone isn't harnessed yet): the best
+    /// blink's gain with it minus the best without it (`blink_gain`). Brom's Play tab game
+    /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target. Measured
+    /// -0.012 +- 0.004 for Thanos 75 over 16 fresh seeds: not adopted.
+    pub const FLICKER_KEEP: Bits = 1 << 75;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -9044,13 +9213,24 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
     let mut nb = blockers.len();
     for &a in group {
         let at = &g.perms[a];
+        let kw = exp_on(g, at.ctrl as usize, exp::LETHAL_KW);
+        // Damage a trampler gets past blockers of toughness `t` (`exp::LETHAL_KW`).
+        let past = |t: &[i16]| -> i32 {
+            if kw {
+                let soak: i32 = t
+                    .iter()
+                    .map(|&x| if at.has(DEATHTOUCH) { x.clamp(0, 1) } else { x.max(0) } as i32)
+                    .sum();
+                (dmg_of(g, at) - soak).max(0)
+            } else {
+                (at.p - t.iter().copied().sum::<i16>()).max(0) as i32
+            }
+        };
         // A menace attacker takes two blockers.
         if at.has(MENACE) && nb >= 2 && !evades_all(g, o, a) {
             nb -= 2;
             if at.has(TRAMPLE) {
-                let soak = blockers.get(nb).copied().unwrap_or(0)
-                    + blockers.get(nb + 1).copied().unwrap_or(0);
-                through += (at.p - soak).max(0) as i32;
+                through += past(&blockers[nb..(nb + 2).min(blockers.len())]);
             }
             continue;
         }
@@ -9059,7 +9239,7 @@ fn lethal_through(g: &Game, o: usize, group: &[usize], blockers: &[i16]) -> i32 
         } else {
             nb -= 1;
             if at.has(TRAMPLE) {
-                through += (at.p - blockers.get(nb).copied().unwrap_or(0)).max(0) as i32;
+                through += past(&blockers[nb..(nb + 1).min(blockers.len())]);
             }
         }
     }
@@ -9086,7 +9266,12 @@ fn cmdr_through(g: &Game, o: usize, a: usize) -> i32 {
     if !at.has(TRAMPLE) {
         return 0;
     }
-    let soak: i32 = tough.iter().map(|&t| t.max(0) as i32).sum();
+    // A deathtouch trampler need assign each blocker only 1 (`exp::LETHAL_KW`).
+    let dt = at.has(DEATHTOUCH) && exp_on(g, at.ctrl as usize, exp::LETHAL_KW);
+    let soak: i32 = tough
+        .iter()
+        .map(|&t| if dt { t.clamp(0, 1) } else { t.max(0) } as i32)
+        .sum();
     (dmg_of(g, at) - soak).max(0)
 }
 

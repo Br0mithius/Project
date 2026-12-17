@@ -1542,3 +1542,102 @@ fn uldaros_pick_leaves_a_slot_after_an_artifact_creature() {
     let tokens = g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
     assert_eq!(tokens, 2, "the Golem, then the Trinket or the Cub for the slot it left");
 }
+
+/// Face Yourself's copies enter at the same time (CR 111.1, 603.6a): a copied "whenever
+/// another creature you control enters" sees the copies made with it, whichever was made
+/// first.
+#[test]
+fn copies_made_together_see_each_other_enter() {
+    let db = db();
+    let watcher = card(
+        "Choir Warden",
+        "{1}{W}",
+        "Creature — Cleric",
+        "Whenever another creature you control enters, you gain 1 life.",
+        Some(("1", "1")),
+    );
+    let d = prep(&[
+        db.get("Face Yourself").unwrap().clone(),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        watcher,
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    // The Cubs before the Warden: copied first.
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 2);
+    let life = g.players[0].life;
+    resolve_as(&mut g, 0, 0);
+    g.run_pending();
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 3);
+    assert_eq!(g.players[0].life, life + 2, "the Warden's copy saw both Cub copies enter");
+}
+
+/// Homunculus Horde: every copy triggers again, so the tokens double each time; no player
+/// gets more than `TOKEN_CAP` tokens (a safety net: builder bench seed 753 reached 17,000).
+#[test]
+fn self_copying_tokens_stop_at_the_cap() {
+    let db = db();
+    let d = prep_db(&db, &["Homunculus Horde", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let horde = put(&mut g, 0, 0);
+    let tokens = |g: &Game| g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count();
+    let copy = |g: &mut Game| {
+        let k = ability_of(g, horde, |a| a.text.contains("copy of"));
+        g.pending.push(Pending {
+            ctrl: 0,
+            source: Some(horde),
+            card: (0, 0),
+            back: false,
+            ability: k as u16,
+            snapshot: None,
+            subject: None,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+        });
+        g.run_pending();
+    };
+    for _ in 0..resolve::TOKEN_CAP - 1 {
+        let t = g.make_token(0, 1, 1, 0, vec!["squirrel".into()]).unwrap();
+        g.after_enter(t);
+    }
+    g.run_pending();
+    copy(&mut g);
+    assert_eq!(tokens(&g), resolve::TOKEN_CAP, "one more copy, up to the cap");
+    copy(&mut g);
+    assert_eq!(tokens(&g), resolve::TOKEN_CAP, "none past it");
+    // Every other way to make a token stops there too (`Game::new_token`).
+    assert!(g.make_item(0, "treasure").is_none());
+    assert!(g.make_token(0, 1, 1, 0, vec![]).is_none());
+    assert!(g.make_token(1, 1, 1, 0, vec![]).is_some(), "the cap is per player");
+}
+
+/// Face Yourself on a board of hundreds of tokens (a Squirrel Girl deck): the copies enter
+/// together, so the board is recalculated a fixed number of times, not once or twice per
+/// copy (builder bench seed 753 hung on 15,754 copies, each one recalculating the board).
+#[test]
+fn face_yourself_recalcs_once_for_all_its_copies() {
+    let db = db();
+    let d = prep_db(&db, &["Face Yourself", "The Unbeatable Squirrel Girl", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..300 {
+        let t = g.make_token(1, 1, 1, 0, vec!["squirrel".into()]).unwrap();
+        g.after_enter(t);
+    }
+    g.run_pending();
+    let ticks = g.tick;
+    resolve_as(&mut g, 0, 0);
+    let made = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count();
+    assert_eq!(made, 300, "a copy of each Squirrel");
+    let recalcs = g.tick - ticks;
+    assert!(recalcs < 30, "{recalcs} recalcs for 300 copies");
+}

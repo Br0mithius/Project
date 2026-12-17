@@ -164,6 +164,18 @@ fn option_card_name(o: &str) -> &str {
     s.split(" (").next().unwrap_or(s).trim()
 }
 
+/// Is action `a` about the object named `name` - the permanent `perm` on the battlefield,
+/// or a card in hand or the command zone (`perm` None)? An ability of a permanent names it
+/// by id (a Jace planeswalker token has no card; two permanents can share a name); other
+/// actions by card name.
+fn on_object(a: &ActOption, name: &str, perm: Option<u32>) -> bool {
+    match (a.perm, perm) {
+        (Some(id), Some(x)) => id == x,
+        (Some(_), None) => false,
+        (None, _) => a.card.as_deref() == Some(name),
+    }
+}
+
 fn hand_card(db: &crate::db::CardDb, name: &str) -> Card {
     db.get(name).cloned().unwrap_or_else(|| Card {
         name: name.to_string(),
@@ -1423,7 +1435,7 @@ impl GuiApp {
         let mut outline: Option<Color32> = None;
         match ask {
             Some(Ask::Act { actions, .. }) => {
-                if let Some(a) = actions.iter().find(|a| a.card.as_deref() == Some(&x.name)) {
+                if let Some(a) = actions.iter().find(|a| on_object(a, &x.name, Some(x.id))) {
                     outline = Some(if a.payable {
                         GLOW_PAY
                     } else if a.auto_ok {
@@ -1923,7 +1935,7 @@ impl GuiApp {
             match ask {
                 Some(Ask::Act { actions, .. }) => actions
                     .iter()
-                    .filter(|a| a.card.as_deref() == Some(name))
+                    .filter(|a| on_object(a, name, None))
                     .map(|a| {
                         if a.payable {
                             GLOW_PAY
@@ -2243,13 +2255,13 @@ impl GuiApp {
             Command,
             Field,
         }
-        let card_actions = |name: &str, from: From| -> Vec<(String, Answer)> {
+        let card_actions = |name: &str, from: From, perm: Option<u32>| -> Vec<(String, Answer)> {
             let cast = |l: &str| l.starts_with("Cast ") || l.starts_with("Play land");
             match ask {
                 Ask::Act { actions, .. } => actions
                     .iter()
                     .enumerate()
-                    .filter(|(_, a)| a.card.as_deref() == Some(name))
+                    .filter(|(_, a)| on_object(a, name, perm))
                     .filter(|(_, a)| match from {
                         From::Hand => cast(&a.label) && !a.label.contains("command zone"),
                         From::Command => a.label.contains("command zone"),
@@ -2306,7 +2318,7 @@ impl GuiApp {
                 if !matches!(ask, Ask::Act { .. }) {
                     return;
                 }
-                let items = card_actions(&name, From::Hand);
+                let items = card_actions(&name, From::Hand, None);
                 match items.len() {
                     0 => self.status = format!("{} can't be played right now.", name),
                     1 => self.play_send(items[0].1.clone()),
@@ -2314,7 +2326,7 @@ impl GuiApp {
                 }
             }
             Click::Command(name) => {
-                let items = card_actions(&name, From::Command);
+                let items = card_actions(&name, From::Command, None);
                 match items.len() {
                     0 => self.status = format!("{} can't be cast right now.", name),
                     1 => self.play_send(items[0].1.clone()),
@@ -2373,7 +2385,7 @@ impl GuiApp {
                         }
                     }
                     _ => {
-                        let mut items = card_actions(&x.name, From::Field);
+                        let mut items = card_actions(&x.name, From::Field, Some(x.id));
                         // Tapping for mana.
                         if self.play.edits_ok {
                             if let Some(s) = v.sources.iter().find(|s| s.id == id) {
@@ -2423,6 +2435,17 @@ impl GuiApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn abilities_go_to_the_permanent_by_id_cast_options_by_name() {
+        let jace = ActOption { label: "Jace: [-1]: surveil 1.".into(), perm: Some(7), ..Default::default() };
+        assert!(on_object(&jace, "Jace", Some(7)), "a card-less token's ability is on it");
+        assert!(!on_object(&jace, "Jace", Some(8)), "not on another permanent of that name");
+        assert!(!on_object(&jace, "Jace", None), "nor on a card in hand");
+        let cast = ActOption { label: "Cast Opt".into(), card: Some("Opt".into()), ..Default::default() };
+        assert!(on_object(&cast, "Opt", None));
+        assert!(on_object(&cast, "Opt", Some(3)), "options without a permanent go by name");
+    }
 
     #[test]
     fn log_lines_split_into_round_and_actor() {
