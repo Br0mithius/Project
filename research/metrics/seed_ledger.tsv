@@ -132,7 +132,7 @@ hero	9410	9411	PR 172 author: SIM 33 hero baseline, Thanos S5 (9410) and 75 (941
 campaign	92	94	campaign_a043502 (SIM 32): s1 seed 92, s2 seed 93, s3 cut-line seed 94; --typical-seed 2 (branch claude/values-sim32-1797197765, PR 171 closed)	2026-12-13	next campaign from 95
 builder_bench	747	754	SIM 32 values campaign_a043502: main vs A (s1+s2) vs B (+cut line), pre-registered	2026-12-13	A +0.49 +/- 0.11
 builder_bench	755	758	reviewer: PR 171 main vs values A	2026-12-14	+0.24 +/- 0.11; pooled 12 seeds +0.41 +/- 0.08
-builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	
+builder_gate	1028	1030	Thanos gate for SIM 32 values (main, A, B)	2026-12-13	1028 also used later by the PR 161 review (overlap noted in 17 Dec audit; different experiment)
 builder_gate	1031	1031	reviewer: PR 171 Thanos gate main vs A	2026-12-14	paired A - main 1028-1031 -0.53 +/- 0.09
 deck_compare	32101	32101	SIM 32 values export A Thanos build (Lockup for Ghalta) vs main build, field 24k	2026-12-14	-0.32 +/- 0.17
 pod_compare	32103	32103	same, brom_top_table mix 24k	2026-12-14	+0.02 +/- 0.16
@@ -146,7 +146,7 @@ identity	7001	7002	ETB_PAYABLE (SIM 36) author: log hashes vs main fc08a6e (reci
 policy_ab	99650	99657	ETB_PAYABLE (bit 72, SIM 36) author: one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 6,000 games	2026-12-15	see FINDINGS 15 Dec
 policy_ab	99702	99702	LETHAL_KW screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99730	99739	LETHAL_KW T75 one seat 99730-99737, every seat T75 99738 JD 99739 (pilot)	2026-12-15	+0.018 +- 0.017
-policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657, every seat 99658	2026-12-15	-0.004 +- 0.012
+policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657, every seat 99658	2026-12-15	-0.004 +- 0.012; 99650-99656 also ETB_PAYABLE author seeds (overlap noted in 17 Dec audit; different flag)
 policy_ab	99703	99703	FLICKER_KEEP screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99740	99748	FLICKER_KEEP T75 one seat 99740-99747, every seat 99748 (pilot)	2026-12-15	-0.011 +- 0.007
 policy_ab	99659	99667	PR 181 reviewer: FLICKER_KEEP T75 99659-99666, every seat 99667	2026-12-15	-0.012 +- 0.004 (not adopted)
