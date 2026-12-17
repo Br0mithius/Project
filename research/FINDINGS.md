@@ -2195,5 +2195,5 @@ Written up in the 17 Dec audit; the numbers are the ones in `simvalues.rs` and t
   per blocker and both double-strike hits. Thanos 75 +0.018 ± 0.017 (99730-99737); reviewer
   -0.004 ± 0.012 (99649-99656). Adopted as a correctness fix (not negative beyond noise).
 - `FLICKER_KEEP` (bit 75, PR 181): a sacrifice keeps the blink's best target. Thanos 75
-  -0.012 ± 0.007 (author) and -0.012 ± 0.004 (reviewer, 99659-99666, CI wholly below 0), so it
+  -0.011 ± 0.007 (author) and -0.012 ± 0.004 (reviewer, 99659-99666, CI wholly below 0), so it
   ships off and main stays SIM 37.

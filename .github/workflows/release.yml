@@ -124,9 +124,9 @@ jobs:
               [ -n "$old" ] || old=$(gh release view latest --json name --jq .name 2>/dev/null | sed -n 's/.*main \([0-9a-f]*\).*/\1/p')
               gh release download latest -p MSH-Deckbuilder-macos.zip -D out || true
               if [ -f out/MSH-Deckbuilder-macos.zip ]; then
-                echo "- The macOS zip is from main ${old:-an earlier commit}: this run's macOS build didn't start (GitHub runner capacity)." >> notes.md
+                echo "- The macOS zip is from main ${old:-an earlier commit}: this run's macOS build failed or didn't start." >> notes.md
               else
-                echo "- No macOS zip this time: the macOS build didn't start (GitHub runner capacity)." >> notes.md
+                echo "- No macOS zip this time: the macOS build failed or didn't start." >> notes.md
               fi
             fi
             # Recreate the rolling release at this commit (the old one and its tag go first).
