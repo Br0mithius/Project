@@ -257,7 +257,7 @@ impl GuiApp {
                         ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
                     }
                     for (text, tab) in &todo {
-                        ui.horizontal_wrapped(|ui| {
+                        super::text_row(ui, |ui| {
                             ui.label(RichText::new("•").color(WARN));
                             if ui.link(text.as_str()).clicked() {
                                 this.tab = *tab;
@@ -351,7 +351,7 @@ pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
     // lines open separately.
     let id = ui.make_persistent_id(("help", short, ui.next_auto_id()));
     let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
-    ui.horizontal_wrapped(|ui| {
+    super::text_row(ui, |ui| {
         ui.label(RichText::new(short).weak());
         let mark = if open { "(hide)" } else { "(?)" };
         let r = ui

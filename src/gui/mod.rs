@@ -1558,6 +1558,11 @@ impl GuiApp {
             if Self::narrow(ui) {
                 // Phone: Settings fits on the title row, keeping the deck row short.
                 ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+                // During a game the table needs the height: the session and deck rows come
+                // back when the game ends (the deck can't change mid-game anyway).
+                if self.tab == Tab::Play && self.play.in_game() {
+                    return;
+                }
                 ui.end_row();
             } else {
                 ui.separator();
@@ -3789,10 +3794,18 @@ impl GuiApp {
                 } else {
                     String::new()
                 };
+                // Nothing done yet (the first decks take a while, about a minute in a
+                // browser): say it has started rather than sit at 0.
+                let text = if done == 0 {
+                    format!("starting: building {} test decks...", job.total)
+                } else {
+                    format!("building test decks {}/{}{}", done, job.total, left)
+                };
                 ui.add(
                     egui::ProgressBar::new(f)
                         .desired_width(ui.available_width().min(300.0))
-                        .text(format!("building test decks {}/{}{}", done, job.total, left)),
+                        .animate(done == 0)
+                        .text(text),
                 );
             }
         });
@@ -3801,7 +3814,9 @@ impl GuiApp {
             "Your possible commanders, ranked by the deck each makes from your pool.",
             "Each commander is ranked by the full deck auto-build makes from your pool, graded on eight parts and playtested in simulated 4-player games. Mono-colour commanders are also tried with The Prismatic Piper adding their two most promising colours. Scores run 0-100: 50 is your middle option.",
         );
-        ui.horizontal_wrapped(|ui| {
+        let narrow = Self::narrow(ui);
+        let mut update = false;
+        text_row(ui, |ui| {
             let data = if self.db.edhrec.is_empty() && cfg!(target_arch = "wasm32") {
                 // The web version can't download EDHREC (only Scryfall tags), so don't send
                 // the user to a button that won't fetch it.
@@ -3827,15 +3842,25 @@ impl GuiApp {
                 ))
                 .weak(),
             );
-            if ui
-                .add_enabled(self.data_job.is_none(), egui::Button::new(UPDATE_RATINGS))
-                .clicked()
-            {
-                self.start_data_download();
+            // On a phone the button gets its own line (beside wrapped text it sat over
+            // the line above).
+            if !narrow {
+                update |= ui
+                    .add_enabled(self.data_job.is_none(), egui::Button::new(UPDATE_RATINGS))
+                    .clicked();
             }
         });
+        if narrow {
+            update |= ui
+                .add_enabled(self.data_job.is_none(), egui::Button::new(UPDATE_RATINGS))
+                .clicked();
+        }
+        if update {
+            self.start_data_download();
+        }
         let mut weights_changed = false;
-        ui.collapsing("How much each part matters (drag to change the ranking)", |ui| {
+        ui.collapsing("How much each part matters", |ui| {
+            ui.label(RichText::new("Drag a weight to change the ranking.").weak());
             let w = &mut self.settings.weights;
             egui::Grid::new("weights").show(ui, |ui| {
                 for (label, value, help) in [
@@ -5653,11 +5678,19 @@ impl eframe::App for GuiApp {
                         {
                             self.tab = tab;
                         }
-                        if f >= 0.0 {
+                        if f > 0.0 {
                             ui.add(
                                 egui::ProgressBar::new(f)
                                     .desired_width(120.0)
                                     .text(format!("{:.0}%", f * 100.0)),
+                            );
+                        } else if f == 0.0 {
+                            // Started, nothing finished yet: a moving bar, not a stuck 0%.
+                            ui.add(
+                                egui::ProgressBar::new(0.0)
+                                    .desired_width(120.0)
+                                    .animate(true)
+                                    .text("starting"),
                             );
                         } else {
                             ui.spinner();
@@ -5787,4 +5820,16 @@ fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
 /// dim body grey, so titles looked disabled next to the gold section names).
 pub(super) fn page_title(ui: &mut Ui, text: impl Into<String>) -> egui::Response {
     ui.label(RichText::new(text).heading().strong())
+}
+
+/// A row of text that wraps like a paragraph. `horizontal_wrapped` starts its rows at the
+/// height of a button, which on a phone (taller touch buttons) left a gap after the first
+/// line of a wrapped label; here the rows start at the height of a line of text.
+pub(super) fn text_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope(|ui| {
+        let line = ui.text_style_height(&egui::TextStyle::Body);
+        ui.spacing_mut().interact_size.y = line;
+        ui.horizontal_wrapped(add).inner
+    })
+    .inner
 }

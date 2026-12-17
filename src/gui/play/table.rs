@@ -253,7 +253,8 @@ impl GuiApp {
         }
         // Your hand and the prompt: less of a phone's height.
         let hand_h = if Self::narrow(ui) {
-            (ctx.content_rect().height() * 0.24).clamp(150.0, 200.0)
+            // The prompt's buttons and a row of cards that can still be read.
+            (ctx.content_rect().height() * 0.3).clamp(200.0, 260.0)
         } else {
             225.0
         };
@@ -299,7 +300,7 @@ impl GuiApp {
                 let gap = 6.0;
                 // A phone's opponents get a little less than half (their boards open full
                 // size with "Open").
-                let share = if Self::narrow(ui) { 0.42 } else { 0.5 };
+                let share = if Self::narrow(ui) { 0.4 } else { 0.5 };
                 let half = (full.height() - gap) * share;
                 let n = opps.len().max(1) as f32;
                 let bw = (full.width() - gap * (n - 1.0)) / n;
@@ -331,6 +332,8 @@ impl GuiApp {
                         .max_rect(bottom)
                         .layout(egui::Layout::top_down(egui::Align::Min)),
                 );
+                // Your board never draws over the prompt and hand below it.
+                child.set_clip_rect(bottom.intersect(ui.clip_rect()));
                 self.turn_bar(&mut child, &v);
                 child.add_space(4.0);
                 let r = child.available_rect_before_wrap();
@@ -978,17 +981,21 @@ impl GuiApp {
                         }),
                     );
                     ui.separator();
-                    let cur = step_index(&v.phase);
-                    for (k, (name, _)) in STEPS.iter().enumerate() {
-                        let on = cur == Some(k);
-                        let txt = RichText::new(*name).small();
-                        ui.label(if on {
-                            txt.strong().color(Color32::BLACK).background_color(SELECT)
-                        } else {
-                            txt.weak()
-                        });
+                    // A phone: just the step's name (the row of every step took two lines
+                    // of the table).
+                    if !Self::narrow(ui) {
+                        let cur = step_index(&v.phase);
+                        for (k, (name, _)) in STEPS.iter().enumerate() {
+                            let on = cur == Some(k);
+                            let txt = RichText::new(*name).small();
+                            ui.label(if on {
+                                txt.strong().color(Color32::BLACK).background_color(SELECT)
+                            } else {
+                                txt.weak()
+                            });
+                        }
+                        ui.separator();
                     }
-                    ui.separator();
                     ui.label(RichText::new(&v.phase).small().italics());
                     // The stack, top first: what you'd be responding to.
                     if !v.stack.is_empty() {
@@ -1127,10 +1134,25 @@ impl GuiApp {
                         }
                         ui.label(RichText::new(format!("{:+}", d)).strong().color(c));
                     }
+                    if phone && expandable {
+                        // A phone: the seat is the button that opens the board (a separate
+                        // "Open" button left no room for the name).
+                        let mut seat = RichText::new(format!("P{} ›", p)).strong();
+                        if v.active == p {
+                            seat = seat.color(ACTIVE);
+                        }
+                        if ui
+                            .button(seat)
+                            .on_hover_text(format!("{}: fill the table with this board", pl.name))
+                            .clicked()
+                        {
+                            self.play.focus_opp = Some(p);
+                        }
+                        return;
+                    }
                     let name = if me {
                         format!("You - {}", pl.name)
                     } else if phone {
-                        // Just the seat: the commander is on the mat, and "Open" shows all.
                         format!("P{}", p)
                     } else {
                         format!("P{} {}", p, pl.name)
@@ -1156,7 +1178,10 @@ impl GuiApp {
                 });
                 // Row 2: the command zone, hand, library, graveyard and exile, poison,
                 // commander damage; opponents' hands as backs.
-                ui.horizontal_wrapped(|ui| {
+                // Row 2: on a phone's opponent box, text rows (button-height rows left no
+                // room for the board).
+                let compact = phone && expandable;
+                let row2 = |ui: &mut Ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     for (name, tax) in &pl.command {
                         let card = hand_card(&self.db, name);
@@ -1196,6 +1221,50 @@ impl GuiApp {
                         if me && r.clicked() {
                             clicks.push(Click::Command(name.clone()));
                         }
+                    }
+                    // On a phone's small opponent boxes the two counts break between them,
+                    // not inside "library 67".
+                    if compact {
+                        // A phone's small opponent box: the counts as one line of text (the
+                        // board that "P1 ›" opens has the graveyard and the rest).
+                        let mut bits = vec![format!("hand {}", pl.hand_count)];
+                        if !pl.graveyard.is_empty() {
+                            bits.push(format!("gy {}", pl.graveyard.len()));
+                        }
+                        if pl.poison > 0 {
+                            bits.push(format!("poison {}", pl.poison));
+                        }
+                        ui.label(RichText::new(bits.join(" · ")).small().weak()).on_hover_text(
+                            format!(
+                                "hand {} · library {} · graveyard {} · exile {}",
+                                pl.hand_count,
+                                pl.library,
+                                pl.graveyard.len(),
+                                pl.exile.len()
+                            ),
+                        );
+                        if !pl.commander_damage.is_empty() {
+                            ui.label(RichText::new("cmdr dmg").small().color(WARN)).on_hover_text(
+                                format!("Commander damage taken: {}", pl.commander_damage.join(", ")),
+                            );
+                        }
+                        if !pl.alive {
+                            ui.label(RichText::new("out").small().color(BAD));
+                        }
+                        if let Some(Ask::Attack { .. }) = ask {
+                            if pl.alive {
+                                let b = egui::Button::new(
+                                    RichText::new(if aimed { "Target" } else { "Aim here" })
+                                        .strong()
+                                        .color(if aimed { Color32::WHITE } else { ATTACK }),
+                                )
+                                .fill(if aimed { ATTACK } else { Color32::TRANSPARENT });
+                                if ui.add(b).clicked() {
+                                    clicks.push(Click::Mat(p));
+                                }
+                            }
+                        }
+                        return;
                     }
                     let mut bits = vec![
                         format!("hand {}", pl.hand_count),
@@ -1276,7 +1345,12 @@ impl GuiApp {
                             }
                         }
                     }
-                });
+                                };
+                if compact {
+                    crate::gui::text_row(ui, row2);
+                } else {
+                    ui.horizontal_wrapped(row2);
+                }
                 // Battlefield: creatures and planeswalkers, other permanents, lands.
                 let mine: Vec<PermView> = v.perms.iter().filter(|x| x.ctrl == p).cloned().collect();
                 let front: Vec<&PermView> = mine
@@ -1725,10 +1799,13 @@ impl GuiApp {
                         .small()
                         .weak(),
                     );
-                    let pass = if *window {
-                        "Pass (Space)"
-                    } else {
-                        "End phase (Space)"
+                    // A phone has no Space key; the shorter labels fit the buttons on one row.
+                    let phone = Self::narrow(ui);
+                    let pass = match (*window, phone) {
+                        (true, false) => "Pass (Space)",
+                        (false, false) => "End phase (Space)",
+                        (true, true) => "Pass",
+                        (false, true) => "End phase",
                     };
                     if ui.button(RichText::new(pass).size(16.0).strong()).clicked() {
                         clicks.push(Click::Send(Answer::Pass));
@@ -1736,6 +1813,8 @@ impl GuiApp {
                     if ui
                         .button(if *window {
                             "Bot decides"
+                        } else if phone {
+                            "Bot plays it"
                         } else {
                             "Bot plays this phase"
                         })
