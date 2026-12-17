@@ -226,7 +226,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Equipment "attach it to target creature you control" (SlotKind::Attach, now Perm). League
 //    identical (seed 7001); 2,277 of 10k peer games change (seed 7002); Thanos 75 hero
 //    23.71 unchanged (seed 9413).
-// 39: 16 more cards choose targets on announcement: "return target ... card from your
+// 39: 13 more cards choose targets on announcement: "return target ... card from your
 //    graveyard", Duress and Pilfer, bounce triggers, Captain America's Shield's tap,
 //    "becomes prepared", and copy-of-target-creature tokens (which now respect hexproof),
 //    through SlotKind::Perm and `Game::perm_target`. League results equal within 0.11

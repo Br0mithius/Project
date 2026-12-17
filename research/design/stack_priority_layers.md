@@ -460,8 +460,9 @@ Not done yet, and known:
   gains ..." after it). Pool census (`GAPS_ALL=1 sim_coverage --gaps <every card>`): about
   270 abilities still choose on resolution, biggest shapes "return", optional reflexive
   ("when you do"), "another target", "target opponent" reveals.
-- (SIM 39, 17 Dec.) 16 more cards announce: "return target ... card from your graveyard
-  to ..." in any wording (`returns_graveyard_card`), Duress and Pilfer ("target opponent
+- (SIM 39, 17 Dec.) 13 more cards announce: "return target ... card from your graveyard
+  to ..." in any wording (`returns_graveyard_card`; Rewrite Regrets, Gathering of Darkness and
+  Solve for Disappointment have a second spell ability and wait for the next batch), Duress and Pilfer ("target opponent
   reveals their hand. you choose ..."), bounce triggers (`bounces_one_target`), Captain
   America's Shield's tap on the defending player's creature, "target creature becomes
   prepared" (Hexhaven Dueling Arena), and "create a token that's a copy of target creature"
