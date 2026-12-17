@@ -158,3 +158,7 @@ builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 3
 identity	7733	7734	PR 183 reviewer (SIM 38): log hashes vs main f43dff8, 10k each	2026-12-17	league 0 change, peer 2,247 change, wins move <=0.1
 hero	9420	9420	PR 183 reviewer (SIM 38): Thanos 75 hero peer field, 20k	2026-12-17	19.43 both
 builder_gate	1037	1038	PR 183 reviewer (SIM 38): paired Thanos 75 gate	2026-12-17	byte-identical to main (-1.02, -0.73), paired diff 0
+bot_regret	99760	99763	SIM 37 decision audit (GAP=5, 30 games each: T75, Will, Drake, JD; pilot)	2026-12-17	/mnt/project-files/pilot_ab/audit_sim37/
+policy_ab	99770	99770	COPY_ETB (bit 76) screen, 8 decks one seat (pilot)	2026-12-17	flat (Drake +0.13 +- 0.15, rest 0); dropped
+policy_ab	99790	99797	pilot_vs_ref_pts on SIM 37, aborted at 23 of 48 runs when SIM 38 merged (pilot)	2026-12-17	not used
+policy_ab	99800	99807	pilot_vs_ref_pts on SIM 38 (REF bits 64-68,72-74), panel of 6 (pilot)	2026-12-17	+0.298 +- 0.042
