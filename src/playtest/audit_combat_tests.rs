@@ -786,3 +786,92 @@ fn sneak_is_cast_in_the_declare_blockers_step() {
     let eid = g.perms.iter().find(|x| x.card == Some((0, 1))).unwrap().id;
     assert_eq!(ad, vec![(eid, 1)], "only Elektra attacks, and she attacks P1");
 }
+
+/// Trample with deathtouch (CR 702.19b, 702.2c): 1 damage is lethal to each blocker, the
+/// rest goes to the player; and a blocker that already has lethal damage marked (here an
+/// indestructible one) needs none, not even the 1.
+#[test]
+fn trample_deathtouch_lethal_is_one_and_none_once_marked() {
+    let d = prep(&[
+        vanilla("Adaptoid", "Deathtouch, trample", "5", "5"),
+        vanilla("Wall", "", "4", "4"),
+        vanilla("Golem", "Indestructible", "4", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let x = put(&mut g, 0, 0);
+    let wall = put(&mut g, 1, 1);
+    let life = g.players[1].life;
+    g.damage_step(0, &[blocked(x, 1, &[wall])], false);
+    assert_eq!(life - g.players[1].life, 4, "1 to the blocker, 4 through");
+    assert!(g.idx(wall).is_none(), "1 deathtouch damage kills");
+
+    let mut g = game(&[&d, &d]);
+    let x = put(&mut g, 0, 0);
+    let golem = put(&mut g, 1, 2);
+    let i = g.idx(golem).unwrap();
+    g.perms[i].damage = 4;
+    let life = g.players[1].life;
+    g.damage_step(0, &[blocked(x, 1, &[golem])], false);
+    assert_eq!(life - g.players[1].life, 5, "already lethal: all 5 through");
+}
+
+/// Trample with double strike (CR 702.19b, 702.4): the damage marked in the first-strike step
+/// counts toward lethal in the regular step, and a blocker that died then leaves nothing to
+/// soak the second hit (CR 702.19d).
+#[test]
+fn double_strike_trample_counts_first_strike_damage() {
+    let d = prep(&[
+        vanilla("Axe", "Double strike, trample", "3", "3"),
+        vanilla("Wall", "", "5", "5"),
+        vanilla("Bear", "", "2", "2"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let x = put(&mut g, 0, 0);
+    let wall = put(&mut g, 1, 1);
+    let life = g.players[1].life;
+    let at = [blocked(x, 1, &[wall])];
+    g.damage_step(0, &at, true);
+    assert_eq!(g.players[1].life, life, "3 of 5 lethal: nothing through yet");
+    g.damage_step(0, &at, false);
+    assert_eq!(life - g.players[1].life, 1, "2 more is lethal, 1 through");
+
+    let mut g = game(&[&d, &d]);
+    let x = put(&mut g, 0, 0);
+    let bear = put(&mut g, 1, 2);
+    let life = g.players[1].life;
+    let at = [blocked(x, 1, &[bear])];
+    g.damage_step(0, &at, true);
+    g.sba();
+    assert!(g.idx(bear).is_none());
+    g.damage_step(0, &at, false);
+    assert_eq!(life - g.players[1].life, 1 + 3, "1 over the bear, then all 3");
+}
+
+/// Lethal counts the combat damage other creatures are assigning to the same blocker in the
+/// same step (CR 702.19b), deathtouch damage included (CR 702.2c): a creature blocking two
+/// attackers soaks lethal damage once, not once per attacker.
+#[test]
+fn trample_lethal_counts_damage_other_attackers_assign() {
+    let d = prep(&[
+        vanilla("Brute", "Trample", "3", "3"),
+        vanilla("Viper", "Deathtouch", "1", "1"),
+        vanilla("Wall", "", "4", "4"),
+        vanilla("Ogre", "Trample", "5", "5"),
+    ]);
+    // Two 3/3 tramplers, both blocked by one 4/4: 3 + 1 is lethal, 2 tramples over.
+    let mut g = game(&[&d, &d]);
+    let a = put(&mut g, 0, 0);
+    let b = put(&mut g, 0, 0);
+    let wall = put(&mut g, 1, 2);
+    let life = g.players[1].life;
+    g.damage_step(0, &[blocked(a, 1, &[wall]), blocked(b, 1, &[wall])], false);
+    assert_eq!(life - g.players[1].life, 2);
+    // A deathtouch 1/1 and a 5/5 trampler on one 4/4: the viper's 1 is lethal, all 5 over.
+    let mut g = game(&[&d, &d]);
+    let v = put(&mut g, 0, 1);
+    let o = put(&mut g, 0, 3);
+    let wall = put(&mut g, 1, 2);
+    let life = g.players[1].life;
+    g.damage_step(0, &[blocked(v, 1, &[wall]), blocked(o, 1, &[wall])], false);
+    assert_eq!(life - g.players[1].life, 5);
+}

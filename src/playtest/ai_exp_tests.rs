@@ -1640,3 +1640,153 @@ fn pw_keep_keeps_the_planeswalker_alive() {
     assert!(run(exp::PW_KEEP, 2), "off: the -2 kills it for three cards");
     assert!(run(0, 5), "at 5 the -2 leaves it alive");
 }
+
+#[test]
+fn etb_payable_blinks_what_does_something_with_no_mana_open() {
+    // The Mind Stone's end-step blink with no mana open (Brom's Play tab game, 15 Dec): Lich's
+    // Relic's "you may pay {2}. When you do, for each opponent, destroy ..." does nothing, so
+    // Stony-Voiced Goblins (each opponent discards) is the blink. With mana open, the Relic.
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+    let cards: Vec<Card> = ["Swamp", "Lich's Relic", "Stony-Voiced Goblins", "Vampire Nighthawk"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    let d = prep(&cards);
+    let nonland = 0xFFFF & !T_LAND;
+    let pick = |flags: exp::Bits, open: usize| {
+        let mut g = game(&[&d, &d, &d, &d], flags);
+        for p in 1..4 {
+            put(&mut g, p, 3);
+        }
+        let relic = put(&mut g, 0, 1);
+        let goblins = put(&mut g, 0, 2);
+        lands(&mut g, 0, open);
+        let i = ai::blink_choice(&g, 0, None, nonland).expect("a blink");
+        let id = g.perms[i].id;
+        assert!(id == relic || id == goblins);
+        id == relic
+    };
+    assert!(!pick(0, 0), "no mana open: the Goblins");
+    assert!(pick(exp::ETB_PAYABLE, 0), "the bit off: the Relic, as before");
+    assert!(pick(0, 2), "{{2}} open: the Relic's removal");
+}
+
+/// `SAC_HOLD`: told to sacrifice a permanent, the bot keeps the enchantment that holds an
+/// opponent's 6/6 exiled until it leaves and gives up a 1/1 (Celebrate the Mountain-king
+/// over a Soldier token, Brom's Play tab, 15 Dec).
+#[test]
+fn sac_hold_keeps_the_jailer() {
+    let d = prep(&[
+        card(
+            "Jailer",
+            "{3}{W}",
+            "Enchantment",
+            "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.",
+            None,
+        ),
+        vanilla("Soldier", "{W}", "1", "1"),
+        vanilla("Giant", "{4}{G}{G}", "6", "6"),
+    ]);
+    let run = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        let jailer = put(&mut g, 0, 0);
+        let soldier = put(&mut g, 0, 1);
+        let i = g.idx(jailer).unwrap();
+        g.perms[i].holding.clear();
+        g.perms[i].holding.push((1, (1, 2)));
+        let pick = sacrifice_choice(&g, 0, T_ENCHANTMENT | T_CREATURE).map(|k| g.perms[k].id);
+        (pick, jailer, soldier)
+    };
+    let (pick, _, soldier) = run(0);
+    assert_eq!(pick, Some(soldier), "default (adopted): the 6/6 would go back, so the 1/1");
+    let (pick, jailer, _) = run(exp::SAC_HOLD);
+    assert_eq!(pick, Some(jailer), "the bit, the old way: the jailer (worth the 0.2 floor)");
+}
+
+/// `LETHAL_KW`: the lethal predictor counts a deathtouch trampler's damage past a big
+/// blocker (1 is lethal to it) and a double-striking trampler's second hit.
+#[test]
+fn lethal_kw_counts_deathtouch_and_double_strike_trample() {
+    let d = prep(&[
+        card(
+            "Adaptoid",
+            "{3}{B}",
+            "Creature — Construct",
+            "Deathtouch, trample",
+            Some(("3", "3")),
+        ),
+        card(
+            "Duelist",
+            "{3}{R}",
+            "Creature — Human",
+            "Double strike, trample",
+            Some(("3", "3")),
+        ),
+        vanilla("Wall", "{4}{G}", "5", "5"),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+        vanilla("Wall of Wood", "{G}", "0", "5"),
+    ]);
+    let run = |flags: exp::Bits, attacker: u16, blocker: u16| {
+        let mut g = game(&[&d, &d], flags);
+        let a = put(&mut g, 0, attacker);
+        put(&mut g, 1, blocker);
+        g.recalc();
+        let blockers = blocker_toughness(&g, 1);
+        lethal_through(&g, 1, &[g.idx(a).unwrap()], &blockers)
+    };
+    assert_eq!(run(0, 0, 2), 2, "default (adopted): deathtouch, 1 is lethal, 2 tramples over");
+    assert_eq!(run(exp::LETHAL_KW, 0, 2), 0, "the bit, the old way: the 5/5 soaks all 3");
+    assert_eq!(run(0, 1, 3), 4, "default (adopted): both hits, 6 less the 2/2's 2");
+    assert_eq!(run(exp::LETHAL_KW, 1, 3), 1, "the bit, the old way: double strike once");
+    // `cmdr_through`: a deathtouch trampler against a 0/5 that can block it.
+    let cmdr = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        let a = put(&mut g, 0, 0);
+        put(&mut g, 1, 4);
+        g.recalc();
+        cmdr_through(&g, 1, g.idx(a).unwrap())
+    };
+    assert_eq!(cmdr(0), 2, "default (adopted): 1 to the 0/5, 2 through");
+    assert_eq!(cmdr(exp::LETHAL_KW), 0, "the bit, the old way: the 0/5 soaks 5");
+}
+
+/// `FLICKER_KEEP`: with an end-step blink on our board, a sacrifice keeps the creature whose
+/// arrival draws two (the blink's target) and gives up a vanilla 2/2; without the blink, the
+/// cheaper 1/1 goes as before.
+#[test]
+fn flicker_keep_keeps_the_blink_target() {
+    let d = prep(&[
+        card(
+            "Stone",
+            "{1}{W}",
+            "Artifact",
+            "At the beginning of your end step, exile up to one other target nonland permanent you control, then return that card to the battlefield under its owner's control.",
+            None,
+        ),
+        card(
+            "Seer",
+            "{2}{U}",
+            "Creature — Human",
+            "When this creature enters, draw two cards.",
+            Some(("1", "1")),
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    let run = |flags: exp::Bits, stone: bool| {
+        let mut g = game(&[&d, &d], flags);
+        if stone {
+            put(&mut g, 0, 0);
+        }
+        let seer = put(&mut g, 0, 1);
+        let bear = put(&mut g, 0, 2);
+        let pick = sacrifice_choice(&g, 0, T_CREATURE).map(|k| g.perms[k].id);
+        (pick, seer, bear)
+    };
+    let (pick, seer, _) = run(exp::FLICKER_KEEP, false);
+    assert_eq!(pick, Some(seer), "no blink: the 1/1");
+    let (pick, seer, _) = run(0, true);
+    assert_eq!(pick, Some(seer), "default (off): the 1/1 even with the blink");
+    let (pick, _, bear) = run(exp::FLICKER_KEEP, true);
+    assert_eq!(pick, Some(bear), "the bit: the blink's target stays, the 2/2 goes");
+}
