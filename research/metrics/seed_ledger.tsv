@@ -150,4 +150,11 @@ policy_ab	99649	99658	PR 180 reviewer: LETHAL_KW T75 99649-99656, JD/Will 99657,
 policy_ab	99703	99703	FLICKER_KEEP screen, 8 decks one seat (pilot thread)	2026-12-15	flat
 policy_ab	99740	99748	FLICKER_KEEP T75 one seat 99740-99747, every seat 99748 (pilot)	2026-12-15	-0.011 +- 0.007
 policy_ab	99659	99667	PR 181 reviewer: FLICKER_KEEP T75 99659-99666, every seat 99667	2026-12-15	-0.012 +- 0.004 (not adopted)
+identity	7001	7002	S3a batch (author): log hashes vs main 7c7447d, 10k each: league 0 change, peer 2,277 change	2026-12-17	SIM bump (number from coordinator)
+hero	9413	9413	S3a batch (author): Thanos 75 hero main vs PR, 20k	2026-12-17	23.71 both, identical checksum
+fuzz	601	613	S3a batch (author): human_fuzz 500x3 all league decks + Jace list (601-603), 300x3 after the change incl. changed-card smoke list (611-613)	2026-12-17	0 failures
+checked	9501	9501	S3a batch (author): checked build verify-recalc, smoke list hero 2,000 games	2026-12-17	no panic
 builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 32 (odd seeds, run 49214656070, r5_web_quick_reviewer)	2026-12-14	quick +0.14, thorough +1.34
+identity	7733	7734	PR 183 reviewer (SIM 38): log hashes vs main f43dff8, 10k each	2026-12-17	league 0 change, peer 2,247 change, wins move <=0.1
+hero	9420	9420	PR 183 reviewer (SIM 38): Thanos 75 hero peer field, 20k	2026-12-17	19.43 both
+builder_gate	1037	1038	PR 183 reviewer (SIM 38): paired Thanos 75 gate	2026-12-17	byte-identical to main (-1.02, -0.73), paired diff 0

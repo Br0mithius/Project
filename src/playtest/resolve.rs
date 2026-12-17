@@ -1704,7 +1704,8 @@ impl<'a> Game<'a> {
                 | SlotKind::Blink
                 | SlotKind::Player
                 | SlotKind::Fighter
-                | SlotKind::Keywords => super::audit::effect_kind(effect),
+                | SlotKind::Keywords
+                | SlotKind::Attach => super::audit::effect_kind(effect),
                 SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
@@ -1749,7 +1750,11 @@ impl<'a> Game<'a> {
                 }
                 // A card in a graveyard: the effect chooses it (`Game::grave_target`) and,
                 // announcing, returns nothing.
-                SlotKind::Card | SlotKind::Blink | SlotKind::Player | SlotKind::Keywords => {
+                SlotKind::Card
+                | SlotKind::Blink
+                | SlotKind::Player
+                | SlotKind::Keywords
+                | SlotKind::Attach => {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     std::mem::take(&mut self.ext.announce_out)
@@ -5899,6 +5904,13 @@ impl<'a> Game<'a> {
             Effect::Edict { each_opponent } => {
                 let mut victims: Vec<usize> = if *each_opponent {
                     self.opponents(me)
+                } else if targets_one_player(ctx.text, e) {
+                    // "Target opponent sacrifices a creature" (Crude Bent Blade): announced.
+                    let o = self.player_target(ctx, |g| g.h_edict_victim(me, &ctx.card_restr));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    o.into_iter().collect()
                 } else {
                     self.h_edict_victim(me, &ctx.card_restr)
                         .into_iter()
@@ -6285,6 +6297,13 @@ impl<'a> Game<'a> {
                     let mut victims: Vec<usize> =
                         if text.contains("each opponent") || text.contains("each player") {
                             self.opponents(me)
+                        } else if targets_one_player(ctx.text, e) {
+                            // "Target opponent discards two cards" (HYDRA Infiltration).
+                            let o = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true));
+                            if self.ext.announcing {
+                                return;
+                            }
+                            o.into_iter().collect()
                         } else {
                             self.h_choose_opponent(me, 0, ctx.text.contains("target")).into_iter().collect()
                         };
@@ -9105,13 +9124,44 @@ impl<'a> Game<'a> {
                         whose: Whose::Yours,
                         ..t
                     };
-                    let cands = self.candidates(ctx, &t, false);
-                    let ai_pick = ai::choose_friends(self, me, &cands, 1).first().copied();
-                    let Some(c) =
+                    // Announced (`SlotKind::Attach`): the creature chosen as the trigger went
+                    // on the stack, if it is still a legal target (CR 608.2b).
+                    let stored = (!self.ext.announcing && self.ext.stored_targets.is_some())
+                        .then(|| self.take_stored_slot())
+                        .flatten();
+                    let c = if let Some(ids) = stored {
+                        let now = ids
+                            .first()
+                            .copied()
+                            .filter(|&id| self.legal_now(ctx, &t, id))
+                            .and_then(|id| self.idx(id));
+                        if now.is_none() && !ids.is_empty() {
+                            self.note(|| "    (its target is gone or no longer legal)".into());
+                        }
+                        now
+                    } else {
+                        let cands = self.candidates(ctx, &t, false);
+                        let ai_pick = ai::choose_friends(self, me, &cands, 1).first().copied();
                         self.h_pick(me, &cands, "Attach it to which creature?", ai_pick, false)
-                    else {
+                    };
+                    let Some(c) = c else {
                         return;
                     };
+                    if self.ext.announcing {
+                        let id = self.perms[c].id;
+                        if self.log.is_some() {
+                            let line = format!(
+                                "    {} targets {}",
+                                self.source_label(ctx),
+                                self.perm_desc(&self.perms[c])
+                            );
+                            self.note(|| line);
+                        }
+                        self.actor = me as u8;
+                        self.emit_targeted(id);
+                        self.ext.announce_out.push(id);
+                        return;
+                    }
                     // ("Untap that creature" after it - Super Suit - is this one.)
                     self.targeted = true;
                     self.last_targets = vec![self.perms[c].id];

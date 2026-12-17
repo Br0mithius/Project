@@ -220,7 +220,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
 //    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
 //    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
-pub const SIM_VERSION: u32 = 37;
+// 38: 23 more abilities choose targets on announcement (CR 601.2c, 603.3d): "target
+//    opponent discards / sacrifices", a drain with "you gain N life", "another" only in the
+//    trigger, removal followed by surveil or a Food, taps and stuns (SlotKind::Pick), and
+//    Equipment "attach it to target creature you control" (SlotKind::Attach). League games
+//    identical (seed 7001); 2,277 of 10k peer games change (seed 7002); Thanos 75 hero
+//    23.71 unchanged (seed 9413).
+pub const SIM_VERSION: u32 = 38;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
