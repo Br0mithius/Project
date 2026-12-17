@@ -155,3 +155,6 @@ hero	9413	9413	S3a batch (author): Thanos 75 hero main vs PR, 20k	2026-12-17	23.
 fuzz	601	613	S3a batch (author): human_fuzz 500x3 all league decks + Jace list (601-603), 300x3 after the change incl. changed-card smoke list (611-613)	2026-12-17	0 failures
 checked	9501	9501	S3a batch (author): checked build verify-recalc, smoke list hero 2,000 games	2026-12-17	no panic
 builder_bench	891	897	PR 169 reviewer: quick/thorough at the web budget on SIM 32 (odd seeds, run 49214656070, r5_web_quick_reviewer)	2026-12-14	quick +0.14, thorough +1.34
+identity	7733	7734	PR 183 reviewer (SIM 38): log hashes vs main f43dff8, 10k each	2026-12-17	league 0 change, peer 2,247 change, wins move <=0.1
+hero	9420	9420	PR 183 reviewer (SIM 38): Thanos 75 hero peer field, 20k	2026-12-17	19.43 both
+builder_gate	1037	1038	PR 183 reviewer (SIM 38): paired Thanos 75 gate	2026-12-17	byte-identical to main (-1.02, -0.73), paired diff 0
