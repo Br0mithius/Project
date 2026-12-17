@@ -30,7 +30,6 @@ Deck
 1 Fisk Tower
 1 Formidable Commons
 1 Fynn, the Fangbearer
-1 Garruk, Veiled Butcher
 1 Gigantosaurus
 1 Golgari Guildgate
 1 Hapatra, the Desert Fang
@@ -49,6 +48,7 @@ Deck
 1 Mirkwood
 1 Mirkwood Pathmaker
 1 Murdock's Crusade
+1 New Horizons
 1 Opt
 1 Orzhov Guildgate
 1 Overgrown Farmland

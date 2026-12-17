@@ -975,3 +975,59 @@ fn sorcery_speed_activations_wait_for_a_main_phase() {
     assert!(g.activation_plan(0, i, k).is_some());
     assert!(g.activate(0, t, k), "in a main phase with an empty stack");
 }
+
+/// CR 707.10: a copy of a spell is a spell on the stack, so a counterspell can counter it,
+/// and a countered copy leaves no card behind (707.10a). Thousand-Year Storm copies a
+/// big sorcery; the opponent's one Counterspell meets the copy first (it is on top).
+#[test]
+fn a_spell_copy_is_a_spell_a_counterspell_can_counter() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thousand-Year Storm").unwrap().clone(),
+        db.get("Counterspell").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Tide", "{3}{U}", "Sorcery", "Draw four cards.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'U');
+    lands(&mut g, 1, 2, 'U');
+    g.players[1].hand = vec![1];
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].hand = vec![3];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(
+        log.iter().any(|l| l.contains("copy of Tide is countered")),
+        "the copy is countered: {log:#?}"
+    );
+    assert_eq!(g.players[0].hand.len(), 4, "the original resolves");
+    assert_eq!(g.players[0].graveyard, vec![3], "one Tide card, no card for the copy");
+}
+
+/// A copy that resolves does what it says and then ceases to exist (CR 707.10a): no card
+/// moves for it, not the copier's first card in hand, and the original goes to the
+/// graveyard as usual.
+#[test]
+fn a_resolved_spell_copy_moves_no_card() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thousand-Year Storm").unwrap().clone(),
+        db.get("Counterspell").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Tide", "{3}{U}", "Sorcery", "Draw four cards.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    lands(&mut g, 0, 4, 'U');
+    g.players[0].inst_sorc_this_turn = 1;
+    g.players[0].library = vec![2; 20];
+    g.players[0].hand = vec![3, 1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.players[0].graveyard, vec![3], "only the original Tide");
+    assert_eq!(g.players[0].hand.len(), 1 + 8, "the Counterspell kept, four cards twice");
+    assert_eq!(g.players[0].hand[0], 1, "the first card in hand stays");
+}

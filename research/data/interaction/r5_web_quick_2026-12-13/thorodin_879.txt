@@ -1,0 +1,67 @@
+refine stage: 451 s, no change
+app quick optimiser: 190 s, 53400 deck-games (budget 46800), no change
+optimiser took 641 s
+thorough swap search: 866 s, 246344 deck-games, no change
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 6000 games per set)
+final deck (Thor Odinson):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Boros Guildgate
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Etali, Primal Storm
+1 Exemplar of Light
+1 Exotic Orchard
+1 Face Yourself
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Kindred Judgment
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Mind Stone
+7 Mountain
+1 Path of Ancestry
+11 Plains
+1 Political Triumph
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 The Lonely Mountain
+1 The Sentry, Golden Guardian
+1 The Super Hero Civil War
+1 The Vision
+1 Thor, God of Thunder
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Pyromancer
+1 White Widow, Free Agent
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+

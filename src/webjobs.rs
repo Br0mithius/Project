@@ -5,9 +5,13 @@
 //! shut down and replaced.
 //!
 //! Jobs: the commander ranking (split over all the workers, merged and finalized on the
-//! page as `ranking::rank_all` does), a Playtest Lab phase, the Home forecast, the
-//! optimiser (and auto-build's refine), measured card power and the synergy test (one
-//! worker each). They run the same functions as the desktop app's threads.
+//! page as `ranking::rank_all` does); a Playtest Lab phase, measured card power and the
+//! synergy test, the optimiser (and auto-build's refine) and Deep optimise (their games
+//! split over all the workers, see `run_farmed`; the optimiser's slow non-game step, the
+//! whole-deck candidates, is built once a worker, `farm::cached`); the Home forecast, one
+//! worker. Scryfall tags download
+//! on a worker too, since only a worker may wait on the network. They run the same
+//! functions as the desktop app's threads.
 //!
 //! Only in the browser build (wasm32-unknown-unknown).
 
@@ -80,12 +84,23 @@ struct Ctx {
 
 /// The jobs a worker runs. Opponent decks (the next table, the peer field) the worker
 /// builds itself from the files, as the page would.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 enum Job {
     /// The commander ranking's options `slice`, `slice + slices`, ...
     Rank { slice: usize, slices: usize },
     /// One Playtest Lab phase: against the next table (`table::gauntlet`) or the league.
-    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool },
+    /// `budget`: the phase's time budget in deck-games (`lab::Progress::budget`; 0: none).
+    Lab { commander: String, deck: Deck, effort: crate::lab::Effort, table: bool, budget: usize },
+    /// One slice of a job split over the workers (`playtest::lab::farm`): the games
+    /// already measured, and which games of the next batch this worker plays.
+    Farmed {
+        job: Box<Job>,
+        /// Names this run of the job (values a worker keeps between its rounds, `farm::cached`).
+        id: u64,
+        memo: Vec<crate::playtest::lab::Outcomes>,
+        slice: usize,
+        slices: usize,
+    },
     /// The Home tab's forecast against the next table.
     Forecast { deck: Deck, games: u32 },
     /// The optimiser (and auto-build's refine stage), or the claims test.
@@ -97,13 +112,27 @@ enum Job {
         effort: crate::lab::Effort,
         refine: bool,
         weight: f32,
+        /// The time budget in deck-games (`lab::Progress::budget`; 0: none).
+        budget: usize,
     },
+    /// Deep optimise (`interact::optimize`), its games split over the workers.
+    Deep { deck: Deck, plan: crate::interact::Plan, rounds: usize, weight: f32 },
     /// Measured card power in the deck (and every league deck with `league`).
     Measure { deck: Deck, games: u32, league: bool },
     /// The simulated season (`opponents::season`), as JSON (its cache's form).
     Season { seed: u64 },
     /// The card synergy (package) test.
     Synergy { deck: Deck, cards: Vec<String>, games: u32, table: bool, seed: u64 },
+    /// Scryfall tags for the cards of these sets (`tags::download`; requests may block here).
+    Tags { sets: Vec<String> },
+}
+
+/// What a farmed slice answers: the job's finished answer (bincode), or its games of
+/// the next batch.
+#[derive(Serialize, Deserialize)]
+enum FarmStep {
+    Done(Vec<u8>),
+    Part(crate::playtest::lab::farm::Part),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -200,9 +229,30 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
     let rules = ctx.rules.rules();
     let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
     let coll = Collection::new(dir.join("collection.txt"), ctx.pool);
-    let table = || crate::table::gauntlet(&crate::table::Table::load(&dir), &db);
-    let never = AtomicBool::new(false);
     let out = match job {
+        Job::Farmed { job, id, memo, slice, slices } => {
+            let (out, part) = crate::playtest::lab::farm::run(id, memo, slice, slices, || {
+                exec(*job, &db, &rules, &dir, &coll)
+            });
+            ser(&match part {
+                Some(part) => FarmStep::Part(part),
+                None => FarmStep::Done(out),
+            })
+        }
+        job => exec(job, &db, &rules, &dir, &coll),
+    };
+    REPORT.with(|r| *r.borrow_mut() = None);
+    out
+}
+
+/// One job's answer (bincode).
+fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Collection) -> Vec<u8> {
+    let (db, rules, coll) = (db, rules.clone(), coll);
+    let table = || crate::table::gauntlet(&crate::table::Table::load(dir), db);
+    let never = AtomicBool::new(false);
+    match job {
+        Job::Farmed { .. } => Vec::new(),
+        Job::Tags { sets } => ser(&crate::tags::download(&sets)),
         Job::Rank { slice, slices } => {
             let options = ranking::candidates(&db, &coll, &rules);
             let bed = TestBed::new(&db, &rules);
@@ -218,9 +268,10 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
             }
             ser(&out)
         }
-        Job::Lab { commander, deck, effort, table: vs_table } => {
+        Job::Lab { commander, deck, effort, table: vs_table, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
+            p.set_budget(budget);
             report_lab(p.clone());
             let report = if vs_table {
                 crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &table(), &p)
@@ -230,9 +281,10 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
             ser(&report)
         }
         Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
-        Job::Opt { commander, deck, claims, names, effort, refine, weight } => {
+        Job::Opt { commander, deck, claims, names, effort, refine, weight, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
+            p.set_budget(budget);
             report_lab(p.clone());
             let opp = crate::optimize::Opponents {
                 table: table(),
@@ -243,6 +295,18 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
                 &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
             );
             ser(&out)
+        }
+        Job::Deep { deck, plan, rounds, weight } => {
+            let p = Arc::new(crate::lab::Progress::new());
+            report_lab(p.clone());
+            let opp = crate::optimize::Opponents {
+                table: table(),
+                league: crate::table::peer_field(&db, &rules),
+                table_weight: weight,
+            };
+            web_sys::console::log_1(&format!("deep optimise inputs: {}", crate::interact::inputs_digest(&deck, &db, &coll, &rules, &opp)).into());
+            let out = crate::interact::optimize(&deck, &db, &coll, &rules, &opp, &plan, rounds, &p);
+            ser(&crate::optimize::JobResult::Opt(out))
         }
         Job::Measure { deck, games, league } => {
             let d = Arc::new(AtomicUsize::new(0));
@@ -262,9 +326,7 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
                 &deck, &cards, &db, &rules, &gauntlet, games, seed, &d, &never,
             ))
         }
-    };
-    REPORT.with(|r| *r.borrow_mut() = None);
-    out
+    }
 }
 
 // ------------------------------------------------------------------ page side
@@ -378,6 +440,21 @@ fn pool() -> Option<Rc<RefCell<Pool>>> {
     })
 }
 
+/// Phones and tablets (touch screens) and devices with 4 GB or less.
+fn small_device(nav: &web_sys::Navigator, memory: Option<f64>) -> bool {
+    nav.max_touch_points() > 0 || memory.is_some_and(|m| m <= 4.0)
+}
+
+/// Whether this is a phone, tablet or low-memory device (they get 4 workers and the small
+/// Deep-optimise plan).
+pub fn is_small_device() -> bool {
+    web_sys::window().is_some_and(|w| {
+        let nav = w.navigator();
+        let memory = js_sys::Reflect::get(&nav, &"deviceMemory".into()).ok().and_then(|v| v.as_f64());
+        small_device(&nav, memory)
+    })
+}
+
 fn start_pool() -> Option<Rc<RefCell<Pool>>> {
     let window = web_sys::window()?;
     let nav = window.navigator();
@@ -386,7 +463,7 @@ fn start_pool() -> Option<Rc<RefCell<Pool>>> {
     let memory = js_sys::Reflect::get(&nav, &"deviceMemory".into())
         .ok()
         .and_then(|v| v.as_f64());
-    let small = nav.max_touch_points() > 0 || memory.is_some_and(|m| m <= 4.0);
+    let small = small_device(&nav, memory);
     let n = (nav.hardware_concurrency() as usize).clamp(1, if small { 4 } else { 8 });
     let script = WORKER_JS.replace("MODULE_URL", &String::from(MODULE_URL.with(Clone::clone)));
     let parts = js_sys::Array::of1(&script.into());
@@ -578,15 +655,7 @@ fn run<O: DeserializeOwned + 'static>(
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
     let Some(pool) = pool() else { return false };
-    let what = match &job {
-        Job::Rank { .. } => "commander ranking",
-        Job::Lab { .. } => "Playtest Lab",
-        Job::Forecast { .. } => "forecast",
-        Job::Opt { .. } => "optimiser",
-        Job::Measure { .. } => "card power",
-        Job::Season { .. } => "season simulation",
-        Job::Synergy { .. } => "synergy test",
-    };
+    let what = job_name(&job);
     let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
     pool.borrow_mut().queue.push_back(Task {
         what,
@@ -598,6 +667,186 @@ fn run<O: DeserializeOwned + 'static>(
     // A job started after another was stopped shouldn't wait behind it.
     sweep(&pool);
     true
+}
+
+/// What a job is, for the status line if it fails.
+fn job_name(job: &Job) -> &'static str {
+    match job {
+        Job::Rank { .. } => "commander ranking",
+        Job::Lab { .. } => "Playtest Lab",
+        Job::Farmed { job, .. } => job_name(job),
+        Job::Forecast { .. } => "forecast",
+        Job::Opt { .. } => "optimiser",
+        Job::Deep { .. } => "deep optimiser",
+        Job::Measure { .. } => "card power",
+        Job::Season { .. } => "season simulation",
+        Job::Synergy { .. } => "synergy test",
+        Job::Tags { .. } => "Scryfall tags",
+    }
+}
+
+/// `run`, but with two or more workers the job's games are split across all of them
+/// (`playtest::lab::farm`): every worker replays the games measured so far and plays
+/// its share of the next batch; the page merges the shares and starts the next round,
+/// until the workers return the answer. The answer is the same as from one worker. If
+/// the job is stopped, the workers are shut down and the round's state (with `done`) is
+/// dropped, as with `run`.
+fn run_farmed<O: DeserializeOwned + 'static>(
+    coll: &Collection,
+    rules: &Rules,
+    job: Job,
+    progress: impl Fn(js_sys::Array) + 'static,
+    stopped: impl Fn() -> bool + 'static,
+    done: impl FnOnce(Option<O>) + 'static,
+) -> bool {
+    let slices = workers();
+    if slices < 2 {
+        return run(coll, rules, job, progress, stopped, done);
+    }
+    let st = Rc::new(FarmState {
+        job,
+        id: next_farm_id(),
+        coll: coll.clone(),
+        rules: rules.clone(),
+        slices,
+        progress: Rc::new(progress),
+        stopped: Rc::new(stopped),
+        done: RefCell::new(Some(Box::new(move |b: Option<Vec<u8>>| {
+            done(b.and_then(|b| bincode::deserialize(&b).ok()))
+        }))),
+        round: RefCell::new(Round::default()),
+    });
+    farm_round(&st);
+    true
+}
+
+/// A new id for a farmed run: this page's count of them, after the page's start time.
+fn next_farm_id() -> u64 {
+    thread_local! {
+        static NEXT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    }
+    let n = NEXT.with(|c| {
+        c.set(c.get() + 1);
+        c.get()
+    });
+    ((js_sys::Date::now() as u64) << 16) ^ n
+}
+
+struct FarmState {
+    job: Job,
+    id: u64,
+    coll: Collection,
+    rules: Rules,
+    slices: usize,
+    progress: OnProgress,
+    stopped: Stopped,
+    done: RefCell<Option<Box<dyn FnOnce(Option<Vec<u8>>)>>>,
+    round: RefCell<Round>,
+}
+
+#[derive(Default)]
+struct Round {
+    memo: Vec<crate::playtest::lab::Outcomes>,
+    /// This round's answers so far (by slice), and slices tried twice.
+    parts: Vec<Option<crate::playtest::lab::farm::Part>>,
+    answered: usize,
+    retried: Vec<usize>,
+}
+
+impl FarmState {
+    fn finish(&self, answer: Option<Vec<u8>>) {
+        let done = self.done.borrow_mut().take();
+        if let Some(done) = done {
+            done(answer);
+        }
+    }
+    fn finished(&self) -> bool {
+        self.done.borrow().is_none()
+    }
+}
+
+fn farm_round(st: &Rc<FarmState>) {
+    {
+        let mut r = st.round.borrow_mut();
+        r.parts = vec![None; st.slices];
+        r.answered = 0;
+        r.retried.clear();
+    }
+    for slice in 0..st.slices {
+        farm_slice(st, slice);
+    }
+}
+
+fn farm_slice(st: &Rc<FarmState>, slice: usize) {
+    let job = Job::Farmed {
+        job: Box::new(st.job.clone()),
+        id: st.id,
+        memo: st.round.borrow().memo.clone(),
+        slice,
+        slices: st.slices,
+    };
+    // Slice 0's progress stands for all of them (each counts every slice's games).
+    let progress = st.progress.clone();
+    let on_progress = move |a: js_sys::Array| {
+        if slice == 0 {
+            progress(a)
+        }
+    };
+    let stopped = st.stopped.clone();
+    let s = st.clone();
+    let queued = run(&st.coll, &st.rules, job, on_progress, move || stopped(), move |step: Option<FarmStep>| {
+        farm_answer(&s, slice, step)
+    });
+    if !queued {
+        farm_answer(st, slice, None);
+    }
+}
+
+fn farm_answer(st: &Rc<FarmState>, slice: usize, step: Option<FarmStep>) {
+    if st.finished() {
+        return;
+    }
+    match step {
+        Some(FarmStep::Done(answer)) => st.finish(Some(answer)),
+        Some(FarmStep::Part(part)) => {
+            let mut r = st.round.borrow_mut();
+            if r.parts[slice].is_none() {
+                r.parts[slice] = Some(part);
+                r.answered += 1;
+            }
+            if r.answered < st.slices {
+                return;
+            }
+            let parts: Vec<_> = r.parts.iter_mut().filter_map(Option::take).collect();
+            match crate::playtest::lab::farm::merge(&parts) {
+                Some(o) => {
+                    r.memo.push(o);
+                    drop(r);
+                    farm_round(st);
+                }
+                None => {
+                    drop(r);
+                    st.finish(None);
+                }
+            }
+        }
+        // The worker failed: its slice is tried once more, then the job fails.
+        None => {
+            let again = {
+                let mut r = st.round.borrow_mut();
+                let again = !r.retried.contains(&slice);
+                if again {
+                    r.retried.push(slice);
+                }
+                again
+            };
+            if again {
+                farm_slice(st, slice);
+            } else {
+                st.finish(None);
+            }
+        }
+    }
 }
 
 fn num(a: &js_sys::Array, i: u32) -> usize {
@@ -750,9 +999,18 @@ pub fn lab(
     tx: Sender<(bool, Option<crate::lab::LabReport>)>,
 ) -> bool {
     let p = progress.clone();
-    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table };
-    run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
-        let _ = tx.send((table, r.flatten()));
+    // The page's budget for the phase (`Progress::for_effort`): the worker keeps to it, as
+    // the desktop does.
+    let budget = progress.budget.load(Relaxed);
+    let job = Job::Lab { commander: commander.to_string(), deck: deck.clone(), effort, table, budget };
+    // Split over the workers each round times only itself: the report shows the phase's.
+    let started = js_sys::Date::now();
+    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<Option<crate::lab::LabReport>>| {
+        let mut r = r.flatten();
+        if let Some(r) = r.as_mut() {
+            r.seconds = ((js_sys::Date::now() - started) / 1000.0) as f32;
+        }
+        let _ = tx.send((table, r));
     })
 }
 
@@ -771,7 +1029,8 @@ pub fn forecast(
     })
 }
 
-/// The optimiser on a worker (`optimize::run_job`).
+/// The optimiser (`optimize::run_job`) with its games split over the workers, as Deep
+/// optimise: the same answer as on one thread for the same budget (`progress`'s).
 #[allow(clippy::too_many_arguments)]
 pub fn opt(
     commander: &str,
@@ -795,8 +1054,31 @@ pub fn opt(
         effort,
         refine,
         weight,
+        budget: progress.budget.load(Relaxed),
     };
-    run(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
+    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
+        if let Some(r) = r {
+            let _ = tx.send(r);
+        }
+    })
+}
+
+/// Deep optimise with its games split over the workers (`interact::optimize` under
+/// `playtest::lab::farm`, as card power): the same answer as on one thread.
+#[allow(clippy::too_many_arguments)]
+pub fn deep(
+    deck: &Deck,
+    coll: &Collection,
+    rules: &Rules,
+    plan: crate::interact::Plan,
+    rounds: usize,
+    weight: f32,
+    progress: Arc<crate::lab::Progress>,
+    tx: Sender<crate::optimize::JobResult>,
+) -> bool {
+    let p = progress.clone();
+    let job = Job::Deep { deck: deck.clone(), plan, rounds, weight };
+    run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }
@@ -816,7 +1098,7 @@ pub fn measure(
     tx: Sender<Vec<crate::playtest::simvalues::Measurement>>,
 ) -> bool {
     let job = Job::Measure { deck: deck.clone(), games, league };
-    run(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Vec<_>>| {
+    run_farmed(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Vec<_>>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }
@@ -838,7 +1120,7 @@ pub fn synergy(
     tx: Sender<Result<Option<crate::playtest::synergy::PackageReport>, String>>,
 ) -> bool {
     let job = Job::Synergy { deck: deck.clone(), cards: cards.to_vec(), games, table, seed };
-    run(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Result<_, String>>| {
+    run_farmed(coll, rules, job, into_count(done), move || cancel.load(Relaxed), move |r: Option<Result<_, String>>| {
         if let Some(r) = r {
             let _ = tx.send(r);
         }
@@ -859,5 +1141,18 @@ pub fn season(
         let s: crate::season::Season =
             s.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
         done(crate::opponents::adopt(&db, &r, seed, s));
+    })
+}
+
+/// Scryfall tags downloaded on a worker (the page can't wait on the network); `done` gets
+/// the file and the number of tags found, for the page to save (`tags::save`).
+pub fn tags(
+    coll: &Collection,
+    rules: &Rules,
+    sets: Vec<String>,
+    done: impl FnOnce(Result<(crate::tags::TagsFile, usize), String>) + 'static,
+) -> bool {
+    run(coll, rules, Job::Tags { sets }, |_| {}, || false, move |r: Option<Result<_, String>>| {
+        done(r.unwrap_or_else(|| Err("the worker stopped".into())))
     })
 }

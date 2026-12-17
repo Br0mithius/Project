@@ -1,0 +1,7 @@
+kt_r10 630s
+kt_t20 1272s
+se_r10 0s
+se_t20 0s
+kt_rU 2325s
+se_r10 496s
+se_t20 925s

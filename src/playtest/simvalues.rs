@@ -131,7 +131,96 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    602.5d), on the battlefield too (it was only checked for the active player, and only
 //    from a graveyard or hand); improvise taps artifact creatures (CR 702.126a); "remove all
 //    counters" also takes keyword and finality counters.
-pub const SIM_VERSION: u32 = 24;
+// 25: bots adopt WIN_REFIT (table weights read the win_score refitted at SIM 22; pilot
+//    thread, PR 116), with the archenemy factor `Rules::focus_us` recalibrated 1.5 -> 1.3
+//    (`db::FOCUS_US`). Copies of instants and sorceries are real spells on the stack (CR
+//    707.10): a counterspell can counter them and they leave no card behind (707.10a).
+// 26: bots adopt CMDR_BLOCK (block a commander about to deal lethal commander damage, even
+//    at high life) and COPY_AURA_HOST (Secret Invasion goes on the cheapest creature).
+// (No bump, 12 Dec: maximum hand size effects apply in timestamp order (CR 402.2, 613.7:
+//    Necrodominance after a "no maximum hand size" makes it five); Echo, Perceptive Prodigy
+//    and Scientist Supreme of A.I.M. copy target ability of ours on the stack when there is
+//    one (CR 707.10), else the last that resolved this turn. League and peer games are
+//    identical (log hashes, 10k each, seeds 7001/7002; hero Thanos S5/75 identical). A deck
+//    with Necrodominance and a "no maximum hand size" effect changes in about 1% of games,
+//    win rate flat (reviewer, Thanos 75 with Necrodominance, seed 7103: 28.03 vs 28.07);
+//    fold into the next real bump.)
+// 27: rules batch 5, folds in the timestamp-order hand size above. The Prismatic Piper
+//    is the colour chosen for its deck, as its own text says (Andrew, John),
+//    no longer colourless. Theorist's Proxy makes the next spell its controller casts this
+//    turn uncounterable (ward too). "A deck can have any number of cards named ~"
+//    (Sphinx's Approach) is exempt from singleton (the card overrides CR 903.5b, CR 101.1). League log hashes change in
+//    about 39% of games, peer 36%; hero Thanos S5 31.91 -> 31.74, Thanos 75 26.52 -> 26.35
+//    (20k, seed 16, both within one standard error); Andrew 3.9 -> 4.4.
+// 28: rules batch 6: cards outside the league and peer decks (their values move; league and
+//    peer games are identical to 27 by log hashes, 10k each, seeds 7001/7002). I Am Iron Man
+//    can target a noncreature artifact; Puppet Crafting adds Construct; Sorcerous Spyglass
+//    stops the named card's abilities in graveyards and hands too (cycling); a creature put
+//    onto the battlefield "tapped and attacking" (Grim Reaper) attacks and can be blocked;
+//    Fishing Pole's granted bait ability works (the creature's {T}); Supper for Spiders'
+//    cards enter as Food artifacts with the Food ability; sneak counts as exact. Bots adopt
+//    CHUMP_OPEN (pilot, PR 134: a chump-only block doesn't halve the race, +0.080 +- 0.012),
+//    which does change league and peer games.
+// 29: rules batch 7: cards outside the league and peer decks (their values move; league and
+//    peer games are identical to 28 by log hashes, 10k each, seeds 7001/7002, and so is the
+//    Thanos 75 hero run). Free casts (`cast_foreign`) go on the stack as real spells: Baron
+//    Helmut Zemo and Uldaros Theorix cast their copies (cast triggers, counterable), and a
+//    permanent copy resolves into a token; boast needs Zemo himself to have attacked; an
+//    artifact creature fills one Uldaros type slot. Bolt Bend redirects a spell aimed at a
+//    player. Thranduil, the Elvenking has the activated (and mana) abilities of Elf cards in
+//    its controller's graveyard. Coverage 1,266 exact / 2 approximate (Echo, Scientist
+//    Supreme: bots don't respond to their own stack items) / 0 no effect, of 1,268.
+// 30: bots adopt PW_KEEP (pilot, PR 147): no minus loyalty ability that kills their own
+//    non-token planeswalker unless that's worth it; +0.90 +- 0.02 one seat on the reviewer's
+//    fresh seeds, mostly Drake's and JD's decks. League and peer games change. Thanos's hero
+//    rate drops about 1.3 points because Drake's and JD's planeswalkers now survive: the field
+//    got stronger, not a regression (the Thanos gate was not worse in review).
+// 31: the bots' threat weighting (`ai::weight_from`) takes `exp` in f64 and rounds it to f32,
+//    so the web build plays the same games as the desktop (the browser's f32 `expf` differed
+//    in the last bit). The f32 result moves by one bit for some inputs: league games are
+//    identical (10k, seed 7711), about 1 in 10k peer games plays differently (seed 7712),
+//    results checksums unchanged (reviewer, PR 154).
+// 32: the league table and peer field change (no engine change; bot code added behind off
+//    bits 69-71): no non-token
+//    planeswalkers in any opponent deck (Brom: no real deck runs one), each refilled from the
+//    same pool; Drake gains World War Hulk; Will rebuilt as a burst-Voltron deck (Desert
+//    Were-Worm, Dain Ironfoot, his equipment, eight Mountains) from every league card in his
+//    colours, fitted toward his real record; Drake rebuilt from a smaller pool (same ramp,
+//    counters and World War Hulk) toward his (both in-sample; research/burst_turns_2026-12-13.md).
+//    Card values and benches measured against the old table are stale.
+// 33: token copies made by one effect enter together (CR 111.1, 603.6a: one recalc, then
+//    each copy's enter triggers, seeing the others; a copied "whenever another creature you
+//    control enters" counts every copy made with it), the token-doubler count is made once
+//    per effect, and no player gets more than 1,000 tokens (resolve::TOKEN_CAP, a safety
+//    net: Homunculus Horde's self-copies hung builder bench seed 753 at 17,679 permanents).
+//    40 of 10k league games (seed 7001) and 35 of 10k peer games (seed 7002) change; win
+//    rates move by 0.1 point at most; hero Thanos S5 29.98 and Thanos 75 23.59, the same as
+//    SIM 32 (20k, seeds 9410/9411) (PR 172).
+// 34: trample lethal damage (CR 702.19b, 702.2c): counts the combat damage other creatures
+//    assign to the same creature in the same step, and with deathtouch is 0, not 1, for a
+//    creature that already has lethal damage marked (combat::assign_lethal; the Play tab
+//    prompt uses the same amounts). 2 of 10k league (seed 7001) and 1 of 10k peer (seed
+//    7002) games change; reviewer fresh seeds 7729/7730: 1 and 3 (all a deathtouch Zetalpa
+//    trampling over an indestructible blocker) (PR 177).
+// 35: bots adopt SAC_HOLD (ai::exp bit 73): a sacrifice counts what the permanent holds
+//    exiled "until it leaves" (opponents' cards go back to them), so Celebrate the
+//    Mountain-king is kept over a 1/1 token (Brom's Play tab, 15 Dec). Flat on 8 league
+//    decks (seed 99701); Thanos 75 one seat +0.036 +- 0.015 over 8 seeds (99710-99717);
+//    every seat -0.05 +- 0.05 (99718); reviewer +0.027 +- 0.012 (99630-99637), every
+//    seat +0.003 (99638) (PR 178).
+// 36: bots adopt ETB_PAYABLE (bit 72, 15 Dec, Brom's Play tab game): a blink (The Mind
+//    Stone's end-step blink) or a copy of our own legend counts an enters ability's "you
+//    may pay ..." part only when that cost (mana, life, a discard) can be paid now. With no
+//    mana open the Mind Stone blinked Lich's Relic (its {2} removal can't happen) over
+//    Stony-Voiced Goblins. 187 of 10k league games change (seed 7001), peer games are
+//    identical (seed 7002); one seat Thanos 75 +0.11 +- 0.03 (seeds 99650-99657), the other
+//    panel decks 0. The Play tab's "pay the cost?" question says when the cost can't be
+//    paid.
+// 37: bots adopt LETHAL_KW (ai::exp bit 74): the lethal predictors (lethal_through,
+//    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
+//    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
+//    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
+pub const SIM_VERSION: u32 = 37;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -188,6 +277,8 @@ pub struct SimValues {
     lands: BTreeMap<String, Vec<Measurement>>,
     /// Only current-version rows count (`set_strict`).
     strict: bool,
+    /// Each deck's current spell measurements: (sum of values, count), for `level`.
+    deck_level: BTreeMap<String, (f64, u32)>,
     /// Kept by `recompute` (`stale`, `stale_note`).
     stale: Option<(usize, u32)>,
     stale_note: Option<String>,
@@ -393,6 +484,13 @@ impl SimValues {
             map.entry(m.card.clone()).or_default().push(m.clone());
         }
         self.lands = lands;
+        let mut lv: BTreeMap<String, (f64, u32)> = BTreeMap::new();
+        for m in by.values().flatten() {
+            let e = lv.entry(m.deck.clone()).or_default();
+            e.0 += m.value as f64;
+            e.1 += 1;
+        }
+        self.deck_level = lv;
         self.power = by
             .iter()
             .map(|(card, ms)| {
@@ -401,6 +499,23 @@ impl SimValues {
             })
             .collect();
         self.by_card = by;
+    }
+
+    /// The zero point a deck's values sit at: the mean measured value of every spell in the
+    /// decks led by `commander` (every deck with None, or when the commander has none). A
+    /// campaign's baseline sets it (a vanilla 3-drop, or the average of a few typical cards),
+    /// so a level a card must clear is meant above this, not above zero (12 Dec, PR 109
+    /// review: the 75-card campaign's Thanos values sat 0.25 lower than the older ones).
+    pub fn level(&self, commander: Option<&str>) -> f32 {
+        let pick = |own: bool| {
+            let (s, n) = self
+                .deck_level
+                .iter()
+                .filter(|(d, _)| !own || commander.is_some_and(|c| d.contains(c)))
+                .fold((0.0, 0), |(s, n), (_, (ds, dn))| (s + ds, n + dn));
+            (n > 0).then(|| (s / n as f64) as f32)
+        };
+        pick(true).or_else(|| pick(false)).unwrap_or(0.0)
     }
 
     /// A land's measured worth over a basic (`measure_lands`) for a deck led by `commander`:
@@ -663,6 +778,146 @@ pub fn measure_opts(
     out
 }
 
+/// `measure_opts` against typical cards instead of vanilla stand-ins: `typical[m - 1]` holds
+/// a few real cards of mana value m (1..=7) that the deck could play. A deck spell is valued
+/// as (deck - the deck with each typical card of its cost in its place, averaged) plus (the
+/// slot holding a typical card of that cost over one of 3 mana, averaged); an outside card
+/// as the slot holding it over the slot holding a typical 3-drop, averaged. So values read
+/// as win-rate points over an average 3-drop of the deck's colours, and the cost curve is
+/// that of real cards rather than of vanilla bodies. An empty bucket falls back to the
+/// vanilla stand-in of that cost; with every bucket empty this is `measure_opts`. The se is
+/// that of the whole contrast over the shared games (`measure_opts` adds its two terms' as
+/// if independent).
+#[allow(clippy::too_many_arguments)]
+pub fn measure_typical(
+    deck_name: &str,
+    deck: &Prepared,
+    extra: &[&Card],
+    opponents: &[Prepared],
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    done: &AtomicUsize,
+    cancel: &AtomicBool,
+    own: &dyn Fn(&str) -> bool,
+    typical: &[Vec<Card>],
+) -> Vec<Measurement> {
+    if typical.iter().all(|b| b.is_empty()) {
+        return measure_opts(
+            deck_name, deck, extra, opponents, rules, games, seed, done, cancel, own,
+        );
+    }
+    let bucket = |mv: u32| -> Vec<Card> {
+        let m = mv.clamp(1, 7) as usize;
+        match typical.get(m - 1) {
+            Some(b) if !b.is_empty() => b.clone(),
+            _ => vec![vanilla(m as u32)],
+        }
+    };
+    let mut spells: Vec<u16> = Vec::new();
+    for i in 0..deck.library_len() {
+        let idx = deck.library_card(i);
+        let c = &deck.cards[idx as usize];
+        if !c.is(T_LAND) && !spells.contains(&idx) {
+            spells.push(idx);
+        }
+    }
+    let Some(&slot) = spells
+        .iter()
+        .min_by_key(|&&i| (deck.cards[i as usize].mv as i32 - 3).abs())
+    else {
+        return Vec::new();
+    };
+    let own_spells: Vec<u16> = spells
+        .iter()
+        .copied()
+        .filter(|&i| own(&deck.cards[i as usize].name))
+        .collect();
+    // Index 0 is the deck; variants follow from 1.
+    let mut variants: Vec<Prepared> = Vec::new();
+    // The slot as each typical card of cost m: needed for m = 3 always, and for the costs
+    // of the own spells measured.
+    let mut costs: Vec<u32> = vec![3];
+    for &i in &own_spells {
+        let m = (deck.cards[i as usize].mv as u32).clamp(1, 7);
+        if !costs.contains(&m) {
+            costs.push(m);
+        }
+    }
+    let mut slot_idx: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+    for &m in &costs {
+        for b in bucket(m) {
+            variants.push(deck.with_swaps(&[(slot, compile(&b))]));
+            slot_idx.entry(m).or_default().push(variants.len());
+        }
+    }
+    let mut own_idx: Vec<Vec<usize>> = Vec::new();
+    for &i in &own_spells {
+        let c = &deck.cards[i as usize];
+        let mut ix = Vec::new();
+        for b in bucket(c.mv as u32).iter().filter(|b| b.name != c.name) {
+            variants.push(deck.with_swaps(&[(i, compile(b))]));
+            ix.push(variants.len());
+        }
+        if ix.is_empty() {
+            variants.push(deck.with_swaps(&[(i, compile(&vanilla(c.mv as u32)))]));
+            ix.push(variants.len());
+        }
+        own_idx.push(ix);
+    }
+    let extra_start = variants.len() + 1;
+    for c in extra {
+        variants.push(deck.with_swaps(&[(slot, compile(c))]));
+    }
+    let mut all: Vec<&Prepared> = vec![deck];
+    all.extend(variants.iter());
+    let o = play_all(&all, opponents, rules, games, seed, done, cancel);
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Vec::new();
+    }
+    let avg = |ix: &[usize], w: f64, terms: &mut Vec<(usize, f64)>| {
+        for &d in ix {
+            terms.push((d, w / ix.len() as f64));
+        }
+    };
+    let date = crate::ratings::today();
+    let mut out = Vec::new();
+    let base3 = &slot_idx[&3];
+    for (k, &i) in own_spells.iter().enumerate() {
+        let c = &deck.cards[i as usize];
+        let m = (c.mv as u32).clamp(1, 7);
+        let mut terms = vec![(0usize, 1.0f64)];
+        avg(&own_idx[k], -1.0, &mut terms);
+        avg(&slot_idx[&m], 1.0, &mut terms);
+        avg(base3, -1.0, &mut terms);
+        let r = o.contrast(&terms);
+        out.push(Measurement {
+            card: c.name.clone(),
+            deck: deck_name.to_string(),
+            value: r.gain * 100.0,
+            se: r.stderr * 100.0,
+            games,
+            sim: SIM_VERSION,
+            date: date.clone(),
+        });
+    }
+    for (k, c) in extra.iter().enumerate() {
+        let mut terms = vec![(extra_start + k, 1.0f64)];
+        avg(base3, -1.0, &mut terms);
+        let r = o.contrast(&terms);
+        out.push(Measurement {
+            card: c.name.clone(),
+            deck: deck_name.to_string(),
+            value: r.gain * 100.0,
+            se: r.stderr * 100.0,
+            games,
+            sim: SIM_VERSION,
+            date: date.clone(),
+        });
+    }
+    out
+}
+
 /// Measures nonbasic lands against a basic: each nonbasic land in `deck` is played against
 /// the deck with its most common basic in that slot, and each of `outside` (lands not in the
 /// deck) in place of one copy of that basic. The value is win-rate points over that basic
@@ -791,6 +1046,76 @@ pub fn measure_league(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With one vanilla stand-in per cost as the "typical" cards, `measure_typical` is the
+    /// vanilla measure exactly (same games, same contrasts).
+    #[test]
+    fn typical_baseline_of_vanillas_is_the_vanilla_measure() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+        let rules = Rules::default();
+        let peers = crate::table::peer_field(&db, &rules);
+        let (deck, opps) = (&peers[0], &peers[1..4]);
+        let names: Vec<String> = (0..deck.library_len())
+            .map(|i| &deck.cards[deck.library_card(i) as usize])
+            .filter(|c| !c.is(T_LAND))
+            .map(|c| c.name.clone())
+            .take(3)
+            .collect();
+        let own = |n: &str| names.iter().any(|x| x == n);
+        let extra = db.get("Pet Avengers").unwrap();
+        let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+        let run = |typical: &[Vec<Card>]| {
+            measure_typical(
+                "t",
+                deck,
+                &[extra],
+                opps,
+                &rules,
+                40,
+                5,
+                &done,
+                &cancel,
+                &own,
+                typical,
+            )
+        };
+        let old = measure_opts(
+            "t",
+            deck,
+            &[extra],
+            opps,
+            &rules,
+            40,
+            5,
+            &done,
+            &cancel,
+            &own,
+        );
+        let vanillas: Vec<Vec<Card>> = (1..=7).map(|m| vec![vanilla(m)]).collect();
+        let same = run(&vanillas);
+        assert_eq!(old.len(), 4);
+        for (a, b) in old.iter().zip(&same) {
+            assert_eq!(a.card, b.card);
+            assert!(
+                (a.value - b.value).abs() < 1e-3,
+                "{}: {} vs {}",
+                a.card,
+                a.value,
+                b.value
+            );
+            // The se differs for own spells: `measure_opts` adds its two terms as if they were
+            // independent, the contrast counts their shared games once.
+            assert!(b.se > 0.0);
+        }
+        assert_eq!(run(&vec![Vec::new(); 7]), old);
+        // Split over 3 web workers (`lab::farm`): the same measurements.
+        let farmed = crate::playtest::lab::farm::simulate(3, || {
+            let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+            measure_typical("t", deck, &[extra], opps, &rules, 40, 5, &done, &cancel, &own, &vanillas)
+        });
+        assert_eq!(farmed, same);
+    }
 
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {
         Measurement {

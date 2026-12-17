@@ -1,0 +1,4 @@
+ 42.92%  +0.00 ± 0.00 vs the first  kt_r10_start.txt
+ 46.77%  +3.84 ± 0.29 vs the first  kt_r10_best.txt
+ 47.40%  +4.48 ± 0.35 vs the first  kt_t20_best.txt
+ 47.34%  +4.41 ± 0.32 vs the first  kt_rU_best.txt

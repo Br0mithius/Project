@@ -633,6 +633,10 @@ pub struct ActCost {
     pub remove_all: bool,
     /// "Put a stun counter on ~" (1) / "put a page counter on ~" (2).
     pub add_counter: u8,
+    /// 'Equipped creature has "{1}, {T}, tap ~: ..."' (Fishing Pole): compiled onto the
+    /// Equipment, whose own tap is `tap`; the equipped creature's {T} is this one (an
+    /// untapped host that isn't summoning sick).
+    pub tap_host: bool,
     /// "Tap N untapped artifacts / Elves you control".
     pub tap_others: u8,
     pub tap_types: u16,
@@ -2334,6 +2338,9 @@ pub struct SimCard {
     /// Its mana is "of any color that a land an opponent controls could produce" (Fellwar
     /// Stone).
     pub mana_opp_lands: bool,
+    /// "~ has all activated abilities of all Elf cards in your graveyard" (Thranduil, the
+    /// Elvenking): the subtype whose cards lend their activated abilities ("elf").
+    pub borrows_gy: Option<String>,
     /// The creature token it creates when that has abilities in quotes or a name ("create
     /// Zabu, a legendary 2/2 green Cat creature token with \"Landfall — ...\""): those
     /// abilities, keywords and the legendary type (CR 111.4).
@@ -2491,6 +2498,9 @@ pub struct SimCard {
     /// Emblems its loyalty abilities give: (the loyalty ability's index, an ability of the
     /// emblem).
     pub emblems: Vec<(u16, SimAbility)>,
+    /// Its abilities plus a Food's ("they are Food artifacts with ...": Supper for Spiders),
+    /// made the first time a permanent of this card needs them.
+    pub food_abilities: std::sync::OnceLock<Vec<SimAbility>>,
 }
 
 /// A characteristic-defining ability (CR 604.3): power and/or toughness equal to a count.
@@ -5032,6 +5042,25 @@ pub fn retype_of(line: &str) -> Option<(u8, String)> {
     Some((colors, sub?))
 }
 
+/// "Enchanted permanent is a Construct creature with base power and toughness 5/5 in
+/// addition to its other types" (Puppet Crafting): the creature type it adds.
+pub fn added_subtype_of(line: &str) -> Option<String> {
+    if !line.contains("in addition to its other types") {
+        return None;
+    }
+    let what = line.split(" is a").nth(1)?.split(" creature").next()?;
+    what.split_whitespace()
+        .filter(|w| {
+            !matches!(
+                *w,
+                "n" | "white" | "blue" | "black" | "red" | "green" | "and" | "colorless"
+                    | "artifact" | "enchantment" | "legendary"
+            )
+        })
+        .last()
+        .map(str::to_string)
+}
+
 /// Reads a card for the simulator.
 pub fn compile(card: &Card) -> SimCard {
     let parsed = card.parsed();
@@ -5129,6 +5158,29 @@ pub fn compile(card: &Card) -> SimCard {
             };
             for quoted in l.split('"').skip(1).step_by(2) {
                 let q = quoted.trim();
+                // '"{1}, {T}, Tap Fishing Pole: Put a bait counter on Fishing Pole."': the
+                // Equipment's own ability, its tap and the creature's {T} both paid.
+                if who == "equipped creature" && q.contains("{t}, tap ") && q.contains(": ") {
+                    let name = card.name.to_lowercase();
+                    let (cost, effect) = q.split_once(": ").unwrap();
+                    let cost = cost.replace(&format!(", tap {}", name), "");
+                    if !cost.contains(" tap ") {
+                        let granted = Card {
+                            name: card.name.clone(),
+                            type_line: card.type_line.clone(),
+                            oracle_text: format!("{}: {}", cost, effect),
+                            ..Default::default()
+                        };
+                        let mut extra = compile_abilities(&abilities::parse(&granted));
+                        for a in extra.iter_mut() {
+                            if let Trig::Activated { extra: e, .. } = &mut a.trig {
+                                e.tap_host = true;
+                            }
+                        }
+                        abilities.extend(extra);
+                    }
+                    continue;
+                }
                 let known = [
                     "whenever this creature attacks,",
                     "whenever this creature deals combat damage to a player,",
@@ -5526,6 +5578,11 @@ pub fn compile(card: &Card) -> SimCard {
         },
         mana_identity: lines.identity,
         mana_opp_lands: lines.opp_lands,
+        borrows_gy: front_text
+            .split("has all activated abilities of all ")
+            .nth(1)
+            .and_then(|r| r.split_once(" cards in your graveyard"))
+            .map(|(t, _)| t.trim().to_string()),
         token: token_card(card).map(Box::new),
         identity: card.identity().0 & 0b11111,
         mana_amount,
@@ -5693,6 +5750,7 @@ pub fn compile(card: &Card) -> SimCard {
             (!what.is_empty()).then(|| (Mana::parse(&rest[i..]), what.to_string()))
         }),
         emblems: emblems_of(card, &abilities_for_emblems),
+        food_abilities: Default::default(),
     };
     // "Equip {3}" next to "Equip Wizard {1}": the plain one is for anyone; with only
     // "Equip worthy {1}" there's no plain one.

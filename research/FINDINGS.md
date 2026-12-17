@@ -31,6 +31,12 @@ The referee (`optimize::Opponents::standard`): the real next table 30%, the peer
 
 ## Findings
 
+- **CHUMP_OPEN at SIM 28 (12 Dec).** Adopting the pilot's "a chump-only block doesn't halve
+  the race" lowers Thanos as hero by about 0.6-0.9 points (20k: S5 31.74 -> 31.14, 75 26.35
+  -> 25.70 on seed 16; reviewer seed 9301 30.59 -> 29.72) because every opponent seat plays
+  the stronger rule too; Thanos's own one-seat gain is +0.07 (seeds 99201-99208) and a seat
+  that drops the rule loses about 0.10. Builder gate flat (seed 910: -0.16 -> -0.13).
+
 - **Removal timing.** Holding instant removal for attackers or end of turn: −0.24 ± 0.14
   (−0.68 vs the table). Killing a creature in response to an Aura/equip/trick: 0.00 ± 0.01;
   in 421 windows over 200 games the seat never had removal and mana together. Both off.
@@ -1806,6 +1812,32 @@ rule back (`research/data/builder_gate_filler_2026-12-11/`).
   (`measure_commander --typical 5`), Pet Avengers came out +0.17 ± 0.47 in the same deck
   (Rapid Rescue +1.66, Red Hulk +0.87). The full typical-card campaign is campaign_07f4923.
 
+## 12 Dec: typical-card baseline and the 75-card values
+
+- Measuring each card against the average of 5 real cards of its cost from the deck's colours, instead
+  of a vanilla N/N, beat the vanilla baseline by **+2.23 ± 0.18 builder-bench points** on SIM 21 (one
+  campaign each, same decks, seeds 463-509, 8/8 ahead). The vanilla curve credited raw bodies (Pet
+  Avengers) and its cost adjustment was noisy.
+- On the 75-card format (SIM 22) the typical campaign alone was -0.54 against the stale SIM 21 pool,
+  because one campaign's per-deck zero points move with its 5 sampled baseline cards (King T'Challa
+  -0.9 mean, its builds -8). Pooled with the earlier campaigns it was +2.09 ± 0.20 (4/4), but the
+  Thanos gate on Brom's pool got worse: the export kept only the newest campaign's decks and dropped
+  main's Thanos S5/S6 rows. Shipped instead: S6 rows aliased to the 75 list, older campaigns aligned
+  per deck with their tau^2 added (60 vs 75: tau 0.37-0.46; typical SIM 21: 0.20), each deck centred
+  on independent baselines. Chosen on selection seeds, then **+1.99 ± 0.14 on 8 held-out seeds (8/8)**
+  and Thanos gate +0.5 over main on 3 held-out gate seeds. Lesson: a per-deck zero shift alone moves
+  builds, because the filler floor is an absolute level.
+  The centring was chosen after the first gate failed (forking paths); the guard is the held-out runs:
+  author seeds 571-593 and gate seeds 2-4, reviewer seeds 601-617 (+2.05 ± 0.08, 8/8) and SIM 25 gate
+  seeds 101/202/303 (+0.26 ± 0.34 over main). Follow-up: make the filler floor relative to the baseline.
+- Done (12 Dec): the filler floor is now 0.23 above the commander's deck level (`SimValues::level`, the
+  mean of its spell values) instead of 0.5 above zero (variant 1024 = old). Behaviour-neutral on the shipped
+  values: 0 of 44 panel builds change on seeds 619/621/623, the Thanos gate build is identical (seed 404).
+  It keeps the next campaign's zero point from moving cards in or out of the pool.
+- Reality Fracture cards (rf/ notes in /mnt/project-files): Ghalta the Immovable ranks in the top 5% of
+  most white decks; Protege's Awakening in the top 10% of most blue decks (Thanos, Drake, John, Bilbo).
+  No RF package shows synergy (Jace empower, prepared, scry, noncreature: all interactions within noise).
+
 ## 12 Dec: the bots' win predictor refitted for 75 cards (`WIN_REFIT`, bit 64)
 
 Thread "Strengthen the AI pilot", SIM_VERSION 22 code, 75-card singleton.
@@ -1853,3 +1885,298 @@ Screening, one seat, 8,000 / 10,000 games (seeds 71001 and 72001, game SE): Than
 John +0.55 / -0.05, JD -0.31 / -0.29, Andrew +0.04 / -0.12, Spencer -0.08 / -0.10; mean
 +0.17. Every seat playing it (seed 72001), a seat that stops: Thanos -1.14 ± 0.21, John
 -0.25, Drake -0.18, Will -0.12, JD -0.06, Thomas -0.02, Andrew +0.01, Spencer +0.03.
+
+**Confirmation (pre-stated design, research/METHODOLOGY.md).** Panel mean of the one-seat
+gain (Thanos 75, Drake, Will, JD, Andrew, Spencer), seed as the unit, 6,000 games per deck
+and seed. Author, SIM 22 code, seeds 81001-81008: +0.256 ± 0.017 (SE, k=8), 95% CI [+0.217,
++0.295]; Thanos 75 +0.97, Drake +0.41, JD +0.10, Will +0.09, Andrew -0.01, Spencer -0.03.
+Reviewer, SIM 24 code, seeds 89001-89008: +0.195 ± 0.042 (k=8), CI [+0.094, +0.295], every
+seed positive; Thanos 75 +0.81. Every seat playing it, a seat that stops: -0.123 ± 0.027
+(k=4, 81001-81004; Thanos -0.60). Archenemy focus 1.0: Thanos 75 +1.78 / +0.95 (81001-81002).
+On the adopting SIM 25 code (rule on, its bit turns it off), a seat going back to the old fit:
+-0.127 ± 0.019 (k=3, 91001-91003), Thanos S5 -0.40 / -0.99 (91004-91005). The screening
+seeds 71001/72001 are kept out of these numbers (they picked the rule among 28 screened).
+
+**Shape, not just scale.** The old fit times one constant fitted for log-loss (0.19) has
+held-out log-loss 1.143 (refit 1.135, old 1.453). As a rule (one seat, seeds 81001-81003,
+same panel; k=3, no CI): refit +0.33 / +0.26 / +0.29, old x 0.19 +0.02 / +0.03 / +0.14. Flatter weights
+alone give little; the refitted relative weights (life down, lands down, power negative) carry
+the gain.
+
+**Interaction with the archenemy focus.** The table weight is (1 + exp(score - max) + grudge +
+low) x focus. The refit's scores are about 5x flatter, so the fixed x1.5 on our seat
+dominates the opponents' aiming. `baseline --hero` (SIM 25 code, 10,000 games, seed 25025,
+the 8 league decks), refit on vs off at every seat: focus 1.5 Thanos S5 33.01 vs 40.01, T75
+25.53 vs 30.57; focus 1.0 S5 61.13 vs 61.50, T75 52.50 vs 51.08. With the refit, S5 at focus
+1.3 = 38.11 ± 0.49 and 1.4 = 35.25 (the real figure the 1.5 was set to is 37.5%), so the
+focus moves to 1.3 with the adoption (calibrated to 8 real games; see METHODOLOGY §7). League round robin without a hero (seed 25026): Will
+46.39 -> 41.32 (real 38), Drake 51.73 -> 50.89 (real 38), the rest within two points.
+Feedback caveat: the fit describes games played with the old weights; `policy_ab` (one seat
+and every seat) is the arbiter. A second refit on games played with the rule on is a
+possible follow-up.
+
+**Does the refit converge?** Refitted again on 20,000 games played with WIN_REFIT adopted
+(SIM 25 code at 4051097, SEED 2213, rounds 3-30): life 0.0089, hand 0.0668, power -0.0367,
+lands 0.0587, board 0.0216 (in use: 0.0070, 0.0760, -0.0379, 0.0542, 0.0226). Every term
+within 15% and with the same sign, held-out log-loss 1.106: one round of feedback moves
+nothing that matters, so the coefficients stay.
+
+## 12 Dec: round-2 self-review at 75 cards; two blind spots fixed (`CMDR_BLOCK`, `COPY_AURA_HOST`)
+
+Self-review (bot_regret on SIM 25, GAP=8, 60 games each for Will, Drake, JD and Thanos 75,
+seeds 93001/93101/93201/93301) looked for the decisions with the largest regret. Holding up
+instant-speed interaction was already near the best play-out choice. Two cases were
+real blind spots in what the bots score:
+
+- **Blocks ignored commander damage at high life.** The survival plan (chump blocks first)
+  skipped every attacker while life stayed above the danger line. At 89 life Will's Smaug
+  blocked Red Hulk, and Thanos's six unblocked damage made 24 commander damage (game 9,
+  round 13). `CMDR_BLOCK` (bit 65) also takes an attacking commander whose damage would make
+  21 commander damage (CR 903.10a), first, at any life.
+- **Secret Invasion went on the best creature.** "Enchanted creature becomes a copy" throws
+  the host's own body away, but the Aura chose its host like a pump (our best creature):
+  Drake turned a 21/21 Verdant Kraken into a copy of Kang. `COPY_AURA_HOST` (bit 66) puts
+  such an Aura on our least valuable creature.
+
+Pre-stated before the confirming runs: seeds 96001-96008 (ledger), 6,000 games per deck
+and seed, SIM 25, seed as the unit, 95% t-interval; adopt if the interval is above 0.
+`COPY_AURA_HOST`: mean over the decks that hold the card (Drake, John; every other deck is
+unchanged by construction). `CMDR_BLOCK`: mean over the panel (T75, Drake, Will, JD,
+Andrew, Spencer). Every seat on 96001-96004 ("a seat that stops": negative = rule holds).
+
+| rule | screen | one seat (k=8) | 95% CI | range | every seat (k=4) |
+|---|---|---|---|---|---|
+| COPY_AURA_HOST | Drake +0.72/+0.59, John +0.28/+0.29 (95101-2) | **+0.411 ± 0.026** (Drake +0.55, John +0.27) | +0.350..+0.472 | +0.31..+0.53 | -0.351 ± 0.017 |
+| CMDR_BLOCK | Will +0.10, rest ~0 (95001) | **+0.015 ± 0.001** (Will +0.05, T75 +0.016, Drake +0.014, JD +0.011, Andrew/Spencer 0) | +0.012..+0.018 | +0.01..+0.02 | -0.013 ± 0.001 |
+
+Reviewer replication (PR 127, seeds 97001-97008, same protocol): COPY_AURA_HOST +0.454 ± 0.031
+(every seed positive), CMDR_BLOCK +0.016 ± 0.002; both every-seat tests hold.
+
+Both pass. `CMDR_BLOCK` is a rules-correctness fix, not a strength gain (1.6 wins per 10,000
+games; its SE is small only because the arms are paired and it rarely fires), so it is not
+counted on the scoreboard. It is tiny because the situation is rare (a commander one hit from 21
+while the defender is healthy), but it never loses and it is the correct play. Adoption:
+add both to `exp::ADOPTED` in the next SIM bump. Neither relies on the Will/Drake stand-ins
+being as strong as they are (one is a rules fact, the other a card any deck can hold).
+
+### Lookahead for the highest-regret decisions: not within the speed floor
+
+The largest regrets were combat (attacks and blocks). Could a bounded lookahead or
+play-outs choose them instead of the hand rules?
+
+- Copying a game is a small change: every field of `Game` can derive `Clone` except the
+  PRNG (`analysis::Rng`, a plain `u64`, can derive it too) and the human seat
+  (`Option<Box<HumanLink>>`, which a search copy would drop).
+- Cost: one play-out to the end costs about one game (~8 ms at 7,100-7,600 games/min/core;
+  bot_regret measured ~10 ms). The floor is 2,000 games/min/core, 30 ms per whole game.
+  A game has ~50 attack/block decisions over four seats with ~3 sensible options each, so
+  one play-out per option is ~150 games per game, and a usable estimate needs 20+ play-outs
+  per option (one play-out's result is a coin flip). Full rollouts are 1,000x or more over
+  the floor; even depth-limited ones are 100x.
+- A one-ply combat lookahead (copy, resolve combat, score) is cheap, but the block planner
+  already computes that outcome analytically (`clash`: damage through, deaths). Both fixes
+  this round were blind spots in what is scored, not a lack of depth.
+
+Conclusion: no online search for the bots. Play-outs stay offline (bot_regret finds the
+mistakes, policy_ab judges the fixes). They would fit a hero-only "advise me" mode in the
+app, where about a second per decision is fine; that needs `Rng: Clone` and a search copy
+of `Game` without the human seat.
+
+## 12 Dec: why a 4/4 reach over-performs in the sim (`CHUMP_OPEN`, bit 67)
+
+Brom reports Pet Avengers is badly overrated. The builder thread found the card plays as
+printed and the values pipeline is consistent: the sim's own paired games reward any reach
+4/4 (Magnigoth Sentry, a vanilla 4/4 reach, is ~+0.4 over a vanilla 4/4; data in
+/mnt/project-files/pet_avengers/). Bot side:
+
+- **Echo lead ranked last.** Bots responding to their own abilities on the stack would only
+  touch Echo, Perceptive Prodigy (Andrew's deck); Echo's whole card value at SIM 26 is
+  -0.00 ± 0.09 (measure_commander, 4,000 games, seed 99001). Not built.
+- **The attack hold treated a chump blocker as a real block.** Its "free attack" check and
+  its race check (an attack's damage counts half if blockable) asked only whether the
+  defender *could* block. A lone 4/4 reach kept a 5/5 flier home, though the block planner
+  predicts no block there (a 4/4 dies to it for nothing).
+
+Screens (seed 99101, 6,000 games, one seat): counting a chump-only block as no block in both
+checks loses (-0.08 mean; Thanos 75 -0.43). Only in the race check (`CHUMP_OPEN`): +0.06,
+5 of 6 decks up. The free-attack half was the losing part, so the rule is race-only.
+
+Pre-stated: seeds 99201-99208, 6,000 games, SIM 26 (b4e1a55 + rule), panel mean one-seat
+gain, adopt if the 95% t-interval is above 0; every seat on 99201-99204.
+
+- One seat: **+0.080 ± 0.012** (k=8, CI +0.051..+0.109, range +0.05..+0.16): Drake +0.20,
+  JD +0.13, T75 +0.07, Will +0.06, Spencer +0.02, Andrew 0.00.
+- Every seat (a seat that stops): -0.087 ± 0.003, the rule holds.
+
+Effect on the reach credit (secondary, not a decision; pod_compare 20,000 games, seed
+99102, all seats with the rule vs without; gain over the Dec 17 list with Red Hulk replaced):
+
+| pod | Pet Avengers | Magnigoth Sentry | Ordinary Bear |
+|---|---|---|---|
+| Will/Drake/JD, off | +0.49 | +0.14 | -0.22 |
+| Will/Drake/JD, on | +0.30 | -0.01 | -0.22 |
+| Andrew/Spencer/John, off | +0.71 | +0.48 | -0.09 |
+| Andrew/Spencer/John, on | +0.54 | +0.31 | -0.33 |
+
+Pet's edge over the base list fell by ~0.2 in both pods, but SE of each entry is ~0.15-0.18,
+and the reviewer's replication (Will/Drake/JD pod, seed 99309, 20,000 games) did **not**
+reproduce it: rule off Pet +0.33 ± 0.16, rule on +0.39 ± 0.16 (Magnigoth -0.00/+0.02, Bear
+-0.11/-0.16). So CHUMP_OPEN is a correct attack rule, **not** a fix for the Pet Avengers
+overvaluation, which needs another cause.
+
+Reviewer (PR 127 thread, SIM 27 build): one seat +0.079 ± 0.015 on seeds 99301-99306 (CI
++0.041..+0.118, 6/6 positive; mostly at the table, +0.13 vs peer +0.06); every seat -0.100 ±
+0.030 (99301-99302), so it is also a best response against a field that uses it. Forking
+paths: the race-only/free-attack split (MSH_CHUMP_MODE on seed 99101) was one extra
+comparison; the pre-chosen confirmation seeds and the reviewer's fresh seeds both hold it.
+
+## 13 Dec: decision-quality audit across all league decks; planeswalkers killed themselves (`PW_KEEP`, bit 68)
+
+Self-review (bot_regret on SIM 29 main 0c521c1, 50 games for each of the 9 league decks, GAP=5,
+seeds 99401-99409; classifier /mnt/project-files/pilot_ab/audit_sim29/classify.py). Confirmed
+points (gap >= 2 se), summed regret per 100 games, by decision type:
+
+| type | points | pts per 100 games |
+|---|---|---|
+| targeting / threat assessment | 10 | 0.4 |
+| attacks | 9 | 0.3 |
+| planeswalker ability choice | 7 | 0.3 |
+| other choices (copies, free casts, scry) | 13 | 0.4 |
+| pass / hold timing | 8 | 0.2 |
+| counter or not, instant responses | 5 | 0.1 |
+| discard, Thanos odd/even | 4 | 0.1 |
+
+The table ranks types; it is not an absolute regret level: the 2-se filter keeps only
+positive outliers (each sum is biased upward) and GAP=5 samples only a fraction of decisions
+(the totals understate full regret). "pts per 100 games" is sum of gaps / games, win-rate points.
+The tool samples no mulligan decisions, so mulligans (Forge-comparison P4) are not covered
+here. Reading the cases:
+
+- **Planeswalkers.** The bots fired a minus ability that took their own planeswalker to 0:
+  Ajani Unrelenting at 3 used its -3 (+43 for the +1), The Theorist at 2 used its -2 (+34).
+  Dying cost a flat 2 in the bots' scoring. `PW_KEEP`: dying costs the planeswalker's value
+  as a permanent. A planeswalker token keeps the flat cost: an empowered Jace token is meant to
+  be spent (with the token included, Thanos 75 lost -0.17 ± 0.07 on 99510-99517).
+- **Targeting.** The largest single case (+83): Thor's 4 damage went to creatures while the
+  runaway player was at 5 and one more point of damage was coming that turn. Too rare to
+  build alone; noted for a "finish a player in reach" rule.
+- **Attacks.** Several cases "should have swung everything at the Thanos seat" or at a
+  planeswalker. `WALKER_ATTACK` (a planeswalker an attack kills is worth its real value)
+  screened flat (all six panel decks within ±0.03, seed 99502): dropped.
+
+`PW_KEEP` confirmation (pre-stated; one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 6,000
+games, adopt if the 95% t-interval is above 0 and Thanos 75 is not below 0):
+
+- First version (tokens included), seeds 99510-99517: panel +0.833 ± 0.018 (CI +0.791..+0.875);
+  Drake +2.45, JD +2.28, Will +0.42, Andrew/Spencer +0.02, **T75 -0.17** (fails the T75 condition).
+  Every seat (99510-99513, Drake/JD/Will): -1.683 ± 0.047, holds. Secondary: Javi +0.03, Thomas +0.13.
+- Refined (tokens keep the flat cost), fresh seeds 99520-99527: **panel +0.870 ± 0.023** (k=8,
+  CI +0.816..+0.923, range +0.78..+0.97): Drake +2.49, JD +2.30, Will +0.41, Spencer +0.01,
+  Andrew +0.01, **T75 0.000 on every seed** (unchanged). Passes.
+
+Reviewer (PR 147): fresh seeds 99530-99537 +0.904 ± 0.021 (8/8; T75 0.00 every seed); every
+seat with the refined rule -1.35 (99530-99531), so it holds as a best response. Field effect:
+with PW_KEEP on for every seat, Thanos 75 as hero falls 28.74 -> 27.46 (20k, seed 9401),
+because Drake's and JD's planeswalkers stop dying: a more accurate field, not a regression;
+note it in the SIM bump. builder_gate (seed 1011): on -0.03 ± 0.41 vs off -0.19 ± 0.42.
+
+The gain sits in The Theorist, Jace Beleren decks (Drake, JD): its -2 at 2 loyalty was a
+regular suicide. Adoption: add `PW_KEEP` to `exp::ADOPTED` in the next SIM bump, and add bit 68
+to the `pilot_vs_ref_pts` reference set (METHODOLOGY 1a).
+
+## 13 Dec: burn reach, mulligans and commander timing: no headroom found
+
+Follow-ups to the decision-quality audit above. None produced a rule; all three say the
+pilot's remaining one-decision and timing mistakes are small.
+
+- **Burn that finishes a player in reach** (`BURN_REACH`, tried as bit 69, code not kept):
+  aim burn at a player when its damage plus our drains on the stack plus, before combat on our
+  turn, the attack that gets through their blockers covers their life (the audit's Thor case,
+  +83 on one decision). Screen, seed 99540, one seat, 6,000 games, 9 league decks: every deck
+  within ±0.05 and most exactly 0.000. It almost never fires. Dropped.
+- **Mulligans** (pre-registered: `research/ai/mulligan_audit.md`). New: `bot_regret
+  KINDS=mulligan` plays each keep/mulligan question out both ways, with every library
+  reshuffled right after the answer, so a mulligan draws a fresh hand in each play-out.
+  9 decks x 200 games, seeds 99601-99609, 60 play-outs a question, 2,476 questions. Pooled by
+  hand number x lands x the bot's answer, the bot's answer is never behind beyond noise:
+  shipping 0-1 landers (other answer -4.8 ± 0.6) and the strict two-land rule (-2.3 ± 0.4) are
+  right; keeping 3-5 landers is even (-0.4 to 0.0 ± 0.3-0.6). Cost per game with gaps over
+  2 SE: 0 to 0.8 win-rate points by deck, noise-inflated. One of 76 tested deck classes
+  (n >= 10) passed z >= 3 (JD, first hand, 5 lands, kept: mulligan +5.3 ± 1.6 over 15
+  hands). At z >= 3 one-sided, 76 tests expect about 0.1 chance hits (about a 10% chance of
+  any), so the hit was unlikely to be chance alone; the fresh-seed re-test is what rules it
+  out: seed 99610 (600 games), +0.3 ± 0.7 over 72 hands. Did not replicate. No rule.
+  Not covered: which cards go to the bottom after a mulligan (a separate choice the audit
+  skips; MULL_BOTTOM measured flat on 3 Dec). The tool reviews mulligans only with
+  `KINDS=mulligan`; its default sampling is unchanged, so earlier audits reproduce.
+- **Commander timing** (sizing probe, seed 99541, one seat, 6,000 games, panel T75 / Drake /
+  Will / JD / Andrew / Spencer, main 598276c = SIM 30). Two throwaway flags:
+  - "cast the commander first, first cast or re-cast, every round": T75 -2.00 ± 0.32, Drake
+    -2.77 ± 0.37, JD -1.45 ± 0.28, Will -1.11 ± 0.27, Andrew -0.25 ± 0.09, Spencer -0.01.
+  - "first cast one round past its mana value": Drake -1.06 ± 0.36, Will -0.21 ± 0.38,
+    Spencer -0.11, T75 -0.05 (the power-up wait already waits), Andrew -0.01, JD 0.000
+    (never on curve anyway).
+
+  Both directions lose, so the current timing (power-up wait for Thanos, plan value for the
+  rest) sits at or near a local optimum on these axes. Neither flag was kept. Calibration:
+  nothing adopted, so Thanos's sim-vs-real calibration does not move. (The probe also
+  confirms that Thanos's timing matters a lot: casting him eagerly costs 2 points.)
+
+## 14 Dec: SIM 32 values campaign not shipped; ties the values can't break
+
+Campaign campaign_a043502 (SIM 32) lives on branch `claude/values-sim32-1797197765` (PR 171, closed).
+Its README, PREREG_flips.md and exports A, A' and B are there.
+
+**Result.** Values A (stages 1+2) beat main on the builder bench: +0.49 ± 0.11 on seeds 747-754, and the
+reviewer got +0.24 on 755-758. Pooled over 12 seeds that is +0.41 ± 0.08. They fail the Thanos 75 gate,
+read paired (same seed in both arms): A minus main is -0.53 ± 0.09 on 1028-1031. The cut-line top-up (B)
+added nothing (+0.02 ± 0.04 over A). The pre-registered rank-flip top-up (A', stage 4) built the same
+draft and failed too: -0.49 ± 0.10 on 1032-1035. Main keeps its values. A stays parked for a later revisit.
+
+**Cause.** One pick: A's Thanos draft plays Super Villain Lockup in place of Ghalta the Unstoppable.
+- The two values tie. For Thanos, A gives Ghalta 0.47 ± 0.13 and Lockup 0.39 ± 0.13; A' gives 0.40 vs 0.39.
+  Main had Ghalta at 0.68.
+- Play prefers Ghalta. Paired over 9 gate seeds A minus main is -0.41 ± 0.11, and in the field the
+  swap measures -0.32 ± 0.17.
+- The role/removal bonus is not the cause: the draft score is about 98% measured value.
+- The filler pre-filter is asymmetric. A card with no job must clear level + 0.23 after subtracting 1 se,
+  while a card with a job (Lockup's Lock) skips the test. A symmetric version was tried as a local patch.
+  It kept Ghalta in the pool but did not change the draft, because the 0.3-point edge is under the
+  upgrade pass's 0.5 noise margin. The app's refine stage does not swap the pair either.
+  Notes: research/data/filler_benefit/NOTES.md.
+
+**Same pattern elsewhere.** In SIM 32 Ninja of the Hand plays about like a basic land in Brom's Thanos
+list (Ninja -> Swamp +0.24, trade-targets thread), yet the values keep it. That is another tie the
+values can't break at their current precision.
+
+**For the next values campaign.** Weight games toward the Thanos list. Its cards sit within about 0.1
+of each other near the cut line, at se 0.13-0.23, so a campaign spread evenly over 21 decks can't rank
+them. Pre-register extra games on owner_Thanos_75: the draft-vs-list differences and the cards around
+its cut (for example Ghalta the Unstoppable, Super Villain Lockup, Ninja of the Hand), and read the
+gate paired.
+
+## 15 Dec: a blink valued a paid ETB it couldn't pay (`ETB_PAYABLE`, bit 72)
+
+Brom's Play tab game: at his end step The Mind Stone's blink suggested Lich's Relic over
+Stony-Voiced Goblins with no mana open. The Relic's enters ability is "you may pay {2}. When
+you do, for each opponent, destroy up to one target creature or planeswalker that player
+controls": without the {2} it does nothing, so no targets were offered. `blink_gain` read the
+card's enters effects at their fixed value (`arrival_value`), whatever the board.
+
+The Relic itself plays to the rules: with {2} open it pays, and the Play tab asks one target
+per opponent (4-player test `an_unpayable_may_pay_says_so`).
+
+Fix (`arrival_now`, adopted; the bit turns it off): a blink or a copy of our own legend counts
+the part of an enters ability behind an optional "you may pay ..." only when that cost can
+be paid now (mana, life or a discard: costs that don't depend on the arriving permanent).
+The Play tab's question now says "you can't pay {2} now" instead of a bare "pay the cost?".
+
+Measurement (one seat with the bit off, sign flipped; 6,000 games per seed, seeds
+99650-99657, panel per METHODOLOGY, decision rule: adopt as a correctness fix if the
+panel mean is not negative beyond noise and Thanos 75 doesn't drop):
+- Thanos 75: +0.108 ± 0.029 (t 95% CI +0.04 to +0.18; 7 of 8 seeds positive).
+- Will: -0.007 ± 0.005 (tiny; Will's deck has Lich's Relic but no blink). Drake, JD, Andrew,
+  Spencer: exactly 0 on every seed (Spencer's Mind Stone has no paid enters ability to see).
+- Panel mean per seed: +0.017 ± 0.005 (CI +0.006 to +0.028).
+Measured on main fc08a6e (before SIM 34's trample fix); author's seeds, reviewer to replicate.
+Games changed vs main fc08a6e: 187 of 10k league games (seed 7001), 0 of 10k peer (7002).

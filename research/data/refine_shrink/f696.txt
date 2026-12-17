@@ -1,0 +1,4 @@
+row f696 env [BENCH_SEED=696] args [1000 8192] cores 4
+panel: 44 decks, 1000 games each against the table (30%) and the peer field (70%): mean win rate 23.14%
+card values: 1206 cards use stale values (measured on simulator version 22 or older; the code is at 29): re-measure to refresh them
+variant 8192: +0.00 ± 0.29 win-rate pts mean over the panel (0 of 44 decks changed; best +0.0 Thanos, the Mad Titan #1, worst +0.0 Thanos, the Mad Titan #1)

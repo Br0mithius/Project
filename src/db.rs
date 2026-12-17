@@ -351,7 +351,12 @@ pub const AVOID_FILE: &str = "avoid.txt";
 pub const KEEP_FILE: &str = "keep.txt";
 
 /// `Rules::focus_us` by default: the table treats our seat as its archenemy.
-pub const FOCUS_US: f32 = 1.5;
+/// 1.3 since SIM_VERSION 25 (12 Dec; was 1.5 from SIM 21): the refitted win predictor
+/// (`ai::exp::WIN_REFIT`) scores about 5x flatter, so the same factor focused far harder.
+/// Hero Thanos S5 vs the league under the refit (10k, seeds 25025/25026): 1.3 = 38.11 +- 0.49,
+/// 1.4 = 35.25, 1.5 = 33.01; real 37.5%. League round robin: Will 46.39 -> 41.32 (real 38),
+/// Drake 51.73 -> 50.89 (real 38). A rules.json saved with an explicit focus_us keeps it.
+pub const FOCUS_US: f32 = 1.3;
 
 fn focus_default() -> f32 {
     FOCUS_US
@@ -402,6 +407,15 @@ pub struct Rules {
     /// `examples/baseline --hero`. Not saved: a rules file loads with the default.
     #[serde(skip, default = "focus_default")]
     pub focus_us: f32,
+    /// Lab games only (`lab::play_all`, so `pod_compare --focus-opp N`): the table's
+    /// archenemy is the seat of opponent deck N (0 = the first opponent listed) instead of
+    /// ours, weighed `focus_us` times by every other player. For checking a list when another
+    /// player draws the table's attention (14 Dec, Brom: targeting shifts between sessions,
+    /// Will likely next). Two copies of deck N's file at the table: only the first is the
+    /// archenemy. A game where deck N doesn't sit (gauntlet larger than the table) has no
+    /// archenemy. `None`: the archenemy is our seat, as before. Not saved.
+    #[serde(skip)]
+    pub focus_opp: Option<usize>,
     /// Playtest lab only: a land goal for this run in place of the league's (`lab lands 25`).
     #[serde(skip)]
     pub land_goal_override: Option<u32>,
@@ -447,6 +461,7 @@ impl Default for Rules {
             roster: crate::packs::Roster::default(),
             data_dir: None,
             focus_us: FOCUS_US,
+            focus_opp: None,
             land_goal_override: None,
             lab_keep: Vec::new(),
             avoid: Vec::new(),

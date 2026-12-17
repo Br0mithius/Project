@@ -15,6 +15,7 @@
 use super::*;
 use crate::card::Card;
 use crate::gui::cards::{CARD_RATIO, CardLook, card_widget, paint_card};
+use crate::gui::token_art::{TokenArtDb, token_card};
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2, pos2, vec2};
 
 /// Something clicked on the table this frame (handled once drawing is done).
@@ -43,6 +44,8 @@ const BLOCK: Color32 = Color32::from_rgb(90, 160, 250);
 const SELECT: Color32 = Color32::from_rgb(250, 230, 90);
 const FELT: Color32 = Color32::from_rgb(22, 30, 34);
 const MAT: Color32 = Color32::from_rgb(30, 38, 44);
+/// Whose turn it is: their name and mat edge.
+const ACTIVE: Color32 = Color32::from_rgb(120, 210, 230);
 
 /// The steps of a turn, as the turn bar shows them, and how to spot each in the engine's
 /// phase text.
@@ -75,25 +78,20 @@ fn step_index(phase: &str) -> Option<usize> {
     order.iter().find(|(k, _)| p.contains(k)).map(|(_, i)| *i)
 }
 
-/// The card to draw for a permanent: the database card, or a plain stand-in for tokens.
-fn perm_card(db: &crate::db::CardDb, x: &PermView) -> Card {
+/// The card to draw for a permanent: the database card; for a token, the card it copies
+/// ("Ultron Drone token") or its Scryfall token printing (`token_art`, picked when it
+/// arrived), else a plain token frame.
+fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     if let Some(c) = db.get(&x.name) {
         return c.clone();
     }
-    Card {
-        name: x.name.clone(),
-        type_line: if x.creature {
-            "Token Creature".into()
-        } else if x.land {
-            "Land".into()
-        } else {
-            "Token".into()
-        },
-        power: x.creature.then(|| x.p.to_string()),
-        toughness: x.creature.then(|| x.t.to_string()),
-        oracle_text: x.keywords.clone(),
-        ..Default::default()
+    if x.token {
+        if let Some(c) = x.name.strip_suffix(" token").and_then(|n| db.get(n)) {
+            return c.clone();
+        }
     }
+    let db_art = TokenArtDb::shipped();
+    token_card(x, art.and_then(|k| db_art.get(k)))
 }
 
 /// The simulator's own bookkeeping lines (board summaries, AI reasoning): shown in the text
@@ -105,6 +103,46 @@ fn is_debug(line: &str) -> bool {
         || line.contains("========")
         || line.contains("hand before the draw")
         || line.contains("AI P")
+}
+
+/// How many log lines the table shows at first (more on request).
+const LOG_LINES: usize = 300;
+
+/// "R7 P3 casts X" -> (Some(7), " P3 casts X").
+fn split_round(line: &str) -> (Option<u32>, &str) {
+    if let Some(rest) = line.strip_prefix('R') {
+        let digits = rest.chars().take_while(|c| c.is_ascii_digit()).count();
+        if digits > 0 {
+            if let Ok(n) = rest[..digits].parse() {
+                return (Some(n), &rest[digits..]);
+            }
+        }
+    }
+    (None, line)
+}
+
+/// The player a log line is about: its first "P<n>" word.
+fn actor(line: &str) -> Option<usize> {
+    let w = line.split_whitespace().next()?;
+    let w = w.trim_start_matches('(');
+    w.strip_prefix('P')?
+        .trim_end_matches(|c: char| !c.is_ascii_digit())
+        .parse()
+        .ok()
+}
+
+/// A colour for each seat in the log: you in green, the others in their own tints.
+fn seat_color(p: usize, seat: usize) -> Color32 {
+    if p == seat {
+        return Color32::from_rgb(150, 225, 150);
+    }
+    const OTHERS: [Color32; 4] = [
+        Color32::from_rgb(240, 180, 120),
+        Color32::from_rgb(200, 170, 240),
+        Color32::from_rgb(130, 200, 235),
+        Color32::from_rgb(230, 150, 170),
+    ];
+    OTHERS[p % OTHERS.len()]
 }
 
 /// The card name in a choice: "Gollum the Abandoned 2/2 (P3)" or "Chandra [4] (P2)" ->
@@ -124,6 +162,18 @@ fn option_card_name(o: &str) -> &str {
         }
     }
     s.split(" (").next().unwrap_or(s).trim()
+}
+
+/// Is action `a` about the object named `name` - the permanent `perm` on the battlefield,
+/// or a card in hand or the command zone (`perm` None)? An ability of a permanent names it
+/// by id (a Jace planeswalker token has no card; two permanents can share a name); other
+/// actions by card name.
+fn on_object(a: &ActOption, name: &str, perm: Option<u32>) -> bool {
+    match (a.perm, perm) {
+        (Some(id), Some(x)) => id == x,
+        (Some(_), None) => false,
+        (None, _) => a.card.as_deref() == Some(name),
+    }
 }
 
 fn hand_card(db: &crate::db::CardDb, name: &str) -> Card {
@@ -159,13 +209,57 @@ impl GuiApp {
             self.play.hover_shown = Some(h);
         }
 
-        Panel::right("table_side")
-            .resizable(true)
-            .default_size(330.0)
-            .show(ui, |ui| self.table_side(ui, &v));
+        if Self::narrow(ui) {
+            // A phone: the side panel would leave the table no room, so it opens as a
+            // sheet from a thin bar above the table.
+            let bar = Panel::top("table_side_bar").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let label = if self.play.side_open { "Close menu & log" } else { "Menu & log" };
+                    if ui.selectable_label(self.play.side_open, label).clicked() {
+                        self.play.side_open = !self.play.side_open;
+                    }
+                });
+            });
+            let below_bar = bar.response.rect.bottom() + 4.0;
+            if self.play.side_open {
+                let screen = ctx.content_rect();
+                let mut open = true;
+                egui::Window::new("Menu & log")
+                    .id(egui::Id::unique("table_side_sheet"))
+                    .open(&mut open)
+                    .collapsible(false)
+                    .resizable(false)
+                    // Below its bar, so the bar's button still closes it.
+                    .fixed_pos(pos2(screen.min.x + 8.0, below_bar))
+                    .fixed_size(vec2(
+                        screen.width() - 32.0,
+                        (screen.max.y - below_bar - 60.0).clamp(160.0, screen.height() * 0.62),
+                    ))
+                    .show(&ctx, |ui| {
+                        ScrollArea::vertical()
+                            .id_salt("table_side_sheet_scroll")
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| self.table_side(ui, &v));
+                    });
+                if !open {
+                    self.play.side_open = false;
+                }
+            }
+        } else {
+            Panel::right("table_side")
+                .resizable(true)
+                .default_size(330.0)
+                .show(ui, |ui| self.table_side(ui, &v));
+        }
+        // Your hand and the prompt: less of a phone's height.
+        let hand_h = if Self::narrow(ui) {
+            (ctx.content_rect().height() * 0.24).clamp(150.0, 200.0)
+        } else {
+            225.0
+        };
         Panel::bottom("table_hand")
             .resizable(false)
-            .exact_size(225.0)
+            .exact_size(hand_h)
             .show(ui, |ui| {
                 egui::Frame::new().fill(FELT).show(ui, |ui| {
                     self.prompt_bar(ui, &v, ask.as_ref(), &mut clicks);
@@ -177,6 +271,7 @@ impl GuiApp {
             .frame(egui::Frame::new().fill(FELT).inner_margin(6.0))
             .show(ui, |ui| {
                 let full = ui.available_rect_before_wrap();
+                self.play.table_rect = Some(full);
                 self.play.perm_rects.clear();
                 self.play.mat_rects = vec![None; v.players.len()];
                 let opps: Vec<usize> = (0..v.players.len()).filter(|&p| p != v.seat).collect();
@@ -202,7 +297,10 @@ impl GuiApp {
                 }
                 // Top half: the opponents in equal boxes. Bottom half: the turn bar and you.
                 let gap = 6.0;
-                let half = (full.height() - gap) / 2.0;
+                // A phone's opponents get a little less than half (their boards open full
+                // size with "Open").
+                let share = if Self::narrow(ui) { 0.42 } else { 0.5 };
+                let half = (full.height() - gap) * share;
                 let n = opps.len().max(1) as f32;
                 let bw = (full.width() - gap * (n - 1.0)) / n;
                 for (k, &p) in opps.iter().enumerate() {
@@ -455,9 +553,10 @@ impl GuiApp {
             egui::Order::Foreground,
             egui::Id::unique("turn_banner"),
         ));
+        let table = self.play.table_rect.unwrap_or(screen);
         let r = Rect::from_center_size(
-            pos2(screen.center().x - 160.0, screen.center().y - 80.0),
-            vec2(420.0, 70.0),
+            pos2(table.center().x, screen.center().y - 80.0),
+            vec2(420.0f32.min(screen.width() - 24.0), 70.0),
         );
         painter.rect_filled(
             r,
@@ -474,7 +573,7 @@ impl GuiApp {
             r.center(),
             Align2::CENTER_CENTER,
             &text,
-            FontId::proportional(30.0),
+            FontId::proportional(if screen.width() < 500.0 { 22.0 } else { 30.0 }),
             Color32::WHITE.gamma_multiply(alpha),
         );
         ctx.request_repaint();
@@ -572,62 +671,95 @@ impl GuiApp {
             (format!("P{} wins - {}", w, who), WARN)
         };
         let mut action = None;
-        egui::Window::new("Game over")
+        // On a phone the window is centred and no wider than the screen.
+        let narrow = ctx.content_rect().width() < super::super::NARROW_WIDTH;
+        let (offset, max_w, title) = if narrow {
+            // A little low, so the Menu & log bar above the table stays free.
+            (vec2(0.0, 40.0), ctx.content_rect().width() - 24.0, 22.0)
+        } else {
+            (vec2(-160.0, -60.0), f32::INFINITY, 30.0)
+        };
+        // The menu sheet would sit over it: closed once when the game ends (it can be
+        // opened again for the log).
+        let end = (self.play.setup.as_ref().map_or(0, |s| s.seed), v.round);
+        if narrow && self.play.sheet_closed_at != Some(end) {
+            self.play.sheet_closed_at = Some(end);
+            self.play.side_open = false;
+        }
+        let mut window = egui::Window::new("Game over")
             .collapsible(false)
             .resizable(false)
-            .anchor(Align2::CENTER_CENTER, vec2(-160.0, -60.0))
+            .anchor(Align2::CENTER_CENTER, offset);
+        if narrow {
+            window = window.max_width(max_w);
+        }
+        window
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(text).size(30.0).strong().color(col));
+                    ui.add(egui::Label::new(RichText::new(text).size(title).strong().color(col)).wrap());
                     ui.label(RichText::new(format!("after {} rounds", v.round)).weak());
                 });
                 ui.add_space(6.0);
-                egui::Grid::new("standings").striped(true).show(ui, |ui| {
-                    ui.label(RichText::new("Player").strong());
-                    ui.label(RichText::new("Life").strong());
-                    ui.label(RichText::new("Finish").strong());
-                    ui.end_row();
-                    // Winner first, then the latest to go out.
-                    let mut order: Vec<usize> = (0..v.players.len()).collect();
-                    order.sort_by_key(|&k| {
-                        (
-                            k != w,
-                            std::cmp::Reverse(
-                                self.play
-                                    .out_round
-                                    .get(k)
-                                    .copied()
-                                    .flatten()
-                                    .unwrap_or(u32::MAX),
-                            ),
-                        )
-                    });
-                    for k in order {
+                // Winner first, then the latest to go out.
+                let mut order: Vec<usize> = (0..v.players.len()).collect();
+                order.sort_by_key(|&k| {
+                    (
+                        k != w,
+                        std::cmp::Reverse(
+                            self.play
+                                .out_round
+                                .get(k)
+                                .copied()
+                                .flatten()
+                                .unwrap_or(u32::MAX),
+                        ),
+                    )
+                });
+                let rows: Vec<(String, Color32, String, String)> = order
+                    .into_iter()
+                    .map(|k| {
                         let pl = &v.players[k];
                         let name = if k == v.seat {
                             format!("You - {}", pl.name)
                         } else {
                             format!("P{} {}", k, pl.name)
                         };
-                        ui.label(RichText::new(name).color(if k == w {
-                            col
-                        } else {
-                            Color32::LIGHT_GRAY
-                        }));
-                        ui.label(format!("{}", pl.life));
-                        ui.label(if k == w {
+                        let finish = if k == w {
                             "winner".to_string()
                         } else {
                             match self.play.out_round.get(k).copied().flatten() {
                                 Some(r) => format!("out in round {}", r),
                                 None => "still in".to_string(),
                             }
-                        });
-                        ui.end_row();
+                        };
+                        let c = if k == w { col } else { Color32::LIGHT_GRAY };
+                        (name, c, format!("{}", pl.life), finish)
+                    })
+                    .collect();
+                if narrow {
+                    // A phone: one wrapping line per player instead of a table.
+                    for (name, c, life, finish) in &rows {
+                        ui.add(
+                            egui::Label::new(RichText::new(format!("{} · life {} · {}", name, life, finish)).color(*c))
+                                .wrap(),
+                        );
                     }
-                });
+                } else {
+                    egui::Grid::new("standings").striped(true).show(ui, |ui| {
+                        ui.label(RichText::new("Player").strong());
+                        ui.label(RichText::new("Life").strong());
+                        ui.label(RichText::new("Finish").strong());
+                        ui.end_row();
+                        for (name, c, life, finish) in &rows {
+                            ui.label(RichText::new(name).color(*c));
+                            ui.label(life.as_str());
+                            ui.label(finish.as_str());
+                            ui.end_row();
+                        }
+                    });
+                }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                let buttons = |ui: &mut Ui| {
                     if ui
                         .button(RichText::new("Rematch").strong())
                         .on_hover_text("Same decks, a new shuffle")
@@ -648,7 +780,12 @@ impl GuiApp {
                     if ui.button("Look at the board").clicked() {
                         action = Some(3);
                     }
-                });
+                };
+                if narrow {
+                    ui.horizontal_wrapped(buttons);
+                } else {
+                    ui.horizontal(buttons);
+                }
             });
         match action {
             Some(0) => {
@@ -700,7 +837,18 @@ impl GuiApp {
         ui.separator();
         // The card under the pointer (from the previous frame), large.
         let name = self.play.hover_shown.clone();
-        if let Some(card) = name.as_deref().and_then(|n| self.db.get(n)).cloned() {
+        let token = self
+            .play
+            .token_hover
+            .as_ref()
+            .filter(|t| name.as_deref() == Some(t.0.as_str()))
+            .map(|t| t.1.clone());
+        if let Some(card) = name
+            .as_deref()
+            .and_then(|n| self.db.get(n))
+            .cloned()
+            .or(token)
+        {
             let w = (ui.available_width() - 8.0).min(300.0);
             let tex = self.full_texture(&card);
             ui.vertical_centered(|ui| {
@@ -747,12 +895,53 @@ impl GuiApp {
             .stick_to_bottom(true)
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                for line in self.play.log.iter().filter(|l| {
-                    (f.is_empty() || l.to_lowercase().contains(&f))
-                        && !private_to_a_bot(l, v.seat, players)
-                        && !is_debug(l)
-                }) {
-                    ui.label(RichText::new(line).small());
+                let lines: Vec<&String> = self
+                    .play
+                    .log
+                    .iter()
+                    .filter(|l| {
+                        (f.is_empty() || l.to_lowercase().contains(&f))
+                            && !private_to_a_bot(l, v.seat, players)
+                            && !is_debug(l)
+                    })
+                    .collect();
+                // The latest lines only (a whole game is thousands, laid out every frame).
+                let skip = lines
+                    .len()
+                    .saturating_sub(self.play.log_shown.max(LOG_LINES));
+                if skip > 0
+                    && ui
+                        .small_button(format!("Show {} earlier lines", skip.min(LOG_LINES)))
+                        .clicked()
+                {
+                    self.play.log_shown = self.play.log_shown.max(LOG_LINES) + LOG_LINES;
+                }
+                let mut round = None;
+                for line in &lines[skip..] {
+                    let (r, rest) = split_round(line);
+                    if r.is_some() && r != round {
+                        round = r;
+                        ui.add_space(2.0);
+                        ui.label(
+                            RichText::new(format!("Round {}", r.unwrap_or(0)))
+                                .small()
+                                .strong()
+                                .color(Color32::from_gray(150)),
+                        );
+                    }
+                    let who = actor(rest);
+                    let mut t = RichText::new(rest.trim_start()).small();
+                    if let Some(p) = who {
+                        t = t.color(seat_color(p, v.seat));
+                    }
+                    if rest.starts_with("  ") || rest.starts_with(" (") {
+                        // Detail lines under an action: indented, quieter.
+                        ui.indent(ui.next_auto_id(), |ui| {
+                            ui.label(t.weak());
+                        });
+                    } else {
+                        ui.label(t);
+                    }
                 }
             });
     }
@@ -801,6 +990,32 @@ impl GuiApp {
                     }
                     ui.separator();
                     ui.label(RichText::new(&v.phase).small().italics());
+                    // The stack, top first: what you'd be responding to.
+                    if !v.stack.is_empty() {
+                        ui.separator();
+                        ui.label(RichText::new("Stack:").small().strong().color(SELECT))
+                            .on_hover_text(
+                                "Spells and abilities waiting to resolve, top (next) first",
+                            );
+                        for it in v.stack.iter().rev() {
+                            ui.label(RichText::new(format!("P{}", it.ctrl)).small().strong());
+                            let card = hand_card(&self.db, &it.name);
+                            let r = self.table_card(ui, &card, 26.0, None, false);
+                            ui.painter().rect_stroke(
+                                r.rect,
+                                CornerRadius::from(2.0),
+                                Stroke::new(1.5, SELECT),
+                                StrokeKind::Outside,
+                            );
+                            self.note_hover(&r, &it.name);
+                            r.on_hover_text(format!(
+                                "P{}: {}{}",
+                                it.ctrl,
+                                it.name,
+                                if it.ability { " (ability)" } else { "" }
+                            ));
+                        }
+                    }
                     // What the others cast since your last decision, as cards; otherwise
                     // the latest event (the log on the right has the rest).
                     let casts = self.play.fresh_casts.clone();
@@ -859,7 +1074,7 @@ impl GuiApp {
         let stroke = if aimed {
             Stroke::new(2.5, ATTACK)
         } else if v.active == p {
-            Stroke::new(1.5, Color32::from_rgb(120, 140, 150))
+            Stroke::new(2.0, ACTIVE.gamma_multiply(0.8))
         } else {
             Stroke::new(1.0, Color32::from_rgb(50, 60, 66))
         };
@@ -874,98 +1089,85 @@ impl GuiApp {
                 ui.set_min_size(inner);
                 ui.set_max_size(inner);
                 let top = ui.cursor().min.y;
-                // Header: name, life, zones.
-                ui.horizontal_wrapped(|ui| {
-                    let life_col = if !pl.alive {
-                        Color32::DARK_GRAY
-                    } else if pl.life <= 10 {
-                        BAD
-                    } else {
-                        Color32::WHITE
-                    };
-                    ui.label(
+                // Header, row 1: life, name, the command zone and the buttons.
+                let phone = Self::narrow(ui);
+                let life_col = if !pl.alive {
+                    Color32::DARK_GRAY
+                } else if pl.life <= 10 {
+                    BAD
+                } else {
+                    Color32::WHITE
+                };
+                // How much life moved since your last decision, flashing in and settling.
+                let d = self.play.life_delta.get(p).copied().unwrap_or(0);
+                let flash = self.play.fade(ui.ctx(), 1.2);
+                ui.horizontal(|ui| {
+                    let life = ui.label(
                         RichText::new(format!("{}", pl.life))
-                            .size(if me { 26.0 } else { 22.0 })
+                            .size(if me {
+                                26.0
+                            } else if phone {
+                                18.0
+                            } else {
+                                22.0
+                            })
                             .strong()
                             .color(life_col),
                     );
-                    // How much it moved since your last decision.
-                    let d = self.play.life_delta.get(p).copied().unwrap_or(0);
                     if d != 0 {
-                        ui.label(RichText::new(format!("{:+}", d)).strong().color(if d < 0 {
-                            BAD
-                        } else {
-                            GOOD
-                        }));
+                        let c = if d < 0 { BAD } else { GOOD };
+                        // A ring that fades out over a second after the change.
+                        if flash > 0.01 {
+                            ui.painter().rect_stroke(
+                                life.rect.expand(2.0 + 4.0 * (1.0 - flash)),
+                                CornerRadius::from(6.0),
+                                Stroke::new(2.0, c.gamma_multiply(flash)),
+                                StrokeKind::Outside,
+                            );
+                        }
+                        ui.label(RichText::new(format!("{:+}", d)).strong().color(c));
                     }
-                    ui.vertical(|ui| {
-                        ui.label(
-                            RichText::new(if me {
-                                format!("You - {}", pl.name)
-                            } else {
-                                format!("P{} {}", p, pl.name)
-                            })
-                            .strong(),
-                        );
-                        let mut bits = vec![
-                            format!("hand {}", pl.hand_count),
-                            format!("library {}", pl.library),
-                            format!("graveyard {}", pl.graveyard.len()),
-                        ];
-                        if !pl.exile.is_empty() {
-                            bits.push(format!("exile {}", pl.exile.len()));
+                    let name = if me {
+                        format!("You - {}", pl.name)
+                    } else if phone {
+                        // Just the seat: the commander is on the mat, and "Open" shows all.
+                        format!("P{}", p)
+                    } else {
+                        format!("P{} {}", p, pl.name)
+                    };
+                    let mut name_txt = RichText::new(name).strong();
+                    if v.active == p {
+                        name_txt = name_txt.color(ACTIVE);
+                    }
+                    // "Expand" on the right; the name takes what is left and is cut short.
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if expandable
+                            && ui
+                                .small_button(if phone { "Open" } else { "Expand" })
+                                .on_hover_text("Fill the table with this board")
+                                .clicked()
+                        {
+                            self.play.focus_opp = Some(p);
                         }
-                        if pl.poison > 0 {
-                            bits.push(format!("poison {}", pl.poison));
-                        }
-                        if pl.floating > 0 {
-                            bits.push(format!("{} floating", pl.floating));
-                        }
-                        ui.label(RichText::new(bits.join(" · ")).small().weak());
-                        // Opponents' hands as card backs.
-                        if !me && pl.hand_count > 0 {
-                            let n = pl.hand_count.min(12);
-                            let (r, _) = ui.allocate_exact_size(
-                                vec2(8.0 * n as f32 + 10.0, 14.0),
-                                Sense::hover(),
-                            );
-                            for k in 0..n {
-                                let c = Rect::from_min_size(
-                                    r.min + vec2(8.0 * k as f32, 0.0),
-                                    vec2(10.0, 14.0),
-                                );
-                                ui.painter().rect_filled(
-                                    c,
-                                    CornerRadius::from(2.0),
-                                    Color32::from_rgb(70, 50, 40),
-                                );
-                                ui.painter().rect_stroke(
-                                    c,
-                                    CornerRadius::from(2.0),
-                                    Stroke::new(1.0, Color32::from_rgb(150, 120, 80)),
-                                    StrokeKind::Inside,
-                                );
-                            }
-                        }
-                        if !pl.commander_damage.is_empty() {
-                            ui.label(
-                                RichText::new(format!(
-                                    "commander damage: {}",
-                                    pl.commander_damage.join(", ")
-                                ))
-                                .small()
-                                .color(WARN),
-                            );
-                        }
-                        if !pl.alive {
-                            ui.label(RichText::new("out of the game").color(BAD));
-                        }
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.add(egui::Label::new(name_txt).truncate());
+                        });
                     });
-                    // Command zone and graveyard as small cards.
+                });
+                // Row 2: the command zone, hand, library, graveyard and exile, poison,
+                // commander damage; opponents' hands as backs.
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
                     for (name, tax) in &pl.command {
                         let card = hand_card(&self.db, name);
-                        let r =
-                            self.table_card(ui, &card, if me { 46.0 } else { 34.0 }, None, false);
+                        let w = if me {
+                            40.0
+                        } else if phone {
+                            22.0
+                        } else {
+                            30.0
+                        };
+                        let r = self.table_card(ui, &card, w, None, false);
                         self.note_hover(&r, name);
                         // Castable from here: glow like a playable hand card.
                         if me {
@@ -995,14 +1197,65 @@ impl GuiApp {
                             clicks.push(Click::Command(name.clone()));
                         }
                     }
-                    if !pl.graveyard.is_empty() || !pl.exile.is_empty() {
-                        if ui
-                            .small_button("zones")
+                    let mut bits = vec![
+                        format!("hand {}", pl.hand_count),
+                        format!("library {}", pl.library),
+                    ];
+                    if pl.poison > 0 {
+                        bits.push(format!("poison {}", pl.poison));
+                    }
+                    if pl.floating > 0 {
+                        bits.push(format!("{} floating", pl.floating));
+                    }
+                    ui.label(RichText::new(bits.join(" · ")).small().weak());
+                    if (!pl.graveyard.is_empty() || !pl.exile.is_empty())
+                        && ui
+                            .small_button(format!(
+                                "graveyard {}{}",
+                                pl.graveyard.len(),
+                                if pl.exile.is_empty() {
+                                    String::new()
+                                } else {
+                                    format!(" · exile {}", pl.exile.len())
+                                }
+                            ))
                             .on_hover_text("Graveyard and exile, as cards")
                             .clicked()
-                        {
-                            self.play.zone_view = Some(p);
+                    {
+                        self.play.zone_view = Some(p);
+                    }
+                    if !me && pl.hand_count > 0 && !phone {
+                        let n = pl.hand_count.min(12);
+                        let (r, _) = ui
+                            .allocate_exact_size(vec2(6.0 * n as f32 + 8.0, 12.0), Sense::hover());
+                        for k in 0..n {
+                            let c = Rect::from_min_size(
+                                r.min + vec2(6.0 * k as f32, 0.0),
+                                vec2(8.0, 12.0),
+                            );
+                            ui.painter().rect_filled(
+                                c,
+                                CornerRadius::from(2.0),
+                                Color32::from_rgb(70, 50, 40),
+                            );
+                            ui.painter().rect_stroke(
+                                c,
+                                CornerRadius::from(2.0),
+                                Stroke::new(1.0, Color32::from_rgb(150, 120, 80)),
+                                StrokeKind::Inside,
+                            );
                         }
+                    }
+                    if !pl.commander_damage.is_empty() {
+                        ui.label(
+                            RichText::new(format!("cmdr dmg {}", pl.commander_damage.join(", ")))
+                                .small()
+                                .color(WARN),
+                        )
+                        .on_hover_text("Commander damage taken (21 from one commander loses)");
+                    }
+                    if !pl.alive {
+                        ui.label(RichText::new("out of the game").small().color(BAD));
                     }
                     // Aiming attacks: a button on the mat (the whole frame being clickable
                     // took clicks meant for the cards on it).
@@ -1088,17 +1341,6 @@ impl GuiApp {
         if let Some(m) = self.play.mat_rects.get_mut(p) {
             *m = Some(resp.rect);
         }
-        // Opponents' boards open full size from a button in the corner.
-        if expandable {
-            let r = Rect::from_min_size(resp.rect.right_top() + vec2(-66.0, 6.0), vec2(60.0, 20.0));
-            if ui
-                .put(r, egui::Button::new(RichText::new("Expand").small()))
-                .on_hover_text("Fill the table with this board")
-                .clicked()
-            {
-                self.play.focus_opp = Some(p);
-            }
-        }
     }
 
     /// A card on the table (with the real image when downloaded), recording the hover.
@@ -1153,33 +1395,47 @@ impl GuiApp {
         count: usize,
         clicks: &mut Vec<Click>,
     ) {
-        let card = perm_card(&self.db, x);
+        let art = self.play.token_pick.get(&x.id).copied().flatten();
+        let card = perm_card(&self.db, x, art);
         let badge = (count > 1).then(|| format!("x{}", count));
         let resp = self.table_card(ui, &card, w, badge, false);
         let rect = resp.rect;
         self.play.perm_rects.insert(x.id, rect);
         self.note_hover(&resp, &x.name);
+        if resp.hovered() && x.token {
+            self.play.token_hover = Some((x.name.clone(), card.clone()));
+        }
         let painter = ui.painter_at(rect.expand(3.0));
         let small = FontId::proportional((w * 0.17).clamp(9.0, 13.0));
         if x.tapped {
+            // Dimmed, with a turned-card mark in the corner (a word across every tapped
+            // land drowned the board).
             painter.rect_filled(
                 rect,
                 CornerRadius::from(w * 0.05),
-                Color32::from_black_alpha(130),
+                Color32::from_black_alpha(120),
             );
-            painter.text(
-                rect.center(),
-                Align2::CENTER_CENTER,
-                "TAPPED",
-                small.clone(),
-                Color32::from_gray(210),
+            let d = (w * 0.26).clamp(10.0, 20.0);
+            let chip = Rect::from_min_size(rect.left_top() + vec2(3.0, w * 0.22), vec2(d, d));
+            painter.rect_filled(
+                chip,
+                CornerRadius::from(3.0),
+                Color32::from_black_alpha(200),
+            );
+            // A small card turned sideways.
+            let c = Rect::from_center_size(chip.center(), vec2(d * 0.7, d * 0.5));
+            painter.rect_stroke(
+                c,
+                CornerRadius::from(1.5),
+                Stroke::new(1.4, Color32::from_gray(220)),
+                StrokeKind::Inside,
             );
         }
         // Outline: what this card is doing, or can do, right now.
         let mut outline: Option<Color32> = None;
         match ask {
             Some(Ask::Act { actions, .. }) => {
-                if let Some(a) = actions.iter().find(|a| a.card.as_deref() == Some(&x.name)) {
+                if let Some(a) = actions.iter().find(|a| on_object(a, &x.name, Some(x.id))) {
                     outline = Some(if a.payable {
                         GLOW_PAY
                     } else if a.auto_ok {
@@ -1679,7 +1935,7 @@ impl GuiApp {
             match ask {
                 Some(Ask::Act { actions, .. }) => actions
                     .iter()
-                    .filter(|a| a.card.as_deref() == Some(name))
+                    .filter(|a| on_object(a, name, None))
                     .map(|a| {
                         if a.payable {
                             GLOW_PAY
@@ -1780,32 +2036,47 @@ impl GuiApp {
             Ask::Pay { .. } => "Pay the cost",
             _ => return,
         };
-        egui::Window::new(title)
-            // Its own id for the opening hand: a window keeps where it was last shown.
-            .id(egui::Id::unique(if matches!(ask, Ask::Mulligan { .. }) {
-                "table_overlay_hand"
-            } else {
-                "table_overlay"
-            }))
-            .default_pos({
-                // Over your hand (not needed while choosing), so the boards with the
-                // targets stay in view; the opening hand sits in the middle.
-                let r = ctx.content_rect();
-                match &ask {
-                    Ask::Mulligan { .. } => pos2(r.center().x - 330.0, 150.0),
-                    _ => pos2(r.center().x - 360.0, r.bottom() - 330.0),
-                }
-            })
-            .movable(true)
-            .collapsible(false)
-            .resizable(false)
+        let screen = ctx.content_rect();
+        let table = self.play.table_rect.unwrap_or(screen);
+        let phone = screen.width() < super::super::NARROW_WIDTH;
+        // Where it opens: the opening hand in the middle; paying over the opponents (you
+        // click your own lands); everything else over your hand, growing up from the
+        // bottom, so the boards with the targets stay in view. On a phone: a sheet along
+        // the bottom, as wide as the screen. Each kind keeps where you last dragged it.
+        let (key, pivot, pos) = match &ask {
+            Ask::Mulligan { .. } => ("table_overlay_hand", Align2::CENTER_CENTER, table.center()),
+            Ask::Pay { .. } => (
+                "table_overlay_pay",
+                Align2::CENTER_TOP,
+                pos2(table.center().x, table.top() + 8.0),
+            ),
+            _ => (
+                "table_overlay",
+                Align2::CENTER_BOTTOM,
+                pos2(table.center().x, screen.bottom() - 8.0),
+            ),
+        };
+        let mut win = egui::Window::new(title).collapsible(false).resizable(false);
+        win = if phone {
+            win.id(egui::Id::unique("table_overlay_phone"))
+                .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -6.0))
+                .max_width(screen.width() - 24.0)
+                .max_height(screen.height() * 0.6)
+        } else {
+            win.id(egui::Id::unique(key))
+                .pivot(pivot)
+                .default_pos(pos)
+                .movable(true)
+                .max_width((screen.width() - 40.0).min(820.0))
+        };
+        win
             .show(ctx, |ui| {
                 if let Ask::Mulligan { hand, mulligans, suggest_keep } = &ask {
                     ui.label(format!("Mulligans so far: {}", mulligans));
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         for name in hand {
                             let card = hand_card(&self.db, name);
-                            let r = self.table_card(ui, &card, 92.0, None, false);
+                            let r = self.table_card(ui, &card, if phone { 64.0 } else { 92.0 }, None, false);
                             self.note_hover(&r, name);
                         }
                     });
@@ -1844,10 +2115,16 @@ impl GuiApp {
                             .small()
                             .weak(),
                         );
-                        let w = if options.len() > 8 { 70.0 } else { 92.0 };
+                        let w: f32 = if phone {
+                            58.0
+                        } else if options.len() > 8 {
+                            70.0
+                        } else {
+                            92.0
+                        };
                         let mut toggled = None;
                         ui.horizontal_wrapped(|ui| {
-                            ui.set_max_width(9.0 * (w + 8.0));
+                            ui.set_max_width((9.0 * (w + 8.0)).min(ui.available_width()));
                             for (k, name) in names.iter().enumerate() {
                                 let card = hand_card(&self.db, name.as_deref().unwrap_or(""));
                                 // Whose it is (a permanent on the table) and the bot's pick.
@@ -1978,13 +2255,13 @@ impl GuiApp {
             Command,
             Field,
         }
-        let card_actions = |name: &str, from: From| -> Vec<(String, Answer)> {
+        let card_actions = |name: &str, from: From, perm: Option<u32>| -> Vec<(String, Answer)> {
             let cast = |l: &str| l.starts_with("Cast ") || l.starts_with("Play land");
             match ask {
                 Ask::Act { actions, .. } => actions
                     .iter()
                     .enumerate()
-                    .filter(|(_, a)| a.card.as_deref() == Some(name))
+                    .filter(|(_, a)| on_object(a, name, perm))
                     .filter(|(_, a)| match from {
                         From::Hand => cast(&a.label) && !a.label.contains("command zone"),
                         From::Command => a.label.contains("command zone"),
@@ -2041,7 +2318,7 @@ impl GuiApp {
                 if !matches!(ask, Ask::Act { .. }) {
                     return;
                 }
-                let items = card_actions(&name, From::Hand);
+                let items = card_actions(&name, From::Hand, None);
                 match items.len() {
                     0 => self.status = format!("{} can't be played right now.", name),
                     1 => self.play_send(items[0].1.clone()),
@@ -2049,7 +2326,7 @@ impl GuiApp {
                 }
             }
             Click::Command(name) => {
-                let items = card_actions(&name, From::Command);
+                let items = card_actions(&name, From::Command, None);
                 match items.len() {
                     0 => self.status = format!("{} can't be cast right now.", name),
                     1 => self.play_send(items[0].1.clone()),
@@ -2108,7 +2385,7 @@ impl GuiApp {
                         }
                     }
                     _ => {
-                        let mut items = card_actions(&x.name, From::Field);
+                        let mut items = card_actions(&x.name, From::Field, Some(x.id));
                         // Tapping for mana.
                         if self.play.edits_ok {
                             if let Some(s) = v.sources.iter().find(|s| s.id == id) {
@@ -2158,6 +2435,26 @@ impl GuiApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn abilities_go_to_the_permanent_by_id_cast_options_by_name() {
+        let jace = ActOption { label: "Jace: [-1]: surveil 1.".into(), perm: Some(7), ..Default::default() };
+        assert!(on_object(&jace, "Jace", Some(7)), "a card-less token's ability is on it");
+        assert!(!on_object(&jace, "Jace", Some(8)), "not on another permanent of that name");
+        assert!(!on_object(&jace, "Jace", None), "nor on a card in hand");
+        let cast = ActOption { label: "Cast Opt".into(), card: Some("Opt".into()), ..Default::default() };
+        assert!(on_object(&cast, "Opt", None));
+        assert!(on_object(&cast, "Opt", Some(3)), "options without a permanent go by name");
+    }
+
+    #[test]
+    fn log_lines_split_into_round_and_actor() {
+        assert_eq!(split_round("R7 P3 casts X"), (Some(7), " P3 casts X"));
+        assert_eq!(split_round("Round over"), (None, "Round over"));
+        assert_eq!(actor(" P3 casts X"), Some(3));
+        assert_eq!(actor("  (P0 lets the bot play)"), Some(0));
+        assert_eq!(actor("  Bojuka Bog targets P1"), None);
+    }
 
     #[test]
     fn choice_options_name_their_cards() {

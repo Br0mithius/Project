@@ -1,0 +1,21 @@
+refine stage: 1496 s, changed the auto-build
+== Thor Odinson round 1 (848 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.61 with pairs (gamma 0, lambda 2.7780637800759713), 3.61 cards only, 5.26 predicting 0, noise floor 2.53
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.56, cards-only model 3.56, builder's scores 4.44 (rescaled 4.05), predicting 0 11.33. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.49 [95% -1.31, +0.35]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Way of the Pyromancer +0.16; Chandra, Torch of Defiance +0.04; Liliana the Faultless +0.03; Murdock's Crusade +0.03; Iron Hills Stalwart -0.02; Hinterland Sanctifier -0.03
+  weakest deck cards (model): Kiora of Fire and Ashes -0.31; Take Up the Shield -0.31; Lyra Dawnbringer -0.15; Generous Revival -0.15; Exemplar of Light -0.14; Surgical Precision -0.05
+optimiser took 2344 s
+thorough swap search: 1312 s, no change
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+judged [search opponents] auto-build vs start: -0.91 ± 0.24 (table -0.77 ± 0.33, league -0.97 ± 0.32; 6000 games per set)
+
+thread '<unnamed>' (3356) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 59
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (3355) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+
+thread 'main' (2169) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

@@ -1,0 +1,85 @@
+refined start in 1 s
+== Zetalpa, Primal Dawn round 1 (918 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 2.59 with pairs (gamma 0.1, lambda 0.3771953187341932), 2.59 cards only, 7.78 predicting 0, noise floor 4.33
+Proposal (predicted +6.82): out Fateshaper Aspirant, Fíli the Pathfinder, Kindred Judgment, Leyline Axe, Take Up the Shield, The Prismatic Piper | in Hedron Archive, Enlightened Confidant, Roads Go Ever, Ever On, Worn Powerstone, Solemn Simulacrum, Karn, Argent Defender
+Confirmed on fresh games: +5.70 ± 0.53 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.76; Hedron Archive +0.76; Solemn Simulacrum +0.35; Karn, Argent Defender +0.15; Worn Powerstone +0.06; Enlightened Confidant -0.05
+  weakest deck cards (model): Leyline Axe -1.13; Kindred Judgment -0.91; Take Up the Shield -0.75; Captain America's Shield -0.74; Fateshaper Aspirant -0.65; The Prismatic Piper -0.64
+  pair +0.06: out Crystal Barricade + in Roads Go Ever, Ever On
+  pair -0.06: out Captain Marvel, Earth's Protector + in Solemn Simulacrum
+  pair +0.05: out The Prismatic Piper + in Felidar Savior
+  pair +0.05: in Memory Trap + in Worn Powerstone
+  pair -0.05: in Web Up + in Darksteel Colossus
+  pair -0.05: out Mazemind Tome + out Scrawling Crawler
+  pair -0.05: out Inspiring Overseer + in Enlightened Confidant
+  pair +0.05: out Captain America's Shield + in Charming Prince
+== Zetalpa, Primal Dawn round 2 (901 s)
+480 variants, 78 features (42 in the deck, 36 bench). Held-out error: 2.96 with pairs (gamma 0.1, lambda 0.19752225630109488), 3.00 cards only, 11.56 predicting 0, noise floor 4.59
+Proposal (predicted +5.34): out Ancestor Dragon, Captain America's Shield, Crystal Barricade, Gilded Lotus, Lyra Dawnbringer, Super-Soldier Serum | in Kindred Judgment, Memory Trap, Soul-Guide Lantern, Exemplar of Light, Hinterland Sanctifier, Mind Stone
+Confirmed on fresh games: +2.76 ± 0.55 -> kept
+  best bench cards (model): Soul-Guide Lantern +0.42; Mind Stone +0.21; Kindred Judgment -0.04; Exemplar of Light -0.27; Thought Vessel -0.30; Hinterland Sanctifier -0.37
+  weakest deck cards (model): Captain America's Shield -1.40; Super-Soldier Serum -1.21; Ancestor Dragon -0.76; Crystal Barricade -0.74; Gilded Lotus -0.70; Lyra Dawnbringer -0.68
+  pair -0.11: in Web Up + in Exemplar of Light
+  pair -0.10: out Hedron Archive + in Darksteel Colossus
+  pair +0.10: out Super-Soldier Serum + in Long-Bodied Grey Dog
+  pair +0.10: out The Vision + in Charming Prince
+  pair +0.10: in Arcane Signet + in Stone by Sunlight
+  pair +0.10: out Sol Ring + in Fireshrieker
+  pair +0.10: out Mazemind Tome + in Memory Trap
+  pair +0.09: in Long-Bodied Grey Dog + in Dazzling Angel
+optimiser took 1820 s
+optimised vs start on gate games: +9.29 ± 0.51
+final deck (Zetalpa, Primal Dawn):
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Enlightened Confidant
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Hinterland Sanctifier
+1 Inspiring Overseer
+1 Karn, Argent Defender
+1 Kindred Judgment
+1 Mazemind Tome
+1 Memory Trap
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Worn Powerstone
+

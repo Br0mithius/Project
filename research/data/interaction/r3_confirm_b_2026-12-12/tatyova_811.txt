@@ -1,0 +1,28 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (1300 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.93 with pairs (gamma 0.3, lambda 0.620430367074871), 5.94 cards only, 10.70 predicting 0, noise floor 4.10
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.26, cards-only model 5.26, builder's scores 10.37 (rescaled 6.26), predicting 0 24.40. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.00 [95% -1.91, -0.12]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Elvish Regrower +0.23; Wood Elves +0.20; Tam's Resistance +0.14; Pelakka Wurm +0.13; Island +0.00; Extravagant Replication -0.02
+  weakest deck cards (model): Grappling Kraken -1.08; The Wondrous Wasp -0.64; Traxos, Academy Guardian -0.60; Surveillance Phantasm -0.58; Self-Reflection -0.49; Ms. Marvel, Kamala Khan -0.47
+  pair -0.12: out Sol Ring + in Archive Arbiter
+  pair -0.12: out Way of the Paradox + in Fog Bank
+  pair +0.11: in Archive Arbiter + in Restorative Technique
+  pair +0.11: in Rampaging Baloths + in Beorn's Hospitality
+  pair +0.11: out Arcane Signet + in Pym Particles
+  pair +0.10: out Arcane Signet + in Justice, Vance Astrovik
+  pair +0.10: out Loot, Exuberant Explorer + in Restorative Technique
+  pair -0.10: out She-Hulk, Jade Defender + in Run Away Together
+optimiser took 3102 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 6000 games per set)
+
+thread '<unnamed>' (3358) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (3360) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+
+thread 'main' (2193) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

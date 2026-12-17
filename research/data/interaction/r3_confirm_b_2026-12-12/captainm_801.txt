@@ -1,0 +1,82 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Captain Marvel, Earth's Protector round 1 (1186 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.74 with pairs (gamma 0.3, lambda 0.6275263025855466), 4.79 cards only, 10.17 predicting 0, noise floor 3.92
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.80, cards-only model 4.80, builder's scores 7.86 (rescaled 6.77), predicting 0 23.59. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.97 [95% -3.96, -0.22]
+Proposal (predicted +7.75 ± 2.07): out Ancestor Dragon, Fateshaper Aspirant, Fellwar Stone, Gilded Lotus, Lyra Dawnbringer, The Prismatic Piper | in Long-Bodied Grey Dog, Captain America, Super-Soldier, The Ten Rings, Roads Go Ever, Ever On, Solemn Simulacrum, Karn, Argent Defender
+Confirmed on fresh games: +8.55 ± 0.53 -> kept
+  best bench cards (model): The Ten Rings +1.86; Captain America, Super-Soldier +0.39; Roads Go Ever, Ever On +0.11; Solemn Simulacrum +0.10; Karn, Argent Defender +0.07; Long-Bodied Grey Dog +0.02
+  weakest deck cards (model): The Prismatic Piper -1.14; Ancestor Dragon -0.76; Fateshaper Aspirant -0.70; Fellwar Stone -0.58; Fíli the Pathfinder -0.43; Kindred Judgment -0.38
+  pair +0.14: out Helpful Hunter + in The Ten Rings
+  pair -0.12: in Thought Vessel + in Healer's Hawk
+  pair -0.11: out The Sentry, Golden Guardian + in Exemplar of Light
+  pair +0.11: out Valkyrie's Call + in Thought Vessel
+  pair +0.11: in The Ten Rings + in Crusader of Odric
+  pair -0.11: out Helpful Hunter + in Stasis Snare
+  pair -0.11: out Gleaming Splendor + out Hero in Training
+  pair +0.11: out The Vision + in Archive Arbiter
+== Captain Marvel, Earth's Protector round 2 (1177 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.25 with pairs (gamma 0, lambda 0.6506578745555088), 4.25 cards only, 12.02 predicting 0, noise floor 4.74
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.70, cards-only model 4.68, builder's scores 12.65 (rescaled 7.87), predicting 0 34.03. Pairs - cards +0.02 [95% -0.13, +0.20]; cards - builder -3.19 [95% -5.53, -1.00]
+Proposal (predicted +2.81 ± 0.92): out Basilisk Collar, Generous Revival, Helpful Hunter, Karn, Argent Defender, Super-Soldier Serum, Valkyrie's Call | in Fellwar Stone, Arcane Signet, Surgical Precision, Thought Vessel, Hinterland Sanctifier, Mind Stone
+Confirmed on fresh games: +0.09 ± 0.56 -> not kept
+  best bench cards (model): Fellwar Stone +0.05; Surgical Precision -0.05; Mind Stone -0.08; Arcane Signet -0.09; Hinterland Sanctifier -0.13; Thought Vessel -0.17
+  weakest deck cards (model): Valkyrie's Call -0.82; Basilisk Collar -0.63; Generous Revival -0.59; Super-Soldier Serum -0.57; Helpful Hunter -0.39; Take Up the Shield -0.33
+optimiser took 4164 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +10.50 ± 0.53 (table +6.93 ± 0.71, league +12.03 ± 0.70; 6000 games per set)
+judged [held-out peer half] optimised vs start: +9.07 ± 0.69 (table -, league +9.07 ± 0.69; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.07 ± 0.71 (table -, league +6.07 ± 0.71; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Karn, Argent Defender
+1 Kindred Judgment
+1 Leyline Axe
+1 Long-Bodied Grey Dog
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Super-Soldier Serum
+1 Surveillance Room
+1 Take Up the Shield
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

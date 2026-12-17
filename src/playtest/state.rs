@@ -363,13 +363,14 @@ struct RecalcPlayerValues {
     free_next: Option<(u8, u16)>,
     attacked_power: i16,
     attack_bonus: Option<(i16, i16, u32)>,
-    no_max_hand: bool,
+    no_max_hand: u32,
     drew_from_empty: bool,
     noncombat_damaged_turn: bool,
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
     mountain_bonus: u32,
     jace_instant: u32,
+    next_uncounterable: u32,
     identity: u8,
 }
 
@@ -661,6 +662,7 @@ impl RecalcInputs {
             attack_def: _,
             unblocked: _,
             sneaked: _,
+            enter_as_food: _,
             block_of: _,
             must_target: _,
             defer_damaged: _,
@@ -800,6 +802,7 @@ impl RecalcInputs {
                 gy_start,
                 mountain_bonus,
                 jace_instant,
+                next_uncounterable,
                 identity,
                 grave_in: _,
             } = px;
@@ -956,6 +959,10 @@ impl RecalcInputs {
             piece!(
                 to.values.jace_instant != *jace_instant,
                 to.values.jace_instant = *jace_instant
+            );
+            piece!(
+                to.values.next_uncounterable != *next_uncounterable,
+                to.values.next_uncounterable = *next_uncounterable
             );
             piece!(
                 to.values.identity != *identity,
@@ -1130,6 +1137,11 @@ pub struct Perm {
     /// Its colours and creature types are set by an Aura ("is a green and white Citizen":
     /// Witness Protection) - the printed ones come back when it leaves.
     pub retyped: bool,
+    /// The creature type an Aura adds "in addition to its other types" ("enchanted
+    /// permanent is a Construct creature ...": Puppet Crafting), taken away when it leaves.
+    pub aura_sub: Option<String>,
+    /// A card turned into a Food artifact (Supper for Spiders): it has a Food's ability too.
+    pub food: bool,
     /// The colour chosen "as ~ enters" (Heraldic Banner, Uncharted Haven): one WUBRG bit.
     pub chosen_color: u8,
     /// The creature type chosen "as ~ enters" (Banner of Kinship): a `restrict` subtype id.
@@ -1395,6 +1407,8 @@ pub const RETURNS_TREASURE: u8 = 4;
 
 /// `Pending::ability` values from here on are emblem abilities (`SimCard::emblems`).
 pub const EMBLEM_BASE: u16 = 0x4000;
+/// Where the indices of borrowed abilities start (`Game::borrowed`).
+pub const BORROW_BASE: usize = 192;
 /// `Pending::ability` of a ward trigger (CR 702.21a): its source is the warded permanent
 /// (`snapshot` as it was), its `subject` the stack id of the spell or ability that targeted
 /// it, whose controller pays or it is countered (`Game::resolve_ward`).
@@ -1522,6 +1536,12 @@ pub struct SpellOnStack {
     /// when it has left the stack.
     pub outer: (Option<(CardRef, bool)>, Option<i32>),
     pub outer_split: bool,
+    /// A copy of a spell (CR 707.10): it isn't cast and has no card; it ceases to exist
+    /// when it leaves the stack, resolved or countered (707.10a).
+    pub copy: bool,
+    /// This spell can't be countered ("the next spell you cast this turn can't be
+    /// countered": Theorist's Proxy).
+    pub protected: bool,
 }
 
 /// Context for resolving a spell's own abilities.
@@ -2136,6 +2156,9 @@ pub struct GameExtra {
     /// Permanents that entered attacking during this combat (sneak), for `combat` to add
     /// to its attacks.
     pub sneaked: Vec<(u32, super::combat::Def)>,
+    /// The card entering now is a Food artifact as it enters (Supper for Spiders), so it
+    /// never enters as a creature (CR 614.12).
+    pub enter_as_food: bool,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
@@ -2220,8 +2243,9 @@ impl Drop for SourcesScope<'_> {
 /// Per-player facts beyond the core zones and counts.
 #[derive(Debug, Clone, Default)]
 pub struct PlayerExtra {
-    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation).
-    pub no_max_hand: bool,
+    /// "You have no maximum hand size for the rest of the game" (Finale of Revelation): the
+    /// effect's timestamp (CR 613.7), 0 for none.
+    pub no_max_hand: u32,
     /// How many times each card of the list has been put into this player's graveyard
     /// (`Player::grave_push`): a card that left and came back is a new object (CR 400.7),
     /// no longer a target announced before (`card_subject`).
@@ -2254,6 +2278,9 @@ pub struct PlayerExtra {
     /// The turn Jace's Machinations lets its Jaces' loyalty abilities be activated any time
     /// an instant could be cast.
     pub jace_instant: u32,
+    /// "The next spell you cast this turn can't be countered" (Theorist's Proxy): the turn
+    /// it lasts plus one, 0 for none.
+    pub next_uncounterable: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
 }
@@ -2524,6 +2551,11 @@ impl<'a> Game<'a> {
                 let c = self.card(r);
                 match (&c.back, perm.transformed) {
                     (Some(b), true) => &b.abilities,
+                    _ if perm.food => c.food_abilities.get_or_init(|| {
+                        let mut v = c.abilities.clone();
+                        v.extend(token_abilities(Tok::Food).iter().cloned());
+                        v
+                    }),
                     _ => &c.abilities,
                 }
             }
@@ -2534,6 +2566,91 @@ impl<'a> Game<'a> {
             },
             (t, _) => token_abilities(t),
         }
+    }
+
+    /// The activated abilities a permanent borrows from cards in its controller's graveyard
+    /// ("Thranduil has all activated abilities of all Elf cards in your graveyard"): each as
+    /// (the lending card, its ability index), in graveyard order. Mana abilities are left out
+    /// (they make Thranduil a mana source, `sources`), and so are abilities that work only
+    /// from the graveyard.
+    pub fn borrowed(&self, perm: &Perm) -> Vec<(CardRef, usize)> {
+        let Some(sub) = perm.card.and_then(|r| self.card(r).borrows_gy.as_deref()) else {
+            return Vec::new();
+        };
+        if perm.no_abilities || perm.blank || perm.transformed {
+            return Vec::new();
+        }
+        let p = perm.ctrl as usize;
+        let mut out = Vec::new();
+        for &gk in &self.players[p].graveyard {
+            let r = (p as u8, gk);
+            let c = self.card(r);
+            if !c.has_subtype(sub) {
+                continue;
+            }
+            for (k, a) in c.abilities.iter().enumerate() {
+                if matches!(a.trig, Trig::Activated { .. })
+                    && !a.from_graveyard
+                    && !a.graveyard_only()
+                    && !crate::playtest::ai::mana_only(a)
+                {
+                    out.push((r, k));
+                }
+            }
+        }
+        out
+    }
+
+    /// The graveyard card whose mana ability a permanent without its own uses (`borrowed`'s
+    /// mana abilities): plain "{T}: Add ..." abilities only, the most mana first.
+    fn borrowed_mana(&self, perm: &Perm, own: &'a SimCard) -> Option<&'a SimCard> {
+        let sub = own.borrows_gy.as_deref()?;
+        if own.mana_ability || perm.no_abilities || perm.blank {
+            return None;
+        }
+        let p = perm.ctrl as usize;
+        self.players[p]
+            .graveyard
+            .iter()
+            .map(|&gk| self.card((p as u8, gk)))
+            .filter(|c| {
+                c.has_subtype(sub)
+                    && c.mana_ability
+                    && !c.chooses_color
+                    && !c.mana_identity
+                    && !c.mana_opp_lands
+                    && c.counter_mana.is_none()
+            })
+            .max_by_key(|c| {
+                let n = match &c.mana_count {
+                    Some(w) if w.contains("power") => perm.p.clamp(0, 10) as u8,
+                    Some(w) => self.count_of(p, Some(perm.id), w).map_or(c.mana_amount, |k| k.clamp(0, 10) as u8),
+                    None => c.mana_amount,
+                };
+                (n, c.produces.count_ones())
+            })
+    }
+
+    /// Ability `k` of a permanent: its own, or (from `BORROW_BASE`) one it borrows
+    /// (`borrowed`).
+    pub fn ability_at(&self, perm: &Perm, k: usize) -> Option<&'a SimAbility> {
+        if k >= BORROW_BASE {
+            let (r, j) = *self.borrowed(perm).get(k - BORROW_BASE)?;
+            return self.card(r).abilities.get(j);
+        }
+        self.abilities_of(perm).get(k)
+    }
+
+    /// The abilities a player may try to activate on a permanent, with the index
+    /// `activate` takes: its own, then the borrowed ones.
+    pub fn activatable(&self, perm: &Perm) -> impl Iterator<Item = (usize, &'a SimAbility)> + 'a {
+        let lent: Vec<(usize, &'a SimAbility)> = self
+            .borrowed(perm)
+            .into_iter()
+            .enumerate()
+            .filter_map(|(n, (r, j))| Some((BORROW_BASE + n, self.card(r).abilities.get(j)?)))
+            .collect();
+        self.abilities_of(perm).iter().enumerate().chain(lent)
     }
 
     /// The rule-changing statics (`R_*`) a permanent has.
@@ -2839,10 +2956,22 @@ impl<'a> Game<'a> {
         // "... is a green and white Citizen creature" (Witness Protection): (the permanent,
         // its new colours and creature type).
         let mut retypes: Vec<(u32, u8, String)> = Vec::new();
+        // "... is a Construct creature ... in addition to its other types" (Puppet Crafting).
+        let mut added_subs: Vec<(u32, String)> = Vec::new();
         for x in &self.perms {
             if let (Some(r), Some(a)) = (x.card, x.attached) {
                 if let Some(s) = self.card(r).attached_sets.filter(|_| !x.no_abilities) {
                     sets.push((a, s, x.timestamp));
+                    if s.creature && s.retype.is_none() {
+                        let found = self.card(r).abilities.iter().find_map(|ab| {
+                            added_subtype_of(&ab.text).filter(|_| {
+                                ab.text.starts_with("enchanted") || ab.text.starts_with("equipped")
+                            })
+                        });
+                        if let Some(sub) = found {
+                            added_subs.push((a, sub));
+                        }
+                    }
                     if s.retype.is_some() {
                         let found = self.card(r).abilities.iter().find_map(|ab| {
                             retype_of(&ab.text).filter(|_| ab.text.starts_with("enchanted"))
@@ -2929,6 +3058,31 @@ impl<'a> Game<'a> {
                 }
             }
             x.eff_kw &= !(older & !newer);
+        }
+        // The creature type such an Aura adds, while it's attached (CR 205.1b, 613.1d).
+        for i in 0..self.perms.len() {
+            let id = self.perms[i].id;
+            let want = added_subs.iter().find(|r| r.0 == id).map(|r| r.1.clone());
+            if want == self.perms[i].aura_sub {
+                continue;
+            }
+            *moved = true;
+            let printed: Vec<String> = self.perms[i]
+                .card
+                .map(|r| self.card(r).subtypes.clone())
+                .unwrap_or_default();
+            let x = &mut self.perms[i];
+            if let Some(old) = x.aura_sub.take() {
+                if !printed.contains(&old) {
+                    x.subtypes.retain(|s| *s != old);
+                }
+            }
+            if let Some(new) = want {
+                if !x.subtypes.contains(&new) {
+                    x.subtypes.push(new.clone());
+                }
+                x.aura_sub = Some(new);
+            }
         }
         // The printed colours and creature types are back once such an Aura is gone.
         for i in 0..self.perms.len() {
@@ -3735,6 +3889,12 @@ impl<'a> Game<'a> {
                 continue;
             }
             let c = self.card(r);
+            // Thranduil, the Elvenking: a mana ability of an Elf card in the graveyard (the
+            // one making the most; each is "{T}: Add ...", and it taps once).
+            let c = match self.borrowed_mana(x, c) {
+                Some(b) => b,
+                None => c,
+            };
             let land = x.is(T_LAND);
             // 'Lands you control have "{T}: Add one mana of any color."' (Chromatic
             // Lantern): every land is a source of any colour.
@@ -4723,7 +4883,9 @@ impl<'a> Game<'a> {
         }
         for (ctrl, p, t, kind) in wolves {
             if self.players[ctrl].alive {
-                let w = self.make_token(ctrl, p, t, 0, vec![kind]);
+                let Some(w) = self.make_token(ctrl, p, t, 0, vec![kind]) else {
+                    continue;
+                };
                 self.note(|| {
                     format!(
                         "  P{} creates a {}/{} token (death exiled instead)",
@@ -5191,6 +5353,8 @@ impl<'a> Game<'a> {
             chosen_type: None,
             cc_until_cast: None,
             retyped: false,
+            aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv,
@@ -5327,6 +5491,12 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.enter_as_food) {
+            let x = &mut self.perms[i];
+            x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
+            x.subtypes = vec!["food".into()];
+            x.food = true;
+        }
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
@@ -5548,11 +5718,37 @@ impl<'a> Game<'a> {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;
-        let ctrl = self.perms[i].ctrl as usize;
         // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
         // "whenever a creature with power 4 or greater enters" looks at.
         self.recalc();
+        self.entered(id);
+        self.recalc();
+    }
+
+    /// `after_enter` for permanents that entered at the same time ("create a token that's a
+    /// copy of each creature ..."): one recalc for all of them, then each one's enter
+    /// triggers and events, with the others already on the battlefield (CR 603.6a: abilities
+    /// that trigger on the event see every permanent that entered with it).
+    pub fn after_enter_together(&mut self, ids: &[u32]) {
+        if self.auditing() {
+            for &id in ids {
+                if let Some(i) = self.idx(id) {
+                    self.audit_enter(i);
+                }
+            }
+        }
+        self.recalc();
+        for &id in ids {
+            self.entered(id);
+        }
+        self.recalc();
+    }
+
+    /// What follows a permanent's entering, the board already recalculated: its enter
+    /// triggers, Sagas' lore, living weapon, naming, and the enter events.
+    fn entered(&mut self, id: u32) {
         let Some(i) = self.idx(id) else { return };
+        let ctrl = self.perms[i].ctrl as usize;
         let snap = self.perms[i].clone();
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).
@@ -5563,10 +5759,11 @@ impl<'a> Game<'a> {
             let c = self.card(r);
             // (The legend rule is a state-based action: `legend_rule`.)
             if c.living_weapon {
-                let g = self.new_perm(ctrl, ctrl, None, Tok::Germ);
-                self.perms[g].sick = true;
-                if let Some(e) = self.idx(id) {
-                    self.attach_to(e, self.perms[g].id);
+                if let Some(g) = self.new_token(ctrl, ctrl, None, Tok::Germ) {
+                    self.perms[g].sick = true;
+                    if let Some(e) = self.idx(id) {
+                        self.attach_to(e, self.perms[g].id);
+                    }
                 }
             }
             // A Saga enters with a lore counter (CR 715.3a) - two with Doc Samson's "that
@@ -5650,7 +5847,6 @@ impl<'a> Game<'a> {
                 self.emit(Ev::Tokens, ctrl, Some(id));
             }
         }
-        self.recalc();
     }
 
     // ------------------------------------------------------------ triggers
@@ -6654,6 +6850,8 @@ impl<'a> Game<'a> {
             chosen_type: None,
             cc_until_cast: None,
             retyped: false,
+            aura_sub: None,
+            food: false,
             hit_amount: 0,
             fired: 0,
             mv: 0,
@@ -7377,6 +7575,43 @@ impl<'a> Game<'a> {
                         && self.cond_holds(&a.cond, p, Some(i))
                 })
         })
+    }
+
+    /// Player `p`'s maximum hand size (CR 402.2): seven, changed by "you have no maximum hand
+    /// size" (Ms. Marvel, Thought Vessel, Finale of Revelation), "your maximum hand size is
+    /// ten" (The Ten Rings) and "... is five" (Necrodominance), applied in timestamp order
+    /// (CR 613.7): the latest effect decides.
+    pub fn max_hand_size(&self, p: usize) -> usize {
+        let mut best: Option<(u32, usize)> = None;
+        let mut take = |ts: u32, size: usize| {
+            if best.is_none_or(|(t, _)| ts >= t) {
+                best = Some((ts, size));
+            }
+        };
+        if self.players[p].px.no_max_hand != 0 {
+            take(self.players[p].px.no_max_hand, usize::MAX);
+        }
+        for (i, x) in self.perms.iter().enumerate() {
+            if x.ctrl as usize != p {
+                continue;
+            }
+            for a in self.abilities_of(x).iter() {
+                if !matches!(a.trig, Trig::Static) || !self.cond_holds(&a.cond, p, Some(i)) {
+                    continue;
+                }
+                let size = if has!(a.text, "no maximum hand size") {
+                    usize::MAX
+                } else if has!(a.text, "maximum hand size is ten") {
+                    10
+                } else if has!(a.text, "maximum hand size is five") {
+                    5
+                } else {
+                    continue;
+                };
+                take(x.timestamp, size);
+            }
+        }
+        best.map_or(7, |(_, s)| s)
     }
 
     /// Turn bookkeeping for `GameExtra` / `PlayerExtra` at the start of a turn.

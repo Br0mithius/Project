@@ -56,122 +56,179 @@ fn main() {
     // `--refine` (as the app's auto-build does): the standard draft after a quick playtest
     // search, judged as variant 9999.
     let mut builds = builds;
+    // `REFINE_VARIANTS=<bits>,...`: also refine the draft built with each of those variants,
+    // the variant on during the refine stage too, judged as 10000 + bits (paired with 9999
+    // on the same games).
     if a.iter().any(|x| x == "--refine") {
-        let t0 = std::time::Instant::now();
-        let nominated = msh_deckbuilder::optimize::value_refine(
-            &builds[0],
-            &db,
-            &coll,
-            &rules,
-            &referee,
-            std::env::var("MSH_REFINE_GAMES")
+        let mut arms: Vec<u32> = vec![0];
+        if let Ok(v) = std::env::var("REFINE_VARIANTS") {
+            arms.extend(v.split(',').filter_map(|x| x.trim().parse::<u32>().ok()));
+        }
+        for rv in arms {
+            BUILD_VARIANT.store(rv, Ordering::Relaxed);
+            // GATE_START=<deck file>: refine that deck instead of the auto-build draft (planted
+            // known-answer tests: the tested list with known good cards swapped out).
+            let draft = match std::env::var("GATE_START") {
+                Ok(f) => Deck::load(std::path::Path::new(&f), &db).expect("GATE_START deck"),
+                Err(_) => {
+                    msh_deckbuilder::archetypes::autobuild(&cmd, &db, &coll, &rules, None, None).0
+                }
+            };
+            let t0 = std::time::Instant::now();
+            // OPT_BUDGET_MIN=<m>: the app's time budget for refine (m minutes of this machine).
+            let progress = Progress::new();
+            if let Some(m) = std::env::var("OPT_BUDGET_MIN")
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(6000),
-            &Progress::new(),
-        )
-        .filter(|r| !r.steps.is_empty());
-        if let Some(r) = &nominated {
-            for n in &r.notes {
-                eprintln!("  nominated: {}", n);
+            {
+                progress.set_budget(msh_deckbuilder::lab::budget_games(m));
             }
-        }
-        let rep = if nominated.is_some() {
-            nominated
-        } else {
-            msh_deckbuilder::optimize::optimize(
-                &cmd,
-                &builds[0],
+            let nominated = msh_deckbuilder::optimize::value_refine(
+                &draft,
                 &db,
                 &coll,
                 &rules,
                 &referee,
-                msh_deckbuilder::lab::Effort::REFINE,
-                2,
-                &Progress::new(),
+                std::env::var("MSH_REFINE_GAMES")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(6000),
+                &progress,
             )
-        };
-        let refined = match rep {
-            Some(r) if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) => r.best,
-            _ => builds[0].clone(),
-        };
-        eprintln!("refine stage took {:.0} s", t0.elapsed().as_secs_f32());
-        builds.push(refined);
-        variants.push(9999);
-    }
-    let gains = compare(
-        &golden,
-        &builds,
-        &db,
-        &referee,
-        &rules,
-        games,
-        0x6A7E,
-        &Progress::new(),
-    );
-    let size: u32 = golden.cards.values().sum();
-    let mut pass = true;
-    for ((v, d), g) in variants.iter().zip(&builds).zip(&gains) {
-        let common: u32 = golden
-            .cards
-            .iter()
-            .map(|(n, k)| (*k).min(d.count_of(n)))
-            .sum();
-        let (gap, se) = (g.score.gain * 100.0, g.score.stderr * 100.0);
-        let ok = gap >= -MAX_GAP;
-        if *v == 0 || *v == 9999 {
-            pass = ok;
-        }
-        println!(
-            "variant {}: {} of {} cards in common, gap to the tested deck {:+.2} ± {:.2} pts -> {}",
-            v,
-            common,
-            size,
-            gap,
-            se,
-            if ok { "PASS" } else { "FAIL" }
-        );
-        let missing: Vec<String> = golden
-            .cards
-            .iter()
-            .filter(|(n, k)| d.count_of(n) < **k)
-            .map(|(n, k)| format!("{} {}", k - d.count_of(n), n))
-            .collect();
-        let extra: Vec<String> = d
-            .cards
-            .iter()
-            .filter(|(n, k)| golden.count_of(n) < **k)
-            .map(|(n, k)| format!("{} {}", k - golden.count_of(n), n))
-            .collect();
-        println!("    tested deck has, build lacks: {}", missing.join(", "));
-        println!("    build has instead:            {}", extra.join(", "));
-        // Why: each differing card's builder score (in the build without it) and its
-        // measured value.
-        let names = golden
-            .cards
-            .iter()
-            .filter(|(n, k)| d.count_of(n) < **k)
-            .chain(d.cards.iter().filter(|(n, k)| golden.count_of(n) < **k))
-            .map(|(n, _)| n.clone());
-        for n in names {
-            let Some(c) = db.get(&n).filter(|c| !c.is_land()) else {
-                continue;
+            .filter(|r| !r.steps.is_empty());
+            if let Some(r) = &nominated {
+                for n in &r.notes {
+                    eprintln!("  nominated: {}", n);
+                }
+            }
+            let rep = if nominated.is_some() {
+                nominated
+            } else {
+                msh_deckbuilder::optimize::optimize(
+                    &cmd,
+                    &draft,
+                    &db,
+                    &coll,
+                    &rules,
+                    &referee,
+                    msh_deckbuilder::lab::Effort::REFINE,
+                    2,
+                    &progress,
+                )
             };
-            let mut without = d.clone();
-            without.remove(&n, 1);
-            let (score, why) = msh_deckbuilder::analysis::score_card(c, &without, &db, &rules);
-            let p = db.sim_values.power(&c.name);
-            println!(
-                "      {:<30} score {:5.2}  measured {}  | {}",
-                n,
-                score,
-                p.map_or("-".to_string(), |p| format!(
-                    "{:+.2} ± {:.2}",
-                    p.value, p.se
-                )),
-                why.iter().take(4).cloned().collect::<Vec<_>>().join("; ")
+            if std::env::var_os("GATE_LAB_TEXT").is_some() {
+                if let Some(r) = &rep {
+                    for n in &r.notes {
+                        eprintln!("  [{}] {}", rv, n);
+                    }
+                    for st in &r.steps {
+                        eprintln!("  [{}] step {:?}", rv, st);
+                    }
+                }
+            }
+            let refined = match rep {
+                Some(r) if r.final_gain.is_some_and(|g| g.score.z() >= 2.0) => r.best,
+                _ => draft.clone(),
+            };
+            BUILD_VARIANT.store(0, Ordering::Relaxed);
+            eprintln!(
+                "refine stage ({}) took {:.0} s",
+                rv,
+                t0.elapsed().as_secs_f32()
             );
+            builds.push(refined);
+            variants.push(if rv == 0 { 9999 } else { 10000 + rv });
         }
+    }
+    // GATE_SEED replicates the gate on other games (methodology audit, 12 Dec); GATE_SEEDS
+    // (comma-separated) judges the same builds on several, without building again.
+    let seeds: Vec<u64> = std::env::var("GATE_SEEDS")
+        .or_else(|_| std::env::var("GATE_SEED"))
+        .ok()
+        .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect())
+        .filter(|v: &Vec<u64>| !v.is_empty())
+        .unwrap_or_else(|| vec![0x6A7E]);
+    let mut pass = true;
+    for &seed in &seeds {
+        if seeds.len() > 1 {
+            println!("gate seed {}", seed);
+        }
+        let gains = compare(
+            &golden,
+            &builds,
+            &db,
+            &referee,
+            &rules,
+            games,
+            // GATE_SEED replicates the gate on other games (methodology audit, 12 Dec).
+            seed,
+            &Progress::new(),
+        );
+        let size: u32 = golden.cards.values().sum();
+        let mut seed_pass = true;
+        for ((v, d), g) in variants.iter().zip(&builds).zip(&gains) {
+            let common: u32 = golden
+                .cards
+                .iter()
+                .map(|(n, k)| (*k).min(d.count_of(n)))
+                .sum();
+            let (gap, se) = (g.score.gain * 100.0, g.score.stderr * 100.0);
+            let ok = gap >= -MAX_GAP;
+            if *v == 0 || *v == 9999 {
+                seed_pass = ok;
+            }
+            println!(
+                "variant {}: {} of {} cards in common, gap to the tested deck {:+.2} ± {:.2} pts -> {}",
+                v,
+                common,
+                size,
+                gap,
+                se,
+                if ok { "PASS" } else { "FAIL" }
+            );
+            let missing: Vec<String> = golden
+                .cards
+                .iter()
+                .filter(|(n, k)| d.count_of(n) < **k)
+                .map(|(n, k)| format!("{} {}", k - d.count_of(n), n))
+                .collect();
+            let extra: Vec<String> = d
+                .cards
+                .iter()
+                .filter(|(n, k)| golden.count_of(n) < **k)
+                .map(|(n, k)| format!("{} {}", k - golden.count_of(n), n))
+                .collect();
+            println!("    tested deck has, build lacks: {}", missing.join(", "));
+            println!("    build has instead:            {}", extra.join(", "));
+            // Why: each differing card's builder score (in the build without it) and its
+            // measured value.
+            let names = golden
+                .cards
+                .iter()
+                .filter(|(n, k)| d.count_of(n) < **k)
+                .chain(d.cards.iter().filter(|(n, k)| golden.count_of(n) < **k))
+                .map(|(n, _)| n.clone());
+            for n in names {
+                let Some(c) = db.get(&n).filter(|c| !c.is_land()) else {
+                    continue;
+                };
+                let mut without = d.clone();
+                without.remove(&n, 1);
+                let (score, why) = msh_deckbuilder::analysis::score_card(c, &without, &db, &rules);
+                let p = db.sim_values.power(&c.name);
+                println!(
+                    "      {:<30} score {:5.2}  measured {}  | {}",
+                    n,
+                    score,
+                    p.map_or("-".to_string(), |p| format!(
+                        "{:+.2} ± {:.2}",
+                        p.value, p.se
+                    )),
+                    why.iter().take(4).cloned().collect::<Vec<_>>().join("; ")
+                );
+            }
+        }
+        pass &= seed_pass;
     }
     std::process::exit(if pass { 0 } else { 1 });
 }

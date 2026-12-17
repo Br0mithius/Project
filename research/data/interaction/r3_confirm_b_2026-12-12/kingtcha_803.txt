@@ -1,0 +1,32 @@
+refine stage: 1352 s, no change
+== King T'Challa round 1 (1193 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.01 with pairs (gamma 0, lambda 0.40160182172977016), 6.01 cards only, 17.30 predicting 0, noise floor 4.96
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.29, cards-only model 5.29, builder's scores 7.92 (rescaled 7.17), predicting 0 25.69. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.88 [95% -4.09, +0.18]
+Proposal (predicted +9.54 ± 1.20): out Extravagant Replication, Finale of Revelation, Murmuring Volume, Plunder the Trollshaws, Scrawling Crawler, The Arkenstone, Plains, Island | in H.E.R.B.I.E. Scout Unit, Traxos, Academy Guardian, Murdock's Crusade, Raise the Past, Generous Revival, Day of Judgment, Plains, Island
+Confirmed on fresh games: +4.98 ± 0.55 -> kept
+  best bench cards (model): Day of Judgment +0.68; Raise the Past +0.38; Plains +0.33; Murdock's Crusade +0.31; Island +0.28; Traxos, Academy Guardian +0.25
+  weakest deck cards (model): Extravagant Replication -1.49; The Arkenstone -1.18; Murmuring Volume -1.06; Finale of Revelation -0.86; Plunder the Trollshaws -0.85; Scrawling Crawler -0.84
+== King T'Challa round 2 (1126 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.65 with pairs (gamma 0.3, lambda 0.3411832472358133), 7.78 cards only, 21.32 predicting 0, noise floor 5.42
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.23, cards-only model 8.23, builder's scores 13.36 (rescaled 8.96), predicting 0 55.50. Pairs - cards -0.00 [95% -0.22, +0.23]; cards - builder -0.73 [95% -2.87, +1.42]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Dazzling Angel +0.61; Bard the Bowman +0.30; The Lord of the Eagles +0.27; Archive Arbiter +0.03; Arcane Signet +0.02; Scrawling Crawler -0.00
+  weakest deck cards (model): Hedron Archive -1.17; Futurist Forge -1.00; Quick Study -0.98; Mind Stone -0.84; Lyra Dawnbringer -0.69; Fellwar Stone -0.66
+  pair -0.25: in Soul-Guide Lantern + out Plains
+  pair -0.25: in Soul-Guide Lantern + in Island
+  pair -0.21: out Multiversal Incursion + out Super-Adaptoid
+  pair -0.21: out Super-Adaptoid + in Way of the Mentor
+  pair -0.19: out Austere Command + in Charming Prince
+  pair +0.19: out Zetalpa, Primal Dawn + in Mister Fantastic, Reed Richards
+  pair +0.19: out Captain America, Super-Soldier + in The Arkenstone
+  pair -0.19: out The Sentry, Golden Guardian + in Soul-Guide Lantern
+optimiser took 3671 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +5.36 ± 0.55 (table +2.00 ± 0.70, league +6.80 ± 0.72; 6000 games per set)
+
+thread '<unnamed>' (3623) panicked at src/playtest/resolve.rs:3984:36:
+index out of bounds: the len is 53 but the index is 74
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (2166) panicked at src/playtest/lab.rs:305:5:
+a scoped thread panicked

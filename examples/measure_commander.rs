@@ -7,6 +7,10 @@
 //!
 //! `cargo run --release --example measure_commander -- <data dir> <deck file> <games> <out.tsv> [--only <names file>] [--colours <WUBRG>]`
 //!
+//! `--typical <K> [--typical-seed <n>]` measures against K typical cards of each cost (real
+//! league cards of the deck's colours, not in it, picked at random once per deck and seed
+//! `n`, default 1) instead of the vanilla stand-in (`simvalues::measure_typical`).
+//!
 //! `<games>` is the total per card, split 30% table / 70% peer field. `SEED=<n>` plays a
 //! fresh set (stage 2 and confirmations). `--only` measures just the cards listed (one name
 //! per line). Resumable: cards already in `<out.tsv>` with the same seed are skipped; rows
@@ -101,6 +105,62 @@ fn main() {
         g_peer,
         seed
     );
+    // Typical cards of each cost (1..=7, 7 = 7 or more), for `--typical`.
+    let k_typ: usize = a
+        .iter()
+        .position(|x| x == "--typical")
+        .map(|i| a[i + 1].parse().expect("--typical K"))
+        .unwrap_or(0);
+    let typ_seed: u64 = a
+        .iter()
+        .position(|x| x == "--typical-seed")
+        .map(|i| a[i + 1].parse().expect("--typical-seed n"))
+        .unwrap_or(1);
+    let typical: Vec<Vec<Card>> = (1..=7u32)
+        .map(|m| {
+            if k_typ == 0 {
+                return Vec::new();
+            }
+            let mut pool: Vec<&Card> = db
+                .cards
+                .iter()
+                .filter(|c| {
+                    !c.is_land()
+                        && c.set != "CMR"
+                        && deck.count_of(&c.name) == 0
+                        && !deck.commanders().iter().any(|n| **n == c.name)
+                        && c.identity().is_subset_of(identity)
+                        && (c.cmc.round() as u32).clamp(1, 7) == m
+                })
+                .collect();
+            pool.sort_by(|x, y| x.name.cmp(&y.name));
+            pool.dedup_by(|x, y| x.name == y.name);
+            // Fisher-Yates with a small LCG: the same picks for the same deck and seed.
+            let mut r = typ_seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(m as u64 * 1442695040888963407);
+            for i in (1..pool.len()).rev() {
+                r = r
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                let j = ((r >> 33) % (i as u64 + 1)) as usize;
+                pool.swap(i, j);
+            }
+            pool.into_iter().take(k_typ).cloned().collect()
+        })
+        .collect();
+    if k_typ > 0 {
+        for (m, b) in typical.iter().enumerate() {
+            eprintln!(
+                "  typical {}-drops: {}",
+                m + 1,
+                b.iter()
+                    .map(|c| c.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+    }
     let new_file = !out.exists();
     let mut f = std::fs::OpenOptions::new()
         .create(true)
@@ -114,6 +174,24 @@ fn main() {
             name, a[1], SIM_VERSION
         )
         .unwrap();
+        if k_typ > 0 {
+            writeln!(
+                f,
+                "# baseline: average of {} typical cards of each cost (seed {}): {}",
+                k_typ,
+                typ_seed,
+                typical
+                    .iter()
+                    .map(|b| b
+                        .iter()
+                        .map(|c| c.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" | "))
+                    .collect::<Vec<_>>()
+                    .join(" || ")
+            )
+            .unwrap();
+        }
         writeln!(
             f,
             "card\tkind\ttable_value\ttable_se\ttable_games\tpeer_value\tpeer_se\tpeer_games\tvalue\tse\tsim\tseed\tdate"
@@ -135,7 +213,7 @@ fn main() {
         // Only the own spells asked for are played, and in the first chunk only
         // (`measure_opts`: every other value is the same either way).
         let own_here = |n: &str| k == 0 && own.contains(n);
-        let peer_ms = simvalues::measure_opts(
+        let peer_ms = simvalues::measure_typical(
             &name,
             &prepared,
             chunk,
@@ -146,8 +224,9 @@ fn main() {
             &progress,
             &cancel,
             &own_here,
+            &typical,
         );
-        let table_ms = simvalues::measure_opts(
+        let table_ms = simvalues::measure_typical(
             &name,
             &prepared,
             chunk,
@@ -158,6 +237,7 @@ fn main() {
             &progress,
             &cancel,
             &own_here,
+            &typical,
         );
         for p in &peer_ms {
             let is_chunk = chunk.iter().any(|c| c.name == p.card);

@@ -4474,6 +4474,8 @@ ABILITIES:
   Event(Untapped, Filter { yours: None, types: 1, not_types: 0, subtype: None, other: false, nontoken: false, token: false, restr: Restr(equipped) }) [pays RemoveCounter { plus: false } for effects 0..]: "whenever equipped creature becomes untapped, remove a bait counter from ~. if you do, create a 1/1 blue fish creature token."
       -> (nothing changes)
       if the cost is paid -> You gets 1/1 fish token 1/1
+  Activated (1 mana, tap): "{1}, {t}: put a bait counter on ~."
+      -> Your Fishing Pole: other counters +1
 
 Fisk Tower |  | Land
 TEXT: This land enters tapped. / When this land enters, you gain 1 life. / {T}: Add {W} or {B}.
@@ -6193,7 +6195,7 @@ I Am Iron Man | {2}{U} | Instant
 TEXT: Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/4 and gains flying. / Draw a card.
 ABILITIES:
   Spell: "until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/4 and gains flying."
-      -> Your Bear: 2/2 -> 4/4, gains flying
+      -> Your Relic: 0/0 -> 4/4, becomes a creature, gains flying
   Spell: "draw a card."
       -> You: hand +1, library -1
 
@@ -12360,7 +12362,7 @@ ABILITIES:
   Enters: "when ~ enters, empower jace 3."
       -> You gets Jace token
   Activated (1 mana, sacrifice it): "{u}, sacrifice ~: the next spell you cast this turn can't be countered."
-      (no effects read)
+      -> (nothing changes)
 
 Theorist's Sanctum |  | Land — Island
 TEXT: ({T}: Add {U}.) / As this land enters, you may behold a Jace. If you don't, this land enters tapped. (To behold a Jace, choose a Jace you control or reveal a Jace card from your hand.) / {2}{U}, {T}: Empower Jace 2.

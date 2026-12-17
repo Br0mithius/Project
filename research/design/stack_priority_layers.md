@@ -775,6 +775,10 @@ abilities before it collects static grants, which gives the dependency's result 
 until the pool holds a pair that this order gets wrong. What remains in layer 6 is
 timestamp order (L2): a removal against grants older and newer than it.
 
+**Re-scan (12 Dec, 1,279 cards incl. the Reality Fracture packs).** Same result: no card
+changes the types of "each creature" or "creatures you control" (the hits are crew costs and
+pumps), and the same 8 cards take all abilities away. L3 stays deferred.
+
 ### 5.3 What moves
 
 | Today in `recalc` | Layer |
@@ -1006,3 +1010,8 @@ differences give the chain from one version to the next.
   "newest first"; whether hidden information (cards in hand) needs enforcing once bots act
   on what is on the stack; whether mulligans, the start player and the 25-round cap (other
   non-rules behaviour listed in `cr-map.md`) are fixed alongside or separately.
+- Spell copies (SIM 25, `Game::drive_copy`): a copy of an instant or sorcery is a Spell
+  object on the stack (CR 707.10), but the bots get their chance to respond while the
+  copying ability is still resolving, not after it finishes (CR 608.2, 117.3b). For
+  counterspells the visible effect is the same; revisit if bots learn to respond with
+  anything that depends on the copying ability having finished.

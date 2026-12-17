@@ -520,7 +520,8 @@ pub fn optimize(
     let deck = &replace_filler(deck, db, coll, rules, cohesive, &mut notes);
     // ------------------------------------------------ whole-deck candidates
     progress.set_stage("Building candidate decks");
-    let cands: Vec<(String, Deck)> = candidates(cmd, db, coll, rules)
+    // Split over the web workers, every round replays the job: build these once a worker.
+    let cands: Vec<(String, Deck)> = crate::playtest::lab::farm::cached(|| candidates(cmd, db, coll, rules))
         .into_iter()
         .filter(|(_, d)| canon(d) != canon(deck))
         // A control deck's alternatives keep its plan (locks, answers, card advantage, ramp).
@@ -534,10 +535,32 @@ pub fn optimize(
         })
         .collect();
     let per = (opp.table.len().min(1) + opp.league.len().min(1)) as u32;
+    // With a budget (`Progress::budget`), the whole-deck race (screen and the leaders'
+    // re-check) may take 15% of it and the final check 15%; the swap search gets the rest.
+    let budget = progress.budget.load(Ordering::Relaxed);
+    let share = budget * 15 / 100;
+    let (screen, race_confirm) = {
+        let full = (screen as usize * (cands.len() + 1) + effort.confirm as usize * 3) * per as usize;
+        if budget > 0 && !cands.is_empty() && full > share {
+            let f = share as f32 / full as f32;
+            (
+                ((screen as f32 * f) as u32).max(1000.min(screen)),
+                ((effort.confirm as f32 * f) as u32).max(2000.min(effort.confirm)),
+            )
+        } else {
+            (screen, effort.confirm)
+        }
+    };
+    // The bar's total (display only): with a budget, about what the job plays - the
+    // whole-deck race (at least its floor), the swap search up to the budget, the final check.
+    let race = ((screen as usize) * (cands.len() + 1) + (race_confirm as usize) * 4) * per as usize;
+    let unbudgeted = race + (effort.confirm as usize) * 4 * per as usize + rounds * 80_000;
     progress.total.store(
-        (screen as usize) * (cands.len() + 1) * per as usize
-            + (effort.confirm as usize) * 4 * per as usize
-            + rounds * 80_000,
+        if budget > 0 {
+            unbudgeted.min(budget.max(race) + effort.confirm as usize * 4 * per as usize)
+        } else {
+            unbudgeted
+        },
         Ordering::Relaxed,
     );
     let mut cur = deck.clone();
@@ -560,7 +583,7 @@ pub fn optimize(
             db,
             opp,
             rules,
-            effort.confirm,
+            race_confirm,
             0x0F7_0002,
             progress,
         );
@@ -598,11 +621,33 @@ pub fn optimize(
         starts.push((cur.clone(), std::mem::take(&mut steps)));
     }
     let mut paths: Vec<(Deck, Vec<Step>)> = Vec::new();
+    // The lab's colour-set stage is only reported, never used here: skipped.
+    let round_effort = Effort { colors: 0, ..effort };
+    // Variant 32768: the final check picks the leading path on its games, then confirms it
+    // alone on fresh games in up to `SEQ_LOOKS` looks (`lab::sequential_confirm`), so room
+    // for those looks is kept too. Not adopted: 3 of 176 refined decks change (bench seeds
+    // 701-708), Thanos identical (research/data/refine_sequential/RESULTS.md).
+    let sequential = crate::analysis::variant_on(32768);
+    let extra_looks = if sequential { SEQ_LOOKS } else { 0 };
+    let final_games = |n: usize| effort.confirm as usize * 2 * n.max(1) * per as usize;
+    if budget > 0 {
+        progress
+            .reserve
+            .store(final_games(2 + extra_looks).min(share), Ordering::Relaxed);
+    }
+    let spells = deck.cards.keys().filter(|n| db.get(n).is_some_and(|c| !c.is_land())).count();
+    let full_round = round_effort.round_games(spells, round_effort.bench, 0);
+    let mut stopped = 0;
     for (start, mut path_steps) in starts {
         let mut d = start;
         for r in 0..rounds {
+            // A round on less than a quarter of its games is too noisy to be worth starting.
+            if progress.left().is_some_and(|l| l < full_round / 4) {
+                stopped += 1;
+                break;
+            }
             progress.set_stage(&format!("Swap search, round {} of up to {}", r + 1, rounds));
-            let rep = explore_with(cmd, &d, db, coll, rules, effort, &mixed, progress)?;
+            let rep = explore_with(cmd, &d, db, coll, rules, round_effort, &mixed, progress)?;
             match rep.best {
                 Some(b) => {
                     let what = b
@@ -629,11 +674,27 @@ pub fn optimize(
             }
         }
     }
+    if stopped > 0 {
+        notes.push(
+            "The swap search stopped early to keep to the time budget: run it again to keep \
+             searching from the result."
+                .to_string(),
+        );
+    }
+    progress.reserve.store(0, Ordering::Relaxed);
     // ------------------------------------------------ final check on games no stage saw
     let contenders: Vec<&(Deck, Vec<Step>)> = paths
         .iter()
         .filter(|(d, _)| canon(d) != canon(original))
         .collect();
+    let final_confirm = match progress.left() {
+        Some(l) if l < final_games(contenders.len() + extra_looks) => {
+            (effort.confirm as f32 * 2.0 * l as f32
+                / final_games(contenders.len() + extra_looks) as f32)
+                .max(2000.0) as u32
+        }
+        _ => effort.confirm * 2,
+    };
     let mut cur = original.clone();
     let mut final_gain = None;
     if !contenders.is_empty() {
@@ -645,7 +706,7 @@ pub fn optimize(
             db,
             opp,
             rules,
-            effort.confirm * 2,
+            final_confirm,
             0x0F7_0003,
             progress,
         );
@@ -670,6 +731,40 @@ pub fn optimize(
         cur = contenders[best].0.clone();
         steps = contenders[best].1.clone();
         final_gain = g.into_iter().nth(best);
+        if sequential {
+            // The leader was chosen on those games, so they read high: only fresh looks count.
+            progress.set_stage("Confirming the best path on fresh games");
+            let leader = cur.clone();
+            let d = crate::lab::sequential_confirm(SEQ_LOOKS, SEQ_FUTILITY, |k| {
+                let g = compare(
+                    original,
+                    std::slice::from_ref(&leader),
+                    db,
+                    opp,
+                    rules,
+                    final_confirm,
+                    0x0F7_0010 + k as u64,
+                    progress,
+                );
+                (!progress.cancelled()).then(|| g[0].score)
+            });
+            match d {
+                crate::lab::Decision::Accept(m) => {
+                    final_gain = Some(Gain { score: m, table: None, league: None });
+                }
+                crate::lab::Decision::Reject(m) => {
+                    notes.push(format!(
+                        "The best path measured {} on {} fresh games: not clearly better, so your deck is kept.",
+                        pts(&m),
+                        m.games
+                    ));
+                    cur = original.clone();
+                    steps = Vec::new();
+                    final_gain = None;
+                }
+                crate::lab::Decision::Cancelled => return None,
+            }
+        }
     }
     Some(OptReport {
         start: original.clone(),
@@ -801,11 +896,20 @@ impl ClaimReport {
     }
 }
 
+/// Looks and futility bound of the sequential final check (variant 32768): up to three
+/// looks of the final check's games each on the leading path alone, dropped after a look
+/// whose pooled measurement is below zero.
+const SEQ_LOOKS: usize = 3;
+const SEQ_FUTILITY: f32 = 0.0;
+
 /// How many swaps `value_refine` nominates, the least measured gap it nominates on (win-rate
 /// points) and the precision a value needs to nominate at all.
 const NOMINATE_MAX: usize = 6;
 const NOMINATE_GAP: f32 = 0.35;
 const NOMINATE_SE: f32 = 0.5;
+/// (Variant 65536) how many of the deck's lowest-valued spells the close-call nomination
+/// pairs each bench card with.
+const CLOSE_CUTS: usize = 8;
 
 /// How many cuts each nominated card is played against (`MSH_REFINE_CUTS`, default 3; 1 is
 /// the old one-cut nomination). Known-answer tests, 2 Dec (tested lists with two confirmed
@@ -893,12 +997,58 @@ pub fn value_refine(
             swaps.push((cut.clone(), add.clone()));
         }
     }
+    // Variant 65536 (close calls, 13 Dec; not adopted): nominate by the chance that the bench
+    // card beats the deck card, z = (add - cut) / sqrt(se_add^2 + se_cut^2), best first and
+    // with no gap threshold, so swaps the values cannot separate (or misrank within their
+    // noise) also get played. Not adopted: bench 737-744 -0.00 ± 0.11 (75 of 176 decks
+    // changed), Thanos gate +0.50 on 3 seeds. The Thanos draft loses Ninja of the Hand, Artifist Acumen and
+    // Panther Pounce to cards valued 0.1-0.15 higher, which the 0.35 gap never nominates,
+    // while paired games put each swap back at +0.7 to +1.2 in the field
+    // (research/data/draft_gap/).
+    if crate::analysis::variant_on(65536) {
+        let se = |n: &str| {
+            crate::analysis::measured_power(db, n, deck.commander.as_deref())
+                .map_or(NOMINATE_SE, |p| p.se)
+        };
+        let weakest: Vec<&(f32, String)> = ins.iter().take(CLOSE_CUTS).collect();
+        let mut pairs: Vec<(f32, String, String)> = Vec::new();
+        for (av, add) in &outs {
+            let sa = se(add);
+            for (cv, cut) in &weakest {
+                if cohesive
+                    && std::env::var_os("MSH_REFINE_PLAN").is_some()
+                    && !crate::cohesion::swap_keeps_plan(deck, db, cut, add, 1)
+                {
+                    continue;
+                }
+                let sc = se(cut);
+                let z = (av - cv) / (sa * sa + sc * sc).sqrt().max(1e-3);
+                pairs.push((z, cut.clone(), add.clone()));
+            }
+        }
+        pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+        // The `NOMINATE_MAX` best-ranked bench cards, each with its `refine_cuts()` best cuts.
+        let k = refine_cuts();
+        let mut adds: Vec<String> = Vec::new();
+        swaps.clear();
+        for (_, cut, add) in &pairs {
+            if !adds.contains(add) {
+                if adds.len() >= NOMINATE_MAX {
+                    continue;
+                }
+                adds.push(add.clone());
+            }
+            if swaps.iter().filter(|s| s.1 == *add).count() < k {
+                swaps.push((cut.clone(), add.clone()));
+            }
+        }
+    }
     // Several cuts per nominated card (`MSH_REFINE_CUTS`, default 3): the measured value
     // alone picked Web Up as Dependable Quinjet's cut, which didn't hold on fresh games where
     // Vampire Nighthawk's did. Each nominated card is played in place of its `k` weakest
     // eligible deck cards, and the games decide.
     let k = refine_cuts();
-    if k > 1 {
+    if k > 1 && !crate::analysis::variant_on(65536) {
         let adds: Vec<String> = swaps.iter().map(|s| s.1.clone()).collect();
         swaps.clear();
         for add in &adds {
@@ -943,6 +1093,15 @@ pub fn value_refine(
             d.add(add, 1);
         }
         d
+    };
+    // With a budget, fewer games per swap (down to 1,500) so the singles and the confirmation
+    // fit.
+    let games = match progress.left() {
+        Some(l) if l < (swaps.len() + 1) * games as usize * 2 + 2 * games as usize * 4 => {
+            let per_game = (swaps.len() + 1) * 2 + 2 * 4;
+            ((l / per_game) as u32).clamp(1500.min(games), games)
+        }
+        _ => games,
     };
     progress.set_stage("Playtesting the swaps the card values nominate");
     progress.total.store(
@@ -1179,4 +1338,52 @@ pub fn test_claims(
         skipped,
         seconds: t0.elapsed().as_secs_f32(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    /// The web build splits the optimiser's games over its workers (`lab::farm`): the
+    /// report must be the same as from one process.
+    /// About 45 s (a worker builds the whole-deck candidates once, `farm::cached`).
+    #[test]
+    fn optimiser_split_over_workers_gives_the_same_report() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = CardDb::load(&dir.join("cards.json")).unwrap();
+        let rules = Rules::default();
+        let all = Collection::new(
+            PathBuf::new(),
+            db.cards.iter().map(|c| (c.name.clone(), 1)).collect(),
+        );
+        let cmds: Vec<&Card> = db.cards.iter().filter(|c| c.can_be_commander()).collect();
+        let cmd = cmds[0];
+        let deck = crate::analysis::autobuild(cmd, &db, &all, &rules, None, None).0;
+        let league: Vec<Prepared> = cmds[1..4]
+            .iter()
+            .map(|c| Prepared::new(&crate::analysis::autobuild(c, &db, &all, &rules, None, None).0, &db))
+            .collect();
+        let opp = Opponents { table: Vec::new(), league, table_weight: DEFAULT_TABLE_WEIGHT };
+        let effort = Effort {
+            name: "test",
+            screen: 20,
+            additions: 20,
+            bench: 2,
+            cut_slots: 1,
+            confirm: 40,
+            colors: 20,
+            max_swaps: 2,
+        };
+        let go = || {
+            let mut r = optimize(cmd, &deck, &db, &all, &rules, &opp, effort, 1, &Progress::new());
+            if let Some(r) = r.as_mut() {
+                r.seconds = 0.0;
+            }
+            format!("{:?}", r)
+        };
+        let one = go();
+        assert!(one.starts_with("Some"));
+        assert_eq!(crate::playtest::lab::farm::simulate(3, go), one);
+    }
 }

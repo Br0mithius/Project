@@ -10,7 +10,7 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 2. A shopping list of trade-pool, shop and skill-tree cards, each confirmed on two sets of
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
-3. The app ships card values measured with the same code it runs. **Done** (v21 pooled with v18, v17, v16 and v15, 11 Dec: `data/campaign_a61a571/`, cards and lands; `export_values.py --pool`; +0.73 on the builder benchmark over 18 seeds).
+3. The app ships card values measured with the same code it runs. **Done** (v22, 12 Dec: 75-card singleton campaign `data/campaign_ec72db5/` with the typical-card baseline, pooled with the earlier campaigns, aligned and centred per deck; +1.99 ± 0.14 on 8 held-out benchmark seeds, Thanos gate not worse).
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
@@ -195,3 +195,26 @@ land values.)
   cards are legal. A group counts if its interaction is positive in at least two thirds of
   those decks and the pooled interaction is 3 standard errors above zero, then confirmed
   on fresh games. Rows go in the results table (kind `group`).
+
+## Pilot status (13 Dec, SIM 30)
+
+Release metric (METHODOLOGY 1a): `pilot_vs_ref_pts` = **+1.23 ± 0.03** win-rate points for one
+seat (95% CI +1.16..+1.31, seeds 99611-99618, 8 of 8 positive), up from +0.36 at SIM 28.
+By deck: Drake +3.4, JD +2.4, Thanos 75 +0.9, Will +0.6, Andrew and Spencer 0. It counts only
+bit-gated rules adopted since SIM 22: WIN_REFIT, CMDR_BLOCK, COPY_AURA_HOST, CHUMP_OPEN and
+PW_KEEP (bits 64-68).
+
+What has been measured, and the headroom left (details in FINDINGS, 12-13 Dec):
+
+| Area | How measured | Headroom left |
+|---|---|---|
+| Single decisions (targets, attacks, planeswalker abilities, other choices, timing, responses) | `bot_regret` audit, 450 games on 9 decks (99401-99409) | no type stands out after PW_KEEP (largest 0.4 per 100 games among confirmed points; a ranking, not a bound: the 2-SE filter biases sums up and GAP=5 samples only part of the decisions); the follow-up BURN_REACH rule was flat |
+| Mulligans (keep or ship) | `bot_regret KINDS=mulligan`, 2,476 questions on 9 decks (99601-99610) | none found; the bot's answer is never behind in a pooled class. Bottom choices not covered |
+| Commander timing | cast-first and cast-later probes (99541) | none on these axes: both lose (cast-first 0 to -2.8: T75 -2.0, Drake -2.8, JD -1.4, Will -1.1, Andrew -0.25, Spencer 0; one round later 0 to -1.1) |
+| Racing and holding back | RACE_HOLD (adopted 6 Dec; off costs ~0.7) | not re-probed at 75 |
+| Threat focus across turns | archenemy focus, set to match real results (1.3) | a calibration parameter, not tuned for strength |
+| Lookahead / search | play-out cost | 100-1,000x over the speed floor; offline or hero-advise only |
+
+Next: no new pilot experiments until real Dec 17 games give out-of-sample calibration data, or
+another thread finds a bot error. The tools for the next round are in place (`bot_regret`,
+`KINDS=mulligan`, `policy_ab`, the release metric).

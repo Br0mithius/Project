@@ -1,0 +1,89 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== Tatyova, Benthic Druid round 1 (1279 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.55 with pairs (gamma 0.1, lambda 0.5178084730819112), 6.57 cards only, 12.90 predicting 0, noise floor 4.40
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.21, cards-only model 6.41, builder's scores 9.94 (rescaled 10.03), predicting 0 16.23. Pairs - cards -0.20 [95% -0.64, +0.23]; cards - builder -3.62 [95% -5.72, -1.65]
+Proposal (predicted +11.55 ± 1.90): out Arcane Signet, Garruk, Curse Breaker, Mister Fantastic, Reed Richards, Self-Reflection, Thought Vessel, Uncover the Moon-Letters, Island | in Elvish Regrower, Plunder the Trollshaws, Ravenhill Flock, Run Away Together, Dancing from Dark to Dawn, Karn, Argent Defender, Forest
+Confirmed on fresh games: +10.95 ± 0.54 -> kept
+  best bench cards (model): Run Away Together +1.30; Dancing from Dark to Dawn +1.09; Plunder the Trollshaws +0.54; Ravenhill Flock +0.34; Elvish Regrower +0.25; The Wondrous Wasp +0.22
+  weakest deck cards (model): Uncover the Moon-Letters -2.82; Garruk, Curse Breaker -1.25; Mister Fantastic, Reed Richards -1.20; Thought Vessel -0.74; Arcane Signet -0.66; Self-Reflection -0.61
+  pair -0.08: out The Vision + in Mind Stone
+  pair -0.08: out Fblthp, Impossibly Lost + out Island
+  pair -0.08: out Fblthp, Impossibly Lost + in Forest
+  pair -0.07: in Troop of Ponies + out Island
+  pair -0.07: in Troop of Ponies + in Forest
+  pair -0.07: in Ruric Thar, Biomagus + in Magnigoth Sentry
+  pair -0.07: out Garruk, Curse Breaker + out Rite of Replication
+  pair +0.06: out Thranduil's Company + in Geist of Saint Thalia
+== Tatyova, Benthic Druid round 2 (1264 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.07 with pairs (gamma 0, lambda 0.6668239055468652), 6.07 cards only, 12.30 predicting 0, noise floor 4.92
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.59, cards-only model 6.59, builder's scores 21.76 (rescaled 12.85), predicting 0 36.20. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -6.26 [95% -11.02, -2.39]
+Proposal (predicted +4.05 ± 1.09): out Elvish Regrower, Ghalta, Primal Hunger, Greenhouse Propagator, The Vision, Treetop Snarespinner, Worn Powerstone, Island | in Extravagant Replication, Hedron Archive, Pym Particles, Lunar Insight, Tam's Resistance, Plan for All Outcomes, Forest
+Confirmed on fresh games: +1.42 ± 0.56 -> kept
+  best bench cards (model): Tam's Resistance +0.51; Lunar Insight +0.22; Pym Particles +0.12; Forest +0.10; Hedron Archive +0.09; Plan for All Outcomes +0.06
+  weakest deck cards (model): Greenhouse Propagator -0.57; Worn Powerstone -0.54; The Vision -0.51; Elvish Regrower -0.45; Ghalta, Primal Hunger -0.42; Treetop Snarespinner -0.41
+optimiser took 4346 s
+judged [search opponents] optimised vs start: +12.50 ± 0.56 (table +12.97 ± 0.78, league +12.30 ± 0.73; 6000 games per set)
+judged [held-out peer half] optimised vs start: +12.08 ± 0.73 (table -, league +12.08 ± 0.73; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +14.77 ± 0.79 (table -, league +14.77 ± 0.79; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Castle Doom
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Dancing from Dark to Dawn
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Extravagant Replication
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+7 Forest
+1 Fynn, the Fangbearer
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+9 Island
+1 Kaito, Cunning Infiltrator
+1 Kang the Conqueror
+1 Karn, Argent Defender
+1 Leyline Axe
+1 Loot, Exuberant Explorer
+1 Lunar Insight
+1 Multiversal Incursion
+1 Old Fat Spider
+1 Path of Ancestry
+1 Plan for All Outcomes
+1 Plunder the Trollshaws
+1 Propaganda
+1 Pym Particles
+1 Pym Technologies
+1 Ravenhill Flock
+1 Restorative Technique
+1 Rite of Replication
+1 Roiling Canopy
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Simic Guildgate
+1 Sol Ring
+1 Solemn Simulacrum
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Tam's Resistance
+1 Temple of Mystery
+1 The Theorist, Jace Beleren
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thranduil's Company
+1 Transformative Commons
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Paradox
+1 Wood Elves
+

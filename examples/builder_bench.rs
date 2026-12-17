@@ -7,6 +7,11 @@
 //!
 //! `cargo run --release --example builder_bench -- <data dir> <games> [variant]...`
 //! (`BENCH_SEED=<n>`: other pools and games, to confirm a result on fresh ones.)
+//! `BENCH_REFINE=<minutes>`: each build then goes through auto-build's second stage as the
+//! app runs it (`optimize::run_job` with refine, `Effort::REFINE`, kept only when the gain
+//! holds at z >= 2), with that time budget, the variant switched on during it: for variants
+//! that change the refine stage rather than the draft. `BENCH_POOLS=<n>`: pools per
+//! commander (default 2). `BENCH_PART=k/n`: every n-th commander from the k-th only.
 use msh_deckbuilder::analysis::BUILD_VARIANT;
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
@@ -52,15 +57,104 @@ fn main() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
+    let pools: u64 = std::env::var("BENCH_POOLS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2);
+    // `BENCH_PART=k/n`: only every n-th commander of the panel from the k-th (0-based), to
+    // split a long run across machines (each part's panel mean covers its commanders).
+    let part: (usize, usize) = std::env::var("BENCH_PART")
+        .ok()
+        .and_then(|v| {
+            let (k, n) = v.split_once('/')?;
+            Some((k.parse().ok()?, n.parse().ok()?))
+        })
+        .filter(|&(k, n): &(usize, usize)| n > 0 && k < n)
+        .unwrap_or((0, 1));
+    let refine_min: Option<f32> = std::env::var("BENCH_REFINE")
+        .ok()
+        .and_then(|v| v.parse().ok());
+    // The value-nominated stage (`optimize::value_refine`) reads none of the variant bits
+    // 4096 (lab cut ranking), 8192 (filler floor) or 32768 (search final check), so a deck it
+    // already refined is reused across arms that differ only in those (`NOT_NOMINATED_BITS`);
+    // every other bit is part of the cache key, so a new bit that value_refine reads can't
+    // silently reuse arm 0 (the first close-call bench, seeds 729-736, did that for 65536).
+    const NOT_NOMINATED_BITS: u32 = 4096 | 8192 | 32768;
+    let nominated_cache: std::sync::Mutex<Vec<(u32, Deck, Option<Deck>)>> = Default::default();
+    let nominated_bits = || BUILD_VARIANT.load(Ordering::Relaxed) & !NOT_NOMINATED_BITS;
+    let refine = |cmd: &msh_deckbuilder::card::Card,
+                  pool: &msh_deckbuilder::db::Collection,
+                  d: Deck|
+     -> Deck {
+        let Some(m) = refine_min else { return d };
+        let t0 = std::time::Instant::now();
+        let budget = || {
+            let p = msh_deckbuilder::lab::Progress::new();
+            p.set_budget(msh_deckbuilder::lab::budget_games(m));
+            p
+        };
+        let held = |r: Option<msh_deckbuilder::optimize::OptReport>| {
+            r.filter(|r| r.final_gain.is_some_and(|g| g.score.z() >= 2.0))
+                .map(|r| r.best)
+        };
+        let cached = nominated_cache
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(b, k, _)| *b == nominated_bits() && k.cards == d.cards)
+            .map(|(_, _, v)| v.clone());
+        let nominated = cached.unwrap_or_else(|| {
+            let r = msh_deckbuilder::optimize::value_refine(
+                &d,
+                &db,
+                pool,
+                &rules,
+                &referee,
+                6000,
+                &budget(),
+            )
+            .filter(|r| !r.steps.is_empty());
+            let v = r.map(|r| held(Some(r)).unwrap_or_else(|| d.clone()));
+            nominated_cache
+                .lock()
+                .unwrap()
+                .push((nominated_bits(), d.clone(), v.clone()));
+            v
+        });
+        let out = match nominated {
+            Some(n) => n,
+            None => held(msh_deckbuilder::optimize::optimize(
+                cmd,
+                &d,
+                &db,
+                pool,
+                &rules,
+                &referee,
+                msh_deckbuilder::lab::Effort::REFINE,
+                2,
+                &budget(),
+            ))
+            .unwrap_or(d),
+        };
+        eprintln!(
+            "refined {} in {:.0} s",
+            out.name,
+            t0.elapsed().as_secs_f32()
+        );
+        out
+    };
     let build = |variant: u32| -> Vec<Deck> {
         BUILD_VARIANT.store(variant, Ordering::Relaxed);
         let mut out = Vec::new();
-        for name in PANEL {
+        for (pi, name) in PANEL.iter().enumerate() {
+            if pi % part.1 != part.0 {
+                continue;
+            }
             let Some(cmd) = db.get(name) else {
                 eprintln!("{} not in the card database", name);
                 continue;
             };
-            for s in 0..2u64 {
+            for s in 0..pools {
                 let seed = msh_deckbuilder::table::name_seed(&cmd.name)
                     ^ (s * 0x51ED)
                     ^ bench_seed.wrapping_mul(0x9E3779B97F4A7C15);
@@ -68,6 +162,7 @@ fn main() {
                 let (mut d, _, _) =
                     msh_deckbuilder::archetypes::autobuild(cmd, &db, &pool, &rules, None, None);
                 d.name = format!("{} #{}", cmd.name, s + 1);
+                let d = refine(cmd, &pool, d);
                 out.push(d);
             }
         }

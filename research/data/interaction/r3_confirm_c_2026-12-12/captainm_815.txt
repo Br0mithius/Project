@@ -1,0 +1,88 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== Captain Marvel, Earth's Protector round 1 (1098 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.85 with pairs (gamma 0.3, lambda 0.4601125640930592), 5.94 cards only, 12.96 predicting 0, noise floor 4.08
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.56, cards-only model 6.32, builder's scores 16.35 (rescaled 8.11), predicting 0 37.73. Pairs - cards +0.23 [95% -0.56, +1.04]; cards - builder -1.79 [95% -3.43, -0.24]
+Proposal (predicted +2.76 ± 1.19): out Origin of the Avengers, The Prismatic Piper | in Leyline Axe, Solemn Simulacrum
+Confirmed on fresh games: +2.14 ± 0.41 -> kept
+  best bench cards (model): Leyline Axe +0.59; Solemn Simulacrum +0.22; Archive Arbiter +0.10; Exemplar of Light +0.08; Enlightened Confidant +0.03; Hinterland Sanctifier -0.05
+  weakest deck cards (model): The Prismatic Piper -1.10; Origin of the Avengers -0.75; Basilisk Collar -0.55; Ancestor Dragon -0.47; Herald of Eternal Dawn -0.44; Arcane Signet -0.25
+  pair -0.17: out Ajani, Caller of the Pride + out Ancestor Dragon
+  pair -0.16: out The Ten Rings + in Long-Bodied Grey Dog
+  pair -0.15: out The Ten Rings + in Thalia, the Survivor
+  pair +0.15: out Fumigate + in Soul-Guide Lantern
+  pair -0.14: out Emrakul, the Exigent Doom + in Day of Judgment
+  pair -0.14: in Solemn Simulacrum + in Worn Powerstone
+  pair -0.14: out Ajani, Caller of the Pride + out Cosmic Cube
+  pair +0.14: out Hero in Training + in Murdock's Crusade
+== Captain Marvel, Earth's Protector round 2 (987 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.66 with pairs (gamma 0.3, lambda 0.6321573725824139), 4.69 cards only, 10.72 predicting 0, noise floor 4.15
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.90, cards-only model 4.89, builder's scores 10.25 (rescaled 6.69), predicting 0 27.77. Pairs - cards +0.01 [95% -0.08, +0.10]; cards - builder -1.80 [95% -3.22, -0.45]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Exemplar of Light +0.22; Thought Vessel +0.19; Day of Judgment +0.03; Healer's Hawk -0.15; Origin of the Avengers -0.15; Liliana the Faultless -0.15
+  weakest deck cards (model): Fellwar Stone -0.89; Basilisk Collar -0.80; Take Up the Shield -0.65; Ancestor Dragon -0.57; Captain America's Shield -0.55; Gilded Lotus -0.52
+  pair -0.12: in Origin of the Avengers + in Surgical Precision
+  pair +0.11: out Lyra Dawnbringer + in Hinterland Sanctifier
+  pair -0.11: out The Ten Rings + in Liliana the Faultless
+  pair -0.11: out Sol Ring + in Super-Soldier Serum
+  pair -0.11: out Leyline Axe + in Banishing Light
+  pair +0.11: in Charming Prince + in Murdock's Crusade
+  pair -0.10: out Hero in Training + in Felidar Savior
+  pair -0.10: out Captain America, Super-Soldier + out Solemn Simulacrum
+optimiser took 3887 s
+judged [search opponents] optimised vs start: +2.96 ± 0.40 (table +3.05 ± 0.51, league +2.92 ± 0.52; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.07 ± 0.50 (table -, league +3.07 ± 0.50; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.57 ± 0.48 (table -, league +1.57 ± 0.48; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

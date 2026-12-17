@@ -126,9 +126,15 @@ impl GuiApp {
                     Tab::Build,
                 ));
             }
-            if lands > cap {
+            // The builder's limit is a rule of thumb, not a league rule: only a mana base
+            // outside the usual range is worth a to-do.
+            let (lo, hi) = analysis::land_range(&self.rules);
+            if lands > hi || lands < lo {
                 todo.push((
-                    format!("{} land-equivalents: over the cap of {}.", lands, cap),
+                    format!(
+                        "{} land-equivalents: outside the usual {}-{} (auto-build uses {}).",
+                        lands, lo, hi, cap
+                    ),
                     Tab::Stats,
                 ));
             }
@@ -141,8 +147,9 @@ impl GuiApp {
             {
                 todo.push((
                     format!(
-                        "{} card(s) with no job: {}.",
+                        "{} {} no lock, answer, card draw, ramp or threat role (filler), worth a look: {}.",
                         filler.len(),
+                        if filler.len() == 1 { "card has" } else { "cards have" },
                         filler.join(", ")
                     ),
                     Tab::Stats,
@@ -171,21 +178,37 @@ impl GuiApp {
             ));
         }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(1100.0);
+            // Never wider than the window: the cards size themselves from the width left,
+            // and a scroll area grows to fit last frame's content.
+            let window = ui.ctx().content_rect().width() - 16.0;
+            ui.set_max_width(1100.0f32.min(window).max(200.0));
             ui.add_space(6.0);
-            ui.columns(2, |cols| {
-                // ---------------------------------------------------- the deck
-                card(&mut cols[0], "Your deck", |ui| match self.deck.commander.clone() {
+            // Two columns, or one on a phone.
+            let left = |this: &mut GuiApp, ui: &mut Ui| {
+                card(ui, "Your deck", |ui| match this.deck.commander.clone() {
                     None => {
-                        ui.label("No deck yet.");
-                        if ui.button("Choose a commander").clicked() {
-                            self.tab = Tab::Commanders;
+                        ui.label("No deck yet. How it works:");
+                        // First-run guidance: the four steps, in the order they're done.
+                        for step in [
+                            "1. Check My pool lists the cards you own (import your Mana Mixer list there).",
+                            "2. Pick a commander: Deck > Commanders ranks the ones you own.",
+                            "3. Auto-build, then playtest it: Playtest > Lab & optimiser suggests swaps.",
+                            "4. Save it, and copy it for Mana Mixer with Export (on a phone: Deck menu).",
+                        ] {
+                            ui.label(RichText::new(step).weak());
                         }
+                        // In a row, so the button is its own width (the panel stretches
+                        // controls placed straight in it).
+                        ui.horizontal(|ui| {
+                            if ui.button("Choose a commander").clicked() {
+                                this.tab = Tab::Commanders;
+                            }
+                        });
                     }
                     Some(cmd) => {
                         ui.label(RichText::new(&cmd).size(18.0).strong());
-                        let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
-                        ui.label(format!("{} · {} of {} cards · {} lands", plan.archetype.label(), total, size, analysis::land_count(&self.deck, &self.db)));
+                        let plan = analysis::deck_plan(&this.deck, &this.db, &this.rules);
+                        ui.label(format!("{} · {} of {} cards · {} lands", plan.archetype.label(), total, size, analysis::land_count(&this.deck, &this.db)));
                         ui.label(
                             RichText::new(format!(
                                 "Castable on curve {:.0}% · {}",
@@ -216,20 +239,20 @@ impl GuiApp {
                         ui.add_space(4.0);
                         ui.horizontal_wrapped(|ui| {
                             if ui.button("Edit deck").clicked() {
-                                self.tab = Tab::Build;
+                                this.tab = Tab::Build;
                             }
                             if ui.button("Stats and mana").clicked() {
-                                self.tab = Tab::Stats;
+                                this.tab = Tab::Stats;
                             }
                             if ui.button("Optimise").on_hover_text("Search for a stronger version by playtests").clicked() {
-                                self.tab = Tab::Lab;
-                                self.lab_view = super::lab_extra::LabView::Optimise;
+                                this.tab = Tab::Lab;
+                                this.lab_view = super::lab_extra::LabView::Optimise;
                             }
                         });
                     }
                 });
-                cols[0].add_space(10.0);
-                card(&mut cols[0], "To do", |ui| {
+                ui.add_space(10.0);
+                card(ui, "To do", |ui| {
                     if todo.is_empty() {
                         ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
                     }
@@ -237,14 +260,16 @@ impl GuiApp {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new("•").color(WARN));
                             if ui.link(text.as_str()).clicked() {
-                                self.tab = *tab;
+                                this.tab = *tab;
                             }
                         });
                     }
                 });
+            };
+            let right = |this: &mut GuiApp, ui: &mut Ui| {
                 // ---------------------------------------------------- the league
-                card(&mut cols[1], "Next session", |ui| {
-                    let s = crate::league::session(self.rules.session)
+                card(ui, "Next session", |ui| {
+                    let s = crate::league::session(this.rules.session)
                         .unwrap_or_else(crate::league::upcoming_session);
                     let (cards, single) = s.deck_rules();
                     ui.label(RichText::new(format!("Session {} · {}", s.number, s.date_label())).size(18.0).strong());
@@ -263,21 +288,21 @@ impl GuiApp {
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Plan trades").clicked() {
-                            self.tab = Tab::Trade;
+                            this.tab = Tab::Trade;
                         }
                         if ui.button("Upgrades").clicked() {
-                            self.tab = Tab::Upgrades;
+                            this.tab = Tab::Upgrades;
                         }
                         if ui.button("Draft helper").clicked() {
-                            self.tab = Tab::Draft;
+                            this.tab = Tab::Draft;
                         }
                         if ui.button("Schedule").clicked() {
-                            self.tab = Tab::Season;
+                            this.tab = Tab::Season;
                         }
                     });
                 });
-                cols[1].add_space(10.0);
-                card(&mut cols[1], "Real games", |ui| {
+                ui.add_space(10.0);
+                card(ui, "Real games", |ui| {
                     let r = log.record(None);
                     if r.played == 0 {
                         ui.label("No games logged yet. Logging results shows whether the simulator can be trusted.");
@@ -292,25 +317,53 @@ impl GuiApp {
                         RichText::new(if at_table == 0 {
                             "No next table set.".to_string()
                         } else {
-                            format!("Next table: {}", self.table.next_names(&self.db).join(", "))
+                            format!("Next table: {}", this.table.next_names(&this.db).join(", "))
                         })
                         .small(),
                     );
                     ui.add_space(4.0);
-                    if ui.button("Log a game / my table").clicked() {
-                        self.tab = Tab::Season;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui.button("Log a game / my table").clicked() {
+                            this.tab = Tab::Season;
+                        }
+                    });
                 });
-            });
+            };
+            if GuiApp::narrow(ui) {
+                left(self, ui);
+                ui.add_space(10.0);
+                right(self, ui);
+            } else {
+                ui.columns(2, |cols| {
+                    let (a, b) = cols.split_at_mut(1);
+                    left(self, &mut a[0]);
+                    right(self, &mut b[0]);
+                });
+            }
         });
     }
 }
 
-/// A one-line summary with the full explanation on hover (a "(?)" marks it).
+/// A one-line summary with the full explanation behind a "(?)": shown on hover, and kept
+/// open below the line by a click or tap (a phone has no hover).
 pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
+    // Keyed by where it is drawn (parent and position) as well as its text, so two identical
+    // lines open separately.
+    let id = ui.make_persistent_id(("help", short, ui.next_auto_id()));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(short).weak());
-        ui.label(RichText::new("(?)").color(GOLD))
-            .on_hover_text(long);
+        let mark = if open { "(hide)" } else { "(?)" };
+        let r = ui
+            .add(egui::Label::new(RichText::new(mark).color(GOLD)).sense(egui::Sense::click()))
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let r = if open { r } else { r.on_hover_text(long) };
+        if r.clicked() {
+            open = !open;
+            ui.data_mut(|d| d.insert_temp(id, open));
+        }
     });
+    if open {
+        ui.label(RichText::new(long).small());
+    }
 }

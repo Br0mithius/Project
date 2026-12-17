@@ -1,0 +1,92 @@
+refine stage: 1623 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (1009 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.63 with pairs (gamma 0.1, lambda 0.4120004723895842), 4.66 cards only, 14.42 predicting 0, noise floor 4.21
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.27, cards-only model 4.26, builder's scores 10.45 (rescaled 7.92), predicting 0 27.63. Pairs - cards +0.01 [95% -0.08, +0.11]; cards - builder -3.66 [95% -5.61, -1.91]
+Proposal (predicted +9.17 ± 1.69): out Dazzling Angel, Fateshaper Aspirant, Fíli the Pathfinder, Murdock's Crusade, Super-Soldier Serum, Take Up the Shield | in White Widow, Free Agent, The Ten Rings, Roads Go Ever, Ever On, Archive Arbiter, Exemplar of Light, Solemn Simulacrum
+Confirmed on fresh games: +6.51 ± 0.56 -> kept
+  best bench cards (model): The Ten Rings +3.16; Archive Arbiter +0.52; Solemn Simulacrum +0.16; Exemplar of Light +0.15; Roads Go Ever, Ever On +0.09; Soul-Guide Lantern -0.08
+  weakest deck cards (model): Take Up the Shield -1.15; Dazzling Angel -0.93; Super-Soldier Serum -0.90; Fíli the Pathfinder -0.68; Fateshaper Aspirant -0.65; Murdock's Crusade -0.52
+  pair -0.09: out Return to the Light Realms + in Memory Trap
+  pair -0.07: out Gleaming Splendor + in Soul-Guide Lantern
+  pair -0.07: in Exemplar of Light + in Thalia, the Survivor
+  pair -0.07: out The Vision + in Liliana the Faultless
+  pair -0.07: out Austere Command + out Generous Revival
+  pair -0.07: out Celebrate the Mountain-king + in Thalia, the Survivor
+  pair -0.07: out Hedron Archive + in Liliana the Faultless
+  pair +0.06: out Gilded Lotus + in Web Up
+== Captain Marvel, Earth's Protector round 2 (945 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.63 with pairs (gamma 0.3, lambda 0.42480484277767677), 5.70 cards only, 16.70 predicting 0, noise floor 4.98
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.96, cards-only model 5.24, builder's scores 18.91 (rescaled 9.39), predicting 0 46.23. Pairs - cards -0.28 [95% -0.55, +0.00]; cards - builder -4.15 [95% -7.28, -1.40]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Mind Stone +0.12; Thought Vessel -0.02; Arcane Signet -0.07; Soul-Guide Lantern -0.34; Divine Resilience -0.34; Hinterland Sanctifier -0.41
+  weakest deck cards (model): White Widow, Free Agent -0.53; Basilisk Collar -0.43; Exemplar of Light -0.41; Roads Go Ever, Ever On -0.38; Generous Revival -0.34; Crystal Barricade -0.26
+  pair -0.17: out Fellwar Stone + in Web Up
+  pair -0.16: out Inspiring Overseer + out Return to the Light Realms
+  pair -0.16: out Emrakul, the Exigent Doom + out Super-Adaptoid
+  pair -0.16: out Celebrate the Mountain-king + in Mind Stone
+  pair -0.16: out Captain America, Super-Soldier + in Mind Stone
+  pair -0.15: out Kindred Judgment + in Soul-Guide Lantern
+  pair +0.15: out Hedron Archive + in Long-Bodied Grey Dog
+  pair -0.15: out Generous Revival + in Moment of Glory
+optimiser took 3578 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +7.90 ± 0.56 (table +5.28 ± 0.70, league +9.02 ± 0.74; 6000 games per set)
+judged [search opponents] auto-build vs start: -1.53 ± 0.45 (table +0.82 ± 0.57, league -2.53 ± 0.60; 6000 games per set)
+judged [held-out peer half] optimised vs start: +8.98 ± 0.70 (table -, league +8.98 ± 0.70; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.00 ± 0.56 (table -, league -2.00 ± 0.56; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.28 ± 0.71 (table -, league +4.28 ± 0.71; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.47 ± 0.58 (table -, league -1.47 ± 0.58; 6000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 White Widow, Free Agent
+1 Zetalpa, Primal Dawn
+

@@ -29,6 +29,8 @@ pub mod combat;
 pub mod compile;
 #[cfg(test)]
 mod conformance_tests;
+#[cfg(test)]
+mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
 pub mod human;
@@ -102,7 +104,17 @@ impl Prepared {
         let mut commanders = Vec::new();
         for (slot, name) in [(1u8, &deck.commander), (2u8, &deck.partner)] {
             if let Some(c) = name.as_ref().and_then(|n| db.get(n)) {
-                cards.push(compile(c));
+                let mut sim = compile(c);
+                // "If The Prismatic Piper is your commander, choose a color before the game
+                // begins. It is the chosen color" (CR 903.3d): the deck's chosen colour.
+                if c.name == crate::deck::PIPER {
+                    if let Some(col) = deck.piper_color {
+                        let bit = crate::card::ColorSet::from_char(col).0 & 0b11111;
+                        sim.colors = bit;
+                        sim.identity = bit;
+                    }
+                }
+                cards.push(sim);
                 commanders.push(((cards.len() - 1) as u16, slot));
             }
         }
@@ -1504,6 +1516,11 @@ impl<'a> Game<'a> {
         // kept with it. Cast triggers go on the stack above the spell and resolve first,
         // every player's (APNAP) - before the spell resolves or the permanent enters
         // (CR 603.3).
+        // "The next spell you cast this turn can't be countered" (Theorist's Proxy).
+        let protected = self.players[p].px.next_uncounterable == self.ext.turn_no + 1;
+        if protected {
+            self.players[p].px.next_uncounterable = 0;
+        }
         let on_stack = self.next_stack_id;
         self.next_stack_id += 1;
         self.stack.push(StackItem {
@@ -1533,6 +1550,8 @@ impl<'a> Game<'a> {
                 spell_types,
                 outer,
                 outer_split,
+                copy: false,
+                protected,
             })),
         });
         self.announce_spell(on_stack);
@@ -1553,7 +1572,7 @@ impl<'a> Game<'a> {
         }
         // Opponents may counter it.
         // (Sphinx of the Final Word, Samut: instants and sorceries can't be countered.)
-        let uncounterable = self.uncounterable(p, c, spell_types);
+        let uncounterable = protected || self.uncounterable(p, c, spell_types);
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
                 self.ext.unresolved.push(on_stack);
@@ -1768,6 +1787,45 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// A copy of a spell (CR 707.10), just put on top of the stack by `copy_spell_as`: it
+    /// may choose new targets (announced like a cast spell's), then the players may answer
+    /// it like any spell - a counterspell counters it - and it resolves. It isn't cast, so
+    /// nothing "whenever you cast" sees it.
+    pub(crate) fn drive_copy(&mut self, id: u32) {
+        self.announce_spell(id);
+        self.run_pending();
+        self.sba();
+        if self.countered_by_ward(id) {
+            return;
+        }
+        let Some(k) = self.stack.iter().rposition(|x| x.id == id) else {
+            return;
+        };
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let (p, card, back, types) = (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.spell_types);
+        let protected = sp.protected;
+        let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
+        if !protected && !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
+            if let Some(sp) = self.take_spell(id) {
+                self.ext.unresolved.push(id);
+                self.spell_countered(sp);
+            }
+            return;
+        }
+        match self.take_spell(id) {
+            Some(sp) => {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                self.resolve_spell(sp);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(id);
+                }
+            }
+            None => self.ext.unresolved.push(id),
+        }
+    }
+
     /// The spell `id`, back on top of the stack, was countered by an unpaid ward
     /// (`Game::resolve_ward`), or has left the stack: it leaves as a countered spell. True if
     /// it is no longer there to resolve.
@@ -1814,9 +1872,20 @@ impl<'a> Game<'a> {
             spell_types,
             outer,
             outer_split,
+            copy: sp_copy,
             ..
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
+        if sp_copy {
+            // A copy leaves no card behind (CR 707.10a).
+            self.note(|| format!("  the copy of {} is countered (it ceases to exist)", c.name));
+            self.ext.counter_how = None;
+            self.run_pending();
+            self.ext.countered_caster = None;
+            (self.casting, self.cur_x) = outer;
+            self.ext.split_second = outer_split;
+            return;
+        }
         {
             let to = if commander_slot > 0 {
                 "command zone"
@@ -1905,6 +1974,8 @@ impl<'a> Game<'a> {
             spell_types,
             outer,
             outer_split,
+            copy,
+            protected: _,
         } = sp;
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         self.ext.countered_caster = None;
@@ -1929,7 +2000,12 @@ impl<'a> Game<'a> {
             self.entering_kicked = kicked;
             self.ext.entering_cast = true;
             self.ext.entering_from_hand = matches!(src, Src::Hand(_));
-            let entered = self.enter_card(list, idx, p, commander_slot > 0);
+            // A copy of a permanent spell becomes a token (CR 111.1, 707.12).
+            let entered = if copy {
+                self.enter_token_copy(p, (list as u8, idx))
+            } else {
+                self.enter_card(list, idx, p, commander_slot > 0)
+            };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
@@ -1998,10 +2074,11 @@ impl<'a> Game<'a> {
                 }
             }
             if offspring && c.offspring.is_some() {
-                let t = self.new_perm(p, p, Some((list as u8, idx)), Tok::Other);
-                self.perms[t].base_p = 1;
-                self.perms[t].base_t = 1;
-                self.after_enter(t);
+                if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
+                    self.perms[t].base_p = 1;
+                    self.perms[t].base_t = 1;
+                    self.after_enter(t);
+                }
             }
         } else {
             let abilities: &'a [SimAbility] = if back {
@@ -2014,7 +2091,7 @@ impl<'a> Game<'a> {
             };
             // "When you next cast an instant or sorcery spell this turn, copy that spell"
             // (Loki: mana value up to his power) and Pyromancer's Goggles.
-            if spell_types & (T_INSTANT | T_SORCERY) != 0 {
+            if spell_types & (T_INSTANT | T_SORCERY) != 0 && !copy {
                 let mv = if back {
                     c.back.as_ref().map_or(c.mv, |b| b.cost.total() as u8)
                 } else {
@@ -2040,6 +2117,15 @@ impl<'a> Game<'a> {
                 }
             }
             for (k, a) in abilities.iter().enumerate() {
+                // (A copy isn't cast: "when you cast ~" doesn't trigger for it, and its own
+                // "copy it X times" isn't copied again: Photon Blast Barrage.)
+                if copy
+                    && (a.effects.contains(&crate::abilities::Effect::Copy)
+                        || a.text.starts_with("when you cast this spell")
+                        || a.text.starts_with("when you cast ~"))
+                {
+                    continue;
+                }
                 if matches!(a.trig, Trig::Spell)
                     || (back
                         && !matches!(a.trig, Trig::Static)
@@ -2071,12 +2157,13 @@ impl<'a> Game<'a> {
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
-            if c.is(T_INSTANT | T_SORCERY) || back {
+            if (c.is(T_INSTANT | T_SORCERY) || back) && !copy {
                 self.players[p].last_spell = Some(((list as u8, idx), back));
             }
-            // Where the card goes.
+            // Where the card goes. (A copy has none: it ceases to exist, CR 707.10a.)
             let kind = c.back.as_ref().map(|b| b.kind);
             match src {
+                _ if copy => {}
                 Src::Prepared(_) => {}
                 Src::Hand(_) if back && kind == Some(BackKind::Adventure) => {
                     self.players[p].adventure.push(idx)
@@ -2136,14 +2223,41 @@ impl<'a> Game<'a> {
     /// loyalty ability this turn and can pay, the one with the most loyalty.
     pub fn loyalty_host(&self, p: usize, n: i8) -> Option<usize> {
         (0..self.perms.len())
-            .filter(|&i| {
-                let x = &self.perms[i];
-                x.ctrl as usize == p
-                    && x.is(T_PLANESWALKER)
-                    && x.loyalty_turn != self.ext.turn_no + 1
-                    && x.loyalty + n as i16 >= 0
-            })
+            .filter(|&i| self.can_host(p, i, n))
             .max_by_key(|&i| self.perms[i].loyalty)
+    }
+
+    /// Can permanent `i` of player `p` pay for a granted loyalty ability with cost `n`: a
+    /// planeswalker they control that hasn't used a loyalty ability this turn and has the
+    /// loyalty.
+    pub fn can_host(&self, p: usize, i: usize, n: i8) -> bool {
+        let x = &self.perms[i];
+        x.ctrl as usize == p
+            && x.is(T_PLANESWALKER)
+            && x.loyalty_turn != self.ext.turn_no + 1
+            && x.loyalty + n as i16 >= 0
+    }
+
+    /// The loyalty abilities other permanents of planeswalker `perm`'s controller grant it
+    /// ('Planeswalkers you control have "[+2]: ..."', Sanctum Lurker): each as (the granting
+    /// permanent's id, its ability index). The planeswalker has them, so the
+    /// table lists them on it.
+    pub fn granted_loyalty(&self, perm: &Perm) -> Vec<(u32, usize)> {
+        if !perm.is(T_PLANESWALKER) || perm.no_abilities || perm.blank {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for y in &self.perms {
+            if y.ctrl != perm.ctrl || y.id == perm.id || y.is(T_PLANESWALKER) {
+                continue;
+            }
+            for (j, a) in self.abilities_of(y).iter().enumerate() {
+                if matches!(a.trig, Trig::Loyalty(_)) {
+                    out.push((y.id, j));
+                }
+            }
+        }
+        out
     }
 
     /// The kinds of permanent an activated "sacrifice a ..." cost takes.
@@ -2304,6 +2418,18 @@ impl<'a> Game<'a> {
 
     /// Permanents `p` would tap for a "tap N untapped artifacts / Elves you control" cost.
     fn tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
+        // The equipped creature's {T} (Fishing Pole): untapped, and not summoning sick.
+        if e.tap_host {
+            let host = self
+                .idx(src_id)
+                .and_then(|i| self.perms[i].attached)
+                .and_then(|h| self.idx(h))
+                .filter(|&h| {
+                    let x = &self.perms[h];
+                    x.ctrl as usize == p && !x.tapped && (!x.sick || x.has(HASTE))
+                });
+            return host.map(|h| self.perms[h].id).into_iter().collect();
+        }
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
@@ -2325,7 +2451,7 @@ impl<'a> Game<'a> {
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
     fn h_tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
         let bot = self.tap_helpers(p, src_id, e);
-        if !self.is_human(p) || bot.is_empty() {
+        if !self.is_human(p) || bot.is_empty() || e.tap_host {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
@@ -2479,7 +2605,7 @@ impl<'a> Game<'a> {
         if x.ctrl as usize != p {
             return None;
         }
-        let ab = self.abilities_of(x).get(k)?;
+        let ab = self.ability_at(x, k)?;
         if ab.from_graveyard {
             return None; // used from the graveyard only
         }
@@ -2587,7 +2713,13 @@ impl<'a> Game<'a> {
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
+                    || extra.tap_host && self.tap_helpers(p, x.id, extra).is_empty()
                 {
+                    return None;
+                }
+                // "Activate only if ~ attacked this turn": this creature, not just any of
+                // its controller's (boast, Baron Helmut Zemo).
+                if extra.boast && !x.attacked_turn {
                     return None;
                 }
                 self.gy_cost(p, extra, None)?;
@@ -2736,25 +2868,40 @@ impl<'a> Game<'a> {
         let Some(name) = x.card.map(|r| &self.card(r).name) else {
             return false;
         };
-        self.perms.iter().any(|y| {
-            y.named.is_some_and(|r| self.card(r).name == *name)
-                && self.perm_rules(y) & R_NAMES_CARD != 0
-        })
+        self.name_shut(name)
+    }
+
+    /// Does a Sorcerous Spyglass name this card name? Its abilities stop wherever the
+    /// source is: on the battlefield, in a graveyard, in a hand (cycling).
+    pub fn name_shut(&self, name: &str) -> bool {
+        self.rule_anywhere(R_NAMES_CARD)
+            && self.perms.iter().any(|y| {
+                y.named.is_some_and(|r| self.card(r).name == name)
+                    && self.perm_rules(y) & R_NAMES_CARD != 0
+            })
     }
 
     /// Activates ability `k` of permanent `id` (paying all its costs). False if it couldn't.
     pub fn activate(&mut self, p: usize, id: u32, k: usize) -> bool {
+        self.activate_via(p, id, k, None)
+    }
+
+    /// `activate`, with the planeswalker `host` paying for a loyalty ability that permanent
+    /// `id` grants to its controller's planeswalkers (Sanctum Lurker: the player picked
+    /// "Jace: [+2]: ..." on the table). Without a host (or one that can't pay), the engine
+    /// picks one (`loyalty_host`).
+    pub fn activate_via(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let cause = match (self.perms[i].card, self.perms[i].tok) {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
             _ => audit::Cause::Token(p as u8),
         };
-        if cfg!(debug_assertions) && !self.abilities_of(&self.perms[i]).get(k).is_some_and(ai::mana_only) {
+        if cfg!(debug_assertions) && !self.ability_at(&self.perms[i], k).is_some_and(ai::mana_only) {
             self.check_may_respond(p);
         }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
-        let ok = self.activate_inner(p, id, k);
+        let ok = self.activate_inner(p, id, k, host);
         self.cause = outer;
         if let (true, Some(name), Some(s)) = (ok, name, self.stats.as_mut()) {
             s.cards.push(audit::CardEvent::Activate {
@@ -2766,7 +2913,7 @@ impl<'a> Game<'a> {
         ok
     }
 
-    fn activate_inner(&mut self, p: usize, id: u32, k: usize) -> bool {
+    fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
             return false;
@@ -2774,7 +2921,7 @@ impl<'a> Game<'a> {
         // A {T} cost taps the source itself: it can't also tap for mana to pay the rest
         // ("{4}, {T}: Draw a card" on Baxter Building needs four other mana).
         let taps = matches!(
-            self.abilities_of(&self.perms[i]).get(k).map(|a| &a.trig),
+            self.ability_at(&self.perms[i], k).map(|a| &a.trig),
             Some(Trig::Activated { tap: true, .. })
         );
         let was_tapped = self.perms[i].tapped;
@@ -2797,7 +2944,7 @@ impl<'a> Game<'a> {
         let x = self.perms[i].clone();
         if self.log.is_some() {
             let d = self.perm_desc(&x);
-            let text = self.abilities_of(&x)[k].text.clone();
+            let Some(text) = self.ability_at(&x, k).map(|a| a.text.clone()) else { return false };
             let left = self.mana_available(p);
             let paid = if cost.total() > 0 {
                 format!(" (paid {}, {} mana left)", audit::fmt_mana(&cost), left)
@@ -2806,7 +2953,10 @@ impl<'a> Game<'a> {
             };
             self.note(|| format!("P{} activates {}: {}{}", p, d, text, paid));
         }
-        let ab = &self.abilities_of(&x)[k];
+        // A borrowed ability (Thranduil, the Elvenking): the lending card and its index,
+        // looked up before any cost moves cards out of the graveyard.
+        let lent = (k >= BORROW_BASE).then(|| self.borrowed(&x).get(k - BORROW_BASE).copied()).flatten();
+        let Some(ab) = self.ability_at(&x, k) else { return false };
         let mut snapshot = None;
         match &ab.trig {
             Trig::Activated {
@@ -2938,20 +3088,16 @@ impl<'a> Game<'a> {
                 let (i, id) = if self.perms[i].is(T_PLANESWALKER) {
                     (i, id)
                 } else {
-                    let Some(h) = self.loyalty_host(p, *n) else {
+                    let chosen = host.and_then(|h| self.idx(h)).filter(|&h| self.can_host(p, h, *n));
+                    let Some(h) = chosen.or_else(|| self.loyalty_host(p, *n)) else {
                         return false;
                     };
                     // (The player at the table says which of their planeswalkers pays.)
-                    let h = if self.is_human(p) {
-                        let cands: Vec<usize> = (0..self.perms.len())
-                            .filter(|&i| {
-                                let x = &self.perms[i];
-                                x.ctrl as usize == p
-                                    && x.is(T_PLANESWALKER)
-                                    && x.loyalty_turn != self.ext.turn_no + 1
-                                    && x.loyalty + *n as i16 >= 0
-                            })
-                            .collect();
+                    let h = if chosen.is_some() {
+                        h
+                    } else if self.is_human(p) {
+                        let cands: Vec<usize> =
+                            (0..self.perms.len()).filter(|&i| self.can_host(p, i, *n)).collect();
                         if cands.len() > 1 {
                             self.h_pick(
                                 p,
@@ -2985,6 +3131,12 @@ impl<'a> Game<'a> {
         let card = x.card.unwrap_or((p as u8, NO_CARD));
         let snapshot =
             snapshot.or_else(|| (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()));
+        let (card, k, snapshot) = match lent {
+            // (The ability resolves from the lending card's text, with Thranduil as its
+            // source: CR 113.7a, it no longer needs the card in the graveyard.)
+            Some((r, j)) => (r, j, snapshot),
+            None => (card, k, snapshot),
+        };
         self.pending.push(Pending {
             ctrl: p as u8,
             source: Some(id),
@@ -3027,6 +3179,10 @@ impl<'a> Game<'a> {
         // "Exile ~ from your graveyard: ...", "{1}{B}: Return ~ from your graveyard to the
         // battlefield tapped".
         if !(extra.from_graveyard || ab.graveyard_only()) {
+            return None;
+        }
+        // Sorcerous Spyglass naming it ("sources with the chosen name", any zone).
+        if self.name_shut(&c.name) {
             return None;
         }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
@@ -3141,7 +3297,7 @@ impl<'a> Game<'a> {
         else {
             return None;
         };
-        if !extra.from_hand || c.cycling.is_some() {
+        if !extra.from_hand || c.cycling.is_some() || self.name_shut(&c.name) {
             return None;
         }
         if has!(ab.text, "only as a sorcery") && !self.sorcery_timing(p) {
@@ -3417,7 +3573,7 @@ impl<'a> Game<'a> {
         };
         self.check_may_respond(p);
         let mana = c.cycling_mana.unwrap_or(Mana::generic(cost as u32));
-        if self.combat_lock() || !self.pay(p, &mana) {
+        if self.combat_lock() || self.name_shut(&c.name) || !self.pay(p, &mana) {
             return false;
         }
         let card = self.players[p].hand.remove(h);
@@ -3916,21 +4072,7 @@ impl<'a> Game<'a> {
     fn cleanup_step(&mut self, a: usize, first: bool) -> bool {
         self.enter_step(Step::Cleanup);
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Rule("hand size"));
-        // "You have no maximum hand size" (Ms. Marvel, Thought Vessel); "your maximum hand
-        // size is ten" (The Ten Rings).
-        let max = if self.players[a].px.no_max_hand
-            || self.controls_static(a, None, |t| has!(t, "no maximum hand size"))
-        {
-            usize::MAX
-        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is ten")) {
-            10
-        } else if self.controls_static(a, None, |t| has!(t, "maximum hand size is five")) {
-            // (Necrodominance; a "no maximum hand size" above wins - CR 402.2 lets the
-            // effects apply in timestamp order, simplified to the larger size.)
-            5
-        } else {
-            7
-        };
+        let max = self.max_hand_size(a);
         while self.players[a].alive && self.players[a].hand.len() > max {
             self.discard(a);
         }
@@ -4244,6 +4386,11 @@ pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
                 continue;
             }
             g.take_turns(a, skips_first_draw(n, round, a));
+            // A replay that has shown its player what it needed stops here (the browser's
+            // Play tab, `human::ReplayIo`).
+            if g.human.as_ref().is_some_and(|h| h.io.finished()) {
+                return NO_WINNER;
+            }
             // (Everything put on the stack has resolved or been countered by now.)
             debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
             let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();

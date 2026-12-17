@@ -1,0 +1,90 @@
+refine stage: 1801 s, stopped at the time limit (start = the plain auto-build)
+== The Sentry, Golden Guardian round 1 (1572 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.18 with pairs (gamma 1, lambda 0.6409430215933748), 4.27 cards only, 9.99 predicting 0, noise floor 3.90
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.56, cards-only model 3.68, builder's scores 6.19 (rescaled 5.70), predicting 0 17.97. Pairs - cards -0.12 [95% -0.47, +0.22]; cards - builder -2.02 [95% -3.43, -0.63]
+Proposal (predicted +6.77 ± 2.83): out Captain America's Shield, Crystal Barricade, Fateshaper Aspirant, Murdock's Crusade, Super-Soldier Serum, Valkyrie's Call | in Captain America, Super-Soldier, Web Up, Soul-Guide Lantern, Archive Arbiter, Worn Powerstone, Healer's Hawk
+Confirmed on fresh games: +2.84 ± 0.52 -> kept
+  best bench cards (model): Captain America, Super-Soldier +0.77; Archive Arbiter +0.73; Soul-Guide Lantern +0.35; Memory Trap +0.06; Karn, Argent Defender +0.03; Prayer of Binding -0.09
+  weakest deck cards (model): Crystal Barricade -0.70; Captain America's Shield -0.69; Ancestor Dragon -0.67; Murdock's Crusade -0.63; Super-Soldier Serum -0.53; Lyra Dawnbringer -0.43
+  pair -0.27: out Ghalta the Immovable + in Mind Stone
+  pair +0.25: out Murdock's Crusade + in Mind Stone
+  pair -0.25: in Enlightened Confidant + in Mind Stone
+  pair -0.24: out Murdock's Crusade + in Arcane Signet
+  pair +0.22: out Fateshaper Aspirant + in Web Up
+  pair -0.22: out Super-Soldier Serum + in Exemplar of Light
+  pair -0.22: out Super-Adaptoid + in Enlightened Confidant
+  pair -0.21: out Felidar Retreat + in Exemplar of Light
+== The Sentry, Golden Guardian round 2 (1588 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.21 with pairs (gamma 0.1, lambda 0.6486824407951591), 4.23 cards only, 10.95 predicting 0, noise floor 4.31
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.09, cards-only model 4.07, builder's scores 11.56 (rescaled 6.56), predicting 0 26.09. Pairs - cards +0.02 [95% -0.06, +0.12]; cards - builder -2.49 [95% -4.35, -0.90]
+Proposal (predicted +1.84 ± 0.87): out Ancestor Dragon, Soul-Guide Lantern, Take Up the Shield | in Roads Go Ever, Ever On, Exemplar of Light, Karn, Argent Defender
+Confirmed on fresh games: +1.59 ± 0.44 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.06; Karn, Argent Defender -0.05; Exemplar of Light -0.06; Memory Trap -0.16; Arcane Signet -0.19; Thought Vessel -0.24
+  weakest deck cards (model): Soul-Guide Lantern -0.94; Take Up the Shield -0.53; Healer's Hawk -0.39; Web Up -0.36; Worn Powerstone -0.35; Ancestor Dragon -0.35
+  pair -0.05: out Sol Ring + in Charming Prince
+  pair -0.05: out Lyra Dawnbringer + in Hinterland Sanctifier
+  pair -0.04: out Archive Arbiter + in Thought Vessel
+  pair -0.04: out Ancestor Dragon + in Mind Stone
+  pair -0.04: out Leyline Axe + out Zetalpa, Primal Dawn
+  pair -0.04: out Archive Arbiter + in Mind Stone
+  pair -0.04: in Fateshaper Aspirant + in Long-Bodied Grey Dog
+  pair +0.04: out Kindred Judgment + in Crystal Barricade
+optimiser took 4961 s
+thorough swap search: stopped at the time limit (2400 s)
+judged [search opponents] optimised vs start: +3.74 ± 0.54 (table +4.22 ± 0.75, league +3.53 ± 0.70; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.02 ± 0.64 (table -, league +4.02 ± 0.64; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.87 ± 0.73 (table -, league +3.87 ± 0.73; 6000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Healer's Hawk
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Karn, Argent Defender
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Mind Stone
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 Web Up
+1 Worn Powerstone
+1 Zetalpa, Primal Dawn
+

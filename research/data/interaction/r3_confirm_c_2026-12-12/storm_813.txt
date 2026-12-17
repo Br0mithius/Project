@@ -1,0 +1,92 @@
+refine stage: 637 s, changed the auto-build
+== Storm, Windrider round 1 (1254 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.54 with pairs (gamma 0, lambda 0.990765512413029), 6.54 cards only, 10.05 predicting 0, noise floor 5.00
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.08, cards-only model 8.09, builder's scores 8.57 (rescaled 7.85), predicting 0 16.89. Pairs - cards -0.01 [95% -0.10, +0.07]; cards - builder +0.24 [95% -1.45, +1.88]
+Proposal (predicted +7.28 ± 1.27): out Ancestor Dragon, Anthem of Champions, Loot, Exuberant Explorer, Preposterous Proportions, Ruric Thar, Magecrusher, Scavenging Ooze | in Simulacrum Shaper, Generous Revival, Reclamation Sage, Springbloom Druid, Arcane Signet, Sun-Blessed Healer
+Confirmed on fresh games: +2.71 ± 0.56 -> kept
+  best bench cards (model): Springbloom Druid +1.00; Simulacrum Shaper +0.61; Generous Revival +0.50; Reclamation Sage +0.36; Sun-Blessed Healer +0.29; Arcane Signet +0.28
+  weakest deck cards (model): Scavenging Ooze -1.16; Preposterous Proportions -0.90; Ruric Thar, Magecrusher -0.79; Anthem of Champions -0.58; Loot, Exuberant Explorer -0.43; Ancestor Dragon -0.36
+== Storm, Windrider round 2 (1318 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.98 with pairs (gamma 0.3, lambda 0.9189059436803407), 7.03 cards only, 11.32 predicting 0, noise floor 5.42
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.82, cards-only model 6.40, builder's scores 8.02 (rescaled 6.62), predicting 0 24.11. Pairs - cards -0.59 [95% -1.07, -0.12]; cards - builder -0.22 [95% -1.90, +1.46]
+Proposal (predicted +3.14 ± 1.26): out Arcane Signet, Reclamation Sage, Sun-Blessed Healer | in Fíli the Pathfinder, Mold Adder, Attercop
+Confirmed on fresh games: +0.49 ± 0.50 -> not kept
+  best bench cards (model): Attercop +0.33; Mold Adder +0.16; Fíli the Pathfinder +0.08; Political Triumph -0.02; Soul-Guide Lantern -0.06; Doc Samson, Super Psychiatrist -0.07
+  weakest deck cards (model): Reclamation Sage -0.98; Arcane Signet -0.72; Sun-Blessed Healer -0.57; Part in Friendship -0.44; Ghalta the Immovable -0.31; Treetop Snarespinner -0.17
+  pair +0.12: out Part in Friendship + out Forest
+  pair +0.12: out Part in Friendship + in Plains
+  pair +0.11: out Fierce Empath + out Forest
+  pair +0.11: out Fierce Empath + in Plains
+  pair -0.11: out Arcane Signet + in Solemn Simulacrum
+  pair +0.11: out Part in Friendship + in Surgical Precision
+  pair -0.10: out Fierce Empath + in Hero in Training
+  pair -0.10: in Fynn, the Fangbearer + in Worn Powerstone
+optimiser took 3210 s
+judged [search opponents] optimised vs start: +2.11 ± 0.56 (table +3.70 ± 0.69, league +1.43 ± 0.75; 6000 games per set)
+judged [search opponents] auto-build vs start: -4.00 ± 0.47 (table -2.87 ± 0.56, league -4.48 ± 0.62; 6000 games per set)
+judged [held-out peer half] optimised vs start: +3.95 ± 0.72 (table -, league +3.95 ± 0.72; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -2.80 ± 0.62 (table -, league -2.80 ± 0.62; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.48 ± 0.70 (table -, league +4.48 ± 0.70; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -3.40 ± 0.60 (table -, league -3.40 ± 0.60; 6000 games per set)
+final deck (Storm, Windrider):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Command Tower
+1 Crystal Barricade
+1 Dancing from Dark to Dawn
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+7 Forest
+1 Fumigate
+1 Gathering Place
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Kwia Vigorbloom
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Overgrown Farmland
+1 Part in Friendship
+1 Path of Ancestry
+1 Pelakka Wurm
+9 Plains
+1 Reclamation Sage
+1 Restore with Empathy
+1 Roads Go Ever, Ever On
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Springbloom Druid
+1 Sun-Blessed Healer
+1 Super-Adaptoid
+1 Surveillance Room
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Mind Stone
+1 Thornweald Archer
+1 Treetop Snarespinner
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 White Widow, Free Agent
+

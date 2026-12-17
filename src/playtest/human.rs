@@ -63,6 +63,10 @@ pub struct ActOption {
     pub auto_ok: bool,
     /// The card it's about (for showing it), if any.
     pub card: Option<String>,
+    /// The permanent whose ability it is (the table finds it by id: tokens such as a Jace
+    /// planeswalker have no card, and two permanents may share a name).
+    #[serde(default)]
+    pub perm: Option<u32>,
 }
 
 /// A question for the human.
@@ -300,6 +304,18 @@ pub struct GameView {
     pub sources: Vec<SourceView>,
     /// Log lines since the previous view.
     pub new_log: Vec<String>,
+    /// The stack, bottom first (what waits to resolve while you're asked).
+    pub stack: Vec<StackView>,
+}
+
+/// A spell or ability on the stack, for the table.
+#[derive(Debug, Clone, Default)]
+pub struct StackView {
+    pub ctrl: usize,
+    /// The card's name (the face cast).
+    pub name: String,
+    /// A triggered or activated ability of `name`, not the spell itself.
+    pub ability: bool,
 }
 
 /// How the engine talks to whoever plays the human seat.
@@ -307,6 +323,11 @@ pub trait HumanIo {
     fn send(&self, msg: FromEngine);
     /// The next message; never returns if the player is gone (unwinds with `Quit`).
     fn recv(&self) -> ToEngine;
+    /// True once the rest of the game no longer matters (the browser's replays): the game
+    /// stops at the end of the current turn.
+    fn finished(&self) -> bool {
+        false
+    }
 }
 
 /// Unwinds the engine thread when the GUI closed the game (caught in `start`).
@@ -477,6 +498,8 @@ enum HAct {
     LandFrom((bool, usize)),
     Cast(Src, CastOpts),
     Activate(u32, usize),
+    /// A loyalty ability permanent `.0` grants (ability `.1`), activated by planeswalker `.2`.
+    ActivateVia(u32, usize, u32),
     ActivateGy(usize, usize),
     ActivateHand(usize, usize),
     Equip(u32, u32),
@@ -787,6 +810,43 @@ impl<'a> Game<'a> {
             pool: h.pool.get(),
             sources,
             new_log: log[from..].to_vec(),
+            stack: self
+                .stack
+                .iter()
+                .map(|it| {
+                    let (r, back, ability) = match &it.kind {
+                        super::state::StackKind::Spell(sp) => {
+                            ((sp.list as u8, sp.idx), sp.back, false)
+                        }
+                        // An ability of a token without a card (a Jace planeswalker token's
+                        // "[-1]: Surveil 1"): named after the token.
+                        super::state::StackKind::Ability(pe) if pe.card.1 == NO_CARD => {
+                            let name = pe
+                                .source
+                                .and_then(|id| self.idx(id))
+                                .map(|i| &self.perms[i])
+                                .or(pe.snapshot.as_ref())
+                                .map_or_else(|| "Token".to_string(), |x| self.perm_name(x));
+                            return StackView {
+                                ctrl: it.ctrl as usize,
+                                name,
+                                ability: true,
+                            };
+                        }
+                        super::state::StackKind::Ability(pe) => (pe.card, pe.back, true),
+                    };
+                    let c = self.card(r);
+                    let name = match (&c.back, back) {
+                        (Some(b), true) => b.name.clone(),
+                        _ => c.name.clone(),
+                    };
+                    StackView {
+                        ctrl: it.ctrl as usize,
+                        name,
+                        ability,
+                    }
+                })
+                .collect(),
         }
     }
 
@@ -1106,6 +1166,9 @@ impl<'a> Game<'a> {
                 Answer::Yes(k) => k,
                 _ => suggest,
             } || attempt == 6;
+            // A review's fork at this hand reshuffles here, so a mulligan draws a fresh hand
+            // (no-op otherwise: `fork` is unset outside reviews).
+            self.fork_check();
             if !keep {
                 self.note(|| format!("P{} mulligans", p));
                 continue;
@@ -1194,6 +1257,7 @@ impl<'a> Game<'a> {
             },
             auto_ok: self.can_pay_for(p, &cost, why),
             card,
+            perm: None,
         }
     }
 
@@ -1478,10 +1542,18 @@ impl<'a> Game<'a> {
                 continue;
             }
             let name = self.perm_name(x);
-            for (k, a) in self.abilities_of(x).iter().enumerate() {
+            // Jace's Machinations: this turn, a Jace's loyalty abilities at instant speed.
+            let jace_now = self.players[p].px.jace_instant == self.ext.turn_no
+                && x.is(T_PLANESWALKER)
+                && x.subtypes.iter().any(|s| s == "jace");
+            for (k, a) in self.activatable(x) {
                 let sorcery_speed = match &a.trig {
                     Trig::Activated { sorcery, .. } => *sorcery,
-                    Trig::PowerUp(_) | Trig::Loyalty(_) => true,
+                    // A loyalty ability a non-planeswalker grants (Sanctum Lurker) is the
+                    // planeswalkers' own: listed on each of them below.
+                    Trig::Loyalty(_) if !x.is(T_PLANESWALKER) => continue,
+                    Trig::Loyalty(_) => !jace_now,
+                    Trig::PowerUp(_) => true,
                     _ => continue,
                 };
                 if ai::mana_only(a) || sorcery_speed && !main {
@@ -1490,15 +1562,43 @@ impl<'a> Game<'a> {
                 let Some(cost) = self.activation_cost(p, i, k) else {
                     continue;
                 };
-                let o = self.act_option(
+                let mut o = self.act_option(
                     p,
                     format!("{}: {}", name, short(&a.text)),
                     Some(cost),
                     Purpose::Ability { src: x.id },
                     x.card.map(|r| self.card(r).name.clone()),
                 );
+                o.perm = Some(x.id);
                 if o.payable || o.auto_ok {
                     out.push((o, HAct::Activate(x.id, k)));
+                }
+            }
+            // Loyalty abilities other permanents grant this planeswalker ('Planeswalkers you
+            // control have "[+2]: ..."'): its own, at sorcery speed (or Jace's Machinations'),
+            // once per turn with the rest of its loyalty abilities.
+            if main || jace_now {
+                for (gid, j) in self.granted_loyalty(x) {
+                    let Some(gi) = self.idx(gid) else { continue };
+                    let Some(a) = self.abilities_of(&self.perms[gi]).get(j) else { continue };
+                    let Trig::Loyalty(n) = a.trig else { continue };
+                    if !self.can_host(p, i, n) {
+                        continue;
+                    }
+                    let Some(cost) = self.activation_cost(p, gi, j) else {
+                        continue;
+                    };
+                    let mut o = self.act_option(
+                        p,
+                        format!("{}: {}", name, short(&a.text)),
+                        Some(cost),
+                        Purpose::Ability { src: x.id },
+                        x.card.map(|r| self.card(r).name.clone()),
+                    );
+                    o.perm = Some(x.id);
+                    if o.payable || o.auto_ok {
+                        out.push((o, HAct::ActivateVia(gid, j, x.id)));
+                    }
                 }
             }
             if main && x.is(T_EQUIPMENT) {
@@ -1511,13 +1611,14 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     if let Some((cost, _life)) = self.equip_cost(p, x.id, y.id) {
-                        let o = self.act_option(
+                        let mut o = self.act_option(
                             p,
                             format!("Equip {} to {}", name, self.perm_name(y)),
                             Some(cost),
                             Purpose::Ability { src: x.id },
                             x.card.map(|r| self.card(r).name.clone()),
                         );
+                        o.perm = Some(x.id);
                         if o.payable || o.auto_ok {
                             out.push((o, HAct::Equip(x.id, y.id)));
                         }
@@ -1532,6 +1633,7 @@ impl<'a> Game<'a> {
                             label: format!("Crew {} (taps creatures with power {})", name, need),
                             payable: true,
                             auto_ok: true,
+                            perm: Some(x.id),
                             ..Default::default()
                         },
                         HAct::Crew(x.id),
@@ -1603,6 +1705,7 @@ impl<'a> Game<'a> {
                 ok
             }
             HAct::Activate(id, k) => self.activate(p, id, k),
+            HAct::ActivateVia(id, k, host) => self.activate_via(p, id, k, Some(host)),
             HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
             HAct::ActivateHand(h, k) => self.activate_from_hand(p, h, k),
             HAct::Equip(e, t) => self.equip(p, e, t),
@@ -1827,19 +1930,24 @@ impl<'a> Game<'a> {
     /// Combat damage of the attacker `x` (power `power`) among its `blockers` (board
     /// indices, in the bot's order), one amount each: the player at the table divides it
     /// (CR 510.1c). With trample what isn't assigned goes on to the defender, once every
-    /// blocker has lethal damage; without it the last blocker takes what is left.
-    pub(crate) fn h_combat_damage(&self, x: &Perm, blockers: &[usize], power: i16) -> Vec<i16> {
+    /// blocker has lethal damage (`lethal`, one each: `combat::assign_lethal`, so 1 with
+    /// deathtouch and less for damage already marked or assigned, CR 702.19b, 702.2c); the
+    /// excess may stay on the blockers instead. Without trample, or short of lethal on any
+    /// blocker, the last blocker takes what is left.
+    pub(crate) fn h_combat_damage(
+        &self,
+        x: &Perm,
+        blockers: &[usize],
+        lethal: &[i16],
+        power: i16,
+    ) -> Vec<i16> {
         let trample = x.has(TRAMPLE);
         let mut left = power;
         let mut all_lethal = true;
         let mut out: Vec<i16> = Vec::new();
         for (k, &bi) in blockers.iter().enumerate() {
             let b = &self.perms[bi];
-            let lethal = if x.has(DEATHTOUCH) {
-                1
-            } else {
-                (b.t - b.damage).max(0)
-            };
+            let lethal = lethal[k];
             let last = k + 1 == blockers.len();
             let give = if left <= 0 {
                 0
@@ -2606,13 +2714,29 @@ impl<'a> Game<'a> {
         if !self.is_human(ctx.ctrl) {
             return ai_pick;
         }
+        // A mana cost the player can't pay now (Lich's Relic blinked at the end step with no
+        // mana open): the question says so, instead of a bare "pay the cost?" whose yes
+        // ends in nothing (no targets offered).
+        let short_of = match &pc.cost {
+            ResCost::Mana(m) if !m.x && !self.can_pay(ctx.ctrl, m) => Some(mana_str(m)),
+            _ => None,
+        };
         match self.ask(
             Ask::YesNo {
-                prompt: format!(
-                    "{}: \"{}\" - pay the cost?",
-                    self.source_label(ctx),
-                    short(&ab.text)
-                ),
+                prompt: match &short_of {
+                    Some(cost) => format!(
+                        "{}: \"{}\" - you can't pay {} now (not enough untapped mana), so this \
+                         does nothing. Try to pay anyway?",
+                        self.source_label(ctx),
+                        short(&ab.text),
+                        cost
+                    ),
+                    None => format!(
+                        "{}: \"{}\" - pay the cost?",
+                        self.source_label(ctx),
+                        short(&ab.text)
+                    ),
+                },
                 suggested: ai_pick,
             },
             false,
@@ -3755,9 +3879,112 @@ pub fn play_forked(
 pub struct PlayHandle {
     pub tx: Sender<ToEngine>,
     pub rx: Receiver<FromEngine>,
+    /// The browser has no thread to wait on: the game is replayed instead.
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    web: WebGame,
+}
+
+impl PlayHandle {
+    /// Lets the game take in what the GUI sent (call before reading `rx`). Only the
+    /// browser needs it; on the desktop the engine thread is already waiting.
+    pub fn pump(&self) {
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        self.web.pump();
+    }
+}
+
+/// A game in the browser, where nothing can wait for the player: every time the GUI
+/// sends something, the game is played again from the start with everything sent so far
+/// (the engine is deterministic: a seed and the answers replay a game, as bug reports do),
+/// and only what comes after the last of it reaches the GUI. A replay takes milliseconds.
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+struct WebGame {
+    setup: Setup,
+    db: CardDb,
+    from_gui: Receiver<ToEngine>,
+    to_gui: Sender<FromEngine>,
+    sent: RefCell<Vec<ToEngine>>,
+}
+
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+impl WebGame {
+    fn pump(&self) {
+        let mut new = false;
+        while let Ok(m) = self.from_gui.try_recv() {
+            self.sent.borrow_mut().push(m);
+            new = true;
+        }
+        if new {
+            self.run();
+        }
+    }
+
+    fn run(&self) {
+        let io = ReplayIo {
+            queue: RefCell::new(self.sent.borrow().clone().into()),
+            out: self.to_gui.clone(),
+            asked: Cell::new(false),
+        };
+        play_with(&self.setup, &self.db, Box::new(io));
+    }
+}
+
+/// `WebGame`'s player: answers from the queue; once it is empty, the GUI hears the game
+/// up to its next question; the rest of that turn is played by the bot (the browser can't
+/// unwind a game midway), not shown, and the game stops at the turn's end (`finished`). (Used by the browser build; the
+/// desktop build has it for its test.)
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), allow(dead_code))]
+pub(crate) struct ReplayIo {
+    pub queue: RefCell<VecDeque<ToEngine>>,
+    pub out: Sender<FromEngine>,
+    pub asked: Cell<bool>,
+}
+
+impl HumanIo for ReplayIo {
+    fn send(&self, msg: FromEngine) {
+        if !self.queue.borrow().is_empty() || self.asked.get() {
+            return;
+        }
+        // The GUI waits for a question, or for the state dump it asked for (the dump is
+        // sent while a question is open: going on would auto-answer that question).
+        if matches!(msg, FromEngine::Ask { .. } | FromEngine::Dump { .. }) {
+            self.asked.set(true);
+        }
+        let _ = self.out.send(msg);
+    }
+    fn finished(&self) -> bool {
+        self.asked.get()
+    }
+    fn recv(&self) -> ToEngine {
+        self.queue
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or(ToEngine::Answer(Answer::Auto))
+    }
+}
+
+/// Starts a game in the browser (see `WebGame`).
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub fn start(setup: Setup, db: CardDb) -> PlayHandle {
+    let (to_engine, from_gui) = std::sync::mpsc::channel::<ToEngine>();
+    let (to_gui, from_engine) = std::sync::mpsc::channel::<FromEngine>();
+    let web = WebGame {
+        setup,
+        db,
+        from_gui,
+        to_gui,
+        sent: RefCell::new(Vec::new()),
+    };
+    web.run();
+    PlayHandle {
+        tx: to_engine,
+        rx: from_engine,
+        web,
+    }
 }
 
 /// Starts a game: the engine thread owns the decks and the game.
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub fn start(setup: Setup, db: CardDb) -> PlayHandle {
     let (to_engine, from_gui) = std::sync::mpsc::channel::<ToEngine>();
     let (to_gui, from_engine) = std::sync::mpsc::channel::<FromEngine>();

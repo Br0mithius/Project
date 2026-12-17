@@ -1,0 +1,77 @@
+refine stage: 721 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (517 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 10.05 with pairs (gamma 0, lambda 0.6060346601457418), 10.05 cards only, 19.50 predicting 0, noise floor 7.36
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 11.60, cards-only model 11.56, builder's scores 17.83 (rescaled 19.44), predicting 0 25.31. Pairs - cards +0.04 [95% -0.19, +0.24]; cards - builder -7.88 [95% -14.79, -0.99]
+Proposal (predicted +10.28 ± 2.41): out Arcane Signet, Finale of Revelation, H.E.R.B.I.E. Scout Unit, Spinner of Souls, The Vision, Uncover the Moon-Letters, Forest | in Hedron Archive, Traxos, Academy Guardian, Llanowar Elves, The Wondrous Wasp, Plan for All Outcomes, Heraldic Banner, Island
+Confirmed on fresh games: +1.32 ± 0.55 -> kept
+  best bench cards (model): Heraldic Banner +1.18; Hedron Archive +0.70; Llanowar Elves +0.55; The Wondrous Wasp +0.47; Carnivorous Cultivator +0.34; Traxos, Academy Guardian +0.30
+  weakest deck cards (model): Uncover the Moon-Letters -2.59; Spinner of Souls -1.54; The Vision -0.88; Arcane Signet -0.73; Finale of Revelation -0.50; H.E.R.B.I.E. Scout Unit -0.34
+optimiser took 1238 s
+judged [search opponents] optimised vs start: +1.72 ± 0.55 (table +0.50 ± 0.74, league +2.25 ± 0.72; 6000 games per set)
+judged [search opponents] auto-build vs start: -8.66 ± 0.45 (table -9.55 ± 0.61, league -8.28 ± 0.59; 6000 games per set)
+judged [held-out peer half] optimised vs start: +2.57 ± 0.73 (table -, league +2.57 ± 0.73; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -8.80 ± 0.60 (table -, league -8.80 ± 0.60; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.35 ± 0.72 (table -, league +4.35 ± 0.72; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -8.43 ± 0.60 (table -, league -8.43 ± 0.60; 6000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+10 Forest
+1 Grow from the Ashes
+1 Hedron Archive
+1 Heraldic Banner
+1 Hexhaven Invigorator
+6 Island
+1 Kang the Conqueror
+1 Leyline Axe
+1 Llanowar Elves
+1 Loot, Exuberant Explorer
+1 Mister Fantastic, Reed Richards
+1 Old Fat Spider
+1 Path of Ancestry
+1 Plan for All Outcomes
+1 Primeval Bounty
+1 Propaganda
+1 Pym Technologies
+1 Restorative Technique
+1 Rite of Replication
+1 River's Rebuke
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Self-Reflection
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solemn Simulacrum
+1 Springbloom Druid
+1 Surveillance Room
+1 Temple of Mystery
+1 The Wondrous Wasp
+1 Theorist's Proxy
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thought Vessel
+1 Thranduil's Company
+1 Through the Forest Gate
+1 Transformative Commons
+1 Traxos, Academy Guardian
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+

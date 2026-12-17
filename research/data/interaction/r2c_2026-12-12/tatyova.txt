@@ -1,0 +1,88 @@
+refined start in 1 s
+== Tatyova, Benthic Druid round 1 (1822 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.48 with pairs (gamma 0, lambda 0.32996784964050896), 4.48 cards only, 7.41 predicting 0, noise floor 3.88
+Proposal (predicted +4.48 ± 1.18): out Arcane Signet, Fellwar Stone, Grappling Kraken, Old Fat Spider, Surveillance Phantasm, The Wondrous Wasp, Island | in Theorist's Proxy, Wood Elves, Infinite Coursework, Restorative Technique, Tam's Resistance, Extravagant Replication, Forest
+Confirmed on fresh games: +1.56 ± 0.51 -> kept
+  best bench cards (model): Extravagant Replication +0.61; Tam's Resistance +0.45; Restorative Technique +0.33; Theorist's Proxy +0.24; Wood Elves +0.21; Scavenging Ooze +0.18
+  weakest deck cards (model): Grappling Kraken -1.37; Fellwar Stone -0.59; Surveillance Phantasm -0.50; Arcane Signet -0.29; Old Fat Spider -0.27; The Wondrous Wasp -0.20
+== Tatyova, Benthic Druid round 2 (1211 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.08 with pairs (gamma 0.1, lambda 0.3871355913452853), 4.09 cards only, 7.43 predicting 0, noise floor 4.18
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Fellwar Stone +0.41; Arcane Signet +0.24; Forest +0.20; Run Away Together +0.18; Thought Vessel +0.03; Archive Arbiter +0.03
+  weakest deck cards (model): Ravenhill Flock -0.49; Spinner of Souls -0.41; Self-Reflection -0.34; Ruric Thar, Magecrusher -0.30; She-Hulk, Jade Defender -0.27; Tam's Resistance -0.26
+  pair -0.07: out Vivien Reid + in Ghalta the Unstoppable
+  pair -0.06: out Fblthp, Impossibly Lost + out Leyline Axe
+  pair +0.06: out Confiscate + out Simulacrum Shaper
+  pair -0.06: out Vivien Reid + in Faebloom Trick
+  pair -0.06: in Beorn's Hospitality + in Drake Hatcher
+  pair -0.06: in Elvish Regrower + in Clinquant Skymage
+  pair +0.05: out Attercop + out Forest
+  pair +0.05: out Attercop + in Island
+optimiser took 3035 s
+judged [search opponents] optimised vs start: +1.88 ± 0.43 (table +2.01 ± 0.63, league +1.82 ± 0.56; 8000 games per set)
+judged [search opponents] reference league_data/decks/Drake.txt vs start: -3.51 ± 0.46 (table -8.24 ± 0.70, league -1.49 ± 0.59; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.71 ± 0.58 (table -, league +0.71 ± 0.58; 8000 games per set)
+judged [held-out peer half] reference league_data/decks/Drake.txt vs start: -4.51 ± 0.59 (table -, league -4.51 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.30 ± 0.66 (table -, league +0.30 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] reference league_data/decks/Drake.txt vs start: -10.20 ± 0.72 (table -, league -10.20 ± 0.72; 8000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Castle Doom
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Extravagant Replication
+1 Fblthp, Impossibly Lost
+10 Forest
+1 Fynn, the Fangbearer
+1 Garruk, Curse Breaker
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+1 Infinite Coursework
+7 Island
+1 Kaito, Cunning Infiltrator
+1 Koma, World-Eater
+1 Leyline Axe
+1 Path of Ancestry
+1 Preposterous Proportions
+1 Propaganda
+1 Pym Technologies
+1 Quilled Greatwurm
+1 Ravenhill Flock
+1 Restorative Technique
+1 Rite of Replication
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Self-Reflection
+1 She-Hulk, Jade Defender
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solemn Simulacrum
+1 Spinner of Souls
+1 Springbloom Druid
+1 Super-Adaptoid
+1 Surveillance Room
+1 Tam's Resistance
+1 The Vision
+1 Theorist's Proxy
+1 Thornweald Archer
+1 Thornwood Falls
+1 Titanbones, Towering Heart
+1 Transformative Commons
+1 Traxos, Academy Guardian
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Paradox
+1 Wood Elves
+

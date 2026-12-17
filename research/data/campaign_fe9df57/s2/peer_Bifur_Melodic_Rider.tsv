@@ -1,0 +1,8 @@
+# measure_commander: Bifur, Melodic Rider - deck research/data/campaign_fe9df57/inputs/decks/peer_Bifur_Melodic_Rider.txt - SIM_VERSION 30
+# baseline: average of 5 typical cards of each cost (seed 1): Agent Maria Hill | Vandalblast | Swords to Plowshares | Moment of Glory | Eye of Jace || Murdock's Crusade | Repurposed Enforcer | Unflinching Hortimancer | Searslicer Goblin | Sorcerous Spyglass || Stroke of Midnight | Captain America, Super-Soldier | Danitha, Sword of Hope | War Machine, Legacy of Iron | Ajani, Caller of the Pride || Thorin, Mountain-king | Heartstring Puller | Strongbox Raider | Repulsor Blast | Skyraker Giant || Magnificent End | Borough Backup | Luminous Rebuke | Pyromancer's Goggles | Wonder Man, Hollywood Hero || Austere Command | Hexhaven Battalion | Archway Angel | Steel Hellkite | Ancestor Dragon || Chandra, Flameshaper | Smaug, the Great Calamity | Sire of Seven Deaths | Brass's Bounty | The Ten Rings
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani Unrelenting	own	0.967	0.972	600	1.386	0.454	1400	1.260	0.431	30	91	2026-12-13
+Ajani Resolute	outside	-1.300	0.755	600	-0.086	0.292	1400	-0.450	0.305	30	91	2026-12-13
+Ajani, Caller of the Pride	outside	1.200	0.595	600	0.414	0.307	1400	0.650	0.279	30	91	2026-12-13
+Chandra, Flameshaper	outside	-0.133	0.782	600	-0.086	0.347	1400	-0.100	0.338	30	91	2026-12-13
+Chandra, Torch of Defiance	outside	-0.300	0.820	600	0.200	0.372	1400	0.050	0.358	30	91	2026-12-13

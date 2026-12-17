@@ -1,0 +1,87 @@
+refine stage: 1802 s, stopped at the time limit (start = the plain auto-build)
+== King T'Challa round 1 (1325 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.04 with pairs (gamma 0.1, lambda 0.12975363075511573), 6.05 cards only, 16.05 predicting 0, noise floor 4.84
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.61, cards-only model 5.41, builder's scores 9.69 (rescaled 9.70), predicting 0 25.95. Pairs - cards +0.20 [95% -0.17, +0.57]; cards - builder -4.29 [95% -6.62, -2.04]
+Proposal (predicted +13.18 ± 2.72): out Finale of Revelation, Futurist Forge, Hero in Training, Lunar Insight, Mazemind Tome, Protege's Awakening | in Archive Arbiter, Arcane Signet, Traxos, Academy Guardian, Dazzling Angel, Worn Powerstone, Geist of Saint Thalia
+Confirmed on fresh games: +4.73 ± 0.54 -> kept
+  best bench cards (model): Geist of Saint Thalia +0.92; Dazzling Angel +0.52; Arcane Signet +0.51; Archive Arbiter +0.46; Traxos, Academy Guardian +0.44; Worn Powerstone +0.12
+  weakest deck cards (model): Futurist Forge -2.34; Lunar Insight -1.62; Protege's Awakening -1.62; Finale of Revelation -1.50; Mazemind Tome -1.42; Cloudblazer -1.28
+  pair -0.15: in Archive Arbiter + out Island
+  pair -0.15: in Archive Arbiter + in Plains
+  pair -0.14: out Scrawling Crawler + out Island
+  pair -0.14: out Scrawling Crawler + in Plains
+  pair -0.14: out Bilbo Baggins, Burglar + in Dazzling Angel
+  pair +0.14: out Kykar, Zephyr Awakener + in Curator of Destinies
+  pair +0.13: out Austere Command + in Spectral Sailor
+  pair -0.13: out Fellwar Stone + in Murdock's Crusade
+== King T'Challa round 2 (1260 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.19 with pairs (gamma 0, lambda 0.626928427979873), 7.19 cards only, 13.03 predicting 0, noise floor 5.02
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.28, cards-only model 7.12, builder's scores 7.93 (rescaled 7.80), predicting 0 25.08. Pairs - cards +0.16 [95% -0.13, +0.48]; cards - builder -0.68 [95% -2.57, +0.96]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Spectral Sailor +0.10; Futurist Forge +0.08; Plains +0.06; Ravenhill Flock +0.02; Fíli the Pathfinder -0.05; Quick Study -0.08
+  weakest deck cards (model): Lyra Dawnbringer -0.83; Cloudblazer -0.64; Master's Councillors -0.51; Plunder the Trollshaws -0.47; Inspiring Overseer -0.42; Fellwar Stone -0.38
+optimiser took 4387 s
+judged [search opponents] optimised vs start: +4.18 ± 0.54 (table +4.48 ± 0.72, league +4.05 ± 0.70; 6000 games per set)
+judged [held-out peer half] optimised vs start: +4.67 ± 0.67 (table -, league +4.67 ± 0.67; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.63 ± 0.70 (table -, league +6.63 ± 0.70; 6000 games per set)
+final deck (King T'Challa):
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Geist of Saint Thalia
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Inspiring Overseer
+12 Island
+1 Kaito, Cunning Infiltrator
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Lyra Dawnbringer
+1 Master's Councillors
+1 Mind Stone
+1 Path of Ancestry
+5 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 Rite of Replication
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Surveillance Room
+1 Temple of Enlightenment
+1 The Arkenstone
+1 The Vision
+1 Thought Vessel
+1 Tranquil Cove
+1 Traxos, Academy Guardian
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Worn Powerstone
+1 Zetalpa, Primal Dawn
+
