@@ -2516,15 +2516,6 @@ impl<'a> Game<'a> {
                 .spell_targets
                 .as_ref()
                 .is_some_and(|a| a.card == pend.card && a.back == pend.back);
-        // The spell's targeted ability found none of its targets legal (CR 608.2b): its
-        // other abilities don't happen either.
-        if pend.cast && pend.source.is_none() && !mine && self.ext.not_resolving {
-            if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {
-                w.live = live;
-            }
-            self.cause = outer;
-            return;
-        }
         // (A triggered ability that announced its own: `run_pending` hands them over.)
         let own = self.ext.ability_stored.take();
         let stored = if mine { self.ext.spell_targets.take() } else { own };
@@ -3570,10 +3561,21 @@ impl<'a> Game<'a> {
             if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
                 self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
             }
-            let outer = std::mem::replace(&mut self.ext.not_resolving, false);
-            self.resolve_pending(pend);
-            if std::mem::replace(&mut self.ext.not_resolving, outer) {
+            // One of a spell's own abilities (CR 608.2b): when the one that targets found none
+            // of its targets legal, the spell doesn't resolve, so its other abilities are
+            // skipped - the flag stays set for them and for `resolve_spell`.
+            let cast_own = pend.cast && pend.source.is_none();
+            if cast_own && self.ext.not_resolving {
                 self.ext.unresolved.push(stack_id);
+            } else {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                self.resolve_pending(pend);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(stack_id);
+                    if cast_own {
+                        self.ext.not_resolving = true;
+                    }
+                }
             }
             self.batch_one_or_more(from);
             self.sba();

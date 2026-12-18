@@ -2159,7 +2159,12 @@ impl<'a> Game<'a> {
             let outer_watch = std::mem::replace(&mut self.ext.cast_watch, watch);
             // (The spell's own ability takes its announced targets: `resolve_pending`.)
             let outer_targets = std::mem::replace(&mut self.ext.spell_targets, targets);
+            // (`run_pending` keeps `not_resolving` set from the spell's targeted ability to
+            // the rest of its abilities, CR 608.2b; that ability's stack entry is what is
+            // recorded as not resolving, as before.)
+            let outer_nr = self.ext.not_resolving;
             self.run_pending();
+            self.ext.not_resolving = outer_nr;
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;

@@ -2516,7 +2516,12 @@ fn which_batch_three_wordings_announce() {
 /// second ability doesn't happen either (CR 608.2b).
 #[test]
 fn a_spell_with_an_untargeted_second_ability_announces_and_fizzles_whole() {
-    let blast = "Blast deals 2 damage to target creature.\nYou may discard a card. If you do, draw a card.";
+    fizzles_whole("Blast deals 2 damage to target creature.\nYou may discard a card. If you do, draw a card.");
+    // (A mandatory second ability too: the bot can't just decline it.)
+    fizzles_whole("Blast deals 2 damage to target creature.\nDraw a card.");
+}
+
+fn fizzles_whole(blast: &str) {
     let d0: &'static Prepared = Box::leak(Box::new(prep(&[
         Card::basic_land("Mountain", 'R'),
         card("Blast", "{R}", "Sorcery", blast, None),
