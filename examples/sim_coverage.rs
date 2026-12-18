@@ -198,7 +198,10 @@ fn gaps(db: &CardDb, files: &[String]) {
                             let how = compile::CastAs { kicked, gift, teamwork, from_graveyard };
                             compile::announced_spell_as(&c, how).is_some_and(|x| std::ptr::eq(x, a))
                         });
-                let g = match compile::announce_slots_or_gap(a) {
+                // (Paid as it resolves, "when you do": its reflexive trigger announces,
+                // `compile::reflexive_view`.)
+                let reflexive = compile::reflexive_view(a);
+                let g = match compile::announce_slots_or_gap(reflexive.as_ref().unwrap_or(a)) {
                     Ok(_) if own_spell => None,
                     Ok(_) => continue,
                     Err(g) => Some(g),

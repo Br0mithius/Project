@@ -265,7 +265,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`Pending::that_player`, CR 603.7c). Against the first part: peer games identical
 //    (seed 7002), league 1 of 10k changes (7001); Thanos 75 hero 19.07 both
 //    (9419).
-pub const SIM_VERSION: u32 = 42;
+// 43: reflexive triggers (CR 603.12): "you may pay {1} / sacrifice ... / discard a card /
+//    tap him. When you do, ..." puts what follows "when you do" on the stack as a trigger of
+//    its own once paid (`Pending::reflexive`, `compile::reflexive_view`), which chooses its
+//    targets then (Ant-Man, Bullseye, Killmonger, Lich's Relic, Speed, Spider-Man, Tether
+//    Technician). League 1,075 / peer 495 of 10k games change (7001 / 7002), every deck
+//    within 0.16; Thanos 75 hero 18.57 vs 18.55 (9440).
+pub const SIM_VERSION: u32 = 43;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

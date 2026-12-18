@@ -1483,6 +1483,7 @@ impl<'a> Game<'a> {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         true
     }
@@ -2749,8 +2750,10 @@ impl<'a> Game<'a> {
         };
         // Step S3a, CR 608.2b: a spell with targets, none of which is legal any more,
         // doesn't resolve: none of its effects happen, targeted or not.
+        // (The reflexive part of a paid ability announced what follows "when you do".)
+        let view = pend.reflexive.then(|| super::compile::reflexive_view(ab)).flatten();
         if let Some(a) = self.ext.stored_targets.as_ref().filter(|a| !a.warded) {
-            if let Some(slots) = announce_slots(ab) {
+            if let Some(slots) = announce_slots(view.as_ref().unwrap_or(ab)) {
                 let mut any = false;
                 let mut legal = false;
                 for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
@@ -2788,9 +2791,12 @@ impl<'a> Game<'a> {
         // A cost paid as it resolves ("you may sacrifice another creature. If you do, ..."):
         // the effects after it need the payment; the AI decides whether it's worth it.
         let mut paid_ok = true;
+        // Paid, and what follows "when you do" is a reflexive trigger of its own (CR
+        // 603.12): it goes on the stack and does that part (`Pending::reflexive`).
+        let mut reflexive_queued = false;
         // The optional part was declined: only this many (mandatory) effects happen.
         let mut mandatory_only: Option<usize> = None;
-        if let Some(pc) = &ab.pay {
+        if let Some(pc) = ab.pay.as_ref().filter(|_| !pend.reflexive) {
             let s = pend.source.and_then(|id| self.idx(id));
             let allowed = match (&pc.cond, s) {
                 // "Put a quest counter on ~. If it has six or more quest counters on it,
@@ -2832,6 +2838,17 @@ impl<'a> Game<'a> {
                     }
                     None => false,
                 };
+            if paid_ok && super::compile::reflexive_view(ab).is_some() {
+                self.note(|| "    (when it does: a reflexive trigger)".into());
+                self.pending.push(Pending {
+                    x: ctx.x,
+                    reflexive: true,
+                    ..pend.clone()
+                });
+                reflexive_queued = true;
+            }
+        } else if pend.reflexive {
+            // (Paid as the ability it comes from resolved.)
         } else if ab.optional && (self.may_harms_own(&ctx, ab) || !self.h_may(&ctx, ab)) {
             // ("You may discard your hand. ... X is the number of cards discarded this way":
             // none.)
@@ -2982,6 +2999,8 @@ impl<'a> Game<'a> {
             (0..ab.effects.len())
                 .filter(|&k| mandatory_only.is_none_or(|n| k < n))
                 .filter(|&k| match &ab.pay {
+                    Some(pc) if pend.reflexive => k >= pc.first as usize,
+                    Some(pc) if reflexive_queued => k < pc.skip_from as usize,
                     Some(pc) => k < pc.skip_from as usize || paid_ok && k >= pc.first as usize,
                     None => true,
                 })
@@ -3456,7 +3475,15 @@ impl<'a> Game<'a> {
         if !self.players.get(pend.ctrl as usize).is_some_and(|p| p.alive) {
             return None;
         }
-        let ab = self.pending_ability(pend)?;
+        let orig = self.pending_ability(pend)?;
+        // (The reflexive part of a paid ability: what follows "when you do".)
+        let view;
+        let ab: &SimAbility = if pend.reflexive {
+            view = super::compile::reflexive_view(orig)?;
+            &view
+        } else {
+            orig
+        };
         if !announces_on_stack(&ab.trig) {
             return None;
         }
@@ -3803,6 +3830,7 @@ impl<'a> Game<'a> {
                             x: None,
                             cast: false,
                             that_player: None,
+                            reflexive: false,
                         });
                         if sac {
                             if let Some(j) = self.idx(x.id) {
@@ -3833,6 +3861,7 @@ impl<'a> Game<'a> {
                                 x: None,
                                 cast: false,
                                 that_player: None,
+                                reflexive: false,
                             });
                         }
                     }
@@ -4053,6 +4082,7 @@ impl<'a> Game<'a> {
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -4427,6 +4457,7 @@ impl<'a> Game<'a> {
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -10248,6 +10279,7 @@ impl<'a> Game<'a> {
                     x,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -10552,6 +10584,7 @@ impl<'a> Game<'a> {
                             x: None,
                             cast: false,
                             that_player: None,
+                            reflexive: false,
                         });
                     }
                 }

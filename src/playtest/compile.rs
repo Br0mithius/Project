@@ -1716,6 +1716,39 @@ fn after_trigger(body: &str) -> &str {
     }
 }
 
+/// The reflexive part of an ability that pays as it resolves: "you may pay {1} / sacrifice
+/// an artifact / discard a card / tap him. When you do, <effects>" (CR 603.12). Once the
+/// cost is paid, the part after "when you do" is a triggered ability of its own: it goes
+/// on the stack, chooses its targets then, and resolves later (`Pending::reflexive`).
+/// `None` for abilities without that shape, and for those whose reflexive part reads what
+/// was paid ("that creature's power", "the discarded card"): those still do it all as
+/// they resolve.
+pub fn reflexive_view(ab: &SimAbility) -> Option<SimAbility> {
+    let pc = ab.pay.as_ref()?;
+    let (_, rest) = ab.text.split_once(". when you do, ")?;
+    if pc.skip_from != 0
+        || pc.cond.is_some()
+        || ab.gate.is_some()
+        || ab.modal
+        || ab.counter_goal.is_some()
+        || ab.effects.len() <= pc.first as usize
+        || ab.text.matches(". when you do, ").count() != 1
+        || ["that creature", "sacrificed", "discarded", "this way", "that card", "that many", "if you do"]
+            .iter()
+            .any(|w| rest.contains(w))
+    {
+        return None;
+    }
+    let mut v = ab.clone();
+    v.pay = None;
+    v.optional = false;
+    v.cond = Cond::Always;
+    v.trig = Trig::Reflexive;
+    v.effects = ab.effects[pc.first as usize..].to_vec();
+    v.text = format!("when you do, {rest}").into();
+    Some(v)
+}
+
 /// "Target player draws three cards and loses 3 life" (Ancestral Craving): one player for
 /// both effects (`SlotKind::Same` on the loss).
 pub fn draws_and_loses(text: &str) -> bool {

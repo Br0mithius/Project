@@ -1189,6 +1189,7 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -1933,6 +1934,7 @@ pub(super) fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -9372,6 +9374,7 @@ fn ruinous_wrecking_crew_chooses_up_to_x_modes() {
         x: Some(3),
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -10321,6 +10324,7 @@ fn ordeal_of_nylea_is_sacrificed_at_three_counters_and_fetches_lands() {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         g.run_pending();
         g.sba();
@@ -13215,6 +13219,7 @@ fn audit_fynn_poisons_the_player_dealt_damage() {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     assert_eq!(g.players[2].poison, 2, "the player it hit");

@@ -2942,6 +2942,7 @@ fn that_player_is_the_one_hit_as_it_triggered() {
         x: None,
         cast: false,
         that_player: Some(2),
+        reflexive: false,
     });
     g.run_pending();
     let log = g.log.take().unwrap();
@@ -2990,6 +2991,7 @@ fn each_trigger_checks_its_target_with_its_own_that_player() {
             x: None,
             cast: false,
             that_player: Some(p),
+            reflexive: false,
         });
     }
     g.log = Some(Vec::new());
@@ -2997,4 +2999,50 @@ fn each_trigger_checks_its_target_with_its_own_that_player() {
     let log = g.log.take().unwrap();
     assert!(g.idx(r1).is_none() && g.idx(r2).is_none(), "both destroyed: {log:#?}");
     assert_eq!(g.ext.that_player, None, "nothing left behind: {log:#?}");
+}
+
+/// "When ~ enters, you may discard a card. When you do, ~ deals 2 damage to any target"
+/// (Tether Technician): once the card is discarded, the reflexive trigger goes on the
+/// stack and chooses its target then (CR 603.12), and deals its damage as it resolves.
+#[test]
+fn a_reflexive_trigger_announces_after_the_payment() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Tech", "{2}{R}", "Creature — Human", "When this creature enters, you may discard a card. When you do, this creature deals 2 damage to any target.", Some(("2", "2"))),
+        card("Junk", "{5}", "Artifact", "", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Elf", "{G}", "Creature — Elf", "{T}: Add {G}.", Some(("2", "2")))])));
+    let mut g = game(&[d0, d1]);
+    let elf = put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    let paid = at("reflexive trigger");
+    let aimed = log.iter().rposition(|l| l.contains("targets Elf") || l.contains("damage aimed at")).unwrap_or_else(|| panic!("{log:#?}"));
+    let resolves = log.iter().rposition(|l| l.contains("resolves Tech: when you do") || l.contains("resolves Tech")).unwrap();
+    assert!(paid < aimed && aimed < resolves, "{log:#?}");
+    assert!(g.players[0].hand.is_empty(), "discarded: {log:#?}");
+    assert!(g.idx(elf).is_none() || g.players[1].life == 28, "2 damage dealt: {log:#?}");
+}
+
+/// Declined (nothing to discard): no reflexive trigger, nothing chosen, nothing dealt.
+#[test]
+fn an_unpaid_reflexive_trigger_never_triggers() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Tech",
+        "{2}{R}",
+        "Creature — Human",
+        "When this creature enters, you may discard a card. When you do, this creature deals 2 damage to any target.",
+        Some(("2", "2")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Elf", "{G}", "Creature — Elf", "", Some(("2", "2")))])));
+    let mut g = game(&[d0, d1]);
+    let elf = put(&mut g, 1, 0);
+    g.players[0].hand.clear();
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("reflexive trigger")), "{log:#?}");
+    assert!(g.idx(elf).is_some() && g.players[1].life == 30, "{log:#?}");
 }

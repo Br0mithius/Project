@@ -815,6 +815,7 @@ fn fire(prep: &Prepared, ab_index: usize, back: bool, mode: Option<usize>) -> Ve
                 x: None,
                 cast: false,
                 that_player: None,
+                reflexive: false,
             });
         }
     }
