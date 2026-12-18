@@ -3994,3 +3994,34 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     let (_, none) = hint_playouts(&report, &db, &opts, 0..3, None, &AtomicUsize::new(0), &stop);
     assert_eq!(none, 0);
 }
+
+/// `inspect_at` looks at the game at a main-phase question, before it is asked.
+#[test]
+fn inspect_at_sees_the_game_at_a_question() {
+    let db = db();
+    let setup = test_setup(&db, 29);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let report = Report {
+        note: String::new(),
+        setup: setup.clone(),
+        answers: answers.clone(),
+    };
+    let asks = replay(&report, &db).asks;
+    let k = (0..asks.len().min(answers.len()))
+        .rev()
+        .find(|&k| matches!(&asks[k], Ask::Act { window: false, .. }))
+        .expect("a main phase");
+    let seen: Rc<Cell<Option<(u32, usize)>>> = Rc::default();
+    let s2 = seen.clone();
+    let ok = inspect_at(
+        &setup,
+        &db,
+        &answers,
+        k,
+        Box::new(move |g| s2.set(Some((g.round, g.perms.len())))),
+    );
+    assert!(ok);
+    let (round, perms) = seen.get().expect("looked");
+    assert!(round >= 1 && perms > 0);
+}

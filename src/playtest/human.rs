@@ -473,6 +473,10 @@ pub struct HumanLink {
     /// into their library before the reshuffle and as many cards are drawn again (the deep
     /// hint, `review::deep_hint`, must not read the opponents' hands).
     pub fork_fair: Cell<bool>,
+    /// A look at the game at question number `.0` (before the fork and the answer), once:
+    /// `inspect_at`.
+    #[allow(clippy::type_complexity)]
+    pub probe: RefCell<Option<(usize, Box<dyn FnMut(&Game)>)>>,
     /// "Sacrifice a creature or pay {3}{B}": how the player said they pay it for the spell
     /// being cast (the card, and true to sacrifice) - `Game::h_extra_pref`.
     sac_pref: Cell<Option<((usize, u16), bool)>>,
@@ -486,6 +490,7 @@ impl HumanLink {
             io,
             pool: Cell::new([0; 6]),
             fork_fair: Cell::new(false),
+            probe: RefCell::new(None),
             log_sent: Cell::new(0),
             auto_pay: Cell::new(false),
             phase: RefCell::new("Start of game".into()),
@@ -606,6 +611,18 @@ impl<'a> Game<'a> {
     /// See `HumanLink::fork`. Called where the human seat is about to act and at the start
     /// of every turn.
     pub(crate) fn fork_check(&mut self) {
+        let Some(h) = &self.human else { return };
+        let due = h
+            .probe
+            .borrow()
+            .as_ref()
+            .is_some_and(|(k, _)| h.transcript.borrow().len() == *k);
+        if due {
+            let probe = h.probe.borrow_mut().take();
+            if let Some((_, mut f)) = probe {
+                f(self);
+            }
+        }
         let Some(h) = &self.human else { return };
         let Some((k, seed)) = h.fork.get() else {
             return;
@@ -3871,6 +3888,37 @@ pub fn play_forked(
     fork: Option<(usize, u64)>,
 ) -> (usize, Vec<Answer>, Option<GameView>) {
     play_forked_with(setup, db, io, fork, false)
+}
+
+/// Calls `f` with the game as it stands at question number `k` of the game `setup` played
+/// with `answers` (the first `k` are used), before that question is asked. False if the
+/// game never got there.
+pub fn inspect_at(
+    setup: &Setup,
+    db: &CardDb,
+    answers: &[Answer],
+    k: usize,
+    f: Box<dyn FnMut(&Game)>,
+) -> bool {
+    let decks: Vec<Deck> = setup
+        .decks
+        .iter()
+        .map(|(name, text)| Deck::from_text(name, text, db))
+        .collect();
+    let prepared: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    let refs: Vec<&Prepared> = prepared.iter().collect();
+    let io = std::rc::Rc::new(ScriptIo {
+        answers: RefCell::new(answers[..k.min(answers.len())].to_vec().into()),
+        stop_when_done: true,
+        ..Default::default()
+    });
+    let link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+    *link.probe.borrow_mut() = Some((k, f));
+    let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        super::play(&mut g);
+    }));
+    g.human.as_ref().is_some_and(|h| h.probe.borrow().is_none())
 }
 
 /// `play_forked`; `fair`: the fork also reshuffles every other player's hand into their
