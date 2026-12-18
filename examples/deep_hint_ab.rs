@@ -5,7 +5,7 @@
 //!
 //! `cargo run --release --example deep_hint_ab -- <data dir> <games> <deck file> <opp deck>
 //! <opp deck> <opp deck> [...]`
-//! Env: `SEED` (first game's), `PLAYOUTS` per option (32), `KINDS` (comma list of pick,
+//! Env: `PROMPT` (only prompts starting with it), `SEED` (first game's), `PLAYOUTS` per option (32), `KINDS` (comma list of pick,
 //! yesno, attack, block, act; default pick), `MARGIN` play-outs the best must beat the
 //! bot's by (default 0).
 use msh_deckbuilder::db::CardDb;
@@ -36,6 +36,8 @@ fn main() {
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
     let (seed0, playouts, margin) = (env("SEED", 9000), env("PLAYOUTS", 32) as u32, env("MARGIN", 0));
     let kinds: &'static str = Box::leak(std::env::var("KINDS").unwrap_or_else(|_| "pick".into()).into_boxed_str());
+    // `PROMPT=<text>`: only questions whose prompt starts with it (one kind of choice).
+    let only: &'static str = Box::leak(std::env::var("PROMPT").unwrap_or_default().into_boxed_str());
     let want = move |ask: &Ask| {
         let k = match ask {
             Ask::Pick { max, .. } if *max == 1 => "pick",
@@ -45,7 +47,11 @@ fn main() {
             Ask::Act { .. } => "act",
             _ => return false,
         };
-        kinds.split(',').any(|x| x == k)
+        let prompt = match ask {
+            Ask::Pick { prompt, .. } | Ask::YesNo { prompt, .. } => prompt.as_str(),
+            _ => "",
+        };
+        kinds.split(',').any(|x| x == k) && (only.is_empty() || prompt.starts_with(only))
     };
     // `LOG=<file>`: one row per hint looked at (seed, question, taken, prompt, bot's option,
     // best option, their play-out wins, every option's wins).
