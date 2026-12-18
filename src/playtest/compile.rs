@@ -1691,7 +1691,11 @@ fn text_has_each_gain(text: &str) -> bool {
 fn after_trigger(body: &str) -> &str {
     // ("I — Target opponent reveals their hand ...": a Saga chapter's number.)
     let body = match body.split_once(" — ") {
-        Some((head, rest)) if !head.is_empty() && head.chars().all(|c| "ivx, ".contains(c)) => rest,
+        Some((head, rest))
+            if head.split(", ").all(|n| ["i", "ii", "iii", "iv", "v", "vi", "vii"].contains(&n)) =>
+        {
+            rest
+        }
         _ => body,
     };
     let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {

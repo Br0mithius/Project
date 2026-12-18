@@ -2623,3 +2623,39 @@ fn counters_on_two_targets_are_announced() {
     let bears: Vec<i16> = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).map(|x| x.counters).collect();
     assert_eq!(bears, vec![1, 1], "{log:#?}");
 }
+
+/// "When ~ enters, you may pay {B}. If you do, target player loses 2 life": the player is
+/// chosen as the trigger goes on the stack (CR 603.3d), the payment happens on resolution.
+/// With a spare Swamp it pays and the target loses 2; with no mana nothing happens.
+#[test]
+fn a_pay_trigger_announces_its_player_and_pays_on_resolution() {
+    for swamps in [1, 0] {
+        let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+            card(
+                "Blade",
+                "{2}{B}",
+                "Artifact",
+                "When this artifact enters, you may pay {B}. If you do, target player loses 2 life.",
+                None,
+            ),
+            Card::basic_land("Swamp", 'B'),
+        ])));
+        let d1: &'static Prepared = Box::leak(Box::new(prep(&[card(
+            "Giant",
+            "{4}{G}",
+            "Creature — Giant",
+            "",
+            Some(("5", "5")),
+        )])));
+        let mut g = game(&[d0, d1]);
+        lands(&mut g, 0, swamps, 'B');
+        let life = g.players[1].life;
+        g.log = Some(Vec::new());
+        put(&mut g, 0, 0);
+        let log = g.log.take().unwrap();
+        let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+        assert!(at("targets P1") < at("resolves Blade"), "{swamps}: {log:#?}");
+        let want = if swamps == 1 { life - 2 } else { life };
+        assert_eq!(g.players[1].life, want, "{swamps}: {log:#?}");
+    }
+}
