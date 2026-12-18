@@ -61,7 +61,7 @@ The fitted parts below are in perm_value units, with a game bootstrap SE (300 re
 | noncreature | +4.2 ± 1.2 | 0 |
 
 How to read the table:
-- The commander's negative worth is the command zone: exiling a commander only sends it back to be cast again.
+- The commander's negative worth is an artifact of the sandbox exile, not evidence that commanders are overvalued. The commander goes to the command zone and is cast again, so a commander with an arrival effect (Thanos) comes back with a fresh trigger. Tokens' negative worth may have a similar cause, with death and leaves-the-battlefield payoffs firing on the exile.
 - Tokens and noncreatures shift the baseline between kinds of permanent.
 - Power and toughness are consistent with today's weights. The data neither supports nor rules out "big plain bodies are overrated".
 
