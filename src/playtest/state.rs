@@ -1464,6 +1464,10 @@ pub struct Pending {
     /// "Whenever ~ deals combat damage to a player, ... that player": the player it hit,
     /// fixed as it triggered (CR 603.7c), whatever happens to the source after.
     pub that_player: Option<u8>,
+    /// The reflexive part of an ability that pays as it resolves ("you may pay {1}. When
+    /// you do, ..."): put on the stack once paid (CR 603.12), it pays nothing and does only
+    /// what follows "when you do" (`compile::reflexive_view`).
+    pub reflexive: bool,
 }
 
 /// One object on the stack (CR 405.1), the top of the stack last in `Game::stack`.
@@ -4842,6 +4846,7 @@ impl<'a> Game<'a> {
                             x: None,
                             cast: false,
                             that_player: None,
+                            reflexive: false,
                         });
                     }
                 }
@@ -5187,6 +5192,7 @@ impl<'a> Game<'a> {
                         x: None,
                         cast: false,
                         that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -5821,6 +5827,7 @@ impl<'a> Game<'a> {
                         x: None,
                         cast: false,
                         that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -6473,6 +6480,7 @@ impl<'a> Game<'a> {
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -6517,6 +6525,7 @@ impl<'a> Game<'a> {
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -6563,6 +6572,7 @@ impl<'a> Game<'a> {
                         x: None,
                         cast: false,
                         that_player: None,
+                        reflexive: false,
                     });
                 }
             }

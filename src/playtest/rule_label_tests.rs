@@ -257,6 +257,7 @@ fn resolve_as(g: &mut Game, p: usize, idx: u16) {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -522,6 +523,7 @@ fn echo_copies_the_ability_on_the_stack() {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     };
     g.stack.push(StackItem { id: 900, ctrl: 0, kind: StackKind::Ability(waiting) });
     let life = g.players[0].life;
@@ -1108,6 +1110,7 @@ fn resolve_back_as(g: &mut Game, p: usize, idx: u16) {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -1606,6 +1609,7 @@ fn self_copying_tokens_stop_at_the_cap() {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         g.run_pending();
     };

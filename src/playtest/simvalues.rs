@@ -265,7 +265,30 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`Pending::that_player`, CR 603.7c). Against the first part: peer games identical
 //    (seed 7002), league 1 of 10k changes (7001); Thanos 75 hero 19.07 both
 //    (9419).
-pub const SIM_VERSION: u32 = 42;
+// 43: reflexive triggers (CR 603.12): what follows "when you do" goes on the stack as a
+//    trigger of its own once the part before it is done (`Pending::reflexive`,
+//    `compile::reflexive_split` / `reflexive_view`) and chooses its targets then - after a
+//    cost paid as it resolves (Ant-Man, Bullseye, Killmonger, Lich's Relic, Speed,
+//    Spider-Man, Tether Technician) or after effects (Red Hulk, Faebloom Trick, Dáin
+//    Ironfoot). Plan counters' reflexive abilities announce (Claim the Kingdom's
+//    indestructible counter, Death to Our Enemies' damage divided among one or two). Also
+//    River's Rebuke (its player), Old Fat Spider chapter I, Beorn's trample counter, Rite
+//    of Replication kicked (five copies of one target). League 6,505 / peer 7,385 of 10k
+//    games change (7001 / 7002), every deck within one SE (max 0.58); Thanos 75 hero
+//    19.04 vs 19.06 (9443). Then one-offs by how often they appear in the peer field:
+//    Hapatra, the Desert Frost (a tap and stun per opponent), Justice and Wiccan ("nonland,
+//    nontoken permanent" now reaches noncreature permanents), Azog (amass after the
+//    destroy), Extravagant Replication (another nonland permanent of ours), The Black
+//    Arrow (the Dragon it announces dies), Gleaming Splendor (two players, one slot). vs PR
+//    194 head: league 6,505 / peer 9,056 of 10k change, every deck within one SE (max
+//    0.87); Thanos 75 hero 18.77 vs 18.86 (9444). League one-offs: World War Hulk III
+//    (its creature announced), Wiccan (anyone's permanent, announced), Elrond's
+//    {5}{U}{U} (read as exiling two of our permanents for good; now they come back at the
+//    next end step, and "up to two" may pick fewer), and a "nonland" blink never picks a
+//    basic land. vs PR 194 head: league 8,096 / peer 9,273 of 10k change; John (Elrond)
+//    +1.31 league / +3.03 peer from the Elrond fix, every other deck within 1.3 SE;
+//    Thanos 75 hero 18.98 vs 18.81 (9445).
+pub const SIM_VERSION: u32 = 43;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

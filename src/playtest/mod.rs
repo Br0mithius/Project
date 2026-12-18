@@ -1496,6 +1496,7 @@ impl<'a> Game<'a> {
                         x,
                         cast: false,
                         that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -2154,6 +2155,7 @@ impl<'a> Game<'a> {
                         x,
                         cast: true,
                         that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -3166,6 +3168,7 @@ impl<'a> Game<'a> {
             x: x_paid,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         self.run_pending();
         self.sba();
@@ -3288,6 +3291,7 @@ impl<'a> Game<'a> {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         self.run_pending();
         self.sba();
@@ -3389,6 +3393,7 @@ impl<'a> Game<'a> {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         self.run_pending();
         self.sba();
@@ -3714,6 +3719,7 @@ impl<'a> Game<'a> {
                             x: None,
                             cast: false,
                             that_player: None,
+                            reflexive: false,
                         });
                     }
                 }
@@ -3754,6 +3760,7 @@ impl<'a> Game<'a> {
                                 x: None,
                                 cast: false,
                                 that_player: None,
+                                reflexive: false,
                             });
                         }
                     }

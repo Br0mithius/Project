@@ -538,6 +538,7 @@ impl<'a> Game<'a> {
                         x: None,
                         cast: false,
                         that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -768,6 +769,7 @@ impl<'a> Game<'a> {
                                 x: None,
                                 cast: false,
                                 that_player: None,
+                                reflexive: false,
                             });
                         }
                     }
@@ -1404,6 +1406,7 @@ impl<'a> Game<'a> {
                         x: None,
                         cast: false,
                         that_player: hit_player.get(&id).copied(),
+                        reflexive: false,
                     });
                 }
             }

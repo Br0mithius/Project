@@ -201,6 +201,19 @@ fuzz	654	656	SIM 42 part 2 (author): human_fuzz 300x3 league decks + smoke43	202
 checked	9506	9506	SIM 42 part 2 (author): checked verify-recalc, smoke43 hero 3,000 games	2026-12-18	no panic
 deep_hint_ab	99838	100237	Deep hint A/B (author, pilot thread): T75 vs Will/Drake/JD, paired bot vs hint at pick+yesno, PLAYOUTS=32 MARGIN=3, game g = SEED+g	2026-12-18	pre-stated 01:05 UTC; 99838-99850 partly run before a machine restart, rerun whole
 unit_test	23	23	Deep hint: a_fair_fork_replays_to_the_fork_and_hint_playouts_count (test_setup seed 23, fork seed 77)	2026-12-18	fixed test seeds
+hero	9440	9442	SIM 43 reflexive (author): 9440 Thanos 75 hero 20k SIM 42 vs 43; 9441 smoke hero 10k (9442 spare)	2026-12-18	18.57 vs 18.55; smoke 12.83 vs 12.87
+builder_gate	1060	1061	SIM 43 reflexive (author) CLAIM: paired Thanos 75 gate (left for the reviewer)	2026-12-18	unused
+fuzz	670	672	SIM 43 reflexive (author): human_fuzz 300x3 league decks + Thanos 75 with the 7 cards	2026-12-18	0 failures
+checked	9520	9520	SIM 43 reflexive (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
+hero	9443	9443	SIM 43 full batch (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	19.04 vs 19.06
+fuzz	673	675	SIM 43 full batch (author): human_fuzz 300x3 league decks + Thanos 75 with the 16 cards	2026-12-18	0 failures
+checked	9521	9521	SIM 43 full batch (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
+hero	9444	9444	SIM 43 one-offs (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	18.77 vs 18.86
+fuzz	676	678	SIM 43 one-offs (author): human_fuzz 300x3 league decks + Thanos 75 with Justice, Hapatra Frost, Azog, Extravagant Replication, Black Arrow, Gleaming Splendor, Wiccan	2026-12-18	0 failures
+checked	9522	9522	SIM 43 one-offs (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
+hero	9445	9445	SIM 43 part 4 (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	18.98 vs 18.81
+fuzz	679	681	SIM 43 part 4 (author): human_fuzz 300x3 league decks + Thanos 75 with part 3 cards + Elrond, World War Hulk	2026-12-18	0 failures
+checked	9523	9523	SIM 43 part 4 (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
 deep_hint_ab	100238	100437	Deep hint census + replication (author, pilot thread, SIM 41 main 01f608a): T75 vs Will/Drake/JD, PLAYOUTS=32 MARGIN=3, LOG of every hint	2026-12-18	hint +9.5 +- 3.1 pts (bot 32.0%, hint 41.5%, 200 games); first run 99838-100237 on SIM 39 +18.0 +- 2.5
 plan_regret	777001	777001	PR 196 reviewer smoke: 4 games SCREEN 4, data + s6_setup, T75 vs Will/Drake/JD	2026-12-18	informational
 plan_regret	777101	777108	PR 196 reviewer smoke: 8 games SCREEN 8 GAP 1 CONFIRM 16	2026-12-18	informational, 3 leads confirmed-stage ran

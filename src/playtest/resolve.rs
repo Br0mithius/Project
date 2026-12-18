@@ -1483,6 +1483,7 @@ impl<'a> Game<'a> {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         });
         true
     }
@@ -1607,12 +1608,9 @@ impl<'a> Game<'a> {
 
     /// The source itself for "~", what "it" refers to, or new targets.
     fn pick(&mut self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<u32> {
-        if let Some(ids) = self.prev_ids(ctx, t) {
-            return ids;
-        }
         // "Choose target creature you control. Until end of turn, double its power ... and it
         // gains trample" (World War Hulk): "it"/"its" is the chosen creature, whichever effect
-        // comes first.
+        // comes first (announced as the chapter triggers, S3a: the stored one, `choose`).
         if ctx.text.contains("choose target creature you control.") && !t.mass {
             let alive: Vec<u32> = self
                 .last_targets
@@ -1620,7 +1618,7 @@ impl<'a> Game<'a> {
                 .copied()
                 .filter(|&id| self.idx(id).is_some())
                 .collect();
-            if !alive.is_empty() {
+            if !alive.is_empty() || self.targeted {
                 return alive;
             }
             let mine = Target {
@@ -1633,6 +1631,9 @@ impl<'a> Game<'a> {
                 count: 1,
             };
             return self.choose(ctx, &mine, false);
+        }
+        if let Some(ids) = self.prev_ids(ctx, t) {
+            return ids;
         }
         if t.kind == Kind::It {
             return self
@@ -1918,11 +1919,25 @@ impl<'a> Game<'a> {
                 // its types, and not a token where it says "nontoken" (`blink_types`).
                 let clause = ctx.text.split("exile ").nth(1).and_then(|r| r.split([',', '.']).next());
                 let nontoken = clause.is_some_and(|c| c.contains("nontoken"));
+                // ("Another target nonland, nontoken permanent" - Wiccan: anyone's.)
+                if super::compile::blinks_anyones(ctx.text) {
+                    let t = &*super::compile::ANYONES_OTHER_NONLAND;
+                    let now = ids
+                        .first()
+                        .copied()
+                        .filter(|&id| self.legal_now(ctx, t, id))
+                        .and_then(|id| self.idx(id));
+                    if now.is_none() && !ids.is_empty() {
+                        self.note(|| "    (its target is gone or no longer legal)".into());
+                    }
+                    return now;
+                }
                 let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
                     let x = &self.perms[i];
                     x.ctrl as usize == ctx.ctrl
                         && Some(x.id) != ctx.src
                         && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                        && (types & T_LAND != 0 || !x.is(T_LAND))
                         && !(nontoken && x.is_token())
                 });
                 if now.is_none() && !ids.is_empty() {
@@ -2383,8 +2398,12 @@ impl<'a> Game<'a> {
         };
         let t = if ctx.overload && !t.mass { &over } else { t };
         // "... target player controls": the player at the table says which player.
-        let asks =
-            t.mass && harmful && t.restr.has(restrict::ONE_PLAYER) && self.is_human(ctx.ctrl);
+        // (Not when the player was announced: `Effect::Bounce` set it.)
+        let asks = t.mass
+            && harmful
+            && t.restr.has(restrict::ONE_PLAYER)
+            && self.is_human(ctx.ctrl)
+            && self.ext.one_player_pick.is_none();
         if asks {
             self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0, true).map(|o| o as u8);
         }
@@ -2749,8 +2768,10 @@ impl<'a> Game<'a> {
         };
         // Step S3a, CR 608.2b: a spell with targets, none of which is legal any more,
         // doesn't resolve: none of its effects happen, targeted or not.
+        // (The reflexive part of a paid ability announced what follows "when you do".)
+        let view = pend.reflexive.then(|| super::compile::reflexive_view(ab)).flatten();
         if let Some(a) = self.ext.stored_targets.as_ref().filter(|a| !a.warded) {
-            if let Some(slots) = announce_slots(ab) {
+            if let Some(slots) = announce_slots(view.as_ref().unwrap_or(ab)) {
                 let mut any = false;
                 let mut legal = false;
                 for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
@@ -2788,9 +2809,28 @@ impl<'a> Game<'a> {
         // A cost paid as it resolves ("you may sacrifice another creature. If you do, ..."):
         // the effects after it need the payment; the AI decides whether it's worth it.
         let mut paid_ok = true;
+        // Paid, and what follows "when you do" is a reflexive trigger of its own (CR
+        // 603.12): it goes on the stack and does that part (`Pending::reflexive`).
+        let mut reflexive_queued = false;
+        // "Put a +1/+1 counter on him. When you do, ..." (no cost): the reflexive trigger is
+        // made by doing the effects before it (CR 603.12).
+        let reflexive_at = if ab.pay.is_none() {
+            super::compile::reflexive_split(ab)
+        } else {
+            None
+        };
+        if reflexive_at.is_some() && !pend.reflexive {
+            self.note(|| "    (when it does: a reflexive trigger)".into());
+            self.pending.push(Pending {
+                reflexive: true,
+                // (A trigger, not the spell it came from.)
+                cast: false,
+                ..pend.clone()
+            });
+        }
         // The optional part was declined: only this many (mandatory) effects happen.
         let mut mandatory_only: Option<usize> = None;
-        if let Some(pc) = &ab.pay {
+        if let Some(pc) = ab.pay.as_ref().filter(|_| !pend.reflexive) {
             let s = pend.source.and_then(|id| self.idx(id));
             let allowed = match (&pc.cond, s) {
                 // "Put a quest counter on ~. If it has six or more quest counters on it,
@@ -2832,6 +2872,18 @@ impl<'a> Game<'a> {
                     }
                     None => false,
                 };
+            if paid_ok && super::compile::reflexive_view(ab).is_some() {
+                self.note(|| "    (when it does: a reflexive trigger)".into());
+                self.pending.push(Pending {
+                    x: ctx.x,
+                    reflexive: true,
+                    cast: false,
+                    ..pend.clone()
+                });
+                reflexive_queued = true;
+            }
+        } else if pend.reflexive {
+            // (Paid as the ability it comes from resolved.)
         } else if ab.optional && (self.may_harms_own(&ctx, ab) || !self.h_may(&ctx, ab)) {
             // ("You may discard your hand. ... X is the number of cards discarded this way":
             // none.)
@@ -2981,9 +3033,17 @@ impl<'a> Game<'a> {
         } else {
             (0..ab.effects.len())
                 .filter(|&k| mandatory_only.is_none_or(|n| k < n))
-                .filter(|&k| match &ab.pay {
+                .filter(|&k| match (&ab.pay, reflexive_at) {
+                    // (No cost: the effects before "when you do" here, the rest in the
+                    // reflexive trigger.)
+                    (None, Some(first)) if pend.reflexive => k >= first,
+                    (None, Some(first)) => k < first,
+                    (pay, _) => match pay {
+                    Some(pc) if pend.reflexive => k >= pc.first as usize,
+                    Some(pc) if reflexive_queued => k < pc.skip_from as usize,
                     Some(pc) => k < pc.skip_from as usize || paid_ok && k >= pc.first as usize,
                     None => true,
+                    },
                 })
                 .map(|k| (k, ab.text.as_str(), ab.card_restr))
                 .collect()
@@ -3456,7 +3516,15 @@ impl<'a> Game<'a> {
         if !self.players.get(pend.ctrl as usize).is_some_and(|p| p.alive) {
             return None;
         }
-        let ab = self.pending_ability(pend)?;
+        let orig = self.pending_ability(pend)?;
+        // (The reflexive part of a paid ability: what follows "when you do".)
+        let view;
+        let ab: &SimAbility = if pend.reflexive {
+            view = super::compile::reflexive_view(orig)?;
+            &view
+        } else {
+            orig
+        };
         if !announces_on_stack(&ab.trig) {
             return None;
         }
@@ -3803,6 +3871,7 @@ impl<'a> Game<'a> {
                             x: None,
                             cast: false,
                             that_player: None,
+                            reflexive: false,
                         });
                         if sac {
                             if let Some(j) = self.idx(x.id) {
@@ -3833,6 +3902,7 @@ impl<'a> Game<'a> {
                                 x: None,
                                 cast: false,
                                 that_player: None,
+                                reflexive: false,
                             });
                         }
                     }
@@ -4053,6 +4123,7 @@ impl<'a> Game<'a> {
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -4427,6 +4498,7 @@ impl<'a> Game<'a> {
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -5199,8 +5271,18 @@ impl<'a> Game<'a> {
                 // opponents' best ones in turn, what is left over to the first. The targets
                 // and the split are announced (CR 601.2d); a target that is gone or illegal as
                 // it resolves gets nothing, and its share goes nowhere (CR 608.2b).
-                let any_three = to.kind == Kind::AnyTarget
-                    && text.contains("damage divided as you choose among one, two, or three targets");
+                // (At most three or two of them: "among one, two, or three targets", "among
+                // one or two targets".)
+                let any_most = if to.kind != Kind::AnyTarget {
+                    None
+                } else if text.contains("damage divided as you choose among one, two, or three targets") {
+                    Some(3)
+                } else if text.contains("damage divided as you choose among one or two targets") {
+                    Some(2)
+                } else {
+                    None
+                };
+                let any_three = any_most.is_some();
                 if any_three
                     || text.contains("damage divided as you choose among any number of target")
                         && matches!(
@@ -5223,7 +5305,7 @@ impl<'a> Game<'a> {
                         }
                         return;
                     }
-                    let most = if any_three { 3 } else { usize::MAX };
+                    let most = any_most.unwrap_or(usize::MAX);
                     let mut cands: Vec<usize> = self
                         .candidates(ctx, &t1, true)
                         .into_iter()
@@ -5359,7 +5441,9 @@ impl<'a> Game<'a> {
                         // (The player at the table aims it like any other damage; a creature of
                         // that kind it hits is destroyed, below.)
                         let asked = self.is_human(me);
-                        let slay_target = slays.as_ref().filter(|_| !asked).and_then(|sub| {
+                        // (Announced as it went on the stack, S3a: the stored target, below.)
+                        let stored_now = !self.ext.announcing && self.ext.stored_targets.is_some();
+                        let slay_target = slays.as_ref().filter(|_| !asked && !stored_now).and_then(|sub| {
                             let t1 = Target { count: 1, ..*to };
                             self.candidates(ctx, &t1, true)
                                 .into_iter()
@@ -5378,6 +5462,13 @@ impl<'a> Game<'a> {
                             if self.ward_target(me, i) {
                                 self.actor = ctx.ctrl as u8;
                                 self.emit_targeted(id);
+                                if self.ext.announcing {
+                                    if self.auditing() {
+                                        self.audit_targets(me, &[id], true, &[]);
+                                    }
+                                    self.ext.announce_out.push(id);
+                                    return;
+                                }
                                 self.hurt(ctx, id, n);
                                 if let Some(i) = self.idx(id) {
                                     self.destroy(i);
@@ -5471,7 +5562,17 @@ impl<'a> Game<'a> {
                                 self.note(|| format!("    {} damage aimed at P{}", n, o));
                                 self.hurt_player(ctx, o, n)
                             }
-                            ai::Hit::Perm(id) if from_store => self.hurt(ctx, id, n),
+                            ai::Hit::Perm(id) if from_store => {
+                                self.hurt(ctx, id, n);
+                                // The Black Arrow: a Dragon it hits is destroyed.
+                                if let Some(sub) = &slays {
+                                    if let Some(i) = self.idx(id).filter(|&i| {
+                                        self.perms[i].subtypes.iter().any(|s| s == sub)
+                                    }) {
+                                        self.destroy(i);
+                                    }
+                                }
+                            }
                             ai::Hit::Player(o) => {
                                 self.spell_target_chosen(None, Some(o));
                                 if announcing {
@@ -5812,8 +5913,22 @@ impl<'a> Game<'a> {
                 // (Mirkwood Nurturer): the bot picks a cheap permanent or nothing, never
                 // its best.
                 let cheap = to == Zone::Hand && bounce_picks_cheap(text, t);
+                // "Return all nonland permanents target player controls" (River's Rebuke):
+                // the player, announced as it was cast (CR 601.2c), still in the game now.
+                if super::compile::bounces_all_of_target_player(text, t) {
+                    let o = self.player_target(ctx, |g| {
+                        if g.is_human(me) {
+                            g.h_choose_opponent(me, 0, true)
+                        } else {
+                            ai::choose_opponent(g, me, 0)
+                        }
+                    });
+                    let Some(o) = o else { return };
+                    self.ext.one_player_pick = Some(o as u8);
+                }
                 let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
                 let mut ids = self.choose(ctx, t, harmful);
+                self.ext.one_player_pick = None;
                 self.ext.own_pick = outer;
                 // "Return all nonland permanents target player controls" (River's Rebuke): all
                 // leave at once, so an Aura on a bounced creature goes too, not to the
@@ -6333,17 +6448,36 @@ impl<'a> Game<'a> {
                         self.draw(o, n);
                     }
                 } else if text.contains("two target players each draw") {
-                    // You and the opponent it helps least.
-                    self.draw(me, n);
+                    // You and the opponent it helps least: two players, announced as it goes
+                    // on the stack (S3a: one slot of both, `Game::player_target` twice), each
+                    // drawing if still a legal target as it resolves (CR 608.2b).
+                    if !self.ext.announcing && self.ext.stored_targets.is_some() {
+                        let ids = self.take_stored_slot().unwrap_or_default();
+                        for id in ids {
+                            let now = subject_player(id)
+                                .filter(|&o| self.players.get(o).is_some_and(|p| p.alive))
+                                .filter(|&o| o == ctx.ctrl || !self.player_hexproof(o));
+                            match now {
+                                Some(o) => self.draw(o, n),
+                                None => self.note(|| "    (its target is gone or no longer legal)".into()),
+                            }
+                        }
+                        return;
+                    }
+                    let first = self.player_target(ctx, |_| Some(me));
+                    let first = if self.ext.announcing { Some(me) } else { first };
                     let o = self.opponents(me).into_iter().min_by(|&a, &b| {
                         ai::threat(self, a)
                             .partial_cmp(&ai::threat(self, b))
                             .unwrap()
                     });
-                    if let Some(o) =
-                        self.h_opponent_or(me, o, "Which other player draws?", true)
-                    {
-                        self.draw(o, n);
+                    let other = self.h_opponent_or(me, o, "Which other player draws?", true);
+                    let second = self.player_target(ctx, |_| other.filter(|&o| Some(o) != first));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    for p in [first, second].into_iter().flatten() {
+                        self.draw(p, n);
                     }
                 } else if text.contains("each player may discard their hand and draw") {
                     // "Each player may discard their hand and draw seven cards" (the parser
@@ -8678,7 +8812,9 @@ impl<'a> Game<'a> {
             }
             Effect::Blink => {
                 // "Exile two target creatures and/or lands you control, then return them".
-                let times = if text.contains("exile two target") {
+                // ("Exile up to two other target nonland permanents you control" - Elrond,
+                // Moon-Reader: two as well.)
+                let times = if text.contains("exile two target") || text.contains("exile up to two ") {
                     2
                 } else {
                     1
@@ -8724,7 +8860,9 @@ impl<'a> Game<'a> {
                             // gains more.
                             // (The player at the table was asked: nothing is chosen for
                             // them.)
-                            (times == 2 && !self.is_human(me)).then_some(())?;
+                            // (Not "up to two" - Elrond: none or one is a choice too.)
+                            (times == 2 && !self.is_human(me) && !text.contains("up to two"))
+                                .then_some(())?;
                             (0..self.perms.len())
                                 .filter(|&i| {
                                     let x = &self.perms[i];
@@ -8736,6 +8874,7 @@ impl<'a> Game<'a> {
                                         && !done.contains(&x.id)
                                         && (x.is(types)
                                             || types & T_CREATURE != 0 && x.is_creature())
+                                        && (types & T_LAND != 0 || !x.is(T_LAND))
                                 })
                                 .max_by_key(|&i| {
                                     let x = &self.perms[i];
@@ -9658,8 +9797,29 @@ impl<'a> Game<'a> {
                         .into_iter()
                         .filter(|&i| bits != 0 && !self.perms[i].has(bits))
                         .collect();
+                    // Announced (Claim the Kingdom, `compile::announce_slots`): chosen as it
+                    // went on the stack, checked again now (CR 608.2b).
+                    if !harmful && (self.ext.announcing || self.ext.stored_targets.is_some()) {
+                        let picked = self.perm_target(ctx, &t, |g| {
+                            let cands = g.candidates(ctx, &t, false);
+                            let best = if lacking.is_empty() {
+                                ai::choose_friends(g, me, &cands, 1).first().copied()
+                            } else {
+                                ai::choose_friends(g, me, &lacking, 1).first().copied()
+                            };
+                            g.h_pick(me, &cands, &format!("Put the {} counter on which creature?", kind), best, false)
+                        });
+                        match picked {
+                            Some(i) => {
+                                let id = self.perms[i].id;
+                                self.targeted = true;
+                                self.last_targets = vec![id];
+                                vec![id]
+                            }
+                            None => return,
+                        }
                     // (The player at the table picks among every legal target.)
-                    if !harmful && !lacking.is_empty() && !self.is_human(me) {
+                    } else if !harmful && !lacking.is_empty() && !self.is_human(me) {
                         let pick = ai::choose_friends(self, me, &lacking, 1);
                         let ids: Vec<u32> = pick.iter().map(|&i| self.perms[i].id).collect();
                         self.targeted = true;
@@ -10248,6 +10408,7 @@ impl<'a> Game<'a> {
                     x,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -10368,12 +10529,30 @@ impl<'a> Game<'a> {
             };
             // The player at the table says what is copied. (Announced, `SlotKind::Perm`: the
             // creature chosen as the spell was cast, if still a legal target.)
-            let t = if yours { &*super::compile::OWN_CREATURE } else { &*super::compile::ANY_CREATURE };
-            let announced = super::compile::copies_target_creature(text);
+            // ("Another target nonland permanent you control" - Extravagant Replication:
+            // announced too, `compile::copies_own_nonland`.)
+            let own_nonland = super::compile::copies_own_nonland(text);
+            let t = if own_nonland {
+                &*super::compile::OWN_OTHER_NONLAND
+            } else if yours {
+                &*super::compile::OWN_CREATURE
+            } else {
+                &*super::compile::ANY_CREATURE
+            };
+            let announced = super::compile::copies_target_creature(text) || own_nonland;
             let choose = |g: &mut Self| -> Option<usize> {
                 if !g.is_human(me) {
                     if !announced {
                         return pick;
+                    }
+                    // (The same pick among the legal targets.)
+                    if own_nonland {
+                        return pick.filter(|&i| g.legal_now(ctx, t, g.perms[i].id)).or_else(|| {
+                            (0..g.perms.len()).find(|&i| {
+                                let x = &g.perms[i];
+                                x.card.is_some() && g.legal_now(ctx, t, x.id)
+                            })
+                        });
                     }
                     // (Only a legal target: not a creature with hexproof or shroud - the best
                     // of those, `ai::best_to_copy` among the legal ones.)
@@ -10398,6 +10577,7 @@ impl<'a> Game<'a> {
                                 && !x.is(T_LAND)
                                 && x.card.is_some()
                                 && Some(x.id) != ctx.src
+                                && (!announced || g.legal_now(ctx, t, x.id))
                         } else {
                             x.is_creature()
                                 && x.card.is_some()
@@ -10552,6 +10732,7 @@ impl<'a> Game<'a> {
                             x: None,
                             cast: false,
                             that_player: None,
+                            reflexive: false,
                         });
                     }
                 }

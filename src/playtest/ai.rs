@@ -1389,6 +1389,8 @@ fn blink_pick(g: &Game, me: usize, not: Option<u32>, types: u16, cmdr: bool) -> 
                 && x.card.is_some()
                 && Some(x.id) != not
                 && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                // ("Nonland": a basic land's other type bits don't make it one.)
+                && (types & T_LAND != 0 || !x.is(T_LAND))
         })
         .map(|i| (blink_gain(g, i), i))
         .filter(|(v, _)| *v > 0.0)
@@ -7667,6 +7669,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
                     x: None,
                     cast: false,
                     that_player: None,
+                    reflexive: false,
                 });
             }
         }

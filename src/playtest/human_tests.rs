@@ -624,6 +624,7 @@ fn fire(g: &mut Game, id: u32, what: &str) {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -3871,6 +3872,7 @@ fn a_jace_tokens_ability_on_the_stack_is_named_after_the_token() {
             x: None,
             cast: false,
             that_player: None,
+            reflexive: false,
         }),
     });
     let v = g.view();

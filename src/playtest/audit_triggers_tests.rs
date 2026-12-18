@@ -2126,7 +2126,8 @@ fn which_target_player_wordings_announce() {
         compile::announce_slots_or_gap(&ab).map(|s| s.len()).ok()
     };
     assert_eq!(slots("Whenever you draw your second card each turn, target player mills three cards."), Some(1));
-    assert_eq!(slots("{2}{W}: Two target players each draw a card."), None);
+    // (Two players: one slot of both, Gleaming Splendor.)
+    assert_eq!(slots("{2}{W}: Two target players each draw a card."), Some(1));
     assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), None);
 }
 
@@ -2942,6 +2943,7 @@ fn that_player_is_the_one_hit_as_it_triggered() {
         x: None,
         cast: false,
         that_player: Some(2),
+        reflexive: false,
     });
     g.run_pending();
     let log = g.log.take().unwrap();
@@ -2990,6 +2992,7 @@ fn each_trigger_checks_its_target_with_its_own_that_player() {
             x: None,
             cast: false,
             that_player: Some(p),
+            reflexive: false,
         });
     }
     g.log = Some(Vec::new());
@@ -2997,4 +3000,187 @@ fn each_trigger_checks_its_target_with_its_own_that_player() {
     let log = g.log.take().unwrap();
     assert!(g.idx(r1).is_none() && g.idx(r2).is_none(), "both destroyed: {log:#?}");
     assert_eq!(g.ext.that_player, None, "nothing left behind: {log:#?}");
+}
+
+/// "When ~ enters, you may discard a card. When you do, ~ deals 2 damage to any target"
+/// (Tether Technician): once the card is discarded, the reflexive trigger goes on the
+/// stack and chooses its target then (CR 603.12), and deals its damage as it resolves.
+#[test]
+fn a_reflexive_trigger_announces_after_the_payment() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Tech", "{2}{R}", "Creature — Human", "When this creature enters, you may discard a card. When you do, this creature deals 2 damage to any target.", Some(("2", "2"))),
+        card("Junk", "{5}", "Artifact", "", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Elf", "{G}", "Creature — Elf", "{T}: Add {G}.", Some(("2", "2")))])));
+    let mut g = game(&[d0, d1]);
+    let elf = put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    let paid = at("reflexive trigger");
+    let aimed = log.iter().rposition(|l| l.contains("targets Elf") || l.contains("damage aimed at")).unwrap_or_else(|| panic!("{log:#?}"));
+    let resolves = log.iter().rposition(|l| l.contains("resolves Tech: when you do") || l.contains("resolves Tech")).unwrap();
+    assert!(paid < aimed && aimed < resolves, "{log:#?}");
+    assert!(g.players[0].hand.is_empty(), "discarded: {log:#?}");
+    assert!(g.idx(elf).is_none() || g.players[1].life == 28, "2 damage dealt: {log:#?}");
+}
+
+/// Declined (nothing to discard): no reflexive trigger, nothing chosen, nothing dealt.
+#[test]
+fn an_unpaid_reflexive_trigger_never_triggers() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Tech",
+        "{2}{R}",
+        "Creature — Human",
+        "When this creature enters, you may discard a card. When you do, this creature deals 2 damage to any target.",
+        Some(("2", "2")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Elf", "{G}", "Creature — Elf", "", Some(("2", "2")))])));
+    let mut g = game(&[d0, d1]);
+    let elf = put(&mut g, 1, 0);
+    g.players[0].hand.clear();
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(!log.iter().any(|l| l.contains("reflexive trigger")), "{log:#?}");
+    assert!(g.idx(elf).is_some() && g.players[1].life == 30, "{log:#?}");
+}
+
+/// Reflexive triggers (CR 603.12) whose part after "when you do" announces: after a cost
+/// paid as it resolves, after effects, and the plan counters' own.
+#[test]
+fn which_reflexive_parts_announce() {
+    let view = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        let a = c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone();
+        compile::reflexive_view(&a).map(|v| compile::announce_slots_or_gap(&v).map(|s| s.len()))
+    };
+    let cr = "Creature — Human";
+    assert_eq!(view(cr, "Whenever this creature attacks, you may pay {1}. When you do, put a +1/+1 counter on target creature."), Some(Ok(1)));
+    assert_eq!(view(cr, "When this creature enters, you may discard a card. When you do, this creature deals 2 damage to any target."), Some(Ok(1)));
+    assert_eq!(view(cr, "Whenever this creature is dealt damage, put a +1/+1 counter on it. When you do, it deals damage equal to the number of +1/+1 counters on it to any other target."), Some(Ok(1)));
+    assert_eq!(view("Instant", "Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an opponent controls."), Some(Ok(1)));
+    // (What was paid, read by the reflexive part: still all on resolution.)
+    assert_eq!(view(cr, "When this creature enters, you may sacrifice another creature. When you do, this creature deals damage equal to that creature's power to another target creature."), None);
+    // (The plan counters' reflexive abilities are abilities of their own.)
+    let plan = |text: &str| {
+        let c = compile::compile(&card("Plan", "{2}", "Enchantment — Plan", text, None));
+        let a = c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone();
+        compile::announce_slots_or_gap(&a).map(|s| s.len()).ok()
+    };
+    assert_eq!(plan("Whenever a land you control enters, put a plan counter on this enchantment.\nWhen the fourth plan counter is put on this enchantment, sacrifice it. When you do, put an indestructible counter on target creature you control."), Some(1));
+    assert_eq!(plan("Whenever you cast a noncreature spell, put a plan counter on this enchantment.\nWhen the fourth plan counter is put on this enchantment, sacrifice it. When you do, it deals 7 damage divided as you choose among one or two targets."), Some(1));
+}
+
+/// "Create two 1/1 Faerie tokens with flying. When you do, tap target creature an opponent
+/// controls" (Faebloom Trick): the tokens first, then the reflexive trigger chooses the
+/// creature as it goes on the stack and taps it.
+#[test]
+fn a_reflexive_trigger_after_effects_announces() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Trick", "{U}", "Instant", "Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an opponent controls.", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    let ogre = put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("reflexive trigger") < at("targets Ogre"), "{log:#?}");
+    assert!(perm(&g, ogre).tapped, "{log:#?}");
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 2, "{log:#?}");
+}
+
+/// "When the fourth plan counter is put on ~, sacrifice it. When you do, put an
+/// indestructible counter on target creature you control" (Claim the Kingdom): chosen once
+/// it is sacrificed, as its trigger goes on the stack.
+#[test]
+fn a_plan_counter_reflexive_announces_its_creature() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Claim", "{1}{G}", "Enchantment — Plan", "Whenever a land you control enters, put a plan counter on this enchantment.\nWhen the fourth plan counter is put on this enchantment, sacrifice it. When you do, put an indestructible counter on target creature you control.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d0, d0]);
+    let claim = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    g.log = Some(Vec::new());
+    let i = g.idx(claim).unwrap();
+    g.add_other_counters_raw(i, 4);
+    g.run_pending();
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(g.idx(claim).is_none(), "sacrificed: {log:#?}");
+    assert!(at("targets Bear") < at("resolves Claim"), "{log:#?}");
+    assert!(perm(&g, bear).has(INDESTRUCTIBLE), "{log:#?}");
+}
+
+/// League one-offs in SIM 43: River's Rebuke (one player, all their nonland permanents),
+/// Old Fat Spider's chapter I (hexproof while the Saga stays), Beorn's trample counter,
+/// Rite of Replication kicked (five copies of one target).
+#[test]
+fn which_league_one_offs_announce() {
+    let ability = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        c.abilities.iter().filter(|a| a.text.contains("target")).last().unwrap().clone()
+    };
+    let slots = |kind: &str, text: &str| compile::announce_slots_or_gap(&ability(kind, text)).map(|s| s.len()).ok();
+    assert_eq!(slots("Sorcery", "Return all nonland permanents target player controls to their owner's hand."), Some(1));
+    assert_eq!(slots("Enchantment — Saga", "(As this Saga enters and after your draw step, add a lore counter.)\nI — Target creature you control gains hexproof for as long as this Saga remains on the battlefield.\nII — Draw a card."), Some(1));
+    assert_eq!(slots("Creature — Bear", "At the beginning of combat on your turn, put a trample counter on up to one target creature you control. It becomes a Bear in addition to its other types."), Some(1));
+    assert_eq!(slots("Sorcery", "Kicker {5}\nCreate a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead."), Some(5));
+    assert_eq!(slots("Enchantment — Saga", "(As this Saga enters and after your draw step, add a lore counter.)\nI — Draw a card.\nII — Draw a card.\nIII — Choose target creature you control. Until end of turn, double its power and toughness and it gains trample."), Some(1));
+    assert_eq!(slots("Creature — Human Wizard", "Whenever you cast a noncreature spell, exile another target nonland, nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step."), Some(1));
+    assert_eq!(slots("Legendary Creature — Snake Wizard", "When Hapatra enters, for each opponent, tap up to one target creature that player controls. Put a stun counter on each of those creatures. (If a permanent with a stun counter would become untapped, remove one from it instead.)"), Some(1));
+}
+
+/// "Return all nonland permanents target player controls to their owner's hand": the
+/// player is chosen as it is cast, and only that player's permanents go.
+#[test]
+fn a_mass_bounce_announces_its_player() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Rebuke", "{U}", "Sorcery", "Return all nonland permanents target player controls to their owner's hand.", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))])));
+    let mut g = game(&[d0, d1, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'U');
+    let a = put(&mut g, 1, 0);
+    let b = put(&mut g, 2, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    let p = if g.idx(a).is_none() { 1 } else { 2 };
+    assert!(at(&format!("targets P{p}")) < at("resolves Rebuke"), "{log:#?}");
+    assert!(g.idx(a).is_none() != g.idx(b).is_none(), "one player's only: {log:#?}");
+}
+
+/// Rite of Replication kicked: one target, announced as it is cast; five copies of it.
+#[test]
+fn a_kicked_copy_spell_announces_one_target_for_five() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Rite", "{U}", "Sorcery", "Kicker {1}\nCreate a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d0, d0]);
+    g.active = 0;
+    lands(&mut g, 0, 2, 'U');
+    put(&mut g, 0, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts { kicker: true, ..Default::default() }));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Bear") < at("resolves Rite"), "{log:#?}");
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 5, "{log:#?}");
 }

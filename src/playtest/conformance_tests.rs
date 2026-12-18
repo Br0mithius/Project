@@ -51,6 +51,7 @@ fn fire(g: &mut Game, id: u32, k: usize) {
         x: None,
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -376,6 +377,7 @@ fn chandra_chill_minus_x_taps_and_stuns_x() {
         x: Some(3),
         cast: false,
         that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     let x = perm(&g, dragon);
@@ -2298,4 +2300,149 @@ fn ironheart_gives_noncreature_spells_improvise() {
     }
     g.players[0].hand = vec![3];
     assert!(!g.cast(0, Src::Hand(0), tap), "the Ox can't be improvised");
+}
+
+// ------------------------------------------------- SIM 43: targets announced on the stack
+
+fn logged(g: &mut Game) -> Vec<String> {
+    g.log.take().unwrap_or_default()
+}
+
+fn at(log: &[String], w: &str) -> usize {
+    log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"))
+}
+
+/// Justice, Vance Astrovik: "up to one target nonland, nontoken permanent", announced as
+/// the trigger goes on the stack; a noncreature permanent is a legal target too.
+#[test]
+fn justice_announces_and_bounces_a_noncreature_permanent() {
+    let db = db();
+    let d = prep(&[
+        db.get("Justice, Vance Astrovik").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let relic = put(&mut g, 1, 1);
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = logged(&mut g);
+    assert!(g.idx(relic).is_none(), "bounced: {log:#?}");
+    assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// The Black Arrow: the opponents' Dragon is announced as the target and destroyed by the
+/// 1 damage.
+#[test]
+fn the_black_arrow_announces_a_dragon_and_destroys_it() {
+    let db = db();
+    let d = prep(&[
+        db.get("The Black Arrow").unwrap().clone(),
+        card("Dragon", "{4}{R}{R}", "Creature — Dragon", "Flying", Some(("6", "6"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let dragon = put(&mut g, 1, 1);
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = logged(&mut g);
+    assert!(g.idx(dragon).is_none(), "destroyed: {log:#?}");
+    assert!(at(&log, "targets Dragon") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// Extravagant Replication: another nonland permanent of ours, announced at upkeep, and a
+/// token copy of it.
+#[test]
+fn extravagant_replication_announces_its_copy() {
+    let db = db();
+    let d = prep(&[
+        db.get("Extravagant Replication").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let er = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let k = ability_of(&g, er, |a| a.text.contains("copy of another target"));
+    g.log = Some(Vec::new());
+    fire(&mut g, er, k);
+    let log = logged(&mut g);
+    let relics = g.perms.iter().filter(|x| x.ctrl == 0 && !x.is_creature() && x.id != er).count();
+    assert_eq!(relics, 2, "{log:#?}");
+    assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// Gleaming Splendor: two target players, both announced (never the same one twice), each
+/// draws a card.
+#[test]
+fn gleaming_splendor_announces_two_players() {
+    let db = db();
+    let d = prep(&[
+        db.get("Gleaming Splendor").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    let gs = put(&mut g, 0, 0);
+    for p in 0..3 {
+        g.players[p].library = vec![1, 2, 3];
+        g.players[p].hand.clear();
+    }
+    let k = ability_of(&g, gs, |a| a.text.contains("two target players"));
+    g.log = Some(Vec::new());
+    fire(&mut g, gs, k);
+    let log = logged(&mut g);
+    let hands: Vec<usize> = (0..3).map(|p| g.players[p].hand.len()).collect();
+    assert_eq!(hands.iter().sum::<usize>(), 2, "{hands:?} {log:#?}");
+    assert_eq!(hands[0], 1, "{log:#?}");
+    assert_eq!(log.iter().filter(|l| l.contains(" targets P")).count(), 2, "{log:#?}");
+    assert!(at(&log, "targets P0") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// Elrond, Moon-Reader's {5}{U}{U}: up to two other nonland permanents of ours leave and
+/// come back at the next end step (it was read as exiling them for good).
+#[test]
+fn elrond_blinks_two_until_the_end_step() {
+    let db = db();
+    let d = prep(&[
+        db.get("Elrond, Moon-Reader").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "When Relic enters, draw a card.", None),
+        card("Idol", "{6}", "Artifact", "When Idol enters, draw a card.", None),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let el = put(&mut g, 0, 0);
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 2);
+    let isl = put(&mut g, 0, 3);
+    let k = ability_of(&g, el, |a| a.text.contains("exile up to two"));
+    fire(&mut g, el, k);
+    assert!(g.idx(a).is_none() && g.idx(b).is_none(), "both exiled");
+    assert!(g.idx(isl).is_some(), "a land is not a nonland permanent");
+    assert!(g.idx(el).is_some(), "not Elrond itself");
+    g.run_delayed(Phase::End);
+    g.run_pending();
+    let back = g.perms.iter().filter(|x| x.ctrl == 0 && x.is(T_ARTIFACT)).count();
+    assert_eq!(back, 2, "both back at the end step");
+}
+
+/// Wiccan, Rising Magician: another nonland, nontoken permanent, announced as the trigger
+/// goes on the stack, back at the next end step.
+#[test]
+fn wiccan_announces_its_blink() {
+    let db = db();
+    let d = prep(&[
+        db.get("Wiccan, Rising Magician").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "When Relic enters, you gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let w = put(&mut g, 0, 0);
+    let relic = put(&mut g, 0, 1);
+    let k = ability_of(&g, w, |a| a.text.contains("exile another target"));
+    g.log = Some(Vec::new());
+    fire(&mut g, w, k);
+    let log = logged(&mut g);
+    assert!(g.idx(relic).is_none(), "exiled: {log:#?}");
+    assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
+    g.run_delayed(Phase::End);
+    g.run_pending();
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && !x.is_creature()).count(), 1);
 }
