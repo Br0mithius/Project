@@ -2370,7 +2370,7 @@ fn which_taps_and_attaches_announce() {
         slots(gear, "When this Equipment enters, attach it to target creature you control. That creature gains indestructible until end of turn.\nEquip {2}"),
         Some(1)
     );
-    assert_eq!(slots("Instant", "Tap one or two target creatures."), Some(1)); // (since SIM 43)
+    assert_eq!(slots("Instant", "Tap one or two target creatures."), Some(1)); // (since SIM 42 part 2)
     assert_eq!(slots(gear, "When this Equipment enters, attach it to target creature you control. Untap that creature.\nEquip {2}"), Some(1)); // (since batch 4)
 }
 
@@ -2806,12 +2806,12 @@ fn an_illegal_divided_target_keeps_its_share() {
     assert!(log.iter().any(|l| l.contains("no longer legal")), "{log:#?}");
 }
 
-/// SIM 43 one-offs: one player for a draw and its loss (Ancestral Craving), a counter and
+/// SIM 42 part 2 one-offs: one player for a draw and its loss (Ancestral Craving), a counter and
 /// "target player gains 2 life" (Meager Meal), a tap of one or two (Gaze in Wonder), a
 /// graveyard exile followed by "each opponent loses 2 life" (Gollum the Abandoned), and
 /// divided damage (Gandalf, Chandra).
 #[test]
-fn which_sim_43_wordings_announce() {
+fn which_sim_42_part_2_wordings_announce() {
     let ability = |kind: &str, text: &str| {
         let c = compile::compile(&card("Probe", "{2}", kind, text, None));
         c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone()

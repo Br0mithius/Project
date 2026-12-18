@@ -255,15 +255,17 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    the game (Hapatra, the Desert Fang), the damaged player's permanent (Trygon
 //    Predator). League results within 0.14 (seed 7001; 4,258 logs differ), peer within
 //    0.25 (7002); Thanos 75 hero 19.38 vs 19.36 (9417).
-// 43: one-offs choosing on announcement: divided damage with its split (Gandalf, Spark
+//    Also in 42 (second part, PR 194), one-offs choosing on announcement: divided damage
+//    with its split (Gandalf, Spark
 //    Starter; Chandra, Flameshaper - CR 601.2d; an illegal target's share goes nowhere,
 //    `Announced::division`), "target player draws three cards and loses 3 life" (one
 //    player for both), "... Target player gains 2 life", "tap one or two target
 //    creatures", a graveyard exile with "each opponent loses 2 life" (Gollum the
 //    Abandoned). Trygon Predator's "that player" is the player it hit as it triggered
-//    (`Pending::that_player`, CR 603.7c). Peer games identical to 42 (seed 7002), league
-//    5 of 10k change (7001, within 0.02); Thanos 75 hero 19.07 both (9419).
-pub const SIM_VERSION: u32 = 43;
+//    (`Pending::that_player`, CR 603.7c). Against the first part: peer games identical
+//    (seed 7002), league 5 of 10k change (7001, within 0.02); Thanos 75 hero 19.07 both
+//    (9419).
+pub const SIM_VERSION: u32 = 42;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
