@@ -50,6 +50,7 @@ fn fire(g: &mut Game, id: u32, k: usize) {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
     });
     g.run_pending();
     g.sba();
@@ -374,6 +375,7 @@ fn chandra_chill_minus_x_taps_and_stuns_x() {
         overloaded: false,
         x: Some(3),
         cast: false,
+        that_player: None,
     });
     g.run_pending();
     let x = perm(&g, dragon);

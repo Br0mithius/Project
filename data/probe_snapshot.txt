@@ -4729,12 +4729,12 @@ TEXT: Reach / When Gandalf enters, he deals 3 damage divided as you choose among
 SIM: keywords reach
 On entering:
       itself: 4/3 reach
-      -> Opp B: graveyard +1
-      -> Opp B's Ogre left the battlefield
+      -> Opp A: graveyard +1
+      -> Opp A's Ogre left the battlefield
 ABILITIES:
   Enters: "when ~ enters, he deals 3 damage divided as you choose among one, two, or three targets."
-      -> Opp B: graveyard +1
-      -> Opp B's Ogre left the battlefield
+      -> Opp A: graveyard +1
+      -> Opp A's Ogre left the battlefield
 
 Gandalf, Wandering Wizard | {4}{U} | Legendary Creature — Avatar Wizard | 4/5
 TEXT: Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.) / {6}: Gandalf's owner shuffles him into their library and draws three cards.

@@ -2370,7 +2370,7 @@ fn which_taps_and_attaches_announce() {
         slots(gear, "When this Equipment enters, attach it to target creature you control. That creature gains indestructible until end of turn.\nEquip {2}"),
         Some(1)
     );
-    assert_eq!(slots("Instant", "Tap one or two target creatures."), None);
+    assert_eq!(slots("Instant", "Tap one or two target creatures."), Some(1)); // (since SIM 42 part 2)
     assert_eq!(slots(gear, "When this Equipment enters, attach it to target creature you control. Untap that creature.\nEquip {2}"), Some(1)); // (since batch 4)
 }
 
@@ -2622,4 +2622,379 @@ fn counters_on_two_targets_are_announced() {
     assert!(at("targets") < at("resolves Twin"), "{log:#?}");
     let bears: Vec<i16> = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).map(|x| x.counters).collect();
     assert_eq!(bears, vec![1, 1], "{log:#?}");
+}
+
+/// "When ~ enters, you may pay {B}. If you do, target player loses 2 life": the player is
+/// chosen as the trigger goes on the stack (CR 603.3d), the payment happens on resolution.
+/// With a spare Swamp it pays and the target loses 2; with no mana nothing happens.
+#[test]
+fn a_pay_trigger_announces_its_player_and_pays_on_resolution() {
+    for swamps in [1, 0] {
+        let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+            card(
+                "Blade",
+                "{2}{B}",
+                "Artifact",
+                "When this artifact enters, you may pay {B}. If you do, target player loses 2 life.",
+                None,
+            ),
+            Card::basic_land("Swamp", 'B'),
+        ])));
+        let d1: &'static Prepared = Box::leak(Box::new(prep(&[card(
+            "Giant",
+            "{4}{G}",
+            "Creature — Giant",
+            "",
+            Some(("5", "5")),
+        )])));
+        let mut g = game(&[d0, d1]);
+        lands(&mut g, 0, swamps, 'B');
+        let life = g.players[1].life;
+        g.log = Some(Vec::new());
+        put(&mut g, 0, 0);
+        let log = g.log.take().unwrap();
+        let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+        assert!(at("targets P1") < at("resolves Blade"), "{swamps}: {log:#?}");
+        let want = if swamps == 1 { life - 2 } else { life };
+        assert_eq!(g.players[1].life, want, "{swamps}: {log:#?}");
+    }
+}
+
+/// The several-target shapes (SIM 42): a player and a creature (Panther Pounce), three
+/// damage targets none twice (Drakuseth), one -X/-X pick per opponent with X from the
+/// game (Hapatra), and the damaged player's permanent (Trygon Predator).
+#[test]
+fn which_several_target_wordings_announce() {
+    let ability = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone()
+    };
+    let slots = |kind: &str, text: &str| compile::announce_slots_or_gap(&ability(kind, text)).map(|s| s.len()).ok();
+    let cr = "Creature — Dragon";
+    assert_eq!(slots("Instant", "Target player investigates. Target creature gets +1/+0 and gains flying until end of turn. Untap it."), Some(3));
+    assert_eq!(slots(cr, "Whenever this creature attacks, it deals 4 damage to any target and 3 damage to each of up to two other targets."), Some(3));
+    assert_eq!(slots(cr, "When this creature enters, for each opponent, put X -1/-1 counters on up to one target creature that player controls, where X is the greatest mana value among cards in your graveyard."), Some(1));
+    assert_eq!(slots(cr, "Whenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls."), Some(1));
+    // (Not a player the source hit: still chosen on resolution.)
+    assert_eq!(slots(cr, "Whenever a creature you control deals combat damage to a player, destroy target artifact that player controls."), None);
+    // (Damage divided among targets is one amount: not yet.)
+    assert_eq!(slots("Sorcery", "This spell deals 5 damage divided as you choose among any number of targets."), None);
+}
+
+/// "Target player investigates. Target creature gets +1/+0 and gains flying until end of
+/// turn. Untap it." (Panther Pounce): both chosen as it is cast (CR 601.2c); the Clue is
+/// the targeted player's.
+#[test]
+fn a_player_and_a_creature_are_announced_together() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Pounce", "{W}", "Instant", "Target player investigates. Target creature gets +1/+0 and gains flying until end of turn. Untap it.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d0, d0]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'W');
+    let bear = put(&mut g, 0, 2);
+    let i = g.idx(bear).unwrap();
+    g.perms[i].tapped = true;
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets P0") < at("resolves Pounce"), "{log:#?}");
+    assert!(at("targets Bear") < at("resolves Pounce"), "{log:#?}");
+    let b = perm(&g, bear);
+    assert!(b.p == 3 && b.has(FLYING) && !b.tapped, "{log:#?}");
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 1, "a Clue: {log:#?}");
+}
+
+/// "It deals 4 damage to any target and 3 damage to each of up to two other targets"
+/// (Drakuseth): three different targets, all chosen as the trigger goes on the stack.
+#[test]
+fn three_damage_targets_are_announced_none_twice() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Drake",
+        "{4}{R}{R}{R}",
+        "Creature — Dragon",
+        "When this creature enters, it deals 4 damage to any target and 3 damage to each of up to two other targets.",
+        Some(("4", "4")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))])));
+    let mut g = game(&[d0, d1]);
+    let ogres: Vec<u32> = (0..3).map(|_| put(&mut g, 1, 0)).collect();
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let resolves = log.iter().position(|l| l.contains("resolves Drake")).unwrap_or_else(|| panic!("{log:#?}"));
+    // (The log folds repeated lines: "(x3)".)
+    let announced: usize = log[..resolves]
+        .iter()
+        .filter(|l| l.contains("targets Ogre"))
+        .map(|l| l.split("(x").nth(1).and_then(|r| r.trim_end_matches(')').parse().ok()).unwrap_or(1))
+        .sum();
+    assert_eq!(announced, 3, "{log:#?}");
+    assert!(ogres.iter().all(|&o| g.idx(o).is_none()), "each Ogre took one share: {log:#?}");
+}
+
+/// "For each opponent, put X -1/-1 counters on up to one target creature that player
+/// controls, where X is the greatest mana value among cards in your graveyard" (Hapatra):
+/// one creature of each opponent, chosen as the trigger goes on the stack.
+#[test]
+fn per_opponent_shrink_with_x_from_the_graveyard_is_announced() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Fang", "{2}{B}{B}{G}", "Creature — Human Cleric", "When this creature enters, for each opponent, put X -1/-1 counters on up to one target creature that player controls, where X is the greatest mana value among cards in your graveyard.", Some(("3", "2"))),
+        card("Husk", "{2}{B}", "Creature — Zombie", "", Some(("2", "2"))),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))])));
+    let mut g = game(&[d0, d1, d1]);
+    g.players[0].graveyard = vec![1];
+    let a = put(&mut g, 1, 0);
+    let b = put(&mut g, 2, 0);
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Ogre") < at("resolves Fang"), "{log:#?}");
+    assert!(g.idx(a).is_none() && g.idx(b).is_none(), "three counters each: {log:#?}");
+}
+
+fn spark_game(elf_text: &str) -> (Game<'static>, u32, u32) {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card("Spark", "{R}", "Sorcery", "Spark deals 3 damage divided as you choose among one, two, or three targets.", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[
+        card("Elf", "{G}", "Creature — Elf", elf_text, Some(("1", "1"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'R');
+    let elf = put(&mut g, 1, 0);
+    let bear = put(&mut g, 1, 1);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    (g, elf, bear)
+}
+
+/// "3 damage divided as you choose among one, two, or three targets": the targets and the
+/// split are chosen as it is cast (CR 601.2d) - 1 to the Elf, 2 to the Bear.
+#[test]
+fn divided_damage_is_announced_with_its_split() {
+    let (mut g, elf, bear) = spark_game("");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Elf") < at("resolves Spark"), "{log:#?}");
+    assert!(at("targets Bear") < at("resolves Spark"), "{log:#?}");
+    assert!(g.idx(elf).is_none() && g.idx(bear).is_none(), "{log:#?}");
+    assert_eq!(g.players[1].life, 30, "{log:#?}");
+}
+
+/// A target of divided damage that is illegal as it resolves gets nothing, and its share
+/// isn't dealt to anything else (CR 608.2b): the Elf turns hexproof, the Bear still takes 2.
+#[test]
+fn an_illegal_divided_target_keeps_its_share() {
+    let (mut g, elf, bear) =
+        spark_game("Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.");
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    assert!(g.idx(elf).is_some(), "hexproof in response: {log:#?}");
+    assert!(g.idx(bear).is_none(), "{log:#?}");
+    assert_eq!(g.players[1].life, 30, "the Elf's 1 goes nowhere: {log:#?}");
+    assert!(log.iter().any(|l| l.contains("no longer legal")), "{log:#?}");
+}
+
+/// SIM 42 part 2 one-offs: one player for a draw and its loss (Ancestral Craving), a counter and
+/// "target player gains 2 life" (Meager Meal), a tap of one or two (Gaze in Wonder), a
+/// graveyard exile followed by "each opponent loses 2 life" (Gollum the Abandoned), and
+/// divided damage (Gandalf, Chandra).
+#[test]
+fn which_sim_42_part_2_wordings_announce() {
+    let ability = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone()
+    };
+    let slots = |kind: &str, text: &str| compile::announce_slots_or_gap(&ability(kind, text)).map(|s| s.len()).ok();
+    let cr = "Creature — Halfling";
+    assert_eq!(slots("Instant", "Target player draws three cards and loses 3 life."), Some(2));
+    assert_eq!(slots("Sorcery", "Put a +1/+1 counter on up to one target creature. Target player gains 2 life."), Some(2));
+    assert_eq!(slots("Instant", "Tap one or two target creatures."), Some(1));
+    assert_eq!(slots(cr, "When this creature enters, exile up to one target card from an opponent's graveyard. Each opponent loses 2 life."), Some(1));
+    assert_eq!(slots(cr, "When this creature enters, it deals 3 damage divided as you choose among one, two, or three targets."), Some(1));
+    assert_eq!(slots("Sorcery", "This spell deals 8 damage divided as you choose among any number of target creatures and/or planeswalkers."), Some(1));
+    // (A reflexive "when you do" still chooses as it resolves.)
+    assert_eq!(slots(cr, "When this creature enters, you may sacrifice it. When you do, it deals 7 damage divided as you choose among any number of target creatures."), None);
+}
+
+/// "Target player draws three cards and loses 3 life": one player, chosen as it is cast,
+/// draws and loses (the bot names itself).
+#[test]
+fn a_draw_and_its_loss_go_to_one_announced_player() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Craving", "{B}", "Instant", "Target player draws three cards and loses 3 life.", None),
+    ])));
+    let mut g = game(&[d0, d0]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'B');
+    g.players[0].hand = vec![1];
+    g.players[0].library = vec![0; 20];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets P0") < at("resolves Craving"), "{log:#?}");
+    assert_eq!(g.players[0].hand.len(), 3, "{log:#?}");
+    assert_eq!(g.players[0].life, 27, "{log:#?}");
+    assert_eq!(g.players[1].life, 30, "{log:#?}");
+}
+
+/// "Exile up to one target card from an opponent's graveyard. Each opponent loses 2 life"
+/// (Gollum the Abandoned): the card is chosen as the trigger goes on the stack.
+#[test]
+fn a_graveyard_exile_with_a_drain_is_announced() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Gollum",
+        "{2}{B}",
+        "Creature — Halfling",
+        "When this creature enters, exile up to one target card from an opponent's graveyard. Each opponent loses 2 life.",
+        Some(("2", "2")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))])));
+    let mut g = game(&[d0, d1]);
+    g.players[1].graveyard = vec![0];
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets Ogre in P1's graveyard") < at("resolves Gollum"), "{log:#?}");
+    assert!(g.players[1].graveyard.is_empty() && g.players[1].exile.len() == 1, "{log:#?}");
+    assert_eq!(g.players[1].life, 28, "{log:#?}");
+}
+
+/// "Tap one or two target creatures" (Gaze in Wonder): both chosen as it is cast, both
+/// tapped.
+#[test]
+fn a_tap_of_two_targets_is_announced() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Plains", 'W'),
+        card("Gaze", "{W}", "Instant", "Tap one or two target creatures.", None),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3")))])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'W');
+    let a = put(&mut g, 1, 0);
+    let b = put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets") < at("resolves Gaze"), "{log:#?}");
+    assert!(perm(&g, a).tapped && perm(&g, b).tapped, "{log:#?}");
+}
+
+/// "Whenever ~ deals combat damage to a player, you may destroy target artifact or
+/// enchantment that player controls" (Trygon Predator): "that player" is the one it hit
+/// as the ability triggered (CR 603.7c), not any player it hit earlier this turn (a first
+/// combat, before an extra one).
+#[test]
+fn that_player_is_the_one_hit_as_it_triggered() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Trygon",
+        "{1}{G}{U}",
+        "Creature — Beast",
+        "Flying\nWhenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls.",
+        Some(("2", "3")),
+    )])));
+    // (P1's is worth more to the bot: only "that player" keeps it off P1's.)
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Relic", "{6}", "Artifact", "{T}: Draw a card.", None)])));
+    let d2: &'static Prepared = Box::leak(Box::new(prep(&[card("Trinket", "{1}", "Artifact", "", None)])));
+    let mut g = game(&[d0, d1, d2]);
+    let trygon = put(&mut g, 0, 0);
+    let r1 = put(&mut g, 1, 0);
+    let r2 = put(&mut g, 2, 0);
+    let i = g.idx(trygon).unwrap();
+    // It hit P1 in the first combat; this trigger is for P2, in the second.
+    g.perms[i].hit_turn = 0b110;
+    let ability = g.players[0].cards[0]
+        .abilities
+        .iter()
+        .position(|a| a.text.contains("that player controls"))
+        .unwrap() as u16;
+    g.log = Some(Vec::new());
+    g.pending.push(Pending {
+        ctrl: 0,
+        source: Some(trygon),
+        card: (0, 0),
+        back: false,
+        ability,
+        snapshot: None,
+        subject: Some(trygon),
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+        that_player: Some(2),
+    });
+    g.run_pending();
+    let log = g.log.take().unwrap();
+    assert!(g.idx(r1).is_some(), "not P1's: {log:#?}");
+    assert!(g.idx(r2).is_none(), "P2's: {log:#?}");
+}
+
+/// Two Trygon triggers, each for the player its Trygon hit: the second to resolve checks
+/// its target with its own "that player", not the one the first left behind (CR 608.2b).
+#[test]
+fn each_trigger_checks_its_target_with_its_own_that_player() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Trygon",
+        "{1}{G}{U}",
+        "Creature — Beast",
+        "Flying\nWhenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls.",
+        Some(("2", "3")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Relic", "{3}", "Artifact", "", None)])));
+    let mut g = game(&[d0, d1, d1]);
+    let a = put(&mut g, 0, 0);
+    let b = put(&mut g, 0, 0);
+    let r1 = put(&mut g, 1, 0);
+    let r2 = put(&mut g, 2, 0);
+    let ability = g.players[0].cards[0]
+        .abilities
+        .iter()
+        .position(|x| x.text.contains("that player controls"))
+        .unwrap() as u16;
+    for (src, p) in [(a, 1u8), (b, 2u8)] {
+        let i = g.idx(src).unwrap();
+        g.perms[i].hit_turn = 1 << p;
+        g.pending.push(Pending {
+            ctrl: 0,
+            source: Some(src),
+            card: (0, 0),
+            back: false,
+            ability,
+            snapshot: None,
+            subject: Some(src),
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+            that_player: Some(p),
+        });
+    }
+    g.log = Some(Vec::new());
+    g.run_pending();
+    let log = g.log.take().unwrap();
+    assert!(g.idx(r1).is_none() && g.idx(r2).is_none(), "both destroyed: {log:#?}");
+    assert_eq!(g.ext.that_player, None, "nothing left behind: {log:#?}");
 }

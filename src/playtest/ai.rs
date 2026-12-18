@@ -7666,6 +7666,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
                     overloaded: false,
                     x: None,
                     cast: false,
+                    that_player: None,
                 });
             }
         }

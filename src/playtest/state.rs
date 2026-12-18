@@ -625,6 +625,7 @@ impl RecalcInputs {
             not_targets: _,
             fetch_gates: _,
             resolving_kicked: _,
+            that_player: _,
             while_on,
             control: _,
             cast_watch: _,
@@ -680,6 +681,7 @@ impl RecalcInputs {
             spell_targets: _,
             stored_targets: _,
             announce_out: _,
+            announce_division: _,
             fight_bonus: _,
             ability_targets: _,
             ability_stored: _,
@@ -1459,6 +1461,9 @@ pub struct Pending {
     /// One of a cast spell's own abilities (not a copy's): the targets it chooses are the
     /// spell's targets (`GameExtra::cast_watch`).
     pub cast: bool,
+    /// "Whenever ~ deals combat damage to a player, ... that player": the player it hit,
+    /// fixed as it triggered (CR 603.7c), whatever happens to the source after.
+    pub that_player: Option<u8>,
 }
 
 /// One object on the stack (CR 405.1), the top of the stack last in `Game::stack`.
@@ -1492,6 +1497,9 @@ pub struct Announced {
     pub slots: std::collections::VecDeque<Vec<u32>>,
     /// A target's ward was not paid: the spell is countered when it would resolve.
     pub warded: bool,
+    /// Damage divided among the targets of its slot (CR 601.2d): one amount for each id of
+    /// the `SlotKind::Divided` slot, in order.
+    pub division: Vec<i32>,
 }
 
 /// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
@@ -1925,6 +1933,8 @@ pub struct GameExtra {
     /// While `announcing`: what an effect that chooses its own way (damage) settled on,
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,
+    /// While `announcing`: how divided damage is split among `announce_out` (CR 601.2d).
+    pub announce_division: Vec<i32>,
     /// While a fight is announced: the power and toughness the ability gives its creature
     /// before it fights (`SlotKind::Fight`).
     pub fight_bonus: (i16, i16),
@@ -2070,6 +2080,9 @@ pub struct GameExtra {
     /// The resolving spell was kicked ("if this spell was kicked, instead choose any number
     /// of target creatures you own": The Eagles Are Coming!).
     pub resolving_kicked: bool,
+    /// The player the trigger announcing or resolving now names as "that player"
+    /// (`Pending::that_player`).
+    pub that_player: Option<u8>,
     /// "For as long as ~ remains on the battlefield" effects, undone when it leaves.
     pub while_on: Vec<WhileOn>,
     /// Control-changing effects in force (`Game::gain_control`).
@@ -4828,6 +4841,7 @@ impl<'a> Game<'a> {
                             overloaded: false,
                             x: None,
                             cast: false,
+                            that_player: None,
                         });
                     }
                 }
@@ -5172,6 +5186,7 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
                     });
                 }
             }
@@ -5805,6 +5820,7 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
                     });
                 }
             }
@@ -6456,6 +6472,7 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: None,
                     cast: false,
+                    that_player: None,
                 });
             }
         }
@@ -6499,6 +6516,7 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: None,
                     cast: false,
+                    that_player: None,
                 });
             }
         }
@@ -6544,6 +6562,7 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
                     });
                 }
             }

@@ -1495,6 +1495,7 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x,
                         cast: false,
+                        that_player: None,
                     });
                 }
             }
@@ -2152,6 +2153,7 @@ impl<'a> Game<'a> {
                         overloaded,
                         x,
                         cast: true,
+                        that_player: None,
                     });
                 }
             }
@@ -3163,6 +3165,7 @@ impl<'a> Game<'a> {
             overloaded: false,
             x: x_paid,
             cast: false,
+            that_player: None,
         });
         self.run_pending();
         self.sba();
@@ -3284,6 +3287,7 @@ impl<'a> Game<'a> {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
         });
         self.run_pending();
         self.sba();
@@ -3384,6 +3388,7 @@ impl<'a> Game<'a> {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
         });
         self.run_pending();
         self.sba();
@@ -3708,6 +3713,7 @@ impl<'a> Game<'a> {
                             overloaded: false,
                             x: None,
                             cast: false,
+                            that_player: None,
                         });
                     }
                 }
@@ -3747,6 +3753,7 @@ impl<'a> Game<'a> {
                                 overloaded: false,
                                 x: None,
                                 cast: false,
+                                that_player: None,
                             });
                         }
                     }
