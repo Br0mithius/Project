@@ -1214,8 +1214,27 @@ impl GuiApp {
                     if ui.button(bot).clicked() {
                         chosen = Some(Answer::Auto);
                     }
-                    if super::small_btn(ui, "Concede").clicked() {
-                        chosen = Some(Answer::Concede);
+                    // Conceding ends the game: a second tap confirms (on a phone the button is
+                    // finger-sized and sits next to the bot button).
+                    let confirm_id = ui.make_persistent_id("play_concede_confirm");
+                    let armed = ui.data(|d| d.get_temp::<bool>(confirm_id).unwrap_or(false));
+                    if armed {
+                        ui.add_space(8.0);
+                        if ui
+                            .button(RichText::new("Yes, concede").color(Color32::from_rgb(255, 120, 110)))
+                            .clicked()
+                        {
+                            ui.data_mut(|d| d.remove::<bool>(confirm_id));
+                            chosen = Some(Answer::Concede);
+                        }
+                        if super::small_btn(ui, "Keep playing").clicked() {
+                            ui.data_mut(|d| d.remove::<bool>(confirm_id));
+                        }
+                    } else {
+                        ui.add_space(8.0);
+                        if super::small_btn(ui, "Concede").clicked() {
+                            ui.data_mut(|d| d.insert_temp(confirm_id, true));
+                        }
                     }
                 });
                 if let Some(a) = chosen {
