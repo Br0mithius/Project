@@ -3917,3 +3917,49 @@ fn an_unpayable_may_pay_says_so() {
         }
     }
 }
+
+/// Deep hint's fair fork: the game is the same up to the fork, the fork is repeatable from
+/// its seed, and it re-deals the opponents' hidden cards (the play-out differs from the plain
+/// fork on the same seed). `hint_playouts` plays every option once per play-out.
+#[test]
+fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
+    use super::review::{hint_options, hint_playouts};
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    let db = db();
+    let setup = test_setup(&db, 23);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let log = io.log.borrow().clone();
+    let at = io.log_at.borrow().clone();
+    assert!(answers.len() > 12);
+    let k = answers.len() / 3;
+    let fork = |fair: bool| {
+        let io = Rc::new(ScriptIo::new(answers[..k].to_vec()));
+        play_forked_with(&setup, &db, Box::new(SharedIo(io.clone())), Some((k, 77)), fair);
+        let l = io.log.borrow().clone();
+        l
+    };
+    let (a, b, plain) = (fork(true), fork(true), fork(false));
+    assert_eq!(a, b, "a fair fork is repeatable from its seed");
+    assert_eq!(a[..at[k]], log[..at[k]], "the game is unchanged up to the fork");
+    assert_ne!(a, plain, "the fair fork re-deals the opponents' hands");
+    // Hint play-outs at question k: every option on each play-out's luck.
+    let report = Report {
+        note: String::new(),
+        setup: setup.clone(),
+        answers: answers[..k].to_vec(),
+    };
+    let probe = replay(&report, &db);
+    let opts = hint_options(&probe.asks[k]);
+    assert!(!opts.is_empty());
+    assert!(opts.last().unwrap().0.starts_with("the bot's choice"));
+    let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+    let (wins, played) = hint_playouts(&report, &db, &opts, 0..3, None, &done, &cancel);
+    assert_eq!(played, 3);
+    assert_eq!(done.into_inner(), 3 * opts.len());
+    assert!(wins.iter().all(|&w| w <= 3));
+    // Cancelled: nothing runs.
+    let stop = AtomicBool::new(true);
+    let (_, none) = hint_playouts(&report, &db, &opts, 0..3, None, &AtomicUsize::new(0), &stop);
+    assert_eq!(none, 0);
+}

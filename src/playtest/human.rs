@@ -469,6 +469,10 @@ pub struct HumanLink {
     /// rolls comes after the reshuffle in every line (after it, a line that draws this turn
     /// would draw the recorded game's cards every time and the others random ones).
     pub fork: Cell<Option<(usize, u64)>>,
+    /// The fork also hides what this seat can't see: every other player's hand goes back
+    /// into their library before the reshuffle and as many cards are drawn again (the deep
+    /// hint, `review::deep_hint`, must not read the opponents' hands).
+    pub fork_fair: Cell<bool>,
     /// "Sacrifice a creature or pay {3}{B}": how the player said they pay it for the spell
     /// being cast (the card, and true to sacrifice) - `Game::h_extra_pref`.
     sac_pref: Cell<Option<((usize, u16), bool)>>,
@@ -481,6 +485,7 @@ impl HumanLink {
             opts,
             io,
             pool: Cell::new([0; 6]),
+            fork_fair: Cell::new(false),
             log_sent: Cell::new(0),
             auto_pay: Cell::new(false),
             phase: RefCell::new("Start of game".into()),
@@ -609,10 +614,25 @@ impl<'a> Game<'a> {
             return;
         }
         h.fork.set(None);
+        let (fair, seat) = (h.fork_fair.get(), h.seat);
         self.rng = Rng::new(seed);
         for p in 0..self.players.len() {
             let mut lib = std::mem::take(&mut self.players[p].library);
+            // (Hands are card indices into the player's own list, like the library.)
+            let hidden = if fair && p != seat {
+                let hand = std::mem::take(&mut self.players[p].hand);
+                let n = hand.len();
+                lib.extend(hand);
+                n
+            } else {
+                0
+            };
             self.rng.shuffle(&mut lib);
+            for _ in 0..hidden {
+                if let Some(c) = lib.pop() {
+                    self.players[p].hand.push(c);
+                }
+            }
             self.players[p].library = lib;
         }
     }
@@ -3848,6 +3868,18 @@ pub fn play_forked(
     io: Box<dyn HumanIo>,
     fork: Option<(usize, u64)>,
 ) -> (usize, Vec<Answer>, Option<GameView>) {
+    play_forked_with(setup, db, io, fork, false)
+}
+
+/// `play_forked`; `fair`: the fork also reshuffles every other player's hand into their
+/// library (`HumanLink::fork_fair`).
+pub fn play_forked_with(
+    setup: &Setup,
+    db: &CardDb,
+    io: Box<dyn HumanIo>,
+    fork: Option<(usize, u64)>,
+    fair: bool,
+) -> (usize, Vec<Answer>, Option<GameView>) {
     let decks: Vec<Deck> = setup
         .decks
         .iter()
@@ -3857,6 +3889,7 @@ pub fn play_forked(
     let refs: Vec<&Prepared> = prepared.iter().collect();
     let link = HumanLink::new(setup.seat, setup.opts.clone(), io);
     link.fork.set(fork);
+    link.fork_fair.set(fair);
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);
     let w = super::play(&mut g);
     let view = g.human.as_ref().map(|_| g.view());

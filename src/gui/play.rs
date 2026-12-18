@@ -111,6 +111,35 @@ pub(super) struct PlayState {
     /// The test hook (`autoplay`) was read.
     autoplay_read: bool,
     autoplay_seed: Option<u64>,
+    /// The deep hint at the pending question (opt-in, `review::deep_hint`).
+    hint: Option<HintRun>,
+}
+
+/// Deep hint: each option of the pending question played out with the bots, time-boxed.
+pub(super) struct HintRun {
+    /// The question it is for (a new question drops it).
+    ask: Ask,
+    opts: Vec<(String, Answer)>,
+    /// Waiting for the engine's record of the answers so far.
+    wait_dump: bool,
+    done: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    started: Option<web_time::Instant>,
+    rx: Option<Receiver<(Vec<u32>, u32)>>,
+    /// Play-outs won by each option, and how many play-outs ran.
+    result: Option<(Vec<u32>, u32)>,
+    failed: Option<String>,
+}
+
+/// The deep hint's budget: at most this many play-outs of each option, for at most this long.
+const HINT_MAX: u32 = 64;
+const HINT_SECS: u64 = 15;
+
+impl Drop for HintRun {
+    fn drop(&mut self) {
+        // A dropped hint (new question, new game) stops its play-outs.
+        self.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 /// The caster and card of a "P2 casts Name (MV 3) for ..." log line.
@@ -346,6 +375,16 @@ impl GuiApp {
 
     /// Reads what the engine sent.
     fn play_poll(&mut self, ctx: &egui::Context) {
+        if let Some(h) = self.play.hint.as_mut() {
+            if let Some(rx) = &h.rx {
+                if let Ok(r) = rx.try_recv() {
+                    h.result = Some(r);
+                    h.rx = None;
+                } else {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(250));
+                }
+            }
+        }
         if let Some(rx) = &self.play.opps_job {
             if let Ok(d) = rx.try_recv() {
                 let n = d.len().max(1);
@@ -402,9 +441,13 @@ impl GuiApp {
                     self.play.ask = Some(ask);
                     self.play.edits_ok = edits_ok;
                     self.play.menu = None;
+                    self.play.hint = None;
                     self.play.reset_controls();
                 }
                 FromEngine::Dump { text, answers } => {
+                    if self.play.hint.as_ref().is_some_and(|h| h.wait_dump) {
+                        self.start_hint(answers.clone());
+                    }
                     if self.play.report_wait {
                         self.play.report_wait = false;
                         self.save_report(&text, answers);
@@ -549,6 +592,141 @@ impl GuiApp {
                 Err(e) => format!("Couldn't save the report: {}", e),
             };
         self.status = self.play.report_status.clone();
+    }
+
+    /// Asks the engine for its record of the answers so far; the deep hint starts when it
+    /// arrives (`start_hint`).
+    fn request_hint(&mut self) {
+        let Some(ask) = self.play.ask.clone() else { return };
+        let Some(h) = &self.play.handle else { return };
+        if h.tx.send(ToEngine::Dump).is_err() {
+            return;
+        }
+        self.play.hint = Some(HintRun {
+            opts: crate::playtest::review::hint_options(&ask),
+            ask,
+            wait_dump: true,
+            done: Default::default(),
+            cancel: Default::default(),
+            started: None,
+            rx: None,
+            result: None,
+            failed: None,
+        });
+    }
+
+    /// Plays out every option of the pending question from the position the answers so far
+    /// reach: on the web workers in the browser, on a thread on the desktop.
+    fn start_hint(&mut self, answers: Vec<Answer>) {
+        let Some(setup) = self.play.setup.clone() else { return };
+        let Some(h) = self.play.hint.as_mut() else { return };
+        h.wait_dump = false;
+        let report = Report {
+            note: String::new(),
+            setup,
+            answers,
+        };
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (opts, done, cancel) = (h.opts.clone(), h.done.clone(), h.cancel.clone());
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            let ms = (HINT_SECS * 1000) as u32;
+            if !crate::webjobs::hint(&self.coll, &self.rules, &report, &opts, HINT_MAX, ms, done, cancel, tx) {
+                h.failed = Some("The deep hint needs the browser's background workers, which didn't start here.".into());
+                return;
+            }
+        }
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        {
+            let db = self.db.clone();
+            crate::par::spawn(move || {
+                let deadline = web_time::Instant::now() + std::time::Duration::from_secs(HINT_SECS);
+                let r = crate::playtest::review::deep_hint(&report, &db, &opts, HINT_MAX, Some(deadline), &done, &cancel);
+                let _ = tx.send(r);
+            });
+        }
+        h.started = Some(web_time::Instant::now());
+        h.rx = Some(rx);
+    }
+
+    /// The deep hint's row under a question: its button, its progress, or its answer. Only
+    /// for one-of-several choices and yes/no questions.
+    pub(super) fn hint_row(&mut self, ui: &mut Ui) {
+        let Some(ask) = self.play.ask.clone() else { return };
+        if !matches!(&ask, Ask::Pick { max: 1, .. } | Ask::YesNo { .. }) {
+            return;
+        }
+        let mine = self.play.hint.as_ref().is_some_and(|h| h.ask == ask);
+        if !mine {
+            let b = ui
+                .button("Deep hint")
+                .on_hover_text(format!(
+                    "Plays each option out with the bots, up to {} times each in about {} s, and shows how often each one won. The opponents' hands are reshuffled first, so the hint doesn't see their cards.",
+                    HINT_MAX, HINT_SECS
+                ));
+            if b.clicked() {
+                self.request_hint();
+            }
+            return;
+        }
+        let h = self.play.hint.as_ref().unwrap();
+        if let Some(f) = &h.failed {
+            ui.label(RichText::new(f).small().color(WARN));
+            return;
+        }
+        match &h.result {
+            None => {
+                let secs = h.started.map_or(0.0, |t| t.elapsed().as_secs_f32());
+                let f = (secs / HINT_SECS as f32).clamp(0.0, 1.0);
+                let games = h.done.load(std::sync::atomic::Ordering::Relaxed);
+                let mut stop = false;
+                ui.horizontal(|ui| {
+                    ui.add(
+                        egui::ProgressBar::new(f)
+                            .desired_width(ui.available_width().min(300.0))
+                            .text(format!("Deep hint: {} games", games)),
+                    );
+                    stop = ui.button("Stop").clicked();
+                });
+                if stop {
+                    self.play.hint = None;
+                }
+            }
+            Some((wins, n)) => {
+                if *n == 0 {
+                    ui.label(RichText::new("Deep hint: no play-outs finished.").small().weak());
+                    return;
+                }
+                let pct = |w: u32| 100.0 * w as f32 / *n as f32;
+                let mut order: Vec<usize> = (0..wins.len()).collect();
+                order.sort_by(|&a, &b| wins[b].cmp(&wins[a]));
+                let short = |l: &str| -> String {
+                    let l = l.trim();
+                    if l.chars().count() > 46 {
+                        format!("{}...", l.chars().take(44).collect::<String>())
+                    } else {
+                        l.to_string()
+                    }
+                };
+                let noise = 100.0 * (0.25 / *n as f32).sqrt();
+                let gap = order.get(1).map_or(100.0, |&b| pct(wins[order[0]]) - pct(wins[b]));
+                ui.label(
+                    RichText::new(format!(
+                        "Deep hint ({} play-outs each, ± {:.0}%){}",
+                        n,
+                        noise,
+                        if gap < 2.0 * noise { ": too close to call" } else { ":" }
+                    ))
+                    .small()
+                    .strong(),
+                );
+                for &k in order.iter().take(4) {
+                    let line = format!("{:>3.0}%  {}", pct(wins[k]), short(&h.opts[k].0));
+                    let t = RichText::new(line).small().monospace();
+                    ui.label(if k == order[0] && gap >= 2.0 * noise { t.color(GOOD) } else { t });
+                }
+            }
+        }
     }
 
     fn request_report(&mut self) {
@@ -1100,6 +1278,7 @@ impl GuiApp {
                         self.play_send(Answer::Auto);
                     }
                 });
+                self.hint_row(ui);
             }
             Ask::YesNo { prompt, suggested } => {
                 ui.label(RichText::new(&prompt).strong());
@@ -1119,6 +1298,7 @@ impl GuiApp {
                         self.play_send(Answer::Yes(false));
                     }
                 });
+                self.hint_row(ui);
             }
             Ask::Number {
                 prompt,
