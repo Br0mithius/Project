@@ -3,6 +3,7 @@
 //! who is at the next table (the Playtest Lab can play against them).
 
 use super::GuiApp;
+use super::small_btn;
 use crate::table::RealOpponent;
 use eframe::egui::{self, Color32, RichText, Ui};
 
@@ -108,16 +109,15 @@ impl GuiApp {
                     }
                     ui.horizontal(|ui| {
                         let editing = self.table_ui.editing == Some(i);
-                        if ui
-                            .small_button(if editing { "Done" } else { "Edit" })
+                        if small_btn(ui, if editing { "Done" } else { "Edit" })
                             .clicked()
                         {
                             edit_toggle = Some(i);
                         }
-                        if ui.small_button("Remove").clicked() {
+                        if small_btn(ui, "Remove").clicked() {
                             remove = Some(i);
                         }
-                        if !o.decklist.trim().is_empty() && ui.small_button("Copy deck").clicked() {
+                        if !o.decklist.trim().is_empty() && small_btn(ui, "Copy deck").clicked() {
                             ui.ctx().copy_text(o.decklist.clone());
                         }
                     });
@@ -255,7 +255,7 @@ impl GuiApp {
                         .filter(|c| crate::db::normalize(&c.name).contains(&q))
                         .take(8)
                     {
-                        if ui.small_button(&c.name).clicked() {
+                        if small_btn(ui, &c.name).clicked() {
                             o.commander = c.name.clone();
                             changed = true;
                         }

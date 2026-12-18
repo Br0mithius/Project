@@ -1422,7 +1422,7 @@ impl GuiApp {
         #[cfg(not(target_arch = "wasm32"))]
         ui.horizontal(|ui| {
             ui.label(RichText::new(self.images.folder().display().to_string()).small().weak());
-            if ui.small_button("Open folder").clicked() {
+            if small_btn(ui, "Open folder").clicked() {
                 let dir = self.images.folder().to_path_buf();
                 let _ = crate::vfs::create_dir_all(&dir);
                 let opener = if cfg!(windows) {
@@ -2404,7 +2404,7 @@ impl GuiApp {
                                     acts.push(Action::PiperColor(*c));
                                 }
                             }
-                            if self.deck.partner.is_some() && ui.small_button("none").clicked() {
+                            if self.deck.partner.is_some() && small_btn(ui, "none").clicked() {
                                 acts.push(Action::SetPartner(None));
                             }
                         });
@@ -3476,8 +3476,8 @@ impl GuiApp {
         if self.lab.is_some() && self.lab_table.is_some() {
             ui.horizontal(|ui| {
                 ui.label("Results against:");
-                ui.selectable_value(&mut self.lab_show_table, false, "the peer field");
-                ui.selectable_value(&mut self.lab_show_table, true, "my next table");
+                ui.selectable_value(&mut self.lab_show_table, false, "Peer field");
+                ui.selectable_value(&mut self.lab_show_table, true, "My next table");
             });
         }
         let show_table = match (&self.lab, &self.lab_table) {
@@ -3630,8 +3630,7 @@ impl GuiApp {
                                 ui.label("");
                             } else {
                                 ui.label(gain(&c.vs_current));
-                                if ui
-                                    .small_button("Use this build")
+                                if small_btn(ui, "Use this build")
                                     .on_hover_text("Replace the deck with this colour set's auto-build (Undo takes it back)")
                                     .clicked()
                                 {
@@ -4283,9 +4282,9 @@ impl GuiApp {
                 ui.label("Target VP");
                 ui.add(egui::DragValue::new(&mut this.trade_target).range(1..=60));
                 ui.label("Planning to claim:");
-                ui.selectable_value(&mut this.trade_need, 0, "nothing rare");
-                ui.selectable_value(&mut this.trade_need, 1, "a rare");
-                ui.selectable_value(&mut this.trade_need, 2, "a mythic");
+                ui.selectable_value(&mut this.trade_need, 0, "Nothing rare");
+                ui.selectable_value(&mut this.trade_need, 1, "A rare");
+                ui.selectable_value(&mut this.trade_need, 2, "A mythic");
             });
             let need = match this.trade_need {
                 1 => Some("rare"),
@@ -4333,7 +4332,7 @@ impl GuiApp {
                     let vp = league::vp_value(c) * 2;
                     cost += vp;
                     ui.horizontal(|ui| {
-                        if ui.small_button("x").on_hover_text("Remove this claim").clicked() {
+                        if small_btn(ui, "x").on_hover_text("Remove this claim").clicked() {
                             remove = Some(i);
                         }
                         ui.label(format!("{} VP", vp));
@@ -4369,7 +4368,7 @@ impl GuiApp {
                         .collect();
                     ui.horizontal_wrapped(|ui| {
                         for m in matches {
-                            if ui.small_button(&m).clicked() {
+                            if small_btn(ui, &m).clicked() {
                                 this.trade_claims.push(m);
                                 this.trade_claim_query.clear();
                             }
@@ -4880,8 +4879,7 @@ impl GuiApp {
                         .map(|(n, p)| format!("{} {:.0}%", n, p * 100.0))
                         .collect();
                     ui.label(RichText::new(format!("Hardest to cast: {}", hard.join(" · "))).small());
-                    if ui
-                        .small_button("Re-pick basics for castability")
+                    if small_btn(ui, "Re-pick basics for castability")
                         .on_hover_text("Keeps the same number of basic lands but chooses them so your spells are castable on curve as often as possible. Undo goes back.")
                         .clicked()
                     {
@@ -5140,7 +5138,7 @@ impl GuiApp {
                     )));
                     if using {
                         ui.label(RichText::new("rules in use").small());
-                    } else if ui.small_button("Build for this").clicked() {
+                    } else if small_btn(ui, "Build for this").clicked() {
                         acts.push(Action::Session(s.number));
                     }
                     ui.end_row();
@@ -5192,7 +5190,7 @@ impl GuiApp {
                         ui.end_row();
                     }
                 });
-                if ui.small_button("Reset to the Season 2 starting mix").clicked() {
+                if small_btn(ui, "Reset to the Season 2 starting mix").clicked() {
                     *roster = crate::packs::Roster::default();
                     changed = true;
                 }
@@ -5696,10 +5694,10 @@ impl eframe::App for GuiApp {
                             ui.spinner();
                         }
                         if let Some(a) = stop {
-                            if ui.small_button("Stop").clicked() {
+                            if small_btn(ui, "Stop").clicked() {
                                 acts.push(a);
                             }
-                        } else if is_opt && ui.small_button("Stop").clicked() {
+                        } else if is_opt && small_btn(ui, "Stop").clicked() {
                             if let Some(j) = &self.opt.job {
                                 j.cancel();
                             }
@@ -5808,6 +5806,16 @@ fn columns_or_stack(ui: &mut Ui, n: usize, mut f: impl FnMut(usize, &mut Ui)) {
 }
 
 /// A small - or + button: compact on the desktop, finger-sized on a phone.
+/// A small button on the desktop; on a phone a normal touch-sized one (a small button is
+/// about 18 px tall there, too small for a finger).
+pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
+    if GuiApp::narrow(ui) {
+        ui.button(text)
+    } else {
+        ui.small_button(text)
+    }
+}
+
 fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     if GuiApp::narrow(ui) {
         ui.add(egui::Button::new(text).min_size(vec2(36.0, 36.0)))

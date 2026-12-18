@@ -2,6 +2,7 @@
 //! season log - with pinning of a real commander and a "simulate again" button.
 
 use super::GuiApp;
+use super::small_btn;
 use crate::season::Season;
 use eframe::egui::{self, RichText, Ui};
 use std::sync::{Arc, Mutex};
@@ -142,7 +143,7 @@ impl GuiApp {
                         }
                     });
                     ui.data_mut(|d| d.insert_temp(edit, text));
-                    if ui.small_button("Copy their deck").clicked() {
+                    if small_btn(ui, "Copy their deck").clicked() {
                         if let Some(d) = o.deck() {
                             ui.ctx().copy_text(d.to_text());
                         }

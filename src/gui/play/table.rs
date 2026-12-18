@@ -13,6 +13,7 @@
 //!   table.
 
 use super::*;
+use crate::gui::small_btn;
 use crate::card::Card;
 use crate::gui::cards::{CARD_RATIO, CardLook, card_widget, paint_card};
 use crate::gui::token_art::{TokenArtDb, token_card};
@@ -913,8 +914,7 @@ impl GuiApp {
                     .len()
                     .saturating_sub(self.play.log_shown.max(LOG_LINES));
                 if skip > 0
-                    && ui
-                        .small_button(format!("Show {} earlier lines", skip.min(LOG_LINES)))
+                    && small_btn(ui, format!("Show {} earlier lines", skip.min(LOG_LINES)))
                         .clicked()
                 {
                     self.play.log_shown = self.play.log_shown.max(LOG_LINES) + LOG_LINES;
@@ -1168,8 +1168,7 @@ impl GuiApp {
                     // "Expand" on the right; the name takes what is left and is cut short.
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if expandable
-                            && ui
-                                .small_button(if phone { "Open" } else { "Expand" })
+                            && small_btn(ui, if phone { "Open" } else { "Expand" })
                                 .on_hover_text("Fill the table with this board")
                                 .clicked()
                         {
@@ -1285,8 +1284,7 @@ impl GuiApp {
                     }
                     ui.label(RichText::new(bits.join(" · ")).small().weak());
                     if (!pl.graveyard.is_empty() || !pl.exile.is_empty())
-                        && ui
-                            .small_button(format!(
+                        && small_btn(ui, format!(
                                 "graveyard {}{}",
                                 pl.graveyard.len(),
                                 if pl.exile.is_empty() {
