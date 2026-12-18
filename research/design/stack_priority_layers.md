@@ -483,6 +483,14 @@ Not done yet, and known:
   sacrifice's life gain, top-or-bottom tucks, bounce and blink triggers. The census now
   reports "several spell abilities" for spells that pass `announce_slots` but don't
   announce.
+- (SIM 41, 18 Dec.) 18 more cards announce: "exile (up to one) target card from a
+  graveyard" (`exiles_one_graveyard_card`, through `grave_target`), Saga chapter numbers
+  stripped (`after_trigger`), riders after a bounce or a graveyard return that choose
+  nothing, plain mana "you may pay ... If you do" triggers (the target on the stack, CR
+  603.3d; the payment on resolution), "+1/+1 counter on each of one or two target
+  creatures" (one slot of two ids), Super Suit's untap. What is left in the pool (~150
+  abilities) needs new machinery: several separate targets (player + creature, divided
+  damage), reflexive "when you do" triggers, "becomes a copy".
 - (SIM 20, PR 87, with the pilot's FREE_HELD.) Super-Adaptoid's "choose another target
   creature" is a target chosen as the trigger goes on the stack (`SlotKind::Keywords`,
   `Game::keyword_source`): its ward is paid then, and the bot skips a ward it can't pay;

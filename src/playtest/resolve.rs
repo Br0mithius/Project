@@ -11316,6 +11316,23 @@ impl<'a> Game<'a> {
                         .filter(|&&c| g.players[o].cards[c as usize].is(T_CREATURE))
                         .count()
                 };
+                // "Exile (up to one) target card from a graveyard" (Soul-Guide Lantern,
+                // Scavenging Ooze): the card chosen as the ability goes on the stack, exiled
+                // if it is still there (CR 608.2b).
+                let one_card = label == "exiles a graveyard card"
+                    && super::compile::exiles_one_graveyard_card(text);
+                if one_card && !self.ext.announcing && self.ext.stored_targets.is_some() {
+                    self.ext.exiled_creatures = 0;
+                    if let Some((o, k)) = self.grave_target(ctx, |_| None) {
+                        let c = self.players[o].graveyard.remove(k);
+                        if self.players[o].cards[c as usize].is(T_CREATURE) {
+                            self.ext.exiled_creatures += 1;
+                        }
+                        self.players[o].exile.push(c);
+                        self.emit(Ev::LeavesGraveyard, o, None);
+                    }
+                    return;
+                }
                 // ("Exile all cards from target player's graveyard" (Bojuka Bog): a target,
                 // chosen as the ability goes on the stack.)
                 let targeted = label == "exiles a graveyard"
@@ -11427,6 +11444,10 @@ impl<'a> Game<'a> {
                         } else {
                             best
                         };
+                        if one_card && self.ext.announcing {
+                            self.grave_target(ctx, |_| best.map(|k| (o, k)));
+                            return;
+                        }
                         if let Some(k) = best {
                             let c = self.players[o].graveyard.remove(k);
                             if self.players[o].cards[c as usize].is(T_CREATURE) {

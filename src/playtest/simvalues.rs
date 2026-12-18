@@ -242,7 +242,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    bounce and blink triggers in more wordings. A copy of target creature passes over a
 //    hexproof best pick. League results within 0.11 (seed 7001; differing logs add
 //    "targets" lines), peer within 0.26 (7002); Thanos 75 hero 18.20 vs 18.19 (9415).
-pub const SIM_VERSION: u32 = 40;
+// 41: 18 more cards choose targets on announcement (S3a batch 4): one card exiled from a
+//    graveyard (`Game::grave_target`), a Saga chapter's discard, riders that choose
+//    nothing after a bounce or a graveyard return (surveil, a counter on ~, life),
+//    "you may pay {B}. If you do, target ..." triggers (mana only), counters on one or two
+//    targets, "attach it ... Untap that creature", top-or-bottom tucks by "the owner of".
+//    League results identical (seed 7001; 1,351 logs reorder lines), peer within 0.06
+//    (7002); Thanos 75 hero 18.54 both (9416).
+pub const SIM_VERSION: u32 = 41;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
