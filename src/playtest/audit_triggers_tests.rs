@@ -3184,3 +3184,27 @@ fn a_kicked_copy_spell_announces_one_target_for_five() {
     assert!(at("targets Bear") < at("resolves Rite"), "{log:#?}");
     assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 5, "{log:#?}");
 }
+
+/// A reflexive trigger triggers only if its action was performed (CR 603.12): no counter
+/// can go on a creature that died, so "when you do" never triggers.
+#[test]
+fn a_reflexive_trigger_needs_its_action_done() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Brute",
+        "{2}{R}",
+        "Creature — Ogre",
+        "When this creature dies, put a +1/+1 counter on this creature. When you do, it deals 3 damage to target opponent.",
+        Some(("3", "3")),
+    )])));
+    let mut g = game(&[d0, d0]);
+    let b = put(&mut g, 0, 0);
+    let life = g.players[1].life;
+    g.log = Some(Vec::new());
+    let i = g.idx(b).unwrap();
+    g.destroy(i);
+    g.run_pending();
+    g.sba();
+    let log = g.log.take().unwrap();
+    assert_eq!(g.players[1].life, life, "no counter, no trigger: {log:#?}");
+    assert!(!log.iter().any(|l| l.contains("reflexive trigger")), "{log:#?}");
+}

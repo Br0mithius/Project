@@ -288,7 +288,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    basic land. vs PR 194 head: league 8,096 / peer 9,273 of 10k change; John (Elrond)
 //    +1.31 league / +3.03 peer from the Elrond fix, every other deck within 1.3 SE;
 //    Thanos 75 hero 18.98 vs 18.81 (9445).
-pub const SIM_VERSION: u32 = 43;
+// 44: a reflexive trigger with no cost triggers only if the action before "when you do"
+//    was performed (CR 603.12): a +1/+1 counter put, a token made (Red Hulk dying to the
+//    damage: no counter, no trigger).
+pub const SIM_VERSION: u32 = 44;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
