@@ -192,3 +192,9 @@ deep_hint_ab	100238	100437	Deep hint census + replication (author, pilot thread,
 plan_regret	777001	777001	PR 196 reviewer smoke: 4 games SCREEN 4, data + s6_setup, T75 vs Will/Drake/JD	2026-12-18	informational
 plan_regret	777101	777108	PR 196 reviewer smoke: 8 games SCREEN 8 GAP 1 CONFIRM 16	2026-12-18	informational, 3 leads confirmed-stage ran
 deep_hint_ab	100438	103437	Per-choice deep hint confirm (author, pilot thread, SIM 41 main db79d6f + PROMPT filter): hint only at one prompt, 600 paired games each: odd/even 100438-, Mountain-king 101038-, blink 101638-, Web Up 102238-, discard 102838-	2026-12-18	odd/even +2.33+-1.02, blink +1.17+-0.60, Mountain-king +0.83+-0.93, discard +0.67+-0.85, Web Up -0.50+-0.73; none passes Bonferroni (5 tests)
+value_fit	4101	4104	Learned evaluator gate 1 (author, pilot): value_fit 10,000 games each, s6 setup, SIM 41	2026-12-18	outcome conditional logit, held-out log-loss 1.105 vs 1.135 (confounded)
+perm_worth	103438	104037	Learned evaluator data (author): perm_worth T75 vs Will/Drake/JD, POINTS=2 PERMS=6 REPS=24, game g = SEED+g (same game seeds as the PR 197 reviewer row, another tool)	2026-12-18	6,015 permanents; parts vs pv held-out MSE -0.00021 +- 0.00016
+hero	9430	9430	Learned evaluator (author): Thanos 75 hero vs Will/Drake/JD, 40k, MSH_AI_EXP off / LV_KW (bit 76) / LV_ROCK (bit 77)	2026-12-18	17.91 / 17.36 / 17.21; switches dropped
+hero	9431	9431	Learned evaluator PR identity: baseline 4k hero + 2k peer, main 464f5b9 vs branch	2026-12-18	checksums identical
+policy_ab	104100	104100	Learned evaluator (author): T75 one seat, 8k, LV_KW / LV_ROCK	2026-12-18	-5.58 +- 0.31 / -2.69 +- 0.24; dropped
+deep_hint_ab	103438	104037	PR 197 reviewer: odd/even hint replication (PROMPT filter), 600 paired games	2026-12-18	-0.17 +- 0.96 (pooled with author +1.08 +- 0.70); next free deep_hint_ab 104038
