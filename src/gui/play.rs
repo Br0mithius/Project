@@ -39,6 +39,8 @@ pub(super) struct PlayState {
     /// Answers sent (a fallback for reports if the engine stopped).
     sent: Vec<Answer>,
     over: Option<usize>,
+    /// The text view's Concede was tapped once and waits for "Yes, concede".
+    concede_armed: bool,
     transcript: Vec<Answer>,
     failed: Option<String>,
     // Setting up a game.
@@ -478,6 +480,9 @@ impl GuiApp {
     }
 
     fn play_send(&mut self, a: Answer) {
+        // Any answer (from any view or key) ends a half-done Concede, so a later question
+        // never opens on "Yes, concede".
+        self.play.concede_armed = false;
         if let Some(h) = &self.play.handle {
             let _ = h.tx.send(ToEngine::Answer(a.clone()));
             self.play.pump_next = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
@@ -1194,7 +1199,7 @@ impl GuiApp {
                                             .color(WARN),
                                     );
                                 }
-                                if !a.payable && a.auto_ok && ui.small_button("Auto-tap").clicked()
+                                if !a.payable && a.auto_ok && super::small_btn(ui, "Auto-tap").clicked()
                                 {
                                     chosen = Some(Answer::AutoTap(k));
                                 }
@@ -1214,8 +1219,24 @@ impl GuiApp {
                     if ui.button(bot).clicked() {
                         chosen = Some(Answer::Auto);
                     }
-                    if ui.small_button("Concede").clicked() {
-                        chosen = Some(Answer::Concede);
+                    // Conceding ends the game: a second tap confirms (on a phone the button is
+                    // finger-sized and sits next to the bot button).
+                    if self.play.concede_armed {
+                        ui.add_space(8.0);
+                        if ui
+                            .button(RichText::new("Yes, concede").color(BAD))
+                            .clicked()
+                        {
+                            chosen = Some(Answer::Concede);
+                        }
+                        if super::small_btn(ui, "Keep playing").clicked() {
+                            self.play.concede_armed = false;
+                        }
+                    } else {
+                        ui.add_space(8.0);
+                        if super::small_btn(ui, "Concede").clicked() {
+                            self.play.concede_armed = true;
+                        }
                     }
                 });
                 if let Some(a) = chosen {

@@ -5104,46 +5104,48 @@ impl GuiApp {
         ui.add_space(6.0);
         page_title(ui, "Season 2 schedule & rules");
         let next = league::upcoming_session().number;
-        egui::Grid::new("schedule")
-            .striped(true)
-            .spacing(vec2(16.0, 6.0))
-            .show(ui, |ui| {
-                for h in ["#", "Date", "Deck", "What happens", ""] {
-                    ui.label(RichText::new(h).strong());
-                }
-                ui.end_row();
-                for s in &league::SESSIONS {
-                    let (size, single) = s.deck_rules();
-                    let using = s.number == self.rules.session;
-                    let mark = |t: String| {
-                        if using {
-                            RichText::new(t)
-                                .strong()
-                                .color(Color32::from_rgb(255, 205, 80))
-                        } else {
-                            RichText::new(t)
-                        }
-                    };
-                    ui.label(mark(s.number.to_string()));
-                    ui.label(mark(s.date_label()));
-                    ui.label(mark(format!(
-                        "{} cards{}",
-                        size,
-                        if single { ", singleton" } else { "" }
-                    )));
-                    ui.label(mark(format!(
-                        "{}{}",
-                        s.label,
-                        if s.number == next { "  (next)" } else { "" }
-                    )));
-                    if using {
-                        ui.label(RichText::new("rules in use").small());
-                    } else if small_btn(ui, "Build for this").clicked() {
-                        acts.push(Action::Session(s.number));
+        wide_table(ui, "schedule_x", |ui| {
+            egui::Grid::new("schedule")
+                .striped(true)
+                .spacing(vec2(16.0, 6.0))
+                .show(ui, |ui| {
+                    for h in ["#", "Date", "Deck", "What happens", ""] {
+                        ui.label(RichText::new(h).strong());
                     }
                     ui.end_row();
-                }
-            });
+                    for s in &league::SESSIONS {
+                        let (size, single) = s.deck_rules();
+                        let using = s.number == self.rules.session;
+                        let mark = |t: String| {
+                            if using {
+                                RichText::new(t)
+                                    .strong()
+                                    .color(Color32::from_rgb(255, 205, 80))
+                            } else {
+                                RichText::new(t)
+                            }
+                        };
+                        ui.label(mark(s.number.to_string()));
+                        ui.label(mark(s.date_label()));
+                        ui.label(mark(format!(
+                            "{} cards{}",
+                            size,
+                            if single { ", singleton" } else { "" }
+                        )));
+                        ui.label(mark(format!(
+                            "{}{}",
+                            s.label,
+                            if s.number == next { "  (next)" } else { "" }
+                        )));
+                        if using {
+                            ui.label(RichText::new("rules in use").small());
+                        } else if small_btn(ui, "Build for this").clicked() {
+                            acts.push(Action::Session(s.number));
+                        }
+                        ui.end_row();
+                    }
+                });
+        });
         ui.add_space(10.0);
         ui.label(RichText::new("Rules (all season)").strong().size(16.0));
         ui.label("• Commander(s) count toward the deck size. • Cards only from your league pool. • Basic lands are free. • Colour identity applies.");
@@ -5166,29 +5168,31 @@ impl GuiApp {
                 );
                 let mut changed = false;
                 let roster = &mut self.rules.roster;
-                egui::Grid::new("roster").striped(true).spacing(vec2(12.0, 4.0)).show(ui, |ui| {
-                    for h in ["Player", "Kickoff Marvel", "Kickoff Hobbit", "Drafted packs (Sessions 2-4)"] {
-                        ui.label(RichText::new(h).small().strong());
-                    }
-                    ui.end_row();
-                    for (i, p) in std::iter::once(&mut roster.me).chain(roster.others.iter_mut()).enumerate() {
-                        changed |= ui
-                            .add_sized(
-                                [140.0, 20.0],
-                                egui::TextEdit::singleline(&mut p.name).interactive(i > 0),
-                            )
-                            .changed();
-                        if ui.add(egui::DragValue::new(&mut p.kickoff_marvel).range(0..=9)).changed() {
-                            p.kickoff_hobbit = 9 - p.kickoff_marvel;
-                            changed = true;
+                wide_table(ui, "roster_x", |ui| {
+                    egui::Grid::new("roster").striped(true).spacing(vec2(12.0, 4.0)).show(ui, |ui| {
+                        for h in ["Player", "Kickoff Marvel", "Kickoff Hobbit", "Drafted packs (Sessions 2-4)"] {
+                            ui.label(RichText::new(h).small().strong());
                         }
-                        ui.label(p.kickoff_hobbit.to_string());
-                        ui.horizontal(|ui| {
-                            changed |= ui.selectable_value(&mut p.weekly, "MSH".to_string(), "Marvel").changed();
-                            changed |= ui.selectable_value(&mut p.weekly, "HOB".to_string(), "Hobbit").changed();
-                        });
                         ui.end_row();
-                    }
+                        for (i, p) in std::iter::once(&mut roster.me).chain(roster.others.iter_mut()).enumerate() {
+                            changed |= ui
+                                .add_sized(
+                                    [140.0, 20.0],
+                                    egui::TextEdit::singleline(&mut p.name).interactive(i > 0),
+                                )
+                                .changed();
+                            if ui.add(egui::DragValue::new(&mut p.kickoff_marvel).range(0..=9)).changed() {
+                                p.kickoff_hobbit = 9 - p.kickoff_marvel;
+                                changed = true;
+                            }
+                            ui.label(p.kickoff_hobbit.to_string());
+                            ui.horizontal(|ui| {
+                                changed |= ui.selectable_value(&mut p.weekly, "MSH".to_string(), "Marvel").changed();
+                                changed |= ui.selectable_value(&mut p.weekly, "HOB".to_string(), "Hobbit").changed();
+                            });
+                            ui.end_row();
+                        }
+                    });
                 });
                 if small_btn(ui, "Reset to the Season 2 starting mix").clicked() {
                     *roster = crate::packs::Roster::default();
@@ -5805,7 +5809,20 @@ fn columns_or_stack(ui: &mut Ui, n: usize, mut f: impl FnMut(usize, &mut Ui)) {
     }
 }
 
-/// A small - or + button: compact on the desktop, finger-sized on a phone.
+/// A table (Grid) that can be wider than a phone: on a phone it scrolls sideways on its
+/// own, so it doesn't widen the page and push the text below it off the screen.
+pub(super) fn wide_table<R>(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    if GuiApp::narrow(ui) {
+        ScrollArea::horizontal()
+            .id_salt(id)
+            .auto_shrink([false, true])
+            .show(ui, add)
+            .inner
+    } else {
+        add(ui)
+    }
+}
+
 /// A small button on the desktop; on a phone a normal touch-sized one (a small button is
 /// about 18 px tall there, too small for a finger).
 pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
@@ -5816,6 +5833,7 @@ pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui:
     }
 }
 
+/// A small - or + button: compact on the desktop, finger-sized on a phone.
 fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     if GuiApp::narrow(ui) {
         ui.add(egui::Button::new(text).min_size(vec2(36.0, 36.0)))
