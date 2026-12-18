@@ -2143,6 +2143,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
     let gains = |e: &Effect| matches!(e, Effect::GainLife(n) if !n.x || sac_gain);
+    // "Target player investigates. Target creature gets +1/+0 ..." (Panther Pounce): a
+    // player for the first effect, then targets of its own for the rest.
+    let player_first = matches!(ab.effects.first(), Some(Effect::ItemTokens { kind, amount }) if kind == "clue" && !amount.x)
+        && after_trigger(ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1))
+            .starts_with("target player investigates. ")
+        && ab.text.matches("target player").count() == 1
+        && !ab.text.contains("target opponent");
     let one_player = ab.effects.iter().filter(|e| !gains(e)).count() == 1
         && ab.effects.iter().filter(|e| !gains(e)).all(|e| targets_one_player(&ab.text, e))
         && !ab.text.contains("each player gains");
@@ -2164,10 +2171,18 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // controls": Captain America's Shield. The tap picks among that player's.)
             && !(**w == "defending player" && matches!(ab.effects.first(), Some(Effect::Lock { .. })) && ab.effects.len() == 1)
             && !(per_opponent && **w == "that player controls")
+            // ("Whenever ~ deals combat damage to a player, you may destroy target artifact
+            // or enchantment that player controls" - Trygon Predator: `Game::candidates`
+            // keeps to the players it hit this turn, known as the trigger goes on the stack.)
+            && !(**w == "that player controls"
+                && ab.text.matches("that player").count() == 1
+                && ab.text.starts_with("whenever ~ deals combat damage to a player, ")
+                && !does.contains("deals combat damage to a player"))
             && !(returns && (**w == "return" || **w == "another"))
             && !(another_target && **w == "another")
             && !(plays_grave_card && **w == "target equipment")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
+            && !(player_first && **w == "target player")
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -2250,6 +2265,20 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let removal_first = matches!(ab.effects.first(), Some(Effect::Destroy(_) | Effect::Exile { .. }))
         && ab.effects.len() > 1
         && ab.effects[1..].iter().all(after_removal);
+    // "It deals 4 damage to any target and 3 damage to each of up to two other targets"
+    // (Drakuseth): three targets, none of them twice (CR 115.3), one slot each; the
+    // resolution takes them round by round (`Effect::Damage`).
+    let several_damage = ab.effects.len() == 2
+        && ab.effects.iter().all(|e| {
+            matches!(e, Effect::Damage { amount, to } if !amount.x && to.kind == Kind::AnyTarget && !to.mass)
+        })
+        && matches!(&ab.effects[1], Effect::Damage { to, .. } if to.count == 2 && to.other)
+        && text.matches("target").count() == 2
+        && text.contains(" damage to any target and ")
+        && text.trim_end_matches('.').ends_with(" damage to each of up to two other targets");
+    let mut extra = 0;
+    let state_x = announces_on_stack(&ab.trig)
+        && text.contains(", where x is the greatest mana value among cards in your graveyard");
     let mut out: Vec<Slot> = Vec::new();
     // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
     let mut prev: Option<&crate::abilities::Target> = None;
@@ -2327,6 +2356,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
+            Effect::ItemTokens { .. } if k == 0 && player_first => {
+                out.push(slot(&*TARGET_PLAYER, false, SlotKind::Player));
+                continue;
+            }
             Effect::Reanimate | Effect::Regrowth if (only || grave_riders) && returns_graveyard_card(text) => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
@@ -2419,6 +2452,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(to, true, SlotKind::Damage));
                 continue;
             }
+            Effect::Damage { to, .. } if several_damage => {
+                let n = if k == 0 { 1 } else { 2 };
+                for _ in 0..n {
+                    out.push(slot(to, true, SlotKind::Damage));
+                }
+                extra += n - 1;
+                continue;
+            }
             Effect::Damage { to, .. }
                 if to.whose != Whose::Yours
                     && !ANNOUNCE_DAMAGE_NOT_YET.iter().any(|w| text.contains(w)) =>
@@ -2431,7 +2472,19 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::Grant { keywords, to, .. } if grant_ok(keywords) => {
                 (to, false, SlotKind::Pick)
             }
-            Effect::Shrink { amount, to, .. } if !amount.x && pump_ok => {
+            // ("Put X -1/-1 counters on ..., where X is the greatest mana value among cards
+            // in your graveyard" - Hapatra: X is the game's, read as the trigger goes on the
+            // stack to pick and again as it resolves.)
+            // ("For each opponent, ... up to one target creature that player controls": one
+            // pick per opponent, perhaps none, `PER_OPPONENT`.)
+            Effect::Shrink { amount, to, .. }
+                if (!amount.x || state_x)
+                    && (pump_ok
+                        || per_opponent
+                            && only
+                            && text.contains("up to one target creature that player controls")
+                            && !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| *w != "up to" && text.contains(w))) =>
+            {
                 (to, to.whose != Whose::Yours, SlotKind::Shrink)
             }
             Effect::PlusCounters { amount, to }
@@ -2478,7 +2531,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     {
         return Err(G::Wording("another"));
     }
-    let chosen = out.iter().filter(|s| s.kind != SlotKind::Same).count();
+    let chosen = out.iter().filter(|s| s.kind != SlotKind::Same).count() - extra;
     if !only && text.matches("target").count() != chosen {
         return Err(G::TargetCount);
     }

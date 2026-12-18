@@ -249,7 +249,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    targets, "attach it ... Untap that creature", top-or-bottom tucks by "the owner of".
 //    League results identical (seed 7001; 1,351 logs reorder lines), peer within 0.06
 //    (7002); Thanos 75 hero 18.54 both (9416).
-pub const SIM_VERSION: u32 = 41;
+// 42: several targets chosen on announcement: a player and a creature (Panther Pounce;
+//    "target player investigates" now gives the Clue to the targeted player), three damage
+//    targets none of them twice (Drakuseth), one -X/-X pick per opponent with X read from
+//    the game (Hapatra, the Desert Fang), the damaged player's permanent (Trygon
+//    Predator). League results within 0.14 (seed 7001; 4,258 logs differ), peer within
+//    0.25 (7002); Thanos 75 hero 19.38 vs 19.36 (9417).
+pub const SIM_VERSION: u32 = 42;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

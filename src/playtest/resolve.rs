@@ -1689,6 +1689,10 @@ impl<'a> Game<'a> {
             self.last_ctrl,
             self.targeted,
         );
+        let saved_hits = (
+            std::mem::take(&mut self.ext.dmg_hits),
+            std::mem::take(&mut self.ext.not_targets),
+        );
         let outer_ward = std::mem::replace(&mut self.ext.ward_countered, false);
         let outer = std::mem::replace(&mut self.ext.announcing, true);
         let outer_kind = self.effect_kind;
@@ -1834,6 +1838,7 @@ impl<'a> Game<'a> {
         self.ext.announcing = outer;
         self.ext.ward_countered = outer_ward;
         (self.last_targets, self.last_ctrl, self.targeted) = saved;
+        (self.ext.dmg_hits, self.ext.not_targets) = saved_hits;
         out
     }
 
@@ -5229,7 +5234,9 @@ impl<'a> Game<'a> {
                     // "4 damage to any target and 3 damage to each of up to two other targets"
                     // (Drakuseth): one target for each, none of them twice.
                     // ("Damage divided as you choose among one or two targets" is one amount.)
+                    // (Announcing, each round is a slot of its own: `announce_slots`.)
                     let rounds = if to.kind == Kind::AnyTarget
+                        && !self.ext.announcing
                         && to.count > 1
                         && text.contains("damage to each of")
                     {
@@ -5376,7 +5383,9 @@ impl<'a> Game<'a> {
                                 hit = ai::Hit::Perm(self.perms[i].id);
                             }
                         }
-                        if hit != ai::Hit::None && !announcing {
+                        // (Announcing too: the slots after this one are "other targets".
+                        // `announce_targets_of` puts the resolver's own list back after.)
+                        if hit != ai::Hit::None {
                             self.ext.dmg_hits.push(hit);
                         }
                         match hit {
@@ -6680,7 +6689,14 @@ impl<'a> Game<'a> {
                 let n = self.x_value(ctx, amount).max(0);
                 // "Gift a Treasure": the opponent gets the gift; its bonus is checked as a condition.
                 // "Destroy target permanent. They create a Treasure token" (Vraska): theirs.
-                let to = if text.contains("gift") {
+                let to = if text.contains("target player investigates") {
+                    // (Panther Pounce: the bot's Clue is its own. Gone or no longer legal,
+                    // nobody investigates, CR 608.2b.)
+                    match self.player_target(ctx, |_| Some(me)) {
+                        Some(o) => o,
+                        None => return,
+                    }
+                } else if text.contains("gift") {
                     self.h_choose_opponent(me, 0, false).unwrap_or(me)
                 } else if text.contains(". they create a") {
                     self.last_left

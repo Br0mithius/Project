@@ -189,3 +189,6 @@ checked	9504	9504	S3a batch 4 (author): checked verify-recalc, smoke hero 2,000 
 identity	7739	7740	PR 191 reviewer (SIM 41): log hashes vs main f20faf5, 10k each	2026-12-18	results checksums identical; 1,419 / 663 logs reorder or add "targets" lines
 builder_gate	1043	1044	PR 191 reviewer (SIM 41): paired Thanos 75 gate	2026-12-18	identical to main (-0.52 / -0.10)
 hero	9423	9423	PR 191 reviewer (SIM 41): Thanos 75 hero peer field, 20k	2026-12-18	19.18 both
+hero	9417	9417	S3a several targets (author, SIM 42): Thanos 75 hero peer field, 20k, main vs PR	2026-12-18	19.38 vs 19.36
+fuzz	651	653	S3a several targets (author): human_fuzz 300x3 league decks + Thanos 75 with Panther Pounce, Drakuseth, Hapatra, Trygon Predator	2026-12-18	0 failures
+checked	9505	9505	S3a several targets (author): checked verify-recalc, smoke hero 3,000 games	2026-12-18	no panic
