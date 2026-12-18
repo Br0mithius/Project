@@ -1137,13 +1137,23 @@ mod tests {
             // independent, the contrast counts their shared games once.
             assert!(b.se > 0.0);
         }
-        assert_eq!(run(&vec![Vec::new(); 7]), old);
+        // Each measurement carries the day it was taken: a run that crosses midnight UTC
+        // dates the two sides differently (CI, 18 Dec), so compare them without the date.
+        let undated = |v: Vec<Measurement>| -> Vec<Measurement> {
+            v.into_iter()
+                .map(|m| Measurement {
+                    date: String::new(),
+                    ..m
+                })
+                .collect()
+        };
+        assert_eq!(undated(run(&vec![Vec::new(); 7])), undated(old));
         // Split over 3 web workers (`lab::farm`): the same measurements.
         let farmed = crate::playtest::lab::farm::simulate(3, || {
             let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
             measure_typical("t", deck, &[extra], opps, &rules, 40, 5, &done, &cancel, &own, &vanillas)
         });
-        assert_eq!(farmed, same);
+        assert_eq!(undated(farmed), undated(same));
     }
 
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {

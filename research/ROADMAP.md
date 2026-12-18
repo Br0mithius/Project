@@ -200,7 +200,25 @@ land values.)
 
 Since (15 Dec): SAC_HOLD, ETB_PAYABLE and LETHAL_KW adopted (bits 72-74, SIM 35-37), from
 Brom's Play tab games; FLICKER_KEEP (bit 75) measured slightly worse and ships off. Details
-in FINDINGS (15 Dec). `pilot_vs_ref_pts` has not been re-measured since SIM 30.
+in FINDINGS (15 Dec).
+
+17 Dec, SIM 38: `pilot_vs_ref_pts` = **+0.30 ± 0.04** (REF now bits 64-68 and 72-74; seeds
+99800-99807, 8 of 8 positive, 95% CI +0.20..+0.40; reviewer +0.26 ± 0.04 on 99820-99827). By deck:
+Thanos 75 +1.03, Will +0.27, JD +0.26, Spencer +0.15, Drake +0.14, Andrew -0.07. It fell from
++1.23 mainly because SIM 32 took the planeswalkers out of the opponent decks, and PW_KEEP's gain
+was almost all Drake's and JD's walkers (PW_KEEP alone now measures exactly 0; SIM 32 also rebuilt
+those decks). The Thanos seat's gain rose (+0.8 to +1.0). A SIM 37
+decision audit (bot_regret, 30 games each on Thanos 75, Will, Drake, JD; seeds 99760-99763)
+found confirmed regret of about 5 points per 100 games, spread thin: targeting 1.1, copy choices
+0.7, attacks 0.6, land choice 0.5, counter-or-not 0.4. A copy-ETB rule (bit 76) screened flat
+and was dropped; so did a commander-counter rule (bit 76 again: a commander spell's threat at half
+when deciding to counter it; Drake +0.11 ± 0.06, others 0). Thanos's removal targeting, the
+biggest share of his regret, was checked without selection: on 262 targeting points from 135
+games (every candidate played out 40 times), the bot's target beats a random one by 1.3 points of
+win rate per decision, and a scorer fitted to the play-outs (conditional logit on 23 features,
+leave-one-game-out) gains nothing (-0.4 ± 0.8). The audit's big targeting gaps are single board
+states, not a value error. Scoreboard live rows re-recorded on SIM 38: rules exact 99.84%, speed 7,392
+games/min/core (cloud container, 4 cores).
 
 Release metric (METHODOLOGY 1a): `pilot_vs_ref_pts` = **+1.23 ± 0.03** win-rate points for one
 seat (95% CI +1.16..+1.31, seeds 99611-99618, 8 of 8 positive), up from +0.36 at SIM 28.
