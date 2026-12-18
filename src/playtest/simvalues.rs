@@ -232,7 +232,17 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    through SlotKind::Perm and `Game::perm_target`. League results equal within 0.11
 //    (seed 7001; differing logs only move a resolve line), peer within 0.27 (7002);
 //    Thanos 75 hero 18.39 vs 18.37 (seed 9414).
-pub const SIM_VERSION: u32 = 39;
+// 40: 46 more cards choose targets on announcement (S3a batch 3): spells whose other
+//    abilities choose nothing ("... Draw a card", loot, Empower, Amass), kicker / teamwork /
+//    gift / flashback spells by the ability that will happen (`compile::announced_spell_as`;
+//    the others of a spell whose targets are all illegal don't happen, CR 608.2b), gated
+//    riders ("if it's a Zombie card, draw a card"), "another target creature you control",
+//    "if it was kicked" enter triggers, untap targets, -N/-0, removal riders (Feed the
+//    Swarm, Prophesied End), Tribute to Hunger, "its owner puts it on the top or bottom";
+//    bounce and blink triggers in more wordings. A copy of target creature passes over a
+//    hexproof best pick. League results within 0.11 (seed 7001; differing logs add
+//    "targets" lines), peer within 0.26 (7002); Thanos 75 hero 18.20 vs 18.19 (9415).
+pub const SIM_VERSION: u32 = 40;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -1628,6 +1628,12 @@ impl<'a> Game<'a> {
             return;
         };
         let (p, list, idx, back) = (sp.ctrl, sp.list, sp.idx, sp.back);
+        let how = compile::CastAs {
+            kicked: sp.kicked,
+            gift: sp.gift,
+            teamwork: sp.teamwork,
+            from_graveyard: sp.from_graveyard,
+        };
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
         if back || sp.overloaded {
             return;
@@ -1636,7 +1642,7 @@ impl<'a> Game<'a> {
             self.announce_aura(id);
             return;
         }
-        let Some(ab) = announced_spell(c) else {
+        let Some(ab) = compile::announced_spell_as(c, how) else {
             return;
         };
         let Some(slots) = announce_slots(ab) else {
@@ -2153,7 +2159,12 @@ impl<'a> Game<'a> {
             let outer_watch = std::mem::replace(&mut self.ext.cast_watch, watch);
             // (The spell's own ability takes its announced targets: `resolve_pending`.)
             let outer_targets = std::mem::replace(&mut self.ext.spell_targets, targets);
+            // (`run_pending` keeps `not_resolving` set from the spell's targeted ability to
+            // the rest of its abilities, CR 608.2b; that ability's stack entry is what is
+            // recorded as not resolving, as before.)
+            let outer_nr = self.ext.not_resolving;
             self.run_pending();
+            self.ext.not_resolving = outer_nr;
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;

@@ -10600,7 +10600,7 @@ fn stack_protect(g: &mut Game, p: usize) -> bool {
     let (ab, ann) = match &top.kind {
         StackKind::Spell(s) => {
             let card = &g.players[s.list].cards[s.idx as usize];
-            match (super::compile::announced_spell(card), s.targets.as_ref()) {
+            match (super::compile::announced_spell_as(card, s.cast_as()), s.targets.as_ref()) {
                 (Some(ab), Some(a)) => (ab, a),
                 _ => return false,
             }
@@ -10649,7 +10649,7 @@ fn top_slots(g: &Game, p: usize) -> Option<(usize, Vec<(bool, Vec<u32>)>)> {
     let (ab, ann) = match &top.kind {
         StackKind::Spell(s) => {
             let card = &g.players[s.list].cards[s.idx as usize];
-            (super::compile::announced_spell(card)?, s.targets.as_ref()?)
+            (super::compile::announced_spell_as(card, s.cast_as())?, s.targets.as_ref()?)
         }
         StackKind::Ability(pend) => (
             g.pending_ability(pend)?,

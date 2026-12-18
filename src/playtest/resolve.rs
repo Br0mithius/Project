@@ -1725,8 +1725,16 @@ impl<'a> Game<'a> {
                     self.ext.own_pick = o;
                     ids
                 }
-                // (`Effect::Pump`, `Effect::Grant`, `Effect::PlusCounters`: a plain `pick`.)
-                SlotKind::Pick => self.choose_new(ctx, t, harmful),
+                // (`Effect::Pump`, `Effect::Grant`, `Effect::PlusCounters`: a plain `pick`.
+                // A bounce of our own picks as `Effect::Bounce` does.)
+                SlotKind::Pick => {
+                    let cheap = matches!(effect, Effect::Bounce(b) if bounce_picks_cheap(ctx.text, b));
+                    let now = if cheap { 2 } else { self.ext.own_pick };
+                    let o = std::mem::replace(&mut self.ext.own_pick, now);
+                    let ids = self.choose_new(ctx, t, harmful);
+                    self.ext.own_pick = o;
+                    ids
+                }
                 SlotKind::Shrink => {
                     let Effect::Shrink {
                         amount, until_eot, ..
@@ -2487,8 +2495,22 @@ impl<'a> Game<'a> {
         });
         // Step S3a: the cast spell's own ability takes the targets announced for it;
         // anything resolving inside it has none.
+        // (Of a spell with several abilities, the one that targets: `announced_spell`.)
+        let own_ability = self.pending_ability(&pend);
         let mine = pend.cast
             && pend.source.is_none()
+            && own_ability.is_some_and(|a| {
+                super::compile::targets_on_its_own(a)
+                    && super::compile::spell_cond(
+                        &a.cond,
+                        super::compile::CastAs {
+                            kicked: pend.kicked,
+                            gift: pend.gift,
+                            teamwork: pend.teamwork,
+                            from_graveyard: pend.from_graveyard,
+                        },
+                    ) != Some(false)
+            })
             && self
                 .ext
                 .spell_targets
@@ -3421,6 +3443,7 @@ impl<'a> Game<'a> {
         if !matches!(ab.cond, Cond::Always) {
             let src_idx = pend.source.and_then(|id| self.idx(id));
             let holds = match &ab.cond {
+                Cond::Kicked => pend.kicked,
                 Cond::Not(inner) => !self.cond_holds(inner, pend.ctrl as usize, src_idx),
                 c => self.cond_holds(c, pend.ctrl as usize, src_idx),
             };
@@ -3538,10 +3561,21 @@ impl<'a> Game<'a> {
             if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
                 self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
             }
-            let outer = std::mem::replace(&mut self.ext.not_resolving, false);
-            self.resolve_pending(pend);
-            if std::mem::replace(&mut self.ext.not_resolving, outer) {
+            // One of a spell's own abilities (CR 608.2b): when the one that targets found none
+            // of its targets legal, the spell doesn't resolve, so its other abilities are
+            // skipped - the flag stays set for them and for `resolve_spell`.
+            let cast_own = pend.cast && pend.source.is_none();
+            if cast_own && self.ext.not_resolving {
                 self.ext.unresolved.push(stack_id);
+            } else {
+                let outer = std::mem::replace(&mut self.ext.not_resolving, false);
+                self.resolve_pending(pend);
+                if std::mem::replace(&mut self.ext.not_resolving, outer) {
+                    self.ext.unresolved.push(stack_id);
+                    if cast_own {
+                        self.ext.not_resolving = true;
+                    }
+                }
             }
             self.batch_one_or_more(from);
             self.sba();
@@ -5691,14 +5725,7 @@ impl<'a> Game<'a> {
                 // "Return up to one other target permanent you control to its owner's hand"
                 // (Mirkwood Nurturer): the bot picks a cheap permanent or nothing, never
                 // its best.
-                let cheap = !harmful
-                    && !t.mass
-                    && to == Zone::Hand
-                    // ("{T}: Return another target permanent you control to its owner's
-                    // hand" - Rescue Girl - likewise.)
-                    && (text.contains("return up to one")
-                        || text.contains("return another target permanent you control"))
-                    && text.contains("you control to its owner's hand");
+                let cheap = to == Zone::Hand && bounce_picks_cheap(text, t);
                 let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
                 let mut ids = self.choose(ctx, t, harmful);
                 self.ext.own_pick = outer;
@@ -7728,25 +7755,39 @@ impl<'a> Game<'a> {
                         whose: Whose::Yours,
                         ..*t
                     };
-                    let mut cands = self.candidates(ctx, &t2, false);
-                    // "If that creature is a Bear, put a +1/+1 counter on it": a Bear if any.
-                    if let Some(sub) = text
-                        .split("if that creature is a ")
-                        .nth(1)
-                        .and_then(|r| r.split([',', ' ']).next())
-                    {
-                        let fits: Vec<usize> = cands
-                            .iter()
-                            .copied()
-                            .filter(|&i| self.perms[i].subtypes.iter().any(|s| s == sub))
-                            .collect();
-                        if !fits.is_empty() {
-                            cands = fits;
+                    let choose = |g: &mut Self| {
+                        let mut cands = g.candidates(ctx, &t2, false);
+                        // "If that creature is a Bear, put a +1/+1 counter on it": a Bear if
+                        // any.
+                        if let Some(sub) = text
+                            .split("if that creature is a ")
+                            .nth(1)
+                            .and_then(|r| r.split([',', ' ']).next())
+                        {
+                            let fits: Vec<usize> = cands
+                                .iter()
+                                .copied()
+                                .filter(|&i| g.perms[i].subtypes.iter().any(|s| s == sub))
+                                .collect();
+                            if !fits.is_empty() {
+                                cands = fits;
+                            }
                         }
-                    }
-                    let pick = ai::untap_choice(self, me, &cands)
-                        .or_else(|| ai::choose_friends(self, me, &cands, 1).first().copied());
-                    let pick = self.h_pick(me, &cands, "Untap which permanent?", pick, false);
+                        let pick = ai::untap_choice(g, me, &cands)
+                            .or_else(|| ai::choose_friends(g, me, &cands, 1).first().copied());
+                        g.h_pick(me, &cands, "Untap which permanent?", pick, false)
+                    };
+                    // (Chosen as the ability goes on the stack when it is the one target,
+                    // `compile::untaps_one_target`, and still legal on resolution.)
+                    let pick = if super::compile::untaps_one_target(text) {
+                        let p = self.perm_target(ctx, t, choose);
+                        if self.ext.announcing {
+                            return;
+                        }
+                        p
+                    } else {
+                        choose(self)
+                    };
                     let ids: Vec<u32> = pick.map(|i| self.perms[i].id).into_iter().collect();
                     self.targeted = true;
                     self.last_targets = ids.clone();
@@ -10232,8 +10273,22 @@ impl<'a> Game<'a> {
             let announced = super::compile::copies_target_creature(text);
             let choose = |g: &mut Self| -> Option<usize> {
                 if !g.is_human(me) {
-                    // (Only a legal target: not a creature with hexproof or shroud.)
-                    return pick.filter(|&i| !announced || g.legal_now(ctx, t, g.perms[i].id));
+                    if !announced {
+                        return pick;
+                    }
+                    // (Only a legal target: not a creature with hexproof or shroud - the best
+                    // of those, `ai::best_to_copy` among the legal ones.)
+                    return (0..g.perms.len())
+                        .filter(|&i| {
+                            let x = &g.perms[i];
+                            x.is_creature()
+                                && x.card.is_some()
+                                && (!yours || x.ctrl as usize == me)
+                                && g.legal_now(ctx, t, x.id)
+                        })
+                        .max_by(|&a, &b| {
+                            ai::copy_gain(g, me, a).partial_cmp(&ai::copy_gain(g, me, b)).unwrap()
+                        });
                 }
                 let nonland = text.contains("nonland permanent");
                 let cands: Vec<usize> = (0..g.perms.len())
@@ -12516,4 +12571,16 @@ fn token_subtypes(text: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// "Return up to one other target permanent you control to its owner's hand" (Mirkwood
+/// Nurturer, Mischievous Pup), "{T}: Return another target permanent you control ..."
+/// (Rescue Girl): the bot picks a cheap permanent or nothing, never its best
+/// (`GameExtra::own_pick` 2), as it resolves or as it is announced.
+fn bounce_picks_cheap(text: &str, t: &Target) -> bool {
+    t.whose == Whose::Yours
+        && !t.mass
+        && (text.contains("return up to one")
+            || text.contains("return another target permanent you control"))
+        && text.contains("you control to its owner's hand")
 }
