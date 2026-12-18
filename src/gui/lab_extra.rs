@@ -227,11 +227,11 @@ impl GuiApp {
         let st = &mut self.extra;
         ui.horizontal_wrapped(|ui| {
             ui.label("Show:");
-            ui.selectable_value(&mut st.scope, PowerScope::All, "all measured");
-            ui.selectable_value(&mut st.scope, PowerScope::Pool, "my pool");
-            ui.selectable_value(&mut st.scope, PowerScope::Deck, "my deck");
+            ui.selectable_value(&mut st.scope, PowerScope::All, "All measured");
+            ui.selectable_value(&mut st.scope, PowerScope::Pool, "My pool");
+            ui.selectable_value(&mut st.scope, PowerScope::Deck, "My deck");
             ui.separator();
-            ui.checkbox(&mut st.consistent_only, "consistent only");
+            ui.checkbox(&mut st.consistent_only, "Consistent only");
             ui.separator();
             ui.add(
                 egui::TextEdit::singleline(&mut st.search)
@@ -632,9 +632,9 @@ impl GuiApp {
                         .range(200..=20000)
                         .speed(100),
                 );
-                ui.label("against:");
-                ui.selectable_value(&mut self.extra.syn_table, false, "peer field");
-                ui.selectable_value(&mut self.extra.syn_table, true, "my next table");
+                ui.label("Against:");
+                ui.selectable_value(&mut self.extra.syn_table, false, "Peer field");
+                ui.selectable_value(&mut self.extra.syn_table, true, "My next table");
                 let n = self.extra.syn_cards.len().max(2);
                 ui.label(
                     RichText::new(format!(

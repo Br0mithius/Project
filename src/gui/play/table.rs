@@ -13,6 +13,7 @@
 //!   table.
 
 use super::*;
+use crate::gui::small_btn;
 use crate::card::Card;
 use crate::gui::cards::{CARD_RATIO, CardLook, card_widget, paint_card};
 use crate::gui::token_art::{TokenArtDb, token_card};
@@ -385,6 +386,13 @@ impl GuiApp {
             if ctx.input(|i| i.key_pressed(egui::Key::B)) && ask.is_some() {
                 clicks.push(Click::Send(Answer::Auto));
             }
+            // H: a deep hint for a one-of-several choice or a yes/no question.
+            if ctx.input(|i| i.key_pressed(egui::Key::H))
+                && matches!(ask.as_ref(), Some(Ask::Pick { max: 1, .. } | Ask::YesNo { .. }))
+                && self.play.hint.is_none()
+            {
+                self.request_hint();
+            }
             // 1-9: the nth card in your hand, as if clicked.
             const NUMS: [egui::Key; 9] = [
                 egui::Key::Num1,
@@ -646,6 +654,7 @@ impl GuiApp {
                     for (k, what) in [
                         ("Space", "Pass / end the phase, confirm attacks and blocks, keep a hand, accept the suggested choice"),
                         ("B", "Let the bot decide this one"),
+                        ("H", "Deep hint: play each option out and show how often it won"),
                         ("1 - 9", "Play the nth card in your hand"),
                         ("S", "Skip to your turn (pass every chance to respond)"),
                         ("Esc", "Close a menu, then leave an expanded board"),
@@ -913,8 +922,7 @@ impl GuiApp {
                     .len()
                     .saturating_sub(self.play.log_shown.max(LOG_LINES));
                 if skip > 0
-                    && ui
-                        .small_button(format!("Show {} earlier lines", skip.min(LOG_LINES)))
+                    && small_btn(ui, format!("Show {} earlier lines", skip.min(LOG_LINES)))
                         .clicked()
                 {
                     self.play.log_shown = self.play.log_shown.max(LOG_LINES) + LOG_LINES;
@@ -1168,8 +1176,7 @@ impl GuiApp {
                     // "Expand" on the right; the name takes what is left and is cut short.
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if expandable
-                            && ui
-                                .small_button(if phone { "Open" } else { "Expand" })
+                            && small_btn(ui, if phone { "Open" } else { "Expand" })
                                 .on_hover_text("Fill the table with this board")
                                 .clicked()
                         {
@@ -1285,8 +1292,7 @@ impl GuiApp {
                     }
                     ui.label(RichText::new(bits.join(" · ")).small().weak());
                     if (!pl.graveyard.is_empty() || !pl.exile.is_empty())
-                        && ui
-                            .small_button(format!(
+                        && small_btn(ui, format!(
                                 "graveyard {}{}",
                                 pl.graveyard.len(),
                                 if pl.exile.is_empty() {
@@ -2257,6 +2263,7 @@ impl GuiApp {
                                 self.play_send(Answer::Auto);
                             }
                         });
+                        self.hint_row(ui);
                         return;
                     }
                 }
