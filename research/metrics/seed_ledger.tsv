@@ -189,3 +189,5 @@ checked	9504	9504	S3a batch 4 (author): checked verify-recalc, smoke hero 2,000 
 deep_hint_ab	99838	100237	Deep hint A/B (author, pilot thread): T75 vs Will/Drake/JD, paired bot vs hint at pick+yesno, PLAYOUTS=32 MARGIN=3, game g = SEED+g	2026-12-18	pre-stated 01:05 UTC; 99838-99850 partly run before a machine restart, rerun whole
 unit_test	23	23	Deep hint: a_fair_fork_replays_to_the_fork_and_hint_playouts_count (test_setup seed 23, fork seed 77)	2026-12-18	fixed test seeds
 deep_hint_ab	100238	100437	Deep hint census + replication (author, pilot thread, SIM 41 main 01f608a): T75 vs Will/Drake/JD, PLAYOUTS=32 MARGIN=3, LOG of every hint	2026-12-18	hint +9.5 +- 3.1 pts (bot 32.0%, hint 41.5%, 200 games); first run 99838-100237 on SIM 39 +18.0 +- 2.5
+plan_regret	777001	777001	PR 196 reviewer smoke: 4 games SCREEN 4, data + s6_setup, T75 vs Will/Drake/JD	2026-12-18	informational
+plan_regret	777101	777108	PR 196 reviewer smoke: 8 games SCREEN 8 GAP 1 CONFIRM 16	2026-12-18	informational, 3 leads confirmed-stage ran

@@ -6,6 +6,10 @@
 //! really leads to); the play-outs fork there (libraries and the opponents' hands
 //! reshuffled, the same luck for every pair).
 //!
+//! Caveat: between k and k+1 the game runs on the original luck, so a card drawn or revealed
+//! in between is known when judging a (only the fork at k+1 reshuffles). Before trusting a
+//! confirmed lead, check the log between the two questions for draws or reveals.
+//!
 //! Screen: `SCREEN` play-outs per pair. A point is a plan lead when the best pair that
 //! changes both answers beats the bot and the best single change (either step) by `GAP`
 //! points; leads are played again on `CONFIRM` fresh play-outs (best pair, best single,
