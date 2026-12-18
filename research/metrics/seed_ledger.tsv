@@ -224,3 +224,4 @@ hero	9430	9430	Learned evaluator (author): Thanos 75 hero vs Will/Drake/JD, 40k,
 hero	9431	9431	Learned evaluator PR identity: baseline 4k hero + 2k peer, main 464f5b9 vs branch	2026-12-18	checksums identical
 policy_ab	104100	104100	Learned evaluator (author): T75 one seat, 8k, LV_KW / LV_ROCK	2026-12-18	-5.58 +- 0.31 / -2.69 +- 0.24; dropped
 deep_hint_ab	103438	104037	PR 197 reviewer: odd/even hint replication (PROMPT filter), 600 paired games	2026-12-18	-0.17 +- 0.96 (pooled with author +1.08 +- 0.70); next free deep_hint_ab 104038
+identity	7749	7750	PR 201 reviewer: reflexive-needs-action identity, 10k league + 10k peer vs main 2a06529	2026-12-18	results checksums identical
