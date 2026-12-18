@@ -454,6 +454,85 @@ pub fn win_features_peek(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
     win_features(g, o, perm_value_peek)
 }
 
+/// Number of `value_features`.
+pub const VALUE_FEATURES: usize = 18;
+/// Their names, in order (the header of `examples/value_fit`'s output): sums over the
+/// player's nonland permanents of `perm_features`, then the player's own terms.
+pub const VALUE_FEATURE_NAMES: [&str; VALUE_FEATURES] = [
+    "creatures", "power", "toughness", "kw", "evasive_p", "engine", "pw", "rocks", "cmdr",
+    "tokens", "locked", "noncreature", "pv", "life", "hand", "lands", "cmd_taken", "poison",
+];
+/// Number of `perm_features`.
+pub const PERM_FEATURES: usize = 13;
+
+/// The parts of a nonland permanent's worth, for fitting a learned value
+/// (`research/ai/learned-evaluator.md`): creature, power, toughness, the keywords' value
+/// (`kw_value`), the power of an evasive creature, its abilities' `engine_value`, a
+/// planeswalker's loyalty + 1, a mana rock, a commander, a token, locked, a noncreature, and
+/// `perm_value` itself. Reads no caches.
+pub fn perm_features_peek(g: &Game, i: usize) -> [f32; PERM_FEATURES] {
+    let x = &g.perms[i];
+    let mut f = [0.0f32; PERM_FEATURES];
+    if x.is_creature() {
+        let p = x.p.max(0) as f32;
+        f[0] = 1.0;
+        f[1] = p;
+        f[2] = x.t.max(0) as f32;
+        f[3] = kw_value(x.eff_kw, p);
+        if x.eff_kw & (FLYING | UNBLOCKABLE | MENACE | FEAR | INTIMIDATE | SKULK) != 0 {
+            f[4] = p;
+        }
+    } else {
+        f[11] = 1.0;
+    }
+    let abilities = g.abilities_of(x);
+    f[5] = if x.powered {
+        abilities
+            .iter()
+            .filter(|a| !matches!(a.trig, Trig::PowerUp(_)))
+            .map(|a| engine_value(std::slice::from_ref(a)))
+            .sum()
+    } else {
+        engine_value(abilities)
+    };
+    if x.is(T_PLANESWALKER) {
+        f[6] = 1.0 + x.loyalty.max(0) as f32;
+    }
+    if x.card.is_some_and(|r| g.card(r).mana_ability) {
+        f[7] = 1.0;
+    }
+    f[8] = (x.commander > 0) as u8 as f32;
+    f[9] = x.is_token() as u8 as f32;
+    f[10] = x.locked as u8 as f32;
+    f[12] = perm_value_peek(g, i);
+    f
+}
+
+/// What a learned value reads of player `o` (`VALUE_FEATURE_NAMES`): `perm_features_peek`
+/// summed over its nonland permanents, then life, hand, lands, the most commander damage
+/// taken from one commander, and poison. Reads no caches.
+pub fn value_features_peek(g: &Game, o: usize) -> [f32; VALUE_FEATURES] {
+    let mut f = [0.0f32; VALUE_FEATURES];
+    for (i, x) in g.perms.iter().enumerate() {
+        if x.ctrl as usize != o {
+            continue;
+        }
+        if x.is(T_LAND) && !x.is_creature() {
+            f[15] += 1.0;
+            continue;
+        }
+        for (a, b) in f.iter_mut().zip(perm_features_peek(g, i)) {
+            *a += b;
+        }
+    }
+    let pl = &g.players[o];
+    f[13] = pl.life as f32;
+    f[14] = pl.hand.len() as f32;
+    f[16] = pl.cmd_damage.iter().flatten().copied().max().unwrap_or(0) as f32;
+    f[17] = pl.poison as f32;
+    f
+}
+
 /// How much `me` wants to hurt opponent `o`: the biggest threat, whoever attacked it, and
 /// whoever is close to dead.
 /// Mana value of a permanent for "odd or even" checks (tokens are 0; token copies keep the

@@ -5,13 +5,14 @@
 //!
 //! `cargo run --release --example deep_hint_ab -- <data dir> <games> <deck file> <opp deck>
 //! <opp deck> <opp deck> [...]`
-//! Env: `SEED` (first game's), `PLAYOUTS` per option (32), `KINDS` (comma list of pick,
+//! Env: `PROMPT` (only prompts starting with it), `SEED` (first game's), `PLAYOUTS` per option (32), `KINDS` (comma list of pick,
 //! yesno, attack, block, act; default pick), `MARGIN` play-outs the best must beat the
 //! bot's by (default 0).
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::playtest::human::{Answer, Ask, FnIo, Report, Setup, play_with};
 use msh_deckbuilder::playtest::review::{deep_hint, hint_options};
 use std::cell::RefCell;
+use std::io::Write;
 use std::rc::Rc;
 
 fn env(k: &str, d: u64) -> u64 {
@@ -35,6 +36,8 @@ fn main() {
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
     let (seed0, playouts, margin) = (env("SEED", 9000), env("PLAYOUTS", 32) as u32, env("MARGIN", 0));
     let kinds: &'static str = Box::leak(std::env::var("KINDS").unwrap_or_else(|_| "pick".into()).into_boxed_str());
+    // `PROMPT=<text>`: only questions whose prompt starts with it (one kind of choice).
+    let only: &'static str = Box::leak(std::env::var("PROMPT").unwrap_or_default().into_boxed_str());
     let want = move |ask: &Ask| {
         let k = match ask {
             Ask::Pick { max, .. } if *max == 1 => "pick",
@@ -44,8 +47,17 @@ fn main() {
             Ask::Act { .. } => "act",
             _ => return false,
         };
-        kinds.split(',').any(|x| x == k)
+        let prompt = match ask {
+            Ask::Pick { prompt, .. } | Ask::YesNo { prompt, .. } => prompt.as_str(),
+            _ => "",
+        };
+        kinds.split(',').any(|x| x == k) && (only.is_empty() || prompt.starts_with(only))
     };
+    // `LOG=<file>`: one row per hint looked at (seed, question, taken, prompt, bot's option,
+    // best option, their play-out wins, every option's wins).
+    let log: Option<Rc<RefCell<std::fs::File>>> = std::env::var("LOG")
+        .ok()
+        .map(|p| Rc::new(RefCell::new(std::fs::File::create(p).expect("log file"))));
     let (mut both, mut only_hint, mut only_bot, mut asked, mut changed) = (0, 0, 0, 0u64, 0u64);
     let t0 = std::time::Instant::now();
     for g in 0..games {
@@ -67,6 +79,7 @@ fn main() {
         let setup2 = setup.clone();
         let stats = Rc::new(RefCell::new((0u64, 0u64)));
         let st = stats.clone();
+        let log = log.clone();
         let io = FnIo::new(move |ask, _| {
             let ans = if want(ask) {
                 let opts = hint_options(ask);
@@ -80,7 +93,28 @@ fn main() {
                 let bot = *wins.last().unwrap();
                 let (best, &bw) = wins.iter().enumerate().max_by_key(|x| (*x.1, x.0 == wins.len() - 1)).unwrap();
                 st.borrow_mut().0 += 1;
-                if best != wins.len() - 1 && bw as u64 > bot as u64 + margin {
+                let take = best != wins.len() - 1 && bw as u64 > bot as u64 + margin;
+                if let Some(f) = &log {
+                    let prompt = match ask {
+                        Ask::Pick { prompt, .. } | Ask::YesNo { prompt, .. } => prompt.as_str(),
+                        _ => "",
+                    };
+                    let clean = |t: &str| t.replace(['\t', '\n'], " ");
+                    let _ = writeln!(
+                        f.borrow_mut(),
+                        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}",
+                        seed0 + g,
+                        g2.borrow().len(),
+                        take as u8,
+                        clean(prompt),
+                        clean(&opts.last().unwrap().0),
+                        clean(&opts[best].0),
+                        bot,
+                        bw,
+                        wins
+                    );
+                }
+                if take {
                     st.borrow_mut().1 += 1;
                     opts[best].1.clone()
                 } else {
