@@ -203,7 +203,7 @@ deep_hint_ab	99838	100237	Deep hint A/B (author, pilot thread): T75 vs Will/Drak
 unit_test	23	23	Deep hint: a_fair_fork_replays_to_the_fork_and_hint_playouts_count (test_setup seed 23, fork seed 77)	2026-12-18	fixed test seeds
 hero	9440	9442	SIM 43 reflexive (author): 9440 Thanos 75 hero 20k SIM 42 vs 43; 9441 smoke hero 10k (9442 spare)	2026-12-18	18.57 vs 18.55; smoke 12.83 vs 12.87
 builder_gate	1060	1061	SIM 43 reflexive (author) CLAIM: paired Thanos 75 gate (left for the reviewer)	2026-12-18	unused
-fuzz	670	672	SIM 43 reflexive (author): human_fuzz 300x3 league decks + Thanos 75 with the 7 cards	2026-12-18	0 failures
+fuzz	670	672	SIM 43 reflexive (author): human_fuzz 300x3 league decks + Thanos 75 with the 7 cards (671 overlaps the PR 198 reviewer human_fuzz seed; harmless, different builds)	2026-12-18	0 failures
 checked	9520	9520	SIM 43 reflexive (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
 hero	9443	9443	SIM 43 full batch (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	19.04 vs 19.06
 fuzz	673	675	SIM 43 full batch (author): human_fuzz 300x3 league decks + Thanos 75 with the 16 cards	2026-12-18	0 failures
@@ -224,3 +224,4 @@ hero	9430	9430	Learned evaluator (author): Thanos 75 hero vs Will/Drake/JD, 40k,
 hero	9431	9431	Learned evaluator PR identity: baseline 4k hero + 2k peer, main 464f5b9 vs branch	2026-12-18	checksums identical
 policy_ab	104100	104100	Learned evaluator (author): T75 one seat, 8k, LV_KW / LV_ROCK	2026-12-18	-5.58 +- 0.31 / -2.69 +- 0.24; dropped
 deep_hint_ab	103438	104037	PR 197 reviewer: odd/even hint replication (PROMPT filter), 600 paired games	2026-12-18	-0.17 +- 0.96 (pooled with author +1.08 +- 0.70); next free deep_hint_ab 104038
+identity	7749	7750	PR 201 reviewer: reflexive-needs-action identity, 10k league + 10k peer vs main 2a06529	2026-12-18	results checksums identical

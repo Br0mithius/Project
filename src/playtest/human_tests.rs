@@ -4029,3 +4029,56 @@ fn inspect_at_sees_the_game_at_a_question() {
     let (round, perms) = seen.get().expect("looked");
     assert!(round >= 1 && perms > 0);
 }
+
+/// Brom's game: Vindictive Triumph on an opponent's Sanctum Lurker. It comes back under our
+/// control until the end step, and its "planeswalkers you control have [+2]" is ours now:
+/// our Jace offers the [+2], theirs doesn't (CR 613.1f, the controller's planeswalkers).
+#[test]
+fn a_stolen_sanctum_lurker_grants_our_jace_its_plus_two() {
+    let db = db();
+    let d = prep(&[
+        db.get("Sanctum Lurker").unwrap().clone(),
+        db.get("Vindictive Triumph").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let lurker = put(&mut g, 1, 0);
+    super::tests::lands(&mut g, 0, 1, 'W');
+    super::tests::lands(&mut g, 0, 2, 'B');
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "Vindictive Triumph cast");
+    let log = g.log.take().unwrap();
+    // (A new object, CR 400.7: the Lurker ours now, tapped.)
+    assert!(g.idx(lurker).is_none(), "{log:#?}");
+    assert!(
+        g.perms.iter().any(|x| x.ctrl == 0 && x.is_creature() && x.tok == Tok::None),
+        "back under our control: {log:#?}"
+    );
+    let ours = g.perms.iter().find(|x| x.tok == Tok::Jace && x.ctrl == 0).map(|x| x.id).expect("our Jace");
+    let theirs = g.perms.iter().find(|x| x.tok == Tok::Jace && x.ctrl == 1).map(|x| x.id).expect("their Jace");
+    let oi = g.idx(ours).unwrap();
+    let ti = g.idx(theirs).unwrap();
+    assert_eq!(g.granted_loyalty(&g.perms[oi]).len(), 1, "ours has the [+2]");
+    assert!(g.granted_loyalty(&g.perms[ti]).is_empty(), "theirs no longer");
+    let seen: Rc<RefCell<Vec<ActOption>>> = Default::default();
+    let s2 = seen.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } => {
+            if s2.borrow().is_empty() {
+                s2.borrow_mut().extend(actions.iter().cloned());
+            }
+            Answer::Pass
+        }
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    let acts = seen.borrow();
+    let labels: Vec<&str> = acts.iter().map(|a| a.label.as_str()).collect();
+    assert!(
+        acts.iter().any(|a| a.label.starts_with("Jace: [+2]") && a.perm == Some(ours)),
+        "the table offers our Jace the [+2]: {labels:?}"
+    );
+}

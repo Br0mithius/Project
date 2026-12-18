@@ -2819,15 +2819,13 @@ impl<'a> Game<'a> {
         } else {
             None
         };
-        if reflexive_at.is_some() && !pend.reflexive {
-            self.note(|| "    (when it does: a reflexive trigger)".into());
-            self.pending.push(Pending {
-                reflexive: true,
-                // (A trigger, not the spell it came from.)
-                cast: false,
-                ..pend.clone()
-            });
-        }
+        // (Only if that action happened, CR 603.12: a counter put, a token made - Red Hulk
+        // gone before his counter, no trigger. Where it goes among the triggers its effects
+        // set off: first, as when they trigger together.)
+        let reflexive_watch = (reflexive_at.is_some() && !pend.reflexive).then(|| {
+            let counters: i64 = self.perms.iter().map(|x| x.counters as i64).sum();
+            (self.pending.len(), self.next_id, counters)
+        });
         // The optional part was declined: only this many (mandatory) effects happen.
         let mut mandatory_only: Option<usize> = None;
         if let Some(pc) = ab.pay.as_ref().filter(|_| !pend.reflexive) {
@@ -3165,6 +3163,27 @@ impl<'a> Game<'a> {
             if let Some(id) = self.reborn.take() {
                 ctx.src = Some(id);
                 ctx.snap = None;
+            }
+        }
+        if let (Some((at, id0, c0)), Some(first)) = (reflexive_watch, reflexive_at) {
+            let counters: i64 = self.perms.iter().map(|x| x.counters as i64).sum();
+            let did = ab.effects[..first].iter().all(|e| match e {
+                Effect::PlusCounters { .. } => counters > c0,
+                Effect::Tokens { .. } | Effect::ItemTokens { .. } => self.next_id > id0,
+                _ => true,
+            });
+            if did {
+                self.note(|| "    (when it does: a reflexive trigger)".into());
+                let at = at.min(self.pending.len());
+                self.pending.insert(
+                    at,
+                    Pending {
+                        reflexive: true,
+                        // (A trigger, not the spell it came from.)
+                        cast: false,
+                        ..pend.clone()
+                    },
+                );
             }
         }
         // "IV — Whenever you attack this turn, target creature you control gets +1/+1 until
