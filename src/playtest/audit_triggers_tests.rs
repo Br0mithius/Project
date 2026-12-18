@@ -2126,7 +2126,8 @@ fn which_target_player_wordings_announce() {
         compile::announce_slots_or_gap(&ab).map(|s| s.len()).ok()
     };
     assert_eq!(slots("Whenever you draw your second card each turn, target player mills three cards."), Some(1));
-    assert_eq!(slots("{2}{W}: Two target players each draw a card."), None);
+    // (Two players: one slot of both, Gleaming Splendor.)
+    assert_eq!(slots("{2}{W}: Two target players each draw a card."), Some(1));
     assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), None);
 }
 
@@ -3134,6 +3135,7 @@ fn which_league_one_offs_announce() {
     assert_eq!(slots("Enchantment — Saga", "(As this Saga enters and after your draw step, add a lore counter.)\nI — Target creature you control gains hexproof for as long as this Saga remains on the battlefield.\nII — Draw a card."), Some(1));
     assert_eq!(slots("Creature — Bear", "At the beginning of combat on your turn, put a trample counter on up to one target creature you control. It becomes a Bear in addition to its other types."), Some(1));
     assert_eq!(slots("Sorcery", "Kicker {5}\nCreate a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead."), Some(5));
+    assert_eq!(slots("Legendary Creature — Snake Wizard", "When Hapatra enters, for each opponent, tap up to one target creature that player controls. Put a stun counter on each of those creatures. (If a permanent with a stun counter would become untapped, remove one from it instead.)"), Some(1));
 }
 
 /// "Return all nonland permanents target player controls to their owner's hand": the

@@ -275,7 +275,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    River's Rebuke (its player), Old Fat Spider chapter I, Beorn's trample counter, Rite
 //    of Replication kicked (five copies of one target). League 6,505 / peer 7,385 of 10k
 //    games change (7001 / 7002), every deck within one SE (max 0.58); Thanos 75 hero
-//    19.04 vs 19.06 (9443).
+//    19.04 vs 19.06 (9443). Then one-offs by how often they appear in the peer field:
+//    Hapatra, the Desert Frost (a tap and stun per opponent), Justice and Wiccan ("nonland,
+//    nontoken permanent" now reaches noncreature permanents), Azog (amass after the
+//    destroy), Extravagant Replication (another nonland permanent of ours), The Black
+//    Arrow (the Dragon it announces dies), Gleaming Splendor (two players, one slot). vs PR
+//    194 head: league 6,505 / peer 9,056 of 10k change, every deck within one SE (max
+//    0.87); Thanos 75 hero 18.77 vs 18.86 (9444).
 pub const SIM_VERSION: u32 = 43;
 
 pub const FILE: &str = "sim_card_values.tsv";

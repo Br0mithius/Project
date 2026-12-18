@@ -158,7 +158,10 @@ fn read_target(phrase: &str, mass: bool) -> Target {
         Kind::CreatureOrPlaneswalker
     } else if p.starts_with("any target") || p.starts_with("any other target") {
         Kind::AnyTarget
-    } else if p.starts_with("nonland permanent") || p.starts_with("noncreature, nonland permanent")
+    } else if p.starts_with("nonland permanent")
+        || p.starts_with("noncreature, nonland permanent")
+        // (Justice, Vance Astrovik; Wiccan, Rising Magician: "nontoken" is a restriction.)
+        || p.starts_with("nonland, nontoken permanent")
     {
         Kind::NonlandPermanent
     } else if p.starts_with("noncreature artifact or noncreature enchantment") {

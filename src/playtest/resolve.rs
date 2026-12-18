@@ -5427,7 +5427,9 @@ impl<'a> Game<'a> {
                         // (The player at the table aims it like any other damage; a creature of
                         // that kind it hits is destroyed, below.)
                         let asked = self.is_human(me);
-                        let slay_target = slays.as_ref().filter(|_| !asked).and_then(|sub| {
+                        // (Announced as it went on the stack, S3a: the stored target, below.)
+                        let stored_now = !self.ext.announcing && self.ext.stored_targets.is_some();
+                        let slay_target = slays.as_ref().filter(|_| !asked && !stored_now).and_then(|sub| {
                             let t1 = Target { count: 1, ..*to };
                             self.candidates(ctx, &t1, true)
                                 .into_iter()
@@ -5446,6 +5448,13 @@ impl<'a> Game<'a> {
                             if self.ward_target(me, i) {
                                 self.actor = ctx.ctrl as u8;
                                 self.emit_targeted(id);
+                                if self.ext.announcing {
+                                    if self.auditing() {
+                                        self.audit_targets(me, &[id], true, &[]);
+                                    }
+                                    self.ext.announce_out.push(id);
+                                    return;
+                                }
                                 self.hurt(ctx, id, n);
                                 if let Some(i) = self.idx(id) {
                                     self.destroy(i);
@@ -5539,7 +5548,17 @@ impl<'a> Game<'a> {
                                 self.note(|| format!("    {} damage aimed at P{}", n, o));
                                 self.hurt_player(ctx, o, n)
                             }
-                            ai::Hit::Perm(id) if from_store => self.hurt(ctx, id, n),
+                            ai::Hit::Perm(id) if from_store => {
+                                self.hurt(ctx, id, n);
+                                // The Black Arrow: a Dragon it hits is destroyed.
+                                if let Some(sub) = &slays {
+                                    if let Some(i) = self.idx(id).filter(|&i| {
+                                        self.perms[i].subtypes.iter().any(|s| s == sub)
+                                    }) {
+                                        self.destroy(i);
+                                    }
+                                }
+                            }
                             ai::Hit::Player(o) => {
                                 self.spell_target_chosen(None, Some(o));
                                 if announcing {
@@ -6415,17 +6434,36 @@ impl<'a> Game<'a> {
                         self.draw(o, n);
                     }
                 } else if text.contains("two target players each draw") {
-                    // You and the opponent it helps least.
-                    self.draw(me, n);
+                    // You and the opponent it helps least: two players, announced as it goes
+                    // on the stack (S3a: one slot of both, `Game::player_target` twice), each
+                    // drawing if still a legal target as it resolves (CR 608.2b).
+                    if !self.ext.announcing && self.ext.stored_targets.is_some() {
+                        let ids = self.take_stored_slot().unwrap_or_default();
+                        for id in ids {
+                            let now = subject_player(id)
+                                .filter(|&o| self.players.get(o).is_some_and(|p| p.alive))
+                                .filter(|&o| o == ctx.ctrl || !self.player_hexproof(o));
+                            match now {
+                                Some(o) => self.draw(o, n),
+                                None => self.note(|| "    (its target is gone or no longer legal)".into()),
+                            }
+                        }
+                        return;
+                    }
+                    let first = self.player_target(ctx, |_| Some(me));
+                    let first = if self.ext.announcing { Some(me) } else { first };
                     let o = self.opponents(me).into_iter().min_by(|&a, &b| {
                         ai::threat(self, a)
                             .partial_cmp(&ai::threat(self, b))
                             .unwrap()
                     });
-                    if let Some(o) =
-                        self.h_opponent_or(me, o, "Which other player draws?", true)
-                    {
-                        self.draw(o, n);
+                    let other = self.h_opponent_or(me, o, "Which other player draws?", true);
+                    let second = self.player_target(ctx, |_| other.filter(|&o| Some(o) != first));
+                    if self.ext.announcing {
+                        return;
+                    }
+                    for p in [first, second].into_iter().flatten() {
+                        self.draw(p, n);
                     }
                 } else if text.contains("each player may discard their hand and draw") {
                     // "Each player may discard their hand and draw seven cards" (the parser
@@ -10472,12 +10510,30 @@ impl<'a> Game<'a> {
             };
             // The player at the table says what is copied. (Announced, `SlotKind::Perm`: the
             // creature chosen as the spell was cast, if still a legal target.)
-            let t = if yours { &*super::compile::OWN_CREATURE } else { &*super::compile::ANY_CREATURE };
-            let announced = super::compile::copies_target_creature(text);
+            // ("Another target nonland permanent you control" - Extravagant Replication:
+            // announced too, `compile::copies_own_nonland`.)
+            let own_nonland = super::compile::copies_own_nonland(text);
+            let t = if own_nonland {
+                &*super::compile::OWN_OTHER_NONLAND
+            } else if yours {
+                &*super::compile::OWN_CREATURE
+            } else {
+                &*super::compile::ANY_CREATURE
+            };
+            let announced = super::compile::copies_target_creature(text) || own_nonland;
             let choose = |g: &mut Self| -> Option<usize> {
                 if !g.is_human(me) {
                     if !announced {
                         return pick;
+                    }
+                    // (The same pick among the legal targets.)
+                    if own_nonland {
+                        return pick.filter(|&i| g.legal_now(ctx, t, g.perms[i].id)).or_else(|| {
+                            (0..g.perms.len()).find(|&i| {
+                                let x = &g.perms[i];
+                                x.card.is_some() && g.legal_now(ctx, t, x.id)
+                            })
+                        });
                     }
                     // (Only a legal target: not a creature with hexproof or shroud - the best
                     // of those, `ai::best_to_copy` among the legal ones.)
@@ -10502,6 +10558,7 @@ impl<'a> Game<'a> {
                                 && !x.is(T_LAND)
                                 && x.card.is_some()
                                 && Some(x.id) != ctx.src
+                                && (!announced || g.legal_now(ctx, t, x.id))
                         } else {
                             x.is_creature()
                                 && x.card.is_some()

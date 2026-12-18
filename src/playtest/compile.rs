@@ -1869,6 +1869,26 @@ pub fn copies_target_creature(text: &str) -> bool {
         && !["nonland", "another", "for each", "tokens that are copies"].iter().any(|w| body.contains(w))
 }
 
+/// "Create a token that's a copy of another target nonland permanent you control"
+/// (Extravagant Replication, each upkeep): one target of ours, announced as the trigger goes
+/// on the stack (`OWN_OTHER_NONLAND`).
+pub fn copies_own_nonland(text: &str) -> bool {
+    let body = after_trigger(text.split_once(": ").map_or(text, |x| x.1));
+    body.trim_end_matches('.') == "create a token that's a copy of another target nonland permanent you control"
+}
+
+/// Another nonland permanent of ours, for `copies_own_nonland`'s slot.
+pub(crate) static OWN_OTHER_NONLAND: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::NonlandPermanent,
+        whose: crate::abilities::Whose::Yours,
+        mass: false,
+        other: true,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
 /// Any creature, for a `SlotKind::Perm` slot's legality on resolution.
 pub(crate) static ANY_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -2254,6 +2274,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let rebuke = matches!(ab.effects.as_slice(), [Effect::Bounce(t)] if bounces_all_of_target_player(&ab.text, t));
     let draw_lose = draws_and_loses(&ab.text)
         && matches!(ab.effects.as_slice(), [Effect::Draw { amount, .. }, Effect::Rule(l)] if !amount.x && l.starts_with("you lose "));
+    // "Two target players each draw a card" (Gleaming Splendor): two players, not the same
+    // one twice (CR 115.3), held as one slot of two ids (`Effect::Draw`).
+    let two_players_draw = matches!(ab.effects.as_slice(), [Effect::Draw { .. }])
+        && ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1).trim_end_matches('.')
+            == "two target players each draw a card";
     let gain_target = target_player_gains(&ab.text)
         && ab.effects.len() == 2
         && matches!(ab.effects[1], Effect::GainLife(n) if !n.x);
@@ -2290,7 +2315,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(plays_grave_card && **w == "target equipment")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             && !(player_first && **w == "target player")
-            && !((draw_lose || gain_target || rebuke) && **w == "target player")
+            && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
             && !(rebuke && **w == "return")
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
@@ -2354,6 +2379,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 || l == "its controller gains life equal to its power"
                 || l == "you lose life equal to it" && !text.contains("cards drawn this way")
         }
+        // "Destroy up to one other target creature. Its controller amasses Goblins X, where
+        // X is that creature's power" (Azog): what the destroy removed, `last_left`.
+        Effect::Amass(_) => text.contains("its controller amasses"),
         // "Destroy target creature. If it wasn't attacking, its controller draws a card"
         // (Prophesied End): the destroyed creature's controller.
         Effect::Draw { you: false, .. } => {
@@ -2456,6 +2484,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             continue;
         }
+        if two_players_draw {
+            out.push(slot(&*TARGET_PLAYER, false, SlotKind::Player));
+            continue;
+        }
         if gain_target && k == 1 {
             out.push(slot(&*TARGET_PLAYER, false, SlotKind::Player));
             continue;
@@ -2482,7 +2514,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 // "... and put a stun counter on it" after a tap (Grappling Kraken).
                 Effect::OtherCounters(c)
                     if c == "stun" && matches!(ab.effects[0], Effect::Lock { .. })
-                        && text.contains("stun counter on it") =>
+                        && (text.contains("stun counter on it")
+                            || text.contains("stun counter on each of those creatures")) =>
                 {
                     continue
                 }
@@ -2578,6 +2611,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*ANY_CREATURE, false, SlotKind::Perm));
                 continue;
             }
+            Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_own_nonland(text) => {
+                out.push(slot(&*OWN_OTHER_NONLAND, false, SlotKind::Perm));
+                continue;
+            }
             // "Tap target creature" (Quake), "tap target creature and put a stun counter on
             // it" (Cryotheory Adept), "tap target creature an opponent controls. That
             // creature can't become untapped ..." (Spider-Woman): a plain pick.
@@ -2586,7 +2623,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     && !LOCK_NOT_YET.iter().any(|w| {
                         // ("Whenever equipped creature attacks, tap ...": the trigger's.)
                         let r = if ["equipped", "enchanted"].contains(w) { does } else { text };
+                        // ("For each opponent, tap up to one target creature that player
+                        // controls. Put a stun counter on each of those creatures" - Hapatra, the Desert
+                        // Frost: one pick per opponent, `PER_OPPONENT`.)
                         r.contains(w)
+                            && !(*w == "for each opponent"
+                                && per_opponent
+                                && text.contains("up to one target creature that player controls"))
                     }) =>
             {
                 (target, true, SlotKind::Pick)
@@ -2633,7 +2676,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 if to.whose != Whose::Yours
                     && !ANNOUNCE_DAMAGE_NOT_YET
                         .iter()
-                        .any(|w| text.replace("to any other target", "to any target").contains(w)) =>
+                        .any(|w| {
+                            text.replace("to any other target", "to any target").contains(w)
+                                // ("If a Dragon is dealt damage this way, destroy it" - The
+                                // Black Arrow: the same target, destroyed if a Dragon.)
+                                && !(*w == "dealt damage this way"
+                                    && text.contains(". if a dragon is dealt damage this way, destroy it"))
+                        }) =>
             {
                 (to, true, SlotKind::Damage)
             }

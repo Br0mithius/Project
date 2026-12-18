@@ -2301,3 +2301,98 @@ fn ironheart_gives_noncreature_spells_improvise() {
     g.players[0].hand = vec![3];
     assert!(!g.cast(0, Src::Hand(0), tap), "the Ox can't be improvised");
 }
+
+// ------------------------------------------------- SIM 43: targets announced on the stack
+
+fn logged(g: &mut Game) -> Vec<String> {
+    g.log.take().unwrap_or_default()
+}
+
+fn at(log: &[String], w: &str) -> usize {
+    log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"))
+}
+
+/// Justice, Vance Astrovik: "up to one target nonland, nontoken permanent", announced as
+/// the trigger goes on the stack; a noncreature permanent is a legal target too.
+#[test]
+fn justice_announces_and_bounces_a_noncreature_permanent() {
+    let db = db();
+    let d = prep(&[
+        db.get("Justice, Vance Astrovik").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let relic = put(&mut g, 1, 1);
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = logged(&mut g);
+    assert!(g.idx(relic).is_none(), "bounced: {log:#?}");
+    assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// The Black Arrow: the opponents' Dragon is announced as the target and destroyed by the
+/// 1 damage.
+#[test]
+fn the_black_arrow_announces_a_dragon_and_destroys_it() {
+    let db = db();
+    let d = prep(&[
+        db.get("The Black Arrow").unwrap().clone(),
+        card("Dragon", "{4}{R}{R}", "Creature — Dragon", "Flying", Some(("6", "6"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let dragon = put(&mut g, 1, 1);
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = logged(&mut g);
+    assert!(g.idx(dragon).is_none(), "destroyed: {log:#?}");
+    assert!(at(&log, "targets Dragon") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// Extravagant Replication: another nonland permanent of ours, announced at upkeep, and a
+/// token copy of it.
+#[test]
+fn extravagant_replication_announces_its_copy() {
+    let db = db();
+    let d = prep(&[
+        db.get("Extravagant Replication").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let er = put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    let k = ability_of(&g, er, |a| a.text.contains("copy of another target"));
+    g.log = Some(Vec::new());
+    fire(&mut g, er, k);
+    let log = logged(&mut g);
+    let relics = g.perms.iter().filter(|x| x.ctrl == 0 && !x.is_creature() && x.id != er).count();
+    assert_eq!(relics, 2, "{log:#?}");
+    assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
+}
+
+/// Gleaming Splendor: two target players, both announced (never the same one twice), each
+/// draws a card.
+#[test]
+fn gleaming_splendor_announces_two_players() {
+    let db = db();
+    let d = prep(&[
+        db.get("Gleaming Splendor").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Plains", 'W'),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    let gs = put(&mut g, 0, 0);
+    for p in 0..3 {
+        g.players[p].library = vec![1, 2, 3];
+        g.players[p].hand.clear();
+    }
+    let k = ability_of(&g, gs, |a| a.text.contains("two target players"));
+    g.log = Some(Vec::new());
+    fire(&mut g, gs, k);
+    let log = logged(&mut g);
+    let hands: Vec<usize> = (0..3).map(|p| g.players[p].hand.len()).collect();
+    assert_eq!(hands.iter().sum::<usize>(), 2, "{hands:?} {log:#?}");
+    assert_eq!(hands[0], 1, "{log:#?}");
+    assert_eq!(log.iter().filter(|l| l.contains(" targets P")).count(), 2, "{log:#?}");
+    assert!(at(&log, "targets P0") < at(&log, "resolves"), "{log:#?}");
+}
