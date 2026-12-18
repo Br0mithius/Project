@@ -1194,7 +1194,7 @@ impl GuiApp {
                                             .color(WARN),
                                     );
                                 }
-                                if !a.payable && a.auto_ok && ui.small_button("Auto-tap").clicked()
+                                if !a.payable && a.auto_ok && super::small_btn(ui, "Auto-tap").clicked()
                                 {
                                     chosen = Some(Answer::AutoTap(k));
                                 }
@@ -1214,7 +1214,7 @@ impl GuiApp {
                     if ui.button(bot).clicked() {
                         chosen = Some(Answer::Auto);
                     }
-                    if ui.small_button("Concede").clicked() {
+                    if super::small_btn(ui, "Concede").clicked() {
                         chosen = Some(Answer::Concede);
                     }
                 });

@@ -2304,7 +2304,7 @@ impl GuiApp {
                             send = Some(a.clone());
                         }
                     }
-                    if ui.small_button("Cancel").clicked() {
+                    if small_btn(ui, "Cancel").clicked() {
                         close = true;
                     }
                 });
