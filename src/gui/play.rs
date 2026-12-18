@@ -39,6 +39,8 @@ pub(super) struct PlayState {
     /// Answers sent (a fallback for reports if the engine stopped).
     sent: Vec<Answer>,
     over: Option<usize>,
+    /// The text view's Concede was tapped once and waits for "Yes, concede".
+    concede_armed: bool,
     transcript: Vec<Answer>,
     failed: Option<String>,
     // Setting up a game.
@@ -478,6 +480,9 @@ impl GuiApp {
     }
 
     fn play_send(&mut self, a: Answer) {
+        // Any answer (from any view or key) ends a half-done Concede, so a later question
+        // never opens on "Yes, concede".
+        self.play.concede_armed = false;
         if let Some(h) = &self.play.handle {
             let _ = h.tx.send(ToEngine::Answer(a.clone()));
             self.play.pump_next = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
@@ -1216,24 +1221,21 @@ impl GuiApp {
                     }
                     // Conceding ends the game: a second tap confirms (on a phone the button is
                     // finger-sized and sits next to the bot button).
-                    let confirm_id = ui.make_persistent_id("play_concede_confirm");
-                    let armed = ui.data(|d| d.get_temp::<bool>(confirm_id).unwrap_or(false));
-                    if armed {
+                    if self.play.concede_armed {
                         ui.add_space(8.0);
                         if ui
-                            .button(RichText::new("Yes, concede").color(Color32::from_rgb(255, 120, 110)))
+                            .button(RichText::new("Yes, concede").color(BAD))
                             .clicked()
                         {
-                            ui.data_mut(|d| d.remove::<bool>(confirm_id));
                             chosen = Some(Answer::Concede);
                         }
                         if super::small_btn(ui, "Keep playing").clicked() {
-                            ui.data_mut(|d| d.remove::<bool>(confirm_id));
+                            self.play.concede_armed = false;
                         }
                     } else {
                         ui.add_space(8.0);
                         if super::small_btn(ui, "Concede").clicked() {
-                            ui.data_mut(|d| d.insert_temp(confirm_id, true));
+                            self.play.concede_armed = true;
                         }
                     }
                 });
