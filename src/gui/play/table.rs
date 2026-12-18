@@ -386,6 +386,13 @@ impl GuiApp {
             if ctx.input(|i| i.key_pressed(egui::Key::B)) && ask.is_some() {
                 clicks.push(Click::Send(Answer::Auto));
             }
+            // H: a deep hint for a one-of-several choice or a yes/no question.
+            if ctx.input(|i| i.key_pressed(egui::Key::H))
+                && matches!(ask.as_ref(), Some(Ask::Pick { max: 1, .. } | Ask::YesNo { .. }))
+                && self.play.hint.is_none()
+            {
+                self.request_hint();
+            }
             // 1-9: the nth card in your hand, as if clicked.
             const NUMS: [egui::Key; 9] = [
                 egui::Key::Num1,
@@ -647,6 +654,7 @@ impl GuiApp {
                     for (k, what) in [
                         ("Space", "Pass / end the phase, confirm attacks and blocks, keep a hand, accept the suggested choice"),
                         ("B", "Let the bot decide this one"),
+                        ("H", "Deep hint: play each option out and show how often it won"),
                         ("1 - 9", "Play the nth card in your hand"),
                         ("S", "Skip to your turn (pass every chance to respond)"),
                         ("Esc", "Close a menu, then leave an expanded board"),
@@ -2255,6 +2263,7 @@ impl GuiApp {
                                 self.play_send(Answer::Auto);
                             }
                         });
+                        self.hint_row(ui);
                         return;
                     }
                 }

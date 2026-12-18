@@ -125,6 +125,16 @@ enum Job {
     Synergy { deck: Deck, cards: Vec<String>, games: u32, table: bool, seed: u64 },
     /// Scryfall tags for the cards of these sets (`tags::download`; requests may block here).
     Tags { sets: Vec<String> },
+    /// The Play tab's deep hint (`review::hint_playouts`): play-outs `slice`, `slice +
+    /// slices`, ... below `max`, for at most `ms` milliseconds.
+    Hint {
+        report: crate::playtest::human::Report,
+        opts: Vec<(String, crate::playtest::human::Answer)>,
+        slice: usize,
+        slices: usize,
+        max: u32,
+        ms: u32,
+    },
 }
 
 /// What a farmed slice answers: the job's finished answer (bincode), or its games of
@@ -317,6 +327,13 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
         Job::Season { seed } => {
             let s = crate::opponents::season(&db, &rules, seed);
             ser(&serde_json::to_string(&*s).unwrap_or_default())
+        }
+        Job::Hint { report, opts, slice, slices, max, ms } => {
+            let d = Arc::new(AtomicUsize::new(0));
+            report_count(d.clone());
+            let deadline = web_time::Instant::now() + std::time::Duration::from_millis(ms as u64);
+            let idx = (slice as u64..max as u64).step_by(slices.max(1));
+            ser(&crate::playtest::review::hint_playouts(&report, db, &opts, idx, Some(deadline), &d, &never))
         }
         Job::Synergy { deck, cards, games, table: vs_table, seed } => {
             let d = Arc::new(AtomicUsize::new(0));
@@ -682,6 +699,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Season { .. } => "season simulation",
         Job::Synergy { .. } => "synergy test",
         Job::Tags { .. } => "Scryfall tags",
+        Job::Hint { .. } => "deep hint",
     }
 }
 
@@ -1155,4 +1173,68 @@ pub fn tags(
     run(coll, rules, Job::Tags { sets }, |_| {}, || false, move |r: Option<Result<_, String>>| {
         done(r.unwrap_or_else(|| Err("the worker stopped".into())))
     })
+}
+
+/// The Play tab's deep hint on every worker: each plays its share of the play-outs for at
+/// most `ms` milliseconds. `done` counts the games played (one per option per play-out);
+/// the summed (wins per option, play-outs) arrive on `tx` once every worker answered.
+/// False if no worker could start (the caller runs it on the page, or not at all).
+#[allow(clippy::too_many_arguments)]
+pub fn hint(
+    coll: &Collection,
+    rules: &Rules,
+    report: &crate::playtest::human::Report,
+    opts: &[(String, crate::playtest::human::Answer)],
+    max: u32,
+    ms: u32,
+    done: Arc<AtomicUsize>,
+    cancel: Arc<AtomicBool>,
+    tx: Sender<(Vec<u32>, u32)>,
+) -> bool {
+    let slices = workers();
+    if slices == 0 {
+        return false;
+    }
+    let total: Rc<RefCell<(usize, Vec<u32>, u32)>> =
+        Rc::new(RefCell::new((0, vec![0; opts.len()], 0)));
+    let mut queued = false;
+    for slice in 0..slices {
+        let job = Job::Hint {
+            report: report.clone(),
+            opts: opts.to_vec(),
+            slice,
+            slices,
+            max,
+            ms,
+        };
+        // Each worker reports its own count: keep the last one per slice and add them up.
+        let seen = Rc::new(std::cell::Cell::new(0usize));
+        let (d, s2) = (done.clone(), seen.clone());
+        let (t, tx, c) = (total.clone(), tx.clone(), cancel.clone());
+        queued |= run(
+            coll,
+            rules,
+            job,
+            move |a| {
+                let n = num(&a, 0);
+                d.fetch_add(n.saturating_sub(s2.get()), Relaxed);
+                s2.set(n);
+            },
+            move || c.load(Relaxed),
+            move |r: Option<(Vec<u32>, u32)>| {
+                let mut t = t.borrow_mut();
+                t.0 += 1;
+                if let Some((w, n)) = r {
+                    for (a, b) in t.1.iter_mut().zip(w) {
+                        *a += b;
+                    }
+                    t.2 += n;
+                }
+                if t.0 == slices {
+                    let _ = tx.send((t.1.clone(), t.2));
+                }
+            },
+        );
+    }
+    queued
 }

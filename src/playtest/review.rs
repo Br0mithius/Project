@@ -19,7 +19,7 @@
 //! phase where the bot suggested something else. Mulligans are not (the line after a
 //! mulligan depends on one new hand).
 
-use super::human::{Answer, Ask, Report, ScriptIo, SharedIo, play_forked};
+use super::human::{Answer, Ask, Report, ScriptIo, SharedIo, play_forked, play_forked_with};
 use crate::db::CardDb;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -625,6 +625,114 @@ pub fn review_kinds(
         });
     }
     out
+}
+
+// ------------------------------------------------------------ deep hint
+
+/// The options a deep hint weighs at the pending question `ask`: (label, answer), the bot's
+/// own choice (`Answer::Auto`) last.
+pub fn hint_options(ask: &Ask) -> Vec<(String, Answer)> {
+    let mut v = options(ask, &Answer::Auto);
+    if let Some(last) = v.last_mut() {
+        last.0 = format!("the bot's choice ({})", describe(ask, None));
+    }
+    v
+}
+
+/// The seed of deep-hint play-out `i` at question `k` (every option gets the same luck).
+pub fn hint_seed(k: usize, i: u64) -> u64 {
+    0x41D7_0000_0000 + i * 7919 + k as u64 * 104_729
+}
+
+/// Deep hint: play-outs of a game in progress at its pending question. `report.answers` are
+/// every answer so far (the question is number `report.answers.len()`), `opts` from
+/// `hint_options`. Each play-out `i` of `idx` plays every option with the bot on from there,
+/// on the same fresh luck: libraries reshuffled and the opponents' hands too (a fair fork:
+/// the hint doesn't read hidden cards). Stops early at `deadline` or on `cancel`; `done`
+/// counts the games played.
+/// Returns, per option, the play-outs the seat won, and how many play-outs ran.
+pub fn hint_playouts(
+    report: &Report,
+    db: &CardDb,
+    opts: &[(String, Answer)],
+    idx: impl Iterator<Item = u64>,
+    deadline: Option<web_time::Instant>,
+    done: &std::sync::atomic::AtomicUsize,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> (Vec<u32>, u32) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let k = report.answers.len();
+    let seat = report.setup.seat;
+    let mut wins = vec![0u32; opts.len()];
+    let mut played = 0;
+    for i in idx {
+        if cancel.load(Relaxed) || deadline.is_some_and(|d| web_time::Instant::now() >= d) {
+            break;
+        }
+        let seed = hint_seed(k, i);
+        for (j, o) in opts.iter().enumerate() {
+            let mut answers = report.answers.clone();
+            answers.push(o.1.clone());
+            let io = std::rc::Rc::new(ScriptIo {
+                answers: RefCell::new(answers.into()),
+                ..Default::default()
+            });
+            let (w, _, _) = play_forked_with(
+                &report.setup,
+                db,
+                Box::new(SharedIo(io)),
+                Some((k, seed)),
+                true,
+            );
+            wins[j] += (w == seat) as u32;
+            done.fetch_add(1, Relaxed);
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+            crate::webjobs::tick();
+        }
+        played += 1;
+    }
+    (wins, played)
+}
+
+/// `hint_playouts` on every core (natively; one in the web build): up to `max` play-outs
+/// per option, until `deadline`.
+pub fn deep_hint(
+    report: &Report,
+    db: &CardDb,
+    opts: &[(String, Answer)],
+    max: u32,
+    deadline: Option<web_time::Instant>,
+    done: &std::sync::atomic::AtomicUsize,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> (Vec<u32>, u32) {
+    let threads = crate::par::available_parallelism().map_or(1, |n| n.get()) as u64;
+    crate::par::scope(|s| {
+        let hs: Vec<_> = (0..threads)
+            .map(|t| {
+                s.spawn(move || {
+                    hint_playouts(
+                        report,
+                        db,
+                        opts,
+                        (t..max as u64).step_by(threads as usize),
+                        deadline,
+                        done,
+                        cancel,
+                    )
+                })
+            })
+            .collect();
+        let mut wins = vec![0u32; opts.len()];
+        let mut played = 0;
+        for h in hs {
+            let (w, n) = h.join().unwrap();
+            for (a, b) in wins.iter_mut().zip(w) {
+                *a += b;
+            }
+            played += n;
+        }
+        (wins, played)
+    })
 }
 
 /// A game's review, as saved next to its record and sent with it.

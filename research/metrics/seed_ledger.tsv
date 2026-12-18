@@ -186,3 +186,5 @@ identity	7001	7002	S3a batch 4 (author, SIM 41): log hashes vs main f20faf5, 10k
 hero	9416	9416	S3a batch 4 (author, SIM 41): Thanos 75 hero peer field, 20k, main vs PR	2026-12-18	18.54 both
 fuzz	641	643	S3a batch 4 (author): human_fuzz 300x3 league decks + Thanos 75 with the 18 cards	2026-12-18	0 failures
 checked	9504	9504	S3a batch 4 (author): checked verify-recalc, smoke hero 2,000 games	2026-12-18	no panic
+deep_hint_ab	99838	100237	Deep hint A/B (author, pilot thread): T75 vs Will/Drake/JD, paired bot vs hint at pick+yesno, PLAYOUTS=32 MARGIN=3, game g = SEED+g	2026-12-18	pre-stated 01:05 UTC; 99838-99850 partly run before a machine restart, rerun whole
+unit_test	23	23	Deep hint: a_fair_fork_replays_to_the_fork_and_hint_playouts_count (test_setup seed 23, fork seed 77)	2026-12-18	fixed test seeds
