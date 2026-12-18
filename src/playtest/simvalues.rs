@@ -265,12 +265,17 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`Pending::that_player`, CR 603.7c). Against the first part: peer games identical
 //    (seed 7002), league 1 of 10k changes (7001); Thanos 75 hero 19.07 both
 //    (9419).
-// 43: reflexive triggers (CR 603.12): "you may pay {1} / sacrifice ... / discard a card /
-//    tap him. When you do, ..." puts what follows "when you do" on the stack as a trigger of
-//    its own once paid (`Pending::reflexive`, `compile::reflexive_view`), which chooses its
-//    targets then (Ant-Man, Bullseye, Killmonger, Lich's Relic, Speed, Spider-Man, Tether
-//    Technician). League 1,075 / peer 495 of 10k games change (7001 / 7002), every deck
-//    within 0.16; Thanos 75 hero 18.57 vs 18.55 (9440).
+// 43: reflexive triggers (CR 603.12): what follows "when you do" goes on the stack as a
+//    trigger of its own once the part before it is done (`Pending::reflexive`,
+//    `compile::reflexive_split` / `reflexive_view`) and chooses its targets then - after a
+//    cost paid as it resolves (Ant-Man, Bullseye, Killmonger, Lich's Relic, Speed,
+//    Spider-Man, Tether Technician) or after effects (Red Hulk, Faebloom Trick, Dáin
+//    Ironfoot). Plan counters' reflexive abilities announce (Claim the Kingdom's
+//    indestructible counter, Death to Our Enemies' damage divided among one or two). Also
+//    River's Rebuke (its player), Old Fat Spider chapter I, Beorn's trample counter, Rite
+//    of Replication kicked (five copies of one target). League 6,505 / peer 7,385 of 10k
+//    games change (7001 / 7002), every deck within one SE (max 0.58); Thanos 75 hero
+//    19.04 vs 19.06 (9443).
 pub const SIM_VERSION: u32 = 43;
 
 pub const FILE: &str = "sim_card_values.tsv";

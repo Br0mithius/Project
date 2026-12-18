@@ -205,3 +205,6 @@ hero	9440	9442	SIM 43 reflexive (author): 9440 Thanos 75 hero 20k SIM 42 vs 43; 
 builder_gate	1060	1061	SIM 43 reflexive (author) CLAIM: paired Thanos 75 gate (left for the reviewer)	2026-12-18	unused
 fuzz	670	672	SIM 43 reflexive (author): human_fuzz 300x3 league decks + Thanos 75 with the 7 cards	2026-12-18	0 failures
 checked	9520	9520	SIM 43 reflexive (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
+hero	9443	9443	SIM 43 full batch (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	19.04 vs 19.06
+fuzz	673	675	SIM 43 full batch (author): human_fuzz 300x3 league decks + Thanos 75 with the 16 cards	2026-12-18	0 failures
+checked	9521	9521	SIM 43 full batch (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic

@@ -2384,8 +2384,12 @@ impl<'a> Game<'a> {
         };
         let t = if ctx.overload && !t.mass { &over } else { t };
         // "... target player controls": the player at the table says which player.
-        let asks =
-            t.mass && harmful && t.restr.has(restrict::ONE_PLAYER) && self.is_human(ctx.ctrl);
+        // (Not when the player was announced: `Effect::Bounce` set it.)
+        let asks = t.mass
+            && harmful
+            && t.restr.has(restrict::ONE_PLAYER)
+            && self.is_human(ctx.ctrl)
+            && self.ext.one_player_pick.is_none();
         if asks {
             self.ext.one_player_pick = self.h_choose_opponent(ctx.ctrl, 0, true).map(|o| o as u8);
         }
@@ -2794,6 +2798,22 @@ impl<'a> Game<'a> {
         // Paid, and what follows "when you do" is a reflexive trigger of its own (CR
         // 603.12): it goes on the stack and does that part (`Pending::reflexive`).
         let mut reflexive_queued = false;
+        // "Put a +1/+1 counter on him. When you do, ..." (no cost): the reflexive trigger is
+        // made by doing the effects before it (CR 603.12).
+        let reflexive_at = if ab.pay.is_none() {
+            super::compile::reflexive_split(ab)
+        } else {
+            None
+        };
+        if reflexive_at.is_some() && !pend.reflexive {
+            self.note(|| "    (when it does: a reflexive trigger)".into());
+            self.pending.push(Pending {
+                reflexive: true,
+                // (A trigger, not the spell it came from.)
+                cast: false,
+                ..pend.clone()
+            });
+        }
         // The optional part was declined: only this many (mandatory) effects happen.
         let mut mandatory_only: Option<usize> = None;
         if let Some(pc) = ab.pay.as_ref().filter(|_| !pend.reflexive) {
@@ -2843,6 +2863,7 @@ impl<'a> Game<'a> {
                 self.pending.push(Pending {
                     x: ctx.x,
                     reflexive: true,
+                    cast: false,
                     ..pend.clone()
                 });
                 reflexive_queued = true;
@@ -2998,11 +3019,17 @@ impl<'a> Game<'a> {
         } else {
             (0..ab.effects.len())
                 .filter(|&k| mandatory_only.is_none_or(|n| k < n))
-                .filter(|&k| match &ab.pay {
+                .filter(|&k| match (&ab.pay, reflexive_at) {
+                    // (No cost: the effects before "when you do" here, the rest in the
+                    // reflexive trigger.)
+                    (None, Some(first)) if pend.reflexive => k >= first,
+                    (None, Some(first)) => k < first,
+                    (pay, _) => match pay {
                     Some(pc) if pend.reflexive => k >= pc.first as usize,
                     Some(pc) if reflexive_queued => k < pc.skip_from as usize,
                     Some(pc) => k < pc.skip_from as usize || paid_ok && k >= pc.first as usize,
                     None => true,
+                    },
                 })
                 .map(|k| (k, ab.text.as_str(), ab.card_restr))
                 .collect()
@@ -5230,8 +5257,18 @@ impl<'a> Game<'a> {
                 // opponents' best ones in turn, what is left over to the first. The targets
                 // and the split are announced (CR 601.2d); a target that is gone or illegal as
                 // it resolves gets nothing, and its share goes nowhere (CR 608.2b).
-                let any_three = to.kind == Kind::AnyTarget
-                    && text.contains("damage divided as you choose among one, two, or three targets");
+                // (At most three or two of them: "among one, two, or three targets", "among
+                // one or two targets".)
+                let any_most = if to.kind != Kind::AnyTarget {
+                    None
+                } else if text.contains("damage divided as you choose among one, two, or three targets") {
+                    Some(3)
+                } else if text.contains("damage divided as you choose among one or two targets") {
+                    Some(2)
+                } else {
+                    None
+                };
+                let any_three = any_most.is_some();
                 if any_three
                     || text.contains("damage divided as you choose among any number of target")
                         && matches!(
@@ -5254,7 +5291,7 @@ impl<'a> Game<'a> {
                         }
                         return;
                     }
-                    let most = if any_three { 3 } else { usize::MAX };
+                    let most = any_most.unwrap_or(usize::MAX);
                     let mut cands: Vec<usize> = self
                         .candidates(ctx, &t1, true)
                         .into_iter()
@@ -5843,8 +5880,22 @@ impl<'a> Game<'a> {
                 // (Mirkwood Nurturer): the bot picks a cheap permanent or nothing, never
                 // its best.
                 let cheap = to == Zone::Hand && bounce_picks_cheap(text, t);
+                // "Return all nonland permanents target player controls" (River's Rebuke):
+                // the player, announced as it was cast (CR 601.2c), still in the game now.
+                if super::compile::bounces_all_of_target_player(text, t) {
+                    let o = self.player_target(ctx, |g| {
+                        if g.is_human(me) {
+                            g.h_choose_opponent(me, 0, true)
+                        } else {
+                            ai::choose_opponent(g, me, 0)
+                        }
+                    });
+                    let Some(o) = o else { return };
+                    self.ext.one_player_pick = Some(o as u8);
+                }
                 let outer = std::mem::replace(&mut self.ext.own_pick, if cheap { 2 } else { 0 });
                 let mut ids = self.choose(ctx, t, harmful);
+                self.ext.one_player_pick = None;
                 self.ext.own_pick = outer;
                 // "Return all nonland permanents target player controls" (River's Rebuke): all
                 // leave at once, so an Aura on a bounced creature goes too, not to the
@@ -9689,8 +9740,29 @@ impl<'a> Game<'a> {
                         .into_iter()
                         .filter(|&i| bits != 0 && !self.perms[i].has(bits))
                         .collect();
+                    // Announced (Claim the Kingdom, `compile::announce_slots`): chosen as it
+                    // went on the stack, checked again now (CR 608.2b).
+                    if !harmful && (self.ext.announcing || self.ext.stored_targets.is_some()) {
+                        let picked = self.perm_target(ctx, &t, |g| {
+                            let cands = g.candidates(ctx, &t, false);
+                            let best = if lacking.is_empty() {
+                                ai::choose_friends(g, me, &cands, 1).first().copied()
+                            } else {
+                                ai::choose_friends(g, me, &lacking, 1).first().copied()
+                            };
+                            g.h_pick(me, &cands, &format!("Put the {} counter on which creature?", kind), best, false)
+                        });
+                        match picked {
+                            Some(i) => {
+                                let id = self.perms[i].id;
+                                self.targeted = true;
+                                self.last_targets = vec![id];
+                                vec![id]
+                            }
+                            None => return,
+                        }
                     // (The player at the table picks among every legal target.)
-                    if !harmful && !lacking.is_empty() && !self.is_human(me) {
+                    } else if !harmful && !lacking.is_empty() && !self.is_human(me) {
                         let pick = ai::choose_friends(self, me, &lacking, 1);
                         let ids: Vec<u32> = pick.iter().map(|&i| self.perms[i].id).collect();
                         self.targeted = true;
