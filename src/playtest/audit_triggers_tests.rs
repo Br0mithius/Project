@@ -2371,7 +2371,7 @@ fn which_taps_and_attaches_announce() {
         Some(1)
     );
     assert_eq!(slots("Instant", "Tap one or two target creatures."), None);
-    assert_eq!(slots(gear, "When this Equipment enters, attach it to target creature you control. Untap that creature.\nEquip {2}"), None);
+    assert_eq!(slots(gear, "When this Equipment enters, attach it to target creature you control. Untap that creature.\nEquip {2}"), Some(1)); // (since batch 4)
 }
 
 /// The creature an Equipment's enters trigger attaches it to is chosen as the trigger goes
@@ -2572,4 +2572,54 @@ fn a_copy_of_target_creature_skips_a_hexproof_best_pick() {
     let log = g.log.take().unwrap();
     let mine: Vec<(i16, i16)> = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).map(|x| (x.p, x.t)).collect();
     assert_eq!(mine, vec![(3, 3)], "{log:#?}");
+}
+
+/// Batch 4 of S3a: one graveyard card exiled, a Saga chapter's discard, riders that choose
+/// nothing after a bounce or a return, counters on two targets, "you may pay {B}. If you
+/// do, target player ...", "attach it ... Untap that creature".
+#[test]
+fn which_batch_four_wordings_announce() {
+    let ability = |kind: &str, text: &str| {
+        let c = compile::compile(&card("Probe", "{2}", kind, text, None));
+        c.abilities.iter().find(|a| a.text.contains("target")).unwrap().clone()
+    };
+    let slots = |kind: &str, text: &str| compile::announce_slots_or_gap(&ability(kind, text)).map(|s| s.len()).ok();
+    let cr = "Creature — Human";
+    assert_eq!(slots(cr, "When this creature enters, exile up to one target card from a graveyard."), Some(1));
+    assert_eq!(slots("Artifact", "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this artifact and you gain 1 life."), Some(1));
+    assert_eq!(slots("Enchantment — Saga", "(As this Saga enters and after your draw step, add a lore counter.)\nI — Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.\nII — You gain 2 life."), Some(1));
+    assert_eq!(slots(cr, "When this creature enters, return up to one other target permanent you control to its owner's hand. If you do, put a +1/+1 counter on this creature."), Some(1));
+    assert_eq!(slots(cr, "{T}: Return another target permanent you control to its owner's hand. Activate only during your turn."), Some(1));
+    assert_eq!(slots("Sorcery", "Return target permanent card from your graveyard to your hand. You gain 4 life."), Some(1));
+    assert_eq!(slots("Sorcery", "Put a +1/+1 counter on each of one or two target creatures."), Some(1));
+    assert_eq!(slots(cr, "Whenever this creature dies, you may pay {B}. If you do, target player loses 2 life and you gain 2 life."), Some(1));
+    assert_eq!(slots("Artifact — Equipment", "When this Equipment enters, attach it to target creature you control. Untap that creature.\nEquip {2}"), Some(1));
+    // (A sacrifice paid as it resolves still chooses then.)
+    assert_eq!(slots(cr, "When this creature enters, you may sacrifice another creature. If you do, target player loses 2 life."), None);
+}
+
+/// "Put a +1/+1 counter on each of one or two target creatures": both chosen as it is
+/// cast, both get a counter.
+#[test]
+fn counters_on_two_targets_are_announced() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[
+        Card::basic_land("Forest", 'G'),
+        card("Twin", "{G}", "Sorcery", "Put a +1/+1 counter on each of one or two target creatures.", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1")))])));
+    let mut g = game(&[d0, d1]);
+    g.active = 0;
+    lands(&mut g, 0, 1, 'G');
+    put(&mut g, 0, 2);
+    put(&mut g, 0, 2);
+    put(&mut g, 1, 0);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = g.log.take().unwrap();
+    let at = |w: &str| log.iter().position(|l| l.contains(w)).unwrap_or_else(|| panic!("{w}: {log:#?}"));
+    assert!(at("targets") < at("resolves Twin"), "{log:#?}");
+    let bears: Vec<i16> = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).map(|x| x.counters).collect();
+    assert_eq!(bears, vec![1, 1], "{log:#?}");
 }

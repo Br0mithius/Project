@@ -1682,15 +1682,30 @@ static TARGET_PLAYER: std::sync::LazyLock<crate::abilities::Target> =
 /// "target opponent sacrifices a creature": one target player and nothing else targeted,
 /// which picks through `Game::player_target`. "And you gain N life" may follow (Vengeful
 /// Bloodwitch), as a `GainLife` effect of its own.
+fn text_has_each_gain(text: &str) -> bool {
+    text.contains("each player gains")
+}
+
 /// What an ability does, after its trigger condition ("when ~ enters, ") and an
 /// intervening "if it was kicked, " (the trigger carries that, `Pending::kicked`).
 fn after_trigger(body: &str) -> &str {
+    // ("I — Target opponent reveals their hand ...": a Saga chapter's number.)
+    let body = match body.split_once(" — ") {
+        Some((head, rest)) if !head.is_empty() && head.chars().all(|c| "ivx, ".contains(c)) => rest,
+        _ => body,
+    };
     let does = if ["when", "whenever", "at "].iter().any(|w| body.starts_with(w)) {
         body.split_once(", ").map_or(body, |x| x.1)
     } else {
         body
     };
-    does.strip_prefix("if it was kicked, ").unwrap_or(does)
+    let does = does.strip_prefix("if it was kicked, ").unwrap_or(does);
+    // ("You may pay {B}. If you do, target player loses 2 life": the payment is made as it
+    // resolves; what it does follows.)
+    match does.strip_prefix("you may pay {").and_then(|r| r.split_once(". if you do, ")) {
+        Some((cost, rest)) if !cost.contains(' ') => rest,
+        _ => does,
+    }
 }
 
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
@@ -1787,7 +1802,7 @@ fn attaches_to_target(text: &str) -> bool {
             .nth(1)
             .is_some_and(|r| r.split(['.', ';']).next().unwrap_or("").ends_with("you control"))
         && text.matches("target").count() == 1
-        && !["if it's a", " to it", "to that creature", "untap"]
+        && !["if it's a", " to it", "to that creature"]
             .iter()
             .any(|w| text.contains(w))
 }
@@ -1817,7 +1832,7 @@ fn returns_graveyard_card(text: &str) -> bool {
     let body = body.split(". if it's a ").next().unwrap_or(body);
     // ("Return target creature or planeswalker card with mana value 6 or less from your
     // graveyard to the battlefield": Rewrite Regrets; "return up to one target ...".)
-    let what = ["return target ", "return up to one target "]
+    let what = ["return target ", "return up to one target ", "return another target "]
         .iter()
         .find_map(|w| body.split_once(w).map(|x| x.1))
         .and_then(|r| r.split_once(" from your graveyard to ").map(|x| x.0));
@@ -1870,6 +1885,19 @@ pub fn untaps_one_target(text: &str) -> bool {
         && (rest.is_empty() || rest.starts_with("if that creature is a "))
 }
 
+/// "Exile (up to one) target card from a graveyard" and perhaps "if it was a creature
+/// card, ..." (Soul-Guide Lantern, Ambush Wolf, Scavenging Ooze): one card, chosen as the
+/// ability goes on the stack (`Game::grave_target`).
+pub fn exiles_one_graveyard_card(text: &str) -> bool {
+    let does = after_trigger(text.split_once(": ").map_or(text, |x| x.1));
+    (does.starts_with("exile target card from a graveyard")
+        || does.starts_with("exile up to one target card from a graveyard")
+        || does.starts_with("exile target card from an opponent's graveyard")
+        || does.starts_with("exile up to one target card from an opponent's graveyard"))
+        && does.matches("target").count() == 1
+        && !does.contains("each opponent")
+}
+
 /// "Return target creature to its owner's hand." and nothing else (Unsummon): one target,
 /// bounced as the spell resolves (CR 608.2b), chosen as it is cast.
 pub fn bounces_one_target(text: &str) -> bool {
@@ -1878,6 +1906,11 @@ pub fn bounces_one_target(text: &str) -> bool {
     // opponent controls to its owner's hand" - Bigfin Bouncer, Harbinger of the Tides.)
     let does = after_trigger(body);
     let does = does.strip_prefix("you may ").unwrap_or(does).trim_end_matches('.');
+    // Riders that choose nothing: "Surveil 1" (Diviner of Victory), "If you do, put a +1/+1
+    // counter on ~" (Mirkwood Nurturer), an activation restriction (Rescue Girl).
+    let does = [". surveil 1", ". scry 1", ". if you do, put a +1/+1 counter on ~", ". activate only during your turn"]
+        .iter()
+        .fold(does, |d, w| d.strip_suffix(w).unwrap_or(d));
     // ("Return up to one (other) target permanent you control" - Mischievous Pup - and
     // "up to one target nonland, nontoken permanent" - Justice: one target, perhaps none;
     // `Target::other` keeps the source out.)
@@ -1895,6 +1928,14 @@ pub fn bounces_one_target(text: &str) -> bool {
         // library" (Uneasy Partings): the same one target, put back another way.
         does.strip_prefix("target ")
             .and_then(|r| r.strip_suffix("'s owner puts it on their choice of the top or bottom of their library"))
+    })
+    .or_else(|| {
+        // "The owner of up to one other target nonland permanent puts it on ..." (Plan for
+        // All Outcomes).
+        ["the owner of target ", "the owner of up to one target ", "the owner of up to one other target "]
+            .iter()
+            .find_map(|w| does.strip_prefix(w))
+            .and_then(|r| r.strip_suffix(" puts it on their choice of the top or bottom of their library"))
     })
     .is_some_and(|what| !what.contains('.') && !what.contains("target") && !what.contains(" and "))
 }
@@ -2036,8 +2077,22 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.modal {
         return Err(G::Modal);
     }
-    if ab.pay.is_some() {
-        return Err(G::Pays);
+    // "Whenever ~ attacks, you may pay {R}. If you do, target creature can't block this
+    // turn" (Frenzied Goblin): the target is chosen as the trigger goes on the stack (CR
+    // 603.3d), the mana paid as it resolves. Only a plain mana payment before all of the
+    // effects; others (sacrifices, "when you do") still choose on resolution.
+    if let Some(pc) = &ab.pay {
+        let plain_pay = pc.optional
+            && pc.cond.is_none()
+            && matches!(&pc.cost, ResCost::Mana(m) if !m.x)
+            && pc.skip_from == 0
+            && pc.first == 0
+            && announces_on_stack(&ab.trig)
+            && ab.text.contains(". if you do, ")
+            && !ab.text.contains("when you do");
+        if !plain_pay {
+            return Err(G::Pays);
+        }
     }
     // "If that creature is a Bear, put a +1/+1 counter on it", "if it's a Zombie card, draw
     // a card": a gated rider on what the ability did (`Game::focus_is`, `last_targets`),
@@ -2131,6 +2186,22 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 .any(|k| text.contains(&format!("{k} counter on")))
     };
     let only = (0..ab.effects.len()).filter(|&k| !gated(k)).count() == 1;
+    // What may follow one target and choose nothing: a scry or surveil, a counter on the
+    // source, a fixed life gain (Diviner of Victory, Mirkwood Nurturer, Scavenging Ooze).
+    let riders_only = ab.effects.len() > 1
+        && ab.effects[1..].iter().all(|e| match e {
+            Effect::Scry(n) => !n.x,
+            Effect::PlusCounters { to, .. } => to.kind == Kind::It && !to.restr.has(PREV) && !to.mass,
+            Effect::GainLife(n) => !n.x && !text_has_each_gain(&ab.text),
+            _ => false,
+        });
+    let bounce_riders = riders_only && matches!(ab.effects.first(), Some(Effect::Bounce(_)));
+    // ("Return target permanent card from your graveyard to your hand. You gain 4 life"
+    // - Restore with Empathy; "... Put two +1/+1 counters on ~" - Unliving Legionnaire.)
+    let grave_riders = riders_only
+        && matches!(ab.effects.first(), Some(Effect::Regrowth | Effect::Reanimate))
+        && returns_graveyard_card(&ab.text);
+    let ooze = riders_only && ab.text.contains("from a graveyard. if it was a creature card");
     // What may follow a destroy or exile and still let it announce: the destroyed or exiled
     // permanent's controller gets a token or gains life (Beast Within, Swords to
     // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
@@ -2180,7 +2251,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let mut prev: Option<&crate::abilities::Target> = None;
     let mut attach_prev = false;
     for (k, e) in ab.effects.iter().enumerate() {
-        if gated(k) {
+        if gated(k) || (bounce_riders || ooze || grave_riders) && k > 0 {
             continue;
         }
         let slot = |target, harmful, kind| Slot {
@@ -2229,6 +2300,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     continue;
                 }
             }
+            // "Attach it to target creature you control. Untap that creature" (Super Suit).
+            if matches!(e, Effect::Untap(_)) && text.trim_end_matches('.').ends_with(". untap that creature") {
+                continue;
+            }
         }
         if removal_first && k > 0 {
             continue;
@@ -2248,7 +2323,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
         let (t, harmful, kind) = match e {
-            Effect::Reanimate | Effect::Regrowth if only && returns_graveyard_card(text) => {
+            Effect::Reanimate | Effect::Regrowth if (only || grave_riders) && returns_graveyard_card(text) => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
@@ -2281,6 +2356,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // "(When ~ enters,) target creature (an opponent controls) gets -1/-0 until end
             // of turn" (Burrog Befuddler, Fleeting Distraction): one creature, picked as
             // the resolution's own `choose` does.
+            Effect::Rule(l) if (only || ooze) && l == "exiles a graveyard card" && exiles_one_graveyard_card(text) => {
+                out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
+                continue;
+            }
             Effect::Untap(t) if only && untaps_one_target(text) => {
                 out.push(slot(t, false, SlotKind::Perm));
                 continue;
@@ -2316,7 +2395,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 continue;
             }
             // "Return target creature to its owner's hand" (Unsummon): a plain pick.
-            Effect::Bounce(t) if only && bounces_one_target(text) => {
+            Effect::Bounce(t) if (only || bounce_riders) && bounces_one_target(text) => {
                 (t, t.whose != Whose::Yours, SlotKind::Pick)
             }
             Effect::Blink if only && blinks_one_target(text) => {
@@ -2370,7 +2449,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             _ => return Err(G::Effect(k)),
         };
-        if !plain(t) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
+        // ("Put a +1/+1 counter on each of up to two target creatures": a counter pick of
+        // two, held as one slot of two ids - `Game::stored_now` takes `count` of them.)
+        let two_counters = kind == SlotKind::Pick
+            && matches!(e, Effect::PlusCounters { .. })
+            && t.count == 2
+            && plain(&crate::abilities::Target { count: 1, ..*t });
+        if !(plain(t) || two_counters) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
             return Err(G::NotPlain(k));
         }
         out.push(slot(t, harmful, kind));
