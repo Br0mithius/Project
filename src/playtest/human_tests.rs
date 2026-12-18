@@ -623,6 +623,7 @@ fn fire(g: &mut Game, id: u32, what: &str) {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
     });
     g.run_pending();
     g.sba();
@@ -3869,6 +3870,7 @@ fn a_jace_tokens_ability_on_the_stack_is_named_after_the_token() {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
         }),
     });
     let v = g.view();

@@ -1241,7 +1241,12 @@ impl<'a> Game<'a> {
             && ctx.text.contains("that player controls")
             && trigger_part(ctx.text).contains("deals combat damage to a player")
         {
-            let hit = self.src_perm(ctx).map_or(0, |s| s.hit_turn);
+            // (The player it hit as it triggered, CR 603.7c; else, the players it hit
+            // this turn.)
+            let hit = match self.ext.that_player {
+                Some(p) => 1u8 << p.min(7),
+                None => self.src_perm(ctx).map_or(0, |s| s.hit_turn),
+            };
             c.retain(|&i| hit & (1 << self.perms[i].ctrl.min(7)) != 0);
         }
         // "Each creature except for tokens you control" (Ajani Unrelenting).
@@ -1477,6 +1482,7 @@ impl<'a> Game<'a> {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
         });
         true
     }
@@ -1710,7 +1716,7 @@ impl<'a> Game<'a> {
                 | SlotKind::Fighter
                 | SlotKind::Keywords
                 | SlotKind::Perm => super::audit::effect_kind(effect),
-                SlotKind::Pick | SlotKind::Shrink => super::audit::effect_kind(effect),
+                SlotKind::Pick | SlotKind::Shrink | SlotKind::Divided => super::audit::effect_kind(effect),
                 SlotKind::Same => self.effect_kind,
             };
             // The same setup as the effect's own (`Effect::Destroy`, `Effect::Exile`).
@@ -1779,6 +1785,15 @@ impl<'a> Game<'a> {
                     self.ext.announce_out.clear();
                     self.apply(ctx, effect);
                     self.last_excess = excess;
+                    std::mem::take(&mut self.ext.announce_out)
+                }
+                // Divided damage: the effect picks its targets and split (`Effect::Damage`
+                // under `announcing`).
+                SlotKind::Divided => {
+                    self.ext.announce_out.clear();
+                    self.ext.announce_division.clear();
+                    self.apply(ctx, effect);
+                    out.division = std::mem::take(&mut self.ext.announce_division);
                     std::mem::take(&mut self.ext.announce_out)
                 }
                 // A fight chooses as the effect does (a fight its creature wins), judging
@@ -2861,6 +2876,7 @@ impl<'a> Game<'a> {
         self.ext.dmg_hits.clear();
         self.ext.not_targets.clear();
         self.ext.resolving_kicked = pend.kicked;
+        self.ext.that_player = pend.that_player;
         // (effect, the text and card restriction it resolves with): a mode reads its own.
         let mut chosen_modes: Option<String> = None;
         let picks: Vec<(usize, &str, crate::restrict::Restr)> = if ab.modal {
@@ -3496,7 +3512,9 @@ impl<'a> Game<'a> {
             Trig::Activated { .. } | Trig::Loyalty(_) | Trig::PowerUp(_)
         );
         let o = std::mem::replace(&mut self.ext.forced_pick, triggered);
+        let tp = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         let a = self.announce_targets_of(&ctx, ab, &slots, (pend.card, pend.back));
+        self.ext.that_player = tp;
         self.ext.forced_pick = o;
         self.cause = outer;
         Some(a)
@@ -3781,6 +3799,7 @@ impl<'a> Game<'a> {
                             overloaded: false,
                             x: None,
                             cast: false,
+                            that_player: None,
                         });
                         if sac {
                             if let Some(j) = self.idx(x.id) {
@@ -3810,6 +3829,7 @@ impl<'a> Game<'a> {
                                 overloaded: false,
                                 x: None,
                                 cast: false,
+                                that_player: None,
                             });
                         }
                     }
@@ -4029,6 +4049,7 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: None,
                     cast: false,
+                    that_player: None,
                 });
             }
         }
@@ -4402,6 +4423,7 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: None,
                     cast: false,
+                    that_player: None,
                 });
             }
         }
@@ -5169,15 +5191,36 @@ impl<'a> Game<'a> {
                     return;
                 }
                 // "8 damage divided as you choose among any number of target creatures and/or
-                // planeswalkers" (Chandra, Flameshaper): lethal damage to the opponents' best
-                // ones in turn, what is left over to the first.
-                if text.contains("damage divided as you choose among any number of target")
-                    && matches!(
-                        to.kind,
-                        Kind::Creature | Kind::CreatureOrPlaneswalker | Kind::Planeswalker
-                    )
+                // planeswalkers" (Chandra, Flameshaper), "3 damage divided as you choose among
+                // one, two, or three targets" (Gandalf, Spark Starter): lethal damage to the
+                // opponents' best ones in turn, what is left over to the first. The targets
+                // and the split are announced (CR 601.2d); a target that is gone or illegal as
+                // it resolves gets nothing, and its share goes nowhere (CR 608.2b).
+                let any_three = to.kind == Kind::AnyTarget
+                    && text.contains("damage divided as you choose among one, two, or three targets");
+                if any_three
+                    || text.contains("damage divided as you choose among any number of target")
+                        && matches!(
+                            to.kind,
+                            Kind::Creature | Kind::CreatureOrPlaneswalker | Kind::Planeswalker
+                        )
                 {
                     let t1 = Target { count: 1, ..*to };
+                    let division = self.ext.stored_targets.as_ref().map(|a| a.division.clone());
+                    if let Some(ids) = self.take_stored_slot() {
+                        for (id, k) in ids.into_iter().zip(division.unwrap_or_default()) {
+                            match subject_player(id) {
+                                Some(o) if self.players.get(o).is_some_and(|p| p.alive) => {
+                                    self.note(|| format!("    {} damage aimed at P{}", k, o));
+                                    self.hurt_player(ctx, o, k);
+                                }
+                                None if self.legal_now(ctx, &t1, id) => self.hurt(ctx, id, k),
+                                _ => self.note(|| "    (its target is gone or no longer legal)".into()),
+                            }
+                        }
+                        return;
+                    }
+                    let most = if any_three { 3 } else { usize::MAX };
                     let mut cands: Vec<usize> = self
                         .candidates(ctx, &t1, true)
                         .into_iter()
@@ -5195,7 +5238,7 @@ impl<'a> Game<'a> {
                         } else {
                             x.loyalty.max(1) as i32
                         };
-                        if need <= left && !(x.is_creature() && x.has(INDESTRUCTIBLE)) {
+                        if plan.len() < most && need <= left && !(x.is_creature() && x.has(INDESTRUCTIBLE)) {
                             plan.push((x.id, need));
                             left -= need;
                         }
@@ -5203,11 +5246,14 @@ impl<'a> Game<'a> {
                     if left > 0 {
                         match plan.first_mut() {
                             Some(first) => first.1 += left,
-                            None => plan.extend(cands.first().map(|&i| (self.perms[i].id, left))),
+                            None if !any_three => {
+                                plan.extend(cands.first().map(|&i| (self.perms[i].id, left)))
+                            }
+                            None => {}
                         }
                     }
                     // The player at the table divides it among any legal targets.
-                    let plan = if self.is_human(me) {
+                    let mut plan = if self.is_human(me) {
                         let mut all = self.candidates(ctx, &t1, true);
                         for i in self.candidates(ctx, &t1, false) {
                             if !all.contains(&i) {
@@ -5218,14 +5264,42 @@ impl<'a> Game<'a> {
                     } else {
                         plan
                     };
+                    // Nothing it kills (or no permanent the player at the table picked):
+                    // all of it to one target, a player perhaps, as other damage is aimed.
+                    if any_three && plan.is_empty() {
+                        match self.h_damage_target(ctx, &t1, n) {
+                            ai::Hit::Player(o) => plan.push((player_subject(o), n)),
+                            ai::Hit::Perm(id) => plan.push((id, n)),
+                            ai::Hit::None => {}
+                        }
+                    }
                     for (id, k) in plan {
+                        if let Some(o) = subject_player(id) {
+                            self.spell_target_chosen(None, Some(o));
+                            self.note(|| format!("    {} damage aimed at P{}", k, o));
+                            if self.ext.announcing {
+                                self.ext.announce_out.push(id);
+                                self.ext.announce_division.push(k);
+                            } else {
+                                self.hurt_player(ctx, o, k);
+                            }
+                            continue;
+                        }
                         let Some(i) = self.idx(id) else { continue };
-                        if !self.ward_target(me, i) {
+                        if self.auditing() {
+                            self.audit_targets(me, &[id], true, &[]);
+                        }
+                        if self.perms[i].ctrl as usize != me && !self.ward_target(me, i) {
                             continue;
                         }
                         self.actor = me as u8;
                         self.emit_targeted(id);
-                        self.hurt(ctx, id, k);
+                        if self.ext.announcing {
+                            self.ext.announce_out.push(id);
+                            self.ext.announce_division.push(k);
+                        } else {
+                            self.hurt(ctx, id, k);
+                        }
                     }
                     return;
                 }
@@ -6283,7 +6357,7 @@ impl<'a> Game<'a> {
                     // Dictate of Kruphix: the player whose draw step it is.
                     let a = self.active;
                     self.draw(a, n);
-                } else if targets_one_player(ctx.text, e) {
+                } else if targets_one_player(ctx.text, e) || super::compile::draws_and_loses(ctx.text) {
                     // "Target player draws N cards" (Super-Skrull): the bot names itself.
                     let o = self.player_target(ctx, |_| Some(me));
                     if self.ext.announcing {
@@ -7038,6 +7112,11 @@ impl<'a> Game<'a> {
                 if text.contains("each player gains") {
                     for p in 0..self.players.len() {
                         self.gain_life(p, k);
+                    }
+                } else if super::compile::target_player_gains(text) {
+                    // "Target player gains 2 life" (Meager Meal): the bot names itself.
+                    if let Some(o) = self.player_target(ctx, |_| Some(me)) {
+                        self.gain_life(o, k);
                     }
                 } else {
                     self.gain_life(me, k);
@@ -10165,6 +10244,7 @@ impl<'a> Game<'a> {
                     overloaded,
                     x,
                     cast: false,
+                    that_player: None,
                 });
             }
         }
@@ -10468,6 +10548,7 @@ impl<'a> Game<'a> {
                             overloaded: false,
                             x: None,
                             cast: false,
+                            that_player: None,
                         });
                     }
                 }
@@ -11774,8 +11855,18 @@ impl<'a> Game<'a> {
                 self.lose_life(me, n);
             }
             l if l.starts_with("you lose ") => {
+                // "Target player draws three cards and loses 3 life": the player who drew
+                // (the slot of the draw again, `SlotKind::Same`).
+                let who = if super::compile::draws_and_loses(ctx.text) {
+                    match self.player_target(ctx, |_| Some(me)) {
+                        Some(o) => o,
+                        None => return,
+                    }
+                } else {
+                    me
+                };
                 if let Some(n) = l.split_whitespace().nth(2).and_then(|d| d.parse().ok()) {
-                    self.lose_life(me, n);
+                    self.lose_life(who, n);
                 }
             }
             _ => {}

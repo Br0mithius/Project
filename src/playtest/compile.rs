@@ -1497,6 +1497,10 @@ pub enum SlotKind {
     /// "~ deals N damage to any target / target creature ...": one target, which may be a
     /// player (kept as `state::player_subject`).
     Damage,
+    /// "N damage divided as you choose among one, two, or three targets / any number of
+    /// target creatures": the targets and the split, both announced (CR 601.2d), the split
+    /// in `Announced::division`.
+    Divided,
     /// Chosen by a plain `pick`: "target creature gets +N/+N", "gains <keywords>", "put a
     /// +1/+1 counter on target creature".
     Pick,
@@ -1712,6 +1716,34 @@ fn after_trigger(body: &str) -> &str {
     }
 }
 
+/// "Target player draws three cards and loses 3 life" (Ancestral Craving): one player for
+/// both effects (`SlotKind::Same` on the loss).
+pub fn draws_and_loses(text: &str) -> bool {
+    let body = text.split_once(": ").map_or(text, |x| x.1);
+    let does = after_trigger(body);
+    does.starts_with("target player draws ")
+        && does.contains(" cards and loses ")
+        && text.matches("target").count() == 1
+}
+
+/// "... Target player gains 2 life." (Meager Meal) after an effect of its own target: the
+/// gain is the player's.
+pub fn target_player_gains(text: &str) -> bool {
+    text.matches("target player").count() == 1
+        && text.contains(". target player gains ")
+        && !text.contains("target opponent")
+}
+
+/// "Deals N damage divided as you choose among one, two, or three targets" (Gandalf, Spark
+/// Starter) or "among any number of target creatures and/or planeswalkers" (Chandra,
+/// Flameshaper): the shapes `Effect::Damage` divides (CR 601.2d).
+pub fn divides_damage(text: &str) -> bool {
+    text.matches("target").count() == 1
+        && !text.contains("when you do")
+        && (text.contains(" damage divided as you choose among one, two, or three targets")
+            || text.contains(" damage divided as you choose among any number of target creatures"))
+}
+
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // (What a token's quoted ability says is not this ability's: The Void "attacks each
@@ -1794,7 +1826,6 @@ const LOCK_NOT_YET: &[&str] = &[
     "for each opponent",
     "loses all abilities until end of turn",
     "stun counters on it",
-    "one or two",
 ];
 
 /// "When this Equipment enters, attach it to target creature (Dwarf, Pirate) you control":
@@ -1899,7 +1930,8 @@ pub fn exiles_one_graveyard_card(text: &str) -> bool {
         || does.starts_with("exile target card from an opponent's graveyard")
         || does.starts_with("exile up to one target card from an opponent's graveyard"))
         && does.matches("target").count() == 1
-        && !does.contains("each opponent")
+        // ("... Each opponent loses 2 life" after it - Gollum the Abandoned - targets nothing.)
+        && !does.split(". each opponent loses ").next().unwrap_or(does).contains("each opponent")
 }
 
 /// "Return target creature to its owner's hand." and nothing else (Unsummon): one target,
@@ -2150,6 +2182,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             .starts_with("target player investigates. ")
         && ab.text.matches("target player").count() == 1
         && !ab.text.contains("target opponent");
+    let draw_lose = draws_and_loses(&ab.text)
+        && matches!(ab.effects.as_slice(), [Effect::Draw { amount, .. }, Effect::Rule(l)] if !amount.x && l.starts_with("you lose "));
+    let gain_target = target_player_gains(&ab.text)
+        && ab.effects.len() == 2
+        && matches!(ab.effects[1], Effect::GainLife(n) if !n.x);
     let one_player = ab.effects.iter().filter(|e| !gains(e)).count() == 1
         && ab.effects.iter().filter(|e| !gains(e)).all(|e| targets_one_player(&ab.text, e))
         && !ab.text.contains("each player gains");
@@ -2183,6 +2220,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(plays_grave_card && **w == "target equipment")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             && !(player_first && **w == "target player")
+            && !((draw_lose || gain_target) && **w == "target player")
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -2212,6 +2250,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::Scry(n) => !n.x,
             Effect::PlusCounters { to, .. } => to.kind == Kind::It && !to.restr.has(PREV) && !to.mass,
             Effect::GainLife(n) => !n.x && !text_has_each_gain(&ab.text),
+            // "... Each opponent loses 2 life" (Gollum the Abandoned): no target.
+            Effect::Drain { amount, each: true } => {
+                !amount.x && ab.text.contains(". each opponent loses ") && ab.text.matches("target").count() == 1
+            }
             _ => false,
         });
     let bounce_riders = riders_only && matches!(ab.effects.first(), Some(Effect::Bounce(_)));
@@ -2220,7 +2262,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let grave_riders = riders_only
         && matches!(ab.effects.first(), Some(Effect::Regrowth | Effect::Reanimate))
         && returns_graveyard_card(&ab.text);
-    let ooze = riders_only && ab.text.contains("from a graveyard. if it was a creature card");
+    let ooze = riders_only
+        && (ab.text.contains("from a graveyard. if it was a creature card")
+            || matches!(&ab.effects[0], Effect::Rule(l) if l == "exiles a graveyard card")
+                && ab.effects[1..].iter().all(|e| matches!(e, Effect::Drain { .. })));
     // What may follow a destroy or exile and still let it announce: the destroyed or exiled
     // permanent's controller gets a token or gains life (Beast Within, Swords to
     // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
@@ -2296,6 +2341,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // What may follow on a target already chosen: a second effect on the same target,
         // which takes the first's choice; "it gains hexproof" (the target just chosen, read
         // back by `prev_ids`); "you gain 2 life" (no target).
+        if draw_lose {
+            out.push(slot(&*TARGET_PLAYER, false, if k == 0 { SlotKind::Player } else { SlotKind::Same }));
+            continue;
+        }
+        if gain_target && k == 1 {
+            out.push(slot(&*TARGET_PLAYER, false, SlotKind::Player));
+            continue;
+        }
         if let Some(p) = prev {
             match e {
                 Effect::Pump { to, .. } if pump_ok && to == p => {
@@ -2452,6 +2505,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(to, true, SlotKind::Damage));
                 continue;
             }
+            Effect::Damage { amount, .. } if only && !amount.x && divides_damage(text) => {
+                out.push(slot(&*ANY_CREATURE, true, SlotKind::Divided));
+                continue;
+            }
             Effect::Damage { to, .. } if several_damage => {
                 let n = if k == 0 { 1 } else { 2 };
                 for _ in 0..n {
@@ -2508,8 +2565,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         };
         // ("Put a +1/+1 counter on each of up to two target creatures": a counter pick of
         // two, held as one slot of two ids - `Game::stored_now` takes `count` of them.)
+        // ("Tap one or two target creatures" - Gaze in Wonder: the same, a tap of two.)
         let two_counters = kind == SlotKind::Pick
-            && matches!(e, Effect::PlusCounters { .. })
+            && (matches!(e, Effect::PlusCounters { .. })
+                || matches!(e, Effect::Lock { .. }) && text.contains("tap one or two target creatures"))
             && t.count == 2
             && plain(&crate::abilities::Target { count: 1, ..*t });
         if !(plain(t) || two_counters) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {

@@ -192,3 +192,10 @@ hero	9423	9423	PR 191 reviewer (SIM 41): Thanos 75 hero peer field, 20k	2026-12-
 hero	9417	9417	S3a several targets (author, SIM 42): Thanos 75 hero peer field, 20k, main vs PR	2026-12-18	19.38 vs 19.36
 fuzz	651	653	S3a several targets (author): human_fuzz 300x3 league decks + Thanos 75 with Panther Pounce, Drakuseth, Hapatra, Trygon Predator	2026-12-18	0 failures
 checked	9505	9505	S3a several targets (author): checked verify-recalc, smoke hero 3,000 games	2026-12-18	no panic
+identity	7741	7742	PR 194 reviewer (SIM 42): log hashes vs main 653a979, 10k each	2026-12-18	5,308 / 3,738 games change; every deck within 0.11
+builder_gate	1045	1046	PR 194 reviewer (SIM 42): paired Thanos 75 gate	2026-12-18	PR minus main 0.00 / +0.01
+hero	9424	9424	PR 194 reviewer (SIM 42): Thanos 75 hero peer field, 20k	2026-12-18	19.36 both
+hero	9418	9418	SIM 43 (author): smoke hero (Thanos 75 + the changed cards), 10k, SIM 42 vs 43	2026-12-18	15.39 both; 1,431 / 3,000 logs differ
+hero	9419	9419	SIM 43 (author): Thanos 75 hero peer field, 20k, SIM 42 vs 43	2026-12-18	19.07 both
+fuzz	654	656	SIM 43 (author): human_fuzz 300x3 league decks + smoke43	2026-12-18	0 failures
+checked	9506	9506	SIM 43 (author): checked verify-recalc, smoke43 hero 3,000 games	2026-12-18	no panic

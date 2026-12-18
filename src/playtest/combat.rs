@@ -537,6 +537,7 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
                     });
                 }
             }
@@ -766,6 +767,7 @@ impl<'a> Game<'a> {
                                 overloaded: false,
                                 x: None,
                                 cast: false,
+                                that_player: None,
                             });
                         }
                     }
@@ -1285,6 +1287,8 @@ impl<'a> Game<'a> {
         // All the combat damage each source dealt this step ("put that many +1/+1 counters
         // on it": Quilled Greatwurm).
         let mut totals: std::collections::HashMap<u32, i32> = std::collections::HashMap::new();
+        // The player each source dealt combat damage to (`Pending::that_player`).
+        let mut hit_player: std::collections::HashMap<u32, u8> = std::collections::HashMap::new();
         for &(src, n) in &to_others {
             *totals.entry(src).or_insert(0) += n;
         }
@@ -1328,6 +1332,7 @@ impl<'a> Game<'a> {
                 lifelink.push((ctrl as usize, n, src));
             }
             *totals.entry(src).or_insert(0) += n;
+            hit_player.entry(src).or_insert(p as u8);
             if let Some(si) = self.idx(src) {
                 self.perms[si].hit_turn |= 1 << p.min(7);
                 self.perms[si].ever_hit = true;
@@ -1398,6 +1403,7 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: hit_player.get(&id).copied(),
                     });
                 }
             }
