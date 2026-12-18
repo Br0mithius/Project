@@ -2549,9 +2549,13 @@ impl<'a> Game<'a> {
         if let Some(id) = src {
             self.ext.resolving.push(id);
         }
+        // ("That player" of this trigger, from before its targets are checked (CR 608.2b)
+        // until it is done; then the outer resolution's again.)
+        let outer_that = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         self.ext.resolving_depth += 1;
         self.resolve_pending_inner(pend);
         self.ext.resolving_depth -= 1;
+        self.ext.that_player = outer_that;
         if let Some(id) = src {
             if let Some(k) = self.ext.resolving.iter().rposition(|&x| x == id) {
                 self.ext.resolving.remove(k);
@@ -2876,7 +2880,6 @@ impl<'a> Game<'a> {
         self.ext.dmg_hits.clear();
         self.ext.not_targets.clear();
         self.ext.resolving_kicked = pend.kicked;
-        self.ext.that_player = pend.that_player;
         // (effect, the text and card restriction it resolves with): a mode reads its own.
         let mut chosen_modes: Option<String> = None;
         let picks: Vec<(usize, &str, crate::restrict::Restr)> = if ab.modal {

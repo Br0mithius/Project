@@ -2948,3 +2948,53 @@ fn that_player_is_the_one_hit_as_it_triggered() {
     assert!(g.idx(r1).is_some(), "not P1's: {log:#?}");
     assert!(g.idx(r2).is_none(), "P2's: {log:#?}");
 }
+
+/// Two Trygon triggers, each for the player its Trygon hit: the second to resolve checks
+/// its target with its own "that player", not the one the first left behind (CR 608.2b).
+#[test]
+fn each_trigger_checks_its_target_with_its_own_that_player() {
+    let d0: &'static Prepared = Box::leak(Box::new(prep(&[card(
+        "Trygon",
+        "{1}{G}{U}",
+        "Creature — Beast",
+        "Flying\nWhenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls.",
+        Some(("2", "3")),
+    )])));
+    let d1: &'static Prepared = Box::leak(Box::new(prep(&[card("Relic", "{3}", "Artifact", "", None)])));
+    let mut g = game(&[d0, d1, d1]);
+    let a = put(&mut g, 0, 0);
+    let b = put(&mut g, 0, 0);
+    let r1 = put(&mut g, 1, 0);
+    let r2 = put(&mut g, 2, 0);
+    let ability = g.players[0].cards[0]
+        .abilities
+        .iter()
+        .position(|x| x.text.contains("that player controls"))
+        .unwrap() as u16;
+    for (src, p) in [(a, 1u8), (b, 2u8)] {
+        let i = g.idx(src).unwrap();
+        g.perms[i].hit_turn = 1 << p;
+        g.pending.push(Pending {
+            ctrl: 0,
+            source: Some(src),
+            card: (0, 0),
+            back: false,
+            ability,
+            snapshot: None,
+            subject: Some(src),
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+            that_player: Some(p),
+        });
+    }
+    g.log = Some(Vec::new());
+    g.run_pending();
+    let log = g.log.take().unwrap();
+    assert!(g.idx(r1).is_none() && g.idx(r2).is_none(), "both destroyed: {log:#?}");
+    assert_eq!(g.ext.that_player, None, "nothing left behind: {log:#?}");
+}

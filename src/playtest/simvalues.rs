@@ -263,7 +263,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    creatures", a graveyard exile with "each opponent loses 2 life" (Gollum the
 //    Abandoned). Trygon Predator's "that player" is the player it hit as it triggered
 //    (`Pending::that_player`, CR 603.7c). Against the first part: peer games identical
-//    (seed 7002), league 5 of 10k change (7001, within 0.02); Thanos 75 hero 19.07 both
+//    (seed 7002), league 1 of 10k changes (7001); Thanos 75 hero 19.07 both
 //    (9419).
 pub const SIM_VERSION: u32 = 42;
 
