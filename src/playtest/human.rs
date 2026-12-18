@@ -618,7 +618,9 @@ impl<'a> Game<'a> {
         self.rng = Rng::new(seed);
         for p in 0..self.players.len() {
             let mut lib = std::mem::take(&mut self.players[p].library);
-            // (Hands are card indices into the player's own list, like the library.)
+            // (Hands are card indices into the player's own list, like the library.) Only
+            // hands are re-dealt: other hidden cards (face-down exile, e.g. foretold) stay
+            // where they are, so the play-outs still know those.
             let hidden = if fair && p != seat {
                 let hand = std::mem::take(&mut self.players[p].hand);
                 let n = hand.len();

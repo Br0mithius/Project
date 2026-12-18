@@ -3943,6 +3943,37 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     assert_eq!(a, b, "a fair fork is repeatable from its seed");
     assert_eq!(a[..at[k]], log[..at[k]], "the game is unchanged up to the fork");
     assert_ne!(a, plain, "the fair fork re-deals the opponents' hands");
+    // At the fork itself: the seat keeps its own hand, the opponents' hands are re-dealt.
+    let hands = |dump: &str| -> Vec<String> {
+        dump.lines().filter(|l| l.trim_start().starts_with("hand:")).map(String::from).collect()
+    };
+    let at_fork = |fair: bool| {
+        let io = Rc::new(ScriptIo {
+            answers: RefCell::new(answers[..k].to_vec().into()),
+            stop_when_done: true,
+            ..Default::default()
+        });
+        let shared = SharedIo(io.clone());
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            play_forked_with(&setup, &db, Box::new(shared), Some((k, 77)), fair);
+        }));
+        let d = io.dump.borrow().clone().expect("a dump at the fork");
+        hands(&d)
+    };
+    let short = Report {
+        note: String::new(),
+        setup: setup.clone(),
+        answers: answers[..k].to_vec(),
+    };
+    let before = hands(&replay(&short, &db).dump.expect("a dump at k"));
+    let (fair_h, plain_h) = (at_fork(true), at_fork(false));
+    assert_eq!(before.len(), 4);
+    assert_eq!(fair_h[setup.seat], before[setup.seat], "the seat keeps its own hand");
+    assert_eq!(plain_h, before, "a plain fork re-deals no hand");
+    assert!(
+        (0..4).any(|p| p != setup.seat && fair_h[p] != before[p]),
+        "a fair fork re-deals the opponents' hands"
+    );
     // Hint play-outs at question k: every option on each play-out's luck.
     let report = Report {
         note: String::new(),
