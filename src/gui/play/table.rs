@@ -1868,10 +1868,14 @@ impl GuiApp {
                             }
                         }
                         ui.separator();
-                        if ui.button(RichText::new("Concede").color(BAD)).clicked() {
-                            clicks.push(Click::Send(Answer::Concede));
-                            ui.close();
-                        }
+                        // Conceding ends the game: it asks once more.
+                        ui.menu_button(RichText::new("Concede...").color(BAD), |ui| {
+                            if ui.button(RichText::new("Yes, concede the game").color(BAD)).clicked()
+                            {
+                                clicks.push(Click::Send(Answer::Concede));
+                                ui.close();
+                            }
+                        });
                     });
                 }
                 Ask::Attack {
@@ -2304,7 +2308,7 @@ impl GuiApp {
                             send = Some(a.clone());
                         }
                     }
-                    if ui.small_button("Cancel").clicked() {
+                    if small_btn(ui, "Cancel").clicked() {
                         close = true;
                     }
                 });

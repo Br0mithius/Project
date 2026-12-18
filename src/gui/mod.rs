@@ -5805,7 +5805,6 @@ fn columns_or_stack(ui: &mut Ui, n: usize, mut f: impl FnMut(usize, &mut Ui)) {
     }
 }
 
-/// A small - or + button: compact on the desktop, finger-sized on a phone.
 /// A small button on the desktop; on a phone a normal touch-sized one (a small button is
 /// about 18 px tall there, too small for a finger).
 pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
@@ -5816,6 +5815,7 @@ pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui:
     }
 }
 
+/// A small - or + button: compact on the desktop, finger-sized on a phone.
 fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     if GuiApp::narrow(ui) {
         ui.add(egui::Button::new(text).min_size(vec2(36.0, 36.0)))
