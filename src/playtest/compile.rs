@@ -1613,6 +1613,26 @@ static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
 /// battlefield ..." (Roll-Roll-Roll-Roll's chapters), "exile up to one other target nonland
 /// permanent you control, then return that card" (The Mind Stone): one target of ours,
 /// blinked (not the source: `Game::blink_target`).
+/// "Exile another target nonland, nontoken permanent. Return that card to the battlefield
+/// under its owner's control at the beginning of the next end step" (Wiccan, Rising
+/// Magician): anyone's permanent, back at the end step.
+pub(crate) fn blinks_anyones(text: &str) -> bool {
+    after_trigger(text).trim_end_matches('.')
+        == "exile another target nonland, nontoken permanent. return that card to the battlefield under its owner's control at the beginning of the next end step"
+}
+
+/// Another nonland, nontoken permanent, anyone's: `blinks_anyones`'s slot.
+pub(crate) static ANYONES_OTHER_NONLAND: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::NonlandPermanent,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: true,
+        restricted: true,
+        count: 1,
+        restr: crate::restrict::Restr::read("nontoken"),
+    });
+
 fn blinks_one_target(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     let body = body.split_once(" — ").map_or(body, |x| x.1);
@@ -2256,6 +2276,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let per_opponent = ab.text.contains("for each opponent, ");
     let returns = returns_graveyard_card(&ab.text)
         || blinks_one_target(&ab.text)
+        || blinks_anyones(&ab.text)
         || bounces_one_target(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
@@ -2279,6 +2300,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let two_players_draw = matches!(ab.effects.as_slice(), [Effect::Draw { .. }])
         && ab.text.split_once(": ").map_or(ab.text.as_str(), |x| x.1).trim_end_matches('.')
             == "two target players each draw a card";
+    // "Choose target creature you control. Until end of turn, double its power and
+    // toughness and it gains trample" (World War Hulk III): one creature of ours, which
+    // every effect after it means (`Game::pick`).
+    let doubles_chosen = after_trigger(ab.text.split_once(" — ").map_or(ab.text.as_str(), |x| x.1)).starts_with(
+        "choose target creature you control. until end of turn, double its power and toughness",
+    ) && ab.text.matches("target").count() == 1;
     let gain_target = target_player_gains(&ab.text)
         && ab.effects.len() == 2
         && matches!(ab.effects[1], Effect::GainLife(n) if !n.x);
@@ -2317,6 +2344,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(player_first && **w == "target player")
             && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
             && !(rebuke && **w == "return")
+            && !(doubles_chosen && **w == "choose target creature you control.")
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -2484,6 +2512,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             continue;
         }
+        if doubles_chosen {
+            if k == 0 {
+                out.push(slot(&*OWN_CREATURE, false, SlotKind::Pick));
+            }
+            continue;
+        }
         if two_players_draw {
             out.push(slot(&*TARGET_PLAYER, false, SlotKind::Player));
             continue;
@@ -2644,6 +2678,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             Effect::Blink if only && blinks_one_target(text) => {
                 out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
+                continue;
+            }
+            Effect::Blink if only && blinks_anyones(text) => {
+                out.push(slot(&*ANYONES_OTHER_NONLAND, false, SlotKind::Blink));
                 continue;
             }
             Effect::Destroy(t) if only || removal_first => {

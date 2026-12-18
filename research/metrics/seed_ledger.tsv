@@ -211,3 +211,6 @@ checked	9521	9521	SIM 43 full batch (author): checked verify-recalc smoke hero 3
 hero	9444	9444	SIM 43 one-offs (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	18.77 vs 18.86
 fuzz	676	678	SIM 43 one-offs (author): human_fuzz 300x3 league decks + Thanos 75 with Justice, Hapatra Frost, Azog, Extravagant Replication, Black Arrow, Gleaming Splendor, Wiccan	2026-12-18	0 failures
 checked	9522	9522	SIM 43 one-offs (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic
+hero	9445	9445	SIM 43 part 4 (author): Thanos 75 hero 20k, PR 194 head 2985da8 vs SIM 43	2026-12-18	18.98 vs 18.81
+fuzz	679	681	SIM 43 part 4 (author): human_fuzz 300x3 league decks + Thanos 75 with part 3 cards + Elrond, World War Hulk	2026-12-18	0 failures
+checked	9523	9523	SIM 43 part 4 (author): checked verify-recalc smoke hero 3,000	2026-12-18	no panic

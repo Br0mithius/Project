@@ -3831,9 +3831,7 @@ ABILITIES:
   Event(AbilityActivated, Filter { yours: Some(true), types: 1, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [once each turn]: "whenever you activate an ability of a creature, draw a card. this ability triggers only once each turn."
       -> You: hand +1, library -1
   Activated (7 mana): "{5}{u}{u}: exile up to two other target nonland permanents you control. return those cards to the battlefield under their owner's control at the beginning of the next end step."
-      -> You: exile +2
-      -> Your Knight left the battlefield
-      -> Your Dragon left the battlefield
+      -> (nothing changes)
 
 Elspeth's Smite | {W} | Instant
 TEXT: Elspeth's Smite deals 3 damage to target attacking or blocking creature. If that creature would die this turn, exile it instead.

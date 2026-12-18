@@ -2263,6 +2263,14 @@ fn body_effects(body: &str, effects: &mut Vec<Effect>) {
     ]
     .iter()
     .any(|r| body.contains(r));
+    // ("Exile up to two other target nonland permanents you control. Return those cards to
+    // the battlefield under their owner's control at the beginning of the next end step" -
+    // Elrond, Moon-Reader: read as an exile alone.)
+    let own_back_later = body.contains("permanents you control. return those cards to the battlefield")
+        && body.contains("at the beginning of the next end step");
+    if own_back_later && !has(effects, |e| matches!(e, Effect::Reanimate)) {
+        effects.push(Effect::Reanimate);
+    }
     if returns
         && body.contains("exile ")
         && has(effects, |e| matches!(e, Effect::Reanimate))

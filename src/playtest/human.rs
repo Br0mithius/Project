@@ -3058,6 +3058,8 @@ impl<'a> Game<'a> {
                     && !skip.contains(&x.id)
                     && (x.commander == 0 || now && x.owner as usize == me)
                     && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                    // ("Nonland": a basic land's other bits don't make it one.)
+                    && (types & T_LAND != 0 || !x.is(T_LAND))
             })
             .collect();
         if cands.is_empty() {

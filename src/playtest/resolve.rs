@@ -1608,12 +1608,9 @@ impl<'a> Game<'a> {
 
     /// The source itself for "~", what "it" refers to, or new targets.
     fn pick(&mut self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<u32> {
-        if let Some(ids) = self.prev_ids(ctx, t) {
-            return ids;
-        }
         // "Choose target creature you control. Until end of turn, double its power ... and it
         // gains trample" (World War Hulk): "it"/"its" is the chosen creature, whichever effect
-        // comes first.
+        // comes first (announced as the chapter triggers, S3a: the stored one, `choose`).
         if ctx.text.contains("choose target creature you control.") && !t.mass {
             let alive: Vec<u32> = self
                 .last_targets
@@ -1621,7 +1618,7 @@ impl<'a> Game<'a> {
                 .copied()
                 .filter(|&id| self.idx(id).is_some())
                 .collect();
-            if !alive.is_empty() {
+            if !alive.is_empty() || self.targeted {
                 return alive;
             }
             let mine = Target {
@@ -1634,6 +1631,9 @@ impl<'a> Game<'a> {
                 count: 1,
             };
             return self.choose(ctx, &mine, false);
+        }
+        if let Some(ids) = self.prev_ids(ctx, t) {
+            return ids;
         }
         if t.kind == Kind::It {
             return self
@@ -1919,11 +1919,25 @@ impl<'a> Game<'a> {
                 // its types, and not a token where it says "nontoken" (`blink_types`).
                 let clause = ctx.text.split("exile ").nth(1).and_then(|r| r.split([',', '.']).next());
                 let nontoken = clause.is_some_and(|c| c.contains("nontoken"));
+                // ("Another target nonland, nontoken permanent" - Wiccan: anyone's.)
+                if super::compile::blinks_anyones(ctx.text) {
+                    let t = &*super::compile::ANYONES_OTHER_NONLAND;
+                    let now = ids
+                        .first()
+                        .copied()
+                        .filter(|&id| self.legal_now(ctx, t, id))
+                        .and_then(|id| self.idx(id));
+                    if now.is_none() && !ids.is_empty() {
+                        self.note(|| "    (its target is gone or no longer legal)".into());
+                    }
+                    return now;
+                }
                 let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
                     let x = &self.perms[i];
                     x.ctrl as usize == ctx.ctrl
                         && Some(x.id) != ctx.src
                         && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
+                        && (types & T_LAND != 0 || !x.is(T_LAND))
                         && !(nontoken && x.is_token())
                 });
                 if now.is_none() && !ids.is_empty() {
@@ -8798,7 +8812,9 @@ impl<'a> Game<'a> {
             }
             Effect::Blink => {
                 // "Exile two target creatures and/or lands you control, then return them".
-                let times = if text.contains("exile two target") {
+                // ("Exile up to two other target nonland permanents you control" - Elrond,
+                // Moon-Reader: two as well.)
+                let times = if text.contains("exile two target") || text.contains("exile up to two ") {
                     2
                 } else {
                     1
@@ -8844,7 +8860,9 @@ impl<'a> Game<'a> {
                             // gains more.
                             // (The player at the table was asked: nothing is chosen for
                             // them.)
-                            (times == 2 && !self.is_human(me)).then_some(())?;
+                            // (Not "up to two" - Elrond: none or one is a choice too.)
+                            (times == 2 && !self.is_human(me) && !text.contains("up to two"))
+                                .then_some(())?;
                             (0..self.perms.len())
                                 .filter(|&i| {
                                     let x = &self.perms[i];
@@ -8856,6 +8874,7 @@ impl<'a> Game<'a> {
                                         && !done.contains(&x.id)
                                         && (x.is(types)
                                             || types & T_CREATURE != 0 && x.is_creature())
+                                        && (types & T_LAND != 0 || !x.is(T_LAND))
                                 })
                                 .max_by_key(|&i| {
                                     let x = &self.perms[i];

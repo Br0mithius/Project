@@ -281,7 +281,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    destroy), Extravagant Replication (another nonland permanent of ours), The Black
 //    Arrow (the Dragon it announces dies), Gleaming Splendor (two players, one slot). vs PR
 //    194 head: league 6,505 / peer 9,056 of 10k change, every deck within one SE (max
-//    0.87); Thanos 75 hero 18.77 vs 18.86 (9444).
+//    0.87); Thanos 75 hero 18.77 vs 18.86 (9444). League one-offs: World War Hulk III
+//    (its creature announced), Wiccan (anyone's permanent, announced), Elrond's
+//    {5}{U}{U} (read as exiling two of our permanents for good; now they come back at the
+//    next end step, and "up to two" may pick fewer), and a "nonland" blink never picks a
+//    basic land. vs PR 194 head: league 8,096 / peer 9,273 of 10k change; John (Elrond)
+//    +1.31 league / +3.03 peer from the Elrond fix, every other deck within 1.3 SE;
+//    Thanos 75 hero 18.98 vs 18.81 (9445).
 pub const SIM_VERSION: u32 = 43;
 
 pub const FILE: &str = "sim_card_values.tsv";
