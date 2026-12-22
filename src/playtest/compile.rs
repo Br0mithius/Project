@@ -1909,6 +1909,32 @@ pub(crate) static OWN_OTHER_NONLAND: std::sync::LazyLock<crate::abilities::Targe
         restr: crate::restrict::Restr::default(),
     });
 
+/// "Prevent all damage that would be dealt by up to one target creature for as long as ~
+/// remains on the battlefield" (Old Fat Spider Can't See Me, chapter II).
+pub fn prevents_one_creatures_damage(text: &str) -> bool {
+    text.contains("prevent all damage that would be dealt by up to one target creature")
+}
+
+/// "Exile up to one target creature other than enchanted creature until ~ leaves the
+/// battlefield. Enchanted creature becomes a copy of that creature ..." (Secret Invasion):
+/// one target; the copy is of what the exile took.
+fn exiles_for_a_copy(text: &str) -> bool {
+    text.contains("exile up to one target creature other than enchanted creature")
+        && text.contains(". enchanted creature becomes a copy of that creature")
+        && text.matches("target").count() == 1
+}
+
+/// "Target artifact or creature becomes an artifact creature with base power and toughness
+/// 4/4 and gains flying" (I Am Iron Man).
+pub(crate) fn makes_an_artifact_creature(text: &str) -> bool {
+    text.contains("target artifact or creature becomes an artifact creature with base power")
+        && text.matches("target").count() == 1
+}
+
+/// An artifact or creature, anyone's: `makes_an_artifact_creature`'s slot.
+pub(crate) static ARTIFACT_OR_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::target_of("artifact or creature", false));
+
 /// Any creature, for a `SlotKind::Perm` slot's legality on resolution.
 pub(crate) static ANY_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -2252,6 +2278,16 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             return Err(G::Gated);
         }
     }
+    // (Old Fat Spider's chapter II has no effect of its own to read: the resolver does it
+    // from the text, `Game::resolve_pending_inner`, with a plain `choose`.)
+    if ab.effects.is_empty() && prevents_one_creatures_damage(&ab.text) {
+        return Ok(vec![Slot {
+            effect: 0,
+            target: &*ANY_CREATURE,
+            harmful: true,
+            kind: SlotKind::Pick,
+        }]);
+    }
     if ab.effects.is_empty() {
         return Err(G::NoEffect);
     }
@@ -2345,6 +2381,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
             && !(rebuke && **w == "return")
             && !(doubles_chosen && **w == "choose target creature you control.")
+            && !(**w == "enchanted creature" && exiles_for_a_copy(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -2410,6 +2447,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // "Destroy up to one other target creature. Its controller amasses Goblins X, where
         // X is that creature's power" (Azog): what the destroy removed, `last_left`.
         Effect::Amass(_) => text.contains("its controller amasses"),
+        Effect::Copy => exiles_for_a_copy(text),
         // "Destroy target creature. If it wasn't attacking, its controller draws a card"
         // (Prophesied End): the destroyed creature's controller.
         Effect::Draw { you: false, .. } => {
@@ -2516,6 +2554,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             if k == 0 {
                 out.push(slot(&*OWN_CREATURE, false, SlotKind::Pick));
             }
+            continue;
+        }
+        if only && matches!(e, Effect::Rule(_)) && makes_an_artifact_creature(text) {
+            out.push(slot(&*ARTIFACT_OR_CREATURE, false, SlotKind::Perm));
             continue;
         }
         if two_players_draw {
