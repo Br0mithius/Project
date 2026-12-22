@@ -2176,7 +2176,10 @@ impl<'a> Game<'a> {
         // own controller (CR 115.7).
         if let Some(o) = pick.filter(|&o| o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o)) {
             let t = ctx.text;
-            let harmful = ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
+            // (Face Yourself only looks at that player's creatures: its "sacrifice" is the
+            // copies' own.)
+            let harmful = !super::compile::copies_a_players_creatures(t)
+                && ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
                 .iter()
                 .any(|w| t.contains(w));
             let alt = if t.contains("target opponent") {
@@ -7391,9 +7394,14 @@ impl<'a> Game<'a> {
                     let others = mine.iter().filter(|&&j| j != i && made(j) & m == m).count();
                     (m.count_ones(), usize::MAX - others)
                 });
-                if let Some(i) =
-                    self.h_pick(me, &mine, "Which land gains {T}: Add {C}{C}?", bot, false)
-                {
+                // (Announced as the ability is activated, S3a.)
+                let land = self.perm_target(ctx, &super::compile::ANY_LAND, |g| {
+                    g.h_pick(me, &mine, "Which land gains {T}: Add {C}{C}?", bot, false)
+                });
+                if self.ext.announcing {
+                    return;
+                }
+                if let Some(i) = land {
                     self.perms[i].cc_until_cast = Some(card);
                     self.targeted = true;
                     self.last_targets = vec![self.perms[i].id];
@@ -8691,6 +8699,18 @@ impl<'a> Game<'a> {
             // "For each kind of counter on target permanent or player, give that permanent
             // or player another counter of that kind" (Powerful Broker): one target only.
             Effect::Proliferate if text.contains("another counter of that kind") => {
+                // The target announced as the ability was activated (S3a): a permanent or a
+                // player, still a legal one (CR 608.2b).
+                let stored = if !self.ext.announcing && self.ext.stored_targets.is_some() {
+                    self.take_stored_slot()
+                } else {
+                    None
+                };
+                let stored = stored.map(|ids| {
+                    ids.first()
+                        .copied()
+                        .filter(|&id| self.target_legal_now(ctx, &super::compile::ANY_PERMANENT, id))
+                });
                 let kinds = |x: &Perm| {
                     (x.counters > 0) as i32
                         + (x.is(T_PLANESWALKER) && x.loyalty > 0) as i32
@@ -8705,13 +8725,20 @@ impl<'a> Game<'a> {
                         .partial_cmp(&(kinds(&self.perms[b]), ai::perm_value(self, b)))
                         .unwrap_or(std::cmp::Ordering::Equal)
                 });
-                let pick = self.h_pick(
-                    me,
-                    &cands,
-                    "Another counter of each kind on which?",
-                    best,
-                    false,
-                );
+                let pick = match stored {
+                    Some(id) => id.and_then(|id| self.idx(id)),
+                    None => self.h_pick(
+                        me,
+                        &cands,
+                        "Another counter of each kind on which?",
+                        best,
+                        false,
+                    ),
+                };
+                if self.ext.announcing && pick.is_some() {
+                    self.perm_target(ctx, &super::compile::ANY_PERMANENT, |_| pick);
+                    return;
+                }
                 if let Some(i) = pick {
                     self.targeted = true;
                     self.last_targets = vec![self.perms[i].id];
@@ -8738,7 +8765,9 @@ impl<'a> Game<'a> {
                         }
                     }
                     self.recalc();
-                } else if let Some(o) = {
+                } else if let Some(o) = if let Some(id) = stored {
+                    id.and_then(subject_player)
+                } else {
                     let poisoned: Vec<usize> = self
                         .opponents(me)
                         .into_iter()
@@ -8768,6 +8797,10 @@ impl<'a> Game<'a> {
                     }
                 } {
                     // No permanent of ours has a counter: a poisoned opponent.
+                    if self.ext.announcing {
+                        self.player_target(ctx, |_| Some(o));
+                        return;
+                    }
                     self.players[o].poison += 1;
                 }
             }
@@ -8846,8 +8879,38 @@ impl<'a> Game<'a> {
                 };
                 let mut done: Vec<u32> = Vec::new();
                 let delayed = text.contains("at the beginning of the next end step");
+                // "Up to two other target nonland permanents you control" (Elrond): one slot
+                // of up to two, announced as the ability is activated (S3a).
+                let mut listed: Option<std::collections::VecDeque<u32>> = None;
+                if super::compile::blinks_up_to_two(text) {
+                    let t = &*super::compile::OWN_OTHER_NONLAND;
+                    if self.ext.announcing {
+                        let types = blink_types(text);
+                        for _ in 0..times {
+                            let Some(i) = self.h_blink(me, ctx.src, types, !delayed, true, &done, false)
+                            else {
+                                break;
+                            };
+                            done.push(self.perms[i].id);
+                            self.perm_target(ctx, t, |_| Some(i));
+                        }
+                        return;
+                    }
+                    if self.ext.stored_targets.is_some() {
+                        let ids = self.take_stored_slot().unwrap_or_default();
+                        let n = ids.len();
+                        let legal: std::collections::VecDeque<u32> =
+                            ids.into_iter().filter(|&id| self.legal_now(ctx, t, id)).collect();
+                        if legal.len() < n {
+                            self.note(|| "    (a target is gone or no longer legal)".into());
+                        }
+                        listed = Some(legal);
+                    }
+                }
                 for _ in 0..times {
-                    let target = if text.contains("~") && !text.contains("target") {
+                    let target = if let Some(l) = &mut listed {
+                        l.pop_front().and_then(|id| self.idx(id))
+                    } else if text.contains("~") && !text.contains("target") {
                         self.src_idx(ctx)
                     } else {
                         // "Exile (another / up to one) target creature you control": not
@@ -8869,7 +8932,7 @@ impl<'a> Game<'a> {
                                 src,
                                 types,
                                 !delayed,
-                                text.contains("up to one"),
+                                text.contains("up to one") || text.contains("up to two"),
                                 &done,
                                 any,
                             )
@@ -10464,12 +10527,14 @@ impl<'a> Game<'a> {
                     .sum()
             };
             let best = (0..self.players.len())
-                .filter(|&o| self.players[o].alive)
+                .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
                 .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
-            // (The player at the table names the player.)
-            let best = if self.is_human(me) {
+            // (Announced as the spell is cast, S3a: `Game::player_target`, below. The player
+            // at the table names the player.)
+            let stored = !self.ext.announcing && self.ext.stored_targets.is_some();
+            let best = if !stored && self.is_human(me) {
                 let who: Vec<usize> = (0..self.players.len())
-                    .filter(|&o| self.players[o].alive)
+                    .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
                     .collect();
                 self.h_choose(
                     me,
@@ -10492,6 +10557,10 @@ impl<'a> Game<'a> {
             } else {
                 best
             };
+            let best = self.player_target(ctx, |_| best);
+            if self.ext.announcing {
+                return;
+            }
             if let Some(o) = best {
                 models.extend(
                     self.perms

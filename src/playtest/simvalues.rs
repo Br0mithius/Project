@@ -294,7 +294,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    target, so with none of ours worth it, an opponent's creature). vs SIM 43 (2c29ea7): league
 //    3,306 / peer 3,831 of 10k logs change (7001 / 7002), every deck within 0.25 SE;
 //    Thanos 75 hero 19.09 vs 19.07 (9447).
-pub const SIM_VERSION: u32 = 44;
+// 45: a spell whose effect holds no target of its own still needs a legal one to be cast
+//    (CR 601.2c): I Am Iron Man, "a copy of target creature".
+//    Emrakul's hand ability (its land), Powerful Broker (a permanent or a player), Face
+//    Yourself (its player) and Elrond's blink (up to two permanents) announce. vs SIM 44
+//    (5301bcc): league 3,590 / peer 2,590 of 10k logs change (7001 / 7002), every deck
+//    within 0.15 SE; Thanos 75 hero 19.14 vs 19.14 (9449).
+pub const SIM_VERSION: u32 = 45;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

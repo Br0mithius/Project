@@ -3058,12 +3058,7 @@ impl<'a> Game<'a> {
         skip: &[u32],
         any_owner: bool,
     ) -> Option<usize> {
-        let ai_pick = if now {
-            ai::blink_choice_now(self, me, src, types)
-        } else {
-            ai::blink_choice(self, me, src, types)
-        }
-        .filter(|&i| !skip.contains(&self.perms[i].id));
+        let ai_pick = ai::blink_pick(self, me, src, types, now, skip);
         if !self.is_human(me) {
             return ai_pick;
         }

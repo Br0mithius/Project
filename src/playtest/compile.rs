@@ -1935,6 +1935,39 @@ pub(crate) fn makes_an_artifact_creature(text: &str) -> bool {
 pub(crate) static ARTIFACT_OR_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::target_of("artifact or creature", false));
 
+/// 'Target land gains "{T}: Add {C}{C}" until ~ is cast from exile' (Emrakul, the Exigent
+/// Doom, from the hand).
+pub(crate) fn upgrades_a_land(text: &str) -> bool {
+    text.contains("target land gains \"{t}: add {c}{c}\" until ~ is cast from exile")
+}
+
+/// Any land: `upgrades_a_land`'s slot.
+pub(crate) static ANY_LAND: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::target_of("land", false));
+
+/// "For each kind of counter on target permanent or player, give that permanent or player
+/// another counter of that kind" (Powerful Broker): one slot, a permanent or a player.
+fn adds_each_counter(text: &str) -> bool {
+    text.contains("for each kind of counter on target permanent or player, ")
+}
+
+/// Any permanent: `adds_each_counter`'s slot (a player is checked as one,
+/// `Game::target_legal_now`).
+pub(crate) static ANY_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::target_of("permanent", false));
+
+/// "For each creature target player controls, create a token that's a copy of that creature"
+/// (Face Yourself).
+pub(crate) fn copies_a_players_creatures(text: &str) -> bool {
+    text.contains("for each creature target player controls, create a token that's a copy")
+}
+
+/// "Exile up to two other target nonland permanents you control. Return those cards ..."
+/// (Elrond, Moon-Reader): one slot of up to two ids.
+pub(crate) fn blinks_up_to_two(text: &str) -> bool {
+    text.contains("exile up to two other target nonland permanents you control. return those cards to the battlefield")
+}
+
 /// Any creature, for a `SlotKind::Perm` slot's legality on resolution.
 pub(crate) static ANY_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -2238,7 +2271,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // ("You may destroy target ...": the target is chosen as the ability goes on the stack,
     // CR 603.3d; whether to do it, as it resolves.)
     let plays_grave_card = exiles_graveyard_card_to_play(&ab.text);
-    if ab.optional && !plays_grave_card && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
+    // ("You may cast ~ for as long as it remains exiled" - Emrakul - is a permission, not a
+    // choice of doing it.)
+    if ab.optional && !plays_grave_card && !upgrades_a_land(&ab.text) && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
@@ -2313,6 +2348,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let returns = returns_graveyard_card(&ab.text)
         || blinks_one_target(&ab.text)
         || blinks_anyones(&ab.text)
+        || blinks_up_to_two(&ab.text)
         || bounces_one_target(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
@@ -2382,6 +2418,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(rebuke && **w == "return")
             && !(doubles_chosen && **w == "choose target creature you control.")
             && !(**w == "enchanted creature" && exiles_for_a_copy(&ab.text))
+            && !(**w == "another" && adds_each_counter(&ab.text))
+            && !(**w == "target player" && copies_a_players_creatures(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -2554,6 +2592,23 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             if k == 0 {
                 out.push(slot(&*OWN_CREATURE, false, SlotKind::Pick));
             }
+            continue;
+        }
+        let shape: Option<(&crate::abilities::Target, SlotKind)> = match e {
+            Effect::AddMana(_) if only && upgrades_a_land(text) => Some((&*ANY_LAND, SlotKind::Perm)),
+            Effect::Proliferate if only && adds_each_counter(text) => {
+                Some((&*ANY_PERMANENT, SlotKind::Perm))
+            }
+            Effect::ItemTokens { .. } if only && copies_a_players_creatures(text) => {
+                Some((&*TARGET_PLAYER, SlotKind::Player))
+            }
+            Effect::Blink if only && blinks_up_to_two(text) => {
+                Some((&*OWN_OTHER_NONLAND, SlotKind::Blink))
+            }
+            _ => None,
+        };
+        if let Some((t, kind)) = shape {
+            out.push(slot(t, false, kind));
             continue;
         }
         if only && matches!(e, Effect::Rule(_)) && makes_an_artifact_creature(text) {
