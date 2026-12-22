@@ -3267,3 +3267,25 @@ fn another_in_a_trigger_condition_allows_the_source() {
         assert_eq!(perm(&g, src).counters, grows as i16);
     }
 }
+
+/// Absorbing Man never targets a permanent with hexproof (CR 702.11b): the best one he can
+/// target is chosen instead.
+#[test]
+fn absorbing_man_passes_over_a_hexproof_permanent() {
+    let db = db();
+    let d = prep(&[
+        db.get("Absorbing Man").unwrap().clone(),
+        card("Idol", "{8}", "Artifact", "Hexproof\n{T}: Draw two cards.", None),
+        card("Relic", "{2}", "Artifact", "{T}: Add {C}.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let man = put(&mut g, 0, 0);
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 2);
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, man, |a| a.text.contains("becomes a copy of up to one target"));
+    fire(&mut g, man, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
+}

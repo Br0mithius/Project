@@ -8399,6 +8399,8 @@ impl<'a> Game<'a> {
                                 && (x.is(T_ARTIFACT)
                                     || x.is(T_LAND)
                                     || x.is(T_ENCHANTMENT) && !x.subtypes.iter().any(|t| t == "aura"))
+                                // (A target: not one with hexproof or shroud.)
+                                && self.legal_now(ctx, &super::compile::ANY_PERMANENT, x.id)
                         })
                         .collect();
                     let bot = cands.iter().copied().max_by(|&a, &b| {
