@@ -3581,9 +3581,9 @@ fn uldaros_copies_the_graveyard_cards_the_player_picks() {
     put(&mut g, 0, 1);
     g.players[0].hand = vec![2];
     g.players[0].graveyard = vec![3, 4];
-    let log = wants(&mut g, "Cast Uldaros", "Copy and cast which", "Ring");
+    let log = wants(&mut g, "Cast Uldaros", "Copy which cards", "Ring");
     g.human_main(0, false);
-    assert!(picked(&log, "Copy and cast which"), "{:?}", log.borrow());
+    assert!(picked(&log, "Copy which cards"), "{:?}", log.borrow());
     let copies = |what: &str| {
         g.perms
             .iter()
@@ -4225,4 +4225,116 @@ fn only_the_up_to_target_may_be_skipped() {
     let mins = mins.borrow();
     assert!(mins[0].0.contains("target creature an opponent controls") && mins[0].1 == 1, "{mins:?}");
     assert!(mins[1].0.contains("connives") && mins[1].1 == 0, "{mins:?}");
+}
+
+/// Biogenic Upgrade: the player at the table splits the three counters as they cast it.
+#[test]
+fn biogenic_upgrade_lets_the_player_split_the_counters() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Biogenic Upgrade").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Wurm", "7", "7"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..6 {
+        put(&mut g, 0, 0);
+    }
+    let (cub, wurm) = (put(&mut g, 0, 2), put(&mut g, 0, 3));
+    g.players[0].hand = vec![1];
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { prompt, options, min, .. } if prompt.contains("+1/+1 counters") => {
+            assert_eq!(*min, 1, "one, two, or three targets");
+            Answer::Pick(vec![option(options, "Cub"), option(options, "Wurm")])
+        }
+        Ask::Number { prompt, min, max, .. } => {
+            assert!(prompt.contains("+1/+1 counters to") && (*min, *max) == (1, 2), "{prompt}");
+            Answer::Num(2)
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!((perm(&g, cub).counters, perm(&g, wurm).counters), (4, 2), "2 and 1, doubled");
+}
+
+/// Bolg of the North: the creature sacrificed decides the damage, dealt by a reflexive
+/// trigger (CR 603.12) to the target the player names then.
+#[test]
+fn bolg_sacrifices_and_aims_as_the_player_says() {
+    let db = db();
+    let d = prep(&[
+        db.get("Bolg of the North").unwrap().clone(),
+        creature("Cub", "3", "3"),
+        creature("Wurm", "7", "7"),
+        creature("Imp", "1", "1"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cub = put(&mut g, 0, 1);
+    let (wurm, imp) = (put(&mut g, 1, 2), put(&mut g, 1, 3));
+    g.log = Some(Vec::new());
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, suggested, .. } => match options.iter().position(|o| o.contains("Wurm")) {
+            Some(k) => Answer::Pick(vec![k]),
+            None if suggested.is_empty() => Answer::Pick(vec![0]),
+            None => Answer::Pick(suggested.clone()),
+        },
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(g.idx(cub).is_none(), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("a reflexive trigger")), "{log:#?}");
+    assert_eq!((perm(&g, wurm).damage, perm(&g, imp).damage), (3, 0), "{log:#?}");
+}
+
+/// Uldaros Theorix: the player at the table may target cards worth more than 6 mana in all,
+/// but casts copies only up to that; a choice over it falls back to what fits.
+#[test]
+fn uldaros_casts_no_more_than_six_mana_of_copies() {
+    let db = db();
+    let d = prep(&[
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Cub", "{4}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Ring", "{4}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].graveyard = vec![1, 2];
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => Answer::Pick((0..options.len()).collect()),
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.ext.last_cast_perm = Some(g.perms[i].id);
+    let source = Some(g.perms[i].id);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("of each card type")).unwrap();
+    g.pending.clear();
+    g.pending.push(Pending {
+        ctrl: 0,
+        source,
+        card: (0, 0),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+        that_player: None,
+        reflexive: false,
+    });
+    g.run_pending();
+    assert!(g.players[0].graveyard.is_empty(), "both targeted and exiled");
+    assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "one copy of 4 mana");
 }

@@ -3062,8 +3062,10 @@ fn which_reflexive_parts_announce() {
     assert_eq!(view(cr, "When this creature enters, you may discard a card. When you do, this creature deals 2 damage to any target."), Some(Ok(1)));
     assert_eq!(view(cr, "Whenever this creature is dealt damage, put a +1/+1 counter on it. When you do, it deals damage equal to the number of +1/+1 counters on it to any other target."), Some(Ok(1)));
     assert_eq!(view("Instant", "Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an opponent controls."), Some(Ok(1)));
-    // (What was paid, read by the reflexive part: still all on resolution.)
-    assert_eq!(view(cr, "When this creature enters, you may sacrifice another creature. When you do, this creature deals damage equal to that creature's power to another target creature."), None);
+    // (The sacrificed creature's power: carried by the trigger, Bolg of the North.)
+    assert_eq!(view(cr, "When this creature enters, you may sacrifice another creature. When you do, this creature deals damage equal to that creature's power to another target creature."), Some(Ok(1)));
+    // (Anything else of what was paid: still all on resolution.)
+    assert_eq!(view(cr, "When this creature enters, you may sacrifice another creature. When you do, this creature deals damage equal to the sacrificed creature's toughness to any target."), None);
     // (The plan counters' reflexive abilities are abilities of their own.)
     let plan = |text: &str| {
         let c = compile::compile(&card("Plan", "{2}", "Enchantment — Plan", text, None));
