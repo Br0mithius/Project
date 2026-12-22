@@ -378,8 +378,9 @@ fn ward_is_paid_when_the_target_is_announced() {
     assert!(g.perms.iter().filter(|x| x.ctrl == 0).all(|x| x.tapped), "3 for Murder, 2 for ward");
 }
 
-/// Which abilities choose on announcement so far: one "destroy target", "exile target" or
-/// "deals N damage to (any) target" effect on an instant or sorcery. Everything else still chooses as it resolves.
+/// Which spells choose on announcement: one "destroy target", "exile target" or "deals N
+/// damage to (any) target" effect, also with the target's namesakes destroyed along with it
+/// (Maelstrom Pulse); not a wipe, and not a permanent spell for its own trigger's target.
 #[test]
 fn only_plain_destroy_exile_and_damage_spells_are_announced_so_far() {
     let d = prep(&[
@@ -391,7 +392,7 @@ fn only_plain_destroy_exile_and_damage_spells_are_announced_so_far() {
         card("Slayer", "{2}{B}", "Creature — Human", "When Slayer enters, destroy target creature.", Some(("2", "2"))),
     ]);
     let announced: Vec<bool> = d.cards.iter().map(|c| announced_spell(c).is_some()).collect();
-    assert_eq!(announced, [true, true, false, true, false, false]);
+    assert_eq!(announced, [true, true, false, true, true, false]);
 }
 
 /// What makes an announced target illegal on resolution is the rules only (CR 608.2b),

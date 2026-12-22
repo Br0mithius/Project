@@ -300,7 +300,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Yourself (its player) and Elrond's blink (up to two permanents) announce. vs SIM 44
 //    (5301bcc): league 3,590 / peer 2,590 of 10k logs change (7001 / 7002), every deck
 //    within 0.15 SE; Thanos 75 hero 19.14 vs 19.14 (9449).
-pub const SIM_VERSION: u32 = 45;
+// 46: 40 pool one-offs announce their targets (The Theorist, Vindictive Triumph, Chaos Warp,
+//    Maelstrom Pulse, Evil's Thrall, Alesha, both Teyos ...). Stingcaster Mage and Sphinx of
+//    Forgotten Lore give a card flashback (they did nothing). "A copy of target creature you
+//    control" needs one of ours to be cast; an announced player who gains hexproof is no
+//    longer a legal target. vs SIM 45 (b8e4fa4): league 500 / peer 3,349 of 10k logs change
+//    (7001 / 7002), no deck's win rate moves; Thanos 75 hero 18.87 vs 18.87 (9451).
+pub const SIM_VERSION: u32 = 46;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

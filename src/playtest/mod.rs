@@ -967,7 +967,7 @@ impl<'a> Game<'a> {
                 Some((&*compile::ARTIFACT_OR_CREATURE, false))
             }
             E::ItemTokens { kind, .. } if kind == "copy" && compile::copies_target_creature(text) => {
-                Some((&*compile::ANY_CREATURE, false))
+                Some((compile::copied_creature(text), false))
             }
             _ => None,
         });
