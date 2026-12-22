@@ -307,3 +307,9 @@ hero	9480	9480	PR 211 reviewer: Thanos 75 hero, 434ec4e0 vs main c0e5e39	2026-12
 hero	9481	9483	SIM 54 (author): Thanos 75 hero 20k vs main ee5fb00 (9481/9482 on drafts)	2026-12-22	19.20/19.02/19.18 vs 19.20/19.02/19.18
 checked	9539	9540	SIM 54 (author): checked verify-recalc smoke hero 3,000 each, damage-card list (9539 on a draft)	2026-12-22	no panic
 fuzz	724	729	SIM 54 (author): checked human_fuzz 100x6, damage-card list (724-726 on a draft)	2026-12-22	0 failures
+identity	7779	7780	PR 212 reviewer: log hashes 1c805919 vs main ee5fb00	2026-12-22	11 league / 3 peer of 10k differ, same winner in all
+gate	1084	1085	PR 212 reviewer: Thanos 75 paired gate, 1c805919 vs main ee5fb00	2026-12-22	identical, +0.53
+hero	9484	9484	PR 212 reviewer: Thanos 75 hero, 1c805919 vs main ee5fb00	2026-12-22	19.42 vs 19.42
+hero	9485	9485	SIM 55 (author): Thanos 75 hero 20k vs main a9bc4dd	2026-12-22	18.86 vs 18.86
+checked	9541	9541	SIM 55 (author): checked verify-recalc smoke hero 3,000, targeted-discount cards	2026-12-22	no panic
+fuzz	730	736	SIM 55 (author): checked human_fuzz 100x7; 733-736 with 12 random decks from every card	2026-12-22	0 failures

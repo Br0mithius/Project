@@ -2321,8 +2321,10 @@ fn an_additional_cost_sacrifices_the_creature_the_player_picks() {
     let log = rebel(&mut g, "Cast Eaten Alive");
     g.human_main(0, false);
     assert!(picked(&log, "Kodiak"), "{:?}", log.borrow());
-    assert_eq!((named(&g, 0, "Cub"), named(&g, 0, "Kodiak")), (1, 0));
-    assert_eq!(named(&g, 1, "Giant"), 0);
+    assert_eq!(named(&g, 0, "Kodiak"), 0);
+    // ("Exile target creature or planeswalker": their own Cub, the pick the bot wouldn't make.)
+    assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+    assert_eq!((named(&g, 0, "Cub"), named(&g, 1, "Giant")), (0, 1));
 }
 
 #[test]
@@ -4479,4 +4481,118 @@ fn divided_damage_keeps_to_its_number_of_targets() {
     g.sba();
     assert!(!asks.borrow().is_empty());
     assert_eq!((life - g.players[1].life, g.idx(cub).is_none()), (5, true));
+}
+
+/// Magnificent End for {1}{W} "if it targets a tapped creature": only a tapped one is offered,
+/// not our own untapped creature. With the mana for its full cost, any creature may be named.
+#[test]
+fn a_spell_cast_for_less_keeps_to_its_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Magnificent End").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        creature("Cub", "2", "2"),
+        creature("Giant", "4", "4"),
+        creature("Imp", "1", "1"),
+    ]);
+    // (lands, pays in full, the target)
+    for (n, full, aim) in [(2, false, "Imp"), (5, false, "Imp"), (5, true, "Cub"), (5, true, "Giant")] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let ours = put(&mut g, 0, 2);
+        let (giant, imp) = (put(&mut g, 1, 3), put(&mut g, 1, 4));
+        let i = g.idx(imp).unwrap();
+        g.perms[i].tapped = true;
+        for _ in 0..n {
+            put(&mut g, 0, 1);
+        }
+        g.players[0].hand = vec![0];
+        let asks = human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, .. } if prompt.contains("what will it target") => Answer::Pick(vec![full as usize]),
+            Ask::Pick { options, prompt, .. } if prompt.contains("damage - choose") => {
+                assert_eq!(options.len(), if full { 3 } else { 1 }, "{options:?}");
+                Answer::Pick(vec![option(options, aim)])
+            }
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.sba();
+        let gone = |id: u32| g.idx(id).is_none();
+        assert_eq!((gone(ours), gone(giant), gone(imp)), (aim == "Cub", aim == "Giant", aim == "Imp"), "{n} {aim}");
+        let asked = asks.borrow().iter().any(|a| matches!(a, Ask::Pick { prompt, .. } if prompt.contains("what will it target")));
+        assert_eq!(asked, n == 5);
+        let tapped = g.perms.iter().filter(|x| x.is(T_LAND) && x.tapped).count();
+        assert_eq!(tapped, if full { 5 } else { 2 });
+    }
+}
+
+/// "Target creature" is any creature for the player at the table: their own for removal, an
+/// opponent's for a boost, one whose ward they can't pay. The bot's kind of choice is suggested.
+#[test]
+fn target_creature_offers_every_legal_one() {
+    let d = prep(&[
+        card("Doom", "{B}", "Instant", "Destroy target creature.", None),
+        card("Growth", "{G}", "Instant", "Target creature gets +3/+3 until end of turn.", None),
+        card("Snare", "{B}", "Instant", "Destroy target creature an opponent controls.", None),
+        creature("Cub", "2", "2"),
+        creature("Imp", "1", "1"),
+        card("Sentry", "{4}", "Creature — Giant", "Ward {9}", Some(("4", "4"))),
+        card("Ghost", "{4}", "Creature — Spirit", "Hexproof", Some(("4", "4"))),
+        card("Command Tower", "", "Land", "{T}: Add one mana of any color.", None),
+    ]);
+    for (spell, aim, all, first) in [
+        (0, "Cub", 3, "Imp"),
+        (0, "Sentry", 3, "Imp"),
+        (1, "Imp", 3, "Cub"),
+        (2, "Imp", 2, "Imp"),
+    ] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let cub = put(&mut g, 0, 3);
+        let (imp, sentry) = (put(&mut g, 1, 4), put(&mut g, 1, 5));
+        put(&mut g, 1, 6);
+        put(&mut g, 0, 7);
+        g.players[0].hand = vec![spell];
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { options, suggested, .. } => {
+                assert_eq!(options.len(), all, "{options:?}");
+                assert_eq!(*suggested, vec![option(options, first)], "{options:?}");
+                Answer::Pick(vec![option(options, aim)])
+            }
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.sba();
+        let alive = [cub, imp, sentry].map(|id| g.idx(id).is_some());
+        match (spell, aim) {
+            (0, "Cub") => assert_eq!(alive, [false, true, true]),
+            (0, _) => assert_eq!(alive, [true; 3], "the ward counters it"),
+            (1, _) => assert_eq!(perm(&g, imp).p, 4),
+            _ => assert_eq!(alive, [true, false, true]),
+        }
+    }
+}
+
+/// Divided damage nothing dies to: the bot's plan, all of it at one player, is suggested.
+#[test]
+fn divided_damage_that_kills_nothing_suggests_a_player() {
+    let d = prep(&[
+        card("Blast", "{2}{R}", "Creature — Wizard", "When this creature enters, it deals 7 damage divided as you choose among one or two targets.", Some(("1", "1"))),
+        creature("Colossus", "9", "9"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 1, 1);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, suggested, .. } => {
+            assert_eq!(*suggested, vec![option(options, "P1 (")]);
+            Answer::Pick(suggested.clone())
+        }
+        _ => Answer::Pass,
+    });
+    let life = g.players[1].life;
+    put(&mut g, 0, 0);
+    assert_eq!((asks.borrow().len(), life - g.players[1].life), (1, 7));
 }

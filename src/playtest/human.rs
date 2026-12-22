@@ -2352,11 +2352,13 @@ impl<'a> Game<'a> {
         !self.ext.needs_target && (ctx.text.contains("up to") || ctx.text.contains("any number of"))
     }
 
-    /// Targets among `cands` (permanent indices): the AI's pick, or the human's.
+    /// Targets among `cands` (permanent indices): the AI's pick, or the human's, who may
+    /// also name one of `more` (`Game::other_legal_targets`).
     pub(crate) fn h_targets(
         &self,
         ctx: &Ctx,
         cands: &[usize],
+        more: &[usize],
         n: usize,
         harmful: bool,
     ) -> Vec<usize> {
@@ -2401,9 +2403,12 @@ impl<'a> Game<'a> {
             let want = n.min(cands.len()) - ai_pick.len();
             ai_pick.extend(rest.into_iter().take(want).map(|x| x.2));
         }
-        if !self.is_human(ctx.ctrl) || cands.is_empty() {
+        if !self.is_human(ctx.ctrl) || cands.is_empty() && more.is_empty() {
             return ai_pick;
         }
+        // ("You may" with nothing the bots would aim at: it can be left alone.)
+        let up_to = up_to || cands.is_empty() && ctx.text.contains("you may");
+        let cands = &[cands, more].concat()[..];
         let max = n.min(cands.len());
         // "Tap one or two target creatures" (Gaze in Wonder): at least one.
         let min = if up_to {
@@ -2524,11 +2529,7 @@ impl<'a> Game<'a> {
         let t1 = Target { count: 1, ..*to };
         // (Theirs first; "target creature" may be one of ours too.)
         let mut all = self.candidates(ctx, &t1, true);
-        for i in self.candidates(ctx, &t1, false) {
-            if !all.contains(&i) {
-                all.push(i);
-            }
-        }
+        all.extend(self.other_legal_targets(ctx, &t1, &all));
         for i in all {
             hits.push(ai::Hit::Perm(self.perms[i].id));
             options.push(self.perm_desc(&self.perms[i]));
