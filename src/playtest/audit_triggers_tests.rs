@@ -2502,8 +2502,8 @@ fn which_batch_three_wordings_announce() {
     assert_eq!(slots("Sorcery", "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value."), Some(1));
     assert_eq!(slots("Instant", "Destroy target creature. If it wasn't attacking, its controller draws a card."), Some(1));
     assert_eq!(slots("Instant", "Target creature's owner puts it on their choice of the top or bottom of their library."), Some(1));
-    // ("Another" twice, or a fight: not yet.)
-    assert_eq!(slots(cr, "When this creature enters, another target creature you control fights up to one target creature an opponent controls."), None);
+    // (Our fighter and its opponent, one slot of two ids: Yoshimaru.)
+    assert_eq!(slots(cr, "When this creature enters, another target creature you control fights up to one target creature an opponent controls."), Some(1));
     // A spell whose other abilities choose nothing announces its first.
     let two = compile::compile(&card("Probe", "{2}{R}", "Sorcery", "Probe deals 2 damage to target creature.\nYou may discard a card. If you do, draw a card.", None));
     assert!(two.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell)).count() > 1);

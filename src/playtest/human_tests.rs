@@ -1080,6 +1080,8 @@ fn an_announced_target_is_asked_for_once() {
         ("The Theorist, Jace Beleren", "for each opponent, return"),
         ("Living Library", "choose target creature or planeswalker"),
         ("Vraska, the Cutting Glare", "destroy target permanent"),
+        ("Hall of Echoes", "becomes a copy of target creature"),
+        ("Absorbing Man", "becomes a copy of up to one target"),
     ] {
         let d = prep(&[
             db.get(name).unwrap().clone(),

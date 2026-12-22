@@ -3561,12 +3561,27 @@ impl<'a> Game<'a> {
         r: &Restr,
         d: &Dyn,
     ) -> Option<usize> {
-        let ai_pick = ai::regrowth_choice(self, me, creature, r, d);
+        self.h_regrowth_but(me, creature, r, d, None, false)
+    }
+
+    /// `h_regrowth`, but not the card at `not` (the other of two targets, chosen already);
+    /// `optional`: "up to", so perhaps none.
+    pub(crate) fn h_regrowth_but(
+        &self,
+        me: usize,
+        creature: bool,
+        r: &Restr,
+        d: &Dyn,
+        not: Option<usize>,
+        optional: bool,
+    ) -> Option<usize> {
+        let ai_pick = ai::regrowth_choice_but(self, me, creature, r, d, not);
         if !self.is_human(me) {
             return ai_pick;
         }
         let pl = &self.players[me];
         let cands: Vec<usize> = (0..pl.graveyard.len())
+            .filter(|&k| Some(k) != not)
             .filter(|&k| !creature || pl.cards[pl.graveyard[k] as usize].is(T_CREATURE))
             .filter(|&k| Game::card_ok(r, &pl.cards[pl.graveyard[k] as usize], d))
             .collect();
@@ -3583,14 +3598,19 @@ impl<'a> Game<'a> {
             .collect();
         match self.ask(
             Ask::Pick {
-                prompt: "Return a card from your graveyard to your hand".into(),
+                prompt: if optional {
+                    "Return a card from your graveyard to your hand (or none)".into()
+                } else {
+                    "Return a card from your graveyard to your hand".into()
+                },
                 options,
-                min: 1,
+                min: !optional as usize,
                 max: 1,
                 suggested,
             },
             false,
         ) {
+            Answer::Pick(v) if optional && v.is_empty() => None,
             Answer::Pick(v) => v.first().and_then(|&k| cands.get(k).copied()).or(ai_pick),
             _ => ai_pick,
         }
