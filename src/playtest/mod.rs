@@ -962,6 +962,13 @@ impl<'a> Game<'a> {
                 Some((to, false))
             }
             E::Untap(t) => Some((t, false)),
+            // (Effects that hold no target of their own: the slot they announce.)
+            E::Rule(_) if compile::makes_an_artifact_creature(text) => {
+                Some((&*compile::ARTIFACT_OR_CREATURE, false))
+            }
+            E::ItemTokens { kind, .. } if kind == "copy" && compile::copies_target_creature(text) => {
+                Some((&*compile::ANY_CREATURE, false))
+            }
             _ => None,
         });
         let Some((t, harmful)) = first else {

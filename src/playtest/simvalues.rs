@@ -294,7 +294,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    target, so with none of ours worth it, an opponent's creature). vs SIM 43 (2c29ea7): league
 //    3,306 / peer 3,831 of 10k logs change (7001 / 7002), every deck within 0.25 SE;
 //    Thanos 75 hero 19.09 vs 19.07 (9447).
-pub const SIM_VERSION: u32 = 44;
+// 45: a spell whose effect holds no target of its own still needs a legal one to be cast
+//    (CR 601.2c): I Am Iron Man, "a copy of target creature".
+pub const SIM_VERSION: u32 = 45;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

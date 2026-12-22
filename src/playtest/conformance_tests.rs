@@ -2538,3 +2538,31 @@ fn i_am_iron_man_announces_its_target() {
         assert!(at(&log, &format!("targets {name}")) < at(&log, "resolves I Am Iron Man"), "{log:#?}");
     }
 }
+
+/// A spell needs a legal target to be cast (CR 601.2c), also where the effect itself holds
+/// no target: I Am Iron Man (an artifact or creature), a copy of target creature.
+#[test]
+fn a_spell_with_no_legal_target_cannot_be_cast() {
+    let db = db();
+    for spell in [
+        db.get("I Am Iron Man").unwrap().clone(),
+        card("Mirror", "{2}{U}", "Sorcery", "Create a token that's a copy of target creature.", None),
+    ] {
+        let name = spell.name.clone();
+        let d = prep(&[
+            db.get("Island").unwrap().clone(),
+            spell,
+            card("Wall", "{4}{G}", "Creature — Giant", "Hexproof", Some(("7", "7"))),
+            card("Giant", "{4}{G}", "Creature — Giant", "", Some(("7", "7"))),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 3, 'U');
+        g.players[0].hand = vec![1];
+        assert!(!g.cast(0, Src::Hand(0), CastOpts::default()), "{name}: empty board");
+        put(&mut g, 1, 2);
+        assert!(!g.cast(0, Src::Hand(0), CastOpts::default()), "{name}: only a hexproof one");
+        put(&mut g, 1, 3);
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{name}: a legal one");
+    }
+}
