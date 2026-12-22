@@ -1290,7 +1290,11 @@ impl<'a> Game<'a> {
             .split_once(": ")
             .filter(|(cost, _)| !cost.contains('"'))
             .map_or(effect, |x| x.1);
-        let another = t.other || does.contains("another") && !t.mass;
+        // (With a target in it, only "another target ..." means the target: "give that permanent
+        // or player another counter of that kind" - Powerful Broker - and "if that creature is
+        // another Hero" - Wakandan Royal Guard - may target the source.)
+        let word = if does.contains("target") { "another target" } else { "another" };
+        let another = t.other || does.contains(word) && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
         // (Asked once here, not once per permanent below.)
@@ -2056,6 +2060,13 @@ impl<'a> Game<'a> {
         let pick = choose(self);
         if self.ext.announcing {
             if let Some(i) = pick {
+                // (What it announces must be a legal target, or it fizzles for nothing.)
+                debug_assert!(
+                    self.legal_now(ctx, t, self.perms[i].id),
+                    "{} announces an illegal target: {}",
+                    self.source_label(ctx),
+                    self.perm_desc(&self.perms[i])
+                );
                 let me = ctx.ctrl;
                 if self.perms[i].ctrl as usize == me || self.ward_target(me, i) {
                     let id = self.perms[i].id;

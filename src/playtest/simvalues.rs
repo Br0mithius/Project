@@ -311,7 +311,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (Yoshimaru, The Super Hero Civil War III), an Equipment and its creature (Iron Hills
 //    Stalwart, Swordsman), and Hall of Echoes, Absorbing Man, Klaw, Stinging Vitriol (one
 //    player for its damage and its discard). "Another" in a trigger's condition or a cost no
-//    longer keeps the source from being a target. vs SIM 46 (193b442): league 0 / peer 646
+//    longer keeps the source from being a target, nor does "another counter" (Powerful
+//    Broker). vs SIM 46 (193b442): league 2 / peer 646
 //    of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos 75 hero 18.88 vs
 //    18.88 (9453).
 pub const SIM_VERSION: u32 = 47;

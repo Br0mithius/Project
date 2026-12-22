@@ -3289,3 +3289,74 @@ fn absorbing_man_passes_over_a_hexproof_permanent() {
     let log = logged(&mut g);
     assert!(at(&log, "targets Relic") < at(&log, "resolves"), "{log:#?}");
 }
+
+/// "Another counter of that kind" (Powerful Broker) and "if that creature is another Hero"
+/// (Wakandan Royal Guard) don't keep the source from being the target.
+#[test]
+fn another_counter_or_hero_allows_the_source() {
+    let db = db();
+    for (name, words) in [("Powerful Broker", "another counter"), ("Wakandan Royal Guard", "+1/+1 counter on target creature")] {
+        let d = prep(&[db.get(name).unwrap().clone()]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let src = put(&mut g, 0, 0);
+        let i = g.idx(src).unwrap();
+        g.perms[i].counters = 1;
+        g.log = Some(Vec::new());
+        let k = ability_of(&g, src, |a| a.text.contains(words));
+        fire(&mut g, src, k);
+        let log = logged(&mut g);
+        assert_eq!(perm(&g, src).counters, 2, "{name}: {log:#?}");
+    }
+}
+
+/// Yoshimaru's opponent gains hexproof in response: no fight, and no other creature of
+/// theirs takes its place.
+#[test]
+fn yoshimaru_does_not_pick_a_second_opponent() {
+    let db = db();
+    let shy = "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.";
+    let d = prep(&[
+        db.get("Yoshimaru, Scrappy Stray").unwrap().clone(),
+        card("Moose", "{4}{G}", "Creature \u{2014} Elk", "", Some(("6", "6"))),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", shy, Some(("5", "5"))),
+        card("Runt", "{G}", "Creature \u{2014} Ox", "", Some(("1", "1"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let dog = put(&mut g, 0, 0);
+    let moose = put(&mut g, 0, 1);
+    let ox = put(&mut g, 1, 2);
+    let runt = put(&mut g, 1, 3);
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, dog, |a| a.text.contains("fights up to one"));
+    fire(&mut g, dog, k);
+    let log = logged(&mut g);
+    assert!(log.iter().any(|l| l.contains("resolves Ox")), "{log:#?}");
+    assert!(g.idx(ox).is_some() && g.idx(runt).is_some(), "{log:#?}");
+    assert_eq!(perm(&g, moose).damage, 0, "{log:#?}");
+}
+
+/// The creature the Equipment was to go on is gone: the Equipment stays where it is.
+#[test]
+fn equipment_does_not_move_to_a_second_creature() {
+    let db = db();
+    let frail = "Whenever this creature becomes the target of a spell or ability, sacrifice this creature.";
+    let d = prep(&[
+        db.get("Iron Hills Stalwart").unwrap().clone(),
+        card("Axe", "{1}", "Artifact \u{2014} Equipment", "Equipped creature gets +2/+0.\nEquip {2}", None),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", frail, Some(("9", "9"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let src = put(&mut g, 0, 0);
+    let axe = put(&mut g, 0, 1);
+    let ox = put(&mut g, 0, 2);
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, src, |a| a.text.contains("target equipment"));
+    fire(&mut g, src, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ox") < at(&log, "resolves Iron Hills Stalwart"), "{log:#?}");
+    assert!(g.idx(ox).is_none(), "{log:#?}");
+    assert_eq!(perm(&g, axe).attached, None, "{log:#?}");
+}
