@@ -2492,7 +2492,14 @@ impl<'a> Game<'a> {
 
     /// Where damage goes ("deals 3 damage to any target").
     pub(crate) fn h_damage_target(&self, ctx: &Ctx, to: &Target, n: i32) -> ai::Hit {
-        let ai_pick = ai::damage_target(self, ctx, to, n);
+        // ("Up to one target": none is a choice, CR 601.2c.)
+        let optional = self.ext.announcing && self.may_skip_target(ctx);
+        let mut ai_pick = ai::damage_target(self, ctx, to, n);
+        // A triggered ability's target that isn't "up to" must be chosen when one is legal
+        // (CR 603.3d), even if the damage does nothing useful (`h_targets`).
+        if ai_pick == ai::Hit::None && self.ext.forced_pick && !optional {
+            ai_pick = ai::least_bad_damage_target(self, ctx, to, n);
+        }
         if !self.is_human(ctx.ctrl) {
             return ai_pick;
         }
@@ -2505,9 +2512,20 @@ impl<'a> Game<'a> {
             }
         }
         let t1 = Target { count: 1, ..*to };
-        for i in self.candidates(ctx, &t1, true) {
+        // (Theirs first; "target creature" may be one of ours too.)
+        let mut all = self.candidates(ctx, &t1, true);
+        for i in self.candidates(ctx, &t1, false) {
+            if !all.contains(&i) {
+                all.push(i);
+            }
+        }
+        for i in all {
             hits.push(ai::Hit::Perm(self.perms[i].id));
             options.push(self.perm_desc(&self.perms[i]));
+        }
+        if to.kind == Kind::AnyTarget {
+            hits.push(ai::Hit::Player(ctx.ctrl));
+            options.push(format!("You ({} life)", self.players[ctx.ctrl].life));
         }
         if hits.is_empty() {
             return ai_pick;
@@ -2525,12 +2543,13 @@ impl<'a> Game<'a> {
                     n
                 ),
                 options,
-                min: 1,
+                min: !optional as usize,
                 max: 1,
                 suggested,
             },
             false,
         ) {
+            Answer::Pick(v) if v.is_empty() && optional => ai::Hit::None,
             Answer::Pick(v) => v
                 .first()
                 .and_then(|&k| hits.get(k).copied())

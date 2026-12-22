@@ -5462,3 +5462,49 @@ fn the_bots_taskmaster_pays_no_ward() {
     let mine = put(&mut g, 0, 1);
     announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |_, a| assert_eq!(a.slots, [vec![mine]]));
 }
+
+/// Bolg's reflexive trigger must have a target when one is legal (CR 603.3d): his own
+/// controller's creature if it is the only one, one that survives if there is a choice.
+#[test]
+fn bolg_must_target_even_our_own_creature() {
+    let db = db();
+    let d = late_deck(&db, &["Bolg of the North"]);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("sacrifice another")).unwrap();
+    let hit = |ours: &[u16], theirs: &[u16], n: i32| {
+        let mut g = modal_game_of(&d);
+        let bolg = put(&mut g, 0, 0);
+        let ids: Vec<u32> = ours.iter().map(|&c| put(&mut g, 0, c)).collect();
+        let foes: Vec<u32> = theirs.iter().map(|&c| put(&mut g, 1, c)).collect();
+        g.pending.push(Pending { source: Some(bolg), x: Some(n), reflexive: true, ..plain_pending(k) });
+        g.run_pending();
+        g.sba();
+        let hurt = |g: &Game, id: u32| g.idx(id).is_none_or(|i| g.perms[i].damage > 0);
+        assert!(!hurt(&g, bolg), "another target creature");
+        (ids.iter().map(|&i| hurt(&g, i)).collect::<Vec<_>>(), foes.iter().map(|&i| hurt(&g, i)).collect::<Vec<_>>())
+    };
+    assert_eq!(hit(&[4], &[], 3), (vec![true], vec![]), "the only one");
+    assert_eq!(hit(&[4, 3], &[], 3), (vec![false, true], vec![]), "the Ox survives it");
+    assert_eq!(hit(&[4], &[3], 3), (vec![false], vec![true]), "theirs, though it survives");
+}
+
+/// "Any target" with every opponent out of reach is still a target of ours (CR 603.3d): a
+/// creature that survives it, or else its controller, not a creature that would die.
+#[test]
+fn any_target_may_be_ourselves() {
+    let d = prep(&[
+        card("Spark", "{2}{R}", "Creature \u{2014} Wizard", "When this creature enters, it deals 3 damage to any target.", Some(("1", "1"))),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
+    ]);
+    for ox in [false, true] {
+        let mut g = modal_game_of(&d);
+        put(&mut g, 1, 2);
+        assert!(g.player_hexproof(1));
+        let ours = ox.then(|| put(&mut g, 0, 1));
+        let life = g.players[0].life;
+        let spark = put(&mut g, 0, 0);
+        assert!(g.idx(spark).is_some(), "{:#?}", g.log);
+        assert_eq!(life - g.players[0].life, if ox { 0 } else { 3 }, "{:#?}", g.log);
+        assert_eq!(ours.map(|id| perm(&g, id).damage), ox.then_some(3));
+    }
+}

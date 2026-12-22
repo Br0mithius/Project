@@ -4338,3 +4338,33 @@ fn uldaros_casts_no_more_than_six_mana_of_copies() {
     assert!(g.players[0].graveyard.is_empty(), "both targeted and exiled");
     assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "one copy of 4 mana");
 }
+
+/// Thorin's damage is "up to one target creature": the player at the table may decline, or
+/// aim it at a creature of their own.
+#[test]
+fn thorins_damage_can_be_declined() {
+    let db = db();
+    let d = prep(&[
+        db.get("Thorin, Mountain-king").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Imp", "1", "1"),
+        card("Axe", "{1}", "Artifact — Equipment", "Equip {1}", None),
+    ]);
+    for aim in [None, Some("Cub"), Some("Imp")] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let cub = put(&mut g, 0, 1);
+        put(&mut g, 0, 3);
+        let imp = put(&mut g, 1, 2);
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, min, .. } if prompt.contains("damage - choose") => {
+                assert_eq!(*min, 0);
+                Answer::Pick(aim.map(|a| option(options, a)).into_iter().collect())
+            }
+            Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+            _ => Answer::Pass,
+        });
+        put(&mut g, 0, 0);
+        assert_eq!((g.idx(cub).is_none(), g.idx(imp).is_none()), (aim == Some("Cub"), aim == Some("Imp")), "{aim:?}");
+    }
+}
