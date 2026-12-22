@@ -2566,3 +2566,98 @@ fn a_spell_with_no_legal_target_cannot_be_cast() {
         assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{name}: a legal one");
     }
 }
+
+// ------------------------------------------------- SIM 45: the last league announcements
+
+/// Elrond's {5}{U}{U}: both permanents are announced as it is activated.
+#[test]
+fn elrond_announces_both_permanents() {
+    let db = db();
+    let d = prep(&[
+        db.get("Elrond, Moon-Reader").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "When Relic enters, draw a card.", None),
+        card("Idol", "{6}", "Artifact", "When Idol enters, draw a card.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let el = put(&mut g, 0, 0);
+    let a = put(&mut g, 0, 1);
+    let b = put(&mut g, 0, 2);
+    let k = ability_of(&g, el, |a| a.text.contains("exile up to two"));
+    g.log = Some(Vec::new());
+    fire(&mut g, el, k);
+    let log = logged(&mut g);
+    assert!(g.idx(a).is_none() && g.idx(b).is_none(), "{log:#?}");
+    let done = at(&log, "resolves Elrond");
+    assert!(at(&log, "targets Relic") < done && at(&log, "targets Idol") < done, "{log:#?}");
+}
+
+/// Emrakul's hand ability: its land is announced as it is activated.
+#[test]
+fn emrakul_announces_its_land() {
+    let db = db();
+    let d = prep(&[
+        db.get("Emrakul, the Exigent Doom").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'G');
+    g.players[0].hand = vec![0];
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("target land gains")).unwrap();
+    g.log = Some(Vec::new());
+    assert!(g.activate_from_hand(0, 0, k));
+    let log = logged(&mut g);
+    assert_eq!(g.perms.iter().filter(|x| x.cc_until_cast.is_some()).count(), 1, "{log:#?}");
+    assert!(at(&log, "targets Forest") < at(&log, "resolves Emrakul"), "{log:#?}");
+}
+
+/// Powerful Broker: a permanent with counters is announced; with none, a poisoned player.
+#[test]
+fn powerful_broker_announces_a_permanent_or_a_player() {
+    let db = db();
+    let d = prep(&[db.get("Powerful Broker").unwrap().clone(), bear("Cub", "Creature \u{2014} Bear")]);
+    for poison in [false, true] {
+        let mut g = game(&[&d, &d]);
+        let br = put(&mut g, 0, 0);
+        let cub = put(&mut g, 0, 1);
+        if poison {
+            g.players[1].poison = 1;
+        } else {
+            let i = g.idx(cub).unwrap();
+            g.add_counters(i, 1);
+        }
+        let k = ability_of(&g, br, |a| a.text.contains("for each kind of counter"));
+        g.log = Some(Vec::new());
+        fire(&mut g, br, k);
+        let log = logged(&mut g);
+        let what = if poison { "targets P1" } else { "targets Cub" };
+        assert!(at(&log, what) < at(&log, "resolves Powerful Broker"), "{log:#?}");
+        let want = if poison { (0, 2) } else { (2, 0) };
+        assert_eq!((perm(&g, cub).counters as i32, g.players[1].poison as i32), want, "{log:#?}");
+    }
+}
+
+/// Face Yourself: the player is announced as it is cast; that player's creatures are copied.
+#[test]
+fn face_yourself_announces_its_player() {
+    let db = db();
+    let d = prep(&[
+        db.get("Face Yourself").unwrap().clone(),
+        card("Giant", "{4}{G}", "Creature \u{2014} Giant", "", Some(("7", "7"))),
+        db.get("Island").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        db.get("Mountain").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for c in ['U', 'B', 'R'] {
+        lands(&mut g, 0, 5, c);
+    }
+    put(&mut g, 1, 1);
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(at(&log, "targets P1") < at(&log, "resolves Face Yourself"), "{log:#?}");
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).count(), 1, "{log:#?}");
+}

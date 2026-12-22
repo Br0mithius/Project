@@ -1320,13 +1320,13 @@ fn arrival_now(g: &Game, p: usize, c: &SimCard) -> f32 {
 }
 
 pub fn blink_choice(g: &Game, me: usize, not: Option<u32>, types: u16) -> Option<usize> {
-    blink_pick(g, me, not, types, false)
+    blink_pick(g, me, not, types, false, &[])
 }
 
 /// `blink_choice` for a blink that returns the card at once: a commander may go too (its
 /// owner leaves it in exile, and it comes back as a commander).
 pub fn blink_choice_now(g: &Game, me: usize, not: Option<u32>, types: u16) -> Option<usize> {
-    blink_pick(g, me, not, types, true)
+    blink_pick(g, me, not, types, true, &[])
 }
 
 /// What blinking permanent `i` is worth: its arrival again, and - for a once-only power-up
@@ -1379,7 +1379,16 @@ fn blink_gain(g: &Game, i: usize) -> f32 {
     v - 0.8 * x.counters.max(0) as f32 - 0.3 * x.other_counters.max(0) as f32
 }
 
-fn blink_pick(g: &Game, me: usize, not: Option<u32>, types: u16, cmdr: bool) -> Option<usize> {
+/// The best blink, but not `not` (the source) nor any of `skip` (chosen already: the other
+/// target of a blink of two). `cmdr`: a commander may go too.
+pub fn blink_pick(
+    g: &Game,
+    me: usize,
+    not: Option<u32>,
+    types: u16,
+    cmdr: bool,
+    skip: &[u32],
+) -> Option<usize> {
     (0..g.perms.len())
         .filter(|&i| {
             let x = &g.perms[i];
@@ -1388,6 +1397,7 @@ fn blink_pick(g: &Game, me: usize, not: Option<u32>, types: u16, cmdr: bool) -> 
                 && (x.commander == 0 || cmdr && x.owner as usize == me)
                 && x.card.is_some()
                 && Some(x.id) != not
+                && !skip.contains(&x.id)
                 && (x.is(types) || types & T_CREATURE != 0 && x.is_creature())
                 // ("Nonland": a basic land's other type bits don't make it one.)
                 && (types & T_LAND != 0 || !x.is(T_LAND))
