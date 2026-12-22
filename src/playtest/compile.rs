@@ -1847,6 +1847,8 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
         Effect::Discard { opponents: true } => {
             does.contains("target opponent discards")
                 || does.starts_with("target opponent reveals their hand. you choose ")
+                // (Klaw, Sonic Subjugator.)
+                || does.starts_with("target player reveals a number of cards from their hand ")
         }
         Effect::Edict { each_opponent: false } => {
             does.contains("target opponent sacrifices") || does.contains("target player sacrifices")
@@ -2043,6 +2045,46 @@ fn exiles_one_and_more(ab: &SimAbility) -> bool {
         && ["return it to the battlefield tapped under your control", "shuffles it into "]
             .iter()
             .any(|w| ab.text.contains(w))
+}
+
+/// "Return up to two target creature cards from your graveyard to your hand" (Sanguine
+/// Indulgence, Macabre Waltz, Rewrite History): one slot of up to two cards.
+pub(crate) fn returns_two_cards(text: &str) -> bool {
+    text.contains("return up to two target ")
+        && text.contains(" cards from your graveyard to your hand")
+        && text.matches("target").count() == 1
+}
+
+/// "(Another) target creature you control fights up to one (other) target creature"
+/// (Yoshimaru, The Super Hero Civil War III): one slot, our fighter and then its opponent.
+pub(crate) fn pits_two_targets(text: &str) -> bool {
+    text.contains("target creature you control fights up to one ")
+        && text.matches("target").count() == 2
+}
+
+/// "Attach target Equipment you control to up to one target creature you control" (Iron
+/// Hills Stalwart), "attach up to one target Equipment you control to target creature you
+/// control" (Swordsman): one slot, the Equipment and then the creature.
+pub(crate) fn moves_target_equipment(text: &str) -> bool {
+    (text.contains("attach target equipment you control to up to one target creature you control")
+        || text.contains("attach up to one target equipment you control to target creature you control"))
+        && text.matches("target").count() == 2
+}
+
+/// "~ becomes a copy of target creature you control until end of turn" (Hall of Echoes),
+/// "... of up to one target artifact, non-Aura enchantment, or land" (Absorbing Man): one
+/// target on the battlefield, which the source copies.
+pub(crate) fn copies_one_target(text: &str) -> bool {
+    (text.contains("~ becomes a copy of target creature you control until end of turn")
+        || text.contains("~ becomes a copy of up to one target artifact, non-aura enchantment, or land"))
+        && text.matches("target").count() == 1
+}
+
+/// "~ deals 2 damage to target opponent. That player reveals their hand. You choose a
+/// nonland card from it. They discard that card" (Stinging Vitriol): one player for both.
+pub(crate) fn hurts_then_picks_a_card(text: &str) -> bool {
+    text.contains(" damage to target opponent. that player reveals their hand. you choose ")
+        && text.matches("target").count() == 1
 }
 
 /// "Exile up to one target nontoken artifact or creature, then return that card to the
@@ -2469,6 +2511,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         || bounces_per_opponent(&ab.text)
         || returns_fresh_card(&ab.text)
         || lends_a_return(&ab.text)
+        || returns_two_cards(&ab.text)
         || bounces_one_target(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
@@ -2480,6 +2523,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             .starts_with("target player investigates. ")
         && ab.text.matches("target player").count() == 1
         && !ab.text.contains("target opponent");
+    let vitriol = hurts_then_picks_a_card(&ab.text)
+        && matches!(ab.effects.as_slice(), [Effect::Drain { amount, each: false }, Effect::Discard { opponents: true }] if !amount.x);
+    let pair = pits_two_targets(&ab.text) || moves_target_equipment(&ab.text);
     let copies_kicked = ab.effects.len() > 1
         && ab.effects.iter().all(|e| matches!(e, Effect::ItemTokens { kind, amount } if kind == "copy" && !amount.x))
         && ab.text.starts_with("create a token that's a copy of target creature. if ~ was kicked, create ")
@@ -2531,7 +2577,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 && !does.contains("deals combat damage to a player"))
             && !(returns && (**w == "return" || **w == "another"))
             && !(another_target && **w == "another")
-            && !(plays_grave_card && **w == "target equipment")
+            && !((plays_grave_card || pair) && **w == "target equipment")
+            && !(vitriol && **w == "target opponent")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             && !(player_first && **w == "target player")
             && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
@@ -2711,6 +2758,17 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // What may follow on a target already chosen: a second effect on the same target,
         // which takes the first's choice; "it gains hexproof" (the target just chosen, read
         // back by `prev_ids`); "you gain 2 life" (no target).
+        if vitriol {
+            out.push(slot(&*TARGET_PLAYER, true, if k == 0 { SlotKind::Player } else { SlotKind::Same }));
+            continue;
+        }
+        if copies_one_target(text) {
+            if matches!(e, Effect::Copy) {
+                let t = if text.contains("target creature you control") { &*OWN_CREATURE } else { &*ANY_PERMANENT };
+                out.push(slot(t, false, SlotKind::Perm));
+            }
+            continue;
+        }
         if draw_lose {
             out.push(slot(&*TARGET_PLAYER, false, if k == 0 { SlotKind::Player } else { SlotKind::Same }));
             continue;
@@ -2748,6 +2806,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             Effect::Rule(l) if only && l == "can't block this turn" && stops_one_blocker(text) => {
                 Some((&*THEIR_CREATURE, SlotKind::Perm))
+            }
+            Effect::Regrowth if only && returns_two_cards(text) => {
+                Some((&*GRAVEYARD_CARD, SlotKind::Card))
+            }
+            Effect::Fight(_) if only && pits_two_targets(text) => Some((&*ANY_CREATURE, SlotKind::Fight)),
+            Effect::Attach if only && moves_target_equipment(text) => {
+                Some((&*ANY_PERMANENT, SlotKind::Perm))
             }
             Effect::Recast if only && recasts_one_target(text) => {
                 Some((&*GRAVEYARD_CARD, SlotKind::Card))
@@ -3126,6 +3191,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // would still be chosen on resolution.
     if another_target
         && !returns
+        && !pair
         && out.iter().any(|s| {
             !matches!(
                 s.kind,

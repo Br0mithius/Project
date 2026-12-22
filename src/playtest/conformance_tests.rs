@@ -3085,3 +3085,185 @@ fn an_announced_player_with_hexproof_is_no_legal_target() {
     assert!(!g.target_legal_now(&ctx, t, subject(1)));
     assert!(g.target_legal_now(&ctx, t, subject(0)));
 }
+
+// ------------------------------------------------- SIM 47: two targets in one slot
+
+/// Sanguine Indulgence and Macabre Waltz: both cards are announced as the spell is cast;
+/// with one gone from the graveyard, only the other returns (CR 608.2b).
+#[test]
+fn two_graveyard_cards_are_announced() {
+    let db = db();
+    for name in ["Sanguine Indulgence", "Macabre Waltz"] {
+        for raider in [false, true] {
+            let raid = "Whenever an opponent casts a spell, exile target creature card from an opponent's graveyard.";
+            let d = prep(&[
+                db.get(name).unwrap().clone(),
+                db.get("Swamp").unwrap().clone(),
+                card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+                bear("Cub", "Creature \u{2014} Bear"),
+                card("Moth", "{G}", "Creature \u{2014} Insect", "", Some(("1", "1"))),
+                card("Raider", "{2}", "Artifact", raid, None),
+            ]);
+            let mut g = game(&[&d, &d]);
+            g.active = 0;
+            lands(&mut g, 0, 5, 'B');
+            if raider {
+                put(&mut g, 1, 5);
+            }
+            g.players[0].graveyard = vec![4, 3, 2];
+            g.players[0].hand = vec![0];
+            g.log = Some(Vec::new());
+            assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{name}");
+            let log = logged(&mut g);
+            let done = at(&log, &format!("resolves {name}"));
+            assert!(at(&log, "targets Ox in") < done && at(&log, "targets Cub in") < done, "{log:#?}");
+            // Never the Moth, the card nobody targeted.
+            assert!(g.players[0].graveyard.contains(&4), "{log:#?}");
+            let back = 2 - raider as usize - (name == "Macabre Waltz") as usize;
+            assert_eq!(g.players[0].hand.len(), back, "{name} {raider}: {log:#?}");
+        }
+    }
+}
+
+/// Yoshimaru: another creature of ours and its opponent are both announced; if our fighter
+/// is gone, there is no fight and no other creature takes its place.
+#[test]
+fn yoshimaru_announces_both_fighters() {
+    let db = db();
+    for frail in [false, true] {
+        let text = if frail {
+            "Whenever this creature becomes the target of a spell or ability an opponent controls, destroy target creature an opponent controls."
+        } else {
+            ""
+        };
+        let d = prep(&[
+            db.get("Yoshimaru, Scrappy Stray").unwrap().clone(),
+            card("Moose", "{4}{G}", "Creature \u{2014} Elk", "", Some(("6", "6"))),
+            card("Ox", "{4}{G}", "Creature \u{2014} Ox", text, Some(("5", "5"))),
+            card("Elk", "{4}{G}", "Creature \u{2014} Elk", "", Some(("5", "6"))),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let dog = put(&mut g, 0, 0);
+        let moose = put(&mut g, 0, 1);
+        let spare = put(&mut g, 0, 3);
+        let ox = put(&mut g, 1, 2);
+        let k = ability_of(&g, dog, |a| a.text.contains("fights up to one"));
+        g.log = Some(Vec::new());
+        fire(&mut g, dog, k);
+        let log = logged(&mut g);
+        assert_eq!(g.idx(moose).is_none(), frail, "{log:#?}");
+        assert_eq!(g.idx(ox).is_none(), !frail, "{log:#?}");
+        assert_eq!(perm(&g, spare).damage, 0, "{log:#?}");
+        if !frail {
+            assert!(at(&log, "targets Moose") < at(&log, "resolves Yoshimaru"), "{log:#?}");
+            assert_eq!(perm(&g, moose).damage, 5, "{log:#?}");
+        }
+    }
+}
+
+/// Iron Hills Stalwart and Swordsman: the Equipment and the creature are both announced.
+#[test]
+fn equipment_and_its_creature_are_announced() {
+    let db = db();
+    for name in ["Iron Hills Stalwart", "Swordsman, Sharp Scoundrel"] {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            card("Axe", "{1}", "Artifact \u{2014} Equipment", "Equipped creature gets +2/+0.\nEquip {2}", None),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let src = put(&mut g, 0, 0);
+        let axe = put(&mut g, 0, 1);
+        let k = ability_of(&g, src, |a| a.text.contains("target equipment"));
+        g.log = Some(Vec::new());
+        fire(&mut g, src, k);
+        let log = logged(&mut g);
+        let label = name.split(',').next().unwrap();
+        assert!(at(&log, "targets Axe") < at(&log, &format!("resolves {label}")), "{log:#?}");
+        assert_eq!(perm(&g, axe).attached, Some(src), "{log:#?}");
+    }
+}
+
+/// Stinging Vitriol: the player it damages is the one whose hand is revealed.
+#[test]
+fn stinging_vitriol_takes_both_from_one_player() {
+    let db = db();
+    let d = prep(&[
+        db.get("Stinging Vitriol").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        db.get("Mountain").unwrap().clone(),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 3, 'B');
+    lands(&mut g, 0, 3, 'R');
+    g.players[0].hand = vec![0];
+    let life: Vec<i32> = [1, 2].map(|p| g.players[p].life as i32).into();
+    for p in [1, 2] {
+        g.players[p].hand = vec![3];
+    }
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    for p in [1, 2] {
+        let hurt = life[p - 1] - g.players[p].life as i32 == 2;
+        assert_eq!(hurt, g.players[p].hand.is_empty(), "P{p}: {log:#?}");
+    }
+    assert_eq!([1, 2].iter().filter(|&&p| g.players[p].hand.is_empty()).count(), 1);
+}
+
+/// Klaw names the player, Absorbing Man and Hall of Echoes what they copy, before the
+/// ability resolves.
+#[test]
+fn klaw_and_the_copiers_announce_their_target() {
+    let db = db();
+    for (name, words, target) in [
+        ("Klaw, Sonic Subjugator", "reveals a number of cards", "P1"),
+        ("Absorbing Man", "becomes a copy of up to one target", "Relic"),
+        ("Hall of Echoes", "becomes a copy of target creature", "Ox"),
+    ] {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+            card("Relic", "{6}", "Artifact", "{T}: Draw a card.", None),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let src = put(&mut g, 0, 0);
+        put(&mut g, 0, 1);
+        put(&mut g, 0, 2);
+        g.players[1].hand = vec![1];
+        let k = ability_of(&g, src, |a| a.text.contains(words));
+        g.log = Some(Vec::new());
+        fire(&mut g, src, k);
+        let log = logged(&mut g);
+        let label = name.split(',').next().unwrap();
+        assert!(at(&log, &format!("targets {target}")) < at(&log, &format!("resolves {label}")), "{log:#?}");
+        let x = perm(&g, src);
+        match name {
+            "Hall of Echoes" => assert!(x.is_creature() && x.p == 5, "{log:#?}"),
+            "Absorbing Man" => assert!(x.copy_back.is_some() && x.is(T_ARTIFACT), "{log:#?}"),
+            _ => assert!(g.players[1].hand.is_empty(), "{log:#?}"),
+        }
+    }
+}
+
+/// "Another" in a trigger's condition or a cost doesn't keep the source from being the
+/// target; in what the ability does, it does (CR 115.1, 603.1).
+#[test]
+fn another_in_a_trigger_condition_allows_the_source() {
+    let d = prep(&[
+        card("Scout", "{G}", "Creature \u{2014} Elf", "Whenever another creature you control enters, put a +1/+1 counter on target creature you control.", Some(("1", "1"))),
+        card("Guide", "{G}", "Creature \u{2014} Elf", "Whenever Guide attacks, put a +1/+1 counter on another target creature you control.", Some(("1", "1"))),
+    ]);
+    for (idx, grows) in [(0u16, true), (1, false)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let src = put(&mut g, 0, idx);
+        let k = ability_of(&g, src, |a| a.text.contains("+1/+1 counter"));
+        fire(&mut g, src, k);
+        assert_eq!(perm(&g, src).counters, grows as i16);
+    }
+}

@@ -306,7 +306,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    control" needs one of ours to be cast; an announced player who gains hexproof is no
 //    longer a legal target. vs SIM 45 (b8e4fa4): league 500 / peer 3,349 of 10k logs change
 //    (7001 / 7002), no deck's win rate moves; Thanos 75 hero 18.87 vs 18.87 (9451).
-pub const SIM_VERSION: u32 = 46;
+// 47: 11 more pool cards announce their targets, some two in one slot: two graveyard cards
+//    (Sanguine Indulgence, Macabre Waltz, Rewrite History), a fighter and its opponent
+//    (Yoshimaru, The Super Hero Civil War III), an Equipment and its creature (Iron Hills
+//    Stalwart, Swordsman), and Hall of Echoes, Absorbing Man, Klaw, Stinging Vitriol (one
+//    player for its damage and its discard). "Another" in a trigger's condition or a cost no
+//    longer keeps the source from being a target. vs SIM 46 (193b442): league 0 / peer 646
+//    of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos 75 hero 18.88 vs
+//    18.88 (9453).
+pub const SIM_VERSION: u32 = 47;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -1891,8 +1891,21 @@ pub fn reanimate_choice(
 }
 
 pub fn regrowth_choice(g: &Game, me: usize, creature: bool, r: &Restr, d: &Dyn) -> Option<usize> {
+    regrowth_choice_but(g, me, creature, r, d, None)
+}
+
+/// `regrowth_choice`, but not the card at `not` (chosen already: the other of two targets).
+pub fn regrowth_choice_but(
+    g: &Game,
+    me: usize,
+    creature: bool,
+    r: &Restr,
+    d: &Dyn,
+    not: Option<usize>,
+) -> Option<usize> {
     let pl = &g.players[me];
     (0..pl.graveyard.len())
+        .filter(|&k| Some(k) != not)
         .filter(|&k| !creature || pl.cards[pl.graveyard[k] as usize].is(T_CREATURE))
         .filter(|&k| Game::card_ok(r, &pl.cards[pl.graveyard[k] as usize], d))
         .max_by(|&a, &b| {

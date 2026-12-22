@@ -1280,7 +1280,17 @@ impl<'a> Game<'a> {
         if t.kind == Kind::It {
             return self.src_idx(ctx).into_iter().collect();
         }
-        let another = t.other || text.contains("another") && !t.mass;
+        // ("Another target creature": not the source. "Whenever another Villain you control
+        // enters, ... target creature you control" - Swordsman - and "sacrifice another
+        // creature: target ..." may target the source: that "another" is the trigger's or
+        // the cost's.)
+        // (`trigger_part` of an ability without a trigger is all of it.)
+        let effect = if body.is_empty() { text } else { body };
+        let does = effect
+            .split_once(": ")
+            .filter(|(cost, _)| !cost.contains('"'))
+            .map_or(effect, |x| x.1);
+        let another = t.other || does.contains("another") && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
         // (Asked once here, not once per permanent below.)
@@ -5676,8 +5686,21 @@ impl<'a> Game<'a> {
                     .contains("then it fights")
                     .then(|| self.last_targets.iter().find_map(|&id| self.idx(id)))
                     .flatten();
+                // (Both announced in one slot: our fighter, then its opponent.)
+                let pair = super::compile::pits_two_targets(text);
+                let mut both = if pair { self.take_stored_slot() } else { None };
                 let mine = if it.is_some() {
                     it
+                } else if let Some(ids) = &mut both {
+                    let id = (!ids.is_empty()).then(|| ids.remove(0));
+                    let i = id.filter(|&id| {
+                        Some(id) != ctx.src || !text.contains("another target creature you control")
+                    });
+                    let i = i.filter(|&id| self.legal_now(ctx, &super::compile::OWN_CREATURE, id));
+                    if i.is_none() && id.is_some() {
+                        self.note(|| "    (its creature is gone or no longer legal)".into());
+                    }
+                    i.and_then(|id| self.idx(id))
                 } else if other_fighter {
                     let mine = self.own_creatures(me, ctx.src);
                     self.h_pick(
@@ -5707,7 +5730,10 @@ impl<'a> Game<'a> {
                 // still legal (CR 608.2b). While announcing, the fighter is judged as it
                 // will be after what comes first in the ability (`GameExtra::fight_bonus`).
                 let announcing = self.ext.announcing;
-                let stored = self.take_stored_slot();
+                if pair && announcing {
+                    self.perm_target(ctx, &super::compile::OWN_CREATURE, |_| Some(mi));
+                }
+                let stored = if pair { both } else { self.take_stored_slot() };
                 let (bp, bt) = if announcing { self.ext.fight_bonus } else { (0, 0) };
                 // "Up to one target": only a fight it wins.
                 let targets = if let Some(ids) = stored {
@@ -6628,7 +6654,11 @@ impl<'a> Game<'a> {
                     let mut victims: Vec<usize> =
                         if text.contains("each opponent") || text.contains("each player") {
                             self.opponents(me)
-                        } else if targets_one_player(ctx.text, e) {
+                        } else if targets_one_player(ctx.text, e)
+                            // (Stinging Vitriol: the player it just damaged.)
+                            || super::compile::hurts_then_picks_a_card(ctx.text)
+                                && self.ext.stored_targets.is_some()
+                        {
                             // "Target opponent discards two cards" (HYDRA Infiltration).
                             let o = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true));
                             if self.ext.announcing {
@@ -7309,7 +7339,9 @@ impl<'a> Game<'a> {
                 {
                     // "Whenever an opponent casts a spell, that player loses 5 life".
                     vec![o]
-                } else if targets_one_player(ctx.text, e) {
+                } else if targets_one_player(ctx.text, e)
+                    || super::compile::hurts_then_picks_a_card(ctx.text)
+                {
                     let o = self.player_target(ctx, |g| g.h_choose_opponent(me, n, true));
                     if self.ext.announcing {
                         return;
@@ -7916,6 +7948,41 @@ impl<'a> Game<'a> {
                     self.emit(Ev::LeavesGraveyard, me, None);
                 }
             }
+            // "Return up to two target creature cards from your graveyard to your hand": both
+            // chosen as it goes on the stack (one slot of up to two ids), and the ones still
+            // there return.
+            Effect::Regrowth
+                if super::compile::returns_two_cards(text)
+                    && (self.ext.announcing || self.ext.stored_targets.is_some()) =>
+            {
+                if self.ext.announcing {
+                    let creature = text.contains("creature card");
+                    let d = self.dyn_values(&ctx.card_restr, Some(ctx), me, ctx.src);
+                    let mut first = None;
+                    for _ in 0..2 {
+                        let pick = self.h_regrowth_but(me, creature, &ctx.card_restr, &d, first, true);
+                        if pick.is_none() {
+                            break;
+                        }
+                        first = pick;
+                        self.grave_target(ctx, |_| pick.map(|k| (me, k)));
+                    }
+                    return;
+                }
+                for id in self.take_stored_slot().unwrap_or_default() {
+                    let Some((o, k)) = self.card_target_now(id) else {
+                        self.note(|| "    (a target is gone or no longer legal)".into());
+                        continue;
+                    };
+                    let c = self.players[o].graveyard.remove(k);
+                    self.players[o].hand.push(c);
+                    self.focus_card = Some((o as u8, c));
+                    self.emit(Ev::LeavesGraveyard, o, None);
+                }
+                if text.contains("to your hand, then discard a card") {
+                    self.discard(me);
+                }
+            }
             Effect::Regrowth => {
                 let creature = text.contains("creature card");
                 let itself = self.returns_itself(ctx);
@@ -8281,7 +8348,7 @@ impl<'a> Game<'a> {
                 // at each of their controller's first main phases): a copy still in effect
                 // has ended by then (`CopyEnds::NextTurn`); if not, it ends now.
                 let until_next = text.contains("until your next turn, ~ becomes a copy");
-                if until_next && self.perms[s].copy_back.is_some() {
+                if until_next && !self.ext.announcing && self.perms[s].copy_back.is_some() {
                     self.end_copy(s);
                 }
                 // What it copies, as the card whose copiable values it takes (CR 707.2; a
@@ -8339,8 +8406,11 @@ impl<'a> Game<'a> {
                             .partial_cmp(&ai::perm_value(self, b))
                             .unwrap()
                     });
-                    self.h_pick(me, &cands, "Becomes a copy of which permanent? (or none)", bot, true)
-                        .map(|i| of_perm(&self.perms[i]))
+                    // (Announced as the trigger goes on the stack: `compile::copies_one_target`.)
+                    let pick = self.perm_target(ctx, &super::compile::ANY_PERMANENT, |g| {
+                        g.h_pick(me, &cands, "Becomes a copy of which permanent? (or none)", bot, true)
+                    });
+                    pick.map(|i| of_perm(&self.perms[i]))
                 } else if until_next {
                     // "Up to one target creature on the battlefield or creature card in a
                     // graveyard" (Taskmaster): the biggest other body, if bigger than his own.
@@ -8411,7 +8481,12 @@ impl<'a> Game<'a> {
                 } else {
                     let any = !text.contains("you control");
                     let bot = ai::best_to_copy(self, me, any).filter(|&t| t != s);
-                    let pick = if self.is_human(me) {
+                    // (Hall of Echoes: announced as the ability is activated.)
+                    let one = super::compile::copies_one_target(text);
+                    let resolving = one && !self.ext.announcing && self.ext.stored_targets.is_some();
+                    let pick = if resolving {
+                        None
+                    } else if self.is_human(me) {
                         // The player at the table says which creature.
                         let cands: Vec<usize> = (0..self.perms.len())
                             .filter(|&i| {
@@ -8426,6 +8501,11 @@ impl<'a> Game<'a> {
                         self.h_pick(me, &cands, "Becomes a copy of which creature?", bot, optional)
                     } else {
                         bot
+                    };
+                    let pick = if one {
+                        self.perm_target(ctx, &super::compile::OWN_CREATURE, |_| pick)
+                    } else {
+                        pick
                     };
                     pick.map(|t| of_perm(&self.perms[t]))
                 };
@@ -9376,6 +9456,57 @@ impl<'a> Game<'a> {
                     self.attach_to(i, host);
                 }
                 self.recalc();
+            }
+            // "Attach target Equipment you control to up to one target creature you control"
+            // (Iron Hills Stalwart), "attach up to one target Equipment ... to target creature
+            // ..." (Swordsman): both chosen as the trigger goes on the stack, one slot of two
+            // ids; it moves only if both are still legal (CR 608.2b).
+            Effect::Attach if super::compile::moves_target_equipment(text) => {
+                let own = &*super::compile::OWN_CREATURE;
+                let any = &*super::compile::ANY_PERMANENT;
+                let (e, c) = if !self.ext.announcing && self.ext.stored_targets.is_some() {
+                    let ids = self.take_stored_slot().unwrap_or_default();
+                    let e = ids.first().copied().filter(|&id| self.legal_now(ctx, any, id));
+                    let e = e.and_then(|id| self.idx(id)).filter(|&i| {
+                        self.perms[i].ctrl as usize == me && self.perms[i].is(T_EQUIPMENT)
+                    });
+                    let c = ids.get(1).copied().filter(|&id| self.legal_now(ctx, own, id));
+                    (e, c.and_then(|id| self.idx(id)))
+                } else {
+                    let gear: Vec<usize> = (0..self.perms.len())
+                        .filter(|&i| {
+                            let x = &self.perms[i];
+                            x.ctrl as usize == me && x.is(T_EQUIPMENT)
+                        })
+                        .collect();
+                    // (The bot moves only a free one.)
+                    let free = ai::unattached_equipment(self, me).filter(|e| gear.contains(e));
+                    let e = self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true);
+                    let c = e.and_then(|e| {
+                        let eid = self.perms[e].id;
+                        let mine = self.own_creatures(me, Some(eid));
+                        let best = ai::equip_target(self, me, eid);
+                        self.h_pick(
+                            me,
+                            &mine,
+                            "Attach it to which creature?",
+                            best,
+                            text.contains("to up to one"),
+                        )
+                    });
+                    (e, c)
+                };
+                if self.ext.announcing {
+                    for i in [e, c].into_iter().flatten() {
+                        self.perm_target(ctx, any, |_| Some(i));
+                    }
+                    return;
+                }
+                if let (Some(e), Some(c)) = (e, c) {
+                    let id = self.perms[c].id;
+                    self.attach_to(e, id);
+                    self.recalc();
+                }
             }
             // "Attach any number of target Equipment you control to target creature you
             // control. When one or more Equipment become attached to that creature this way,
