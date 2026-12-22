@@ -3512,6 +3512,36 @@ fn effect_now_with(
             let n = amount.n as i16;
             opp_value(to, &|x| x.t <= n)
         }
+        // "Two target creatures controlled by different players" (Run Away Together): the best
+        // of two opponents, or of the only one with a creature less our own cheapest.
+        Effect::Bounce(t) if super::compile::bounces_two_players_creatures(text) => {
+            let theirs = g.candidates(&ctx, t, true);
+            let mut best: Vec<f32> = g
+                .opponents(p)
+                .into_iter()
+                .filter_map(|o| {
+                    theirs
+                        .iter()
+                        .filter(|&&i| g.perms[i].ctrl as usize == o)
+                        .map(|&i| perm_value(g, i) * weight(g, p, o) * 0.8 * 0.4)
+                        .max_by(f32::total_cmp)
+                })
+                .collect();
+            best.sort_by(|a, b| b.total_cmp(a));
+            match best.as_slice() {
+                [] => 0.0,
+                [one] => {
+                    let ours = g
+                        .candidates(&ctx, t, false)
+                        .into_iter()
+                        .filter(|&i| g.perms[i].ctrl as usize == p)
+                        .map(|i| perm_value(g, i) * 0.4)
+                        .min_by(f32::total_cmp);
+                    ours.map_or(0.0, |v| (one - v).max(0.0))
+                }
+                [a, b, ..] => a + b,
+            }
+        }
         Effect::Bounce(t) => opp_value(t, &|x| x.is_token() || x.card.is_some()) * 0.4,
         Effect::Lock { target, lasting } => {
             opp_value(target, &|x| x.is_creature()) * if *lasting { 0.8 } else { 0.2 }

@@ -6707,6 +6707,19 @@ impl<'a> Game<'a> {
             Effect::Loot => {
                 let connive = text.contains(" connive");
                 self.ext.connive_nonland = false;
+                // "Then up to one target creature you control connives" (Trickster's
+                // Stratagem): announced as it is cast; with none, or none left, no connive.
+                let mut conniver = None;
+                if super::compile::tucks_and_connives(text) {
+                    let own = &*super::compile::OWN_CREATURE;
+                    let pick = self.perm_target(ctx, own, |g| {
+                        let mine = g.candidates(ctx, own, false);
+                        let bot = ai::choose_friends(g, me, &mine, 1).first().copied();
+                        g.h_pick(me, &mine, "Which creature connives? (or none)", bot, true)
+                    });
+                    let Some(i) = pick else { return };
+                    conniver = Some(self.perms[i].id);
+                }
                 // "Then up to one target creature you control connives" with no creature to
                 // choose: nothing connives (CR 702.157).
                 if connive {
@@ -6743,6 +6756,11 @@ impl<'a> Game<'a> {
                         .get(before)
                         .or(pl.exile.last().filter(|_| pl.graveyard.len() == before))
                         .is_some_and(|&c| !pl.cards[c as usize].is(T_LAND));
+                }
+                if let Some(i) = conniver.and_then(|id| self.idx(id)) {
+                    if self.ext.connive_nonland {
+                        self.add_counters(i, 1);
+                    }
                 }
                 // Recruit: a nonland card discarded makes a 1/1 Human Soldier.
                 if text.contains("recruit") {
@@ -7188,6 +7206,10 @@ impl<'a> Game<'a> {
             }
             Effect::PlusCounters { amount, to } => {
                 let n = self.x_value(ctx, amount);
+                // (Trickster's Stratagem: `Effect::Loot` put it on the creature that connived.)
+                if super::compile::tucks_and_connives(text) {
+                    return;
+                }
                 // "Each creature target player controls" (Twisted Fates): ourselves.
                 if super::compile::destroys_and_grows_a_team(text)
                     && self.player_target(ctx, |_| Some(me)).is_none()
@@ -11511,7 +11533,10 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                let i = self.h_sacrifice(me, 0xFFFF, &Default::default());
+                let bot = ai::sacrifice_choice_r(self, me, 0xFFFF, &Default::default());
+                let mine: Vec<usize> =
+                    (0..self.perms.len()).filter(|&i| self.perms[i].ctrl as usize == me).collect();
+                let i = self.h_pick(me, &mine, "Give away which permanent?", bot, false);
                 let o = self.h_choose_opponent(me, 0, true);
                 let (Some(i), Some(o)) = (i, o) else { return };
                 if self.ext.announcing {
@@ -12202,9 +12227,25 @@ impl<'a> Game<'a> {
                 self.players[me].extra_lands = self.players[me].extra_lands.saturating_add(1);
             }
             "doubles counters" => {
+                let own = &*super::compile::OWN_PERMANENT;
+                let two = super::compile::doubles_two_targets(text);
+                let stored = if two && !self.ext.announcing && self.ext.stored_targets.is_some() {
+                    self.take_stored_slot()
+                } else {
+                    None
+                };
                 // "On ~" / "on this creature": itself; "on each of those creatures": the ones
                 // that just got counters; "up to two target creatures": our best two.
-                let ids: Vec<u32> = if text.contains("counters on ~") {
+                let ids: Vec<u32> = if let Some(mut ids) = stored {
+                    // (Announced: the ones still ours and still creatures or artifacts.)
+                    ids.retain(|&id| {
+                        self.legal_now(ctx, own, id)
+                            && self.idx(id).is_some_and(|i| {
+                                self.perms[i].is_creature() || self.perms[i].is(T_ARTIFACT)
+                            })
+                    });
+                    ids
+                } else if text.contains("counters on ~") {
                     self.src_idx(ctx)
                         .map(|i| self.perms[i].id)
                         .into_iter()
@@ -12247,6 +12288,12 @@ impl<'a> Game<'a> {
                         ids
                     }
                 };
+                if two && self.ext.announcing {
+                    for id in ids {
+                        self.perm_target(ctx, own, |g| g.idx(id));
+                    }
+                    return;
+                }
                 let every = text.contains("each kind of counter");
                 for id in ids {
                     if let Some(i) = self.idx(id) {

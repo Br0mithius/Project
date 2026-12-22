@@ -322,7 +322,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    or legendary land is no "nonland permanent" to sacrifice (`Perm::fits_types`). vs SIM 47
 //    (b9db0fe): no log of 10k league (7001) or 10k peer (7002) games changes; Thanos 75 hero
 //    18.73 vs 18.73 (9455).
-pub const SIM_VERSION: u32 = 48;
+// 49: a spell or ability needs a legal choice for every target it has, not only the first (CR
+//    601.2c): a bite needs our creature too, Run Away Together two players' creatures,
+//    Harmless Offering an opponent without hexproof. The bot counts its own creature against
+//    Run Away Together. Kiora, Zimone, Null Summoner, Clash of Elements and Trickster's
+//    Stratagem announce (the last one's connive counter now lands). vs SIM 48 (c20db3c):
+//    league 0 / peer 272 of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos
+//    75 hero 18.68 vs 18.68 (9457).
+pub const SIM_VERSION: u32 = 49;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

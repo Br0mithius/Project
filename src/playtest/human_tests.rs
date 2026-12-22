@@ -1083,6 +1083,7 @@ fn an_announced_target_is_asked_for_once() {
         ("Hall of Echoes", "becomes a copy of target creature"),
         ("Absorbing Man", "becomes a copy of up to one target"),
         ("Paradox Shaper", "on the bottom of your library"),
+        ("Zimone, Paradox Sculptor", "double the number"),
         ("Immersturm Predator", "exile up to one target card"),
     ] {
         let d = prep(&[
