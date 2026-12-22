@@ -1470,10 +1470,21 @@ pub fn spell_cond(c: &Cond, how: CastAs) -> Option<bool> {
 /// `announced_spell` for a spell cast `how`: of "X. If this spell was kicked, Y instead"
 /// (Rite of Replication, Helicarrier Strike), the ability that will happen.
 pub fn announced_spell_as(c: &SimCard, how: CastAs) -> Option<&SimAbility> {
-    if !c.is(T_INSTANT | T_SORCERY) {
+    announced_face_as(c, false, how)
+}
+
+/// `announced_spell_as` of the face cast: `back`, an Adventure (Burglar's Plot), a prepare
+/// spell (Seed Suture) or another card's second spell.
+pub fn announced_face_as(c: &SimCard, back: bool, how: CastAs) -> Option<&SimAbility> {
+    let (types, abilities) = match &c.back {
+        Some(b) if back => (b.types, &b.abilities),
+        _ if back => return None,
+        _ => (c.types, &c.abilities),
+    };
+    if types & (T_INSTANT | T_SORCERY) == 0 {
         return None;
     }
-    let spell = || c.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
+    let spell = || abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
     if spell().any(|a| spell_cond(&a.cond, how).is_none()) {
         return None;
     }

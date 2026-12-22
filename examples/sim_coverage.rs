@@ -204,13 +204,13 @@ fn gaps(db: &CardDb, files: &[String]) {
                 }
                 // (A spell's ability announces only as the card's one spell ability:
                 // `compile::announced_spell`.)
+                let back = !c.abilities.iter().any(|x| std::ptr::eq(x, a));
                 let own_spell = matches!(a.trig, Trig::Spell)
-                    && c.abilities.iter().any(|x| std::ptr::eq(x, a))
                     && ![(false, false, false, false), (true, false, false, false), (false, true, false, false), (false, false, true, false), (false, false, false, true)]
                         .iter()
                         .any(|&(kicked, gift, teamwork, from_graveyard)| {
                             let how = compile::CastAs { kicked, gift, teamwork, from_graveyard };
-                            compile::announced_spell_as(&c, how).is_some_and(|x| std::ptr::eq(x, a))
+                            compile::announced_face_as(&c, back, how).is_some_and(|x| std::ptr::eq(x, a))
                         });
                 // (Paid as it resolves, "when you do": its reflexive trigger announces,
                 // `compile::reflexive_view`.)

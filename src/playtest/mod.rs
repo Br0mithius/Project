@@ -988,7 +988,14 @@ impl<'a> Game<'a> {
             return if effects.contains(&E::Reanimate) {
                 ai::reanimate_choice(self, p, false, &restr, &d).is_some()
             } else {
-                ai::regrowth_choice(self, p, text.contains("creature card"), &restr, &d).is_some()
+                // ("Exile this card from your graveyard: return another target creature card"
+                // - Theoretical Necromancer: not itself.)
+                let itself = c.filter(|_| text.contains("another target")).and_then(|c| {
+                    let pl = &self.players[p];
+                    pl.graveyard.iter().position(|&k| std::ptr::eq(&pl.cards[k as usize], c))
+                });
+                let creature = text.contains("creature card");
+                ai::regrowth_choice_but(self, p, creature, &restr, &d, itself).is_some()
             };
         }
         // A creature card put into a graveyard this turn (Abyssal Harvester).
@@ -1749,14 +1756,14 @@ impl<'a> Game<'a> {
             from_graveyard: sp.from_graveyard,
         };
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
-        if back || sp.overloaded {
+        if sp.overloaded {
             return;
         }
-        if c.is(T_AURA) {
+        if !back && c.is(T_AURA) {
             self.announce_aura(id);
             return;
         }
-        let Some(ab) = compile::announced_spell_as(c, how) else {
+        let Some(ab) = compile::announced_face_as(c, back, how) else {
             return;
         };
         // (A copy has the modes of the spell it copies, CR 707.10.)

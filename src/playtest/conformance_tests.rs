@@ -4251,7 +4251,7 @@ fn announce_then(
     words: &str,
     src: Option<u32>,
     (x, kicked): (Option<i32>, bool),
-    between: impl FnOnce(&mut Game, &Announced),
+    between: impl FnOnce(&mut Game, &mut Announced),
 ) -> Vec<String> {
     let cards = g.players[0].cards;
     let c = &cards[card as usize];
@@ -4276,8 +4276,8 @@ fn announce_then(
         about: None,
     };
     let slots = compile::announce_slots(ab).unwrap_or_else(|| panic!("{} chooses late: {}", c.name, ab.text));
-    let ann = g.announce_targets_of(&ctx, ab, &slots, ((0, card), false));
-    between(g, &ann);
+    let mut ann = g.announce_targets_of(&ctx, ab, &slots, ((0, card), false));
+    between(g, &mut ann);
     if src.is_none() {
         g.ext.spell_targets = Some(ann);
     } else {
@@ -4876,4 +4876,214 @@ fn too_evil_to_stay_dead_reaches_a_big_creature_only_with_teamwork() {
     assert!(ok(&g), "the Knight's teamwork");
     g.players[0].graveyard.clear();
     assert!(!ok(&g), "an empty graveyard");
+}
+
+/// A second face cast as a spell (an Adventure, a prepare spell) announces like any other:
+/// every one in the database that targets, except those that answer a spell.
+#[test]
+fn back_face_spells_announce() {
+    let db = db();
+    let (mut n, mut late) = (0, Vec::new());
+    for c in &db.cards {
+        let sc = compile::compile(c);
+        let Some(b) = &sc.back else { continue };
+        if b.types & (T_INSTANT | T_SORCERY) == 0
+            || !b.abilities.iter().any(|a| matches!(a.trig, Trig::Spell) && compile::targets_on_its_own(a))
+        {
+            continue;
+        }
+        n += 1;
+        if compile::announced_face_as(&sc, true, Default::default()).is_none() {
+            late.push(format!("{}: {}", c.name, b.name));
+        }
+    }
+    assert!(n >= 14, "{n}");
+    assert!(late.is_empty(), "{late:#?}");
+}
+
+/// Burglar's Plot, cast from the hand as Bilbo's Adventure: both permanents are targets
+/// before it resolves, and one that gains hexproof in between keeps the exchange from
+/// happening (CR 608.2b).
+#[test]
+fn burglars_plot_targets_as_it_is_cast() {
+    let db = db();
+    for shy in [false, true] {
+        let theirs = card(
+            "Shade",
+            "{4}{G}",
+            "Creature \u{2014} Spirit",
+            if shy { "Whenever this creature becomes the target of a spell or ability, it gains hexproof until end of turn." } else { "" },
+            Some(("6", "6")),
+        );
+        let mut cards = vec![db.get("Bilbo, Luckwearer").unwrap().clone(), theirs, bear("Cub", "Creature \u{2014} Bear")];
+        cards.extend([('W', "Plains"), ('U', "Island"), ('B', "Swamp"), ('R', "Mountain"), ('G', "Forest")].map(|(c, n)| Card::basic_land(n, c)));
+        let d = prep(&cards);
+        let mut g = modal_game(&d);
+        let mine = put(&mut g, 0, 2);
+        let shade = put(&mut g, 1, 1);
+        g.players[0].hand = vec![0];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts { back: true, ..Default::default() }));
+        let log = logged(&mut g);
+        assert!(at(&log, "targets Shade") < at(&log, "P0 resolves "), "{log:#?}");
+        let after = (perm(&g, mine).ctrl, perm(&g, shade).ctrl);
+        assert_eq!(after, if shy { (0, 1) } else { (1, 0) }, "{log:#?}");
+    }
+}
+
+/// Shuri needs two artifacts, Burglar's Plot two nonland permanents that share a type.
+#[test]
+fn two_targets_need_two_permanents() {
+    let db = db();
+    let d = modal_deck(&db, &["Shuri, Wakandan Inventor", "Bilbo, Luckwearer"]);
+    let (cub, relic, shrine, forest) = (3, 4, 5, 10);
+    let ok = |g: &Game, card: usize, back: bool| {
+        let c = &g.players[0].cards[card];
+        let abilities = if back { &c.back.as_ref().unwrap().abilities } else { &c.abilities };
+        let a = abilities.iter().find(|a| compile::copies_a_second_target(&a.text) || compile::exchanges_two_targets(&a.text)).unwrap();
+        g.ability_targets_exist(0, Some(c), None, a)
+    };
+    let mut g = modal_game_of(&d);
+    put(&mut g, 0, relic);
+    put(&mut g, 1, relic);
+    assert!(!ok(&g, 0, false), "one artifact of ours");
+    put(&mut g, 0, relic);
+    assert!(ok(&g, 0, false));
+    let mut g = modal_game_of(&d);
+    put(&mut g, 0, cub);
+    put(&mut g, 0, forest);
+    put(&mut g, 1, forest);
+    put(&mut g, 1, shrine);
+    assert!(!ok(&g, 1, true), "a creature and an enchantment; lands don't count");
+    put(&mut g, 1, cub);
+    assert!(ok(&g, 1, true));
+}
+
+/// Shuri's artifacts must both still be ours as she resolves (CR 608.2b).
+#[test]
+fn shuri_copies_nothing_once_a_target_changes_hands() {
+    let db = db();
+    let d = modal_deck(&db, &["Shuri, Wakandan Inventor", "Basilisk Collar"]);
+    let mut g = modal_game_of(&d);
+    let shuri = put(&mut g, 0, 0);
+    let ids = [put(&mut g, 0, 1), put(&mut g, 0, 4)];
+    let log = announce_then(&mut g, 0, "becomes a copy", Some(shuri), PLAIN, |g, a| {
+        let i = g.idx(a.slots[0][1]).unwrap();
+        g.gain_control(i, 1, state::ControlEnds::Never);
+    });
+    assert!(ids.iter().all(|&id| perm(&g, id).copy_back.is_none()), "{log:#?}");
+}
+
+/// Second Rite looks at the life of the player it targets, not at another's.
+#[test]
+fn second_rite_ignores_another_player_at_ten() {
+    let db = db();
+    let d = modal_deck(&db, &["Hidetsugu's Second Rite"]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    (g.players[1].life, g.players[2].life) = (12, 10);
+    g.log = Some(Vec::new());
+    let log = announce_then(&mut g, 0, "exactly 10", None, PLAIN, |_, a| {
+        a.slots[0] = vec![state::player_subject(1)];
+    });
+    assert_eq!((g.players[1].life, g.players[2].life), (12, 10), "{log:#?}");
+}
+
+/// Restorative Technique aimed at an opponent: their life, their library, their land.
+#[test]
+fn restorative_technique_searches_the_targets_library() {
+    let db = db();
+    let d = modal_deck(&db, &["Restorative Technique"]);
+    let mut g = modal_game_of(&d);
+    for p in [0, 1] {
+        g.players[p].library = vec![2, 9, 2];
+    }
+    let life = [g.players[0].life, g.players[1].life];
+    let log = announce_then(&mut g, 0, "searches their library", None, PLAIN, |_, a| {
+        a.slots[0] = vec![state::player_subject(1)];
+    });
+    assert_eq!([g.players[0].life, g.players[1].life], [life[0], life[1] + 2], "{log:#?}");
+    assert_eq!([g.players[0].library.len(), g.players[1].library.len()], [3, 2], "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.card == Some((1, 9)) && x.ctrl == 1 && x.tapped), "{log:#?}");
+}
+
+/// The Eagles return only creatures we own, not one we took.
+#[test]
+fn the_eagles_leave_a_stolen_creature() {
+    let db = db();
+    let d = modal_deck(&db, &["The Eagles Are Coming!"]);
+    let mut g = modal_game_of(&d);
+    let stolen = put(&mut g, 1, 1);
+    g.gain_control(g.idx(stolen).unwrap(), 0, state::ControlEnds::Never);
+    let ours = put(&mut g, 0, 2);
+    let log = announce_then(&mut g, 0, "each chosen creature", None, PLAIN, |_, a| {
+        assert_eq!(a.slots, [vec![ours]], "only ours can be chosen");
+        a.slots[0] = vec![stolen];
+    });
+    assert!(g.idx(stolen).is_some() && g.players[1].hand.is_empty(), "{log:#?}");
+}
+
+/// The Super Hero Civil War I never names more than 6 total mana value.
+#[test]
+fn civil_war_keeps_to_a_total_of_six() {
+    let db = db();
+    let mut cards = vec![db.get("The Super Hero Civil War").unwrap().clone()];
+    cards.push(card("Four", "{3}{G}", "Creature \u{2014} Elk", "", Some(("4", "4"))));
+    cards.push(card("Three", "{2}{G}", "Creature \u{2014} Elk", "", Some(("3", "3"))));
+    let d = prep(&cards);
+    for (theirs, most) in [(vec![1, 1], 1), (vec![1, 2], 1), (vec![2, 2, 2], 2)] {
+        let mut g = modal_game_of(&d);
+        let saga = put(&mut g, 0, 0);
+        for &c in &theirs {
+            put(&mut g, 1, c);
+        }
+        announce_then(&mut g, 0, "total mana value", Some(saga), PLAIN, |g, a| {
+            let total: u32 = a.slots[0].iter().map(|&id| perm(g, id).mv as u32).sum();
+            assert!(a.slots[0].len() == most && total <= 6, "{theirs:?}: {total}");
+        });
+    }
+}
+
+/// Cloak and Dagger with only the player no longer a legal target: no hand is seen, the
+/// creature still goes (CR 608.2b).
+#[test]
+fn cloak_and_dagger_still_take_the_creature_of_a_hexproof_player() {
+    let db = db();
+    let d = modal_deck(&db, &["Cloak and Dagger, Entwined", "Captain America, Super-Soldier"]);
+    let mut g = modal_game_of(&d);
+    let cd = put(&mut g, 0, 0);
+    let ox = put(&mut g, 1, 2);
+    g.players[1].hand = vec![2];
+    let log = announce_then(&mut g, 0, "choose target opponent", Some(cd), PLAIN, |g, a| {
+        assert_eq!(a.slots, [vec![state::player_subject(1), ox]]);
+        put(g, 1, 1);
+        assert!(g.player_hexproof(1));
+    });
+    assert!(g.idx(ox).is_none() && g.players[1].hand == [2], "{log:#?}");
+    assert_eq!(perm(&g, cd).holding.len(), 1);
+}
+
+/// Theoretical Necromancer returns another card: alone in the graveyard it has no target.
+#[test]
+fn theoretical_necromancer_needs_another_creature_card() {
+    let db = db();
+    let d = modal_deck(&db, &["Theoretical Necromancer"]);
+    let mut g = modal_game(&d);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("another target creature card")).unwrap();
+    g.players[0].graveyard = vec![0];
+    assert!(g.graveyard_activation_cost(0, 0, k).is_none(), "only itself");
+    g.players[0].graveyard = vec![0, 2];
+    assert!(g.graveyard_activation_cost(0, 0, k).is_some());
+}
+
+/// A creature whose enters modes have no target yet is still worth casting.
+#[test]
+fn a_body_is_worth_casting_without_a_target_for_its_modes() {
+    let db = db();
+    let d = modal_deck(&db, &["Fateshaper Aspirant", "Giant-Sized Flying Ant"]);
+    for c in [0, 1] {
+        let g = modal_game_of(&d);
+        let v = ai::spell_value(&g, 0, c, false, false);
+        assert!(v > 0.0, "{}: {v}", d.cards[c as usize].name);
+    }
 }

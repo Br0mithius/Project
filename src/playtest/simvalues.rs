@@ -347,9 +347,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    this turn, not just any), Fiery Annihilation and Soul-Shackled Zombie. "Return target
 //    ... card from your graveyard" and "destroy target token" need one to be cast or chosen
 //    (Shipwreck Dowser's trigger is removed without one), and The Vision's trigger with every
-//    mode used leaves the stack (CR 603.3c-d). vs SIM 50 (c0f81b5): league 2,067 / peer 4,611
-//    of 10k logs change (7001 / 7002), every deck within 0.4 SE; Thanos 75 hero 18.90 vs
-//    18.89 (9461).
+//    mode used leaves the stack (CR 603.3c-d). A spell cast as a card's second face
+//    (Burglar's Plot, Seed Suture and 13 more) announces like any other. A creature whose
+//    enters modes have no target yet is worth its body (Fateshaper Aspirant). vs SIM 50
+//    (c0f81b5): league 2,067 / peer 5,509 of 10k logs change (7001 / 7002), every deck
+//    within 0.4 SE; Thanos 75 hero 19.16 vs 19.18 (9463).
 pub const SIM_VERSION: u32 = 51;
 
 pub const FILE: &str = "sim_card_values.tsv";

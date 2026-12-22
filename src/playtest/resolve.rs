@@ -2019,6 +2019,10 @@ impl<'a> Game<'a> {
                 self.players.get(o).is_some_and(|p| p.alive)
                     && (o == ctx.ctrl || !self.player_hexproof(o))
             }
+            // (The creature in Cloak and Dagger's one slot, after its player.)
+            None if super::compile::picks_an_opponent_and_a_creature(ctx.text) => {
+                self.legal_now(ctx, &super::compile::ANY_CREATURE, id)
+            }
             None => self.legal_now(ctx, t, id),
         }
     }
@@ -2241,6 +2245,16 @@ impl<'a> Game<'a> {
             g.h_pick(me, &cands, "The Aura returns: enchant which creature?", best, false)
         })
         .map(|i| self.perms[i].id)
+    }
+
+    /// Exiles permanent `i` until the source leaves the battlefield (Cloak and Dagger).
+    fn exile_held(&mut self, ctx: &Ctx, i: usize) {
+        let x = self.perms[i].clone();
+        self.leave(i, Zone::Exile, false);
+        // (A commander too: its owner may leave it in exile to come back.)
+        if let (Some(r), Some(s), Tok::None) = (x.own_card(), self.src_idx(ctx), x.tok) {
+            self.perms[s].holding.push((x.owner, r));
+        }
     }
 
     /// The card types two permanents share.
@@ -4715,15 +4729,8 @@ impl<'a> Game<'a> {
                 bot
             };
             if let Some(i) = take {
-                {
-                    let x = self.perms[i].clone();
-                    self.leave(i, Zone::Exile, false);
-                    // (A commander too: its owner may leave it in exile to come back.)
-                    if let (Some(r), Some(s), Tok::None) = (x.own_card(), self.src_idx(ctx), x.tok) {
-                        self.perms[s].holding.push((x.owner, r));
-                    }
-                    return;
-                }
+                self.exile_held(ctx, i);
+                return;
             }
         }
         let Some(h) = pick else { return };
@@ -7096,14 +7103,25 @@ impl<'a> Game<'a> {
                     return;
                 }
                 let ids = self.take_stored_slot().unwrap_or_default();
-                let o = ids.first().and_then(|&id| subject_player(id));
-                let o = o.filter(|&o| self.players[o].alive && !self.player_hexproof(o));
+                let Some(named) = ids.first().and_then(|&id| subject_player(id)) else {
+                    return;
+                };
                 let any = &*super::compile::ANY_CREATURE;
-                let chosen = ids.get(1).copied().filter(|&id| self.legal_now(ctx, any, id));
-                if let Some(o) = o {
+                let chosen = ids.get(1).copied().filter(|&id| {
+                    self.legal_now(ctx, any, id)
+                        && self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == named)
+                });
+                if self.players[named].alive && !self.player_hexproof(named) {
                     self.ext.chosen_creature = Some(chosen);
-                    self.reveal_and_take(ctx, o);
+                    self.reveal_and_take(ctx, named);
                     self.ext.chosen_creature = None;
+                } else if let Some(i) = chosen.and_then(|id| self.idx(id)) {
+                    // (The player no longer legal: no hand to see, the creature still may go,
+                    // CR 608.2b.)
+                    let pick = self.h_pick(me, &[i], "Exile the creature? (or none)", Some(i), true);
+                    if let Some(i) = pick {
+                        self.exile_held(ctx, i);
+                    }
                 }
             }
             Effect::Discard { opponents } => {
