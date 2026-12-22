@@ -1887,7 +1887,11 @@ impl<'a> Game<'a> {
             return self.card_target_now(id).is_some();
         }
         match subject_player(id) {
-            Some(o) => self.players.get(o).is_some_and(|p| p.alive),
+            // (Nor one who has gained hexproof against this ability's controller, CR 702.11c.)
+            Some(o) => {
+                self.players.get(o).is_some_and(|p| p.alive)
+                    && (o == ctx.ctrl || !self.player_hexproof(o))
+            }
             None => self.legal_now(ctx, t, id),
         }
     }
@@ -1921,9 +1925,16 @@ impl<'a> Game<'a> {
                 // its types, and not a token where it says "nontoken" (`blink_types`).
                 let clause = ctx.text.split("exile ").nth(1).and_then(|r| r.split([',', '.']).next());
                 let nontoken = clause.is_some_and(|c| c.contains("nontoken"));
-                // ("Another target nonland, nontoken permanent" - Wiccan: anyone's.)
-                if super::compile::blinks_anyones(ctx.text) {
-                    let t = &*super::compile::ANYONES_OTHER_NONLAND;
+                // ("Another target nonland, nontoken permanent" - Wiccan - and "nontoken
+                // artifact or creature" - The Mighty Thor: anyone's.)
+                let anyones = if super::compile::blinks_anyones(ctx.text) {
+                    Some(&*super::compile::ANYONES_OTHER_NONLAND)
+                } else if super::compile::blinks_artifact_or_creature(ctx.text) {
+                    Some(&*super::compile::NONTOKEN_ARTIFACT_OR_CREATURE)
+                } else {
+                    None
+                };
+                if let Some(t) = anyones {
                     let now = ids
                         .first()
                         .copied()
@@ -7752,7 +7763,7 @@ impl<'a> Game<'a> {
                             && ctx.card.is_some_and(|c| c.teamwork.is_some())
                             && text.starts_with("choose target") =>
                         {
-                            self.h_reanimate(me, any, &Default::default(), &d)
+                            self.grave_target(ctx, |g| g.h_reanimate(me, any, &Default::default(), &d))
                         }
                         None => self.grave_target(ctx, |g| g.h_reanimate(me, any, &ctx.card_restr, &d)),
                     };
@@ -7928,15 +7939,19 @@ impl<'a> Game<'a> {
                         let vb = pl.cards[pl.graveyard[b] as usize].value;
                         va.partial_cmp(&vb).unwrap()
                     });
-                    self.h_card(
-                        me,
-                        me,
-                        Pile::Graveyard,
-                        &cands,
-                        "Return which card from your graveyard to your hand?",
-                        best,
-                        false,
-                    )
+                    self.grave_target(ctx, |g| {
+                        g.h_card(
+                            me,
+                            me,
+                            Pile::Graveyard,
+                            &cands,
+                            "Return which card from your graveyard to your hand?",
+                            best,
+                            false,
+                        )
+                        .map(|k| (me, k))
+                    })
+                    .map(|(_, k)| k)
                 } else if text.contains("return that card") || text.contains("return it") {
                     // The card that just went there (e.g. the creature that died).
                     self.players[me].graveyard.len().checked_sub(1)
@@ -8771,7 +8786,7 @@ impl<'a> Game<'a> {
                     let poisoned: Vec<usize> = self
                         .opponents(me)
                         .into_iter()
-                        .filter(|&o| self.players[o].poison > 0)
+                        .filter(|&o| self.players[o].poison > 0 && !self.player_hexproof(o))
                         .collect();
                     let bot = poisoned
                         .iter()
@@ -9994,7 +10009,11 @@ impl<'a> Game<'a> {
                 let own = text.contains("cast ~")
                     || text.contains("cast this card")
                     || text.contains("~ gains flashback")
-                    || text.contains("~") && !text.contains("spell from your graveyard");
+                    // ("When ~ enters, target instant or sorcery card in your graveyard gains
+                    // flashback" - Stingcaster Mage: ~ is only the trigger's.)
+                    || text.contains("~")
+                        && !text.contains("spell from your graveyard")
+                        && !super::compile::recasts_one_target(text);
                 let pick = if own && ctx.card.is_some() {
                     None
                 } else {
@@ -10054,6 +10073,8 @@ impl<'a> Game<'a> {
                         }
                     }
                 };
+                // (One target card, announced: `compile::recasts_one_target`.)
+                let pick = self.grave_target(ctx, |_| pick.map(|k| (me, k))).map(|(_, k)| k);
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard[k];
                     if !self.players[me].recast.contains(&c) {
@@ -10631,7 +10652,7 @@ impl<'a> Game<'a> {
             } else if yours {
                 &*super::compile::OWN_CREATURE
             } else {
-                &*super::compile::ANY_CREATURE
+                super::compile::copied_creature(text)
             };
             let announced = super::compile::copies_target_creature(text) || own_nonland;
             let choose = |g: &mut Self| -> Option<usize> {
@@ -10991,6 +11012,7 @@ impl<'a> Game<'a> {
                 } else {
                     best
                 };
+                let best = self.perm_target(ctx, &super::compile::OWN_CREATURE, |_| best);
                 if let (true, Some(i)) = (n > 0, best) {
                     self.add_counters(i, n);
                 }
@@ -11104,20 +11126,27 @@ impl<'a> Game<'a> {
                     .filter(|&i| Some(self.perms[i].id) != ctx.src && gain(self, i) > 0.0)
                     .max_by(|&a, &b| gain(self, a).partial_cmp(&gain(self, b)).unwrap());
                 cands.retain(|&i| Some(self.perms[i].id) != ctx.src);
-                let pick = self.h_pick(
-                    me,
-                    &cands,
-                    "Remove up to three counters from which permanent? (or none)",
-                    pick,
-                    true,
-                );
+                // (Announced as the trigger goes on the stack, its ward and what targeting
+                // sets off with it: `Game::perm_target`.)
+                let announced = !self.ext.announcing && self.ext.stored_targets.is_some();
+                let pick = self.perm_target(ctx, &t, |g| {
+                    g.h_pick(
+                        me,
+                        &cands,
+                        "Remove up to three counters from which permanent? (or none)",
+                        pick,
+                        true,
+                    )
+                });
                 if let Some(i) = pick {
                     let id = self.perms[i].id;
-                    if self.perms[i].ctrl as usize != me && !self.ward_target(me, i) {
-                        return;
+                    if !announced {
+                        if self.perms[i].ctrl as usize != me && !self.ward_target(me, i) {
+                            return;
+                        }
+                        self.actor = me as u8;
+                        self.emit_targeted(id);
                     }
-                    self.actor = me as u8;
-                    self.emit_targeted(id);
                     let Some(i) = self.idx(id) else { return };
                     let mine = self.perms[i].ctrl as usize == me;
                     let x = &mut self.perms[i];
@@ -11206,8 +11235,15 @@ impl<'a> Game<'a> {
             }
             // In our combat, before blocks: the defender's blocker that would cost us most.
             // (The player at the table targets it themselves: the arm below.)
-            "can't block this turn" if !self.is_human(me) && ai::net_target(self, me).is_some() => {
-                if let Some(i) = ai::net_target(self, me).and_then(|(id, _)| self.idx(id)) {
+            // (Announced: resolving takes the target chosen then, in the arm below.)
+            "can't block this turn"
+                if !self.is_human(me)
+                    && (self.ext.announcing || self.ext.stored_targets.is_none())
+                    && ai::net_target(self, me).is_some() =>
+            {
+                let net = ai::net_target(self, me).and_then(|(id, _)| self.idx(id));
+                let net = self.perm_target(ctx, &super::compile::THEIR_CREATURE, |_| net);
+                if let Some(i) = net {
                     self.perms[i].temp_kw |= CANT_BLOCK;
                     if self.log.is_some() {
                         let d = self.id_desc(self.perms[i].id);
@@ -11250,7 +11286,12 @@ impl<'a> Game<'a> {
                     restr: Default::default(),
                     count: 1,
                 };
-                for id in self.choose(ctx, &t, true) {
+                let ids = self.choose(ctx, &t, true);
+                if self.ext.announcing {
+                    self.ext.announce_out = ids;
+                    return;
+                }
+                for id in ids {
                     if let Some(i) = self.idx(id) {
                         self.perms[i].temp_kw |= CANT_BLOCK;
                     }
@@ -11538,7 +11579,8 @@ impl<'a> Game<'a> {
             "returns when it dies" => {
                 let t = Target {
                     kind: Kind::Creature,
-                    whose: Whose::Yours,
+                    // ("Target creature": anyone's, though the bots keep to their own.)
+                    whose: if super::compile::lends_a_return(text) { Whose::Any } else { Whose::Yours },
                     mass: false,
                     other: false,
                     restricted: false,
@@ -12861,8 +12903,20 @@ impl<'a> Game<'a> {
                     restr: Default::default(),
                     count: 1,
                 };
-                if harmful {
-                    self.choose(ctx, &t, true)
+                if !self.ext.announcing && self.ext.stored_targets.is_some() {
+                    // The one announced, if still a legal target (CR 608.2b).
+                    let i = self.perm_target(ctx, &t, |_| None);
+                    let id = i.map(|i| self.perms[i].id);
+                    self.last_targets = id.into_iter().collect();
+                    self.targeted = true;
+                    id.into_iter().collect()
+                } else if harmful {
+                    let ids = self.choose(ctx, &t, true);
+                    if self.ext.announcing {
+                        self.ext.announce_out = ids;
+                        return;
+                    }
+                    ids
                 } else {
                     let grows = |x: &Perm| {
                         let (bp, bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
@@ -12885,6 +12939,11 @@ impl<'a> Game<'a> {
                             false,
                         )
                         .map(|i| self.perms[i].id);
+                    if self.ext.announcing {
+                        let i = best.and_then(|id| self.idx(id));
+                        self.perm_target(ctx, &t, |_| i);
+                        return;
+                    }
                     self.last_targets = best.into_iter().collect();
                     self.targeted = true;
                     best.into_iter().collect()

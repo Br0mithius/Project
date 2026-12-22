@@ -1862,6 +1862,16 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     // ("Target opponent sacrifices a creature. You gain life equal to that creature's
     // toughness" - Tribute to Hunger: the gain reads what was sacrificed, no target.)
     let does = &does.replace(". you gain life equal to that creature's", ".");
+    // (An X the game itself gives, read as it resolves: Armor Wars III, Midnight Snack.)
+    let does = &does
+        .replace(", where x is the greatest mana value among artifacts you control", "")
+        .replace(", where x is the amount of life you gained this turn", "");
+    // ("Whenever you draw a card, if you control another Hero, ~ deals 1 damage to target
+    // opponent" - Human Torch: the trigger's own condition, not what it does.)
+    let does = does
+        .strip_prefix("if you control another ")
+        .and_then(|r| r.split_once(", "))
+        .map_or(does.as_str(), |x| x.1);
     ok_effect
         && body.matches("target").count() == 1
         && (body.contains("target opponent") || body.contains("target player"))
@@ -1887,6 +1897,16 @@ pub fn copies_target_creature(text: &str) -> bool {
     body.starts_with("create a token that's a copy of target creature")
         && body.matches("target").count() == 1
         && !["nonland", "another", "for each", "tokens that are copies"].iter().any(|w| body.contains(w))
+}
+
+/// The creature `copies_target_creature` targets: "you control" (Self-Reflection,
+/// Electroduplicate) or anyone's (Rite of Replication).
+pub(crate) fn copied_creature(text: &str) -> &'static crate::abilities::Target {
+    if text.contains("copy of target creature you control") {
+        &OWN_CREATURE
+    } else {
+        &ANY_CREATURE
+    }
 }
 
 /// "Create a token that's a copy of another target nonland permanent you control"
@@ -1968,6 +1988,93 @@ pub(crate) fn blinks_up_to_two(text: &str) -> bool {
     text.contains("exile up to two other target nonland permanents you control. return those cards to the battlefield")
 }
 
+/// "For each opponent, return up to one target artifact or creature that player controls to
+/// its owner's hand" (The Theorist, Jace Beleren): one pick per opponent, `PER_OPPONENT`.
+fn bounces_per_opponent(text: &str) -> bool {
+    text.contains("for each opponent, return up to one target ")
+        && text.trim_end_matches('.').ends_with(" that player controls to its owner's hand")
+        && text.matches("target").count() == 1
+}
+
+/// "Gain control of target creature until end of turn. Untap that creature. It gains haste
+/// until end of turn", perhaps with a longer hold or a Treasure (Evil's Thrall, Involuntary
+/// Employment): one target, which everything after it means.
+fn steals_one_for_now(text: &str) -> bool {
+    text.starts_with("gain control of target creature until end of turn. ")
+        && text.matches("target").count() == 1
+}
+
+/// "Target creature can't block this turn" and nothing else that targets (Sower of Chaos,
+/// Frenzied Goblin): one creature (`Effect::Rule`).
+pub(crate) fn stops_one_blocker(text: &str) -> bool {
+    text.trim_end_matches('.').ends_with("target creature can't block this turn")
+        && text.matches("target").count() == 1
+}
+
+/// "Choose target permanent card in your graveyard that was put there from anywhere this
+/// turn. Return it to your hand" (Night Nurse, Healer of Heroes).
+fn returns_fresh_card(text: &str) -> bool {
+    text.contains("choose target permanent card in your graveyard that was put there from anywhere this turn. return it to your hand")
+}
+
+/// "Target instant or sorcery card in your graveyard gains flashback until end of turn"
+/// (Stingcaster Mage, Sphinx of Forgotten Lore), "you may cast target Zombie creature card
+/// from your graveyard this turn" (Zul Ashur): one card of ours (`Effect::Recast`).
+pub(crate) fn recasts_one_target(text: &str) -> bool {
+    text.matches("target").count() == 1
+        && (text.contains("target instant or sorcery card in your graveyard gains flashback until end of turn")
+            || text.contains("you may cast target ") && text.contains(" card from your graveyard this turn"))
+}
+
+/// "Until end of turn, target creature gains \"When ~ dies, return it to the battlefield
+/// ...\"" (Undying Malice, Fake Your Own Death): one target, which the pump and the return
+/// share.
+pub(crate) fn lends_a_return(text: &str) -> bool {
+    text.starts_with("until end of turn, target creature g")
+        && text.contains("\"when ~ dies, return it to the battlefield")
+        && text.matches("target").count() == 1
+}
+
+/// An exile (or a shuffle into the library) of one target with something done about it
+/// after, by the same effect (Vindictive Triumph, Chaos Warp, Living Library).
+fn exiles_one_and_more(ab: &SimAbility) -> bool {
+    matches!(ab.effects.as_slice(), [Effect::Exile { until: false, target }] if !target.mass)
+        && ab.text.matches("target").count() == 1
+        && ["return it to the battlefield tapped under your control", "shuffles it into "]
+            .iter()
+            .any(|w| ab.text.contains(w))
+}
+
+/// "Exile up to one target nontoken artifact or creature, then return that card to the
+/// battlefield tapped under its owner's control" (The Mighty Thor, Jane Foster): anyone's.
+pub(crate) fn blinks_artifact_or_creature(text: &str) -> bool {
+    text.contains("exile up to one target nontoken artifact or creature, then return that card to the battlefield tapped under its owner's control")
+}
+
+/// A nontoken artifact or creature, anyone's: `blinks_artifact_or_creature`'s slot.
+pub(crate) static NONTOKEN_ARTIFACT_OR_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::target_of("nontoken artifact or creature", false));
+
+/// One target creature gets a base power and toughness (`Game::set_base_pt`), and nothing
+/// else in the text targets.
+fn sets_one_targets_base(text: &str) -> bool {
+    text.matches("target").count() == 1
+        && (text.starts_with("target creature has base power and toughness ")
+            || text.contains("choose up to one other target creature you control. its base power and toughness become equal to ~'s"))
+}
+
+/// "Another target creature or planeswalker" (Mabel, Bitter Recluse): anyone's.
+pub(crate) static ANOTHER_CREATURE_OR_WALKER: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::CreatureOrPlaneswalker,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: true,
+        restricted: false,
+        count: 1,
+        restr: crate::restrict::Restr::default(),
+    });
+
 /// Any creature, for a `SlotKind::Perm` slot's legality on resolution.
 pub(crate) static ANY_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -1989,7 +2096,6 @@ const LOCK_NOT_YET: &[&str] = &[
     "costs",
     "for each opponent",
     "loses all abilities until end of turn",
-    "stun counters on it",
 ];
 
 /// "When this Equipment enters, attach it to target creature (Dwarf, Pirate) you control":
@@ -2025,7 +2131,17 @@ static GRAVEYARD_CARD: std::sync::LazyLock<crate::abilities::Target> =
 fn returns_graveyard_card(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // ("When ~ enters, if it was kicked, return target ..." - Nullpriest of Oblivion.)
-    let body = &body.replacen(", if it was kicked, ", ", ", 1);
+    // ("... if you attacked this turn, return target ..." - Alesha: the trigger's condition.)
+    let body = &body
+        .replacen(", if it was kicked, ", ", ", 1)
+        .replacen(", if you attacked this turn, ", ", ", 1)
+        // ("Choose target creature card in your graveyard with mana value 4 or less. Return
+        // the chosen card to the battlefield" - Too Evil to Stay Dead.)
+        .replacen(
+            "choose target creature card in your graveyard with mana value 4 or less. return the chosen card to",
+            "return target creature card with mana value 4 or less from your graveyard to",
+            1,
+        );
     // ("... to your hand. If it's a Zombie card, draw a card" - Cemetery Recruitment: a
     // gated rider, `Gate`.)
     let body = body.split(". if it's a ").next().unwrap_or(body);
@@ -2273,7 +2389,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let plays_grave_card = exiles_graveyard_card_to_play(&ab.text);
     // ("You may cast ~ for as long as it remains exiled" - Emrakul - is a permission, not a
     // choice of doing it.)
-    if ab.optional && !plays_grave_card && !upgrades_a_land(&ab.text) && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
+    if ab.optional && !plays_grave_card && !recasts_one_target(&ab.text) && !upgrades_a_land(&ab.text) && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
@@ -2349,6 +2465,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         || blinks_one_target(&ab.text)
         || blinks_anyones(&ab.text)
         || blinks_up_to_two(&ab.text)
+        || blinks_artifact_or_creature(&ab.text)
+        || bounces_per_opponent(&ab.text)
+        || returns_fresh_card(&ab.text)
+        || lends_a_return(&ab.text)
         || bounces_one_target(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
@@ -2419,6 +2539,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(doubles_chosen && **w == "choose target creature you control.")
             && !(**w == "enchanted creature" && exiles_for_a_copy(&ab.text))
             && !(**w == "another" && adds_each_counter(&ab.text))
+            // ("If you control another Hero, ~ deals 1 damage to target opponent": Human Torch.)
+            && !(**w == "another" && one_player && does.starts_with("if you control another "))
+            && !((**w == "return" || **w == "shuffles it into") && exiles_one_and_more(ab))
+            // ("Destroy target nonland permanent and all other permanents with the same
+            // name" - Maelstrom Pulse: the destroy's own, no second target.)
+            && !(**w == "all other permanents with the same name"
+                && matches!(ab.effects.as_slice(), [Effect::Destroy(_)]))
             && !(**w == "target player" && copies_a_players_creatures(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
@@ -2427,12 +2554,19 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         return Err(G::Wording(w));
     }
     let text = ab.text.as_str();
+    let one_or_none = text.matches("up to").count() == 1
+        && text.contains("up to one target creature")
+        && text.matches("target").count() == 1;
     // ("Target creature you control gets +X/+X until end of turn. Then it fights up to one
     // target creature you don't control" (Primal Might): the pump picks the fighter, then
     // `SlotKind::Fight` takes it, as with counters.)
     let pump_ok = !ANNOUNCE_PUMP_NOT_YET.iter().any(|w| {
         text.contains(w) && !(*w == "fight" && text.contains("then it fights"))
             && !(*w == "up to" && text.contains("then it fights up to one target"))
+            // ("Put a +1/+1 counter on up to one target creature. It gains vigilance" -
+            // Tam's Resistance; "up to one target creature you control can't be blocked this
+            // turn" - Kaito: one target, perhaps none.)
+            && !(*w == "up to" && one_or_none)
     });
     // "Target creature you control gains hexproof for as long as ~ remains on the
     // battlefield" (Old Fat Spider Can't See Me): lost again when the source leaves.
@@ -2486,6 +2620,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // X is that creature's power" (Azog): what the destroy removed, `last_left`.
         Effect::Amass(_) => text.contains("its controller amasses"),
         Effect::Copy => exiles_for_a_copy(text),
+        // "Reveal cards from the top of your library until you reveal a creature or
+        // planeswalker card. Put that card onto the battlefield" (Identity Echo).
+        Effect::FreeSpell => text.contains(". reveal cards from the top of your library until you reveal "),
         // "Destroy target creature. If it wasn't attacking, its controller draws a card"
         // (Prophesied End): the destroyed creature's controller.
         Effect::Draw { you: false, .. } => {
@@ -2510,7 +2647,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // (Bake into a Pie): ours, no target.
         Effect::Scry(n) => !n.x && (text.contains(". surveil ") || text.contains(". scry ")),
         Effect::ItemTokens { amount, .. } => {
-            !amount.x && text.contains(". create a") && !text.contains("its controller creates")
+            !amount.x
+                && (text.contains(". create a") && !text.contains("its controller creates")
+                    // ("They create a Treasure token" - Vraska, the Cutting Glare: the
+                    // destroyed permanent's controller, `last_ctrl`.)
+                    || text.ends_with(". they create a treasure token."))
         }
         _ => false,
     };
@@ -2549,7 +2690,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         _ => false,
     };
     let state_x = announces_on_stack(&ab.trig)
-        && text.contains(", where x is the greatest mana value among cards in your graveyard");
+        && (text.contains(", where x is the greatest mana value among cards in your graveyard")
+            || text.contains(", where x is ~'s power. ")
+            || text.contains(", where x is that spell's mana value")
+            || text.ends_with("put a +1/+1 counter on target creature for each land you control."));
     let mut out: Vec<Slot> = Vec::new();
     // The target the effect before chose, for "... and gains trample" (`SlotKind::Same`).
     let mut prev: Option<&crate::abilities::Target> = None;
@@ -2602,6 +2746,34 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::ItemTokens { .. } if only && copies_a_players_creatures(text) => {
                 Some((&*TARGET_PLAYER, SlotKind::Player))
             }
+            Effect::Rule(l) if only && l == "can't block this turn" && stops_one_blocker(text) => {
+                Some((&*THEIR_CREATURE, SlotKind::Perm))
+            }
+            Effect::Recast if only && recasts_one_target(text) => {
+                Some((&*GRAVEYARD_CARD, SlotKind::Card))
+            }
+            Effect::Rule(l) if only && l == "moves its counters" => {
+                Some((&*OWN_CREATURE, SlotKind::Perm))
+            }
+            Effect::Rule(l)
+                if only
+                    && l == "removes counters"
+                    && text.contains("remove up to three counters from another target creature or planeswalker") =>
+            {
+                Some((&*ANOTHER_CREATURE_OR_WALKER, SlotKind::Perm))
+            }
+            // "Target creature has base power and toughness 0/0" (Multiply by Zero), "choose
+            // up to one other target creature you control. Its base power and toughness
+            // become equal to ~'s" (Galion).
+            Effect::Rule(l) if only && l == "sets base power/toughness" && sets_one_targets_base(text) => {
+                Some((&*ANY_CREATURE, SlotKind::Perm))
+            }
+            Effect::Regrowth if only && returns_fresh_card(text) => {
+                Some((&*GRAVEYARD_CARD, SlotKind::Card))
+            }
+            Effect::Blink if only && blinks_artifact_or_creature(text) => {
+                Some((&*NONTOKEN_ARTIFACT_OR_CREATURE, SlotKind::Blink))
+            }
             Effect::Blink if only && blinks_up_to_two(text) => {
                 Some((&*OWN_OTHER_NONLAND, SlotKind::Blink))
             }
@@ -2639,6 +2811,58 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     continue
                 }
                 Effect::GainLife(n) if !n.x && !text.contains("each player gains") => continue,
+                // "Put a +1/+1 counter on it if it's a creature. Put a loyalty counter on it if
+                // it's a planeswalker" (Teyo): the target just chosen.
+                Effect::PlusCounters { amount, to }
+                    if !amount.x && to.restr.has(PREV) && !to.mass
+                        && text.contains("put a +1/+1 counter on it if it's a creature") =>
+                {
+                    continue
+                }
+                Effect::OtherCounters(c)
+                    if c == "loyalty" && text.contains("put a loyalty counter on it if it's a planeswalker") =>
+                {
+                    continue
+                }
+                // "... Prevent all combat damage that would be dealt to it this turn"
+                // (Fleeting Flight): the target just chosen (`last_targets`).
+                Effect::Rule(l)
+                    if l == "prevents combat damage to or by one creature"
+                        && text.contains("combat damage that would be dealt to it this turn") =>
+                {
+                    continue
+                }
+                // "... equal to the amount of excess damage dealt to that creature this way"
+                // (Goblin Negotiation), "empower Jace X, where X is that excess damage"
+                // (Violent Echoes): what the damage before did (`last_excess`), no target.
+                Effect::Tokens { .. } | Effect::Empower(_)
+                    if matches!(ab.effects[0], Effect::Damage { .. }) && text.contains("excess damage") =>
+                {
+                    continue
+                }
+                // The rest of a creature taken until end of turn (Evil's Thrall).
+                Effect::GainControl(_) | Effect::Untap(_) | Effect::Grant { .. } | Effect::ItemTokens { .. }
+                    if steals_one_for_now(text) =>
+                {
+                    continue
+                }
+                // "Draw a card, then discard a card" (Kaito, Cunning Infiltrator).
+                Effect::Loot if text.trim_end_matches('.').ends_with(". draw a card, then discard a card") => {
+                    continue
+                }
+                // "... and a plan counter on ~" (Claim the Kingdom): the source's.
+                Effect::OtherCounters(c)
+                    if text.trim_end_matches('.').ends_with(&format!(" and a {c} counter on ~")) =>
+                {
+                    continue
+                }
+                // "That creature gains haste until end of turn" (Halana and Alena).
+                Effect::Grant { keywords, to, .. }
+                    if to.restr.has(PREV) && !to.mass && grant_ok(keywords)
+                        && text.contains(". that creature gains ") =>
+                {
+                    continue
+                }
                 // "Target creature gets +2/+2 and gains reach until end of turn. Untap it"
                 // (Tethermage's Advantage): the target just chosen (`last_targets`).
                 Effect::Untap(_) if text.trim_end_matches('.').ends_with(". untap it") => continue,
@@ -2646,6 +2870,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 Effect::OtherCounters(c)
                     if c == "stun" && matches!(ab.effects[0], Effect::Lock { .. })
                         && (text.contains("stun counter on it")
+                            || text.contains("put x stun counters on it")
                             || text.contains("stun counter on each of those creatures")) =>
                 {
                     continue
@@ -2680,6 +2905,19 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // no target; the +1/+1 counter after them goes on the target.
         if matches!(e, Effect::Loot) && text.contains(" connives") {
             continue;
+        }
+        // "Target creature gains \"when ~ dies, return it ...\"": the creature the pump
+        // chose, or a choice of its own (`lends_a_return`).
+        if lends_a_return(text) {
+            match e {
+                Effect::Rule(l) if l == "returns when it dies" => {
+                    let kind = if prev.is_some() { SlotKind::Same } else { SlotKind::Pick };
+                    out.push(slot(&*ANY_CREATURE, false, kind));
+                    continue;
+                }
+                Effect::Rule(_) => continue,
+                _ => {}
+            }
         }
         // A new target. Destroy and exile take no company yet: what they say after
         // ("its controller ...") reads the destroyed permanent.
@@ -2739,7 +2977,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 (&*THEIR_CREATURE, true, SlotKind::Pick)
             }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
-                out.push(slot(&*ANY_CREATURE, false, SlotKind::Perm));
+                out.push(slot(copied_creature(text), false, SlotKind::Perm));
                 continue;
             }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_own_nonland(text) => {
@@ -2758,6 +2996,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                         // controls. Put a stun counter on each of those creatures" - Hapatra, the Desert
                         // Frost: one pick per opponent, `PER_OPPONENT`.)
                         r.contains(w)
+                            // ("This ability costs {1} less to activate if it targets a
+                            // creature with power 3 or less" - Raft Security Officer.)
+                            && !(*w == "costs" && text.contains(" less to activate if it targets a creature with power "))
                             && !(*w == "for each opponent"
                                 && per_opponent
                                 && text.contains("up to one target creature that player controls"))
@@ -2842,10 +3083,16 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             {
                 (to, to.whose != Whose::Yours, SlotKind::Shrink)
             }
+            Effect::GainControl(t) if k == 0 && steals_one_for_now(text) => {
+                (t, true, SlotKind::Pick)
+            }
+            Effect::Bounce(t) if only && bounces_per_opponent(text) => (t, true, SlotKind::Pick),
             Effect::PlusCounters { amount, to }
-                if !amount.x
+                if (!amount.x || state_x)
                     && !ANNOUNCE_COUNTERS_NOT_YET.iter().any(|w| {
-                        text.contains(w) && !(*w == "connive" && connives_target(text))
+                        text.contains(w)
+                            && !(*w == "connive" && connives_target(text))
+                            && !(*w == "for each" && state_x)
                     }) =>
             {
                 (to, false, SlotKind::Pick)

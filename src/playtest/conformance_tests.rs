@@ -2661,3 +2661,246 @@ fn face_yourself_announces_its_player() {
     assert!(at(&log, "targets P1") < at(&log, "resolves Face Yourself"), "{log:#?}");
     assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_creature()).count(), 1, "{log:#?}");
 }
+
+/// Triggered and activated abilities that chose their target on resolution before: each
+/// names it before it resolves, and does what it says to it.
+#[test]
+fn more_permanents_announce_their_targets() {
+    let db = db();
+    type Check = fn(&Game, u32, u32) -> bool;
+    // (Card, the ability, what it targets, what became of our Cub and their Ox.)
+    let cases: &[(&str, &str, &str, Check)] = &[
+        ("The Theorist, Jace Beleren", "for each opponent, return", "Ox", |g, _, ox| g.idx(ox).is_none()),
+        ("Sower of Chaos", "can't block this turn", "Ox", |g, _, ox| perm(g, ox).has(CANT_BLOCK)),
+        ("Chandra, Chill of Compliance", "stun counters on it", "Ox", |g, _, ox| perm(g, ox).tapped),
+        ("Vraska, the Cutting Glare", "destroy target permanent", "Ox", |g, _, ox| g.idx(ox).is_none()),
+        ("Kaito, Cunning Infiltrator", "can't be blocked this turn", "Cub", |g, cub, _| {
+            perm(g, cub).has(UNBLOCKABLE)
+        }),
+        ("Halana and Alena, Partners", "where x is ~'s power", "Cub", |g, cub, _| {
+            perm(g, cub).counters == 2 && perm(g, cub).has(HASTE)
+        }),
+        ("Claim the Kingdom", "and a plan counter on ~", "Cub", |g, cub, _| perm(g, cub).counters == 1),
+        ("Teyo, Lightshield Expert", "gains hexproof", "", |g, _, _| {
+            g.perms.iter().any(|x| x.has(HEXPROOF) && x.temp_kw & HEXPROOF != 0)
+        }),
+        ("Galion, Elvenking's Butler", "become equal to ~'s", "", |_, _, _| true),
+        ("Living Library", "choose target creature or planeswalker", "Ox", |g, _, ox| g.idx(ox).is_none()),
+        ("Identity Echo", "exile target creature or planeswalker you control", "", |g, _, ox| g.idx(ox).is_some()),
+        ("Raft Security Officer", "tap target creature", "Ox", |g, _, ox| perm(g, ox).tapped),
+        ("Mabel, Bitter Recluse", "remove up to three", "Ox", |g, _, ox| perm(g, ox).counters == 1),
+        ("Human Torch, Johnny Storm", "1 damage to target opponent", "P1", |g, _, _| g.players[1].life == 29),
+    ];
+    for &(name, words, target, check) in cases {
+        let mut cub = bear("Cub", "Legendary Creature \u{2014} Human Hero");
+        cub.power = Some("5".into());
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            cub,
+            card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+            db.get("Forest").unwrap().clone(),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 6, 'G');
+        let src = put(&mut g, 0, 0);
+        let cub = put(&mut g, 0, 1);
+        let ox = put(&mut g, 1, 2);
+        if name.starts_with("Mabel") {
+            let i = g.idx(ox).unwrap();
+            g.add_counters(i, 4);
+        }
+        let k = ability_of(&g, src, |a| a.text.contains(words));
+        g.log = Some(Vec::new());
+        fire(&mut g, src, k);
+        let log = logged(&mut g);
+        let label = name.split(',').next().unwrap();
+        assert!(at(&log, &format!("targets {target}")) < at(&log, &format!("resolves {label}")), "{name}: {log:#?}");
+        assert!(check(&g, cub, ox), "{name}: {log:#?}");
+    }
+}
+
+/// Spells that chose their target on resolution before: each names it as it is cast.
+#[test]
+fn more_spells_announce_their_targets() {
+    let db = db();
+    type Check = fn(&Game, u32) -> bool;
+    let cases: &[(&str, &str, Check)] = &[
+        ("Evil's Thrall", "Ox", |g, ox| perm(g, ox).ctrl == 0 && perm(g, ox).has(HASTE)),
+        ("Involuntary Employment", "Ox", |g, ox| perm(g, ox).ctrl == 0),
+        ("Violent Echoes", "Ox", |g, ox| g.idx(ox).is_none()),
+        ("Maelstrom Pulse", "Ox", |g, ox| g.idx(ox).is_none()),
+        ("Vindictive Triumph", "Ox", |g, ox| g.idx(ox).is_none()),
+        ("Chaos Warp", "Ox", |g, ox| g.idx(ox).is_none()),
+        ("Multiply by Zero", "Ox", |g, ox| g.idx(ox).is_none()),
+        ("Undying Malice", "Cub", |g, _| g.perms.iter().any(|x| x.ctrl == 0 && x.returns_on_death != 0)),
+        ("Fake Your Own Death", "Cub", |g, _| {
+            g.perms.iter().any(|x| x.ctrl == 0 && x.returns_on_death != 0 && x.p == 4)
+        }),
+        ("Fleeting Flight", "Cub", |g, _| {
+            g.perms.iter().any(|x| x.counters == 1 && x.has(FLYING) && x.temp_kw & NO_COMBAT_DAMAGE_TO != 0)
+        }),
+        ("Tam's Resistance", "Cub", |g, _| g.perms.iter().any(|x| x.counters == 1 && x.has(VIGILANCE))),
+    ];
+    for &(name, target, check) in cases {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            bear("Cub", "Creature \u{2014} Bear"),
+            card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+            db.get("Command Tower").unwrap().clone(),
+            db.get("Forest").unwrap().clone(),
+            db.get("Swamp").unwrap().clone(),
+            db.get("Mountain").unwrap().clone(),
+            db.get("Plains").unwrap().clone(),
+            db.get("Island").unwrap().clone(),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for c in ['G', 'B', 'R', 'W', 'U'] {
+            lands(&mut g, 0, 3, c);
+        }
+        put(&mut g, 0, 1);
+        let ox = put(&mut g, 1, 2);
+        g.players[0].hand = vec![0];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{name}");
+        let log = logged(&mut g);
+        assert!(at(&log, &format!("targets {target}")) < at(&log, &format!("resolves {name}")), "{name}: {log:#?}");
+        assert!(check(&g, ox), "{name}: {log:#?}");
+    }
+}
+
+/// Night Nurse: the card put into the graveyard this turn is announced; gone from it by the
+/// time the trigger resolves, nothing is returned in its place.
+#[test]
+fn night_nurse_announces_a_card_put_there_this_turn() {
+    let db = db();
+    let d = prep(&[
+        db.get("Night Nurse, Healer of Heroes").unwrap().clone(),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let nurse = put(&mut g, 0, 0);
+    let cub = put(&mut g, 0, 1);
+    g.destroy_all(&[cub]);
+    assert_eq!(g.players[0].graveyard, vec![1]);
+    let k = ability_of(&g, nurse, |a| a.text.contains("put there from anywhere this turn"));
+    g.log = Some(Vec::new());
+    fire(&mut g, nurse, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Cub") < at(&log, "resolves Night Nurse"), "{log:#?}");
+    assert_eq!(g.players[0].hand, vec![1]);
+}
+
+/// The Mighty Thor, Jane Foster: the artifact or creature is announced as Thor attacks, and
+/// comes back tapped.
+#[test]
+fn jane_foster_announces_her_blink() {
+    let db = db();
+    let d = prep(&[
+        db.get("The Mighty Thor, Jane Foster").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "When Relic enters, draw a card.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let thor = put(&mut g, 0, 0);
+    let relic = put(&mut g, 0, 1);
+    let k = ability_of(&g, thor, |a| a.text.contains("nontoken artifact or creature"));
+    g.log = Some(Vec::new());
+    fire(&mut g, thor, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Relic") < at(&log, "resolves The Mighty Thor"), "{log:#?}");
+    assert!(g.idx(relic).is_none(), "a new object");
+    assert!(g.perms.iter().any(|x| x.is(T_ARTIFACT) && x.tapped), "{log:#?}");
+}
+
+/// "A copy of target creature you control" (Self-Reflection) needs one of ours: an
+/// opponent's creature is no legal target, so it can't be cast (CR 601.2c).
+#[test]
+fn self_reflection_needs_a_creature_of_its_own() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("Self-Reflection").unwrap().clone(),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 7, 'U');
+    g.players[0].hand = vec![1];
+    put(&mut g, 1, 2);
+    assert!(!g.cast(0, Src::Hand(0), CastOpts::default()), "only their creature");
+    put(&mut g, 0, 2);
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 1);
+}
+
+/// Powerful Broker: a poisoned player who has hexproof is no legal target (CR 702.11c).
+#[test]
+fn powerful_broker_spares_a_hexproof_player() {
+    let db = db();
+    let d = prep(&[
+        db.get("Powerful Broker").unwrap().clone(),
+        card("Aegis", "{2}", "Artifact", "You have hexproof.", None),
+    ]);
+    for hexproof in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let broker = put(&mut g, 0, 0);
+        if hexproof {
+            put(&mut g, 1, 1);
+        }
+        g.players[1].poison = 1;
+        let k = ability_of(&g, broker, |a| a.text.contains("for each kind of counter on target"));
+        fire(&mut g, broker, k);
+        assert_eq!(g.players[1].poison, if hexproof { 1 } else { 2 });
+    }
+}
+
+/// Cards in the graveyard chosen as the ability goes on the stack: Stingcaster Mage's
+/// flashback, Zul Ashur's Zombie, Too Evil to Stay Dead's creature, Alesha's.
+#[test]
+fn more_graveyard_cards_are_announced() {
+    let db = db();
+    let names = ["Stingcaster Mage", "Zul Ashur, Lich Lord", "Alesha, Who Laughs at Fate"];
+    for name in names {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+            bear("Ghoul", "Creature \u{2014} Zombie"),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].attacked_this_turn = true;
+        let src = put(&mut g, 0, 0);
+        g.players[0].graveyard = vec![1, 2];
+        let k = ability_of(&g, src, |a| a.text.contains("target") && a.text.contains("your graveyard"));
+        let want = if name.starts_with("Sting") { "Bolt" } else { "Ghoul" };
+        g.log = Some(Vec::new());
+        fire(&mut g, src, k);
+        let log = logged(&mut g);
+        let label = name.split(',').next().unwrap();
+        assert!(at(&log, &format!("targets {want}")) < at(&log, &format!("resolves {label}")), "{log:#?}");
+        if name.starts_with("Alesha") {
+            assert_eq!(g.players[0].graveyard, vec![1], "{log:#?}");
+        } else {
+            assert_eq!(g.players[0].recast, vec![if want == "Bolt" { 1 } else { 2 }], "{log:#?}");
+        }
+    }
+    let d = prep(&[
+        db.get("Too Evil to Stay Dead").unwrap().clone(),
+        bear("Ghoul", "Creature \u{2014} Zombie"),
+        db.get("Swamp").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 5, 'B');
+    g.players[0].graveyard = vec![1];
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ghoul") < at(&log, "resolves Too Evil"), "{log:#?}");
+    assert!(g.perms.iter().any(|x| x.is_creature()), "{log:#?}");
+}
