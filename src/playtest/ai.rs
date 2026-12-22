@@ -1086,8 +1086,11 @@ pub fn least_bad_damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Targe
         let left = if x.is_creature() { x.t - x.damage } else { x.loyalty };
         x.is_creature() && x.has(INDESTRUCTIBLE) || left as i32 > n
     };
-    let theirs = g
-        .candidates(ctx, &t1, true)
+    // (A ward we can't pay counters the ability, which suits us: such a target counts too.)
+    g.ext.legal_check.set(true);
+    let all = g.candidates(ctx, &t1, true);
+    g.ext.legal_check.set(false);
+    let theirs = all
         .into_iter()
         .filter(|&i| g.perms[i].ctrl as usize != me)
         .max_by(|&a, &b| {

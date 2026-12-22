@@ -2491,7 +2491,13 @@ impl<'a> Game<'a> {
     }
 
     /// Where damage goes ("deals 3 damage to any target").
-    pub(crate) fn h_damage_target(&self, ctx: &Ctx, to: &Target, n: i32) -> ai::Hit {
+    pub(crate) fn h_damage_target(
+        &self,
+        ctx: &Ctx,
+        to: &Target,
+        n: i32,
+        taken: &[ai::Hit],
+    ) -> ai::Hit {
         // ("Up to one target": none is a choice, CR 601.2c.)
         let optional = self.ext.announcing && self.may_skip_target(ctx);
         let mut ai_pick = ai::damage_target(self, ctx, to, n);
@@ -2507,6 +2513,10 @@ impl<'a> Game<'a> {
         let mut options = Vec::new();
         if to.kind == Kind::AnyTarget || to.kind == Kind::Player {
             for o in self.opponents(ctx.ctrl) {
+                // (Not one with hexproof, CR 702.11c, or one an earlier part already targets.)
+                if self.player_hexproof(o) || taken.contains(&ai::Hit::Player(o)) {
+                    continue;
+                }
                 hits.push(ai::Hit::Player(o));
                 options.push(format!("P{} ({} life)", o, self.players[o].life));
             }
@@ -2523,7 +2533,7 @@ impl<'a> Game<'a> {
             hits.push(ai::Hit::Perm(self.perms[i].id));
             options.push(self.perm_desc(&self.perms[i]));
         }
-        if to.kind == Kind::AnyTarget {
+        if to.kind == Kind::AnyTarget && !taken.contains(&ai::Hit::Player(ctx.ctrl)) {
             hits.push(ai::Hit::Player(ctx.ctrl));
             options.push(format!("You ({} life)", self.players[ctx.ctrl].life));
         }
@@ -3308,32 +3318,61 @@ impl<'a> Game<'a> {
     }
 
     /// "N damage divided as you choose among any number of targets", "distribute three +1/+1
-    /// counters among ..." (`what` is divided among at least `min`): the bot's plan (permanent id, amount), or the targets and amounts the player at the table names.
+    /// counters among ..." (`what` is divided among at least `min` and at most `max` of
+    /// `cands`, permanent ids or `player_subject`s): the bot's plan (target, amount), or the
+    /// targets and amounts the player at the table names.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn h_divide(
         &self,
         me: usize,
-        cands: &[usize],
+        cands: &[u32],
         total: i32,
         what: &str,
         min: usize,
+        max: usize,
         plan: Vec<(u32, i32)>,
     ) -> Vec<(u32, i32)> {
         if !self.is_human(me) || cands.is_empty() || total <= 0 {
             return plan;
         }
-        let bot: Vec<usize> = plan.iter().filter_map(|&(id, _)| self.idx(id)).collect();
-        let picks = self.h_pick_n(
-            me,
-            cands,
-            &format!("Divide {total} {what}: choose the targets"),
-            &bot,
-            min,
-            total as usize,
-        );
+        let label = |id: u32| match subject_player(id) {
+            Some(o) if o == me => format!("You ({} life)", self.players[o].life),
+            Some(o) => format!("P{} ({} life)", o, self.players[o].life),
+            None => self.idx(id).map_or_else(String::new, |i| self.perm_desc(&self.perms[i])),
+        };
+        // (Each target gets at least 1, CR 601.2d.)
+        let max = max.min(total as usize).min(cands.len());
+        let min = min.min(max);
+        let suggested: Vec<usize> = plan
+            .iter()
+            .filter_map(|e| cands.iter().position(|&c| c == e.0))
+            .collect();
+        let mut picks: Vec<u32> = Vec::new();
+        match self.ask(
+            Ask::Pick {
+                prompt: format!("Divide {total} {what}: choose the targets"),
+                options: cands.iter().map(|&id| label(id)).collect(),
+                min,
+                max,
+                suggested,
+            },
+            false,
+        ) {
+            Answer::Pick(v) => {
+                for id in v.iter().filter_map(|&k| cands.get(k).copied()) {
+                    if !picks.contains(&id) && picks.len() < max {
+                        picks.push(id);
+                    }
+                }
+                if picks.len() < min {
+                    return plan;
+                }
+            }
+            _ => return plan,
+        }
         let mut left = total;
         let mut out = Vec::new();
-        for (k, &i) in picks.iter().enumerate() {
-            let id = self.perms[i].id;
+        for (k, &id) in picks.iter().enumerate() {
             let after = (picks.len() - k - 1) as i32;
             if after == 0 {
                 out.push((id, left));
@@ -3350,7 +3389,7 @@ impl<'a> Game<'a> {
                         "{}{} to {} ({} left)",
                         what[..1].to_uppercase(),
                         &what[1..],
-                        self.perm_desc(&self.perms[i]),
+                        label(id),
                         left
                     ),
                     min: 1,

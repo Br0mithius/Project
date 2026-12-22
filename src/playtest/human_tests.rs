@@ -4368,3 +4368,115 @@ fn thorins_damage_can_be_declined() {
         assert_eq!((g.idx(cub).is_none(), g.idx(imp).is_none()), (aim == Some("Cub"), aim == Some("Imp")), "{aim:?}");
     }
 }
+
+/// "Any target" offers ourselves, and no player with hexproof (CR 702.11c).
+#[test]
+fn damage_to_any_target_offers_every_legal_player() {
+    let d = prep(&[
+        card("Spark", "{2}{R}", "Creature — Wizard", "When this creature enters, it deals 3 damage to any target.", Some(("1", "1"))),
+        card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    put(&mut g, 1, 1);
+    let life = g.players[0].life;
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => {
+            assert!(!options.iter().any(|o| o.starts_with("P1")), "{options:?}");
+            assert!(options.iter().any(|o| o.starts_with("P2")), "{options:?}");
+            Answer::Pick(vec![option(options, "You (")])
+        }
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    assert_eq!(life - g.players[0].life, 3);
+}
+
+/// "4 damage to any target and 3 damage to each of up to two other targets" (Drakuseth): a
+/// player already chosen isn't offered again, the first is required and the others aren't.
+#[test]
+fn drakuseths_other_targets_are_others() {
+    let db = db();
+    let d = prep(&[db.get("Drakuseth, Maw of Flames").unwrap().clone(), creature("Cub", "2", "2")]);
+    for (picks, want) in [
+        (["You (", "P1", "Drakuseth"], (4, 3, 3)),
+        (["P1", "You (", ""], (3, 4, 0)),
+        (["P1", "", ""], (0, 4, 0)),
+    ] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let drak = put(&mut g, 0, 0);
+        let life = [g.players[0].life, g.players[1].life];
+        let round = Cell::new(0);
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, min, .. } if prompt.contains("damage - choose") => {
+                let k = round.replace(round.get() + 1);
+                assert_eq!(*min, (k == 0) as usize, "round {k}");
+                for p in picks[..k].iter().filter(|p| !p.is_empty()) {
+                    assert!(!options.iter().any(|o| o.contains(p)), "{p} again: {options:?}");
+                }
+                Answer::Pick(Some(picks[k]).filter(|p| !p.is_empty()).map(|p| option(options, p)).into_iter().collect())
+            }
+            _ => Answer::Pass,
+        });
+        g.log = Some(Vec::new());
+        fire(&mut g, drak, "4 damage to any target");
+        let got = (life[0] - g.players[0].life, life[1] - g.players[1].life, perm(&g, drak).damage);
+        assert_eq!(got, want, "{picks:?}: {:#?}", g.log);
+    }
+}
+
+/// "3 damage divided as you choose among one, two, or three targets" (Gandalf, Spark
+/// Starter): players and creatures together, at least one target and at most three.
+#[test]
+fn divided_damage_may_mix_players_and_creatures() {
+    let db = db();
+    let d = prep(&[
+        db.get("Gandalf, Spark Starter").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    let cub = put(&mut g, 1, 1);
+    put(&mut g, 2, 2);
+    let life = g.players[1].life;
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { prompt, options, min, max, .. } if prompt.contains("Divide 3 damage") => {
+            assert_eq!((*min, *max), (1, 3));
+            assert!(!options.iter().any(|o| o.starts_with("P2")), "hexproof: {options:?}");
+            assert!(options.iter().any(|o| o.starts_with("You (")), "{options:?}");
+            Answer::Pick(vec![option(options, "P1"), option(options, "Cub")])
+        }
+        Ask::Number { .. } => Answer::Num(2),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    assert_eq!((life - g.players[1].life, perm(&g, cub).damage), (2, 1));
+}
+
+/// "7 damage divided as you choose among one or two targets": two at most.
+#[test]
+fn divided_damage_keeps_to_its_number_of_targets() {
+    let d = prep(&[
+        card("Blast", "{2}{R}", "Creature — Wizard", "When this creature enters, it deals 7 damage divided as you choose among one or two targets.", Some(("1", "1"))),
+        creature("Cub", "2", "2"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cub = put(&mut g, 1, 1);
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { prompt, options, max, .. } if prompt.contains("Divide 7 damage") => {
+            assert_eq!(*max, 2);
+            assert!(options.len() > 2, "{options:?}");
+            Answer::Pick(vec![option(options, "P1"), option(options, "Cub")])
+        }
+        Ask::Number { .. } => Answer::Num(5),
+        _ => Answer::Pass,
+    });
+    let life = g.players[1].life;
+    put(&mut g, 0, 0);
+    g.sba();
+    assert!(!asks.borrow().is_empty());
+    assert_eq!((life - g.players[1].life, g.idx(cub).is_none()), (5, true));
+}
