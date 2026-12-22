@@ -2298,7 +2298,9 @@ impl<'a> Game<'a> {
             // recorded as not resolving, as before.)
             let outer_nr = self.ext.not_resolving;
             self.run_pending();
-            self.ext.not_resolving = outer_nr;
+            // (None of its targets was legal: it didn't resolve, so nothing it says about
+            // itself happens either.)
+            let fizzled = std::mem::replace(&mut self.ext.not_resolving, outer_nr);
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
@@ -2310,14 +2312,16 @@ impl<'a> Game<'a> {
             match src {
                 _ if copy => {}
                 Src::Prepared(_) => {}
-                Src::Hand(_) if back && kind == Some(BackKind::Adventure) => {
+                // On an Adventure only if it resolved (CR 715.3d); otherwise the graveyard
+                // (CR 608.2b).
+                Src::Hand(_) if back && kind == Some(BackKind::Adventure) && !fizzled => {
                     self.players[p].adventure.push(idx)
                 }
                 Src::Graveyard(_) => self.players[p].exile.push(idx),
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
                 // "Exile ~." as the spell's last line (Finale of Revelation): not to the
                 // graveyard.
-                _ if abilities.iter().any(|a| {
+                _ if !fizzled && abilities.iter().any(|a| {
                     matches!(a.trig, Trig::Spell) && a.text.trim_end_matches('.') == "exile ~"
                 }) =>
                 {

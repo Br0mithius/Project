@@ -1810,7 +1810,7 @@ fn after_trigger(body: &str) -> &str {
 /// they resolve.
 pub fn reflexive_view(ab: &SimAbility) -> Option<SimAbility> {
     let first = reflexive_split(ab)?;
-    let (_, rest) = ab.text.split_once(". when you do, ")?;
+    let (_, _, rest) = reflexive_parts(&ab.text)?;
     let mut v = ab.clone();
     v.pay = None;
     v.optional = false;
@@ -1821,18 +1821,78 @@ pub fn reflexive_view(ab: &SimAbility) -> Option<SimAbility> {
     Some(v)
 }
 
+/// How a reflexive trigger is worded: "when you do", or by what the part before it did
+/// (Thorin, Mountain-king; Seasoned Cryomancer).
+const REFLEXIVE_WHEN: &[&str] = &[". when you do, ", WHEN_EQUIPPED, WHEN_DISCARDED];
+pub(crate) const WHEN_EQUIPPED: &str = ". when one or more equipment become attached to that creature this way, ";
+pub(crate) const WHEN_DISCARDED: &str = ". when you discard one or more nonland cards this way, ";
+
+/// The text before a reflexive trigger, its trigger words, and what it does.
+fn reflexive_parts(text: &str) -> Option<(&str, &'static str, &str)> {
+    REFLEXIVE_WHEN.iter().find_map(|w| text.split_once(w).map(|(a, b)| (a, *w, b)))
+}
+
+/// "~ deals damage equal to that creature's power to another target creature" (Bolg of the
+/// North), "that creature" being the one sacrificed.
+pub(crate) fn hits_with_sacrificed_power(text: &str) -> bool {
+    text.contains("~ deals damage equal to that creature's power to another target creature")
+}
+
+/// "That creature deals damage equal to its power to up to one target creature" (Thorin,
+/// Mountain-king), "that creature" being the one just equipped.
+pub(crate) fn bites_once_equipped(text: &str) -> bool {
+    text.contains("that creature deals damage equal to its power to up to one target creature")
+}
+
+/// "Tap up to that many target creatures and put a stun counter on each of them" (Seasoned
+/// Cryomancer).
+fn taps_that_many(text: &str) -> bool {
+    text.starts_with("tap up to that many target creatures and put a stun counter on each of them")
+}
+
+/// "Attach any number of target Equipment you control to target creature you control"
+/// (Thorin, Mountain-king): one slot, the creature and then the Equipment.
+pub(crate) fn equips_a_target(text: &str) -> bool {
+    text.contains("attach any number of target equipment you control to target creature you control")
+}
+
+/// "Attach any number of target Equipment you control to it" (Super-Soldier Serum).
+pub(crate) fn equips_its_host(text: &str) -> bool {
+    text.contains("attach any number of target equipment you control to it")
+}
+
+/// "~ becomes a copy of up to one target creature on the battlefield or creature card in a
+/// graveyard" (Taskmaster).
+pub(crate) fn copies_a_creature_or_card(text: &str) -> bool {
+    text.contains("~ becomes a copy of up to one target creature on the battlefield or creature card in a graveyard")
+}
+
+/// "Exile up to one target nonland card of each card type from your graveyard. Copy those
+/// cards" (Uldaros Theorix): one slot of them all.
+pub(crate) fn copies_a_card_of_each_type(text: &str) -> bool {
+    text.contains("exile up to one target nonland card of each card type from your graveyard. copy those cards")
+}
+
+/// "Distribute three +1/+1 counters among one, two, or three target creatures" (Biogenic
+/// Upgrade): the targets and the split are announced (CR 601.2d).
+pub(crate) fn distributes_counters(text: &str) -> bool {
+    text.starts_with("distribute three +1/+1 counters among one, two, or three target creatures")
+}
+
 /// Where an ability's reflexive part starts (`reflexive_view`): the index of its first
 /// effect after "when you do". After a cost paid as it resolves, that is the cost's own
 /// `PayCost::first`; after effects ("put a +1/+1 counter on him. When you do, ..." - Red
 /// Hulk; "create two 1/1 ... tokens. When you do, tap target creature" - Faebloom Trick),
 /// the number of effects the text before it holds.
 pub fn reflexive_split(ab: &SimAbility) -> Option<usize> {
-    let (before, rest) = ab.text.split_once(". when you do, ")?;
+    let (before, when, rest) = reflexive_parts(&ab.text)?;
+    // (What these read of the part before is carried by the trigger: `Pending::x`, `subject`.)
+    let carried = hits_with_sacrificed_power(rest) || bites_once_equipped(rest) || taps_that_many(rest);
     if ab.gate.is_some()
         || ab.modal
         || ab.counter_goal.is_some()
-        || ab.text.matches(". when you do, ").count() != 1
-        || ["that creature", "sacrificed", "discarded", "this way", "that card", "that many", "if you do", "when you do"]
+        || ab.text.matches(when).count() != 1
+        || !carried && ["that creature", "sacrificed", "discarded", "this way", "that card", "that many", "if you do", "when you do"]
             .iter()
             .any(|w| rest.contains(w))
     {
@@ -2747,6 +2807,35 @@ fn one_card_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
             if l == "exiles a graveyard card" && exiles_two_graveyard_cards(text) =>
         {
             Some(vec![slot(0, &*GRAVEYARD_CARD, false, SlotKind::Card)])
+        }
+        // (Reflexive parts, `reflexive_view`: "when you do, ...".)
+        [Effect::Damage { to, .. }] | [Effect::Damage { to, .. }, Effect::Amass(_)]
+            if text.starts_with("when you do, ") && hits_with_sacrificed_power(text) =>
+        {
+            Some(vec![slot(0, to, true, SlotKind::Damage)])
+        }
+        [Effect::Damage { to, .. }] if text.starts_with("when you do, ") && bites_once_equipped(text) => {
+            Some(vec![slot(0, to, true, SlotKind::Damage)])
+        }
+        [Effect::Lock { target, .. }, Effect::OtherCounters(_)]
+            if text.strip_prefix("when you do, ").is_some_and(taps_that_many) =>
+        {
+            Some(vec![slot(0, target, true, SlotKind::Pick)])
+        }
+        [Effect::Attach] if equips_its_host(text) => {
+            Some(vec![slot(0, &*ANY_PERMANENT, false, SlotKind::Perm)])
+        }
+        [Effect::Attach, Effect::Damage { .. }] if equips_a_target(text) => {
+            Some(vec![slot(0, &*ANY_PERMANENT, false, SlotKind::Perm)])
+        }
+        [Effect::Copy] if copies_a_creature_or_card(text) => {
+            Some(vec![slot(0, &*ANY_CREATURE, false, SlotKind::Perm)])
+        }
+        [Effect::FreeSpell, Effect::Recast] if copies_a_card_of_each_type(text) => {
+            Some(vec![slot(0, &*GRAVEYARD_CARD, false, SlotKind::Card)])
+        }
+        [Effect::PlusCounters { .. }, Effect::Rule(l)] if l == "doubles counters" && distributes_counters(text) => {
+            Some(vec![slot(0, &*ANY_CREATURE, false, SlotKind::Divided)])
         }
         _ => None,
     }

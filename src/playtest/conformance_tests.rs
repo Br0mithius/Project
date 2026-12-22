@@ -5087,3 +5087,383 @@ fn a_body_is_worth_casting_without_a_target_for_its_modes() {
         assert!(v > 0.0, "{}: {v}", d.cards[c as usize].name);
     }
 }
+
+/// A 6/6 that gains hexproof as soon as it is targeted: only what targets it before it
+/// resolves can fail on it.
+fn shade() -> Card {
+    card(
+        "Shade",
+        "{4}{G}",
+        "Creature \u{2014} Spirit",
+        "Whenever this creature becomes the target of a spell or ability, it gains hexproof until end of turn.",
+        Some(("6", "6")),
+    )
+}
+
+fn blade() -> Card {
+    card("Blade", "{1}", "Artifact \u{2014} Equipment", "Equipped creature gets +1/+1.\nEquip {2}", None)
+}
+
+/// `names`, then Shade, Blade, Ox (5/5), Cub (2/2) and a basic of each kind (WUBRG).
+fn late_deck(db: &CardDb, names: &[&str]) -> Prepared {
+    let mut v: Vec<Card> = names.iter().map(|n| db.get(n).unwrap().clone()).collect();
+    v.extend([
+        shade(),
+        blade(),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    v.extend([('W', "Plains"), ('U', "Island"), ('B', "Swamp"), ('R', "Mountain"), ('G', "Forest")].map(|(c, n)| Card::basic_land(n, c)));
+    prep(&v)
+}
+
+/// An Adventure goes to exile, its creature castable later, only if it resolved (CR 715.3d);
+/// with its only target illegal it goes to the graveyard (CR 608.2b).
+#[test]
+fn an_adventure_that_fizzles_goes_to_the_graveyard() {
+    let db = db();
+    for (name, target, resolves) in [
+        ("Smaug, the Great Calamity", 1, false),
+        ("Smaug, the Great Calamity", 4, true),
+        ("Velvetwing Butterflies", 1, false),
+        ("Velvetwing Butterflies", 4, true),
+    ] {
+        let d = late_deck(&db, &[name]);
+        let mut g = modal_game(&d);
+        put(&mut g, 1, target);
+        g.players[0].hand = vec![0];
+        assert!(g.cast(0, Src::Hand(0), CastOpts { back: true, ..Default::default() }));
+        let pl = &g.players[0];
+        let want: (&[u16], &[u16]) = if resolves { (&[0], &[]) } else { (&[], &[0]) };
+        assert_eq!((&pl.adventure[..], &pl.graveyard[..]), want, "{name}: {:#?}", g.log);
+    }
+}
+
+/// The cards that chose their targets last of all: every one announces now, the reflexive
+/// part (CR 603.12) by itself.
+#[test]
+fn the_last_late_cards_announce() {
+    let db = db();
+    for (name, words, reflexive) in [
+        ("Uldaros Theorix", "of each card type", false),
+        ("Super-Soldier Serum", "attach any number", false),
+        ("Thorin, Mountain-king", "attach any number", false),
+        ("Thorin, Mountain-king", "attach any number", true),
+        ("Taskmaster, Mercenary Mimic", "becomes a copy", false),
+        ("Biogenic Upgrade", "distribute", false),
+        ("Bolg of the North", "sacrifice another", true),
+        ("Seasoned Cryomancer", "discard two cards", true),
+    ] {
+        let c = compile::compile(db.get(name).unwrap());
+        let a = c.abilities.iter().find(|a| a.text.contains(words)).unwrap();
+        let view = compile::reflexive_view(a);
+        assert_eq!(view.is_some(), reflexive || name.starts_with("Thorin"), "{name}");
+        let ab = if reflexive { view.as_ref().unwrap() } else { a };
+        assert_eq!(compile::announce_slots(ab).map(|s| s.len()), Some(1), "{name}: {}", ab.text);
+    }
+}
+
+/// Bolg: the damage is a reflexive trigger's (CR 603.12), equal to the power of the creature
+/// sacrificed, and its target is chosen as it goes on the stack.
+#[test]
+fn bolg_hits_with_the_sacrificed_power() {
+    let db = db();
+    let d = late_deck(&db, &["Bolg of the North"]);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("sacrifice another")).unwrap();
+    let hits = |target: u16| {
+        let mut g = modal_game_of(&d);
+        let bolg = put(&mut g, 0, 0);
+        let foe = put(&mut g, 1, target);
+        g.log = Some(Vec::new());
+        g.pending.push(Pending { source: Some(bolg), x: Some(5), reflexive: true, ..plain_pending(k) });
+        g.run_pending();
+        g.sba();
+        let army = g.perms.iter().find(|x| x.tok == state::Tok::Army).map(|x| x.p);
+        (g.idx(foe).is_some(), army, logged(&mut g))
+    };
+    let (alive, army, log) = hits(4);
+    assert!(!alive && army == Some(3), "5 damage to a 2/2, amass 3: {army:?} {log:#?}");
+    let (alive, army, log) = hits(1);
+    assert!(alive && army.is_none(), "{log:#?}");
+    assert!(log.iter().any(|l| l.contains("none of its targets is legal")), "{log:#?}");
+}
+
+/// A trigger of player 0's card 0, ability `k`.
+fn plain_pending(k: usize) -> Pending {
+    Pending {
+        ctrl: 0,
+        source: None,
+        card: (0, 0),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+        that_player: None,
+        reflexive: false,
+    }
+}
+
+/// Seasoned Cryomancer: the taps are a reflexive trigger's, as many targets as nonland cards
+/// were discarded, chosen as it goes on the stack.
+#[test]
+fn seasoned_cryomancer_targets_as_it_triggers() {
+    let db = db();
+    let d = late_deck(&db, &["Seasoned Cryomancer"]);
+    for (library, targets) in [(vec![4; 9], 2), (vec![4, 4, 4, 4, 9, 4], 1), (vec![9; 9], 0)] {
+        let mut g = modal_game_of(&d);
+        let foes = [put(&mut g, 1, 1), put(&mut g, 1, 3), put(&mut g, 1, 4)];
+        g.players[0].library = library;
+        g.players[0].hand = vec![];
+        g.log = Some(Vec::new());
+        put(&mut g, 0, 0);
+        let log = logged(&mut g);
+        // (The Shade, the best of them, gets away.)
+        let stunned: Vec<bool> = foes.iter().map(|&f| perm(&g, f).stun == 1 && perm(&g, f).tapped).collect();
+        assert_eq!(stunned, [false, targets == 2, false], "{targets}: {log:#?}");
+        assert_eq!(log.iter().any(|l| l.contains("a reflexive trigger")), targets > 0, "{log:#?}");
+    }
+}
+
+/// Thorin: the creature and the Equipment are targets of his trigger; an Equipment that
+/// changed hands stays, a creature that did gets none; the damage is a trigger of its own,
+/// only if something became attached (CR 603.12).
+#[test]
+fn thorin_targets_the_creature_and_the_equipment() {
+    let db = db();
+    let d = late_deck(&db, &["Thorin, Mountain-king"]);
+    for case in ["both", "gear gone", "one gear gone", "creature gone"] {
+        let mut g = modal_game_of(&d);
+        let ox = put(&mut g, 0, 3);
+        let gear = [put(&mut g, 0, 2), put(&mut g, 0, 2)];
+        let foe = put(&mut g, 1, 4);
+        // (One he wears already: not one that becomes attached.)
+        let worn = put(&mut g, 0, 2);
+        let i = g.idx(worn).unwrap();
+        g.perms[i].attached = Some(ox);
+        let mut on = 0;
+        let log = announce_first(&mut g, "attach any number", None, |g, a| {
+            assert_eq!(a.slots, [vec![ox, gear[0], gear[1]]]);
+            let gone: &[u32] = match case {
+                "both" => &[],
+                "gear gone" => &gear,
+                "one gear gone" => &gear[..1],
+                _ => &[ox],
+            };
+            on = if case == "creature gone" { 0 } else { 2 - gone.len() };
+            for &id in gone {
+                let i = g.idx(id).unwrap();
+                g.perms[i].ctrl = 1;
+            }
+        });
+        let n = gear.iter().filter(|&&id| perm(&g, id).attached == Some(ox)).count();
+        assert_eq!(n, on, "{case}: {log:#?}");
+        g.run_pending();
+        g.sba();
+        assert_eq!(g.idx(foe).is_none(), on > 0, "{case}");
+    }
+}
+
+/// Thorin's second trigger targets as it goes on the stack, and its damage is dealt by the
+/// equipped creature as it last was if it has died (CR 608.2h).
+#[test]
+fn thorins_damage_is_a_trigger_of_its_own() {
+    let db = db();
+    let d = late_deck(&db, &["Thorin, Mountain-king"]);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("attach any number")).unwrap();
+    for (target, dies, hurt) in [(4, false, true), (4, true, true), (1, false, false)] {
+        let mut g = modal_game_of(&d);
+        let ox = put(&mut g, 0, 3);
+        let foe = put(&mut g, 1, target);
+        if dies {
+            let i = g.idx(ox).unwrap();
+            g.destroy(i);
+        }
+        g.log = Some(Vec::new());
+        // (No Equipment any more: the condition was the first trigger's.)
+        g.pending.push(Pending { subject: Some(ox), reflexive: true, ..plain_pending(k) });
+        g.run_pending();
+        g.sba();
+        let log = logged(&mut g);
+        assert_eq!(g.idx(foe).is_none_or(|i| g.perms[i].damage > 0), hurt, "{log:#?}");
+    }
+}
+
+/// `announce_then` for an ability with a reflexive part: its first part.
+fn announce_first(
+    g: &mut Game,
+    words: &str,
+    src: Option<u32>,
+    between: impl FnOnce(&mut Game, &mut Announced),
+) -> Vec<String> {
+    let cards = g.players[0].cards;
+    let c = &cards[0];
+    let k = c.abilities.iter().position(|a| a.text.contains(words)).unwrap();
+    let ab = &c.abilities[k];
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src,
+        snap: None,
+        card: Some(c),
+        card_ref: Some((0, 0)),
+        subject: None,
+        text: &ab.text,
+        until_eot: ab.until_eot,
+        overload: false,
+        card_restr: ab.card_restr,
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let slots = compile::announce_slots(ab).unwrap();
+    let mut ann = g.announce_targets_of(&ctx, ab, &slots, ((0, 0), false));
+    between(g, &mut ann);
+    g.ext.ability_stored = Some(ann);
+    g.resolve_pending(Pending { source: src, ..plain_pending(k) });
+    logged(g)
+}
+
+/// Super-Soldier Serum: the Equipment are targets; one that changed hands stays where it is.
+#[test]
+fn super_soldier_serum_targets_the_equipment() {
+    let db = db();
+    let d = late_deck(&db, &["Super-Soldier Serum"]);
+    let mut g = modal_game_of(&d);
+    let ox = put(&mut g, 0, 3);
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.perms[i].attached = Some(ox);
+    let serum = g.perms[i].id;
+    let gear = [put(&mut g, 0, 2), put(&mut g, 0, 2)];
+    let log = announce_then(&mut g, 0, "attach any number", Some(serum), PLAIN, |g, a| {
+        assert_eq!(a.slots, [gear.to_vec()]);
+        let i = g.idx(gear[0]).unwrap();
+        g.perms[i].ctrl = 1;
+    });
+    assert_eq!(gear.map(|id| perm(&g, id).attached), [None, Some(ox)], "{log:#?}");
+}
+
+/// Taskmaster: the creature, or the card in a graveyard, is a target of his trigger; gone, he
+/// copies nothing, even with another big creature around.
+#[test]
+fn taskmaster_targets_what_he_copies() {
+    let db = db();
+    let d = late_deck(&db, &["Taskmaster, Mercenary Mimic"]);
+    let size = |g: &Game, id: u32| (perm(g, id).base_p, perm(g, id).base_t);
+    for gone in [false, true] {
+        // On the battlefield.
+        let mut g = modal_game_of(&d);
+        let task = put(&mut g, 0, 0);
+        let own = size(&g, task);
+        let shade = put(&mut g, 1, 1);
+        put(&mut g, 1, 3);
+        announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |g, a| {
+            assert_eq!(a.slots, [vec![shade]]);
+            // (What targeting it set off hasn't resolved.)
+            g.pending.clear();
+            if gone {
+                let i = g.idx(shade).unwrap();
+                g.destroy(i);
+            }
+        });
+        assert_eq!(size(&g, task), if gone { own } else { (6, 6) }, "gone: {gone}");
+        // In a graveyard.
+        let mut g = modal_game_of(&d);
+        let task = put(&mut g, 0, 0);
+        put(&mut g, 1, 3);
+        g.players[1].graveyard = vec![1];
+        announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |g, a| {
+            assert!(state::subject_card(a.slots[0][0]).is_some());
+            if gone {
+                g.players[1].graveyard.clear();
+            }
+        });
+        assert_eq!(size(&g, task), if gone { own } else { (6, 6) }, "gone: {gone}");
+    }
+    // Hexproof: not a legal target.
+    let mut g = modal_game_of(&d);
+    let task = put(&mut g, 0, 0);
+    let shade = put(&mut g, 1, 1);
+    let ox = put(&mut g, 1, 3);
+    let i = g.idx(shade).unwrap();
+    g.perms[i].kw |= HEXPROOF;
+    g.recalc();
+    announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |_, a| assert_eq!(a.slots, [vec![ox]]));
+}
+
+/// Uldaros Theorix: the cards are targets of the trigger; one that has left the graveyard
+/// isn't copied, and nothing takes its place.
+#[test]
+fn uldaros_targets_the_cards() {
+    let db = db();
+    let d = late_deck(&db, &["Uldaros Theorix"]);
+    let mut g = modal_game_of(&d);
+    let uld = put(&mut g, 0, 0);
+    g.ext.last_cast_perm = Some(uld);
+    g.players[0].graveyard = vec![4, 2, 4];
+    let log = announce_then(&mut g, 0, "of each card type", Some(uld), PLAIN, |g, a| {
+        assert_eq!(a.slots[0].len(), 2, "the Cub and the Blade");
+        g.players[0].graveyard.retain(|&c| c != 2);
+    });
+    let tokens: Vec<_> = g.perms.iter().filter(|x| x.is_token()).map(|x| x.card).collect();
+    assert_eq!(tokens, [Some((0, 4))], "{log:#?}");
+    assert_eq!((g.players[0].graveyard.len(), g.players[0].exile.len()), (1, 1));
+}
+
+/// Biogenic Upgrade: the targets and the split are announced (CR 601.2d); the share of a
+/// target that is gone is lost, and the rest is doubled.
+#[test]
+fn biogenic_upgrade_announces_the_split() {
+    let db = db();
+    let d = late_deck(&db, &["Biogenic Upgrade"]);
+    let mut g = modal_game_of(&d);
+    let (ox, cub) = (put(&mut g, 0, 3), put(&mut g, 0, 4));
+    let log = announce_then(&mut g, 0, "distribute", None, PLAIN, |g, a| {
+        assert_eq!((a.slots.len(), a.slots[0].len(), &a.division[..]), (1, 1, &[3][..]));
+        // As a player at the table may split them.
+        a.slots[0] = vec![ox, cub];
+        a.division = vec![1, 2];
+        let i = g.idx(ox).unwrap();
+        g.destroy(i);
+    });
+    assert_eq!(perm(&g, cub).counters, 4, "{log:#?}");
+    // Its only target gone: it does nothing, though another creature is there.
+    let mut g = modal_game_of(&d);
+    let (ox, cub) = (put(&mut g, 0, 3), put(&mut g, 0, 4));
+    announce_then(&mut g, 0, "distribute", None, PLAIN, |g, a| {
+        let i = g.idx(a.slots[0][0]).unwrap();
+        g.destroy(i);
+    });
+    let left = if g.idx(ox).is_some() { ox } else { cub };
+    assert_eq!(perm(&g, left).counters, 0);
+}
+
+/// Taskmaster's target is "up to one": the bot pays a ward only for a body better than his
+/// own by more than the ward costs.
+#[test]
+fn taskmaster_pays_a_ward_only_when_it_is_worth_it() {
+    let db = db();
+    let mut cards = vec![db.get("Taskmaster, Mercenary Mimic").unwrap().clone()];
+    cards.extend(["Ward \u{2014} Pay 1 life.", "Ward \u{2014} Pay 15 life."].map(|w| {
+        card("Giant", "{6}{G}", "Creature \u{2014} Giant", w, Some(("9", "9")))
+    }));
+    let d = prep(&cards);
+    for (giant, copied) in [(1, true), (2, false)] {
+        let mut g = modal_game_of(&d);
+        let task = put(&mut g, 0, 0);
+        let foe = put(&mut g, 1, giant);
+        let life = 17;
+        g.players[0].life = life;
+        announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |_, a| {
+            assert_eq!(a.slots, [if copied { vec![foe] } else { vec![] }]);
+        });
+        assert_eq!(g.players[0].life < life, copied);
+        assert_eq!(perm(&g, task).base_p == 9, copied);
+    }
+}

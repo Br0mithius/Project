@@ -859,6 +859,17 @@ pub(crate) fn ward_worth(g: &Game, me: usize, cands: &[usize]) -> Vec<usize> {
         .collect()
 }
 
+/// Is becoming a copy of permanent `i` until our next turn (Taskmaster, permanent `s`) worth
+/// its ward: no ward to pay, or it is better than `s` by more than the ward costs?
+pub(crate) fn copy_worth_ward(g: &Game, me: usize, s: usize, i: usize) -> bool {
+    let x = &g.perms[i];
+    let warded =
+        x.ward > 0 || x.card.is_some_and(|r| g.card(r).ward_cost != Default::default());
+    x.ctrl as usize == me
+        || !warded
+        || ward_price(g, me, i).is_some_and(|price| perm_value(g, i) - perm_value(g, s) > price)
+}
+
 /// (`exp::FLICKER_KEEP`) What losing permanent `i` costs its controller's repeatable blink:
 /// how much the best target's `blink_gain` drops without it, times the blink's weight (1 for
 /// a blink that works now, 0.5 for an Infinity Stone's not yet harnessed). 0 without such a

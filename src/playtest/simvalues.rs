@@ -352,7 +352,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    enters modes have no target yet is worth its body (Fateshaper Aspirant). vs SIM 50
 //    (c0f81b5): league 2,067 / peer 5,509 of 10k logs change (7001 / 7002), every deck
 //    within 0.4 SE; Thanos 75 hero 19.16 vs 19.18 (9463).
-pub const SIM_VERSION: u32 = 51;
+// 52: the last cards that chose their targets late announce them: Super-Soldier Serum, Thorin
+//    (Mountain-king), Taskmaster (a creature or a card in a graveyard; not one with
+//    hexproof), Uldaros Theorix and Biogenic Upgrade (the split too, CR 601.2d); Bolg's
+//    damage, Thorin's and Seasoned Cryomancer's taps are reflexive triggers with their own
+//    targets (CR 603.12). An Adventure that doesn't resolve goes to the graveyard, not to
+//    exile (CR 608.2b, 715.3d). The bot pays a ward for
+//    Taskmaster's copy only when it is worth it. vs SIM 51 (c07aa18): 0 of 10k league and
+//    10k peer logs change (7001 / 7002; no such deck plays these cards), Thanos 75 hero
+//    18.68 vs 18.68 (9465); with the cards swapped into it 11.59 vs 11.87.
+pub const SIM_VERSION: u32 = 52;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
