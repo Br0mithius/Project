@@ -1057,6 +1057,66 @@ fn zul_ashur_lets_the_player_name_the_zombie() {
     assert!(picked(&log, &name_of(&g, 0, recast[0])));
 }
 
+/// An announced target is asked for once, as the ability goes on the stack: not again as it
+/// resolves, where the answer would be ignored.
+#[test]
+fn an_announced_target_is_asked_for_once() {
+    let db = db();
+    let mut wrong: Vec<String> = Vec::new();
+    for (name, words) in [
+        ("Zul Ashur, Lich Lord", "you may cast target"),
+        ("Stingcaster Mage", "gains flashback"),
+        ("Sphinx of Forgotten Lore", "gains flashback"),
+        ("Night Nurse, Healer of Heroes", "put there from anywhere this turn"),
+        ("Alesha, Who Laughs at Fate", "return target creature card"),
+        ("Graft Surgeon", "put its counters on"),
+        ("Mabel, Bitter Recluse", "remove up to three"),
+        ("Galion, Elvenking's Butler", "become equal to ~'s"),
+        ("Raft Security Officer", "tap target creature"),
+        ("Sower of Chaos", "can't block this turn"),
+        ("Teyo, Lightshield Expert", "gains hexproof"),
+        ("Halana and Alena, Partners", "where x is ~'s power"),
+        ("The Mighty Thor, Jane Foster", "nontoken artifact or creature"),
+        ("The Theorist, Jace Beleren", "for each opponent, return"),
+        ("Living Library", "choose target creature or planeswalker"),
+        ("Vraska, the Cutting Glare", "destroy target permanent"),
+    ] {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            creature("Cub", "2", "2"),
+            creature("Bruin", "3", "3"),
+            card("Ghoul", "{1}{B}", "Creature \u{2014} Zombie", "", Some(("2", "2"))),
+            card("Lich", "{1}{B}", "Creature \u{2014} Zombie", "", Some(("2", "2"))),
+            card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+            card("Shock", "{R}", "Instant", "Shock deals 2 damage to any target.", None),
+            db.get("Forest").unwrap().clone(),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].attacked_this_turn = true;
+        for _ in 0..6 {
+            put(&mut g, 0, 7);
+        }
+        let src = put(&mut g, 0, 0);
+        for p in [0, 1] {
+            for c in [1, 2] {
+                let id = put(&mut g, p, c);
+                let i = g.idx(id).unwrap();
+                g.perms[i].counters = 2;
+            }
+        }
+        let dead: Vec<u32> = [3, 4].map(|c| put(&mut g, 0, c)).into();
+        g.destroy_all(&dead);
+        g.players[0].graveyard.extend([5, 6]);
+        let log = rebel(&mut g, "");
+        fire(&mut g, src, words);
+        if log.borrow().len() != 1 {
+            wrong.push(format!("{name}: {:?}", log.borrow()));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 #[test]
 fn mabel_removes_counters_from_the_permanent_the_player_targets() {
     let db = db();

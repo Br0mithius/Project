@@ -1882,7 +1882,7 @@ impl<'a> Game<'a> {
     /// `legal_now` for an announced target that may be a player (`player_subject`): a
     /// player is a legal target while still in the game; a graveyard card (`card_subject`)
     /// while it is still in that graveyard.
-    fn target_legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
+    pub(crate) fn target_legal_now(&self, ctx: &Ctx, t: &Target, id: u32) -> bool {
         if subject_card(id).is_some() {
             return self.card_target_now(id).is_some();
         }
@@ -10014,7 +10014,12 @@ impl<'a> Game<'a> {
                     || text.contains("~")
                         && !text.contains("spell from your graveyard")
                         && !super::compile::recasts_one_target(text);
-                let pick = if own && ctx.card.is_some() {
+                // (Chosen as the ability went on the stack, `compile::recasts_one_target`: not
+                // asked again.)
+                let one_target = super::compile::recasts_one_target(text);
+                let announced =
+                    one_target && !self.ext.announcing && self.ext.stored_targets.is_some();
+                let pick = if own && ctx.card.is_some() || announced {
                     None
                 } else {
                     // "An artifact, instant, or sorcery spell" (Bilbo, Thief in the Night).
@@ -10073,8 +10078,11 @@ impl<'a> Game<'a> {
                         }
                     }
                 };
-                // (One target card, announced: `compile::recasts_one_target`.)
-                let pick = self.grave_target(ctx, |_| pick.map(|k| (me, k))).map(|(_, k)| k);
+                let pick = if one_target {
+                    self.grave_target(ctx, |_| pick.map(|k| (me, k))).map(|(_, k)| k)
+                } else {
+                    pick
+                };
                 if let Some(k) = pick {
                     let c = self.players[me].graveyard[k];
                     if !self.players[me].recast.contains(&c) {
@@ -11000,19 +11008,14 @@ impl<'a> Game<'a> {
                         x.ctrl as usize == me && x.is_creature() && Some(x.id) != ctx.src
                     })
                     .max_by_key(|&i| self.perms[i].p);
-                let best = if self.is_human(me) {
-                    let mine = self.own_creatures(me, ctx.src);
-                    self.h_pick(
-                        me,
-                        &mine,
-                        "Put its counters on which creature?",
-                        best,
-                        false,
-                    )
-                } else {
-                    best
-                };
-                let best = self.perm_target(ctx, &super::compile::OWN_CREATURE, |_| best);
+                // (Asked once, as the trigger goes on the stack: `Game::perm_target`.)
+                let best = self.perm_target(ctx, &super::compile::OWN_CREATURE, |g| {
+                    if !g.is_human(me) {
+                        return best;
+                    }
+                    let mine = g.own_creatures(me, ctx.src);
+                    g.h_pick(me, &mine, "Put its counters on which creature?", best, false)
+                });
                 if let (true, Some(i)) = (n > 0, best) {
                     self.add_counters(i, n);
                 }
@@ -11239,7 +11242,10 @@ impl<'a> Game<'a> {
             "can't block this turn"
                 if !self.is_human(me)
                     && (self.ext.announcing || self.ext.stored_targets.is_none())
-                    && ai::net_target(self, me).is_some() =>
+                    && ai::net_target(self, me).is_some_and(|(id, _)| {
+                        // (Not one with hexproof: the arm below picks among the legal ones.)
+                        self.legal_now(ctx, &super::compile::THEIR_CREATURE, id)
+                    }) =>
             {
                 let net = ai::net_target(self, me).and_then(|(id, _)| self.idx(id));
                 let net = self.perm_target(ctx, &super::compile::THEIR_CREATURE, |_| net);

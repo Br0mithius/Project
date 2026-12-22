@@ -2904,3 +2904,184 @@ fn more_graveyard_cards_are_announced() {
     assert!(at(&log, "targets Ghoul") < at(&log, "resolves Too Evil"), "{log:#?}");
     assert!(g.perms.iter().any(|x| x.is_creature()), "{log:#?}");
 }
+
+/// The SIM 46 cards the tables above leave out: each names its target before it resolves.
+#[test]
+fn the_other_sim_46_cards_announce_their_targets() {
+    let db = db();
+    type Check = fn(&Game, u32, u32) -> bool;
+    let cases: &[(&str, &str, &str, Check)] = &[
+        ("Frenzied Goblin", "can't block this turn", "Ox", |g, _, ox| perm(g, ox).has(CANT_BLOCK)),
+        ("Armor Wars", "damage to target opponent", "P1", |g, _, _| g.players[1].life == 24),
+        ("Midnight Snack", "target opponent loses x life", "P1", |g, _, _| g.players[1].life == 26),
+        ("Avatar of Burgeoning Echoes", "[-10]: put a", "Cub", |g, cub, _| perm(g, cub).counters == 6),
+        ("Sphinx of Forgotten Lore", "gains flashback", "Bolt", |g, _, _| g.players[0].recast == vec![4]),
+    ];
+    for &(name, words, target, check) in cases {
+        let d = prep(&[
+            db.get(name).unwrap().clone(),
+            card("Cub", "{1}{G}", "Creature \u{2014} Bear", "", Some(("9", "9"))),
+            card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+            db.get("Mountain").unwrap().clone(),
+            card("Bolt", "{R}", "Instant", "Bolt deals 3 damage to any target.", None),
+            card("Relic", "{6}", "Artifact", "", None),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 6, 'R');
+        let src = put(&mut g, 0, 0);
+        let cub = put(&mut g, 0, 1);
+        put(&mut g, 0, 5);
+        let ox = put(&mut g, 1, 2);
+        g.players[0].graveyard = vec![4];
+        g.gain_life(0, 4);
+        let k = ability_of(&g, src, |a| a.text.contains(words) && !a.text.contains("have \""));
+        g.log = Some(Vec::new());
+        fire(&mut g, src, k);
+        let log = logged(&mut g);
+        let label = name.split(',').next().unwrap();
+        assert!(at(&log, &format!("targets {target}")) < at(&log, &format!("resolves {label}")), "{name}: {log:#?}");
+        assert!(check(&g, cub, ox), "{name}: {log:#?}");
+    }
+}
+
+/// Player 0's Moose attacks player 1, whose creatures are `theirs` (and an Alarm that makes
+/// a 6/6 as an opponent casts a spell, with `alarm`); player 0 casts Stumble.
+fn stumble_in_combat(theirs: &[Card], alarm: bool) -> (Vec<(String, bool)>, Vec<String>) {
+    let mut cards = vec![
+        Card::basic_land("Mountain", 'R'),
+        card("Stumble", "{R}", "Instant", "Target creature can't block this turn.", None),
+        card("Moose", "{4}{G}", "Creature \u{2014} Elk", "", Some(("5", "5"))),
+        card(
+            "Alarm",
+            "{1}{G}",
+            "Enchantment",
+            "Whenever an opponent casts a spell, create a 6/6 green Beast creature token.",
+            None,
+        ),
+    ];
+    cards.extend(theirs.iter().cloned());
+    let d = prep(&cards);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    let moose = put(&mut g, 0, 2);
+    for k in 0..theirs.len() {
+        put(&mut g, 1, 4 + k as u16);
+    }
+    if alarm {
+        put(&mut g, 1, 3);
+    }
+    g.players[0].hand = vec![1];
+    g.players[1].life = 5;
+    g.in_combat = true;
+    g.ext.attack_def = vec![(moose, 1)];
+    let i = g.idx(moose).unwrap();
+    g.perms[i].attacking = true;
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let out = g
+        .perms
+        .iter()
+        .filter(|x| x.ctrl == 1 && x.is_creature())
+        .map(|x| (g.perm_name(x), x.temp_kw & CANT_BLOCK != 0))
+        .collect();
+    (out, logged(&mut g))
+}
+
+/// "Target creature can't block this turn" in combat: the bot aims at the blocker that
+/// costs it most among the legal targets, not one with hexproof (CR 702.11b), and a better
+/// one made in response doesn't replace the one it chose (CR 601.2c).
+#[test]
+fn cant_block_takes_a_legal_target_and_keeps_it() {
+    let kodiak = |text: &str| card("Kodiak", "{4}{G}", "Creature \u{2014} Bear", text, Some(("6", "6")));
+    let cub = card("Cub", "{1}{G}", "Creature \u{2014} Bear", "", Some(("2", "2")));
+    let (stopped, log) = stumble_in_combat(&[kodiak("Hexproof"), cub.clone()], false);
+    assert_eq!(stopped, [("Kodiak".to_string(), false), ("Cub".to_string(), true)], "{log:#?}");
+    let (stopped, log) = stumble_in_combat(&[cub], true);
+    assert_eq!(stopped.len(), 2, "{log:#?}");
+    assert_eq!(stopped[0], ("Cub".to_string(), true), "{log:#?}");
+    assert!(!stopped[1].1, "{log:#?}");
+}
+
+/// Multiply by Zero: a target that gains hexproof in response is not made 0/0, and no
+/// other creature is picked instead (CR 608.2b).
+#[test]
+fn multiply_by_zero_picks_no_second_target() {
+    let db = db();
+    let shy = "Whenever this creature becomes the target of a spell, it gains hexproof until end of turn.";
+    let d = prep(&[
+        db.get("Multiply by Zero").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        db.get("Swamp").unwrap().clone(),
+        card("Shy", "{4}{G}", "Creature \u{2014} Bear", shy, Some(("7", "7"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'U');
+    lands(&mut g, 0, 4, 'B');
+    let shy = put(&mut g, 1, 3);
+    let cub = put(&mut g, 1, 4);
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(log.iter().any(|l| l.contains("targets Shy")), "{log:#?}");
+    assert!(g.idx(shy).is_some() && g.idx(cub).is_some(), "{log:#?}");
+}
+
+/// Galion's base power and toughness go on the creature announced, though a creature that
+/// would grow more arrives before the trigger resolves (CR 603.3d).
+#[test]
+fn galion_keeps_the_creature_he_chose() {
+    let db = db();
+    let nurse = "Whenever this creature becomes the target of an ability, create a 0/1 green Plant creature token.";
+    let d = prep(&[
+        db.get("Galion, Elvenking's Butler").unwrap().clone(),
+        card("Cub", "{G}", "Creature \u{2014} Bear", nurse, Some(("0", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let galion = put(&mut g, 0, 0);
+    let cub = put(&mut g, 0, 1);
+    let k = ability_of(&g, galion, |a| a.text.contains("become equal to ~'s"));
+    g.log = Some(Vec::new());
+    fire(&mut g, galion, k);
+    let log = logged(&mut g);
+    let want = (perm(&g, galion).p, perm(&g, galion).t);
+    assert_eq!((perm(&g, cub).p, perm(&g, cub).t), want, "{log:#?}");
+    let plant = g.perms.iter().find(|x| x.is_token()).expect("the Plant came first");
+    assert_eq!((plant.p, plant.t), (0, 1), "{log:#?}");
+}
+
+/// An announced player who has hexproof as the spell resolves is no legal target, unless
+/// it is the caster (CR 608.2b, 702.11c).
+#[test]
+fn an_announced_player_with_hexproof_is_no_legal_target() {
+    let d = prep(&[card("Aegis", "{2}", "Artifact", "You have hexproof.", None)]);
+    let mut g = game(&[&d, &d]);
+    let t = &*crate::playtest::compile::ANY_PERMANENT;
+    let ctx = crate::playtest::resolve::Ctx {
+        ctrl: 0,
+        src: None,
+        snap: None,
+        card: None,
+        card_ref: None,
+        subject: None,
+        text: "target player loses 2 life.",
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let subject = crate::playtest::player_subject;
+    assert!(g.target_legal_now(&ctx, t, subject(1)));
+    put(&mut g, 0, 0);
+    put(&mut g, 1, 0);
+    assert!(!g.target_legal_now(&ctx, t, subject(1)));
+    assert!(g.target_legal_now(&ctx, t, subject(0)));
+}
