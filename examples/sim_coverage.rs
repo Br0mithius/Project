@@ -185,7 +185,14 @@ fn gaps(db: &CardDb, files: &[String]) {
             let Some(card) = by_name.get(name) else { continue };
             let c = compile::compile(card);
             for a in c.abilities.iter().chain(c.back.iter().flat_map(|b| b.abilities.iter())) {
-                if matches!(a.trig, Trig::Static) || !compile::targets_on_its_own(a) {
+                // (A modal ability's targets are in its modes, `compile::mode_slots`.)
+                let late_modes = a.modal
+                    && !a.modes_announce
+                    && a.mode_views.iter().any(|v| v.text.contains("target"));
+                if matches!(a.trig, Trig::Static) || !late_modes && !compile::targets_on_its_own(a) {
+                    continue;
+                }
+                if a.modes_announce {
                     continue;
                 }
                 // (A spell's ability announces only as the card's one spell ability:

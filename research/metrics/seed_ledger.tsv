@@ -263,3 +263,9 @@ hero	9456	9456	PR 206 reviewer: Thanos 75 hero 20k	2026-12-22	19.30 on both
 hero	9457	9457	SIM 49 (author): Thanos 75 hero 20k, main c20db3c vs SIM 49	2026-12-22	18.68 vs 18.68
 fuzz	703	705	SIM 49 (author): checked human_fuzz 100x3 league decks + Thanos 75 with changed cards	2026-12-22	0 failures
 checked	9530	9530	SIM 49 (author): checked verify-recalc smoke hero 3,000	2026-12-22	no panic
+identity	7765	7766	PR 207 reviewer: SIM 49 identity, 10k league + 10k peer vs main c20db3c	2026-12-22	0 / 263 logs change, decks within 0.11 points
+builder_gate	1072	1073	PR 207 reviewer: paired Thanos 75 gate	2026-12-22	PR minus main +0.02 / +0.01
+hero	9458	9458	PR 207 reviewer: Thanos 75 hero 20k	2026-12-22	19.07 vs 19.05
+fuzz	706	708	SIM 50 (author): checked human_fuzz 100x3 league decks + Thanos 75 with the modal cards	2026-12-22	0 failures
+checked	9531	9532	SIM 50 (author): checked verify-recalc smoke hero 3,000, two lists of modal cards	2026-12-22	no panic
+hero	9459	9459	SIM 50 (author): Thanos 75 hero 20k	2026-12-22	19.03 vs 18.98

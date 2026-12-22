@@ -3789,3 +3789,456 @@ fn five_more_cards_announce() {
     assert!(at(&log, "targets Ox") < done && at(&log, "targets Cub") < done, "{log:#?}");
     assert!(g.idx(ox).is_none() && perm(&g, cub).counters == 1, "{log:#?}");
 }
+
+/// A board for the modal tests: lands of every colour for player 0, and `cards` from the
+/// database followed by a 5/5 Ox, a 2/2 Cub, a 3-mana Relic and a 4-mana Shrine.
+fn modal_deck(db: &CardDb, cards: &[&str]) -> Prepared {
+    let mut v: Vec<Card> = cards.iter().map(|n| db.get(n).unwrap().clone()).collect();
+    v.extend([
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+        card("Relic", "{3}", "Artifact", "", None),
+        card("Shrine", "{3}{W}", "Enchantment", "", None),
+    ]);
+    v.extend([('W', "Plains"), ('U', "Island"), ('B', "Swamp"), ('R', "Mountain"), ('G', "Forest")].map(|(c, n)| Card::basic_land(n, c)));
+    prep(&v)
+}
+
+fn modal_game(d: &Prepared) -> Game<'_> {
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    for c in ['W', 'U', 'B', 'R', 'G'] {
+        lands(&mut g, 0, 4, c);
+    }
+    g.log = Some(Vec::new());
+    g
+}
+
+/// Every modal card of the pool with a mode that targets chooses its modes and targets as it
+/// goes on the stack (CR 601.2b-c, 603.3c), except Hawkeye's, paid for as it resolves.
+#[test]
+fn modal_cards_announce_their_modes() {
+    let db = db();
+    let mut late = Vec::new();
+    let mut n = 0;
+    for c in &db.cards {
+        let sc = compile::compile(c);
+        for a in sc.abilities.iter().chain(sc.back.iter().flat_map(|b| b.abilities.iter())) {
+            if a.modal && a.mode_views.iter().any(|v| v.text.contains("target")) {
+                n += 1;
+                if !a.modes_announce {
+                    late.push(c.name.clone());
+                }
+            }
+        }
+    }
+    assert!(n >= 49, "{n}");
+    for known in ["HULK SMASH!", "Murdock's Crusade", "Archive Arbiter", "Charming Prince", "Kykar, Zephyr Awakener", "Valorous Stance"] {
+        assert!(!late.iter().any(|l| l == known), "{late:?}");
+    }
+    late.retain(|l| l != "Hawkeye, Master Marksman");
+    assert!(late.is_empty(), "{late:?}");
+}
+
+/// The mode and the target are known before the spell or ability resolves, and the mode does
+/// what it says to that target.
+#[test]
+fn a_modal_spell_chooses_its_mode_and_target_as_it_is_cast() {
+    let db = db();
+    let d = modal_deck(&db, &["HULK SMASH!", "Murdock's Crusade", "Valorous Stance", "Bushwhack", "Gnashing of Teeth", "Vraska's Final Mercy"]);
+    let ox = 6;
+    for (k, name) in ["HULK SMASH!", "Murdock's Crusade", "Valorous Stance", "Bushwhack", "Vraska's Final Mercy"].iter().enumerate() {
+        let hand = if k == 4 { 5 } else { k as u16 };
+        let mut g = modal_game(&d);
+        put(&mut g, 0, ox);
+        let mine = put(&mut g, 0, ox);
+        let mine = g.idx(mine).unwrap();
+        g.perms[mine].counters = 2;
+        g.recalc();
+        let theirs = put(&mut g, 1, ox);
+        g.players[0].hand = vec![hand];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{name}");
+        let log = logged(&mut g);
+        let done = at(&log, "P0 resolves ");
+        assert!(at(&log, " chooses: ") < done, "{name}: {log:#?}");
+        assert!(log[..done].iter().any(|l| l.contains("targets Ox")), "{name}: {log:#?}");
+        assert!(g.idx(theirs).is_none(), "{name}: {log:#?}");
+    }
+}
+
+/// Casts `card` of player 0's deck `d` with mode `m` of its (modal) ability, or triggers it
+/// for permanent `src`: announced, then `between` happens, then it resolves.
+fn play_mode(g: &mut Game, d: &Prepared, card: u16, m: usize, src: Option<u32>, between: impl FnOnce(&mut Game, &Announced)) -> Vec<String> {
+    let k = d.cards[card as usize].abilities.iter().position(|a| a.modal).unwrap();
+    let a = g.players[0].cards[card as usize].abilities[k].clone();
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src,
+        snap: None,
+        card: Some(&d.cards[card as usize]),
+        card_ref: Some((0, card)),
+        subject: None,
+        text: &a.text,
+        until_eot: false,
+        overload: false,
+        card_restr: a.card_restr,
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let ann = g.announce_modes(&ctx, &a, Some(vec![(m, 0)]), ((0, card), false));
+    between(g, &ann);
+    if src.is_none() {
+        g.ext.spell_targets = Some(ann);
+    } else {
+        g.ext.ability_stored = Some(ann);
+    }
+    g.resolve_pending(Pending {
+        ctrl: 0,
+        source: src,
+        card: (0, card),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: src.is_none(),
+        that_player: None,
+        reflexive: false,
+    });
+    g.sba();
+    logged(g)
+}
+
+/// The modes that didn't choose as they are cast before: each keeps the target it announced.
+#[test]
+fn each_kind_of_mode_keeps_its_announced_target() {
+    let db = db();
+    let d = modal_deck(&db, &["Gnashing of Teeth", "Compel Brutality", "Icy Reception", "Atlantis Attacks", "Epic Fight", "The Ruinous Wrecking Crew", "Charming Prince", "Charge the Sanctum", "Kaito, Cunning Infiltrator", "Archive Arbiter"]);
+    let (ox, cub, relic) = (10, 11, 12);
+    let one = |a: &Announced, id: u32| assert_eq!(a.slots, [vec![id]]);
+
+    // "Creatures target player controls get -1/-1": that player's, whoever has more later.
+    let mut g = modal_game(&d);
+    let ours = put(&mut g, 0, cub);
+    let theirs = [put(&mut g, 1, cub), put(&mut g, 1, ox)];
+    let log = play_mode(&mut g, &d, 0, 1, None, |_, a| one(a, state::player_subject(1)));
+    assert_eq!(theirs.map(|x| perm(&g, x).t), [1, 4], "{log:#?}");
+    assert_eq!(perm(&g, ours).t, 2);
+
+    // "Target planeswalker you control deals damage equal to its loyalty".
+    let mut g = modal_game(&d);
+    let kaito = put(&mut g, 0, 8);
+    let theirs = put(&mut g, 1, ox);
+    let i = g.idx(kaito).unwrap();
+    g.perms[i].loyalty = 5;
+    let log = play_mode(&mut g, &d, 1, 1, None, |_, a| assert_eq!(a.slots, [vec![kaito], vec![theirs]]));
+    assert!(g.idx(theirs).is_none(), "{log:#?}");
+    // (The planeswalker gone: no damage.)
+    let mut g = modal_game(&d);
+    let kaito = put(&mut g, 0, 8);
+    let theirs = put(&mut g, 1, cub);
+    let log = play_mode(&mut g, &d, 1, 1, None, |g, _| {
+        let i = g.idx(kaito).unwrap();
+        g.destroy(i);
+    });
+    assert_eq!(perm(&g, theirs).damage, 0, "{log:#?}");
+
+    // "Target creature gets -5/-0".
+    let mut g = modal_game(&d);
+    let theirs = put(&mut g, 1, ox);
+    play_mode(&mut g, &d, 2, 1, None, |_, a| one(a, theirs));
+    g.recalc();
+    assert_eq!(perm(&g, theirs).p, 0);
+
+    // "Return one or two target nonland permanents": two of them in one slot.
+    let mut g = modal_game(&d);
+    let two = [put(&mut g, 1, ox), put(&mut g, 1, relic)];
+    let log = play_mode(&mut g, &d, 3, 1, None, |_, a| assert_eq!(a.slots[0].len(), 2));
+    assert!(two.iter().all(|&x| g.idx(x).is_none()), "{log:#?}");
+
+    // "Target creature you control fights target creature an opponent controls".
+    let mut g = modal_game(&d);
+    let (a, b) = (put(&mut g, 0, ox), put(&mut g, 1, cub));
+    let log = play_mode(&mut g, &d, 4, 1, None, |_, x| assert_eq!(x.slots, [vec![a, b]]));
+    assert!(g.idx(b).is_none() && perm(&g, a).damage == 2, "{log:#?}");
+    // (Ours gone: nobody else fights for it.)
+    let mut g = modal_game(&d);
+    let (a, b) = (put(&mut g, 0, ox), put(&mut g, 1, cub));
+    let other = put(&mut g, 0, cub);
+    let log = play_mode(&mut g, &d, 4, 1, None, |g, _| {
+        let i = g.idx(a).unwrap();
+        g.destroy(i);
+    });
+    assert!(perm(&g, b).damage == 0 && perm(&g, other).damage == 0, "{log:#?}");
+
+    // "Destroy target token".
+    let mut g = modal_game(&d);
+    let crew = put(&mut g, 0, 5);
+    put(&mut g, 1, ox);
+    let tok = token(&mut g, 1, 3);
+    g.log = Some(Vec::new());
+    let log = play_mode(&mut g, &d, 5, 2, Some(crew), |_, a| one(a, tok));
+    assert!(g.idx(tok).is_none(), "{log:#?}");
+
+    // "Exile another target creature you own. Return it ... at the next end step".
+    let mut g = modal_game(&d);
+    let prince = put(&mut g, 0, 6);
+    let arbiter = put(&mut g, 0, 9);
+    let log = play_mode(&mut g, &d, 6, 2, Some(prince), |g, a| {
+        assert_eq!(a.slots, [vec![arbiter]]);
+        g.log = Some(Vec::new());
+    });
+    assert!(g.idx(arbiter).is_none(), "{log:#?}");
+
+    // "... gains first strike until end of turn. Put a +1/+1 counter on it."
+    let mut g = modal_game(&d);
+    let ours = put(&mut g, 0, cub);
+    let log = play_mode(&mut g, &d, 7, 1, None, |_, a| assert_eq!(a.slots, [vec![ours], vec![ours]]));
+    g.recalc();
+    assert!(perm(&g, ours).counters == 1 && perm(&g, ours).p == 5 && perm(&g, ours).has(FIRST_STRIKE), "{log:#?}");
+}
+
+/// Two modes at once (teamwork, "choose one or both") keep each other's targets apart: one
+/// target gone, the other mode still happens to its own (CR 608.2b).
+#[test]
+fn two_modes_keep_their_own_targets() {
+    let db = db();
+    let d = modal_deck(&db, &["HULK SMASH!", "Pinecone Strike"]);
+    for gone in [None, Some(0), Some(1)] {
+        let mut g = modal_game(&d);
+        let ours = put(&mut g, 0, 2);
+        let relic = put(&mut g, 1, 4);
+        let theirs = put(&mut g, 1, 3);
+        let k = d.cards[0].abilities.iter().position(|a| a.modal).unwrap();
+        g.players[0].hand = vec![0];
+        g.log = Some(Vec::new());
+        let a = g.players[0].cards[0].abilities[k].clone();
+        let ctx = resolve::Ctx {
+            ctrl: 0,
+            src: None,
+            snap: None,
+            card: Some(&d.cards[0]),
+            card_ref: Some((0, 0)),
+            subject: None,
+            text: &a.text,
+            until_eot: false,
+            overload: false,
+            card_restr: a.card_restr,
+            x: None,
+            paid: None,
+            teamwork: true,
+            about: None,
+        };
+        let ann = g.announce_modes(&ctx, &a, None, ((0, 0), false));
+        assert_eq!(ann.modes, Some(vec![(0, 1), (1, 2)]));
+        assert_eq!(ann.slots, [vec![relic], vec![ours], vec![theirs]]);
+        if let Some(n) = gone {
+            let i = g.idx([relic, theirs][n]).unwrap();
+            g.destroy(i);
+        }
+        g.ext.spell_targets = Some(ann);
+        g.resolve_pending(Pending {
+            ctrl: 0,
+            source: None,
+            card: (0, 0),
+            back: false,
+            ability: k as u16,
+            snapshot: None,
+            subject: None,
+            teamwork: true,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: true,
+            that_player: None,
+            reflexive: false,
+        });
+        g.sba();
+        let log = logged(&mut g);
+        assert!(g.idx(relic).is_none() && g.idx(theirs).is_none(), "{gone:?} {log:#?}");
+    }
+}
+
+/// A copy of a modal spell has the modes chosen for the original (CR 707.10), whatever
+/// would be best now, and chooses its own targets.
+#[test]
+fn a_copy_of_a_modal_spell_keeps_its_modes() {
+    let db = db();
+    let d = modal_deck(&db, &["Abrade"]);
+    let mut g = modal_game(&d);
+    put(&mut g, 1, 1);
+    let relics = [put(&mut g, 1, 3), put(&mut g, 1, 3)];
+    let cub = put(&mut g, 1, 2);
+    g.log = Some(Vec::new());
+    g.copy_spell_as(0, ((0, 0), false), (None, false, false), Some(vec![(1, 1)]));
+    let log = logged(&mut g);
+    assert_eq!(relics.iter().filter(|&&r| g.idx(r).is_none()).count(), 1, "{log:#?}");
+    assert_eq!(perm(&g, cub).damage, 0, "{log:#?}");
+}
+
+/// The mode chosen as the spell was cast stays chosen: its target gone, the spell doesn't
+/// resolve and no other mode happens instead (CR 608.2b, 700.2).
+#[test]
+fn a_modal_spell_whose_target_is_gone_does_nothing() {
+    let db = db();
+    let d = modal_deck(&db, &["Abrade"]);
+    let mut g = modal_game(&d);
+    // Both modes could hit something; the artifact mode is the one announced.
+    let relic = put(&mut g, 1, 3);
+    let cub = put(&mut g, 1, 2);
+    let log = play_mode(&mut g, &d, 0, 1, None, |g, a| {
+        assert_eq!(a.slots, [vec![relic]]);
+        let i = g.idx(relic).unwrap();
+        g.destroy(i);
+    });
+    at(&log, "none of its targets is legal any more");
+    assert!(g.idx(cub).is_some_and(|i| g.perms[i].damage == 0), "{log:#?}");
+}
+
+/// A bite or a planeswalker's damage as a mode needs a creature (a planeswalker) of ours.
+#[test]
+fn a_mode_without_a_target_of_ours_cannot_be_chosen() {
+    let db = db();
+    let d = modal_deck(&db, &["HULK SMASH!", "Compel Brutality"]);
+    for hand in [0, 1] {
+        let mut g = modal_game(&d);
+        put(&mut g, 1, 2);
+        g.players[0].hand = vec![hand];
+        assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()), "no creature of ours: {hand}");
+        put(&mut g, 0, 3);
+        assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()), "{hand}");
+    }
+}
+
+/// Trickster's Stratagem: "up to one" is only its second target; the first is needed.
+#[test]
+fn an_up_to_after_the_first_target_leaves_the_first_required() {
+    let db = db();
+    let d = modal_deck(&db, &["Trickster's Stratagem", "Restorative Technique"]);
+    let mut g = modal_game(&d);
+    put(&mut g, 0, 3);
+    g.players[0].hand = vec![0, 1];
+    assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()), "no creature of an opponent's");
+    // ("Target player gains 2 life ... up to one target creature".)
+    assert!(g.can_cast(0, Src::Hand(1), CastOpts::default()));
+    put(&mut g, 1, 3);
+    assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()));
+}
+
+/// Garruk's lands, Zimone's creatures and Harmless Offering's gift: one that left since it
+/// was announced gets nothing, and no other takes its place (CR 608.2b).
+#[test]
+fn an_announced_target_that_left_is_not_replaced() {
+    let db = db();
+    let d = modal_deck(&db, &["Garruk, Curse Breaker", "Zimone, Paradox Sculptor", "Harmless Offering"]);
+    let (ox, cub) = (3, 4);
+    let ctx = |a: &'_ SimAbility, card: u16, src| resolve::Ctx {
+        ctrl: 0,
+        src,
+        snap: None,
+        card: Some(&d.cards[card as usize]),
+        card_ref: Some((0, card)),
+        subject: None,
+        text: Box::leak(a.text.to_string().into_boxed_str()),
+        until_eot: a.until_eot,
+        overload: false,
+        card_restr: a.card_restr,
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let run = |g: &mut Game, card: u16, k: usize, src: Option<u32>, lose: fn(&Announced) -> u32| {
+        let a = g.players[0].cards[card as usize].abilities[k].clone();
+        let slots = compile::announce_slots(&a).unwrap();
+        let ann = g.announce_targets_of(&ctx(&a, card, src), &a, &slots, ((0, card), false));
+        let i = g.idx(lose(&ann)).unwrap();
+        g.destroy(i);
+        if src.is_none() {
+            g.ext.spell_targets = Some(ann.clone());
+        } else {
+            g.ext.ability_stored = Some(ann.clone());
+        }
+        g.resolve_pending(Pending {
+            ctrl: 0,
+            source: src,
+            card: (0, card),
+            back: false,
+            ability: k as u16,
+            snapshot: None,
+            subject: None,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: src.is_none(),
+            that_player: None,
+            reflexive: false,
+        });
+        ann
+    };
+    let which = |card: u16, w: &str| d.cards[card as usize].abilities.iter().position(|a| a.text.contains(w)).unwrap();
+
+    let mut g = modal_game(&d);
+    let garruk = put(&mut g, 0, 0);
+    for x in g.perms.iter_mut() {
+        x.tapped = x.is(T_LAND);
+    }
+    run(&mut g, 0, which(0, "untap"), Some(garruk), |a| a.slots[0][0]);
+    assert_eq!(g.perms.iter().filter(|x| x.is(T_LAND) && !x.tapped).count(), 1, "{:#?}", g.log);
+
+    let mut g = modal_game(&d);
+    let zimone = put(&mut g, 0, 1);
+    let ids = [put(&mut g, 0, ox), put(&mut g, 0, cub), put(&mut g, 0, cub)];
+    for (n, id) in ids.iter().enumerate() {
+        let i = g.idx(*id).unwrap();
+        g.perms[i].counters = 4 - n as i16;
+    }
+    let ann = run(&mut g, 1, which(1, "double the number"), Some(zimone), |a| a.slots[0][0]);
+    let gone = ann.slots[0][0];
+    for (n, id) in ids.iter().enumerate().filter(|(_, id)| **id != gone) {
+        let times = 1 + ann.slots[0].contains(id) as i16;
+        assert_eq!(perm(&g, *id).counters, (4 - n as i16) * times, "{:#?}", g.log);
+    }
+
+    let mut g = modal_game(&d);
+    put(&mut g, 0, ox);
+    put(&mut g, 0, cub);
+    let mine = g.perms.iter().filter(|x| x.ctrl == 0).count();
+    let pick = |a: &Announced| *a.slots.iter().flatten().find(|&&id| state::subject_player(id).is_none()).unwrap();
+    run(&mut g, 2, 0, None, pick);
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0).count(), mine - 1, "{:#?}", g.log);
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 1).count(), 0, "{:#?}", g.log);
+}
+
+/// What an ability does "when you do" needs no target before it is done (CR 603.12), and a
+/// text's untargeted creatures are no targets (CR 601.2c counts "target"s).
+#[test]
+fn only_the_targets_named_are_needed() {
+    let d = prep(&[
+        card("Gift", "{G}", "Sorcery", "Destroy target artifact. Put a +1/+1 counter on a creature you control.", None),
+        card("Relic", "{3}", "Artifact", "", None),
+        card("Forest", "", "Basic Land \u{2014} Forest", "{T}: Add {G}.", None),
+        card("Rite", "{G}", "Sorcery", "Destroy target artifact. When you do, destroy target enchantment.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'G');
+    g.players[0].hand = vec![0];
+    assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()), "no artifact");
+    put(&mut g, 1, 1);
+    assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()), "a creature of ours isn't a target");
+    g.players[0].hand = vec![3];
+    assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()), "the enchantment is chosen later");
+}
