@@ -334,6 +334,9 @@ pub const T_LEGENDARY: u16 = 1 << 10;
 pub const T_SAGA: u16 = 1 << 11;
 pub const T_TOKEN: u16 = 1 << 12;
 pub const T_BASIC: u16 = 1 << 13;
+/// "A nonland permanent": every type but land. Test it with `Perm::fits_types`, since a basic
+/// or legendary land has other bits of the mask.
+pub const T_NONLAND: u16 = 0xFFFF & !T_LAND;
 
 /// Bit for "can make colourless mana ({C})" in a source's colour mask (WUBRG are bits 0-4).
 pub const COLORLESS: u8 = 1 << 5;
@@ -1598,7 +1601,7 @@ fn copies_keywords_of_target(ab: &SimAbility) -> bool {
 
 /// The target of a `SlotKind::Blink` slot: a permanent of the controller's (which kinds is
 /// in the text, `resolve::blink_types`).
-static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
+pub(crate) static OWN_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
         kind: crate::abilities::Kind::Permanent,
         whose: crate::abilities::Whose::Yours,
@@ -2071,6 +2074,65 @@ pub(crate) fn moves_target_equipment(text: &str) -> bool {
         && text.matches("target").count() == 2
 }
 
+/// "Exile all attacking creatures target player controls" (Settle the Wreckage): one player.
+pub(crate) fn exiles_a_players_attackers(text: &str) -> bool {
+    text.starts_with("exile all attacking creatures target player controls. ")
+        && text.matches("target").count() == 1
+}
+
+/// "Destroy target nonland permanent. Put a +1/+1 counter on each creature target player
+/// controls" (Twisted Fates): a permanent, then a player.
+pub(crate) fn destroys_and_grows_a_team(text: &str) -> bool {
+    text.starts_with("destroy target nonland permanent. put a +1/+1 counter on each creature target player controls")
+        && text.matches("target").count() == 2
+}
+
+/// "~ deals 2 damage to up to one target creature or planeswalker and 2 damage to target
+/// player" (Way of the Warlord): a permanent, perhaps none, then a player.
+pub(crate) fn hurts_one_and_a_player(text: &str) -> bool {
+    text.contains(" damage to up to one target creature or planeswalker and ")
+        && text.trim_end_matches('.').ends_with(" damage to target player")
+        && text.matches("target").count() == 2
+}
+
+/// "Target opponent gains control of target permanent you control" (Harmless Offering): one
+/// slot, the player and then the permanent.
+pub(crate) fn gives_a_target_away(text: &str) -> bool {
+    text.trim_end_matches('.') == "target opponent gains control of target permanent you control"
+}
+
+/// "Put a +1/+1 counter on target creature you control. Then that creature deals damage equal
+/// to its power to target creature an opponent controls" (Felling Blow): ours, then theirs.
+pub(crate) fn grows_then_bites(text: &str) -> bool {
+    text.starts_with("put a +1/+1 counter on target creature you control. then that creature deals damage equal to its power to target creature ")
+        && text.matches("target").count() == 2
+}
+
+/// "Untap up to two target lands" (Garruk, Curse Breaker): one slot of up to two ids.
+pub(crate) fn untaps_target_lands(text: &str) -> bool {
+    text.contains("untap up to two target lands") && text.matches("target").count() == 1
+}
+
+/// "Put target card from your graveyard on the bottom of your library" (Paradox Shaper).
+pub(crate) fn recycles_one_card(text: &str) -> bool {
+    text.contains("put target card from your graveyard on the bottom of your library")
+        && text.matches("target").count() == 1
+}
+
+/// "Exile two target creatures and/or lands you control, then return them ..." (Gone
+/// Fishing, Lake-town Mariners): one slot of two ids.
+pub(crate) fn blinks_two(text: &str) -> bool {
+    text.contains("exile two target creatures and/or lands you control, then return them to the battlefield")
+        && text.matches("target").count() == 1
+}
+
+/// "Choose two target creatures controlled by different players. Return those creatures to
+/// their owners' hands" (Run Away Together): one slot of two ids.
+pub(crate) fn bounces_two_players_creatures(text: &str) -> bool {
+    text.contains("choose two target creatures controlled by different players. return those creatures")
+        && text.matches("target").count() == 1
+}
+
 /// "~ becomes a copy of target creature you control until end of turn" (Hall of Echoes),
 /// "... of up to one target artifact, non-Aura enchantment, or land" (Absorbing Man): one
 /// target on the battlefield, which the source copies.
@@ -2512,6 +2574,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         || returns_fresh_card(&ab.text)
         || lends_a_return(&ab.text)
         || returns_two_cards(&ab.text)
+        || blinks_two(&ab.text)
+        || bounces_two_players_creatures(&ab.text)
         || bounces_one_target(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
@@ -2558,6 +2622,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // "another" in the text and keeps the source out, for the picks that go through it -
     // checked once the slots are known.)
     let another_target = does.matches("another").count() == 1 && does.contains("another target ");
+    let two_kinds = destroys_and_grows_a_team(&ab.text) && ab.effects.len() == 2
+        || hurts_one_and_a_player(&ab.text) && ab.effects.len() == 2;
+    let settles = exiles_a_players_attackers(&ab.text) && ab.effects.len() == 1;
+    let gives = gives_a_target_away(&ab.text) && ab.effects.len() == 1;
     if let Some(w) = ANNOUNCE_NOT_YET.iter().find(|w| {
         (if ["another", "equipped creature", "enchanted creature"].contains(w) {
             does.contains(*w)
@@ -2578,7 +2646,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !(returns && (**w == "return" || **w == "another"))
             && !(another_target && **w == "another")
             && !((plays_grave_card || pair) && **w == "target equipment")
-            && !(vitriol && **w == "target opponent")
+            && !((vitriol || gives) && **w == "target opponent")
+            && !((two_kinds || settles) && **w == "target player")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             && !(player_first && **w == "target player")
             && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
@@ -2650,6 +2719,12 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         && (ab.text.contains("from a graveyard. if it was a creature card")
             || matches!(&ab.effects[0], Effect::Rule(l) if l == "exiles a graveyard card")
                 && ab.effects[1..].iter().all(|e| matches!(e, Effect::Drain { .. })));
+    // "Exile up to one target card from a graveyard and put a +1/+1 counter on ~" (Immersturm
+    // Predator): the counter, read first, has no target.
+    let exile_and_grow = exiles_one_graveyard_card(&ab.text)
+        && ab.text.trim_end_matches('.').ends_with(" and put a +1/+1 counter on ~")
+        && matches!(ab.effects.as_slice(), [Effect::PlusCounters { amount, to }, Effect::Rule(l)]
+            if !amount.x && to.kind == Kind::It && !to.restr.has(PREV) && l == "exiles a graveyard card");
     // What may follow a destroy or exile and still let it announce: the destroyed or exiled
     // permanent's controller gets a token or gains life (Beast Within, Swords to
     // Plowshares: they read this resolution's target, `last_targets` / `last_left`), a
@@ -2746,7 +2821,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let mut prev: Option<&crate::abilities::Target> = None;
     let mut attach_prev = false;
     for (k, e) in ab.effects.iter().enumerate() {
-        if gated(k) || (bounce_riders || ooze || grave_riders) && k > 0 {
+        if gated(k) || (bounce_riders || ooze || grave_riders) && k > 0 || exile_and_grow && k == 0 {
             continue;
         }
         let slot = |target, harmful, kind| Slot {
@@ -2760,6 +2835,22 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // back by `prev_ids`); "you gain 2 life" (no target).
         if vitriol {
             out.push(slot(&*TARGET_PLAYER, true, if k == 0 { SlotKind::Player } else { SlotKind::Same }));
+            continue;
+        }
+        if two_kinds {
+            match e {
+                Effect::Destroy(t) => out.push(slot(t, true, SlotKind::Destroy)),
+                Effect::Damage { to, .. } => out.push(slot(to, true, SlotKind::Damage)),
+                _ => out.push(slot(&*TARGET_PLAYER, matches!(e, Effect::Drain { .. }), SlotKind::Player)),
+            }
+            continue;
+        }
+        if settles {
+            out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
+            continue;
+        }
+        if gives {
+            out.push(slot(&*OWN_PERMANENT, false, SlotKind::Perm));
             continue;
         }
         if copies_one_target(text) {
@@ -2839,6 +2930,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::Blink if only && blinks_artifact_or_creature(text) => {
                 Some((&*NONTOKEN_ARTIFACT_OR_CREATURE, SlotKind::Blink))
             }
+            Effect::Untap(_) if only && untaps_target_lands(text) => Some((&*ANY_LAND, SlotKind::Perm)),
+            Effect::Rule(l) if only && l == "recycles a graveyard card" && recycles_one_card(text) => {
+                Some((&*GRAVEYARD_CARD, SlotKind::Card))
+            }
+            Effect::Bounce(_) if only && bounces_two_players_creatures(text) => {
+                Some((&*ANY_CREATURE, SlotKind::Perm))
+            }
+            Effect::Blink if only && blinks_two(text) => Some((&*OWN_PERMANENT, SlotKind::Blink)),
             Effect::Blink if only && blinks_up_to_two(text) => {
                 Some((&*OWN_OTHER_NONLAND, SlotKind::Blink))
             }
@@ -3024,7 +3123,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // "(When ~ enters,) target creature (an opponent controls) gets -1/-0 until end
             // of turn" (Burrog Befuddler, Fleeting Distraction): one creature, picked as
             // the resolution's own `choose` does.
-            Effect::Rule(l) if (only || ooze) && l == "exiles a graveyard card" && exiles_one_graveyard_card(text) => {
+            Effect::Rule(l) if (only || ooze || exile_and_grow) && l == "exiles a graveyard card" && exiles_one_graveyard_card(text) => {
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
@@ -3097,6 +3196,15 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // A bite: ours, then theirs.
             Effect::Damage { to, .. } if only && bites(text) => {
                 out.push(slot(&*OWN_CREATURE, false, SlotKind::Fighter));
+                out.push(slot(to, true, SlotKind::Damage));
+                continue;
+            }
+            // (The creature that grows is the one that bites: chosen as a bite chooses it.)
+            Effect::PlusCounters { to, .. } if k == 0 && grows_then_bites(text) => {
+                out.push(slot(to, false, SlotKind::Fighter));
+                continue;
+            }
+            Effect::Damage { to, .. } if grows_then_bites(text) => {
                 out.push(slot(to, true, SlotKind::Damage));
                 continue;
             }
@@ -3259,6 +3367,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::OtherCountersAtLeast(_)
         | Cond::PowerAtLeast(_)
         | Cond::PowerAtMost(_)
+        | Cond::Scried
         | Cond::SourceAttacking
         | Cond::SourceHitThisTurn
         | Cond::SourceNeverHit
@@ -3268,7 +3377,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::Treasures(_)
         | Cond::TypeEnteredThisTurn(_) => true,
         // The pending ability's own record, its target, or what was just paid, cast,
-        // countered or scried: read where it resolves, not checked on announcement yet.
+        // or countered: read where it resolves, not checked on announcement yet.
         Cond::Always
         | Cond::AttackingCreatureToTarget(_)
         | Cond::CastFromGraveyard
@@ -3282,7 +3391,6 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::LoyaltyActivated
         | Cond::LoyaltyCostAtLeast(_)
         | Cond::NthResolution(_)
-        | Cond::Scried
         | Cond::Storied
         | Cond::SubjectBigger
         | Cond::SubjectHurtBySource

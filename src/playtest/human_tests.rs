@@ -1082,6 +1082,8 @@ fn an_announced_target_is_asked_for_once() {
         ("Vraska, the Cutting Glare", "destroy target permanent"),
         ("Hall of Echoes", "becomes a copy of target creature"),
         ("Absorbing Man", "becomes a copy of up to one target"),
+        ("Paradox Shaper", "on the bottom of your library"),
+        ("Immersturm Predator", "exile up to one target card"),
     ] {
         let d = prep(&[
             db.get(name).unwrap().clone(),

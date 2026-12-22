@@ -3360,3 +3360,261 @@ fn equipment_does_not_move_to_a_second_creature() {
     assert!(g.idx(ox).is_none(), "{log:#?}");
     assert_eq!(perm(&g, axe).attached, None, "{log:#?}");
 }
+
+/// Garruk untaps two target lands (not one), chosen as his ability is activated; Paradox
+/// Shaper and Immersturm Predator choose their graveyard card as the ability goes on the stack.
+#[test]
+fn garruk_shaper_and_predator_announce() {
+    let db = db();
+    let d = prep(&[
+        db.get("Garruk, Curse Breaker").unwrap().clone(),
+        db.get("Paradox Shaper").unwrap().clone(),
+        db.get("Immersturm Predator").unwrap().clone(),
+        db.get("Forest").unwrap().clone(),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let garruk = put(&mut g, 0, 0);
+    let woods: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 3)).collect();
+    for &w in &woods {
+        let i = g.idx(w).unwrap();
+        g.perms[i].tapped = true;
+    }
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, garruk, |a| a.text.contains("two target lands"));
+    fire(&mut g, garruk, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Forest (P0) (x2)") < at(&log, "resolves"), "{log:#?}");
+    let up = woods.iter().filter(|&&w| !g.perms[g.idx(w).unwrap()].tapped).count();
+    assert_eq!(up, 2, "{log:#?}");
+
+    let shaper = put(&mut g, 0, 1);
+    g.players[0].graveyard = vec![4];
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, shaper, |a| a.text.contains("on the bottom of your library"));
+    fire(&mut g, shaper, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ox in P0's graveyard") < at(&log, "resolves"), "{log:#?}");
+    assert!(g.players[0].graveyard.is_empty() && g.players[0].library[0] == 4, "{log:#?}");
+
+    let drake = put(&mut g, 0, 2);
+    for any in [true, false] {
+        g.players[1].graveyard = if any { vec![4] } else { vec![] };
+        let before = g.perms[g.idx(drake).unwrap()].counters;
+        g.log = Some(Vec::new());
+        let k = ability_of(&g, drake, |a| a.text.contains("becomes tapped"));
+        fire(&mut g, drake, k);
+        let log = logged(&mut g);
+        if any {
+            assert!(at(&log, "targets Ox in P1's graveyard") < at(&log, "resolves"), "{log:#?}");
+        }
+        assert!(g.players[1].graveyard.is_empty(), "{log:#?}");
+        // ("Up to one": the counter comes without a card too.)
+        assert_eq!(g.perms[g.idx(drake).unwrap()].counters, before + 1, "{any}: {log:#?}");
+    }
+}
+
+/// Run Away Together: two creatures of different players, chosen as it is cast; Gone
+/// Fishing (Lake-town Mariners): two of ours. One gone in response, the other still moves.
+#[test]
+fn two_permanents_are_announced() {
+    let db = db();
+    let fishing = "Exile two target creatures and/or lands you control, then return them to the battlefield under their owner's control.";
+    let d = prep(&[
+        db.get("Run Away Together").unwrap().clone(),
+        db.get("Island").unwrap().clone(),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+        card("Fishing", "{1}{U}", "Instant", fishing, None),
+        card("Hawk", "{1}", "Artifact", "Whenever an opponent casts a spell, destroy target creature an opponent controls.", None),
+        card("Elf", "{1}{G}", "Creature \u{2014} Elf", "When this creature enters, you gain 3 life.", Some(("2", "2"))),
+    ]);
+    for hawk in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 5, 'U');
+        let cub = put(&mut g, 0, 3);
+        let ox = put(&mut g, 1, 2);
+        let ox2 = put(&mut g, 1, 2);
+        if hawk {
+            put(&mut g, 1, 5);
+        }
+        g.players[0].hand = vec![0];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = logged(&mut g);
+        let done = at(&log, "resolves Run Away Together");
+        assert!(at(&log, "targets Cub") < done && at(&log, "targets Ox") < done, "{log:#?}");
+        assert!(g.idx(cub).is_none(), "{log:#?}");
+        // One Ox only: never two of the same player's.
+        assert_eq!([ox, ox2].iter().filter(|&&x| g.idx(x).is_some()).count(), 1, "{log:#?}");
+        assert_eq!(g.players[0].hand.contains(&3), !hawk, "{log:#?}");
+
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 5, 'U');
+        let elf = put(&mut g, 0, 6);
+        if hawk {
+            put(&mut g, 1, 5);
+        }
+        let life = g.players[0].life;
+        g.players[0].hand = vec![4];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = logged(&mut g);
+        let done = at(&log, "resolves Fishing");
+        assert!(at(&log, "targets Elf") < done && at(&log, "targets Island") < done, "{log:#?}");
+        assert!(g.idx(elf).is_none(), "{log:#?}");
+        assert_eq!(g.players[0].life, life + if hawk { 0 } else { 3 }, "{log:#?}");
+    }
+}
+
+/// Two targets of different kinds, all chosen as the spell or ability goes on the stack:
+/// Twisted Fates, Way of the Warlord, Harmless Offering, Felling Blow, Settle the Wreckage.
+#[test]
+fn a_permanent_and_a_player_are_announced() {
+    let db = db();
+    let warlord = "{T}: This creature deals 2 damage to up to one target creature or planeswalker and 2 damage to target player.";
+    let d = prep(&[
+        db.get("Twisted Fates").unwrap().clone(),
+        db.get("Harmless Offering").unwrap().clone(),
+        db.get("Felling Blow").unwrap().clone(),
+        db.get("Settle the Wreckage").unwrap().clone(),
+        card("Warlord", "{4}", "Creature \u{2014} Golem", warlord, Some(("1", "9"))),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+        card("Hawk", "{1}", "Artifact", "Whenever an opponent casts a spell, destroy target creature an opponent controls.", None),
+        card("Mite", "{W}", "Creature \u{2014} Insect", "", Some(("0", "1"))),
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Mountain", 'R'),
+        Card::basic_land("Forest", 'G'),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    let set = |hawk: bool, mine: &[u16], theirs: &[u16]| {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for c in ['B', 'R', 'G', 'W'] {
+            lands(&mut g, 0, 4, c);
+        }
+        let a: Vec<u32> = mine.iter().map(|&c| put(&mut g, 0, c)).collect();
+        let b: Vec<u32> = theirs.iter().map(|&c| put(&mut g, 1, c)).collect();
+        if hawk {
+            put(&mut g, 1, 7);
+        }
+        g.log = Some(Vec::new());
+        (g, a, b)
+    };
+    let cast = |g: &mut Game, c: u16| {
+        g.players[0].hand = vec![c];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        logged(g)
+    };
+    // Twisted Fates: their Ox, and us for the counters.
+    let (mut g, a, b) = set(false, &[6], &[5]);
+    let log = cast(&mut g, 0);
+    let done = at(&log, "resolves Twisted Fates");
+    assert!(at(&log, "targets Ox") < done && at(&log, "targets P0") < done, "{log:#?}");
+    assert!(g.idx(b[0]).is_none() && g.perms[g.idx(a[0]).unwrap()].counters == 1, "{log:#?}");
+
+    // Harmless Offering: the Mite to player 1; nothing else if the Mite is gone by then.
+    for hawk in [false, true] {
+        let (mut g, a, _) = set(hawk, &[8], &[]);
+        let log = cast(&mut g, 1);
+        let done = at(&log, "resolves Harmless Offering");
+        assert!(at(&log, "targets Mite") < done && at(&log, "targets P1") < done, "{log:#?}");
+        assert_eq!(g.idx(a[0]).map(|i| g.perms[i].ctrl), (!hawk).then_some(1), "{log:#?}");
+        assert!(!g.perms.iter().any(|x| hawk && x.ctrl == 1 && x.owner == 0), "{log:#?}");
+    }
+
+    // Felling Blow: our Ox with its counter deals 6 to theirs; without it, no other of our
+    // creatures deals the damage.
+    for hawk in [false, true] {
+        let (mut g, a, b) = set(hawk, &[5, 6], &[5]);
+        let log = cast(&mut g, 2);
+        let done = at(&log, "resolves Felling Blow");
+        assert!(log[..done].iter().filter(|l| l.contains("Ox")).count() >= 1, "{log:#?}");
+        assert_eq!(g.idx(a[0]).is_some(), !hawk, "{log:#?}");
+        assert_eq!(g.idx(b[0]).is_some(), hawk, "{log:#?}");
+    }
+
+    // Settle the Wreckage: the player is chosen as it is cast; their attackers go.
+    let (mut g, _, b) = set(false, &[6], &[5, 5]);
+    g.active = 1;
+    let i = g.idx(b[0]).unwrap();
+    g.perms[i].attacking = true;
+    let log = cast(&mut g, 3);
+    assert!(at(&log, "targets P1") < at(&log, "resolves Settle"), "{log:#?}");
+    assert!(g.idx(b[0]).is_none() && g.idx(b[1]).is_some(), "{log:#?}");
+
+    // Way of the Warlord's ability: a creature and a player, or only a player.
+    for cub in [true, false] {
+        let (mut g, a, b) = set(false, &[4], if cub { &[6] } else { &[] });
+        let life = g.players[1].life;
+        let k = ability_of(&g, a[0], |x| x.text.contains("target player"));
+        fire(&mut g, a[0], k);
+        let log = logged(&mut g);
+        assert!(at(&log, "targets P1") < at(&log, "resolves"), "{log:#?}");
+        assert_eq!(g.players[1].life, life - 2, "{log:#?}");
+        assert!(!b.iter().any(|&x| g.idx(x).is_some()), "{log:#?}");
+    }
+}
+
+/// Tomik gives flying to a creature with a +1/+1 counter (never one without); Desperate
+/// Futurescribe picks another creature as the trigger goes on the stack, either way.
+#[test]
+fn tomik_and_futurescribe_pick_their_creature_first() {
+    let db = db();
+    let d = prep(&[
+        db.get("Tomik, Orzhov Lawmage").unwrap().clone(),
+        db.get("Desperate Futurescribe").unwrap().clone(),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let tomik = put(&mut g, 0, 0);
+    let ox = put(&mut g, 0, 2);
+    let cub = put(&mut g, 0, 3);
+    let i = g.idx(cub).unwrap();
+    g.perms[i].counters = 1;
+    g.recalc();
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, tomik, |a| a.text.contains("gains flying"));
+    fire(&mut g, tomik, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Cub") < at(&log, "resolves"), "{log:#?}");
+    assert!(g.perms[g.idx(cub).unwrap()].has(FLYING), "{log:#?}");
+    assert!(!g.perms[g.idx(ox).unwrap()].has(FLYING), "{log:#?}");
+
+    for scried in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].scried_turn = scried;
+        let scribe = put(&mut g, 0, 1);
+        let cub = put(&mut g, 0, 3);
+        g.log = Some(Vec::new());
+        let k = ability_of(&g, scribe, |a| a.text.contains("instead") == scried);
+        fire(&mut g, scribe, k);
+        let log = logged(&mut g);
+        assert!(at(&log, "targets Cub") < at(&log, "resolves"), "{log:#?}");
+        let x = &g.perms[g.idx(cub).unwrap()];
+        assert_eq!((x.p, x.counters), (3, scried as i16), "{log:#?}");
+    }
+}
+
+/// "Sacrifices a nonland permanent" (Perforating Artist): never a basic land.
+#[test]
+fn a_basic_land_is_not_a_nonland_permanent() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        bear("Cub", "Creature \u{2014} Bear"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    assert_eq!(ai::sacrifice_choice_r(&g, 0, T_NONLAND, &Default::default()), None);
+    assert_eq!(ai::fodder(&g, 0, T_NONLAND, u32::MAX), None);
+    let cub = put(&mut g, 0, 1);
+    let pick = ai::sacrifice_choice_r(&g, 0, T_NONLAND, &Default::default());
+    assert_eq!(pick, g.idx(cub));
+}

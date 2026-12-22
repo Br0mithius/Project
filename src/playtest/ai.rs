@@ -1150,8 +1150,7 @@ pub fn sacrifice_choice_r(g: &Game, o: usize, types: u16, r: &Restr) -> Option<u
     let mut cands: Vec<usize> = (0..g.perms.len())
         .filter(|&i| {
             g.perms[i].ctrl as usize == o
-                && (g.perms[i].types & types != 0
-                    || (types & T_CREATURE != 0 && g.perms[i].is_creature()))
+                && g.perms[i].fits_types(types)
                 && g.perm_ok(r, &g.perms[i], &d)
         })
         .collect();
@@ -1183,7 +1182,7 @@ pub fn fodder(g: &Game, p: usize, types: u16, src_id: u32) -> Option<usize> {
             x.ctrl as usize == p
                 && x.id != src_id
                 && x.commander == 0
-                && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
+                && x.fits_types(types)
         })
         .filter(|&i| sac_value(g, i) < 3.0 || g.perms[i].is_token())
         .min_by(|&a, &b| sac_value(g, a).partial_cmp(&sac_value(g, b)).unwrap())
@@ -1200,7 +1199,7 @@ pub fn sac_for_cost(g: &Game, p: usize, types: u16) -> Option<usize> {
                 let x = &g.perms[i];
                 x.ctrl as usize == p
                     && (x.commander == 0 || spent_ok && sac_cost_value(g, i) < perm_value(g, i))
-                    && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
+                    && x.fits_types(types)
                     && (!fodder_only || x.commander != 0 || sac_value(g, i) < 3.0 || x.is_token())
             })
             .min_by(|&a, &b| {
