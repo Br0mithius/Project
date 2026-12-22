@@ -2347,6 +2347,11 @@ impl<'a> Game<'a> {
             .unwrap_or_else(|| "An ability".into())
     }
 
+    /// May none be chosen for the target asked for now ("up to one", "any number of")?
+    pub(crate) fn may_skip_target(&self, ctx: &Ctx) -> bool {
+        !self.ext.needs_target && (ctx.text.contains("up to") || ctx.text.contains("any number of"))
+    }
+
     /// Targets among `cands` (permanent indices): the AI's pick, or the human's.
     pub(crate) fn h_targets(
         &self,
@@ -2355,7 +2360,7 @@ impl<'a> Game<'a> {
         n: usize,
         harmful: bool,
     ) -> Vec<usize> {
-        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
+        let up_to = self.may_skip_target(ctx);
         // `exp::WARD_WORTH`: an "up to" target the bot may skip isn't worth every ward.
         let worth;
         let cands = if harmful
@@ -2855,15 +2860,25 @@ impl<'a> Game<'a> {
         .clone();
         // Bound by what the AI's reading allows too (teamwork/both modes, "hasn't been chosen").
         let max = max.max(ai_pick.len()).min(all);
-        let options: Vec<String> = ab
-            .mode_texts
-            .iter()
-            .enumerate()
-            .map(|(m, s)| {
+        // A mode with no legal target can't be chosen (CR 700.2a).
+        let groups = ab.mode_groups();
+        let legal: Vec<bool> = (0..all)
+            .map(|m| {
+                groups.get(m).is_none_or(|r| {
+                    let (text, _) = ab.mode_text(m);
+                    self.effects_targets_exist(ctx.ctrl, ctx.card, ctx.src, ab, text, &ab.effects[r.clone()])
+                })
+            })
+            .collect();
+        let options: Vec<String> = (0..all)
+            .map(|m| {
+                let s = super::resolve::mode_names(ab, &[m]);
                 if used & (1 << m) != 0 {
                     format!("{} (already chosen)", s)
+                } else if !legal[m] {
+                    format!("{} (no legal target)", s)
                 } else {
-                    s.clone()
+                    s
                 }
             })
             .collect();
@@ -2880,7 +2895,7 @@ impl<'a> Game<'a> {
             Answer::Pick(v) => {
                 let v: Vec<usize> = v
                     .into_iter()
-                    .filter(|&m| m < all && used & (1 << m) == 0)
+                    .filter(|&m| m < all && used & (1 << m) == 0 && legal[m])
                     .collect();
                 if v.is_empty() && min > 0 { ai_pick } else { v }
             }

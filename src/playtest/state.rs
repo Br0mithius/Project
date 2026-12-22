@@ -604,6 +604,7 @@ impl RecalcInputs {
             announced_fighter: _,
             effects: _,
             forced_pick: _,
+            needs_target: _,
             next_timestamp: _,
             step: _,
             resolving_depth: _,
@@ -1513,6 +1514,9 @@ pub struct Announced {
     /// Damage divided among the targets of its slot (CR 601.2d): one amount for each id of
     /// the `SlotKind::Divided` slot, in order.
     pub division: Vec<i32>,
+    /// A modal spell or ability: the modes chosen (CR 601.2b), each with the number of
+    /// `slots` its targets take.
+    pub modes: Option<Vec<(usize, usize)>>,
 }
 
 /// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
@@ -1916,6 +1920,10 @@ pub struct GameExtra {
     /// the bot's choice to make or not (it doesn't cast or activate without a target it
     /// wants), so they aren't forced.
     pub forced_pick: bool,
+    /// Step S3a: the target being announced comes before the text's "up to", so it isn't
+    /// optional ("target creature an opponent controls ... Then up to one target creature
+    /// you control connives" - Trickster's Stratagem).
+    pub needs_target: bool,
     /// Step L2: the last timestamp given out (CR 613.7; `Game::stamp`).
     pub next_timestamp: u32,
     /// Design step S4: the step or phase the game is in (`priority::Step`).
@@ -2426,6 +2434,8 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             modes: Vec::new(),
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
+            mode_views: Vec::new(),
+            modes_announce: false,
             effects,
             text: text.into(),
             until_eot: false,
@@ -2456,6 +2466,8 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             modes: Vec::new(),
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
+            mode_views: Vec::new(),
+            modes_announce: false,
             effects,
             text: text.into(),
             until_eot: false,

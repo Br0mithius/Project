@@ -931,7 +931,7 @@ impl<'a> Game<'a> {
         let activated = matches!(a.trig, Trig::Activated { .. });
         if activated || has!(a.text, "up to") {
             let body = body();
-            if !body.contains("target") || body.contains("up to") {
+            if !body.contains("target") || compile::first_target_optional(body) {
                 return true;
             }
         }
@@ -951,7 +951,7 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
-        if !text.contains("target") || text.contains("up to") {
+        if !text.contains("target") || compile::first_target_optional(text) {
             return true;
         }
         // "Two target creatures controlled by different players" (Run Away Together).
@@ -972,8 +972,20 @@ impl<'a> Game<'a> {
             return self.opponents(p).into_iter().any(|o| !self.player_hexproof(o))
                 && self.perms.iter().any(|x| x.ctrl as usize == p);
         }
+        // (Of a text with an "up to" after its first target, only that one is needed. A player
+        // - Restorative Technique, Cloak and Dagger - isn't checked here.)
+        let some_optional = text.contains("up to");
+        if some_optional
+            && text.find("target").is_some_and(|k| {
+                ["target player", "target opponent"].iter().any(|w| text[k..].starts_with(w))
+            })
+        {
+            return true;
+        }
         let later = text.contains("when you do") || text.contains("if you do");
         let named = effects.iter().filter_map(|e| match e {
+            // ("Fights up to one target creature" - Yoshimaru - may have no opponent.)
+            E::Fight(_) if some_optional => None,
             E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true)),
             E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true)),
             E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true)),
@@ -993,13 +1005,14 @@ impl<'a> Game<'a> {
         // ("Target creature you control deals damage equal to its power to ..." - Bite Down -
         // and "fights ...": the effect holds only the other creature.)
         if (compile::bites(text) || text.contains("target creature you control fights "))
-            && !self.one_target_exists(p, c, src, a, text, &compile::OWN_CREATURE, false)
+            && !self.one_target_exists(p, c, src, a, text, compile::biter(text), false)
         {
             return false;
         }
         // (No more of them than the text has targets: "put a +1/+1 counter on a creature you
         // control" isn't one.)
-        let n = if later { 1 } else { text.matches("target").count() };
+        // (Nor those after an "up to": only the first is needed - Trickster's Stratagem.)
+        let n = if later || some_optional { 1 } else { text.matches("target").count() };
         named
             .take(n)
             .all(|(t, harmful)| self.one_target_exists(p, c, src, a, text, t, harmful))
@@ -1709,7 +1722,10 @@ impl<'a> Game<'a> {
         let Some(ab) = compile::announced_spell_as(c, how) else {
             return;
         };
-        let Some(slots) = announce_slots(ab) else {
+        // (A copy has the modes of the spell it copies, CR 707.10.)
+        let modes = sp.targets.as_ref().and_then(|a| a.modes.clone());
+        let slots = if ab.modes_announce { Some(Vec::new()) } else { announce_slots(ab) };
+        let Some(slots) = slots else {
             return;
         };
         let ctx = resolve::Ctx {
@@ -1735,7 +1751,12 @@ impl<'a> Game<'a> {
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
         let oi = self.ext.announcing_id.replace(id);
-        let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
+        let card = ((list as u8, idx), back);
+        let announced = if ab.modes_announce {
+            self.announce_modes(&ctx, ab, modes, card)
+        } else {
+            self.announce_targets_of(&ctx, ab, &slots, card)
+        };
         self.ext.announcing_id = oi;
         self.ext.must_target = outer_must;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
@@ -2176,14 +2197,15 @@ impl<'a> Game<'a> {
                     };
                     mv <= limit
                 };
+                let modes = targets.as_ref().and_then(|a| a.modes.clone());
                 let pos = (0..self.players[p].copy_next.len())
                     .find(|&k| fits(self, &self.players[p].copy_next[k]));
                 if let Some(k) = pos {
                     self.players[p].copy_next.remove(k);
-                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded), modes.clone());
                 }
                 if goggles.is_some() {
-                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded), modes);
                 }
             }
             for (k, a) in abilities.iter().enumerate() {

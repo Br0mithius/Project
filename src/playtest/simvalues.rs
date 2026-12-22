@@ -329,7 +329,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Stratagem announce (the last one's connive counter now lands). vs SIM 48 (c20db3c):
 //    league 0 / peer 272 of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos
 //    75 hero 18.68 vs 18.68 (9457).
-pub const SIM_VERSION: u32 = 49;
+// 50: modal ("choose one") spells and abilities choose their modes, and each mode its
+//    targets, as they go on the stack (CR 601.2b-c, 603.3c; `Game::announce_modes`), 48 of
+//    the pool's 49 with a targeting mode (Hawkeye's arrows are paid for as they resolve); a
+//    mode reads its own words only (`SimAbility::mode_views`), so a bite needs a creature of
+//    ours to be chosen; a copy keeps the modes it copies (707.10). "Target creature you
+//    control fights target creature ..." announces both. A target before the text's "up to"
+//    is required (Trickster's Stratagem). vs SIM 49 (4bec2d5): league 8,765 / peer 9,617 of
+//    10k logs change (7001 / 7002; most only add the choice or move its line), every deck
+//    within 0.25 SE; Thanos 75 hero 19.03 vs 18.98 (9459).
+pub const SIM_VERSION: u32 = 50;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

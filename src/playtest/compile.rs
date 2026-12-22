@@ -1403,6 +1403,11 @@ pub struct SimAbility {
     pub mode_texts: Vec<String>,
     /// Each mode's `card_restr`.
     pub mode_restr: Vec<crate::restrict::Restr>,
+    /// Each mode as an ability of its own (`SimAbility::mode_view`).
+    pub mode_views: Vec<SimAbility>,
+    /// Its modes, and what they target, are chosen as it goes on the stack (CR 601.2b-c,
+    /// 603.3c): every mode that targets can announce (`mode_slots`).
+    pub modes_announce: bool,
     pub effects: Vec<Effect>,
     /// Lower-case rules text (for X values and details).
     pub text: AbText,
@@ -1477,9 +1482,11 @@ pub fn announced_spell_as(c: &SimCard, how: CastAs) -> Option<&SimAbility> {
     // (`Game::resolve_pending`), and if none is legal any more the others don't happen
     // either, CR 608.2b.)
     let rest_untargeted = own.all(|a| {
-        !a.text.contains("target") && !a.effects.contains(&crate::abilities::Effect::Copy)
+        !a.modal
+            && !a.text.contains("target")
+            && !a.effects.contains(&crate::abilities::Effect::Copy)
     });
-    (rest_untargeted && announce_slots(first).is_some()).then_some(first)
+    (rest_untargeted && (first.modes_announce || announce_slots(first).is_some())).then_some(first)
 }
 
 /// One target an announced ability chooses: which effect asks for it, the target, whether
@@ -1658,14 +1665,16 @@ fn blinks_one_target(text: &str) -> bool {
     ]
     .iter()
     .any(|w| exile.starts_with(w))
-        && exile.ends_with(" you control")
+        // ("Another target creature you own" - Charming Prince: `blink_types` keeps to ours.)
+        && (exile.ends_with(" you control") || exile.ends_with(" you own"))
         && body.matches("target").count() == 1
         && (body.contains("if you do, return it to the battlefield")
             || body.contains("then return that card to the battlefield")
             || body.contains("then return it to the battlefield")
             // ("Exile up to one target creature you control. Return that card to the
             // battlefield under its owner's control" - S.H.I.E.L.D. Flying Car.)
-            || body.contains(". return that card to the battlefield"))
+            || body.contains(". return that card to the battlefield")
+            || body.contains(". return it to the battlefield"))
 }
 
 /// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
@@ -1680,15 +1689,54 @@ pub(crate) static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
         restr: crate::restrict::Restr::default(),
     });
 
+/// A planeswalker of ours: who deals the damage in `walker_bites`.
+pub(crate) static OWN_WALKER: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::Target {
+        kind: crate::abilities::Kind::Planeswalker,
+        ..*OWN_CREATURE
+    });
+
 /// "Target creature you control deals damage equal to (twice) its power to target creature
 /// ... you don't control" (Bite Down), nothing more: two targets, ours and theirs.
 pub fn bites(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
-    body.starts_with("target creature you control deals damage equal to ")
+    (body.starts_with("target creature you control deals damage equal to ") || walker_bites(text))
         && body.matches("target").count() == 2
-        && !["then ", "if ", "each", "excess", "dealt damage this way", "planeswalker you control deals"]
+        && !["then ", "if ", "each", "excess", "dealt damage this way"]
             .iter()
             .any(|w| body.contains(w))
+}
+
+/// "Target planeswalker you control deals damage equal to its loyalty to target creature or
+/// planeswalker an opponent controls" (Compel Brutality): a bite by a planeswalker.
+pub(crate) fn walker_bites(text: &str) -> bool {
+    text.starts_with("target planeswalker you control deals damage equal to its loyalty to target ")
+}
+
+/// Who deals a bite's damage (`bites`).
+pub(crate) fn biter(text: &str) -> &'static crate::abilities::Target {
+    if walker_bites(text) { &OWN_WALKER } else { &OWN_CREATURE }
+}
+
+/// "Creatures target player controls get -1/-1 until end of turn" (Gnashing of Teeth): one
+/// player, chosen as it is cast, whose creatures all shrink.
+pub(crate) fn shrinks_a_players_creatures(text: &str) -> bool {
+    text.starts_with("creatures target player controls get -") && text.matches("target").count() == 1
+}
+
+/// "Return one or two target nonland permanents to their owners' hands" (Atlantis Attacks):
+/// one slot of up to two ids.
+fn bounces_one_or_two(text: &str) -> bool {
+    text.trim_end_matches('.') == "return one or two target nonland permanents to their owners' hands"
+}
+
+/// Does the first target `text` names come after an "up to" (one target, two targets), so
+/// that nothing need be chosen (CR 601.2c)?
+pub(crate) fn first_target_optional(text: &str) -> bool {
+    match (text.find("up to"), text.find("target")) {
+        (Some(u), Some(t)) => u < t,
+        _ => false,
+    }
 }
 
 /// The target of a `SlotKind::Player` slot: a player (an opponent, for the bot).
@@ -2063,7 +2111,10 @@ pub(crate) fn returns_two_cards(text: &str) -> bool {
 /// "(Another) target creature you control fights up to one (other) target creature"
 /// (Yoshimaru, The Super Hero Civil War III): one slot, our fighter and then its opponent.
 pub(crate) fn pits_two_targets(text: &str) -> bool {
-    text.contains("target creature you control fights up to one ")
+    // ("... fights target creature an opponent controls" - Bushwhack, Epic Fight, Go Nuts!)
+    ["up to one ", "target creature you don't control", "target creature an opponent controls"]
+        .iter()
+        .any(|w| text.contains(&format!("target creature you control fights {w}")))
         && text.matches("target").count() == 2
 }
 
@@ -2315,7 +2366,7 @@ pub fn targets_on_its_own(ab: &SimAbility) -> bool {
     let does = after_trigger(body);
     let counters_only = ab.effects.contains(&Effect::CounterSpell)
         && does.matches("target").count() == does.matches("counter target").count();
-    does.contains("target") && !counters_only
+    does.contains("target") && !counters_only || ab.modes_announce
 }
 
 /// "Untap target creature", "untap another target creature you control. If that creature
@@ -2471,6 +2522,30 @@ pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
     announce_slots_or_gap(ab).ok()
 }
 
+/// The targets the mode `view` (`SimAbility::mode_views`) chooses as it is announced: none
+/// for a mode that targets nothing; `None` when it still chooses as it resolves.
+pub fn mode_slots(view: &SimAbility) -> Option<Vec<Slot<'_>>> {
+    // ("Counter target spell": a counterspell is cast by `ai::respond_to_spell`. "Target
+    // player creates a 6/5 ... token" - Atlantis Attacks: that player is always its caster.)
+    let nothing = !view.text.contains("target")
+        || view.effects.as_slice() == [Effect::CounterSpell]
+        || view.text.starts_with("target player creates ") && view.text.matches("target").count() == 1;
+    if nothing { Some(Vec::new()) } else { announce_slots(view) }
+}
+
+/// The slots `a` holds the targets of, for ability `ab`: a modal one's are those of its
+/// chosen modes, in order.
+pub fn announced_slots<'a>(ab: &'a SimAbility, a: &super::state::Announced) -> Option<Vec<Slot<'a>>> {
+    let Some(modes) = &a.modes else {
+        return announce_slots(ab);
+    };
+    let mut out = Vec::new();
+    for &(m, _) in modes {
+        out.extend(mode_slots(ab.mode_views.get(m)?)?);
+    }
+    Some(out)
+}
+
 /// Why an ability doesn't choose its targets on announcement yet (`announce_slots`): the
 /// shapes still left to the at-resolution path, for `sim_coverage --gaps`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2549,7 +2624,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // "If that creature is a Bear, put a +1/+1 counter on it", "if it's a Zombie card, draw
     // a card": a gated rider on what the ability did (`Game::focus_is`, `last_targets`),
     // chosen nothing of its own. The rest announces as without it.
-    let gated = |k: usize| ab.gate.as_ref().is_some_and(|g| (g.from as usize..g.to as usize).contains(&k));
+    // ("You lose 2 life. Destroy target creature or planeswalker" - Vraska's Final Mercy: the
+    // life loss before it chooses nothing either.)
+    let life_first = ab.effects.len() > 1
+        && ab.text.starts_with("you lose ")
+        && matches!(&ab.effects[0], Effect::Rule(l) if l.starts_with("you lose ") && l.ends_with(" life"));
+    let gated = |k: usize| {
+        ab.gate.as_ref().is_some_and(|g| (g.from as usize..g.to as usize).contains(&k)) || life_first && k == 0
+    };
     if let Some(g) = &ab.gate {
         let rider = |e: &Effect| match e {
             Effect::Draw { amount, you: true } => !amount.x,
@@ -2606,7 +2688,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         || returns_two_cards(&ab.text)
         || blinks_two(&ab.text)
         || bounces_two_players_creatures(&ab.text)
-        || bounces_one_target(&ab.text);
+        || bounces_one_target(&ab.text)
+        || bounces_one_or_two(&ab.text);
     // (One player-targeting effect, and perhaps "you gain N life".)
     let sac_gain = ab.text.contains("sacrifices a creature. you gain life equal to that creature's");
     let gains = |e: &Effect| matches!(e, Effect::GainLife(n) if !n.x || sac_gain);
@@ -2624,7 +2707,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         && ab.effects.iter().all(|e| matches!(e, Effect::ItemTokens { kind, amount } if kind == "copy" && !amount.x))
         && ab.text.starts_with("create a token that's a copy of target creature. if ~ was kicked, create ")
         && ab.text.matches("target").count() == 1;
-    let rebuke = matches!(ab.effects.as_slice(), [Effect::Bounce(t)] if bounces_all_of_target_player(&ab.text, t));
+    let rebuke = matches!(ab.effects.as_slice(), [Effect::Bounce(t)] if bounces_all_of_target_player(&ab.text, t))
+        || shrinks_a_players_creatures(&ab.text);
     let draw_lose = draws_and_loses(&ab.text)
         && matches!(ab.effects.as_slice(), [Effect::Draw { amount, .. }, Effect::Rule(l)] if !amount.x && l.starts_with("you lose "));
     // "Two target players each draw a card" (Gleaming Splendor): two players, not the same
@@ -2902,7 +2986,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             continue;
         }
         if rebuke {
-            out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
+            // (Gnashing of Teeth is read as two effects; the first shrinks them.)
+            if k == 0 {
+                out.push(slot(&*TARGET_PLAYER, true, SlotKind::Player));
+            }
             continue;
         }
         if kw_counter {
@@ -3013,6 +3100,14 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 Effect::PlusCounters { amount, to }
                     if !amount.x && to.restr.has(PREV) && !to.mass
                         && text.contains("put a +1/+1 counter on it if it's a creature") =>
+                {
+                    continue
+                }
+                // "Target creature gets +2/+0 and gains first strike until end of turn. Put a +1/+1
+                // counter on it" (Charge the Sanctum): the target just chosen.
+                Effect::PlusCounters { amount, to }
+                    if !amount.x && to.restr.has(PREV) && !to.mass
+                        && text.trim_end_matches('.').ends_with(". put a +1/+1 counter on it") =>
                 {
                     continue
                 }
@@ -3168,10 +3263,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             Effect::Rule(l)
                 if only
-                    && l == "weakens a creature's attack"
+                    && (l == "weakens a creature's attack" || l == "weakens attackers")
                     && text.matches("target").count() == 1
                     && (text.contains("target creature gets -") || text.contains("target creature an opponent controls gets -"))
-                    && !text.contains("gets -x") =>
+                    && (!text.contains("gets -x") || text.contains("where x is the number of cards in your graveyard")) =>
             {
                 (&*THEIR_CREATURE, true, SlotKind::Pick)
             }
@@ -3220,6 +3315,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 continue;
             }
             Effect::PlusCounters { .. } if tucks_and_connives(text) => continue,
+            Effect::Bounce(t) if only && bounces_one_or_two(text) => (t, true, SlotKind::Pick),
             // "Return target creature to its owner's hand" (Unsummon): a plain pick.
             Effect::Bounce(t) if (only || bounce_riders) && bounces_one_target(text) => {
                 (t, t.whose != Whose::Yours, SlotKind::Pick)
@@ -3241,7 +3337,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             }
             // A bite: ours, then theirs.
             Effect::Damage { to, .. } if only && bites(text) => {
-                out.push(slot(&*OWN_CREATURE, false, SlotKind::Fighter));
+                out.push(slot(biter(text), false, SlotKind::Fighter));
                 out.push(slot(to, true, SlotKind::Damage));
                 continue;
             }
@@ -3332,6 +3428,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         // ("Tap one or two target creatures" - Gaze in Wonder: the same, a tap of two.)
         let two_counters = kind == SlotKind::Pick
             && (matches!(e, Effect::PlusCounters { .. })
+                || matches!(e, Effect::Bounce(_)) && bounces_one_or_two(text)
                 || matches!(e, Effect::Lock { .. }) && text.contains("tap one or two target creatures"))
             && t.count == 2
             && plain(&crate::abilities::Target { count: 1, ..*t });
@@ -3487,7 +3584,8 @@ fn plain(t: &crate::abilities::Target) -> bool {
     use crate::abilities::Kind;
     use crate::restrict::{ONE_PLAYER, PREV};
     // ("Target Elf you control" is a creature of that type: `Kind::Other` with a subtype.)
-    let creature_type = t.kind == Kind::Other && t.restr.subtypes[0] != 0;
+    // ("Destroy target token" - The Ruinous Wrecking Crew.)
+    let creature_type = t.kind == Kind::Other && (t.restr.subtypes[0] != 0 || t.restr.has(crate::restrict::TOKEN));
     !(t.mass
         || t.count > 1
         || matches!(t.kind, Kind::It | Kind::Player | Kind::Spell)
@@ -3517,9 +3615,42 @@ pub struct Gate {
 impl SimAbility {
     /// The text and card restriction mode `m` resolves with.
     pub fn mode_text(&self, m: usize) -> (&str, crate::restrict::Restr) {
+        if let Some(v) = self.mode_views.get(m) {
+            return (&v.text, v.card_restr);
+        }
         match (self.mode_texts.get(m), self.mode_restr.get(m)) {
             (Some(t), Some(r)) if self.mode_texts.len() == self.mode_groups().len() => (t, *r),
             _ => (&self.text, self.card_restr),
+        }
+    }
+
+    /// Mode `m` as an ability of its own: the same trigger or cost, then what the mode says
+    /// ("when ~ enters, destroy target artifact"), with its own effects. What the mode
+    /// targets is read from it (`mode_slots`, CR 700.2c).
+    pub(crate) fn mode_view(&self, m: usize) -> SimAbility {
+        let (full, restr) = self.mode_text(m);
+        let own = full
+            .strip_prefix(self.text.as_str())
+            .map_or(full, |t| t.trim_start_matches(" — "));
+        // (A mode's name: "Net — Target creature can't block this turn".)
+        let own = match own.split_once(" — ") {
+            Some((name, rest)) if !name.contains(['.', ',', ':']) && !name.contains("target") => rest,
+            _ => own,
+        };
+        let head = self.text.split("choose ").next().unwrap_or("");
+        SimAbility {
+            modal: false,
+            modes: Vec::new(),
+            mode_texts: Vec::new(),
+            mode_restr: Vec::new(),
+            mode_views: Vec::new(),
+            modes_announce: false,
+            until_eot: own.contains("until end of turn"),
+            effects: self.effects[self.mode_groups()[m].clone()].to_vec(),
+            // (Hawkeye's modes hold the trigger's words already.)
+            text: if own.starts_with(head) { own.into() } else { format!("{head}{own}").into() },
+            card_restr: restr,
+            ..self.clone()
         }
     }
 
@@ -5702,6 +5833,8 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     .iter()
                     .map(|m| crate::restrict::object_restr(m))
                     .collect(),
+                mode_views: Vec::new(),
+                modes_announce: false,
                 effects,
                 text: a.text.clone().into(),
                 until_eot: a.text.contains("until end of turn"),
@@ -5899,6 +6032,15 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
         });
     }
     out.extend(more);
+    for a in out.iter_mut().filter(|a| a.modal) {
+        a.mode_views = (0..a.mode_groups().len()).map(|m| a.mode_view(m)).collect();
+        // ("You may pay {1} up to three times. When you do, choose up to that many" -
+        // Hawkeye's Trick Arrows: paid, and so chosen, as it resolves.)
+        a.modes_announce = super::ai::paid_modes(a).is_none()
+            && !a.optional
+            && (matches!(a.trig, Trig::Spell) || announces_on_stack(&a.trig))
+            && a.mode_views.iter().all(|v| mode_slots(v).is_some());
+    }
     out
 }
 

@@ -5569,6 +5569,8 @@ pub(crate) fn both_modes_targetable(g: &Game, p: usize, c: &SimCard) -> bool {
                     modes: Vec::new(),
                     mode_texts: Vec::new(),
                     mode_restr: Vec::new(),
+                    mode_views: Vec::new(),
+                    modes_announce: false,
                     effects: a.effects[r].to_vec(),
                     text: text.into(),
                     card_restr: restr,
@@ -10750,7 +10752,7 @@ fn stack_protect(g: &mut Game, p: usize) -> bool {
             }
         }
     };
-    let Some(slots) = super::compile::announce_slots(ab) else {
+    let Some(slots) = super::compile::announced_slots(ab, ann) else {
         return false;
     };
     let mine: Vec<u32> = slots
@@ -10760,7 +10762,11 @@ fn stack_protect(g: &mut Game, p: usize) -> bool {
         .flat_map(|(_, ids)| ids.iter().copied())
         .filter(|&id| g.idx(id).is_some_and(|i| g.perms[i].ctrl as usize == p))
         .collect();
-    let text = ab.text.clone();
+    // (A modal spell's text is that of the modes chosen.)
+    let text = match &ann.modes {
+        Some(modes) => modes.iter().map(|&(m, _)| ab.mode_text(m).0).collect::<Vec<_>>().join(" "),
+        None => ab.text.to_string(),
+    };
     for id in mine {
         if g.ext.protect_offered.contains(&(p as u8, id)) {
             continue;
@@ -10791,7 +10797,7 @@ fn top_slots(g: &Game, p: usize) -> Option<(usize, Vec<(bool, Vec<u32>)>)> {
             &g.ext.ability_targets.iter().find(|e| e.0 == top.id)?.1,
         ),
     };
-    let slots = super::compile::announce_slots(ab)?;
+    let slots = super::compile::announced_slots(ab, ann)?;
     Some((
         top.ctrl as usize,
         slots

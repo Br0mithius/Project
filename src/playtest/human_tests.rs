@@ -1085,6 +1085,9 @@ fn an_announced_target_is_asked_for_once() {
         ("Paradox Shaper", "on the bottom of your library"),
         ("Zimone, Paradox Sculptor", "double the number"),
         ("Immersturm Predator", "exile up to one target card"),
+        // (Modal: the mode, then its target.)
+        ("Divining Duelist", "choose one"),
+        ("Elven Raft-Steerer", "choose one"),
     ] {
         let d = prep(&[
             db.get(name).unwrap().clone(),
@@ -1115,7 +1118,7 @@ fn an_announced_target_is_asked_for_once() {
         g.players[0].graveyard.extend([5, 6]);
         let log = rebel(&mut g, "");
         fire(&mut g, src, words);
-        if log.borrow().len() != 1 {
+        if log.borrow().len() != 1 + words.starts_with("choose one") as usize {
             wrong.push(format!("{name}: {:?}", log.borrow()));
         }
     }

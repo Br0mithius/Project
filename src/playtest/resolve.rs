@@ -9,6 +9,24 @@ use crate::abilities::{Amount, Effect, Kind, Target, Whose};
 use crate::has;
 use crate::restrict;
 
+/// The modes `modes` of a modal ability as the log names them, without the ability's own
+/// text they start with.
+pub(crate) fn mode_names(ab: &SimAbility, modes: &[usize]) -> String {
+    let name = |m: usize| match ab.mode_texts.get(m) {
+        Some(t) => {
+            let same = t
+                .char_indices()
+                .zip(ab.text.chars())
+                .take_while(|((_, a), b)| a == b)
+                .last()
+                .map_or(0, |((i, a), _)| i + a.len_utf8());
+            t[same..].trim_start_matches([' ', '—', '-']).to_string()
+        }
+        None => format!("mode {}", m + 1),
+    };
+    modes.iter().map(|&m| name(m)).collect::<Vec<_>>().join(" + ")
+}
+
 /// What a targeted permanent's owner did about it (`Game::owner_answers`).
 enum Answer {
     Stands,
@@ -1689,6 +1707,89 @@ impl<'a> Game<'a> {
         (n, np, next_turn, temporary, shrinking)
     }
 
+    /// A modal spell or ability as it goes on the stack: its modes are chosen (CR 601.2b,
+    /// 603.3c; `given`, the modes of the spell a copy copies, CR 707.10), then each mode's
+    /// targets (601.2c), in the order printed.
+    pub(crate) fn announce_modes(
+        &mut self,
+        ctx: &Ctx,
+        ab: &SimAbility,
+        given: Option<Vec<(usize, usize)>>,
+        card: (CardRef, bool),
+    ) -> Announced {
+        let modes = match given {
+            Some(v) => v.into_iter().map(|e| e.0).collect(),
+            None => {
+                let modes = self.pick_modes(ctx, ab);
+                self.mark_modes(ctx, ab, &modes);
+                modes
+            }
+        };
+        if self.log.is_some() {
+            let line = format!("    {} chooses: {}", self.source_label(ctx), mode_names(ab, &modes));
+            self.note(|| line);
+        }
+        let mut out = Announced {
+            card: card.0,
+            back: card.1,
+            ..Default::default()
+        };
+        let mut held = Vec::new();
+        for m in modes {
+            let v = &ab.mode_views[m];
+            let slots = mode_slots(v).unwrap_or_default();
+            if slots.is_empty() || out.warded {
+                held.push((m, 0));
+                continue;
+            }
+            let vctx = Ctx {
+                text: &v.text,
+                until_eot: v.until_eot,
+                card_restr: v.card_restr,
+                ..ctx.clone()
+            };
+            let a = self.announce_targets_of(&vctx, v, &slots, card);
+            out.warded |= a.warded;
+            held.push((m, a.slots.len()));
+            out.slots.extend(a.slots);
+            if !a.division.is_empty() {
+                out.division = a.division;
+            }
+        }
+        out.modes = Some(held);
+        out
+    }
+
+    /// The modes chosen for a modal ability now, in the order printed (CR 700.2).
+    fn pick_modes(&mut self, ctx: &Ctx, ab: &SimAbility) -> Vec<usize> {
+        // "Choose one that hasn't been chosen" (Demonic Pact): each mode once.
+        // "... that hasn't been chosen this turn" (The Vision): each turn anew.
+        let source = ctx.src.and_then(|id| self.idx(id));
+        let used = match source.filter(|_| has!(ab.text, "hasn't been chosen")) {
+            Some(i) if has!(ab.text, "hasn't been chosen this turn") => self.perms[i].modes_this_turn,
+            Some(i) => self.perms[i].modes_used,
+            None => 0,
+        };
+        let mut modes = self.h_modes(ctx, ab, used);
+        modes.sort_unstable();
+        modes
+    }
+
+    /// Remembers the modes chosen, for "choose one that hasn't been chosen".
+    fn mark_modes(&mut self, ctx: &Ctx, ab: &SimAbility, modes: &[usize]) {
+        let source = ctx.src.and_then(|id| self.idx(id));
+        let Some(i) = source.filter(|_| has!(ab.text, "hasn't been chosen")) else {
+            return;
+        };
+        for &m in modes.iter().filter(|&&m| m < 32) {
+            if has!(ab.text, "hasn't been chosen this turn") {
+                self.perms[i].modes_this_turn |= 1 << m;
+            } else {
+                self.perms[i].modes_used |= 1 << m;
+            }
+        }
+    }
+
     /// Step S3a: chooses the targets of an announced ability as its spell is cast, one
     /// entry per slot. The choice, ward and the triggers that targeting sets off happen
     /// now; the targets' owners answer when the ability resolves (`stored_now`).
@@ -1717,7 +1818,10 @@ impl<'a> Game<'a> {
         let outer_ward = std::mem::replace(&mut self.ext.ward_countered, false);
         let outer = std::mem::replace(&mut self.ext.announcing, true);
         let outer_kind = self.effect_kind;
-        for slot in slots {
+        let mixed = ctx.text.contains("up to") && !super::compile::first_target_optional(ctx.text);
+        let outer_needs = self.ext.needs_target;
+        for (n, slot) in slots.iter().enumerate() {
+            self.ext.needs_target = mixed && n == 0;
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
             // (Old Fat Spider's chapter II is read from its text, with no effect.)
             static FROM_TEXT: Effect = Effect::Rule(String::new());
@@ -1865,6 +1969,7 @@ impl<'a> Game<'a> {
                 break;
             }
         }
+        self.ext.needs_target = outer_needs;
         self.ext.announced_fighter = None;
         self.effect_kind = outer_kind;
         self.ext.announcing = outer;
@@ -2165,8 +2270,10 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         if !self.ext.announcing && self.ext.stored_targets.is_some() {
             if let Some(ids) = self.take_stored_slot() {
+                let walker = super::compile::walker_bites(ctx.text);
                 let now = ids.first().and_then(|&id| self.idx(id)).filter(|&i| {
-                    self.perms[i].ctrl as usize == me && self.perms[i].is_creature()
+                    let x = &self.perms[i];
+                    x.ctrl as usize == me && if walker { x.is(T_PLANESWALKER) } else { x.is_creature() }
                 });
                 if now.is_none() && !ids.is_empty() {
                     self.note(|| "    (its creature is gone or no longer legal)".into());
@@ -2174,14 +2281,8 @@ impl<'a> Game<'a> {
                 return now;
             }
         }
-        let mine = self.own_creatures(me, None);
-        let pick = self.h_pick(
-            me,
-            &mine,
-            "Which of your creatures deals the damage?",
-            ai::best_fighter(self, me),
-            false,
-        );
+        let (mine, best, ask) = self.biters(me, ctx.text);
+        let pick = self.h_pick(me, &mine, ask, best, false);
         if self.ext.announcing {
             if let Some(i) = pick {
                 let id = self.perms[i].id;
@@ -2198,6 +2299,23 @@ impl<'a> Game<'a> {
             }
         }
         pick
+    }
+
+    /// Who could deal a bite's damage (`compile::bites`), the best of them and the question:
+    /// creatures, or planeswalkers where the text says so (Compel Brutality).
+    fn biters(&self, me: usize, text: &str) -> (Vec<usize>, Option<usize>, &'static str) {
+        if super::compile::walker_bites(text) {
+            let mine: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is(T_PLANESWALKER))
+                .collect();
+            let best = mine.iter().copied().max_by_key(|&i| self.perms[i].loyalty);
+            return (mine, best, "Which of your planeswalkers deals the damage?");
+        }
+        (
+            self.own_creatures(me, None),
+            ai::best_fighter(self, me),
+            "Which of your creatures deals the damage?",
+        )
     }
 
     /// The player "target opponent loses 2 life" or "target player mills three cards"
@@ -2476,7 +2594,7 @@ impl<'a> Game<'a> {
         // to" must be chosen when one is legal (CR 603.3d), so as its targets are announced
         // the other side's creatures count too when the preferred side has too few
         // (`Game::h_targets` then picks).
-        let up_to = ctx.text.contains("up to") || ctx.text.contains("any number of");
+        let up_to = self.may_skip_target(ctx);
         if self.ext.forced_pick && t.whose == Whose::Any && !up_to && cands.len() < n {
             for i in self.candidates(ctx, t, !harmful) {
                 if !cands.contains(&i) {
@@ -2830,7 +2948,31 @@ impl<'a> Game<'a> {
         // (The reflexive part of a paid ability announced what follows "when you do".)
         let view = pend.reflexive.then(|| super::compile::reflexive_view(ab)).flatten();
         if let Some(a) = self.ext.stored_targets.as_ref().filter(|a| !a.warded) {
-            if let Some(slots) = announce_slots(view.as_ref().unwrap_or(ab)) {
+            if let Some(modes) = &a.modes {
+                // (Each target as its own mode words it. A mode whose target isn't held -
+                // "target player creates ...", its caster - is legal still.)
+                let mut ids = a.slots.iter();
+                let mut any = false;
+                let mut legal = false;
+                for &(m, n) in modes {
+                    let Some(v) = ab.mode_views.get(m) else { continue };
+                    let slots = mode_slots(v).unwrap_or_default();
+                    legal |= n == 0 && v.text.contains("target");
+                    let vctx = Ctx { text: &v.text, until_eot: v.until_eot, card_restr: v.card_restr, ..ctx.clone() };
+                    for (ids, s) in ids.by_ref().take(n).zip(&slots) {
+                        for &id in ids {
+                            any = true;
+                            legal |= self.target_legal_now(&vctx, s.target, id);
+                        }
+                    }
+                }
+                if any && !legal {
+                    self.ext.stored_targets = None;
+                    self.ext.not_resolving = true;
+                    self.note(|| "    (none of its targets is legal any more: it doesn't resolve)".into());
+                    return;
+                }
+            } else if let Some(slots) = announce_slots(view.as_ref().unwrap_or(ab)) {
                 let mut any = false;
                 let mut legal = false;
                 for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
@@ -2993,24 +3135,15 @@ impl<'a> Game<'a> {
         let mut chosen_modes: Option<String> = None;
         let picks: Vec<(usize, &str, crate::restrict::Restr)> = if ab.modal {
             let groups = ab.mode_groups();
-            // "Choose one that hasn't been chosen" (Demonic Pact): each mode once.
-            let fresh = has!(ab.text, "hasn't been chosen");
-            // "... that hasn't been chosen this turn" (The Vision): each turn anew.
-            let this_turn = has!(ab.text, "hasn't been chosen this turn");
-            let used = if fresh {
-                pend.source.and_then(|id| self.idx(id)).map_or(0, |i| {
-                    if this_turn {
-                        self.perms[i].modes_this_turn
-                    } else {
-                        self.perms[i].modes_used
-                    }
-                })
-            } else {
-                0
-            };
-            let mut modes = self.h_modes(&ctx, ab, used);
-            // Chosen modes happen in the order printed (CR 700.2).
-            modes.sort_unstable();
+            // (Chosen as it went on the stack, CR 601.2b, 603.3c: `Game::announce_modes`.)
+            let announced: Option<Vec<usize>> = self
+                .ext
+                .stored_targets
+                .as_ref()
+                .and_then(|a| a.modes.as_ref())
+                .map(|v| v.iter().map(|e| e.0).collect());
+            let was_announced = announced.is_some();
+            let mut modes = announced.unwrap_or_else(|| self.pick_modes(&ctx, ab));
             // "You may pay {1} up to three times. When you do, choose up to that many"
             // (Hawkeye's Trick Arrows): {1} per mode, the ones worth it; none unpaid.
             if let Some((n, most)) = ai::paid_modes(ab) {
@@ -3043,34 +3176,10 @@ impl<'a> Game<'a> {
                 }
             }
             if self.log.is_some() {
-                let texts: Vec<String> = modes
-                    .iter()
-                    .map(|&m| match ab.mode_texts.get(m) {
-                        // (Without the ability's own text it starts with.)
-                        Some(t) => {
-                            let same = t
-                                .char_indices()
-                                .zip(ab.text.chars())
-                                .take_while(|((_, a), b)| a == b)
-                                .last()
-                                .map_or(0, |((i, a), _)| i + a.len_utf8());
-                            t[same..].trim_start_matches([' ', '—', '-']).to_string()
-                        }
-                        None => format!("mode {}", m + 1),
-                    })
-                    .collect();
-                chosen_modes = Some(texts.join(" + "));
+                chosen_modes = Some(mode_names(ab, &modes));
             }
-            if fresh {
-                if let Some(i) = pend.source.and_then(|id| self.idx(id)) {
-                    for &m in &modes {
-                        if m < 32 && this_turn {
-                            self.perms[i].modes_this_turn |= 1 << m;
-                        } else if m < 32 {
-                            self.perms[i].modes_used |= 1 << m;
-                        }
-                    }
-                }
+            if !was_announced {
+                self.mark_modes(&ctx, ab, &modes);
             }
             // A mode with a cost of its own happens only if it's paid.
             let modes: Vec<usize> = modes
@@ -3152,9 +3261,27 @@ impl<'a> Game<'a> {
                 self.emit(Ev::Targeted, o, None);
             }
         }
+        // Each mode takes the targets announced for it, and nothing else does.
+        let mut of_mode: Vec<(usize, Option<Announced>)> = Vec::new();
+        if let Some(modes) = self.ext.stored_targets.as_ref().and_then(|a| a.modes.clone()) {
+            let mut a = self.ext.stored_targets.take().unwrap();
+            let groups = ab.mode_groups();
+            for (m, n) in modes {
+                let slots: std::collections::VecDeque<Vec<u32>> = a.slots.drain(..n.min(a.slots.len())).collect();
+                let own = (!slots.is_empty()).then(|| Announced {
+                    slots,
+                    modes: None,
+                    ..a.clone()
+                });
+                of_mode.push((groups[m].start, own));
+            }
+        }
         for (k, text, card_restr) in picks {
             if !self.players[me].alive {
                 return;
+            }
+            if let Some(e) = of_mode.iter_mut().find(|e| e.0 == k) {
+                self.ext.stored_targets = e.1.take();
             }
             // A target's ward wasn't paid: the whole spell or ability is countered (CR
             // 702.21a).
@@ -3566,7 +3693,12 @@ impl<'a> Game<'a> {
             };
             if announced
                 .as_ref()
-                .is_some_and(|a| !a.warded && a.slots.iter().all(|ids| ids.is_empty()))
+                // (Of a modal one, only if every mode chosen targets, CR 700.2a.)
+                .is_some_and(|a| {
+                    !a.warded
+                        && a.slots.iter().all(|ids| ids.is_empty())
+                        && a.modes.as_ref().is_none_or(|m| m.iter().all(|e| e.1 > 0))
+                })
                 && triggered()
             {
                 self.note(|| "    (it has no legal target: removed from the stack)".into());
@@ -3606,7 +3738,7 @@ impl<'a> Game<'a> {
         if !announces_on_stack(&ab.trig) {
             return None;
         }
-        let slots = announce_slots(ab)?;
+        let slots = if ab.modes_announce { Vec::new() } else { announce_slots(ab)? };
         // A condition of the game's state: the targets are chosen only if it holds now (an
         // intervening "if" or an Infinity Stone not harnessed, CR 603.4); if not, nothing
         // is announced and the resolution checks it as before.
@@ -3662,7 +3794,11 @@ impl<'a> Game<'a> {
         );
         let o = std::mem::replace(&mut self.ext.forced_pick, triggered);
         let tp = std::mem::replace(&mut self.ext.that_player, pend.that_player);
-        let a = self.announce_targets_of(&ctx, ab, &slots, (pend.card, pend.back));
+        let a = if ab.modes_announce {
+            self.announce_modes(&ctx, ab, None, (pend.card, pend.back))
+        } else {
+            self.announce_targets_of(&ctx, ab, &slots, (pend.card, pend.back))
+        };
         self.ext.that_player = tp;
         self.ext.forced_pick = o;
         self.cause = outer;
@@ -5189,9 +5325,9 @@ impl<'a> Game<'a> {
             // A bite: "target creature you control deals damage equal to (twice) its power to
             // target creature an opponent controls" - your biggest creature is the source.
             Effect::Damage { to, .. }
-                if (text.contains("creature you control deals damage equal to")
-                    || text.contains("that creature deals damage equal to its power"))
-                    && !text.contains("planeswalker you control deals") =>
+                if text.contains("creature you control deals damage equal to")
+                    || text.contains("that creature deals damage equal to its power")
+                    || super::compile::walker_bites(text) =>
             {
                 self.last_excess = 0;
                 // "When one or more Equipment become attached to that creature this way"
@@ -5223,14 +5359,8 @@ impl<'a> Game<'a> {
                     self.bite_fighter(ctx)
                 } else {
                     chosen.or_else(|| {
-                        let mine = self.own_creatures(me, None);
-                        self.h_pick(
-                            me,
-                            &mine,
-                            "Which of your creatures deals the damage?",
-                            ai::best_fighter(self, me),
-                            false,
-                        )
+                        let (mine, best, ask) = self.biters(me, text);
+                        self.h_pick(me, &mine, ask, best, false)
                     })
                 };
                 // The victim announced with it, if still legal (the creature of ours gone or
@@ -5244,7 +5374,11 @@ impl<'a> Game<'a> {
                     return;
                 };
                 // (Announcing Felling Blow: with the counter it will have by then.)
-                let p = (self.perms[b].p + (grows && self.ext.announcing) as i16).max(0) as i32;
+                let p = if super::compile::walker_bites(text) {
+                    self.perms[b].loyalty as i32
+                } else {
+                    (self.perms[b].p + (grows && self.ext.announcing) as i16).max(0) as i32
+                };
                 let n = if text.contains("equal to twice its power") {
                     2 * p
                 } else {
@@ -5305,24 +5439,7 @@ impl<'a> Game<'a> {
                         _ => return,
                     }
                 }
-                // "Target planeswalker you control deals damage equal to its loyalty": none,
-                // no damage.
-                let n = if text
-                    .contains("planeswalker you control deals damage equal to its loyalty")
-                {
-                    match self
-                        .perms
-                        .iter()
-                        .filter(|x| x.ctrl as usize == me && x.is(T_PLANESWALKER))
-                        .map(|x| x.loyalty as i32)
-                        .max()
-                    {
-                        Some(l) => l,
-                        None => return,
-                    }
-                } else {
-                    self.x_value(ctx, amount)
-                };
+                let n = self.x_value(ctx, amount);
                 if n <= 0 {
                     return;
                 }
@@ -5909,11 +6026,28 @@ impl<'a> Game<'a> {
                 until_eot,
             } => {
                 let harmful = to.whose != Whose::Yours;
+                // "Creatures target player controls get -1/-1" (Gnashing of Teeth): the
+                // player, announced as it was cast, and only the creatures' effect.
+                if super::compile::shrinks_a_players_creatures(text) {
+                    if !to.mass {
+                        return;
+                    }
+                    let o = self.player_target(ctx, |g| {
+                        if g.is_human(me) {
+                            g.h_choose_opponent(me, 0, true)
+                        } else {
+                            ai::choose_opponent(g, me, 0)
+                        }
+                    });
+                    let Some(o) = o else { return };
+                    self.ext.one_player_pick = Some(o as u8);
+                }
                 let (n, np, next_turn, temporary, shrinking) =
                     self.shrink_terms(ctx, amount, to, *until_eot);
                 // (The bot aims a single -N/-N at the best creature it kills.)
                 let outer = std::mem::replace(&mut self.ext.shrinking, shrinking);
                 let ids = self.choose(ctx, to, harmful);
+                self.ext.one_player_pick = None;
                 self.ext.shrinking = outer;
                 for id in ids {
                     if let Some(i) = self.idx(id) {
@@ -10716,12 +10850,13 @@ impl<'a> Game<'a> {
                 StackKind::Spell(o)
                     if (o.list as u8, o.idx) == spell.0 && o.back == spell.1 =>
                 {
-                    Some((o.x, o.kicked, o.overloaded))
+                    let modes = o.targets.as_ref().and_then(|a| a.modes.clone());
+                    Some(((o.x, o.kicked, o.overloaded), modes))
                 }
                 _ => None,
             })
-            .unwrap_or((None, false, false));
-        self.copy_spell_as(me, spell, choices);
+            .unwrap_or(((None, false, false), None));
+        self.copy_spell_as(me, spell, choices.0, choices.1);
     }
 
     /// `copy_spell` with the original's X, kicked and overloaded given (a spell copied as
@@ -10731,6 +10866,7 @@ impl<'a> Game<'a> {
         me: usize,
         spell: (CardRef, bool),
         (x, kicked, overloaded): (Option<i32>, bool, bool),
+        modes: Option<Vec<(usize, usize)>>,
     ) {
         let c = self.card(spell.0);
         let abilities = if spell.1 {
@@ -10774,7 +10910,13 @@ impl<'a> Game<'a> {
                     goggles: None,
                     must_target: 0,
                     watch: None,
-                    targets: None,
+                    // (The modes it copies, for `Game::announce_spell`.)
+                    targets: modes.map(|m| Announced {
+                        card: spell.0,
+                        back: spell.1,
+                        modes: Some(m),
+                        ..Default::default()
+                    }),
                     spell_types: types & (T_INSTANT | T_SORCERY),
                     outer,
                     outer_split,
