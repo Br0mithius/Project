@@ -361,7 +361,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    ward for Taskmaster's copy. vs SIM 51 (c07aa18): 0 of 10k league and 10k peer logs
 //    change (7001 / 7002; no such deck plays these cards), Thanos 75 hero 18.68 vs 18.68
 //    (9465); with the cards swapped into it 11.25 vs 11.43 (9475).
-pub const SIM_VERSION: u32 = 52;
+// 53: a triggered ability's damage is aimed at something whenever a target is legal (CR
+//    603.3d): an opponent's permanent that survives it, else one of ours, or ourselves for
+//    "any target" (Bolg, Thor, The Black Arrow with every opponent out of reach). vs SIM 52
+//    (c0e5e39): league 4 / peer 5 of 10k logs change (7001 / 7002), no win rate moves;
+//    Thanos 75 hero 18.92 vs 18.92 (9479).
+pub const SIM_VERSION: u32 = 53;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

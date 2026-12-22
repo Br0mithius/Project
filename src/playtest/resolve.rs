@@ -6037,11 +6037,11 @@ impl<'a> Game<'a> {
                                 }
                                 let t1 = Target { count: 1, ..*to };
                                 // Go through `choose` for ward/protection/targeted triggers.
-                                if self
-                                    .candidates(ctx, &t1, true)
-                                    .iter()
-                                    .any(|&i| self.perms[i].id == id)
-                                {
+                                // (One of ours too: a trigger with no other, or the player's choice.)
+                                if [true, false].into_iter().any(|harmful| {
+                                    let cands = self.candidates(ctx, &t1, harmful);
+                                    cands.iter().any(|&i| self.perms[i].id == id)
+                                }) {
                                     let paid = match self.idx(id) {
                                         Some(i) if self.perms[i].ctrl as usize != me => {
                                             self.ward_target(me, i)

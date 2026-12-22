@@ -1074,6 +1074,49 @@ pub fn damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Target, n: i32)
     }
 }
 
+/// A target for `n` damage that must be aimed at something though `damage_target` wants
+/// nothing: an opponent's permanent (no ward to pay if there is a choice, then the most
+/// valuable), or one of ours (one that survives it if there is one, then the least valuable),
+/// or ourselves.
+pub fn least_bad_damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Target, n: i32) -> Hit {
+    let me = ctx.ctrl;
+    let t1 = crate::abilities::Target { count: 1, ..*to };
+    let warded = |x: &Perm| x.ward > 0 || x.card.is_some_and(|r| g.card(r).ward_cost != Default::default());
+    let survives = |x: &Perm| {
+        let left = if x.is_creature() { x.t - x.damage } else { x.loyalty };
+        x.is_creature() && x.has(INDESTRUCTIBLE) || left as i32 > n
+    };
+    let theirs = g
+        .candidates(ctx, &t1, true)
+        .into_iter()
+        .filter(|&i| g.perms[i].ctrl as usize != me)
+        .max_by(|&a, &b| {
+            let key = |i: usize| (!warded(&g.perms[i]), perm_value(g, i));
+            let (a, b) = (key(a), key(b));
+            a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+        });
+    let ours = || {
+        g.candidates(ctx, &t1, false)
+            .into_iter()
+            .filter(|&i| g.perms[i].ctrl as usize == me)
+            .max_by(|&a, &b| {
+                let key = |i: usize| (survives(&g.perms[i]), -perm_value(g, i));
+                let (a, b) = (key(a), key(b));
+                a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            })
+    };
+    if let Some(i) = theirs {
+        return Hit::Perm(g.perms[i].id);
+    }
+    let ours = ours();
+    // ("Any target" is also ourselves: rather some life than a permanent that would die.)
+    let survives = ours.is_some_and(|i| survives(&g.perms[i]));
+    if to.kind == Kind::AnyTarget && !survives && (ours.is_none() || g.players[me].life > n + 5) {
+        return Hit::Player(me);
+    }
+    ours.map_or(Hit::None, |i| Hit::Perm(g.perms[i].id))
+}
+
 /// "Target creature can't block this turn" during `p`'s combat, before blocks: the
 /// defender's creature whose block costs `p` the most (`blocker_to_stop`, as the attack
 /// planner predicts it) and what keeping it out of the fight is worth (None outside that
