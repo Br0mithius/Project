@@ -195,6 +195,13 @@ fn gaps(db: &CardDb, files: &[String]) {
                 if a.modes_announce {
                     continue;
                 }
+                // ("You may choose new targets for the copy" is no target of the ability's,
+                // and neither is what an ability in quotes targets.)
+                let own: String = a.text.split('"').step_by(2).collect();
+                let own = own.replace("choose new targets for", "").replace("casts a spell that targets", "").replace("cast a spell that targets", "").replace("spell that targets", "");
+                if !late_modes && !own.contains("target") {
+                    continue;
+                }
                 // (A spell's ability announces only as the card's one spell ability:
                 // `compile::announced_spell`.)
                 let own_spell = matches!(a.trig, Trig::Spell)

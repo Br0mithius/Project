@@ -338,7 +338,19 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    is required (Trickster's Stratagem). vs SIM 49 (4bec2d5): league 8,765 / peer 9,617 of
 //    10k logs change (7001 / 7002; most only add the choice or move its line), every deck
 //    within 0.25 SE; Thanos 75 hero 19.03 vs 18.98 (9459).
-pub const SIM_VERSION: u32 = 50;
+// 51: 22 more cards choose their targets as they go on the stack (`compile::one_card_slots`):
+//    Shuri, Bilbo's Burglar's Plot, The Eagles Are Coming!, Hidetsugu's Second Rite, Cruel
+//    Calculations, Sting, Vow to Erebor, Flourishing Grapple, Primal Witchstalker, Grim
+//    Reaper, Construct a Cosmic Cube, Doom Reigns Supreme, Inside Information, Restorative
+//    Technique, Cloak and Dagger, Heroic Feast, Divine Resilience, The Super Hero Civil War,
+//    Eagle's Rescue, Abyssal Harvester (which now needs a creature card put into a graveyard
+//    this turn, not just any), Fiery Annihilation and Soul-Shackled Zombie. "Return target
+//    ... card from your graveyard" and "destroy target token" need one to be cast or chosen
+//    (Shipwreck Dowser's trigger is removed without one), and The Vision's trigger with every
+//    mode used leaves the stack (CR 603.3c-d). vs SIM 50 (c0f81b5): league 2,067 / peer 4,611
+//    of 10k logs change (7001 / 7002), every deck within 0.4 SE; Thanos 75 hero 18.90 vs
+//    18.89 (9461).
+pub const SIM_VERSION: u32 = 51;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

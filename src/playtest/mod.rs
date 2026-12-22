@@ -967,6 +967,41 @@ impl<'a> Game<'a> {
             owners.dedup();
             return owners.len() >= 2;
         }
+        // "Return target creature card from your graveyard ..." (Decoy Ploy, Deadly Plot): a
+        // card there that fits (a mode by its own words).
+        if effects.iter().any(|e| matches!(e, E::Regrowth | E::Reanimate))
+            && compile::returns_graveyard_card(text)
+            && !text.contains("this turn")
+        {
+            let restr = a.mode_views.iter().find(|v| *v.text == *text).map_or(a.card_restr, |v| v.card_restr);
+            // ("If this spell was cast using teamwork, instead choose target creature card" -
+            // Too Evil to Stay Dead: any creature card, with the creatures to tap for it.)
+            let teamwork = text.starts_with("choose target")
+                && c.and_then(|c| c.teamwork)
+                    .is_some_and(|n| !ai::teamwork_tappers(self, p, n as i16).is_empty());
+            let restr = if teamwork {
+                Default::default()
+            } else {
+                restr
+            };
+            let d = self.dyn_values(&restr, None, p, src);
+            return if effects.contains(&E::Reanimate) {
+                ai::reanimate_choice(self, p, false, &restr, &d).is_some()
+            } else {
+                ai::regrowth_choice(self, p, text.contains("creature card"), &restr, &d).is_some()
+            };
+        }
+        // A creature card put into a graveyard this turn (Abyssal Harvester).
+        if compile::exiles_a_fresh_creature_card(text) {
+            return self.fresh_creature_card().is_some();
+        }
+        // Two artifacts of ours (Shuri); two permanents that share a type (Burglar's Plot).
+        if compile::copies_a_second_target(text) {
+            return self.perms.iter().filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT) && !x.has(SHROUD)).count() >= 2;
+        }
+        if compile::exchanges_two_targets(text) {
+            return !self.exchange_pairs(p, true).is_empty();
+        }
         // "Target opponent gains control of target permanent you control" (Harmless Offering).
         if compile::gives_a_target_away(text) {
             return self.opponents(p).into_iter().any(|o| !self.player_hexproof(o))
@@ -1032,7 +1067,9 @@ impl<'a> Game<'a> {
     ) -> bool {
         use crate::abilities::{Kind as K, Whose as W};
         // "Target Dwarf you control" (Iron Hills): a creature type names the kind.
-        let typed = t.kind == K::Other && t.restr.subtypes[0] != 0;
+        // ("Destroy target token" - The Ruinous Wrecking Crew.)
+        let typed = t.kind == K::Other
+            && (t.restr.subtypes[0] != 0 || t.restr.has(crate::restrict::TOKEN));
         if t.mass
             || t.restr.has(crate::restrict::PREV)
             || !typed
@@ -1750,6 +1787,7 @@ impl<'a> Game<'a> {
             watch.map(|w| CastWatch { live: true, ..w }),
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let outer_kicked = std::mem::replace(&mut self.ext.resolving_kicked, how.kicked);
         let oi = self.ext.announcing_id.replace(id);
         let card = ((list as u8, idx), back);
         let announced = if ab.modes_announce {
@@ -1759,6 +1797,7 @@ impl<'a> Game<'a> {
         };
         self.ext.announcing_id = oi;
         self.ext.must_target = outer_must;
+        self.ext.resolving_kicked = outer_kicked;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
         // (The stack may have grown above the spell; it is still there.)
         if let Some(k) = self.stack.iter().rposition(|x| x.id == id) {

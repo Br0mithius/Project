@@ -612,6 +612,8 @@ impl RecalcInputs {
             protect_offered: _,
             not_resolving: _,
             one_player_pick: _,
+            pair: _,
+            chosen_creature: _,
             hated: _,
             turn_no: _,
             gone: _,
@@ -2070,6 +2072,12 @@ pub struct GameExtra {
     /// Playtest lab: (our seat, how much more every opponent weighs it as a target).
     /// The player the human named for "... target player controls" (`Game::choose`).
     pub one_player_pick: Option<u8>,
+    /// The two targets of "target artifact you control becomes a copy of a second target
+    /// artifact" (Shuri), as it resolves.
+    pub pair: Option<(u32, u32)>,
+    /// "Choose target opponent and up to one target creature they control" (Cloak and
+    /// Dagger), as it resolves: the creature announced, if any.
+    pub chosen_creature: Option<Option<u32>>,
     pub hated: Option<(usize, f32)>,
     /// Counts the turns (for "you may play that card this turn / until your next turn").
     pub turn_no: u32,
@@ -7716,6 +7724,29 @@ impl<'a> Game<'a> {
             }
         }
         out
+    }
+
+    /// The creature card put into a graveyard this turn that is worth the most (owner, place):
+    /// what Abyssal Harvester exiles.
+    pub fn fresh_creature_card(&self) -> Option<(usize, usize)> {
+        self.fresh_creature_cards().into_iter().max_by(|a, b| {
+            let v = |e: &(usize, usize)| {
+                let pl = &self.players[e.0];
+                pl.cards[pl.graveyard[e.1] as usize].value
+            };
+            v(a).total_cmp(&v(b))
+        })
+    }
+
+    /// Every creature card put into a graveyard this turn (owner, place).
+    pub fn fresh_creature_cards(&self) -> Vec<(usize, usize)> {
+        (0..self.players.len())
+            .flat_map(|o| self.new_in_graveyard(o).into_iter().map(move |k| (o, k)))
+            .filter(|&(o, k)| {
+                let pl = &self.players[o];
+                pl.cards[pl.graveyard[k] as usize].is(T_CREATURE)
+            })
+            .collect()
     }
 
     pub fn alive_count(&self) -> usize {
