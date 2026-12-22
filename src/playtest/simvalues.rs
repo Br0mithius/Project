@@ -288,7 +288,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    basic land. vs PR 194 head: league 8,096 / peer 9,273 of 10k change; John (Elrond)
 //    +1.31 league / +3.03 peer from the Elrond fix, every other deck within 1.3 SE;
 //    Thanos 75 hero 18.98 vs 18.81 (9445).
-pub const SIM_VERSION: u32 = 43;
+// 44: the last league one-offs announce their targets: Secret Invasion (and, with nothing
+//    exiled, it copies nothing, not whatever left the battlefield last), Old Fat Spider
+//    Can't See Me chapter II, I Am Iron Man (anyone's artifact or creature; it needs a
+//    target, so with none of ours worth it, an opponent's creature). vs SIM 43 (2c29ea7): league
+//    3,306 / peer 3,831 of 10k logs change (7001 / 7002), every deck within 0.25 SE;
+//    Thanos 75 hero 19.09 vs 19.07 (9447).
+pub const SIM_VERSION: u32 = 44;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

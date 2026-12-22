@@ -1705,7 +1705,9 @@ impl<'a> Game<'a> {
         let outer_kind = self.effect_kind;
         for slot in slots {
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
-            let effect = &ab.effects[slot.effect];
+            // (Old Fat Spider's chapter II is read from its text, with no effect.)
+            static FROM_TEXT: Effect = Effect::Rule(String::new());
+            let effect = ab.effects.get(slot.effect).unwrap_or(&FROM_TEXT);
             self.effect_kind = match kind {
                 SlotKind::Destroy => "destroy",
                 SlotKind::Exile => "exile",
@@ -8277,8 +8279,12 @@ impl<'a> Game<'a> {
                     .unwrap_or("")
                     .to_string();
                 let model: Option<Model> = if text.contains("copy of that creature") {
-                    // The creature just exiled (Secret Invasion).
-                    self.last_left.as_ref().map(of_perm)
+                    // The creature just exiled (Secret Invasion): "up to one", so if none was,
+                    // there is nothing to copy - not whatever left the battlefield last.
+                    self.last_left
+                        .as_ref()
+                        .filter(|_| !text.contains("exile up to one") || self.ext.exiled_creatures > 0)
+                        .map(of_perm)
                 } else if text.contains("second target artifact you control") {
                     let cands: Vec<usize> = (0..self.perms.len())
                         .filter(|&i| {
@@ -12729,7 +12735,51 @@ impl<'a> Game<'a> {
             0
         };
         let ids: Vec<u32> =
-            if text.contains("target creature") || text.contains("target artifact or creature") {
+            if super::compile::makes_an_artifact_creature(text) {
+                // One target, anyone's, announced as the spell is cast (S3a).
+                let t = &*super::compile::ARTIFACT_OR_CREATURE;
+                let picked = self.perm_target(ctx, t, |g| {
+                    let grows = |i: usize| {
+                        let x = &g.perms[i];
+                        let (bp, bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
+                        let new_kw = (gains & !(x.eff_kw | x.temp_kw)).count_ones() as i16;
+                        (pt.0 + pt.1) - (bp + bt) + 2 * new_kw
+                    };
+                    let all: Vec<usize> = (0..g.perms.len())
+                        .filter(|&i| g.legal_now(ctx, t, g.perms[i].id))
+                        .collect();
+                    let mine = |i: &usize| g.perms[*i].ctrl as usize == ctx.ctrl;
+                    // The bot's: the one of ours that grows the most. With none, the spell
+                    // still needs a target: the opposing one it shrinks the most, or any.
+                    let best = all
+                        .iter()
+                        .copied()
+                        .filter(|i| mine(i) && grows(*i) > 0)
+                        .max_by_key(|&i| grows(i))
+                        .or_else(|| {
+                            all.iter()
+                                .copied()
+                                .filter(|i| !mine(i) && g.perms[*i].is_creature())
+                                .min_by_key(|&i| grows(i))
+                        })
+                        .or_else(|| all.first().copied());
+                    // (The player at the table picks among every legal target.)
+                    g.h_pick(
+                        ctx.ctrl,
+                        &all,
+                        &format!("Which creature becomes {}/{}?", pt.0, pt.1),
+                        best,
+                        false,
+                    )
+                });
+                if self.ext.announcing {
+                    return;
+                }
+                let id = picked.map(|i| self.perms[i].id);
+                self.last_targets = id.into_iter().collect();
+                self.targeted = true;
+                id.into_iter().collect()
+            } else if text.contains("target creature") {
                 // Small (1/1, 0/0) is for an opponent's creature; big for ours, the one it
                 // grows the most (and the keywords it gains count).
                 let harmful = pt.0 + pt.1 <= 2;
@@ -12750,20 +12800,7 @@ impl<'a> Game<'a> {
                         let new_kw = (gains & !(x.eff_kw | x.temp_kw)).count_ones() as i16;
                         (pt.0 + pt.1) - (bp + bt) + 2 * new_kw
                     };
-                    let mut all = self.candidates(ctx, &t, false);
-                    // "Target artifact or creature" (I Am Iron Man): a noncreature artifact
-                    // is a legal target too, and becomes the creature.
-                    if text.contains("target artifact or creature") {
-                        let arts = Target {
-                            kind: Kind::Artifact,
-                            ..t.clone()
-                        };
-                        for i in self.candidates(ctx, &arts, false) {
-                            if !all.contains(&i) {
-                                all.push(i);
-                            }
-                        }
-                    }
+                    let all = self.candidates(ctx, &t, false);
                     let best = all
                         .iter()
                         .copied()

@@ -2446,3 +2446,95 @@ fn wiccan_announces_its_blink() {
     g.run_pending();
     assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && !x.is_creature()).count(), 1);
 }
+
+/// Secret Invasion: the creature it exiles is announced as the trigger goes on the stack,
+/// never the enchanted one; the enchanted creature becomes a copy of it.
+#[test]
+fn secret_invasion_announces_the_creature_it_exiles() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("Secret Invasion").unwrap().clone(),
+        card("Drake", "{2}{U}", "Creature — Drake", "Flying", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "Trample", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'U');
+    let drake = put(&mut g, 0, 2);
+    let giant = put(&mut g, 1, 3);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(g.idx(giant).is_none(), "{log:#?}");
+    assert_eq!((perm(&g, drake).p, perm(&g, drake).t), (5, 5), "{log:#?}");
+    assert!(at(&log, "targets Giant") < at(&log, "exile up to one target creature other"), "{log:#?}");
+}
+
+/// Secret Invasion with no other creature to exile ("up to one"): the enchanted creature
+/// stays itself, and doesn't copy whatever left the battlefield last.
+#[test]
+fn secret_invasion_with_nothing_exiled_copies_nothing() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("Secret Invasion").unwrap().clone(),
+        card("Drake", "{2}{U}", "Creature — Drake", "Flying", Some(("2", "2"))),
+        card("Giant", "{4}{G}", "Creature — Giant", "Trample", Some(("5", "5"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 3, 'U');
+    let drake = put(&mut g, 0, 2);
+    let giant = put(&mut g, 1, 3);
+    let i = g.idx(giant).unwrap();
+    g.destroy(i);
+    g.players[0].hand = vec![1];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!((perm(&g, drake).p, perm(&g, drake).t), (2, 2), "still a Drake");
+}
+
+/// Old Fat Spider Can't See Me, chapter II: its creature is announced with the trigger.
+#[test]
+fn old_fat_spider_chapter_two_announces_its_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Old Fat Spider Can't See Me").unwrap().clone(),
+        card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let ogre = put(&mut g, 1, 1);
+    let saga = put(&mut g, 0, 0);
+    let k = ability_of(&g, saga, |a| a.text.starts_with("ii "));
+    g.log = Some(Vec::new());
+    fire(&mut g, saga, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ogre") < at(&log, "ii \u{2014} prevent all damage"), "{log:#?}");
+    assert!(perm(&g, ogre).kw & compile::NO_DAMAGE_BY != 0, "{log:#?}");
+}
+
+/// I Am Iron Man: its artifact or creature is announced as it is cast. With nothing of ours
+/// it can go on, it still needs a target: the opponent's creature it shrinks.
+#[test]
+fn i_am_iron_man_announces_its_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Island").unwrap().clone(),
+        db.get("I Am Iron Man").unwrap().clone(),
+        card("Relic", "{6}", "Artifact", "", None),
+        card("Giant", "{4}{G}", "Creature — Giant", "", Some(("7", "7"))),
+    ]);
+    for ours in [true, false] {
+        let mut g = game(&[&d, &d]);
+        lands(&mut g, 0, 3, 'U');
+        let giant = put(&mut g, 1, 3);
+        let relic = ours.then(|| put(&mut g, 0, 2));
+        g.players[0].hand = vec![1];
+        g.log = Some(Vec::new());
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        let log = logged(&mut g);
+        let (id, name) = relic.map_or((giant, "Giant"), |r| (r, "Relic"));
+        let x = perm(&g, id);
+        assert!(x.is_creature() && x.has(FLYING) && (x.p, x.t) == (4, 4), "{log:#?}");
+        assert!(at(&log, &format!("targets {name}")) < at(&log, "resolves I Am Iron Man"), "{log:#?}");
+    }
+}

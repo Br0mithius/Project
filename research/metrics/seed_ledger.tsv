@@ -225,3 +225,6 @@ hero	9431	9431	Learned evaluator PR identity: baseline 4k hero + 2k peer, main 4
 policy_ab	104100	104100	Learned evaluator (author): T75 one seat, 8k, LV_KW / LV_ROCK	2026-12-18	-5.58 +- 0.31 / -2.69 +- 0.24; dropped
 deep_hint_ab	103438	104037	PR 197 reviewer: odd/even hint replication (PROMPT filter), 600 paired games	2026-12-18	-0.17 +- 0.96 (pooled with author +1.08 +- 0.70); next free deep_hint_ab 104038
 identity	7749	7750	PR 201 reviewer: reflexive-needs-action identity, 10k league + 10k peer vs main 2a06529	2026-12-18	results checksums identical
+hero	9447	9447	SIM 44 (author): Thanos 75 hero 20k, main 2c29ea7 vs SIM 44	2026-12-22	19.09 vs 19.07
+fuzz	682	684	SIM 44 (author): human_fuzz 300x3 league decks + Thanos 75 with the 3 cards	2026-12-22	0 failures
+checked	9524	9524	SIM 44 (author): checked verify-recalc smoke hero 3,000	2026-12-22	no panic
