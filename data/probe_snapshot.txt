@@ -12880,6 +12880,7 @@ ABILITIES:
   Spell: "the owner of target creature an opponent controls puts it into their library second from the top or on the bottom. then up to one target creature you control connives."
       -> You: library -1, graveyard +1
       -> Opp A: library +1
+      -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1
       -> Opp A's Dragon left the battlefield
 
 Troll Negotiations | {2}{G}{G} | Sorcery

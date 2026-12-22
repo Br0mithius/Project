@@ -938,8 +938,9 @@ impl<'a> Game<'a> {
         self.effects_targets_exist(p, c, src, a, &a.text, &a.effects)
     }
 
-    /// Has the first target among `effects` (of ability `a`, or one of its modes, worded
-    /// `text`) a legal choice for `p`?
+    /// Has every target among `effects` (of ability `a`, or one of its modes, worded `text`)
+    /// a legal choice for `p` (CR 601.2c)? (Only the first, when the others belong to what
+    /// happens "when you do" or "if you do".)
     pub fn effects_targets_exist(
         &self,
         p: usize,
@@ -949,12 +950,30 @@ impl<'a> Game<'a> {
         text: &str,
         effects: &[crate::abilities::Effect],
     ) -> bool {
-        use crate::abilities::{Effect as E, Kind as K, Whose as W};
+        use crate::abilities::Effect as E;
         if !text.contains("target") || text.contains("up to") {
             return true;
         }
-        // The first target the ability names.
-        let first = effects.iter().find_map(|e| match e {
+        // "Two target creatures controlled by different players" (Run Away Together).
+        if compile::bounces_two_players_creatures(text) {
+            let ctx = self.target_ctx(p, c, src, a, text);
+            let t = &*compile::ANY_CREATURE;
+            let mut owners: Vec<u8> = [true, false]
+                .into_iter()
+                .flat_map(|harmful| self.candidates(&ctx, t, harmful))
+                .map(|i| self.perms[i].ctrl)
+                .collect();
+            owners.sort_unstable();
+            owners.dedup();
+            return owners.len() >= 2;
+        }
+        // "Target opponent gains control of target permanent you control" (Harmless Offering).
+        if compile::gives_a_target_away(text) {
+            return self.opponents(p).into_iter().any(|o| !self.player_hexproof(o))
+                && self.perms.iter().any(|x| x.ctrl as usize == p);
+        }
+        let later = text.contains("when you do") || text.contains("if you do");
+        let named = effects.iter().filter_map(|e| match e {
             E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true)),
             E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true)),
             E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true)),
@@ -971,9 +990,34 @@ impl<'a> Game<'a> {
             }
             _ => None,
         });
-        let Some((t, harmful)) = first else {
-            return true;
-        };
+        // ("Target creature you control deals damage equal to its power to ..." - Bite Down -
+        // and "fights ...": the effect holds only the other creature.)
+        if (compile::bites(text) || text.contains("target creature you control fights "))
+            && !self.one_target_exists(p, c, src, a, text, &compile::OWN_CREATURE, false)
+        {
+            return false;
+        }
+        // (No more of them than the text has targets: "put a +1/+1 counter on a creature you
+        // control" isn't one.)
+        let n = if later { 1 } else { text.matches("target").count() };
+        named
+            .take(n)
+            .all(|(t, harmful)| self.one_target_exists(p, c, src, a, text, t, harmful))
+    }
+
+    /// Has the target `t` a legal choice? (True for what isn't one permanent.)
+    #[allow(clippy::too_many_arguments)]
+    fn one_target_exists(
+        &self,
+        p: usize,
+        c: Option<&SimCard>,
+        src: Option<u32>,
+        a: &SimAbility,
+        text: &str,
+        t: &crate::abilities::Target,
+        harmful: bool,
+    ) -> bool {
+        use crate::abilities::{Kind as K, Whose as W};
         // "Target Dwarf you control" (Iron Hills): a creature type names the kind.
         let typed = t.kind == K::Other && t.restr.subtypes[0] != 0;
         if t.mass
@@ -994,7 +1038,21 @@ impl<'a> Game<'a> {
         {
             return true;
         }
-        let ctx = resolve::Ctx {
+        let ctx = self.target_ctx(p, c, src, a, text);
+        !self.candidates(&ctx, t, harmful).is_empty()
+            || t.whose == W::Any && !self.candidates(&ctx, t, !harmful).is_empty()
+    }
+
+    /// What `candidates` reads to say what ability `a`, worded `text`, could target.
+    fn target_ctx<'c>(
+        &self,
+        p: usize,
+        c: Option<&'c SimCard>,
+        src: Option<u32>,
+        a: &SimAbility,
+        text: &'c str,
+    ) -> resolve::Ctx<'c> {
+        resolve::Ctx {
             ctrl: p,
             src,
             snap: None,
@@ -1009,9 +1067,7 @@ impl<'a> Game<'a> {
             paid: None,
             teamwork: false,
             about: None,
-        };
-        !self.candidates(&ctx, t, harmful).is_empty()
-            || t.whose == W::Any && !self.candidates(&ctx, t, !harmful).is_empty()
+        }
     }
 
     /// Creatures (convoke) or artifacts (improvise) that could be tapped to help pay.

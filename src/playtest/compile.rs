@@ -1841,6 +1841,8 @@ pub fn targets_one_player(text: &str, e: &Effect) -> bool {
     // The words below are read in what the ability does, not in its trigger condition
     // ("whenever you draw your second card each turn, target player mills three cards").
     let does = after_trigger(body);
+    // ("When ~ enters, if you cast it, target opponent reveals ..." - Null Summoner.)
+    let does = does.strip_prefix("if you cast it, ").unwrap_or(does);
     let ok_effect = match e {
         Effect::Drain { each, .. } => !*each,
         Effect::Mill { .. } | Effect::Draw { .. } => true,
@@ -2108,6 +2110,32 @@ pub(crate) fn grows_then_bites(text: &str) -> bool {
         && text.matches("target").count() == 2
 }
 
+/// "Double the number of each kind of counter on up to two target creatures and/or artifacts
+/// you control" (Zimone, Paradox Sculptor): one slot of up to two ids.
+pub(crate) fn doubles_two_targets(text: &str) -> bool {
+    text.contains("double the number of each kind of counter on up to two target creatures and/or artifacts you control")
+        && text.matches("target").count() == 1
+}
+
+/// "Untap target attacking creature. It can't be blocked this turn" (Kiora of Salt and Sand).
+pub(crate) fn unblocks_the_untapped(text: &str) -> bool {
+    text.trim_end_matches('.').ends_with("untap target attacking creature. it can't be blocked this turn")
+}
+
+/// "Choose target nonland permanent. Its owner may put it on the top of their library ..."
+/// (Clash of Elements).
+fn offers_the_top(text: &str) -> bool {
+    text.starts_with("choose target nonland permanent. its owner may put it on the top of their library. ")
+        && text.matches("target").count() == 1
+}
+
+/// "The owner of target creature an opponent controls puts it into their library ... Then up
+/// to one target creature you control connives" (Trickster's Stratagem): theirs, then ours.
+pub(crate) fn tucks_and_connives(text: &str) -> bool {
+    text.starts_with("the owner of target creature an opponent controls puts it into their library ")
+        && text.trim_end_matches('.').ends_with(". then up to one target creature you control connives")
+}
+
 /// "Untap up to two target lands" (Garruk, Curse Breaker): one slot of up to two ids.
 pub(crate) fn untaps_target_lands(text: &str) -> bool {
     text.contains("untap up to two target lands") && text.matches("target").count() == 1
@@ -2295,13 +2323,15 @@ pub fn targets_on_its_own(ab: &SimAbility) -> bool {
 /// through `Game::perm_target`.
 pub fn untaps_one_target(text: &str) -> bool {
     let does = after_trigger(text.split_once(": ").map_or(text, |x| x.1));
+    // ("If you've activated a loyalty ability this turn" - Kiora: the trigger's condition.)
+    let does = does.strip_prefix("if you've activated a loyalty ability this turn, ").unwrap_or(does);
     let mut parts = does.trim_end_matches('.').splitn(2, ". ");
     let first = parts.next().unwrap_or("");
     let rest = parts.next().unwrap_or("");
     (first.starts_with("untap target ") || first.starts_with("untap another target "))
         && does.matches("target").count() == 1
         && !first.contains(" and ")
-        && (rest.is_empty() || rest.starts_with("if that creature is a "))
+        && (rest.is_empty() || rest.starts_with("if that creature is a ") || rest == "it can't be blocked this turn")
 }
 
 /// "Exile (up to one) target card from a graveyard" and perhaps "if it was a creature
@@ -2482,7 +2512,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     // whether it was, `Pending::kicked`.)
     if !matches!(ab.cond, Cond::Always)
         && !(announces_on_stack(&ab.trig)
-            && (cond_of_state(&ab.cond) || matches!(ab.cond, Cond::Kicked)))
+            && (cond_of_state(&ab.cond) || matches!(ab.cond, Cond::Kicked | Cond::WasCast)))
         // (A spell's kicker, gift or teamwork is known as it is cast: `announced_spell_as`.)
         && !(matches!(ab.trig, Trig::Spell) && spell_cond(&ab.cond, CastAs::default()).is_some())
     {
@@ -2930,6 +2960,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::Blink if only && blinks_artifact_or_creature(text) => {
                 Some((&*NONTOKEN_ARTIFACT_OR_CREATURE, SlotKind::Blink))
             }
+            Effect::Rule(l) if only && l == "doubles counters" && doubles_two_targets(text) => {
+                Some((&*OWN_PERMANENT, SlotKind::Perm))
+            }
             Effect::Untap(_) if only && untaps_target_lands(text) => Some((&*ANY_LAND, SlotKind::Perm)),
             Effect::Rule(l) if only && l == "recycles a graveyard card" && recycles_one_card(text) => {
                 Some((&*GRAVEYARD_CARD, SlotKind::Card))
@@ -3067,7 +3100,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
         // "Target villain you control connives": the draw and discard (`Effect::Loot`) take
         // no target; the +1/+1 counter after them goes on the target.
-        if matches!(e, Effect::Loot) && text.contains(" connives") {
+        if matches!(e, Effect::Loot) && text.contains(" connives") && !tucks_and_connives(text) {
             continue;
         }
         // "Target creature gains \"when ~ dies, return it ...\"": the creature the pump
@@ -3127,7 +3160,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
-            Effect::Untap(t) if only && untaps_one_target(text) => {
+            // "Untap target attacking creature. It can't be blocked this turn" (Kiora).
+            Effect::Grant { .. } if k == 1 && unblocks_the_untapped(text) => continue,
+            Effect::Untap(t) if (only || unblocks_the_untapped(text)) && untaps_one_target(text) => {
                 out.push(slot(t, false, SlotKind::Perm));
                 continue;
             }
@@ -3174,6 +3209,17 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
+            // "Its owner may put it on the top of their library. If they do, ~ deals 2 damage to
+            // them" (Clash of Elements): the damage is the bounce's own.
+            Effect::Bounce(t) if k == 0 && offers_the_top(text) => (t, true, SlotKind::Pick),
+            Effect::Damage { .. } if offers_the_top(text) => continue,
+            // "... Then up to one target creature you control connives" (Trickster's Stratagem).
+            Effect::Bounce(t) if k == 0 && tucks_and_connives(text) => (t, true, SlotKind::Pick),
+            Effect::Loot if tucks_and_connives(text) => {
+                out.push(slot(&*OWN_CREATURE, false, SlotKind::Perm));
+                continue;
+            }
+            Effect::PlusCounters { .. } if tucks_and_connives(text) => continue,
             // "Return target creature to its owner's hand" (Unsummon): a plain pick.
             Effect::Bounce(t) if (only || bounce_riders) && bounces_one_target(text) => {
                 (t, t.whose != Whose::Yours, SlotKind::Pick)
@@ -3351,6 +3397,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::HasPlaneswalker
         | Cond::HasShield
         | Cond::JaceLoyalty(_)
+        | Cond::LoyaltyActivated
         | Cond::LifeAboveStart(_)
         | Cond::LifeAtLeast(_)
         | Cond::MyTurn
@@ -3388,7 +3435,6 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::HadOtherCounters
         | Cond::Kicked
         | Cond::LastLeftWasYours
-        | Cond::LoyaltyActivated
         | Cond::LoyaltyCostAtLeast(_)
         | Cond::NthResolution(_)
         | Cond::Storied

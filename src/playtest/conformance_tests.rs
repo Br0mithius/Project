@@ -3618,3 +3618,174 @@ fn a_basic_land_is_not_a_nonland_permanent() {
     let pick = ai::sacrifice_choice_r(&g, 0, T_NONLAND, &Default::default());
     assert_eq!(pick, g.idx(cub));
 }
+
+/// CR 601.2c: a spell needs a legal choice for each of its targets. Run Away Together needs
+/// two players' creatures, Harmless Offering an opponent without hexproof, Felling Blow and
+/// Bite Down a creature on each side.
+#[test]
+fn a_spell_needs_all_of_its_targets() {
+    let db = db();
+    let d = prep(&[
+        db.get("Run Away Together").unwrap().clone(),
+        db.get("Harmless Offering").unwrap().clone(),
+        db.get("Felling Blow").unwrap().clone(),
+        db.get("Bite Down").unwrap().clone(),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        card("Leyline", "{2}", "Enchantment", "You have hexproof.", None),
+    ]);
+    // (card, ours, theirs, castable)
+    let ox: &[u16] = &[4];
+    let cases: [(usize, &[u16], &[u16], bool); 11] = [
+        (0, &[], &[4, 4], false),
+        (0, &[4, 4], &[], false),
+        (0, ox, ox, true),
+        (1, ox, &[5], false),
+        (1, ox, &[], true),
+        (2, ox, &[], false),
+        (2, &[], ox, false),
+        (2, ox, ox, true),
+        (3, ox, &[], false),
+        (3, &[], ox, false),
+        (3, ox, ox, true),
+    ];
+    for (c, mine, theirs, ok) in cases {
+        let mut g = game(&[&d, &d]);
+        for &x in mine {
+            put(&mut g, 0, x);
+        }
+        for &x in theirs {
+            put(&mut g, 1, x);
+        }
+        let card = &d.cards[c];
+        assert_eq!(g.targets_exist(0, card, &card.abilities), ok, "{} {mine:?} {theirs:?}", card.name);
+    }
+}
+
+/// Run Away Together leaves the creature that gained hexproof in response (CR 608.2b); Felling
+/// Blow aims at what its creature kills with the counter on it.
+#[test]
+fn run_away_and_felling_blow_judge_their_targets() {
+    let db = db();
+    let shy = "Whenever this creature becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.";
+    let d = prep(&[
+        db.get("Run Away Together").unwrap().clone(),
+        db.get("Felling Blow").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        Card::basic_land("Forest", 'G'),
+        bear("Cub", "Creature \u{2014} Bear"),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", shy, Some(("5", "5"))),
+        card("Imp", "{1}{G}", "Creature \u{2014} Imp", "", Some(("3", "3"))),
+        card("Elk", "{6}{G}", "Creature \u{2014} Elk", "", Some(("4", "4"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'U');
+    let cub = put(&mut g, 0, 4);
+    let ox = put(&mut g, 1, 5);
+    g.players[0].hand = vec![0];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ox") < at(&log, "resolves Run Away Together"), "{log:#?}");
+    assert!(g.idx(ox).is_some() && g.idx(cub).is_none(), "{log:#?}");
+
+    // Felling Blow: our 3/3 will be a 4/4 as it bites, so the 4/4 is worth aiming at.
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    lands(&mut g, 0, 4, 'G');
+    put(&mut g, 0, 6);
+    let elk = put(&mut g, 1, 7);
+    let cub = put(&mut g, 1, 4);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(g.idx(elk).is_none() && g.idx(cub).is_some(), "{log:#?}");
+}
+
+/// Kiora, Zimone, Null Summoner, Clash of Elements and Trickster's Stratagem choose their
+/// targets as they go on the stack, and do what they say to those.
+#[test]
+fn five_more_cards_announce() {
+    let db = db();
+    let d = prep(&[
+        db.get("Kiora of Salt and Sand").unwrap().clone(),
+        db.get("Zimone, Paradox Sculptor").unwrap().clone(),
+        db.get("Null Summoner").unwrap().clone(),
+        db.get("Clash of Elements").unwrap().clone(),
+        db.get("Trickster's Stratagem").unwrap().clone(),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        bear("Cub", "Creature \u{2014} Bear"),
+        Card::basic_land("Island", 'U'),
+        Card::basic_land("Mountain", 'R'),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let new = || {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for c in ['U', 'R', 'B'] {
+            lands(&mut g, 0, 5, c);
+        }
+        g
+    };
+    let mut g = new();
+    let kiora = put(&mut g, 0, 0);
+    let ox = put(&mut g, 0, 5);
+    let cub = put(&mut g, 0, 6);
+    let i = g.idx(ox).unwrap();
+    (g.perms[i].attacking, g.perms[i].tapped) = (true, true);
+    g.players[0].loyalty_turn = true;
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, kiora, |a| a.text.contains("untap target attacking"));
+    fire(&mut g, kiora, k);
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ox") < at(&log, "resolves"), "{log:#?}");
+    assert!(!perm(&g, ox).tapped && perm(&g, ox).has(UNBLOCKABLE), "{log:#?}");
+    assert!(!perm(&g, cub).has(UNBLOCKABLE) && !perm(&g, kiora).has(UNBLOCKABLE), "{log:#?}");
+
+    let mut g = new();
+    let zimone = put(&mut g, 0, 1);
+    let ids = [put(&mut g, 0, 5), put(&mut g, 0, 6)];
+    for (id, n) in ids.into_iter().zip([3, 2]) {
+        let i = g.idx(id).unwrap();
+        g.perms[i].counters = n;
+    }
+    g.log = Some(Vec::new());
+    let k = ability_of(&g, zimone, |a| a.text.contains("double the number"));
+    fire(&mut g, zimone, k);
+    let log = logged(&mut g);
+    let done = at(&log, "resolves");
+    assert!(at(&log, "targets Ox") < done && at(&log, "targets Cub") < done, "{log:#?}");
+    assert_eq!(ids.map(|x| perm(&g, x).counters), [6, 4], "{log:#?}");
+
+    let mut g = new();
+    g.players[0].hand = vec![2];
+    g.players[1].hand = vec![5];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(at(&log, "targets P1") < at(&log, "resolves Null Summoner: when"), "{log:#?}");
+    assert!(g.players[1].hand.is_empty(), "{log:#?}");
+
+    let mut g = new();
+    let ox = put(&mut g, 1, 5);
+    g.players[0].hand = vec![3];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    assert!(at(&log, "targets Ox") < at(&log, "resolves Clash"), "{log:#?}");
+    assert!(g.idx(ox).is_none(), "{log:#?}");
+
+    // The Cub connives: a nonland card discarded, so a counter - on it, not lost.
+    let mut g = new();
+    let ox = put(&mut g, 1, 5);
+    let cub = put(&mut g, 0, 6);
+    g.players[0].hand = vec![4];
+    g.players[0].library = vec![5; 5];
+    g.log = Some(Vec::new());
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let log = logged(&mut g);
+    let done = at(&log, "resolves Trickster");
+    assert!(at(&log, "targets Ox") < done && at(&log, "targets Cub") < done, "{log:#?}");
+    assert!(g.idx(ox).is_none() && perm(&g, cub).counters == 1, "{log:#?}");
+}
