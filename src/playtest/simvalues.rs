@@ -357,10 +357,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    hexproof), Uldaros Theorix and Biogenic Upgrade (the split too, CR 601.2d); Bolg's
 //    damage, Thorin's and Seasoned Cryomancer's taps are reflexive triggers with their own
 //    targets (CR 603.12). An Adventure that doesn't resolve goes to the graveyard, not to
-//    exile (CR 608.2b, 715.3d). The bot pays a ward for
-//    Taskmaster's copy only when it is worth it. vs SIM 51 (c07aa18): 0 of 10k league and
-//    10k peer logs change (7001 / 7002; no such deck plays these cards), Thanos 75 hero
-//    18.68 vs 18.68 (9465); with the cards swapped into it 11.59 vs 11.87.
+//    exile (CR 608.2b, 715.3d). The bot pays no
+//    ward for Taskmaster's copy. vs SIM 51 (c07aa18): 0 of 10k league and 10k peer logs
+//    change (7001 / 7002; no such deck plays these cards), Thanos 75 hero 18.68 vs 18.68
+//    (9465); with the cards swapped into it 11.25 vs 11.43 (9475).
 pub const SIM_VERSION: u32 = 52;
 
 pub const FILE: &str = "sim_card_values.tsv";
