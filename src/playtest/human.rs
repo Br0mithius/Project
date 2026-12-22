@@ -3289,13 +3289,14 @@ impl<'a> Game<'a> {
     }
 
     /// "N damage divided as you choose among any number of targets", "distribute three +1/+1
-    /// counters among ..." (`what` is divided): the bot's plan (permanent id, amount), or the targets and amounts the player at the table names.
+    /// counters among ..." (`what` is divided among at least `min`): the bot's plan (permanent id, amount), or the targets and amounts the player at the table names.
     pub(crate) fn h_divide(
         &self,
         me: usize,
         cands: &[usize],
         total: i32,
         what: &str,
+        min: usize,
         plan: Vec<(u32, i32)>,
     ) -> Vec<(u32, i32)> {
         if !self.is_human(me) || cands.is_empty() || total <= 0 {
@@ -3307,7 +3308,7 @@ impl<'a> Game<'a> {
             cands,
             &format!("Divide {total} {what}: choose the targets"),
             &bot,
-            0,
+            min,
             total as usize,
         );
         let mut left = total;

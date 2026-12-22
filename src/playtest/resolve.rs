@@ -5793,7 +5793,7 @@ impl<'a> Game<'a> {
                                 all.push(i);
                             }
                         }
-                        self.h_divide(me, &all, n, "damage", plan)
+                        self.h_divide(me, &all, n, "damage", 0, plan)
                     } else {
                         plan
                     };
@@ -7661,7 +7661,7 @@ impl<'a> Game<'a> {
                             all.push(i);
                         }
                     }
-                    self.h_divide(me, &all, amount.n, "+1/+1 counters", bot)
+                    self.h_divide(me, &all, amount.n, "+1/+1 counters", 1, bot)
                 };
                 if self.ext.announcing {
                     for (id, k) in plan {
@@ -13319,14 +13319,16 @@ impl<'a> Game<'a> {
         let on: Vec<usize> = (0..self.perms.len())
             .filter(|&i| i != s && self.perms[i].is_creature() && self.legal_now(ctx, any, self.perms[i].id))
             .collect();
-        // (The bot: not one whose ward it can't pay, or that isn't worth it.)
-        let mut theirs = self.candidates(ctx, any, true);
-        theirs.retain(|&i| ai::copy_worth_ward(self, me, s, i));
+        // (The bot pays no ward for a copy that lasts one turn cycle: measured, never paying
+        // beats weighing the price, +0.14 ± 0.03 with Taskmaster in Thanos 75.)
+        let warded = |x: &Perm| {
+            x.ward > 0 || x.card.is_some_and(|r| self.card(r).ward_cost != Default::default())
+        };
         let mut best = size(s);
         let mut bot: Option<usize> = None;
         for (k, &i) in on.iter().enumerate() {
             let x = &self.perms[i];
-            if size(i) >= best && (bot.is_some() || size(i) > best) && (x.ctrl as usize == me || theirs.contains(&i)) {
+            if size(i) >= best && (bot.is_some() || size(i) > best) && (x.ctrl as usize == me || !warded(x)) {
                 (best, bot) = (size(i), Some(k));
             }
         }

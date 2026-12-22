@@ -5444,26 +5444,21 @@ fn biogenic_upgrade_announces_the_split() {
     assert_eq!(perm(&g, left).counters, 0);
 }
 
-/// Taskmaster's target is "up to one": the bot pays a ward only for a body better than his
-/// own by more than the ward costs.
+/// Taskmaster's target is "up to one", for one turn cycle: the bot pays no ward for it, and
+/// copies the next best body instead.
 #[test]
-fn taskmaster_pays_a_ward_only_when_it_is_worth_it() {
+fn the_bots_taskmaster_pays_no_ward() {
     let db = db();
-    let mut cards = vec![db.get("Taskmaster, Mercenary Mimic").unwrap().clone()];
-    cards.extend(["Ward \u{2014} Pay 1 life.", "Ward \u{2014} Pay 15 life."].map(|w| {
-        card("Giant", "{6}{G}", "Creature \u{2014} Giant", w, Some(("9", "9")))
-    }));
-    let d = prep(&cards);
-    for (giant, copied) in [(1, true), (2, false)] {
-        let mut g = modal_game_of(&d);
-        let task = put(&mut g, 0, 0);
-        let foe = put(&mut g, 1, giant);
-        let life = 17;
-        g.players[0].life = life;
-        announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |_, a| {
-            assert_eq!(a.slots, [if copied { vec![foe] } else { vec![] }]);
-        });
-        assert_eq!(g.players[0].life < life, copied);
-        assert_eq!(perm(&g, task).base_p == 9, copied);
-    }
+    let giant = card("Giant", "{6}{G}", "Creature \u{2014} Giant", "Ward \u{2014} Pay 1 life.", Some(("9", "9")));
+    let d = prep(&[db.get("Taskmaster, Mercenary Mimic").unwrap().clone(), giant, card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5")))]);
+    let mut g = modal_game_of(&d);
+    let task = put(&mut g, 0, 0);
+    put(&mut g, 1, 1);
+    let ox = put(&mut g, 1, 2);
+    let life = g.players[0].life;
+    announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |_, a| assert_eq!(a.slots, [vec![ox]]));
+    assert_eq!(g.players[0].life, life);
+    // One of his controller's own has no ward to pay.
+    let mine = put(&mut g, 0, 1);
+    announce_then(&mut g, 0, "becomes a copy", Some(task), PLAIN, |_, a| assert_eq!(a.slots, [vec![mine]]));
 }

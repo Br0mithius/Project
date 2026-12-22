@@ -288,3 +288,8 @@ hero	9464	9464	PR 209 reviewer: Thanos 75 hero	2026-12-22	18.98 vs 18.97
 hero	9465	9465	SIM 52 (author): Thanos 75 hero 20k vs main c07aa18	2026-12-22	18.68 vs 18.68; the same list with the cards swapped in 11.59 vs 11.87 (SE 0.23)
 fuzz	716	718	SIM 52 (author): checked human_fuzz 100x3 with the last late cards	2026-12-22	0 failures
 checked	9536	9536	SIM 52 (author): checked verify-recalc smoke hero 3,000, the last late cards	2026-12-22	no panic
+identity	7773	7774	PR 210 reviewer: SIM 52 (844b228e) identity, 10k league + 10k peer vs main c07aa18	2026-12-22	0 logs change
+builder_gate	1080	1081	PR 210 reviewer: paired Thanos 75 gate	2026-12-22	identical to main
+hero	9466	9466	PR 210 reviewer: Thanos 75 hero	2026-12-22	19.11 vs 19.11
+hero	9467	9470	PR 210 reviewer: Thanos 75 with the seven late cards swapped in, PR minus main	2026-12-22	-0.30, -0.27, -0.23, -0.19
+hero	9471	9474	PR 210 reviewer: Thanos 75 with Taskmaster only, PR minus main; never paying a ward minus copy_worth_ward	2026-12-22	-0.31, -0.23, -0.18, -0.16; +0.23, +0.10, +0.13, +0.09

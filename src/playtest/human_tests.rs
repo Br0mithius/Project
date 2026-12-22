@@ -4245,7 +4245,8 @@ fn biogenic_upgrade_lets_the_player_split_the_counters() {
     let (cub, wurm) = (put(&mut g, 0, 2), put(&mut g, 0, 3));
     g.players[0].hand = vec![1];
     human(&mut g, |ask, _| match ask {
-        Ask::Pick { prompt, options, .. } if prompt.contains("+1/+1 counters") => {
+        Ask::Pick { prompt, options, min, .. } if prompt.contains("+1/+1 counters") => {
+            assert_eq!(*min, 1, "one, two, or three targets");
             Answer::Pick(vec![option(options, "Cub"), option(options, "Wurm")])
         }
         Ask::Number { prompt, min, max, .. } => {
@@ -4290,4 +4291,50 @@ fn bolg_sacrifices_and_aims_as_the_player_says() {
     assert!(g.idx(cub).is_none(), "{log:#?}");
     assert!(log.iter().any(|l| l.contains("a reflexive trigger")), "{log:#?}");
     assert_eq!((perm(&g, wurm).damage, perm(&g, imp).damage), (3, 0), "{log:#?}");
+}
+
+/// Uldaros Theorix: the player at the table may target cards worth more than 6 mana in all,
+/// but casts copies only up to that; a choice over it falls back to what fits.
+#[test]
+fn uldaros_casts_no_more_than_six_mana_of_copies() {
+    let db = db();
+    let d = prep(&[
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Cub", "{4}", "Creature — Bear", "", Some(("2", "2"))),
+        card("Ring", "{4}", "Artifact", "", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].graveyard = vec![1, 2];
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => Answer::Pick((0..options.len()).collect()),
+        Ask::YesNo { .. } => Answer::Yes(true),
+        _ => Answer::Pass,
+    });
+    let i = g.enter_card(0, 0, 0, false).unwrap();
+    g.ext.last_cast_perm = Some(g.perms[i].id);
+    let source = Some(g.perms[i].id);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("of each card type")).unwrap();
+    g.pending.clear();
+    g.pending.push(Pending {
+        ctrl: 0,
+        source,
+        card: (0, 0),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: None,
+        cast: false,
+        that_player: None,
+        reflexive: false,
+    });
+    g.run_pending();
+    assert!(g.players[0].graveyard.is_empty(), "both targeted and exiled");
+    assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "one copy of 4 mana");
 }
