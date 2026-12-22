@@ -1459,6 +1459,9 @@ pub fn spell_cond(c: &Cond, how: CastAs) -> Option<bool> {
         Cond::Gift => Some(how.gift),
         Cond::Teamwork => Some(how.teamwork),
         Cond::CastFromGraveyard => Some(how.from_graveyard),
+        // ("If target player has exactly 10 life": the target is chosen whatever their life
+        // is, and checked as the spell resolves - Hidetsugu's Second Rite.)
+        Cond::OpponentLifeExactly(_) => Some(true),
         Cond::Not(inner) => spell_cond(inner, how).map(|b| !b),
         _ => None,
     }
@@ -1467,10 +1470,21 @@ pub fn spell_cond(c: &Cond, how: CastAs) -> Option<bool> {
 /// `announced_spell` for a spell cast `how`: of "X. If this spell was kicked, Y instead"
 /// (Rite of Replication, Helicarrier Strike), the ability that will happen.
 pub fn announced_spell_as(c: &SimCard, how: CastAs) -> Option<&SimAbility> {
-    if !c.is(T_INSTANT | T_SORCERY) {
+    announced_face_as(c, false, how)
+}
+
+/// `announced_spell_as` of the face cast: `back`, an Adventure (Burglar's Plot), a prepare
+/// spell (Seed Suture) or another card's second spell.
+pub fn announced_face_as(c: &SimCard, back: bool, how: CastAs) -> Option<&SimAbility> {
+    let (types, abilities) = match &c.back {
+        Some(b) if back => (b.types, &b.abilities),
+        _ if back => return None,
+        _ => (c.types, &c.abilities),
+    };
+    if types & (T_INSTANT | T_SORCERY) == 0 {
         return None;
     }
-    let spell = || c.abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
+    let spell = || abilities.iter().filter(|a| matches!(a.trig, Trig::Spell));
     if spell().any(|a| spell_cond(&a.cond, how).is_none()) {
         return None;
     }
@@ -2311,7 +2325,7 @@ static GRAVEYARD_CARD: std::sync::LazyLock<crate::abilities::Target> =
 /// "Return target creature card from your graveyard to the battlefield" (Zombify), "return
 /// target land card from your graveyard to your hand" (Marwyn): one target card of the
 /// controller's graveyard, nothing more said about it.
-fn returns_graveyard_card(text: &str) -> bool {
+pub(crate) fn returns_graveyard_card(text: &str) -> bool {
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // ("When ~ enters, if it was kicked, return target ..." - Nullpriest of Oblivion.)
     // ("... if you attacked this turn, return target ..." - Alesha: the trigger's condition.)
@@ -2546,6 +2560,198 @@ pub fn announced_slots<'a>(ab: &'a SimAbility, a: &super::state::Announced) -> O
     Some(out)
 }
 
+/// "Target artifact you control becomes a copy of a second target artifact you control"
+/// (Shuri): one slot, the one that changes and then the one it copies.
+pub(crate) fn copies_a_second_target(text: &str) -> bool {
+    text.contains("target artifact you control becomes a copy of a second target artifact you control")
+}
+
+/// "Exchange control of two target nonland permanents that share a card type" (Burglar's
+/// Plot): one slot, ours and then theirs.
+pub(crate) fn exchanges_two_targets(text: &str) -> bool {
+    text.starts_with("exchange control of two target nonland permanents that share a card type")
+}
+
+/// "Choose target creature you own. ... Return each chosen creature to your hand" (The
+/// Eagles Are Coming!): one slot, of any number of creatures when kicked.
+pub(crate) fn returns_chosen_creatures(text: &str) -> bool {
+    text.starts_with("choose target creature you own. return each chosen creature to your hand")
+}
+
+/// "Draw X cards, where X is the number of cards that were put into target player's
+/// graveyard from their library this turn" (Cruel Calculations).
+pub(crate) fn draws_for_a_milled_player(text: &str) -> bool {
+    text.contains("the number of cards that were put into target player's graveyard from their library this turn")
+}
+
+/// "Put a hone counter on ~ for each creature target opponent controls. Attach ~ to up to one
+/// target creature you control" (Sting): a player, then a creature.
+pub(crate) fn hones_and_attaches(text: &str) -> bool {
+    text.contains("for each creature target opponent controls. attach ~ to up to one target creature you control")
+}
+
+/// "Untap target creature you control. It gets +2/+2 ... If it's a Dwarf, you may attach an
+/// Equipment you control to it" (Vow to Erebor): one creature for all of it.
+pub(crate) fn untaps_pumps_and_equips(text: &str) -> bool {
+    text.starts_with("untap target creature you control. it gets +")
+        && text.contains("you may attach an equipment you control to it")
+        && text.matches("target").count() == 1
+}
+
+/// "Target creature or planeswalker ... loses all abilities until end of turn. Target
+/// creature you control deals damage equal to its power to that permanent" (Flourishing
+/// Grapple): theirs, then ours.
+pub(crate) fn blanks_and_bites(text: &str) -> bool {
+    text.contains(" loses all abilities until end of turn. target creature you control deals damage equal to its power to that permanent")
+}
+
+/// "Return target land card from your graveyard to the battlefield" (Primal Witchstalker).
+pub(crate) fn returns_a_land_card(text: &str) -> bool {
+    after_trigger(text).starts_with("return target land card from your graveyard to the battlefield")
+}
+
+/// "Target player gains 2 life, then searches their library for a basic land card, puts it
+/// onto the battlefield tapped, then shuffles" (Restorative Technique).
+pub(crate) fn gains_then_searches(text: &str) -> bool {
+    text.starts_with("target player gains 2 life, then searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles.")
+}
+
+/// "Choose target opponent and up to one target creature they control. They reveal their
+/// hand. ..." (Cloak and Dagger): one slot, the player and then the creature, if any.
+pub(crate) fn picks_an_opponent_and_a_creature(text: &str) -> bool {
+    after_trigger(text).starts_with("choose target opponent and up to one target creature they control. they reveal their hand")
+}
+
+/// "Whenever you gain life, choose up to that many target creatures you control. Put a +1/+1
+/// counter on each of them" (Heroic Feast): the life gained is known as it triggers.
+fn grows_as_many_as_gained(text: &str) -> bool {
+    text.trim_end_matches('.') == "whenever you gain life, choose up to that many target creatures you control. put a +1/+1 counter on each of them"
+}
+
+/// "Any number of target creatures you control gain indestructible" (Divine Resilience,
+/// kicked): one slot of them all.
+pub(crate) fn protects_any_number(text: &str) -> bool {
+    text.starts_with("if ~ was kicked, any number of target creatures you control gain ")
+}
+
+/// "Gain control of up to two target creatures with total mana value 6 or less" (The Super
+/// Hero Civil War): one slot of up to two.
+pub(crate) fn takes_two_within_a_total(text: &str) -> bool {
+    text.contains("gain control of up to two target creatures with total mana value ")
+}
+
+/// "Return ~ from your graveyard to the battlefield attached to target creature you control
+/// with power 1 or less" (Eagle's Rescue).
+pub(crate) fn returns_attached_to_a_target(text: &str) -> bool {
+    text.contains("return ~ from your graveyard to the battlefield attached to target creature you control with power 1 or less")
+}
+
+pub(crate) static OWN_SMALL_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
+    std::sync::LazyLock::new(|| crate::abilities::target_of("creature you control with power 1 or less", false));
+
+/// "Exile target creature card from a graveyard that was put there this turn. Create a token
+/// that's a copy of it" (Abyssal Harvester).
+pub(crate) fn exiles_a_fresh_creature_card(text: &str) -> bool {
+    text.contains("exile target creature card from a graveyard that was put there this turn. create a token")
+}
+
+/// "Exile up to one target Equipment attached to that creature" (Fiery Annihilation).
+pub(crate) fn exiles_its_equipment(text: &str) -> bool {
+    text.contains("exile up to one target equipment attached to that creature")
+}
+
+/// "Exile up to two target cards from a single graveyard" (Soul-Shackled Zombie): one slot.
+pub(crate) fn exiles_two_graveyard_cards(text: &str) -> bool {
+    text.contains("exile up to two target cards from a single graveyard")
+}
+
+/// The slots of abilities read from their whole text, whose effects hold no target of
+/// their own (or not all of them).
+fn one_card_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
+    let text = ab.text.as_str();
+    let slot = |effect, target, harmful, kind| Slot { effect, target, harmful, kind };
+    match ab.effects.as_slice() {
+        [Effect::Copy] if copies_a_second_target(text) => {
+            Some(vec![slot(0, &*OWN_PERMANENT, false, SlotKind::Perm)])
+        }
+        [Effect::Rule(_)] if exchanges_two_targets(text) => {
+            Some(vec![slot(0, &*ANY_PERMANENT, false, SlotKind::Perm)])
+        }
+        [Effect::Bounce(_), Effect::Tokens { .. }] if returns_chosen_creatures(text) => {
+            Some(vec![slot(0, &*ANY_CREATURE, false, SlotKind::Perm)])
+        }
+        [Effect::Drain { each: false, .. }] if matches!(ab.cond, Cond::OpponentLifeExactly(_)) => {
+            Some(vec![slot(0, &*TARGET_PLAYER, true, SlotKind::Player)])
+        }
+        [Effect::Draw { .. }] if draws_for_a_milled_player(text) => {
+            Some(vec![slot(0, &*TARGET_PLAYER, false, SlotKind::Player)])
+        }
+        [Effect::OtherCounters(_), Effect::Attach] if hones_and_attaches(text) => Some(vec![
+            slot(0, &*TARGET_PLAYER, false, SlotKind::Player),
+            slot(1, &*OWN_CREATURE, false, SlotKind::Perm),
+        ]),
+        [Effect::Untap(_), Effect::Pump { .. }, Effect::Attach] if untaps_pumps_and_equips(text) => {
+            Some(vec![slot(0, &*OWN_CREATURE, false, SlotKind::Perm)])
+        }
+        [Effect::Lock { target, .. }, Effect::Damage { .. }] if blanks_and_bites(text) => Some(vec![
+            slot(0, target, true, SlotKind::Pick),
+            slot(1, &*OWN_CREATURE, false, SlotKind::Fighter),
+        ]),
+        [Effect::FetchLand { .. }] if returns_a_land_card(text) => {
+            Some(vec![slot(0, &*GRAVEYARD_CARD, false, SlotKind::Card)])
+        }
+        // "You control target opponent during their next turn" (Construct a Cosmic Cube).
+        [Effect::Rule(l)]
+            if l == "you control an opponent's next turn" && text.contains("you control target opponent during their next turn") =>
+        {
+            Some(vec![slot(0, &*TARGET_PLAYER, true, SlotKind::Player)])
+        }
+        // "Target opponent exiles the top five cards of their library" (Doom Reigns Supreme),
+        // "exile the top X cards of target opponent's library" (Inside Information).
+        [Effect::FreeSpell] if text.contains("target opponent exiles the top ") && text.matches("target").count() == 1 => {
+            Some(vec![slot(0, &*TARGET_PLAYER, true, SlotKind::Player)])
+        }
+        [Effect::Dig]
+            if text.starts_with("exile the top x cards of target opponent's library. you may play those cards ")
+                && text.matches("target").count() == 1 =>
+        {
+            Some(vec![slot(0, &*TARGET_PLAYER, true, SlotKind::Player)])
+        }
+        [Effect::GainLife(_), Effect::FetchLand { .. }, Effect::PlusCounters { to, .. }] if gains_then_searches(text) => Some(vec![
+            slot(0, &*TARGET_PLAYER, false, SlotKind::Player),
+            slot(2, to, false, SlotKind::Pick),
+        ]),
+        [Effect::Discard { opponents: true }] if picks_an_opponent_and_a_creature(text) => {
+            Some(vec![slot(0, &*TARGET_PLAYER, true, SlotKind::Player)])
+        }
+        [Effect::PlusCounters { to, .. }] if grows_as_many_as_gained(text) => {
+            Some(vec![slot(0, to, false, SlotKind::Pick)])
+        }
+        [Effect::Grant { .. }] if protects_any_number(text) => {
+            Some(vec![slot(0, &*OWN_CREATURE, false, SlotKind::Perm)])
+        }
+        [Effect::GainControl(t)] if takes_two_within_a_total(text) => {
+            Some(vec![slot(0, t, true, SlotKind::Perm)])
+        }
+        [Effect::Reanimate] if returns_attached_to_a_target(text) => {
+            Some(vec![slot(0, &*OWN_SMALL_CREATURE, false, SlotKind::Perm)])
+        }
+        [Effect::ItemTokens { .. }] if exiles_a_fresh_creature_card(text) => {
+            Some(vec![slot(0, &*GRAVEYARD_CARD, false, SlotKind::Card)])
+        }
+        [Effect::Damage { to, .. }, Effect::Exile { .. }] if exiles_its_equipment(text) => Some(vec![
+            slot(0, to, true, SlotKind::Damage),
+            slot(1, &*ANY_PERMANENT, true, SlotKind::Perm),
+        ]),
+        [Effect::Rule(l), Effect::GainLife(_), Effect::Drain { each: true, .. }]
+            if l == "exiles a graveyard card" && exiles_two_graveyard_cards(text) =>
+        {
+            Some(vec![slot(0, &*GRAVEYARD_CARD, false, SlotKind::Card)])
+        }
+        _ => None,
+    }
+}
+
 /// Why an ability doesn't choose its targets on announcement yet (`announce_slots`): the
 /// shapes still left to the at-resolution path, for `sim_coverage --gaps`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2598,7 +2804,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let plays_grave_card = exiles_graveyard_card_to_play(&ab.text);
     // ("You may cast ~ for as long as it remains exiled" - Emrakul - is a permission, not a
     // choice of doing it.)
-    if ab.optional && !plays_grave_card && !recasts_one_target(&ab.text) && !upgrades_a_land(&ab.text) && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
+    // ("You may play / cast those cards" - Doom, Inside Information, Cloak and Dagger - comes
+    // after the target.)
+    let may_after = one_card_slots(ab).is_some();
+    if ab.optional && !may_after && !plays_grave_card && !recasts_one_target(&ab.text) && !upgrades_a_land(&ab.text) && OPTIONAL_NOT_YET.iter().any(|w| ab.text.contains(w)) {
         return Err(G::Optional);
     }
     if ab.modal {
@@ -2673,6 +2882,9 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             harmful: false,
             kind: SlotKind::Keywords,
         }]);
+    }
+    if let Some(slots) = one_card_slots(ab) {
+        return Ok(slots);
     }
     // ("For each opponent, exile up to one target ... that player controls": one target per
     // opponent, `PER_OPPONENT`.)
@@ -2817,6 +3029,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             Effect::Scry(n) => !n.x,
             Effect::PlusCounters { to, .. } => to.kind == Kind::It && !to.restr.has(PREV) && !to.mass,
             Effect::GainLife(n) => !n.x && !text_has_each_gain(&ab.text),
+            // ("... tapped and attacking with a finality counter on it" - Grim Reaper.)
+            Effect::OtherCounters(c) => c == "finality" && ab.text.contains(" with a finality counter on it"),
             // "... Each opponent loses 2 life" (Gollum the Abandoned): no target.
             Effect::Drain { amount, each: true } => {
                 !amount.x && ab.text.contains(". each opponent loses ") && ab.text.matches("target").count() == 1

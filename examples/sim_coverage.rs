@@ -195,15 +195,22 @@ fn gaps(db: &CardDb, files: &[String]) {
                 if a.modes_announce {
                     continue;
                 }
+                // ("You may choose new targets for the copy" is no target of the ability's,
+                // and neither is what an ability in quotes targets.)
+                let own: String = a.text.split('"').step_by(2).collect();
+                let own = own.replace("choose new targets for", "").replace("casts a spell that targets", "").replace("cast a spell that targets", "").replace("spell that targets", "");
+                if !late_modes && !own.contains("target") {
+                    continue;
+                }
                 // (A spell's ability announces only as the card's one spell ability:
                 // `compile::announced_spell`.)
+                let back = !c.abilities.iter().any(|x| std::ptr::eq(x, a));
                 let own_spell = matches!(a.trig, Trig::Spell)
-                    && c.abilities.iter().any(|x| std::ptr::eq(x, a))
                     && ![(false, false, false, false), (true, false, false, false), (false, true, false, false), (false, false, true, false), (false, false, false, true)]
                         .iter()
                         .any(|&(kicked, gift, teamwork, from_graveyard)| {
                             let how = compile::CastAs { kicked, gift, teamwork, from_graveyard };
-                            compile::announced_spell_as(&c, how).is_some_and(|x| std::ptr::eq(x, a))
+                            compile::announced_face_as(&c, back, how).is_some_and(|x| std::ptr::eq(x, a))
                         });
                 // (Paid as it resolves, "when you do": its reflexive trigger announces,
                 // `compile::reflexive_view`.)

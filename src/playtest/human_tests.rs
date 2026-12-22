@@ -1085,6 +1085,7 @@ fn an_announced_target_is_asked_for_once() {
         ("Paradox Shaper", "on the bottom of your library"),
         ("Zimone, Paradox Sculptor", "double the number"),
         ("Immersturm Predator", "exile up to one target card"),
+        ("Cloak and Dagger, Entwined", "choose target opponent"),
         // (Modal: the mode, then its target.)
         ("Divining Duelist", "choose one"),
         ("Elven Raft-Steerer", "choose one"),
@@ -4149,4 +4150,79 @@ fn a_stolen_sanctum_lurker_grants_our_jace_its_plus_two() {
         acts.iter().any(|a| a.label.starts_with("Jace: [+2]") && a.perm == Some(ours)),
         "the table offers our Jace the [+2]: {labels:?}"
     );
+}
+
+/// The Play tab marks a mode without a legal target and doesn't take it: the bot's choice
+/// stands instead (CR 700.2a).
+#[test]
+fn a_mode_without_a_target_is_refused() {
+    let db = db();
+    let d = prep(&[
+        db.get("The Ruinous Wrecking Crew").unwrap().clone(),
+        creature("Cub", "2", "2"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 1, 1);
+    let seen: Log = Default::default();
+    let l2 = seen.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { options, suggested, .. } => match options.iter().position(|o| o.contains("(no legal target)")) {
+            Some(k) => {
+                l2.borrow_mut().push(options[k].clone());
+                Answer::Pick(vec![k])
+            }
+            None => Answer::Pick(suggested.clone()),
+        },
+        Ask::YesNo { suggested, .. } => Answer::Yes(*suggested),
+        _ => Answer::Pass,
+    });
+    g.log = Some(Vec::new());
+    put(&mut g, 0, 0);
+    let log = g.log.take().unwrap();
+    assert!(picked(&seen, "token"), "{:?} {log:#?}", seen.borrow());
+    assert!(!log.iter().any(|l| l.contains("chooses: ") && l.contains("token")), "{log:#?}");
+}
+
+/// Trickster's Stratagem: the Play tab may skip the "up to one" second target, never the
+/// first (CR 601.2c).
+#[test]
+fn only_the_up_to_target_may_be_skipped() {
+    let db = db();
+    let d = prep(&[
+        db.get("Trickster's Stratagem").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        creature("Kodiak", "4", "4"),
+        Card::basic_land("Island", 'U'),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..4 {
+        put(&mut g, 0, 3);
+        put(&mut g, 0, 4);
+    }
+    for p in [0, 1] {
+        put(&mut g, p, 1);
+        put(&mut g, p, 2);
+    }
+    g.players[0].hand = vec![0];
+    let mins: Rc<RefCell<Vec<(String, usize)>>> = Default::default();
+    let (m2, done) = (mins.clone(), Cell::new(false));
+    human(&mut g, move |ask, _| match ask {
+        Ask::Act { actions, .. } => match find(actions, "Cast Trickster") {
+            Some(k) if !done.replace(true) => Answer::AutoTap(k),
+            _ => Answer::Pass,
+        },
+        Ask::Pick { prompt, min, suggested, .. } => {
+            m2.borrow_mut().push((prompt.clone(), *min));
+            Answer::Pick(suggested.clone())
+        }
+        Ask::YesNo { suggested, .. } => Answer::Yes(*suggested),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    g.human_main(0, false);
+    let mins = mins.borrow();
+    assert!(mins[0].0.contains("target creature an opponent controls") && mins[0].1 == 1, "{mins:?}");
+    assert!(mins[1].0.contains("connives") && mins[1].1 == 0, "{mins:?}");
 }

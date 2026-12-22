@@ -4649,6 +4649,12 @@ fn ability_now_with(g: &Game, p: usize, a: &SimAbility, src: Option<u32>, floor:
                 }
             })
             .collect();
+        // (A triggered ability with no mode it can choose does nothing, CR 603.3c: Fateshaper
+        // Aspirant and Giant-Sized Flying Ant are still worth their bodies.)
+        let casts = matches!(a.trig, Trig::Spell | Trig::Activated { .. });
+        if !casts && !v.is_empty() && v.iter().all(|x| *x <= -100.0) {
+            return 0.0;
+        }
         v.sort_by(|a, b| b.partial_cmp(a).unwrap());
         if any_number_of_modes(a) {
             // Every mode worth something (at least the best one).
@@ -10737,7 +10743,7 @@ fn stack_protect(g: &mut Game, p: usize) -> bool {
     let (ab, ann) = match &top.kind {
         StackKind::Spell(s) => {
             let card = &g.players[s.list].cards[s.idx as usize];
-            match (super::compile::announced_spell_as(card, s.cast_as()), s.targets.as_ref()) {
+            match (super::compile::announced_face_as(card, s.back, s.cast_as()), s.targets.as_ref()) {
                 (Some(ab), Some(a)) => (ab, a),
                 _ => return false,
             }
@@ -10790,7 +10796,7 @@ fn top_slots(g: &Game, p: usize) -> Option<(usize, Vec<(bool, Vec<u32>)>)> {
     let (ab, ann) = match &top.kind {
         StackKind::Spell(s) => {
             let card = &g.players[s.list].cards[s.idx as usize];
-            (super::compile::announced_spell_as(card, s.cast_as())?, s.targets.as_ref()?)
+            (super::compile::announced_face_as(card, s.back, s.cast_as())?, s.targets.as_ref()?)
         }
         StackKind::Ability(pend) => (
             g.pending_ability(pend)?,

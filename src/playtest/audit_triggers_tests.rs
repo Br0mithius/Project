@@ -2116,9 +2116,8 @@ fn an_exile_until_with_life_gain_is_announced() {
 
 /// "Each" in a trigger condition doesn't keep the target player from announcing ("whenever
 /// you draw your second card each turn, target player mills three cards": Master's
-/// Councillors); in what the ability does it does ("two target players each draw a card"),
-/// and so does an X counted from the target ("draw X cards, where X is the number of cards
-/// put into target player's graveyard ...").
+/// Councillors). An X counted from the target ("draw X cards, where X is the number of cards
+/// put into target player's graveyard ...": Cruel Calculations) announces that player too.
 #[test]
 fn which_target_player_wordings_announce() {
     let slots = |text: &str| {
@@ -2129,7 +2128,7 @@ fn which_target_player_wordings_announce() {
     assert_eq!(slots("Whenever you draw your second card each turn, target player mills three cards."), Some(1));
     // (Two players: one slot of both, Gleaming Splendor.)
     assert_eq!(slots("{2}{W}: Two target players each draw a card."), Some(1));
-    assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), None);
+    assert_eq!(slots("{T}: Draw X cards, where X is the number of cards that were put into target player's graveyard from their library this turn."), Some(1));
 }
 
 fn bite_game(victim_text: &str, spell: &str) -> (Game<'static>, u32, u32) {
