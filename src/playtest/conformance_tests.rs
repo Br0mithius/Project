@@ -5487,6 +5487,47 @@ fn bolg_must_target_even_our_own_creature() {
     assert_eq!(hit(&[4], &[3], 3), (vec![false], vec![true]), "theirs, though it survives");
 }
 
+/// Which one, when the damage helps nobody: the least valuable of ours, theirs without a ward
+/// to pay, and ourselves only with life to spare.
+#[test]
+fn a_forced_damage_target_is_the_least_bad_one() {
+    let d = prep(&[
+        card("Spark", "{2}{R}", "Creature \u{2014} Wizard", "When this creature enters, it deals 3 damage to target creature.", Some(("1", "9"))),
+        card("Flare", "{2}{R}", "Creature \u{2014} Wizard", "When this creature enters, it deals 3 damage to any target.", Some(("1", "1"))),
+        card("Ox", "{4}{G}", "Creature \u{2014} Ox", "", Some(("5", "5"))),
+        card("Titan", "{6}{G}{G}", "Creature \u{2014} Giant", "Trample", Some(("9", "9"))),
+        card("Sentry", "{6}{G}{G}", "Creature \u{2014} Giant", "Trample\nWard {2}", Some(("9", "9"))),
+        card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    let damage = |g: &Game, id: u32| g.idx(id).map_or(99, |i| g.perms[i].damage);
+    // Ours: the Spark itself (1/9) is worth the least of the three.
+    let mut g = modal_game_of(&d);
+    let ours = [put(&mut g, 0, 3), put(&mut g, 0, 2)];
+    let spark = put(&mut g, 0, 0);
+    assert_eq!((damage(&g, spark), damage(&g, ours[1]), damage(&g, ours[0])), (3, 0, 0), "{:#?}", g.log);
+    // Theirs: the Sentry whose ward we can't pay (the damage is countered) rather than ours.
+    let mut g = modal_game_of(&d);
+    let (sentry, ox) = (put(&mut g, 1, 4), put(&mut g, 0, 2));
+    let spark = put(&mut g, 0, 0);
+    assert_eq!((damage(&g, sentry), damage(&g, ox), damage(&g, spark)), (0, 0, 0), "{:#?}", g.log);
+    // The Ox, though the Sentry is worth more and its ward could be paid.
+    let mut g = modal_game_of(&d);
+    lands(&mut g, 0, 4, 'G');
+    let (sentry, ox) = (put(&mut g, 1, 4), put(&mut g, 1, 2));
+    put(&mut g, 0, 0);
+    assert_eq!((damage(&g, sentry), damage(&g, ox)), (0, 3), "{:#?}", g.log);
+    // Ourselves, or at a low life total the Flare that dies.
+    for (life, dies) in [(30, false), (4, true)] {
+        let mut g = modal_game_of(&d);
+        put(&mut g, 1, 5);
+        g.players[0].life = life;
+        let flare = put(&mut g, 0, 1);
+        g.sba();
+        assert_eq!((g.idx(flare).is_none(), g.players[0].life), (dies, if dies { life } else { life - 3 }), "{:#?}", g.log);
+    }
+}
+
 /// "Any target" with every opponent out of reach is still a target of ours (CR 603.3d): a
 /// creature that survives it, or else its controller, not a creature that would die.
 #[test]
@@ -5507,4 +5548,29 @@ fn any_target_may_be_ourselves() {
         assert_eq!(life - g.players[0].life, if ox { 0 } else { 3 }, "{:#?}", g.log);
         assert_eq!(ours.map(|id| perm(&g, id).damage), ox.then_some(3));
     }
+}
+
+/// Drakuseth with one opponent dead to the 4 and the other hexproof: a bot's 3s go to
+/// creatures, not at the hexproof player and not nowhere.
+#[test]
+fn drakuseths_threes_skip_a_player_with_hexproof() {
+    let db = db();
+    let d = prep(&[
+        db.get("Drakuseth, Maw of Flames").unwrap().clone(),
+        card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
+        card("Ogre", "{2}{R}", "Creature \u{2014} Ogre", "", Some(("3", "3"))),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    let drak = put(&mut g, 0, 0);
+    put(&mut g, 2, 1);
+    let ogres = [put(&mut g, 2, 2), put(&mut g, 2, 2)];
+    g.players[1].life = 3;
+    let life = g.players[2].life;
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("attacks")).unwrap();
+    g.pending.push(Pending { source: Some(drak), ..plain_pending(k) });
+    g.run_pending();
+    g.sba();
+    assert!(!g.players[1].alive, "{:#?}", g.log);
+    assert!(ogres.iter().all(|&o| g.idx(o).is_none()), "{:#?}", g.log);
+    assert_eq!(g.players[2].life, life);
 }

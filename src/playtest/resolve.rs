@@ -1323,7 +1323,10 @@ impl<'a> Game<'a> {
         // or player another counter of that kind" - Powerful Broker - and "if that creature is
         // another Hero" - Wakandan Royal Guard - may target the source.)
         let word = if does.contains("target") { "another target" } else { "another" };
-        let another = t.other || does.contains(word) && !t.mass;
+        // ("4 damage to any target and 3 damage to each of up to two other targets" -
+        // Drakuseth: other than the first target, `GameExtra::not_targets`; the source may be one.)
+        let another = t.other && !does.contains("damage to any target and ")
+            || does.contains(word) && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
         // (Asked once here, not once per permanent below.)
@@ -5537,7 +5540,7 @@ impl<'a> Game<'a> {
                 if n <= 0 {
                     return;
                 }
-                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n) {
+                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n, &[]) {
                     if self.auditing() {
                         self.audit_targets(me, &[id], true, &[]);
                     }
@@ -5634,7 +5637,7 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n.max(1)) {
+                if let ai::Hit::Perm(id) = self.h_damage_target(ctx, to, n.max(1), &[]) {
                     if self.auditing() {
                         self.audit_targets(me, &[id], true, &[]);
                     }
@@ -5743,7 +5746,7 @@ impl<'a> Game<'a> {
                     if let Some(ids) = self.take_stored_slot() {
                         for (id, k) in ids.into_iter().zip(division.unwrap_or_default()) {
                             match subject_player(id) {
-                                Some(o) if self.players.get(o).is_some_and(|p| p.alive) => {
+                                Some(o) if self.target_legal_now(ctx, &t1, id) => {
                                     self.note(|| format!("    {} damage aimed at P{}", k, o));
                                     self.hurt_player(ctx, o, k);
                                 }
@@ -5785,26 +5788,37 @@ impl<'a> Game<'a> {
                             None => {}
                         }
                     }
-                    // The player at the table divides it among any legal targets.
-                    let mut plan = if self.is_human(me) {
+                    // Nothing it kills: all of it to one target, a player perhaps, as the bots
+                    // aim other damage.
+                    let human = self.is_human(me);
+                    if any_three && plan.is_empty() {
+                        let hit = if human {
+                            ai::damage_target(self, ctx, &t1, n)
+                        } else {
+                            self.h_damage_target(ctx, &t1, n, &[])
+                        };
+                        match hit {
+                            ai::Hit::Player(o) => plan.push((player_subject(o), n)),
+                            ai::Hit::Perm(id) => plan.push((id, n)),
+                            ai::Hit::None => {}
+                        }
+                    }
+                    // The player at the table divides it among any legal targets, players too
+                    // where it says "targets"; none only of "any number of" them.
+                    if human {
                         let mut all = self.candidates(ctx, &t1, true);
                         for i in self.candidates(ctx, &t1, false) {
                             if !all.contains(&i) {
                                 all.push(i);
                             }
                         }
-                        self.h_divide(me, &all, n, "damage", 0, plan)
-                    } else {
-                        plan
-                    };
-                    // Nothing it kills (or no permanent the player at the table picked):
-                    // all of it to one target, a player perhaps, as other damage is aimed.
-                    if any_three && plan.is_empty() {
-                        match self.h_damage_target(ctx, &t1, n) {
-                            ai::Hit::Player(o) => plan.push((player_subject(o), n)),
-                            ai::Hit::Perm(id) => plan.push((id, n)),
-                            ai::Hit::None => {}
+                        let mut ids: Vec<u32> = all.iter().map(|&i| self.perms[i].id).collect();
+                        if any_three {
+                            let foes = self.opponents(me).into_iter().filter(|&o| !self.player_hexproof(o));
+                            ids.splice(0..0, foes.map(player_subject));
+                            ids.push(player_subject(me));
                         }
+                        plan = self.h_divide(me, &ids, n, "damage", any_three as usize, most, plan);
                     }
                     for (id, k) in plan {
                         if let Some(o) = subject_player(id) {
@@ -5864,12 +5878,18 @@ impl<'a> Game<'a> {
                                 })
                                 .collect();
                         }
-                        // Every living opponent already hit: no player is another target.
+                        // Every living opponent already hit, or out of reach with hexproof: no
+                        // player is another target.
+                        // (A person may still aim at themselves.)
                         let no_face = others
+                            && !self.is_human(me)
                             && self
                                 .opponents(me)
                                 .iter()
-                                .all(|&o| self.ext.dmg_hits.contains(&ai::Hit::Player(o)));
+                                .all(|&o| {
+                                    self.ext.dmg_hits.contains(&ai::Hit::Player(o))
+                                        || self.player_hexproof(o)
+                                });
                         let one = Target {
                             kind: if no_face && to.kind == Kind::AnyTarget {
                                 Kind::CreatureOrPlaneswalker
@@ -5943,7 +5963,11 @@ impl<'a> Game<'a> {
                                 },
                                 None => ai::Hit::None,
                             },
-                            None => self.h_damage_target(ctx, to, n),
+                            None => {
+                                let taken: &[ai::Hit] =
+                                    if others { &self.ext.dmg_hits } else { &[] };
+                                self.h_damage_target(ctx, to, n, taken)
+                            }
                         };
                         // (A player this ability already hit isn't an "other target": the next
                         // opponent, if there is one.)
@@ -5952,7 +5976,10 @@ impl<'a> Game<'a> {
                                 hit = self
                                     .opponents(me)
                                     .into_iter()
-                                    .find(|&q| !self.ext.dmg_hits.contains(&ai::Hit::Player(q)))
+                                    .find(|&q| {
+                                        !self.ext.dmg_hits.contains(&ai::Hit::Player(q))
+                                            && !self.player_hexproof(q)
+                                    })
                                     .map_or(ai::Hit::None, ai::Hit::Player);
                             }
                         }
@@ -6038,10 +6065,7 @@ impl<'a> Game<'a> {
                                 let t1 = Target { count: 1, ..*to };
                                 // Go through `choose` for ward/protection/targeted triggers.
                                 // (One of ours too: a trigger with no other, or the player's choice.)
-                                if [true, false].into_iter().any(|harmful| {
-                                    let cands = self.candidates(ctx, &t1, harmful);
-                                    cands.iter().any(|&i| self.perms[i].id == id)
-                                }) {
+                                if self.legal_now(ctx, &t1, id) {
                                     let paid = match self.idx(id) {
                                         Some(i) if self.perms[i].ctrl as usize != me => {
                                             self.ward_target(me, i)
@@ -7661,7 +7685,8 @@ impl<'a> Game<'a> {
                             all.push(i);
                         }
                     }
-                    self.h_divide(me, &all, amount.n, "+1/+1 counters", 1, bot)
+                    let all: Vec<u32> = all.iter().map(|&i| self.perms[i].id).collect();
+                    self.h_divide(me, &all, amount.n, "+1/+1 counters", 1, 3, bot)
                 };
                 if self.ext.announcing {
                     for (id, k) in plan {
