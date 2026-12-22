@@ -2412,6 +2412,10 @@ fn pump_target(who: &str) -> Target {
     if who.ends_with('~') || who.ends_with("this creature") {
         return Target::it();
     }
+    // ("Target creature with a +1/+1 counter on it gains flying" - Tomik: the creature, not "it".)
+    if let Some((_, noun)) = who.split_once("target ").filter(|_| who.ends_with(" counter on it")) {
+        return read_target(noun, false);
+    }
     if who == "it" || who.ends_with(" it") || who == "he" || who == "she" {
         return Target::pronoun();
     }

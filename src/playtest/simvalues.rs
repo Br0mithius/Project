@@ -315,7 +315,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Broker). vs SIM 46 (193b442): league 2 / peer 646
 //    of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos 75 hero 18.88 vs
 //    18.88 (9453).
-pub const SIM_VERSION: u32 = 47;
+// 48: 12 more pool cards announce their targets: Garruk (who now untaps two lands, not one),
+//    Paradox Shaper, Immersturm Predator, Run Away Together, Gone Fishing (Lake-town
+//    Mariners), Tomik (whose flying now reaches the target), Desperate Futurescribe, Felling
+//    Blow, Twisted Fates, Way of the Warlord, Harmless Offering, Settle the Wreckage. A basic
+//    or legendary land is no "nonland permanent" to sacrifice (`Perm::fits_types`). vs SIM 47
+//    (b9db0fe): no log of 10k league (7001) or 10k peer (7002) games changes; Thanos 75 hero
+//    18.73 vs 18.73 (9455).
+pub const SIM_VERSION: u32 = 48;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

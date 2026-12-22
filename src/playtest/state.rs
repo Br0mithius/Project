@@ -1284,6 +1284,15 @@ impl Perm {
         self.types & t != 0
     }
 
+    /// Is it a permanent of one of these card types ("sacrifice an artifact or creature")?
+    /// `T_NONLAND` is any permanent that isn't a land (a basic land's `T_BASIC` is in it).
+    pub fn fits_types(&self, types: u16) -> bool {
+        if types == super::compile::T_NONLAND {
+            return !self.is(super::compile::T_LAND);
+        }
+        self.is(types) || types & super::compile::T_CREATURE != 0 && self.is_creature()
+    }
+
     /// Card types and creature types it has until end of turn (only those it lacks; they go
     /// at the cleanup step).
     pub fn add_types_eot(&mut self, types: u16, subtypes: &[String]) {

@@ -1866,7 +1866,7 @@ impl<'a> Game<'a> {
         for (i, x) in self.perms.iter().enumerate() {
             if x.ctrl as usize == p
                 && x.id != src_id
-                && (x.types & types != 0 || types & T_CREATURE != 0 && x.is_creature())
+                && x.fits_types(types)
             {
                 ways.push(Ok(i));
                 options.push(format!("Sacrifice {}", self.perm_desc(x)));
@@ -3015,8 +3015,7 @@ impl<'a> Game<'a> {
         let mut cands: Vec<usize> = (0..self.perms.len())
             .filter(|&i| {
                 self.perms[i].ctrl as usize == o
-                    && (self.perms[i].types & types != 0
-                        || (types & T_CREATURE != 0 && self.perms[i].is_creature()))
+                    && self.perms[i].fits_types(types)
                     && self.perm_ok(r, &self.perms[i], &d)
             })
             .collect();
@@ -3035,7 +3034,7 @@ impl<'a> Game<'a> {
                 let x = &self.perms[i];
                 x.ctrl as usize == p
                     && x.id != src_id
-                    && (x.types & types != 0 || (types & T_CREATURE != 0 && x.is_creature()))
+                    && x.fits_types(types)
             })
             .collect();
         self.pick_perm(

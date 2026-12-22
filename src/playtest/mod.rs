@@ -1412,8 +1412,7 @@ impl<'a> Game<'a> {
                             .filter(|&i| {
                                 let x = &self.perms[i];
                                 x.ctrl as usize == p
-                                    && (x.types & types != 0
-                                        || types & T_CREATURE != 0 && x.is_creature())
+                                    && x.fits_types(types)
                             })
                             .collect();
                         let prompt = format!("{}: sacrifice which permanent?", c.name);
@@ -2317,7 +2316,7 @@ impl<'a> Game<'a> {
         } else if text.contains("sacrifice a land") {
             T_LAND
         } else {
-            0xFFFF & !T_LAND
+            T_NONLAND
         }
     }
 
@@ -2345,7 +2344,7 @@ impl<'a> Game<'a> {
                     && x.id != src_id
                     && match kind {
                         Some(k) => x.commander == 0 && x.subtypes.iter().any(|s| s == k),
-                        None => x.types & types != 0 || types & T_CREATURE != 0 && x.is_creature(),
+                        None => x.fits_types(types),
                     }
             })
             .collect();
