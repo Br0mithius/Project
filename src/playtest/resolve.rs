@@ -1878,11 +1878,9 @@ impl<'a> Game<'a> {
         if text.contains("target creatures and/or lands") {
             return x.is_creature() || x.is(T_LAND);
         }
-        // (Ours, then theirs.)
         if super::compile::exchanges_two_targets(text) {
             let kinds = T_CREATURE | T_ARTIFACT | T_ENCHANTMENT | T_PLANESWALKER;
-            return own == (j == 0)
-                && !x.is(T_LAND)
+            return !x.is(T_LAND)
                 && other.is_none_or(|o| o.types & x.types & kinds != 0);
         }
         true
@@ -2763,24 +2761,23 @@ impl<'a> Game<'a> {
         kinds(a) & kinds(b)
     }
 
-    /// The exchanges player `p` could make: a permanent of theirs and an opponent's that
-    /// share a card type, both legal targets (Burglar's Plot).
-    pub(crate) fn exchange_pairs(&self, p: usize, nonland: bool) -> Vec<(usize, usize)> {
-        let side = |mine: bool| -> Vec<usize> {
-            (0..self.perms.len())
-                .filter(|&i| {
-                    let x = &self.perms[i];
-                    (x.ctrl as usize == p) == mine
-                        && !x.has(if mine { SHROUD } else { HEXPROOF | SHROUD })
-                })
-                .collect()
-        };
-        let theirs = side(false);
-        side(true)
-            .into_iter()
-            .flat_map(|m| theirs.iter().map(move |&o| (m, o)))
-            .filter(|&(m, o)| self.shared_types(m, o, nonland) != 0)
-            .collect()
+    /// The pairs of permanents that share a type and could both be targets of `ctx`'s
+    /// exchange: one of its controller's and one of an opponent's, or `any` two (then in
+    /// both orders).
+    pub(crate) fn exchange_pairs(&self, ctx: &Ctx, nonland: bool, any: bool) -> Vec<(usize, usize)> {
+        let legal: Vec<usize> = (0..self.perms.len())
+            .filter(|&i| self.legal_now(ctx, &super::compile::ANY_PERMANENT, self.perms[i].id))
+            .collect();
+        let mine = |i: usize| self.perms[i].ctrl as usize == ctx.ctrl;
+        let mut out = Vec::new();
+        for &m in &legal {
+            for &o in &legal {
+                if m != o && (any || mine(m) && !mine(o)) && self.shared_types(m, o, nonland) != 0 {
+                    out.push((m, o));
+                }
+            }
+        }
+        out
     }
 
     /// The other of "two target ..." to flicker when nothing gains more: a tapped land (it
@@ -12936,16 +12933,9 @@ impl<'a> Game<'a> {
                     return;
                 };
                 let harmful = dp + dt < 0;
-                let t = Target {
-                    kind: Kind::Creature,
-                    whose: if harmful { Whose::Theirs } else { Whose::Yours },
-                    mass: false,
-                    other: false,
-                    restricted: false,
-                    restr: Default::default(),
-                    count: 1,
-                };
-                for id in self.choose(ctx, &t, harmful) {
+                // (Anyone's creature; the bot's choice is an opponent's when it harms.)
+                let t = &*super::compile::ANY_CREATURE;
+                for id in self.choose(ctx, t, harmful) {
                     if let Some(i) = self.idx(id) {
                         self.until_next_turn(i, dp, dt, me);
                     }
@@ -13665,12 +13655,11 @@ impl<'a> Game<'a> {
             "exchanges control" => {
                 let nonland = text.contains("nonland");
                 let choose = |g: &Self| -> Option<(usize, usize)> {
-                    let pairs = g.exchange_pairs(me, nonland);
                     // (The bot: their best for its least useful of the same type.)
                     let v = |i: usize| ai::perm_value(g, i);
-                    let best = pairs
-                        .iter()
-                        .copied()
+                    let best = g
+                        .exchange_pairs(ctx, nonland, false)
+                        .into_iter()
                         .filter(|&(m, _)| g.perms[m].commander == 0)
                         .map(|(m, o)| (v(o) - v(m), m, o))
                         .filter(|e| e.0 > 0.0)
@@ -13678,19 +13667,27 @@ impl<'a> Game<'a> {
                     if !g.is_human(me) {
                         return best.map(|b| (b.1, b.2));
                     }
-                    let mut mine: Vec<usize> = pairs.iter().map(|e| e.0).collect();
-                    mine.dedup();
-                    let ask = "Exchange control: give which of your permanents? (or none)";
-                    let m = g.h_pick(me, &mine, ask, best.map(|b| b.1), true)?;
-                    let theirs: Vec<usize> = pairs.iter().filter(|e| e.0 == m).map(|e| e.1).collect();
-                    let bot = best.filter(|b| b.1 == m).map(|b| b.2);
-                    g.h_pick(me, &theirs, "Exchange it for which permanent?", bot, false).map(|o| (m, o))
+                    // (A person: any two, two opponents' permanents too.)
+                    let pairs = g.exchange_pairs(ctx, nonland, true);
+                    let mut firsts: Vec<usize> = pairs.iter().map(|e| e.0).collect();
+                    firsts.dedup();
+                    let ask = "Exchange control: which permanent first? (or none)";
+                    let m = g.h_pick(me, &firsts, ask, best.map(|b| b.1), true)?;
+                    let others: Vec<usize> = pairs.iter().filter(|e| e.0 == m).map(|e| e.1).collect();
+                    // (Suggested: the best one someone else controls.)
+                    let bot = best.filter(|b| b.1 == m).map(|b| b.2).or_else(|| {
+                        let away = |i: usize| g.perms[i].ctrl != g.perms[m].ctrl;
+                        others.iter().copied().max_by(|&a, &b| away(a).cmp(&away(b)).then(v(a).total_cmp(&v(b))))
+                    });
+                    g.h_pick(me, &others, "Exchange it for which permanent?", bot, false).map(|o| (m, o))
                 };
                 // (Both must still be legal, and share a type: CR 701.12a.)
                 let pair = self
                     .pair_target(ctx, &super::compile::ANY_PERMANENT, choose)
                     .and_then(|(m, o)| Some((self.idx(m)?, self.idx(o)?)))
-                    .filter(|&(m, o)| self.shared_types(m, o, nonland) != 0);
+                    .filter(|&(m, o)| self.shared_types(m, o, nonland) != 0)
+                    // (Two of one player's: nothing happens, CR 701.12b.)
+                    .filter(|&(m, o)| self.perms[m].ctrl != self.perms[o].ctrl);
                 if let Some((m, o)) = pair {
                     // Two control effects with one timestamp order (CR 701.12a).
                     let (cm, co) = (self.perms[m].ctrl, self.perms[o].ctrl);
