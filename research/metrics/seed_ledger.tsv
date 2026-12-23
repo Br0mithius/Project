@@ -438,3 +438,10 @@ policy_ab	99901	99903	BODY_MANA (bit 76, local; author): John one seat, mana of 
 policy_ab	99901	99901	BODY_MANA with 1.0 and 3.0 a point (author): John one seat, 4k	2026-12-23	-0.222 +- 0.149, -0.508 +- 0.166; dropped
 checked	9558	9558	SIM 70 (author): checked build, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	783	784	SIM 70 (author): checked human_fuzz 2 x 300, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer and league decks	2026-12-23	0 failures
+baseline	45001	45001	SIM 69 (author): opponents rebuilt from cards they can own, exploration	2026-12-23	research/opponent_decks_2026-12-23.md
+pod_compare	45002	45009	SIM 69/70 (author): screens of the rebuilt opponents (selection)	2026-12-23	Will 200 lists, others 16 each
+baseline	45010	45010	SIM 72 (author): league strength before, and with a first Javi list	2026-12-23	Brom Dec 17 list 50.2, Will 50.1
+pod_compare	45011	45012	SIM 72 (author): Dec 17 list on the table mix and Will/Will/Drake, before	2026-12-23	focus 1.3: 20.3 and 12.4
+pod_compare	45013	45013	SIM 72 (author): screen of Javi's Elf lists (selection)	2026-12-23	
+baseline	45014	45014	SIM 72 (author): league strength of the final decks, and with the stress-test Will and Drake	2026-12-23	Brom 71.0, Will 15.6; stress Will 58, Drake 38
+pod_compare	45015	45017	SIM 72 (author): Dec 17 list on the table mix, Will/Will/Drake and the stress test, final decks	2026-12-23	focus 1.3: 45.2, 36.3, 23.2

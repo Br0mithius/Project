@@ -452,7 +452,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    caster can't pay. Bots: Burglar's Plot respects protection; a bot's Speedball may move it
 //    onto more permanents. No league or peer deck holds them.
 //    vs SIM 69 (cb757a2): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 70;
+// 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
+//    openings, research/opponent_decks_2026-12-23.md); no engine change.
+pub const SIM_VERSION: u32 = 72;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
