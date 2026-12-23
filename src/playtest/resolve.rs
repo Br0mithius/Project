@@ -1862,11 +1862,12 @@ impl<'a> Game<'a> {
             self.ext.needs_target = mixed && n == 0;
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
             // (Fleeting Distraction, worth its card alone, needs a target too, CR 601.2c: with
-            // none of theirs, one of ours.)
-            let harmful = harmful
-                && (self.ext.forced_pick
-                    || !matches!(ab.effects.get(slot.effect), Some(Effect::Rule(l)) if l.starts_with("weakens a"))
-                    || !self.candidates(ctx, t, true).is_empty());
+            // none of theirs, the least valuable of ours.)
+            // (A trigger's forced pick, `h_targets`, sees to that itself.)
+            let weakens_ours = !self.ext.forced_pick
+                && matches!(ab.effects.get(slot.effect), Some(Effect::Rule(l)) if l.starts_with("weakens a"))
+                && self.candidates(ctx, t, true).is_empty();
+            let harmful = harmful && !weakens_ours;
             // (Old Fat Spider's chapter II is read from its text, with no effect.)
             static FROM_TEXT: Effect = Effect::Rule(String::new());
             let effect = ab.effects.get(slot.effect).unwrap_or(&FROM_TEXT);
@@ -1904,7 +1905,13 @@ impl<'a> Game<'a> {
                 // A bounce of our own picks as `Effect::Bounce` does.)
                 SlotKind::Pick => {
                     let cheap = matches!(effect, Effect::Bounce(b) if bounce_picks_cheap(ctx.text, b));
-                    let now = if cheap { 2 } else { self.ext.own_pick };
+                    let now = if cheap {
+                        2
+                    } else if weakens_ours {
+                        1
+                    } else {
+                        self.ext.own_pick
+                    };
                     let o = std::mem::replace(&mut self.ext.own_pick, now);
                     let ids = self.choose_new(ctx, t, harmful);
                     self.ext.own_pick = o;

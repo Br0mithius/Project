@@ -922,7 +922,12 @@ impl<'a> Game<'a> {
         if a.modal {
             return a.mode_groups().into_iter().enumerate().any(|(m, r)| {
                 let (text, _) = a.mode_text(m);
-                self.effects_targets_exist(p, c, src, a, text, &a.effects[r])
+                // ("Counter target creature or legendary spell" - Icy Reception: something is
+                // on the stack.)
+                let counters = a.effects[r.clone()].contains(&crate::abilities::Effect::CounterSpell);
+                let spell = || self.stack.iter().any(|x| matches!(x.kind, StackKind::Spell(_)));
+                (!counters || text.contains("ability") && !self.stack.is_empty() || spell())
+                    && self.effects_targets_exist(p, c, src, a, text, &a.effects[r])
             });
         }
         if !has!(a.text, "target") {

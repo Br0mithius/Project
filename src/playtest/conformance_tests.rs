@@ -5657,3 +5657,74 @@ fn an_untargetable_creature_earns_no_discount() {
         assert_eq!(g.can_cast(0, Src::Hand(0), CastOpts::default()), cheap, "{c}");
     }
 }
+
+/// Fleeting Distraction with only a bot's own creatures to weaken: the least valuable.
+#[test]
+fn a_bot_weakens_its_least_valuable_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Fleeting Distraction").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card("Cub", "{2}", "Creature \u{2014} Bear", "", Some(("2", "2"))),
+        card("Titan", "{8}", "Creature \u{2014} Giant", "Flying", Some(("9", "9"))),
+    ]);
+    for order in [[2, 3], [3, 2]] {
+        let mut g = modal_game_of(&d);
+        lands(&mut g, 0, 1, 'U');
+        let ids = order.map(|c| put(&mut g, 0, c));
+        g.players[0].hand = vec![0];
+        g.players[0].library = vec![1; 5];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        assert_eq!(ids.map(|id| perm(&g, id).temp_p < 0), order.map(|c| c == 2), "{:#?}", g.log);
+    }
+}
+
+/// Burrog Befuddler, "target creature an opponent controls gets -1/-0": nothing of its own
+/// controller's, not even itself.
+#[test]
+fn burrog_befuddler_never_weakens_its_own_side() {
+    let db = db();
+    let d = prep(&[
+        db.get("Burrog Befuddler").unwrap().clone(),
+        card("Cub", "{2}", "Creature \u{2014} Bear", "", Some(("2", "2"))),
+    ]);
+    for theirs in [false, true] {
+        let mut g = modal_game_of(&d);
+        put(&mut g, 0, 1);
+        let foe = theirs.then(|| put(&mut g, 1, 1));
+        put(&mut g, 0, 0);
+        let weak: Vec<u32> = g.perms.iter().filter(|x| x.temp_p < 0).map(|x| x.id).collect();
+        assert_eq!(weak, foe.into_iter().collect::<Vec<_>>(), "{:#?}", g.log);
+    }
+}
+
+/// Icy Reception, "counter target creature or legendary spell ..." or "target creature gets
+/// -5/-0": with an empty stack and no creature, neither mode can be chosen (CR 601.2c).
+#[test]
+fn a_modal_counterspell_needs_a_spell_or_its_other_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Icy Reception").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card("Cub", "{2}", "Creature \u{2014} Bear", "", Some(("2", "2"))),
+        card("Titan", "{8}", "Creature \u{2014} Giant", "Flying", Some(("9", "9"))),
+    ]);
+    let c = &d.cards[0];
+    let mut g = modal_game_of(&d);
+    assert!(!g.ability_targets_exist(0, Some(c), None, &c.abilities[0]), "nothing to aim at");
+    // (An ability on the stack is no spell.)
+    g.stack.push(StackItem { id: 9999, ctrl: 1, kind: StackKind::Ability(plain_pending(0)) });
+    assert!(!g.ability_targets_exist(0, Some(c), None, &c.abilities[0]), "nor an ability");
+    g.stack.clear();
+    put(&mut g, 1, 2);
+    assert!(g.ability_targets_exist(0, Some(c), None, &c.abilities[0]), "the second mode");
+    // With a creature spell on the stack and no creature in play, a bot counters it.
+    let mut g = modal_game_of(&d);
+    lands(&mut g, 0, 8, 'U');
+    lands(&mut g, 1, 4, 'U');
+    g.players[0].hand = vec![3];
+    g.players[1].hand = vec![0];
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(g.perms.iter().all(|x| !x.is_creature()), "{:#?}", g.log);
+    assert!(g.players[1].hand.is_empty(), "{:#?}", g.log);
+}

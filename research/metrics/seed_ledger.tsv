@@ -323,3 +323,9 @@ fuzz	744	746	PR 214 reviewer: human_fuzz 200x3, 12 random decks, picks checked a
 hero	9487	9487	SIM 56 (author): Thanos 75 hero 20k vs main 4ef8e9b	2026-12-23	18.46 vs 18.46
 checked	9542	9542	SIM 56 (author): checked verify-recalc smoke hero 3,000, targeted-discount cards	2026-12-23	no panic
 fuzz	747	749	SIM 56 (author): checked human_fuzz 200x3; 748-749 with 12 random decks	2026-12-23	0 failures
+identity	7785	7786	PR 214 reviewer: log hashes 602f5680 vs main 4ef8e9b (7786 also 150 swap games)	2026-12-23	0 league / 104 peer of 10k differ, 2 other winners
+gate	1090	1091	PR 214 reviewer: Thanos 75 paired gate, 602f5680 vs main 4ef8e9b	2026-12-23	identical, -0.67 and -0.83
+hero	9488	9488	PR 214 reviewer: Thanos 75 hero, 602f5680 vs main 4ef8e9b	2026-12-23	19.13 vs 19.13
+hero	9489	9489	SIM 57 (author): Thanos 75 hero 20k vs main 730fd8c	2026-12-23	19.17 vs 19.17
+checked	9543	9543	SIM 57 (author): checked verify-recalc smoke hero 3,000, with Icy Reception and Fleeting Distraction	2026-12-23	no panic
+fuzz	750	752	SIM 57 (author): checked human_fuzz 200x3; 751-752 with 12 random decks	2026-12-23	0 failures
