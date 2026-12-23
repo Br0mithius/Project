@@ -5,6 +5,7 @@
                      [--pool OLDER1,OLDER2,...] [--zmax 3] [--align]
                      [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2] [--redo-pool 3]
                      [--group OLD1+OLD2,...] [--changes research/data/effect_changes.tsv]
+                     [--table-newest 0.3]
 
 `--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
 one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
@@ -33,6 +34,12 @@ when the newest used seed 2) count as one baseline group instead of one each.
 `--changes FILE` (23 Dec): cards whose effect an engine fix changed (`sim`, `card`): a campaign
 played on an engine older than that `sim` measured a card that did something else, so its value
 of that card is left out, however noisy (the `--zmax` test only sees a change of 3 se).
+
+`--table-newest W` (23 Dec, methodology audit): the older campaigns join only the peer-field part
+of a value. The table part comes from the newest campaign alone, and the two are blended at W table
++ (1 - W) peer after pooling. For a campaign on rebuilt table decks: a card's worth against other
+opponents is on another scale and ranks cards differently, which an offset per deck can't mend.
+Pooling, alignment, centring and the 3 se tests then all work on the peer part.
 
 Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
 research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
@@ -128,6 +135,12 @@ def main():
     rows = [r for r in rows if r["commit"] == commit or int(r["sim"]) >= changed.get(r["subject"], 0)]
     if changed:
         print(f"{before - len(rows)} rows of all campaigns left out: measured before an engine fix to the card")
+    table_w = float(o["table-newest"]) if "table-newest" in o else None
+    table = {}
+    if table_w is not None:
+        table = campaign_values([dict(r, value=r["table_value"], se=r["table_se"]) for r in rows
+                                 if r["commit"] == commit], commit)
+        rows = [dict(r, value=r["peer_value"], se=r["peer_se"]) for r in rows if r["peer_value"]]
     redo_pool = float(o["redo-pool"]) if "redo-pool" in o else None
     vals = campaign_values(rows, commit, redo_pool=redo_pool)
     pooled = {k: [v] for k, v in vals.items()}
@@ -224,6 +237,8 @@ def main():
                     + "".join(f"; {'+'.join(g)}" for g in joined) + ").\n")
         if changed:
             f.write(f"# {len(changed)} cards whose effect an engine fix changed keep no value from before it.\n")
+        if table_w is not None:
+            f.write(f"# Older campaigns count only against the peer field; the table part ({table_w:.0%}) is {commit}'s alone.\n")
         if redo_pool is not None:
             f.write(f"# Re-measured rows (stage r*) pooled with the campaign's own unless more than {redo_pool:g} se apart.\n")
         if alias:
@@ -234,6 +249,10 @@ def main():
             w = [1 / x[1] ** 2 for x in vs]
             v = sum(wi * x[0] for wi, x in zip(w, vs)) / sum(w)
             se = math.sqrt(1 / sum(w))
+            if table_w is not None:
+                tv, tse = table[(deck, card)][:2]
+                v = table_w * tv + (1 - table_w) * v
+                se = math.sqrt((table_w * tse) ** 2 + ((1 - table_w) * se) ** 2)
             cmd, date = vs[0][3], max(x[4] for x in vs)
             f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(x[2] for x in vs)}\t{sim}\t{date}\n")
     print(f"{len(lands)} land rows ({carried} in the previous file, {fresh} from the campaign's lands folder)")

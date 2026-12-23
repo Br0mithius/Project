@@ -1,4 +1,4 @@
-# Next card-value campaign: plan (pre-registered 23 Dec 2026, before any game of it)
+# Next card-value campaign: plan (pre-registered 23 Dec 2026, amended the same day, before any game of it)
 
 The shipped card values were measured on SIM 22, plus a planeswalker top-up on SIM 30. Since then
 the opponents' decks were rebuilt, 58 cards were fixed to do what they say, and most cards choose
@@ -28,7 +28,8 @@ one. If main has moved to a new SIM by the time of the review, the reviewer's se
    Unstoppable. Lockup got in through its role, not its value rank, so the rank-based top-up never
    gave it games. Stage 4 now always includes the cards on which main's draft, the new draft and
    the tested list differ.
-4. **There is a pre-registered fallback** if only the Thanos draft fails (below).
+4. **Old results no longer mix with the rebuilt table** (see "Pooling" below).
+5. **There is a pre-registered fallback** if only the Thanos draft fails (below).
 
 ## Stages
 `campaign.yml` on a work branch, at most 6 jobs at once. Baseline `--typical 5 --typical-seed 3`
@@ -37,8 +38,8 @@ one. If main has moved to a new SIM by the time of the review, the reviewer's se
 
 | stage | decks | cards | games | seed |
 |---|---|---|---|---|
-| 1 | all | every legal card | 500 | 100 |
-| 2 | all | `stage2_pick.py s1 picks2 --also research/data/effect_changes.tsv` | 1,500 | 101 |
+| 1 | all | every legal card | 2,000 | 100 |
+| 2 | all | `stage2_pick.py s1 picks2 --also research/data/effect_changes.tsv` | 3,000 | 101 |
 | 3 | owner_Thanos_75 | `owner_pick.py pool` | 16,000 | 102 |
 | lands | owner_Thanos_75 | his nonbasic lands and those of his pool | 12,000 per opponent set | fixed |
 | 4 | owner_Thanos_75 | `owner_pick.py contenders ... --also <differing cards>`, on an export of stages 1-3 | 32,000 | 103 |
@@ -50,16 +51,46 @@ their win rates decide nothing.
 The lands stage is there for Baxter Building, which is in Brom's list and was fixed in SIM 63 and 64.
 `--changes` doesn't touch land rows, but this stage's rows replace the old ones of the same land.
 
-About 9 hours of runner time in all, at about 2.4 s per card per 1,000 games on 4 cores.
+Half of every card's games are against the table (`--table-share 0.5`, was 30%). The value stays the
+30/70 blend. The table part has no older campaigns behind it any more, so it needs the games, and
+with equal games both parts can be blended at another weight later.
+
+About 11 hours of runner time at the measuring speed of 23 Dec (2.4 s per card per 1,000 games on 4
+cores). Skipping paired games that can't differ (PR 235) should cut that by 1.4 to 2.3 times.
 
 ## Export
     export_values.py --commit <new> --sim <SIM> --changes research/data/effect_changes.tsv
-        --pool a043502,ec72db5,07f4923,a61a571,bd64a7a,78a86f0,524a618,b732666
+        --pool a043502,ec72db5,07f4923,a61a571 --table-newest 0.3
         --align 1 --redo-pool 3 --alias owner_Thanos_75=owner_Thanos_S6
         --center <new> --group ec72db5+07f4923
 
-All stages, one export, called **N**. The SIM 32 rows join the pool: they were a sound measurement,
-and only the draft they led to failed.
+All stages, one export, called **N**.
+
+### Pooling
+The methodology audit played 105 swaps in Brom's list against the old and the rebuilt opponents
+(23 Dec, one seed each). With the rebuilt ones the true gains spread 0.92 points instead of 0.41, and
+the two rankings correlate 0.78. So a table value from before the rebuild is another quantity, and
+an offset per deck can't mend it.
+- **Table part: the new campaign only** (`--table-newest`).
+- **Peer part: pooled**, since the peer decks are the same as at SIM 32. But only with campaigns on
+  about the same scale. `campaign_scale.py` measures how much bigger a card's worth against the peer
+  field came out than at SIM 32 (a043502):
+
+  | campaign | SIM | peer scale (95%) | pooled |
+  |---|---|---|---|
+  | ec72db5 | 22 | 0.87 (0.72 to 1.03) | yes |
+  | 07f4923 | 21 | 1.19 (0.95 to 1.42) | yes |
+  | a61a571 | 21 | 1.27 (0.99 to 1.52) | yes |
+  | bd64a7a | 18 | 1.80 (1.48 to 2.13) | no |
+  | 78a86f0 | 17 | 1.45 (1.10 to 1.81) | no |
+  | 524a618 | 16 | 1.71 (1.13 to 2.25) | no |
+  | b732666 | 15 | 1.76 (1.42 to 2.15) | no |
+
+  The rule: a campaign is pooled if its interval holds 1. The four that fail are the 60-card campaigns
+  from before SIM 21, when opponents began to treat the measured deck's seat as the archenemy.
+- If the peer decks change before the start, or the peer scale of a043502 to the new stage 1 has an
+  interval that leaves out 1, the peer part isn't pooled either and N is the new campaign alone. That
+  is read from stage 1, before any bench or gate game.
 
 The fallback **F** keeps main's values for Thanos and takes N's for every other commander:
 
