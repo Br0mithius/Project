@@ -1,0 +1,23 @@
+# measure_commander: The Mighty Thor, Jane Foster - deck research/data/campaign_a043502/inputs/decks/peer_The_Mighty_Thor_Jane_Foster.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Guiding Hydra | Well-Worn Spatula | Diviner of Victory | Goblin Firebomb | Fleeting Flight || Troop of Ponies | Super Suit | Into the Roil | Quick-Draw Katana | Origin of the Avengers || Great Gilded Boat | Koth of the Homestead | Germinate Recruits | Inspiring Paladin | Viv Vision, Teen Synthezoid || An Unexpected Party | Release the Dogs | Trickster's Stratagem | Luke Cage, Power Man | Uneasy Partings || Ingenious Leonin | Lyra Dawnbringer | Esgaroth Garrison | Magnificent End | Yargle, Goliath of Otaria || Guarded Heir | Thranduil's Decree | Time Stop | Bard, King of Dale | River's Rebuke || Meteor Golem | Gate Colossus | The Ten Rings | Return to the Light Realms | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Captain America's Shield	own	2.033	0.571	2400	0.329	0.316	5600	0.840	0.280	32	94	2026-12-14
+Charming Prince	own	1.433	0.516	2400	0.721	0.295	5600	0.935	0.258	32	94	2026-12-14
+Dwarven Shortsword	own	1.358	0.507	2400	0.929	0.295	5600	1.058	0.256	32	94	2026-12-14
+Extravagant Replication	own	0.258	0.399	2400	1.129	0.272	5600	0.867	0.225	32	94	2026-12-14
+Flickering Hound	own	0.658	0.469	2400	0.679	0.281	5600	0.673	0.242	32	94	2026-12-14
+H.E.R.B.I.E. Scout Unit	own	1.625	0.505	2400	1.432	0.303	5600	1.490	0.260	32	94	2026-12-14
+Hapatra, the Desert Frost	own	-0.200	0.547	2400	0.432	0.306	5600	0.242	0.270	32	94	2026-12-14
+Old Fat Spider Can't See Me	own	0.650	0.398	2400	0.396	0.250	5600	0.473	0.212	32	94	2026-12-14
+Traxos, Academy Guardian	own	-0.117	0.479	2400	0.786	0.282	5600	0.515	0.244	32	94	2026-12-14
+Valorous Stance	own	0.283	0.499	2400	0.775	0.291	5600	0.627	0.253	32	94	2026-12-14
+Crystal Barricade	outside	1.300	0.464	2400	1.636	0.292	5600	1.535	0.247	32	94	2026-12-14
+Kang the Conqueror	outside	2.008	0.498	2400	2.154	0.295	5600	2.110	0.255	32	94	2026-12-14
+King T'Challa	outside	2.758	0.460	2400	2.029	0.294	5600	2.247	0.248	32	94	2026-12-14
+Lunar Insight	outside	2.050	0.454	2400	1.332	0.295	5600	1.547	0.247	32	94	2026-12-14
+Multiversal Incursion	outside	2.300	0.471	2400	1.975	0.305	5600	2.072	0.256	32	94	2026-12-14
+Return to the Light Realms	outside	1.342	0.405	2400	3.529	0.318	5600	2.872	0.254	32	94	2026-12-14
+Sire of Seven Deaths	outside	4.550	0.534	2400	2.314	0.321	5600	2.985	0.276	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	4.133	0.543	2400	2.243	0.319	5600	2.810	0.277	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	6.842	0.617	2400	5.261	0.380	5600	5.735	0.324	32	94	2026-12-14
+Thirst for Knowledge	outside	0.758	0.439	2400	0.582	0.272	5600	0.635	0.232	32	94	2026-12-14

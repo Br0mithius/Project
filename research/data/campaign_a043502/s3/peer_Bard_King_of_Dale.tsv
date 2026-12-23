@@ -1,0 +1,23 @@
+# measure_commander: Bard, King of Dale - deck research/data/campaign_a043502/inputs/decks/peer_Bard_King_of_Dale.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Savannah Lions | Bofur, Reliable Guardian | Dive Down | Fishing Pole | Vibranium Energy Daggers || Mischievous Mystic | Brave Brawler | Karn, Argent Defender | Goldvein Pick | Negate || Great Gilded Boat | Kree Commandos | Germinate Recruits | Inspiration from Beyond | Viv Vision, Teen Synthezoid || Release the Dogs | Twinblade Paladin | Traxos, Scourge Eternal | Dwarven Shortsword | Lake-town Toymaker || Armasaur Guide | Invisible Woman, Sue Storm | The Arkenstone | Arc Reactor | Cosmic Cube || Guarded Heir | Thranduil's Decree | Time Stop | Curator of Destinies | River's Rebuke || Meteor Golem | Gate Colossus | The Ten Rings | Return to the Light Realms | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Archive Arbiter	own	0.425	0.529	2400	0.904	0.357	5600	0.760	0.296	32	94	2026-12-14
+Bard the Bowman	own	1.450	0.443	2400	0.700	0.280	5600	0.925	0.237	32	94	2026-12-14
+Celebrate the Mountain-king	own	0.683	0.655	2400	1.446	0.421	5600	1.218	0.354	32	94	2026-12-14
+Exemplar of Light	own	0.908	0.552	2400	-0.086	0.370	5600	0.213	0.307	32	94	2026-12-14
+Hapatra, the Desert Frost	own	0.558	0.565	2400	0.536	0.367	5600	0.543	0.308	32	94	2026-12-14
+Justice, Vance Astrovik	own	1.133	0.525	2400	0.729	0.336	5600	0.850	0.283	32	94	2026-12-14
+Political Triumph	own	1.900	0.518	2400	1.443	0.346	5600	1.580	0.288	32	94	2026-12-14
+Pongify	own	-0.175	0.582	2400	0.943	0.377	5600	0.607	0.316	32	94	2026-12-14
+Ruric Thar, Biomagus	own	0.125	0.481	2400	0.404	0.343	5600	0.320	0.280	32	94	2026-12-14
+The Vision	own	1.767	0.549	2400	1.111	0.368	5600	1.308	0.306	32	94	2026-12-14
+Gleaming Splendor	outside	2.450	0.472	2400	1.361	0.332	5600	1.688	0.272	32	94	2026-12-14
+Herald of Eternal Dawn	outside	3.200	0.477	2400	3.218	0.341	5600	3.212	0.279	32	94	2026-12-14
+Kaito, Cunning Infiltrator	outside	2.408	0.483	2400	2.057	0.334	5600	2.163	0.275	32	94	2026-12-14
+Liliana the Faultless	outside	1.908	0.459	2400	1.486	0.315	5600	1.612	0.260	32	94	2026-12-14
+Long-Bodied Grey Dog	outside	1.533	0.472	2400	1.736	0.314	5600	1.675	0.262	32	94	2026-12-14
+Precise Redaction	outside	0.783	0.407	2400	1.057	0.291	5600	0.975	0.237	32	94	2026-12-14
+River's Rebuke	outside	1.450	0.523	2400	3.700	0.377	5600	3.025	0.307	32	94	2026-12-14
+Sire of Seven Deaths	outside	4.575	0.551	2400	1.968	0.344	5600	2.750	0.292	32	94	2026-12-14
+Super Villain Lockup	outside	0.117	0.482	2400	1.361	0.333	5600	0.987	0.274	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	5.950	0.614	2400	5.825	0.421	5600	5.863	0.348	32	94	2026-12-14

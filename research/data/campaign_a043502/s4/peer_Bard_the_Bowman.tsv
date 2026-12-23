@@ -1,0 +1,9 @@
+# measure_commander: Bard the Bowman - deck research/data/campaign_a043502/inputs/decks/peer_Bard_the_Bowman.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Agent Maria Hill | Most Decrepit Old Bird | Fleeting Distraction | Goblin Firebomb | Stature, Size Shifter || Belladonna Took | Ajani's Pridemate | Falcon's Wing Harness | Giada, Font of Hope | Deadly Riposte || Lyra, Archangel of Dawn | Lyra, Tolarian Archangel | Confusticate and Bebother | Refute | Iron Man Armor || Felidar Retreat | Protege's Awakening | Lake-town Toymaker | Kang the Conqueror | Hapatra, the Desert Frost || Saheeli, Consul of Oversight | Claws Out | Arc Reactor | Skyship Buccaneer | Eagle of the Great Shelf || River's Rebuke | Archway Angel | Ancestor Dragon | Confiscate | Archive Arbiter || Herald of Eternal Dawn | Emrakul, the Exigent Doom | Multiversal Incursion | Darksteel Colossus | Meteor Golem
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Master's Councillors	own	0.625	0.609	2400	1.632	0.330	5600	1.330	0.295	32	95	2026-12-14
+Archive Arbiter	outside	1.450	0.514	2400	1.400	0.297	5600	1.415	0.259	32	95	2026-12-14
+Falcon, Winged Wonder	outside	2.158	0.520	2400	0.221	0.266	5600	0.803	0.243	32	95	2026-12-14
+The Arkenstone	outside	3.658	0.576	2400	0.989	0.296	5600	1.790	0.270	32	95	2026-12-14
+Variable Chaser	outside	1.200	0.495	2400	0.561	0.265	5600	0.753	0.238	32	95	2026-12-14
+Way of the Mentor	outside	0.700	0.507	2400	0.668	0.271	5600	0.678	0.243	32	95	2026-12-14
