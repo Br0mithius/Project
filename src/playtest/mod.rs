@@ -1032,7 +1032,8 @@ impl<'a> Game<'a> {
             return self.perms.iter().filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT) && !x.has(SHROUD)).count() >= 2;
         }
         if compile::exchanges_two_targets(text) {
-            return !self.exchange_pairs(p, true).is_empty();
+            let ctx = self.target_ctx(p, c, src, a, text);
+            return !self.exchange_pairs(&ctx, true, self.is_human(p)).is_empty();
         }
         // "Target opponent gains control of target permanent you control" (Harmless Offering).
         if compile::gives_a_target_away(text) {
@@ -1145,6 +1146,8 @@ impl<'a> Game<'a> {
             || t.whose == W::Any
                 && !self.ext.wanted_side.get()
                 && !self.candidates(&ctx, t, !harmful).is_empty()
+            // (For a person, one whose ward they can't pay too: a legal target, CR 702.21a.)
+            || !self.ext.wanted_side.get() && !self.other_legal_targets(&ctx, t, &[]).is_empty()
     }
 
     /// What `candidates` reads to say what ability `a`, worded `text`, could target.

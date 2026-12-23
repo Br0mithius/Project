@@ -7255,7 +7255,7 @@ fn look_ahead(
         2 if g.ext.at.place == super::copy::Place::First => moves.truncate(1),
         _ => {}
     }
-    let (best, lead) = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
+    let make = |c: &mut Game, m: usize| match moves[m] {
         Some(k) => {
             // (Only the plan's own first action has mana set aside for what follows it.)
             if m > 0 {
@@ -7265,7 +7265,34 @@ fn look_ahead(
             take_act(c, p, opts[k].2);
         }
         None => c.end_main_phase(),
-    });
+    };
+    // (Experiment) `MSH_LOOK_DUMP=<k>`: one decision in k prints every candidate's scores at
+    // several horizons (`research/tools/look_policy.py` reads them).
+    let every = tuned!("MSH_LOOK_DUMP", 0.0) as u64;
+    if every > 0 && moves.len() > 1 && (g.tick / 7 + g.next_id as u64).is_multiple_of(every) {
+        use super::copy::Until;
+        use super::search::table;
+        let n = moves.len();
+        let near = table(g, p, n, (100, 32), Until::TurnOf(p), &make);
+        let turns = Until::Turns(2 * g.alive_count() as u32 - 1);
+        let far = table(g, p, n, (100, 32), turns, &make);
+        let full = table(g, p, n, (1000, 48), Until::GameOver, &make);
+        let vals: Vec<(f32, u32)> = moves
+            .iter()
+            .map(|m| m.map_or((0.0, 0), |k| (opts[k].0, opts[k].1)))
+            .collect();
+        let names: Vec<String> = moves
+            .iter()
+            .map(|m| m.map_or("nothing".into(), |k| act_name(g, p, &opts[k].2)))
+            .collect();
+        eprintln!(
+            "DUMP\t{:?}\t{}\t{avail}\t{}\t{vals:?}\t{near:.3?}\t{far:.3?}\t{full:?}",
+            g.ext.at.place,
+            g.round,
+            names.join("|")
+        );
+    }
+    let (best, lead) = super::search::best(g, p, moves.len(), cfg, make);
     if tuned!("MSH_LOOK_LOG", 0.0) > 0.0 {
         let name = |m: Option<usize>| {
             m.map_or("nothing\t0\t0".into(), |k| {

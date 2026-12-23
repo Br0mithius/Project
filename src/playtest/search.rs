@@ -88,3 +88,31 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
     }
     (best.0, best.1 as f32)
 }
+
+/// (Experiment) What each of `n` candidates scores on `deals` deals from number `from` on,
+/// played on to `until`: a row per deal.
+pub fn table(
+    g: &Game,
+    p: usize,
+    n: usize,
+    (from, deals): (u32, u32),
+    until: Until,
+    make: &impl Fn(&mut Game, usize),
+) -> Vec<Vec<f32>> {
+    let mut c = g.copy();
+    (from..from + deals)
+        .map(|k| {
+            (0..n)
+                .map(|m| {
+                    g.copy_into(&mut c);
+                    c.hide_from(p, deal_seed(g, p, k));
+                    make(&mut c, m);
+                    match c.play_on(until) {
+                        Some(w) => f32::from(w == p),
+                        None => chance(&c, p),
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}
