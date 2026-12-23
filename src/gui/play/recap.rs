@@ -227,8 +227,8 @@ pub(super) fn prompt_card(prompt: &str) -> Option<&str> {
 /// One thing that happened.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Did {
-    /// Cast this card.
-    Cast(String),
+    /// This player cast this card (another player's turn has the responses to it too).
+    Cast(usize, String),
     /// Played this land.
     Land(String),
     /// Attacked a player (or their planeswalker) with this many.
@@ -272,12 +272,11 @@ pub(super) fn recap<'a>(lines: impl Iterator<Item = &'a str>, seat: usize, first
         }
         let t = l.trim_start();
         let Some(turn) = out.last_mut() else { continue };
-        let who = t.split(' ').next().and_then(seat_word).map(|w| w.1);
         let me = format!("P{} ", seat);
-        if let Some((_, name)) = super::cast_of(l) {
-            if who != Some(seat) {
+        if let Some((by, name)) = super::cast_of(l) {
+            if by != seat {
                 // "My Precious (back face: Allure of Power)": the card's own name.
-                turn.did.push(Did::Cast(name.split(" (").next().unwrap_or(&name).to_string()));
+                turn.did.push(Did::Cast(by, name.split(" (").next().unwrap_or(&name).to_string()));
             }
         } else if let Some((_, r)) = t.split_once(" plays land ") {
             turn.did.push(Did::Land(r.split(" (").next().unwrap_or(r).to_string()));
@@ -334,12 +333,30 @@ pub(super) fn recap<'a>(lines: impl Iterator<Item = &'a str>, seat: usize, first
     out
 }
 
+/// A turn's casts in a few words: "cast Bolt +1", or "P2 cast Bolt" when it wasn't the
+/// turn's player ("you" never appear: your own casts aren't news).
+pub(super) fn casts_in_words(t: &TurnRecap) -> Option<String> {
+    let mut casts = t.did.iter().filter_map(|d| match d {
+        Did::Cast(by, name) => Some((*by, name.split(", ").next().unwrap_or(name))),
+        _ => None,
+    });
+    let (by, first) = casts.next()?;
+    let who = if by == t.player { String::new() } else { format!("P{} ", by) };
+    let more = match casts.count() {
+        0 => String::new(),
+        n => format!(" +{}", n),
+    };
+    Some(format!("{}cast {}{}", who, first, more))
+}
+
 /// One turn in a few words, without the casts (the table shows those as cards): "attacked
 /// you with 2, you lost 5 life, killed your Attercop".
 pub(super) fn in_words(t: &TurnRecap, seat: usize) -> String {
     let mut bits: Vec<String> = Vec::new();
     for d in &t.did {
         match d {
+            // Your own attack isn't news.
+            Did::Attack { .. } if t.player == seat => {}
             Did::Attack { at, n } => bits.push(if *at == seat {
                 format!("attacked you with {}", n)
             } else {
@@ -437,11 +454,26 @@ mod tests {
             r[0].did,
             [
                 Did::Land("Mountain".into()),
-                Did::Cast("Bilbo's Deadly Slice".into()),
+                Did::Cast(2, "Bilbo's Deadly Slice".into()),
                 Did::YouLost("The Thing, Ben Grimm".into(), "graveyard".into()),
             ]
         );
         assert_eq!(in_words(&r[0], 0), "your The Thing died");
         assert_eq!(in_words(&r[1], 0), "attacked you with 2, attacked P1 with 1, you lost 7 life");
+        assert_eq!(casts_in_words(&r[0]).as_deref(), Some("cast Bilbo's Deadly Slice"));
+    }
+
+    #[test]
+    fn a_response_on_your_turn_names_its_caster_and_your_casts_are_no_news() {
+        let log = [
+            "R6 ======== P0's turn 6 ========",
+            "R6 P0 casts Undying Malice (MV 1) for {B} = 1, 1 mana left",
+            "R6 The Mind Stone: P0 casts Sol Ring for free",
+            "R6 P2 casts Bilbo's Deadly Slice (MV 3) for {1}{B}{B} = 3, 1 mana left",
+        ];
+        let r = recap(log.into_iter(), 0, 0);
+        assert_eq!(in_words(&r[0], 0), "");
+        assert_eq!(r[0].did, [Did::Cast(2, "Bilbo's Deadly Slice".into())]);
+        assert_eq!(casts_in_words(&r[0]).as_deref(), Some("P2 cast Bilbo's Deadly Slice"));
     }
 }

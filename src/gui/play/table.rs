@@ -91,12 +91,16 @@ fn step_index(phase: &str) -> Option<usize> {
 }
 
 /// What a chance to respond is, in plain words ("Main phase 1" and the like stay).
-fn phase_label(phase: &str) -> String {
+fn phase_label(phase: &str, seat: usize) -> String {
     if let Some((who, _)) = phase
         .strip_prefix("Declare attackers step (")
         .and_then(|r| r.split_once("'s turn"))
     {
-        return format!("{} attacks - respond?", who);
+        return if who == format!("P{}", seat) {
+            "You attacked - do anything before blocks?".into()
+        } else {
+            format!("{} attacks - respond?", who)
+        };
     }
     match phase {
         "Before blockers" => "You're attacked - respond before blocking?".into(),
@@ -1110,7 +1114,7 @@ impl GuiApp {
                         }
                         ui.separator();
                     }
-                    ui.label(RichText::new(&v.phase).small().italics());
+                    ui.label(RichText::new(v.phase.split(" (P").next().unwrap_or(&v.phase)).small().italics());
                     // The stack, top first: what you'd be responding to.
                     if !v.stack.is_empty() {
                         ui.separator();
@@ -1143,7 +1147,11 @@ impl GuiApp {
                         .play
                         .recap
                         .iter()
-                        .filter(|t| t.player != v.seat || !recap::in_words(t, v.seat).is_empty())
+                        .filter(|t| {
+                            t.player != v.seat
+                                || !recap::in_words(t, v.seat).is_empty()
+                                || recap::casts_in_words(t).is_some()
+                        })
                         .cloned()
                         .collect();
                     if !turns.is_empty() {
@@ -1183,20 +1191,7 @@ impl GuiApp {
             let mut job = egui::text::LayoutJob::default();
             let font = egui::TextStyle::Small.resolve(ui.style());
             for (k, t) in turns.iter().enumerate() {
-                let casts: Vec<&str> = t
-                    .did
-                    .iter()
-                    .filter_map(|d| match d {
-                        recap::Did::Cast(c) => Some(c.split(", ").next().unwrap_or(c)),
-                        _ => None,
-                    })
-                    .collect();
-                let mut bits = Vec::new();
-                match casts.as_slice() {
-                    [] => {}
-                    [one] => bits.push(format!("cast {}", one)),
-                    [first, rest @ ..] => bits.push(format!("cast {} +{}", first, rest.len())),
-                }
+                let mut bits: Vec<String> = recap::casts_in_words(t).into_iter().collect();
                 let words = recap::in_words(t, v.seat);
                 if !words.is_empty() {
                     bits.push(words);
@@ -1218,20 +1213,20 @@ impl GuiApp {
             return;
         }
         for t in turns {
-            let who = if t.player == v.seat { "You".to_string() } else { format!("P{}", t.player) };
+            let who = if t.player == v.seat { "Your turn".to_string() } else { format!("P{}", t.player) };
             ui.label(RichText::new(who).small().strong().color(seat_color(t.player, v.seat)));
             for d in &t.did {
-                if let recap::Did::Cast(name) = d {
+                if let recap::Did::Cast(by, name) = d {
                     let card = hand_card(&self.db, name);
                     let r = self.table_card(ui, &card, 24.0, None, false);
                     self.note_hover(&r, name);
-                    r.on_hover_text(format!("P{} cast {}", t.player, name));
+                    r.on_hover_text(format!("P{} cast {}", by, name));
                 }
             }
             let words = recap::in_words(t, v.seat);
             if !words.is_empty() {
                 ui.label(RichText::new(words).small());
-            } else if !t.did.iter().any(|d| matches!(d, recap::Did::Cast(_))) {
+            } else if !t.did.iter().any(|d| matches!(d, recap::Did::Cast(..))) {
                 ui.label(RichText::new("no spells").small().weak());
             }
         }
@@ -1272,17 +1267,17 @@ impl GuiApp {
                             format!("P{} {}", t.player, name)
                         };
                         ui.label(RichText::new(title).strong().color(seat_color(t.player, v.seat)));
-                        let cards: Vec<&String> = t
+                        let cards: Vec<(usize, &String)> = t
                             .did
                             .iter()
                             .filter_map(|d| match d {
-                                recap::Did::Cast(c) => Some(c),
+                                recap::Did::Cast(by, c) => Some((*by, c)),
                                 _ => None,
                             })
                             .collect();
                         if !cards.is_empty() {
                             ui.horizontal_wrapped(|ui| {
-                                for c in cards {
+                                for (by, c) in cards {
                                     let card = hand_card(&self.db, c);
                                     let r = self.table_card(ui, &card, if phone { 58.0 } else { 70.0 }, None, false);
                                     self.note_hover(&r, c);
@@ -1290,7 +1285,7 @@ impl GuiApp {
                                         self.play.inspect = Some(Inspect {
                                             card,
                                             key: format!("look {}", c),
-                                            note: format!("Cast by P{}", t.player),
+                                            note: format!("Cast by P{}", by),
                                             items: Vec::new(),
                                         });
                                     }
@@ -2023,7 +2018,7 @@ impl GuiApp {
                     window,
                     ..
                 } => {
-                    ui.label(RichText::new(phase_label(phase)).strong());
+                    ui.label(RichText::new(phase_label(phase, v.seat)).strong());
                     let phone = Self::narrow(ui);
                     let playable = actions.iter().filter(|a| a.payable || a.auto_ok).count();
                     ui.label(

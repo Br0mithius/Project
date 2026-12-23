@@ -94,10 +94,12 @@ pub(super) struct PlayState {
     /// The table as it was when you last decided something: what "new" is measured from
     /// (questions answered for you in between don't count).
     seen: Option<GameView>,
-    /// What the others did since your turn, by turn; the log line it starts from, and whose
-    /// turn that was.
+    /// What the others did since your turn, by turn, and the log line it starts from. It
+    /// stays through your turn; `recap_next` (log line, round) is where the next one starts:
+    /// your last answer on your own turn.
     recap: Vec<recap::TurnRecap>,
-    recap_from: (usize, usize),
+    recap_from: usize,
+    recap_next: (usize, u32),
     recap_open: bool,
     /// The bot is playing this phase for you (round, active player, phase): its small
     /// questions there are its own to answer. Never a question of a later phase or turn.
@@ -274,19 +276,16 @@ impl PlayState {
     /// What the others did, for the turn bar: worked out when a question reaches you.
     fn update_recap(&mut self, v: &GameView) {
         let n = v.players.len();
-        let (from, turn) = self.recap_from;
+        // Your turn is over: the next recap starts at your last answer in it.
+        if v.active != v.seat || v.round != self.recap_next.1 {
+            self.recap_from = self.recap_next.0;
+        }
+        let from = self.recap_from;
         let lines = self.log[from.min(self.log.len())..]
             .iter()
             .map(|l| l.as_str())
             .filter(|l| l.contains("========") || !private_to_a_bot(l, v.seat, n) && !table::is_debug(l));
-        let new = recap::recap(lines, v.seat, turn);
-        let others = new.iter().any(|t| {
-            t.player != v.seat || t.did.iter().any(|d| matches!(d, recap::Did::Cast(_)))
-        });
-        let turn_over = self.seen.as_ref().is_some_and(|s| s.active != v.active || s.round != v.round);
-        if others || turn_over {
-            self.recap = new;
-        }
+        self.recap = recap::recap(lines, v.seat, v.seat);
     }
 
     /// 1 just after the latest view arrived, falling to 0 over `secs` (keeps repainting
@@ -610,7 +609,7 @@ impl GuiApp {
         self.play.recap_open = false;
         self.play.seen = self.play.view.clone();
         if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
-            self.play.recap_from = (self.play.log.len(), v.active);
+            self.play.recap_next = (self.play.log.len(), v.round);
         }
         // An opened card's buttons (and a menu's) are answers to this question only: left
         // open, a tap on one would have answered a later question.
