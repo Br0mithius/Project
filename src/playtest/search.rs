@@ -184,4 +184,26 @@ mod tests {
         }
         assert!(told_apart > 0 && seen > 0, "{told_apart} {seen}");
     }
+
+    /// With its switch on a bot looks ahead and sometimes changes its mind; with it off
+    /// (the default) it never does.
+    #[test]
+    fn only_a_seat_with_the_switch_looks_ahead() {
+        let d = deck();
+        let one = |seed, flags| {
+            let mut g = start(&d);
+            g.reshuffle(seed, None);
+            g.players[1].ai_flags = flags;
+            g.log = Some(Vec::new());
+            play(&mut g);
+            let log = g.log.take().unwrap();
+            log.into_iter().filter(|l| l.contains(" looks ahead: ")).collect::<Vec<_>>()
+        };
+        let told = |flags| (0..20).flat_map(|seed| one(seed, flags)).collect::<Vec<_>>();
+        assert_eq!(told(0), Vec::<String>::new());
+        for bit in [ai::exp::LOOKAHEAD, ai::exp::LOOKAHEAD_DEEP] {
+            let l = told(bit);
+            assert!(!l.is_empty() && l.iter().all(|x| x.contains("AI P1 looks ahead")), "{l:?}");
+        }
+    }
 }
