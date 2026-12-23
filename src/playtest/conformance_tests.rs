@@ -5499,6 +5499,7 @@ fn a_forced_damage_target_is_the_least_bad_one() {
         card("Sentry", "{6}{G}{G}", "Creature \u{2014} Giant", "Trample\nWard {2}", Some(("9", "9"))),
         card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
         Card::basic_land("Forest", 'G'),
+        card("Wall", "{1}{G}", "Creature \u{2014} Wall", "Defender\nWard {3}", Some(("0", "4"))),
     ]);
     let damage = |g: &Game, id: u32| g.idx(id).map_or(99, |i| g.perms[i].damage);
     // Ours: the Spark itself (1/9) is worth the least of the three.
@@ -5511,6 +5512,13 @@ fn a_forced_damage_target_is_the_least_bad_one() {
     let (sentry, ox) = (put(&mut g, 1, 4), put(&mut g, 0, 2));
     let spark = put(&mut g, 0, 0);
     assert_eq!((damage(&g, sentry), damage(&g, ox), damage(&g, spark)), (0, 0, 0), "{:#?}", g.log);
+    // Of two with ward, the one we can't pay for: it costs nothing.
+    let mut g = modal_game_of(&d);
+    lands(&mut g, 0, 2, 'G');
+    let (sentry, wall) = (put(&mut g, 1, 4), put(&mut g, 1, 7));
+    put(&mut g, 0, 0);
+    assert_eq!((damage(&g, sentry), damage(&g, wall)), (0, 0), "{:#?}", g.log);
+    assert!(g.perms.iter().all(|x| !x.is(T_LAND) || !x.tapped), "no ward paid");
     // The Ox, though the Sentry is worth more and its ward could be paid.
     let mut g = modal_game_of(&d);
     lands(&mut g, 0, 4, 'G');
@@ -5573,4 +5581,32 @@ fn drakuseths_threes_skip_a_player_with_hexproof() {
     assert!(!g.players[1].alive, "{:#?}", g.log);
     assert!(ogres.iter().all(|&o| g.idx(o).is_none()), "{:#?}", g.log);
     assert_eq!(g.players[2].life, life);
+}
+
+/// Divided damage aimed at a player who has gained hexproof since: their share goes nowhere
+/// (CR 608.2b), the other target takes its own.
+#[test]
+fn a_player_who_gained_hexproof_takes_no_divided_damage() {
+    let d = prep(&[
+        card("Blast", "{2}{R}", "Creature \u{2014} Wizard", "When this creature enters, it deals 7 damage divided as you choose among one or two targets.", Some(("1", "1"))),
+        card("Colossus", "{9}", "Creature \u{2014} Giant", "", Some(("9", "9"))),
+        card("Aegis", "{2}{W}", "Enchantment", "You have hexproof.", None),
+    ]);
+    let k = d.cards[0].abilities.iter().position(|a| a.text.contains("divided")).unwrap();
+    for shield in [false, true] {
+        let mut g = game(&[&d, &d]);
+        let blast = put(&mut g, 0, 0);
+        let big = put(&mut g, 1, 1);
+        if shield {
+            put(&mut g, 1, 2);
+        }
+        let life = g.players[1].life;
+        g.ext.ability_stored = Some(state::Announced {
+            slots: [vec![state::player_subject(1), big]].into(),
+            division: vec![5, 2],
+            ..Default::default()
+        });
+        g.resolve_pending(Pending { source: Some(blast), ..plain_pending(k) });
+        assert_eq!((life - g.players[1].life, perm(&g, big).damage), (if shield { 0 } else { 5 }, 2), "{:#?}", g.log);
+    }
 }

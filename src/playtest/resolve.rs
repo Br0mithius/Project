@@ -1357,11 +1357,7 @@ impl<'a> Game<'a> {
         };
         // A spell cast for less because it targets a tapped (attacking) creature targets one.
         // (Checked as the spell is cast, not again when it resolves.)
-        let must = if src_id.is_none() && harmful && !t.mass && !self.ext.legal_check.get() {
-            self.ext.must_target
-        } else {
-            0
-        };
+        let discounted = src_id.is_none() && !t.mass && !self.ext.legal_check.get();
         let mut out = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             if t.kind == Kind::Artifact && text.contains("target equipment") && !x.is(T_EQUIPMENT) {
@@ -1370,11 +1366,8 @@ impl<'a> Game<'a> {
             if defending.is_some_and(|d| x.ctrl as usize != d) {
                 continue;
             }
-            match must {
-                1 if !x.tapped => continue,
-                2 if !x.attacking => continue,
-                3 if !x.attacking || x.is_token() => continue,
-                _ => {}
+            if discounted && !Self::earns_discount(self.ext.must_target, x) {
+                continue;
             }
             if other_than && Some(x.id) == attached {
                 continue;
@@ -1464,6 +1457,37 @@ impl<'a> Game<'a> {
             out.push(i);
         }
         self.keep_greatest(r, &mut out);
+        out
+    }
+
+    /// Is `x` what a spell cast for less must target (`GameExtra::must_target`; 0: anything)?
+    pub(crate) fn earns_discount(must: u8, x: &Perm) -> bool {
+        match must {
+            1 => x.tapped,
+            2 => x.attacking,
+            3 => x.attacking && !x.is_token(),
+            _ => true,
+        }
+    }
+
+    /// The legal targets for `t` that `cands`, what the bots choose among, leaves out: the
+    /// other side of a "target creature", a ward that can't be paid. For the player at the
+    /// table only (none for a bot).
+    pub(crate) fn other_legal_targets(&self, ctx: &Ctx, t: &Target, cands: &[usize]) -> Vec<usize> {
+        let mut out: Vec<usize> = Vec::new();
+        if t.mass || !self.is_human(ctx.ctrl) {
+            return out;
+        }
+        self.ext.legal_check.set(true);
+        for harmful in [true, false] {
+            for i in self.candidates(ctx, t, harmful) {
+                let fits = ctx.src.is_some() || Self::earns_discount(self.ext.must_target, &self.perms[i]);
+                if fits && !cands.contains(&i) && !out.contains(&i) {
+                    out.push(i);
+                }
+            }
+        }
+        self.ext.legal_check.set(false);
         out
     }
 
@@ -2691,7 +2715,9 @@ impl<'a> Game<'a> {
                     .filter(|&i| self.perms[i].ctrl as usize == o)
                     .collect();
                 let n = one.count.max(1) as usize;
-                let picks = self.h_targets(ctx, &cands, n, harmful);
+                let mut more = self.other_legal_targets(ctx, &one, &cands);
+                more.retain(|&i| self.perms[i].ctrl as usize == o);
+                let picks = self.h_targets(ctx, &cands, &more, n, harmful);
                 if self.auditing() {
                     let ids: Vec<u32> = picks.iter().map(|&i| self.perms[i].id).collect();
                     self.audit_targets(ctx.ctrl, &ids, harmful, &cands);
@@ -2792,7 +2818,8 @@ impl<'a> Game<'a> {
         } else {
             cands
         };
-        let picks = self.h_targets(ctx, &cands, n, harmful);
+        let more = self.other_legal_targets(ctx, t, &cands);
+        let picks = self.h_targets(ctx, &cands, &more, n, harmful);
         if let Some(&i) = picks.first() {
             self.last_ctrl = Some(self.perms[i].ctrl);
         }
@@ -5807,11 +5834,7 @@ impl<'a> Game<'a> {
                     // where it says "targets"; none only of "any number of" them.
                     if human {
                         let mut all = self.candidates(ctx, &t1, true);
-                        for i in self.candidates(ctx, &t1, false) {
-                            if !all.contains(&i) {
-                                all.push(i);
-                            }
-                        }
+                        all.extend(self.other_legal_targets(ctx, &t1, &all));
                         let mut ids: Vec<u32> = all.iter().map(|&i| self.perms[i].id).collect();
                         if any_three {
                             let foes = self.opponents(me).into_iter().filter(|&o| !self.player_hexproof(o));
@@ -8983,7 +9006,7 @@ impl<'a> Game<'a> {
                             .into_iter()
                             .filter(|&i| !had.contains(&self.perms[i].id) && self.perms[i].mv as u32 <= left)
                             .collect();
-                        let Some(&i) = self.h_targets(ctx, &cands, 1, true).first() else {
+                        let Some(&i) = self.h_targets(ctx, &cands, &[], 1, true).first() else {
                             break;
                         };
                         left -= self.perms[i].mv as u32;
@@ -9013,7 +9036,7 @@ impl<'a> Game<'a> {
                         .filter(|&i| self.perms[i].id != first && self.perms[i].mv as u32 <= left)
                         .collect();
                     let second = self
-                        .h_targets(ctx, &rest, 1, true)
+                        .h_targets(ctx, &rest, &[], 1, true)
                         .first()
                         .map(|&i| self.perms[i].id);
                     if let Some(id) = second {
@@ -12105,7 +12128,8 @@ impl<'a> Game<'a> {
                             },
                             true,
                         ),
-                        1,
+                        &[],
+                         1,
                         true,
                     )
                     .first()

@@ -373,7 +373,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    damage, and divided damage may mix players and permanents (Gandalf). vs SIM 53 (ee5fb00):
 //    league 6 / peer 3 of 10k logs change (7001 / 7002), no win rate moves; Thanos 75 hero
 //    19.18 vs 19.18 (9483).
-pub const SIM_VERSION: u32 = 54;
+// 55: a forced damage trigger with only warded targets takes one whose ward its controller
+//    can't pay, not one it pays for. In the Play tab only: "target creature" offers every
+//    legal one (either side, a ward that can't be paid), and a spell that costs less for its
+//    target (Magnificent End) keeps to that target or is cast for its full cost. vs SIM 54
+//    (a9bc4dd): league 1 / peer 0 of 10k logs change (7001 / 7002), no win rate moves;
+//    Thanos 75 hero 18.86 vs 18.86 (9485).
+pub const SIM_VERSION: u32 = 55;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

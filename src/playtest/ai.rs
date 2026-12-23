@@ -1094,9 +1094,13 @@ pub fn least_bad_damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Targe
         .into_iter()
         .filter(|&i| g.perms[i].ctrl as usize != me)
         .max_by(|&a, &b| {
-            let key = |i: usize| (!warded(&g.perms[i]), perm_value(g, i));
+            // (No ward; else one we can't pay, which costs nothing.)
+            let key = |i: usize| {
+                let x = &g.perms[i];
+                (!warded(x), !g.ward_payable(me, x), perm_value(g, i))
+            };
             let (a, b) = (key(a), key(b));
-            a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2))
         });
     let ours = || {
         g.candidates(ctx, &t1, false)

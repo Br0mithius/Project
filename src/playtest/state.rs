@@ -669,6 +669,7 @@ impl RecalcInputs {
             enter_as_food: _,
             block_of: _,
             must_target: _,
+            full_price: _,
             defer_damaged: _,
             first_struck: _,
             ward_countered: _,
@@ -2218,6 +2219,8 @@ pub struct GameExtra {
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
     /// creature" (2) / "an attacking nontoken creature" (3) must target one.
     pub must_target: u8,
+    /// The player at the table casts such a spell at another target, for its full cost.
+    pub full_price: bool,
     /// Combat damage is being dealt: permanents dealt damage, for one "is dealt damage"
     /// event each once it's all dealt (simultaneous damage is one event).
     pub defer_damaged: Option<Vec<(u32, i32)>>,
@@ -3835,6 +3838,11 @@ impl<'a> Game<'a> {
                         x.subtypes.iter().any(|s| s == sub)
                             && !(other && src.is_some_and(|s| self.perms[s].id == x.id))
                     })
+            }
+            Cond::TappedCreatureToTarget | Cond::AttackingCreatureToTarget(_)
+                if self.ext.full_price =>
+            {
+                false
             }
             Cond::TappedCreatureToTarget => self
                 .perms

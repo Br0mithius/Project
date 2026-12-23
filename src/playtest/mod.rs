@@ -1181,7 +1181,10 @@ impl<'a> Game<'a> {
             &mut self.cause,
             audit::Cause::Card((list as u8, idx), p as u8),
         );
+        let outer_price = self.ext.full_price;
+        self.ext.full_price = self.h_full_price(p, src, opts);
         let ok = self.cast_inner(p, src, opts);
+        self.ext.full_price = outer_price;
         self.cause = outer;
         ok
     }
@@ -1201,6 +1204,62 @@ impl<'a> Game<'a> {
                 self.gain_control(t, me, ControlEnds::WhileOn(src));
             }
         }
+    }
+
+    /// What `c` must target to be cast for less now (`GameExtra::must_target`); 0: it isn't.
+    fn discount_target(&self, p: usize, c: &SimCard) -> u8 {
+        c.self_reduce
+            .iter()
+            .find_map(|r| match r {
+                SelfReduce::If(_, cond @ Cond::TappedCreatureToTarget)
+                    if self.cond_holds(cond, p, None) =>
+                {
+                    Some(1)
+                }
+                SelfReduce::If(_, cond @ Cond::AttackingCreatureToTarget(nontoken))
+                    if self.cond_holds(cond, p, None) =>
+                {
+                    Some(if *nontoken { 3 } else { 2 })
+                }
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+
+    /// "This spell costs {3} less to cast if it targets a tapped creature": does the player at
+    /// the table aim it at another creature instead, for its full cost? Asked only when both
+    /// can be done.
+    fn h_full_price(&mut self, p: usize, src: Src, opts: CastOpts) -> bool {
+        if !self.is_human(p) || opts.free || opts.back {
+            return false;
+        }
+        let Some((idx, false)) = self.spell_card(p, src, opts) else {
+            return false;
+        };
+        let c: &SimCard = &self.players[self.spell_list(p, src)].cards[idx as usize];
+        let must = self.discount_target(p, c);
+        let name = c.name.clone();
+        let another = |x: &Perm| {
+            x.is_creature()
+                && !Self::earns_discount(must, x)
+                && !x.has(SHROUD)
+                && (x.ctrl as usize == p || !x.has(HEXPROOF))
+        };
+        if must == 0 || !self.perms.iter().any(another) {
+            return false;
+        }
+        let outer = std::mem::replace(&mut self.ext.full_price, true);
+        let affordable = self.cast_plan(p, src, opts).is_some_and(|(cost, ..)| self.can_pay(p, &cost));
+        self.ext.full_price = outer;
+        let kind = ["", "a tapped", "an attacking", "an attacking nontoken"][must as usize];
+        affordable
+            && self.h_choose(
+                p,
+                &format!("{name}: what will it target?"),
+                || vec![format!("{kind} creature, for less mana"), "any creature, for its full cost".into()],
+                Some(0),
+                false,
+            ) == Some(1)
     }
 
     fn cast_inner(&mut self, p: usize, src: Src, opts: CastOpts) -> bool {
@@ -1223,26 +1282,7 @@ impl<'a> Game<'a> {
         }
         // "This spell costs {3} less to cast if it targets a tapped creature": cast for less,
         // it must target one (CR 601.2f).
-        let must_target = if back || opts.free {
-            0
-        } else {
-            c.self_reduce
-                .iter()
-                .find_map(|r| match r {
-                    SelfReduce::If(_, cond @ Cond::TappedCreatureToTarget)
-                        if self.cond_holds(cond, p, None) =>
-                    {
-                        Some(1)
-                    }
-                    SelfReduce::If(_, cond @ Cond::AttackingCreatureToTarget(nontoken))
-                        if self.cond_holds(cond, p, None) =>
-                    {
-                        Some(if *nontoken { 3 } else { 2 })
-                    }
-                    _ => None,
-                })
-                .unwrap_or(0)
-        };
+        let must_target = if back || opts.free { 0 } else { self.discount_target(p, c) };
         // Muldrotha: a permanent type used up for this turn.
         let gy_type = match src {
             Src::Graveyard(_)
