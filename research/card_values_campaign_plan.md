@@ -1,15 +1,14 @@
 # Next card-value campaign: plan (pre-registered 23 Dec 2026, amended the same day, before any game of it)
 
 The shipped card values were measured on SIM 22, plus a planeswalker top-up on SIM 30. Since then
-the opponents' decks were rebuilt, 58 cards were fixed to do what they say, and most cards choose
+the opponents' decks were rebuilt, 62 cards were fixed to do what they say, and most cards choose
 their targets earlier. The SIM 32 campaign (campaign_a043502, PR 171) made better decks for the
 general panel (+0.41 ± 0.08 over 12 seeds) but a worse Thanos draft (-0.53 ± 0.09, paired), so it
 never shipped. This plan aims at that failure.
 
 **Start** only when the rebuilt opponent decks are on main. The code is main at that point. Before
-starting, add rows to `research/data/effect_changes.tsv` for any fix merged after SIM 70 (70 itself
-adds none: for bots it only makes Burglar's Plot respect protection and lets Speedball move it onto
-more permanents). Copy this plan to the campaign's README, and note there anything that changed.
+starting, add rows to `research/data/effect_changes.tsv` for any fix merged after SIM 71 (70
+adds none; 71 adds the four planeswalkers whose starting loyalty was guessed wrong). Copy this plan to the campaign's README, and note there anything that changed.
 Nothing below changes after the first game.
 
 **One commit** for everything: every stage, the bench and the gate, for main's values too, run on the
@@ -17,7 +16,7 @@ commit named in the campaign's README. Fixes that land on main during the campai
 one. If main has moved to a new SIM by the time of the review, the reviewer's seeds run on that main.
 
 ## What is different this time
-1. **Fixed cards start afresh.** `research/data/effect_changes.tsv` lists 58 cards that did nothing,
+1. **Fixed cards start afresh.** `research/data/effect_changes.tsv` lists 62 cards that did nothing,
    less, more or something else before a fix. `export_values.py --changes` leaves out their values
    from before it. The old `--zmax 3` rule can't do this: with errors of 0.4 a card that gained a
    full point still counts as unchanged, and its old value drags the new one down. They also get
