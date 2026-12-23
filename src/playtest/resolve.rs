@@ -444,6 +444,9 @@ fn counted(phrase: &str) -> (&str, u64) {
 /// unbounded token growth.
 pub const TOKEN_CAP: usize = 1000;
 
+/// `GameExtra::target_total` once the single target's owner has had the chance to change it.
+const REDIRECT_SETTLED: usize = usize::MAX;
+
 impl<'a> Game<'a> {
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
@@ -1336,7 +1339,9 @@ impl<'a> Game<'a> {
         // ("4 damage to any target and 3 damage to each of up to two other targets" -
         // Drakuseth: other than the first target, `GameExtra::not_targets`; the source may be one.)
         let another = t.other && !does.contains("damage to any target and ")
-            || does.contains(word) && !t.mass;
+            || does.contains(word) && !t.mass
+            // ("The owner of up to one other target nonland permanent": Plan for All Outcomes.)
+            || does.contains("up to one other target") && does.matches("target").count() == 1 && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
         // (Asked once here, not once per permanent below.)
@@ -2736,6 +2741,61 @@ impl<'a> Game<'a> {
         )
     }
 
+    /// The owner of an announced single target has answered, or not: they aren't asked again
+    /// for the rest of the ability, and its later parts that hold the same target ("~ deals 2
+    /// damage to target opponent. That player reveals their hand", Stinging Vitriol) follow it
+    /// to the new one.
+    fn redirect_settled(&mut self, old: u32, new: u32) {
+        if self.ext.target_total != 1 {
+            return;
+        }
+        self.ext.target_total = REDIRECT_SETTLED;
+        if let Some(a) = self.ext.stored_targets.as_mut() {
+            for id in a.slots.iter_mut().flatten().filter(|id| **id == old) {
+                *id = new;
+            }
+        }
+    }
+
+    /// The player a spell or ability aimed at player `o` hits after `o` has had the chance to
+    /// change its target: `o`, or the new target.
+    fn redirected_player(&mut self, ctx: &Ctx, o: usize) -> usize {
+        // Bolt Bend in the targeted player's hand: a harmful spell or ability aimed at them
+        // goes to another legal target - another opponent for "target opponent", else its
+        // own controller (CR 115.7).
+        if o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o) && self.ext.target_total <= 1 {
+            let t = ctx.text;
+            // (Face Yourself only looks at that player's creatures: its "sacrifice" is the
+            // copies' own.)
+            let harmful = !super::compile::copies_a_players_creatures(t)
+                && ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
+                .iter()
+                .any(|w| t.contains(w));
+            let alt = if t.contains("target opponent") {
+                self.opponents(ctx.ctrl)
+                    .into_iter()
+                    .filter(|&q| q != o && self.players[q].alive && !self.player_hexproof(q))
+                    .max_by_key(|&q| self.players[q].life)
+            } else if t.contains("target player") || t.contains("any target") {
+                Some(ctx.ctrl)
+            } else {
+                None
+            };
+            if let Some(alt) = alt.filter(|_| harmful) {
+                let by = if self.is_human(o) { self.source_label(ctx) } else { String::new() };
+                let moved = ai::redirect_player(self, o, ctx.ctrl, alt, &by);
+                self.redirect_settled(player_subject(o), player_subject(if moved { alt } else { o }));
+                if moved {
+                    self.note(|| format!("  -> its target becomes P{}", alt));
+                    self.actor = ctx.ctrl as u8;
+                    self.emit(Ev::Targeted, alt, None);
+                    return alt;
+                }
+            }
+        }
+        o
+    }
+
     /// The player "target opponent loses 2 life" or "target player mills three cards"
     /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
     /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
@@ -2757,37 +2817,13 @@ impl<'a> Game<'a> {
                 if now.is_none() && !ids.is_empty() {
                     self.note(|| "    (its target is gone or no longer legal)".into());
                 }
-                return now;
+                return now.map(|o| self.redirected_player(ctx, o));
             }
         }
         let mut pick = choose(self);
-        // Bolt Bend in the targeted player's hand: a harmful spell or ability aimed at them
-        // goes to another legal target - another opponent for "target opponent", else its
-        // own controller (CR 115.7).
-        if let Some(o) = pick.filter(|&o| o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o)) {
-            let t = ctx.text;
-            // (Face Yourself only looks at that player's creatures: its "sacrifice" is the
-            // copies' own.)
-            let harmful = !super::compile::copies_a_players_creatures(t)
-                && ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
-                .iter()
-                .any(|w| t.contains(w));
-            let alt = if t.contains("target opponent") {
-                self.opponents(ctx.ctrl)
-                    .into_iter()
-                    .filter(|&q| q != o && self.players[q].alive && !self.player_hexproof(q))
-                    .max_by_key(|&q| self.players[q].life)
-            } else if t.contains("target player") || t.contains("any target") {
-                Some(ctx.ctrl)
-            } else {
-                None
-            };
-            if let Some(alt) = alt.filter(|_| harmful) {
-                if ai::redirect_player(self, o, ctx.ctrl) {
-                    self.note(|| format!("  -> its target becomes P{}", alt));
-                    pick = Some(alt);
-                }
-            }
+        // (Announced: the player answers as it resolves, `redirected_player` above.)
+        if !self.ext.announcing {
+            pick = pick.map(|o| self.redirected_player(ctx, o));
         }
         if self.ext.announcing {
             if let Some(o) = pick {
@@ -2871,7 +2907,8 @@ impl<'a> Game<'a> {
         // "Change the target of target spell or ability with a single target" (Bolt
         // Bend): the owner sends it at something of the caster's (or another
         // opponent's) instead.
-        if harmful && n == 1 {
+        // (One target in all, not one in this part of the ability.)
+        if harmful && n == 1 && self.ext.target_total <= 1 {
             let mut alts = self.candidates(ctx, t, true);
             if t.whose == Whose::Any {
                 alts.extend(self.candidates(ctx, t, false));
@@ -2885,10 +2922,18 @@ impl<'a> Game<'a> {
                         && self.perms[j].id != id
                         && ai::perm_value(self, j) < v
                 });
+            } else if self.is_human(owner) {
+                // The player at the table may choose any legal target, their own too.
+                alts = (0..self.perms.len())
+                    .filter(|&j| self.legal_now(ctx, t, self.perms[j].id))
+                    .collect();
             } else {
                 alts.retain(|&j| self.perms[j].ctrl as usize != owner);
             }
-            if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
+            let by = if self.is_human(owner) { self.source_label(ctx) } else { String::new() };
+            let moved = ai::redirect(self, owner, ctx.ctrl, id, &alts, &by);
+            self.redirect_settled(id, moved.unwrap_or(id));
+            if let Some(new_id) = moved {
                 self.spell_target_chosen(Some(new_id), None);
                 let Some(j) = self.idx(new_id) else {
                     return Answer::Gone;
@@ -3156,6 +3201,14 @@ impl<'a> Game<'a> {
         // (A triggered ability that announced its own: `run_pending` hands them over.)
         let own = self.ext.ability_stored.take();
         let stored = if mine { self.ext.spell_targets.take() } else { own };
+        // How many different targets were announced in all.
+        let total = stored.as_ref().map_or(0, |a| {
+            let mut ids: Vec<u32> = a.slots.iter().flatten().copied().collect();
+            ids.sort_unstable();
+            ids.dedup();
+            ids.len()
+        });
+        let outer_total = std::mem::replace(&mut self.ext.target_total, total);
         let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
         // A trigger that targeting sets off ("whenever you cast a spell that targets",
         // ward) can resolve while a spell is still being announced: it resolves for real.
@@ -3179,6 +3232,7 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.stored_targets = outer_stored;
+        self.ext.target_total = outer_total;
         self.ext.announcing = outer_announcing;
         self.ext.announce_out = outer_out;
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {

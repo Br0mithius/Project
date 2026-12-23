@@ -685,6 +685,7 @@ impl RecalcInputs {
             announcing_id: _,
             spell_targets: _,
             stored_targets: _,
+            target_total: _,
             announce_out: _,
             announce_division: _,
             fight_bonus: _,
@@ -1958,6 +1959,9 @@ pub struct GameExtra {
     pub spell_targets: Option<Announced>,
     /// The announced targets of the ability resolving now (`choose_new` reads them).
     pub stored_targets: Option<Announced>,
+    /// How many different targets the ability resolving now announced in all (0: it chooses as
+    /// it resolves). "A spell or ability with a single target" (Bolt Bend) has one.
+    pub target_total: usize,
     /// While `announcing`: what an effect that chooses its own way (damage) settled on,
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,

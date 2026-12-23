@@ -5478,3 +5478,219 @@ fn speedballs_new_targets_are_legal() {
         assert!(!o.contains("Katana") && !o.contains("(P1)"), "{fishing:?}");
     }
 }
+
+/// Speedball's new target "becomes the target" too (Old Fat Spider draws a card), and a
+/// card that ties two targets together keeps them that way: Burglar's Plot exchanges
+/// permanents that share a type, Fiery Annihilation's Equipment is on its creature.
+#[test]
+fn speedballs_new_targets_react_and_belong_together() {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    let run = |spell: &str, back: bool, caster: usize, equip: bool, pick: &'static str| {
+        let d: &'static _ = Box::leak(Box::new(prep(&[
+            spare("Speedball, New Warrior"),
+            spare("Old Fat Spider"),
+            spare("Quick-Draw Katana"),
+            Card::basic_land("Forest", 'G'),
+            spare(spell),
+        ])));
+        let mut g = game(&[d, d, d]);
+        g.active = caster;
+        let ball = put(&mut g, 0, 0);
+        put(&mut g, 2, 1);
+        put(&mut g, 0, 3);
+        put(&mut g, 2, 3);
+        put(&mut g, 2, 2);
+        if back {
+            // (Burglar's Plot: a second creature on each side.)
+            put(&mut g, 0, 1);
+            put(&mut g, 2, 0);
+        }
+        let katana = put(&mut g, 0, 2);
+        if equip {
+            let i = g.idx(katana).unwrap();
+            g.attach_to(i, ball);
+        }
+        let log: Log = Default::default();
+        let l = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("which new target") => {
+                l.borrow_mut().push(options.join(", "));
+                let k = options.iter().position(|o| !pick.is_empty() && o.contains(pick));
+                Answer::Pick(k.into_iter().collect())
+            }
+            Ask::Pick { options, .. } => match options.iter().position(|o| o.contains("Speedball")) {
+                Some(k) => Answer::Pick(vec![k]),
+                None => Answer::Auto,
+            },
+            _ => Answer::Auto,
+        });
+        for p in 0..3 {
+            g.players[p].library = vec![3; 5];
+            g.players[p].hand.clear();
+        }
+        g.players[caster].hand = vec![4];
+        g.focus = Some(ball);
+        assert!(g.cast(caster, Src::Hand(0), CastOpts { free: true, back, ..Default::default() }));
+        let asked = log.borrow().clone();
+        (g, asked)
+    };
+    let (g, _) = run("Lightning Strike", false, 1, false, "Spider");
+    assert_eq!(g.players[2].hand.len(), 1, "the Spider became the target");
+    let (g, _) = run("Lightning Strike", false, 1, false, "");
+    assert_eq!(g.players[2].hand.len(), 0);
+    let (_, asked) = run("Fiery Annihilation", false, 1, false, "");
+    assert_eq!(asked.len(), 1);
+    assert!(run("Fiery Annihilation", false, 1, true, "").1.is_empty(), "the Equipment is a target");
+    // The caster's Speedball for their creature: only creatures, one on each side.
+    let (_, asked) = run("Bilbo, Luckwearer", true, 0, false, "");
+    assert_eq!(asked, ["Old Fat Spider 6/7 (P0)", "Old Fat Spider 6/7 (P2)"]);
+}
+
+/// Bolt Bend in the hand of the player at the table: asked when an opponent's harmful spell
+/// targets a permanent of theirs, or them.
+#[test]
+fn a_person_may_answer_with_bolt_bend() {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    let spike = Card { name: "Searing Spike".into(), ..spare("Lightning Strike") };
+    let d0 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        spare("Hero's Downfall"),
+        spare("Hero in Training"),
+        Card::basic_land("Swamp", 'B'),
+        Card { oracle_text: "Searing Spike deals 3 damage to target player.".into(), ..spike },
+    ]);
+    let d1 = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        spare("Bolt Bend"),
+        spare("Ghalta, Primal Hunger"),
+        spare("Hero in Training"),
+    ]);
+    // Returns the game, the ids of (their Hero, our Ghalta, our Hero) and what was asked.
+    let play = |spell: u16, yes: bool, pick: &'static str| {
+        let mut g = game(&[&d0, &d1]);
+        g.active = 0;
+        for _ in 0..3 {
+            put(&mut g, 0, 0);
+            put(&mut g, 0, 3);
+        }
+        put(&mut g, 1, 0);
+        let ids = [put(&mut g, 0, 2), put(&mut g, 1, 2), put(&mut g, 1, 3)];
+        g.players[1].hand = vec![1];
+        g.players[0].hand = vec![spell];
+        let log: Log = Default::default();
+        let l = log.clone();
+        let io = FnIo::new(move |ask: &Ask, _: &GameView| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(format!("{prompt} {options:?}"));
+                let k = options.iter().position(|o| !pick.is_empty() && o.contains(pick));
+                Answer::Pick(k.into_iter().collect())
+            }
+            Ask::YesNo { prompt, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(prompt.clone());
+                Answer::Yes(yes)
+            }
+            _ => Answer::Auto,
+        });
+        g.human = Some(Box::new(HumanLink::new(1, PlayOptions::default(), Box::new(io))));
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        g.sba();
+        let asked = log.borrow().clone();
+        (g, ids, asked)
+    };
+    let alive = |g: &Game, ids: [u32; 3]| ids.map(|id| g.idx(id).is_some());
+    let (g, ids, asked) = play(1, true, "(P0)");
+    assert_eq!((alive(&g, ids), g.players[1].hand.len()), ([false, true, true], 0), "{asked:?}");
+    let (g, ids, asked) = play(1, true, "Hero in Training 2/2 (P1)");
+    assert_eq!((alive(&g, ids), g.players[1].hand.len()), ([true, true, false], 0), "{asked:?}");
+    let (g, ids, asked) = play(1, true, "");
+    assert_eq!((alive(&g, ids), g.players[1].hand.len()), ([true, false, true], 1), "{asked:?}");
+    let (g, _, asked) = play(4, true, "");
+    assert_eq!((g.players[0].life, g.players[1].life, asked.len()), (37, 40, 1), "{asked:?}");
+    let (g, _, asked) = play(4, false, "");
+    assert_eq!((g.players[0].life, g.players[1].life, asked.len()), (40, 37, 1), "{asked:?}");
+}
+
+/// Player 1 casts `name` at player 0, who holds Bolt Bend and answers `yes`, or picks the
+/// first new target; player 2 watches. Everyone has a Hero in Training, player 1 a Watcher that
+/// draws a card whenever its controller's ability targets something. Returns the game and
+/// what was asked about Bolt Bend.
+fn bend_against(name: &str, yes: bool) -> (Game<'static>, Vec<String>) {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    let watch = "Whenever a player or permanent becomes the target of an ability you control, draw a card.";
+    let d: &'static _ = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        spare("Bolt Bend"),
+        spare("Hero in Training"),
+        spare(name),
+        card("Watcher", "{1}", "Artifact", watch, None),
+        spare("Boltwave"),
+    ])));
+    let mut g = game(&[d, d, d]);
+    g.active = 1;
+    for _ in 0..4 {
+        put(&mut g, 0, 0);
+    }
+    for p in 0..3 {
+        put(&mut g, p, 2);
+        g.players[p].library = vec![0; 8];
+        g.players[p].hand = vec![0, 5, 5, 5];
+    }
+    put(&mut g, 1, 4);
+    g.players[0].life = 10; // (the opponent such a spell picks)
+    g.players[0].hand.push(1);
+    g.players[1].hand = vec![3];
+    let log: Log = Default::default();
+    let l = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
+            l.borrow_mut().push(options.join(", "));
+            Answer::Pick(if yes { vec![0] } else { vec![] })
+        }
+        Ask::YesNo { prompt, .. } if prompt.contains("Bolt Bend") => {
+            l.borrow_mut().push(prompt.clone());
+            Answer::Yes(yes)
+        }
+        _ => Answer::Auto,
+    });
+    assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+    g.run_pending();
+    let asked = log.borrow().clone();
+    (g, asked)
+}
+
+/// Bolt Bend is for "a single target": not offered when the spell has two; offered for a
+/// small creature too, and never at the permanent whose "other target" it is.
+#[test]
+fn bolt_bend_is_for_a_single_target() {
+    let asked = |name: &str| bend_against(name, false).1;
+    // One target, a 2/2: asked, and the new target may be the caster's.
+    assert_eq!(asked("Hero's Downfall"), ["Hero in Training 2/2 (P1), Hero in Training 2/2 (P2)"]);
+    // Two targets: a player and a creature, a permanent and a player, two creatures.
+    for name in ["Cloak and Dagger, Entwined", "Twisted Fates", "Trickster's Stratagem"] {
+        assert_eq!(asked(name), Vec::<String>::new(), "{name}");
+    }
+    // "One other target nonland permanent": not the enchantment itself.
+    let plan = asked("Plan for All Outcomes");
+    assert!(!plan.is_empty() && plan.iter().all(|o| !o.contains("Plan")), "{plan:?}");
+}
+
+/// A player targeted once answers once, and all of the spell follows its new target; the new
+/// target has become the target.
+#[test]
+fn bolt_bend_moves_the_whole_spell() {
+    // Stinging Vitriol: 2 damage to target opponent, then that player discards.
+    let (g, asked) = bend_against("Stinging Vitriol", true);
+    let state = |g: &Game| [0, 2].map(|p| (g.players[p].life, g.players[p].hand.len()));
+    assert_eq!((state(&g), asked.len()), ([(10, 4), (38, 3)], 1), "{asked:?}");
+    let (g, asked) = bend_against("Stinging Vitriol", false);
+    assert_eq!((state(&g), asked.len()), ([(8, 4), (40, 4)], 1), "{asked:?}");
+    // HYDRA Infiltration's trigger: the Watcher sees player 0, then player 2.
+    let (g, asked) = bend_against("HYDRA Infiltration", true);
+    assert_eq!((state(&g), asked.len()), ([(10, 4), (40, 2)], 1), "{asked:?}");
+    assert_eq!(g.players[1].hand.len(), 2);
+    let (g, _) = bend_against("HYDRA Infiltration", false);
+    assert_eq!((state(&g), g.players[1].hand.len()), ([(10, 3), (40, 4)], 1));
+}
