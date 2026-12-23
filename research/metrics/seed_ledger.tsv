@@ -442,3 +442,4 @@ identity	501	502	game copies (author): league and peer logs, plain and with veri
 identity	503	504	target words read once (author): league and peer logs vs PR 231, 1,500 and 10,000 games each	2026-12-23	all identical
 identity	505	506	static reads (author): league and peer logs vs the change before, 2,500 and 10,000 games each	2026-12-23	all identical
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
+timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
