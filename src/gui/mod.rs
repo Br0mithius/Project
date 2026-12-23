@@ -1537,7 +1537,37 @@ impl GuiApp {
         }
     }
 
+    /// A phone during a game: one row instead of the title, the sections and their pages,
+    /// so the table gets the height. "Pages" leads everywhere else; the game waits.
+    fn game_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        ui.horizontal(|ui| {
+            ui.menu_button("Pages ▾", |ui| {
+                for (name, pages) in GROUPS.iter() {
+                    ui.menu_button(*name, |ui| {
+                        for (t, label) in pages.iter() {
+                            if ui.selectable_label(self.tab == *t, *label).clicked() {
+                                self.tab = *t;
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+            });
+            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            if self.play.on_table() {
+                let label = if self.play.side_open { "Close log" } else { "Game & log" };
+                if ui.selectable_label(self.play.side_open, label).clicked() {
+                    self.play.side_open = !self.play.side_open;
+                }
+            }
+        });
+    }
+
     fn top_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        if Self::narrow(ui) && self.tab == Tab::Play && self.play.in_game() {
+            self.game_bar(ui, acts);
+            return;
+        }
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
         ui.horizontal_wrapped(|ui| {
             let title = if Self::narrow(ui) {
@@ -1558,11 +1588,6 @@ impl GuiApp {
             if Self::narrow(ui) {
                 // Phone: Settings fits on the title row, keeping the deck row short.
                 ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
-                // During a game the table needs the height: the session and deck rows come
-                // back when the game ends (the deck can't change mid-game anyway).
-                if self.tab == Tab::Play && self.play.in_game() {
-                    return;
-                }
                 ui.end_row();
             } else {
                 ui.separator();
@@ -5576,6 +5601,9 @@ impl eframe::App for GuiApp {
             self.top_bar(ui, &mut acts);
             ui.add_space(2.0);
         });
+        // A phone's card table shows new messages over the table instead (`table_toast`).
+        let table = narrow && self.tab == Tab::Play && self.play.on_table() && self.play.in_game();
+        if !table {
         Panel::bottom("status").show(ui, |ui| {
             // Right-hand details first, so the status message gets the rest of the row and is
             // cut short (full text on hover) instead of running underneath them.
@@ -5612,6 +5640,7 @@ impl eframe::App for GuiApp {
                 });
             });
         });
+        }
         // Activity bar: every background job in one place, with progress, Stop, and a click
         // through to its page. Hidden when nothing is running.
         let mut jobs: Vec<(String, f32, Tab, Option<Action>, bool)> = Vec::new();
