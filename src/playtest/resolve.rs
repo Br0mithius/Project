@@ -8287,13 +8287,9 @@ impl<'a> Game<'a> {
                     let own = self.candidates(ctx, to, false);
                     let best = ai::choose_friends(self, me, &own, 1);
                     let bot: Vec<(u32, i32)> = best.iter().map(|&i| (self.perms[i].id, amount.n)).collect();
-                    let mut all = own;
-                    for i in self.candidates(ctx, any, true) {
-                        if !all.contains(&i) {
-                            all.push(i);
-                        }
-                    }
-                    let all: Vec<u32> = all.iter().map(|&i| self.perms[i].id).collect();
+                    // (The player at the table may also choose any other legal target.)
+                    let more = self.other_legal_targets(ctx, any, &own);
+                    let all: Vec<u32> = own.iter().chain(&more).map(|&i| self.perms[i].id).collect();
                     self.h_divide(me, &all, amount.n, "+1/+1 counters", 1, 3, bot)
                 };
                 if self.ext.announcing {
@@ -11250,7 +11246,7 @@ impl<'a> Game<'a> {
                         if kept >> k & 1 == 1 {
                             self.players[me].hand.push(c);
                         } else if to_gy {
-                            self.players[me].grave_push(c);
+                            self.put_in_graveyard(me, c);
                         } else {
                             self.players[me].library.insert(0, c);
                         }
@@ -11281,11 +11277,10 @@ impl<'a> Game<'a> {
                 // "Put the rest / the other into your graveyard": the cards looked at go there.
                 if text.contains("into your graveyard") {
                     let looked = n.min(lib_before).saturating_sub(1);
-                    for _ in 0..looked {
-                        if !self.players[me].library.is_empty() {
-                            let c = self.players[me].library.remove(0);
-                            self.put_in_graveyard(me, c);
-                        }
+                    let looked = looked.min(self.players[me].library.len());
+                    let rest: Vec<u16> = self.players[me].library.drain(..looked).collect();
+                    for c in rest {
+                        self.put_in_graveyard(me, c);
                     }
                 }
             }

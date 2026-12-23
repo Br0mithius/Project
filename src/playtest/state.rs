@@ -4886,21 +4886,24 @@ impl<'a> Game<'a> {
             && self.rule_anywhere(R_OPP_DIE_EXILE)
             && (0..self.players.len())
                 .any(|o| o != perm.ctrl as usize && self.rules[o % 8] & R_OPP_DIE_EXILE != 0);
-        let to = if (perm.finality || garruk) && matches!(to, Zone::Graveyard) {
-            Zone::Exile
-        } else {
-            to
-        };
         // "If ~ would be put into a graveyard from anywhere, ... shuffle it into its owner's
-        // library instead" (Darksteel Colossus): it doesn't die.
+        // library instead" (Darksteel Colossus): it doesn't die. Its controller chooses which
+        // replacement applies first (CR 616.1): their own card goes to the library, somebody
+        // else's is exiled if it can be.
+        let exiled = perm.finality
+            || garruk
+            || self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None);
         let shuffled_away = matches!(to, Zone::Graveyard)
             && perm.tok == Tok::None
             && perm.commander == 0
+            && (perm.ctrl == perm.owner || !exiled)
             && perm
                 .card
                 .is_some_and(|r| self.card(r).shuffles_from_graveyard);
         let to = if shuffled_away {
             Zone::Library(true)
+        } else if (perm.finality || garruk) && matches!(to, Zone::Graveyard) {
+            Zone::Exile
         } else {
             to
         };
@@ -6215,10 +6218,24 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// Card `c`, on its way to player `p`'s graveyard, is shuffled into their library instead if
+    /// it says so (Darksteel Colossus), even if Rest in Peace would exile it: its owner chooses
+    /// (CR 616.1). True if it was.
+    fn shuffled_instead(&mut self, p: usize, c: u16) -> bool {
+        if !self.players[p].cards[c as usize].shuffles_from_graveyard {
+            return false;
+        }
+        self.players[p].graveyard.push(c);
+        self.shuffle_away_from_graveyard(p, c)
+    }
+
     /// Puts card `c` of player `p` into their graveyard from anywhere but the battlefield
     /// and the stack (surveil, "put the rest into your graveyard") - or into exile under
     /// Rest in Peace.
     pub fn put_in_graveyard(&mut self, p: usize, c: u16) {
+        if self.shuffled_instead(p, c) {
+            return;
+        }
         if self.graveyard_exiled(p, false) {
             self.players[p].exile.push(c);
         } else {
@@ -6229,6 +6246,9 @@ impl<'a> Game<'a> {
     /// Puts a spell card of player `p` that resolved, was countered or fizzled into its
     /// owner's graveyard - or into exile under Dryad Militant or Rest in Peace.
     pub fn spell_to_graveyard(&mut self, p: usize, c: u16) {
+        if self.shuffled_instead(p, c) {
+            return;
+        }
         if self.graveyard_exiled(p, false)
             || self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled()
         {

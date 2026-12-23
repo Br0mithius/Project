@@ -1067,6 +1067,10 @@ impl<'a> Game<'a> {
             E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true, false)),
             E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true, false)),
             E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true, false)),
+            // (Biogenic Upgrade: "three target creatures", anyone's for a person.)
+            E::PlusCounters { .. } if self.is_human(p) && compile::distributes_counters(text) => {
+                Some((&*compile::ANY_CREATURE, false, false))
+            }
             E::PlusCounters { to, .. } | E::Pump { to, .. } | E::Grant { to, .. } => {
                 Some((to, false, false))
             }
@@ -2203,10 +2207,7 @@ impl<'a> Game<'a> {
                 // Sphinx of Forgotten Lore, Stingcaster Mage) is exiled when it leaves the
                 // stack, countered or not.
                 Src::Graveyard(_) if !permanent => self.players[p].exile.push(idx),
-                _ => {
-                    self.spell_to_graveyard(list, idx);
-                    self.shuffle_away_from_graveyard(list, idx);
-                }
+                _ => self.spell_to_graveyard(list, idx),
             }
             self.run_pending();
             self.ext.countered_caster = None;

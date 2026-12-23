@@ -4290,6 +4290,34 @@ fn biogenic_upgrade_lets_the_player_split_the_counters() {
     assert_eq!((perm(&g, cub).counters, perm(&g, wurm).counters), (4, 2), "2 and 1, doubled");
 }
 
+/// Biogenic Upgrade with nothing to target but a creature whose ward the caster can't pay: the
+/// player at the table may cast it (CR 702.21a), and the ward counters it.
+#[test]
+fn biogenic_upgrade_may_target_a_ward_too_dear() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Biogenic Upgrade").unwrap().clone(),
+        beast("Sentry", "Ward {9}", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..6 {
+        put(&mut g, 0, 0);
+    }
+    let sentry = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Sentry")]),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{:#?}", g.log);
+    assert!(g.log.as_ref().unwrap().iter().any(|l| l.contains("Sentry")), "{:#?}", g.log);
+    assert_eq!((perm(&g, sentry).counters, &g.players[0].graveyard[..]), (0, &[1][..]), "{:#?}", g.log);
+}
+
 /// Bolg of the North: the creature sacrificed decides the damage, dealt by a reflexive
 /// trigger (CR 603.12) to the target the player names then.
 #[test]

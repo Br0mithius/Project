@@ -671,3 +671,477 @@ fn every_planeswalker_has_its_printed_loyalty() {
     }
     assert_eq!(compile(db.get("The Theorist, Jace Beleren").unwrap()).loyalty, 3);
 }
+
+/// CR 121.2, 121.4, 704.5b: cards are drawn one at a time ("whenever you draw a card" for each),
+/// and drawing more than the library holds draws them all and then loses.
+#[test]
+fn cards_are_drawn_one_at_a_time() {
+    let d = prep(&[
+        card("Muse", "{U}", "Enchantment", "Whenever you draw a card, you gain 1 life.", None),
+        beast("Ape", "", "3"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    g.players[0].hand.clear();
+    g.players[0].library = vec![1; 3];
+    let life = g.players[0].life;
+    g.draw(0, 2);
+    g.run_pending();
+    g.sba();
+    assert_eq!((g.players[0].life - life, g.players[0].alive), (2, true));
+    g.draw(0, 2);
+    g.run_pending();
+    assert_eq!(g.players[0].hand.len(), 3);
+    g.sba();
+    assert!(!g.players[0].alive);
+}
+
+/// CR 614.12, 614.1c: "enters tapped" and "enters with counters" apply as it enters: no trigger
+/// sees it without them.
+#[test]
+fn as_it_enters() {
+    let d = prep(&[
+        beast("Hydra", "This creature enters tapped.\nThis creature enters with three +1/+1 counters on it.", "0"),
+        card("Host", "{W}", "Enchantment", "Whenever a creature you control enters, if it has power 3 or greater, draw a card.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 1);
+    let hydra = put(&mut g, 0, 0);
+    let x = perm(&g, hydra);
+    assert_eq!((x.tapped, x.p, x.t), (true, 3, 3), "a 0/0 that lives");
+}
+
+/// CR 615.1, 702.15, 510.2: prevented damage isn't dealt: no lifelink, no "dealt damage"
+/// trigger, no commander damage.
+#[test]
+fn prevented_damage_does_nothing() {
+    let d = prep(&[
+        beast("Vamp", "Lifelink\nWhenever this creature deals combat damage to a player, draw a card.", "5"),
+        card("Fog", "{G}", "Instant", "Prevent all combat damage that would be dealt this turn.", None),
+    ]);
+    for fog in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].hand.clear();
+        g.players[0].library = vec![0; 5];
+        let vamp = put(&mut g, 0, 0);
+        let i = at(&g, vamp);
+        g.perms[i].commander = 1;
+        if fog {
+            cast(&mut g, 1, 1);
+            assert!(g.fog);
+        }
+        let life = [0, 1].map(|p| g.players[p].life);
+        g.players[1].hand.clear();
+        g.combat(0);
+        g.run_pending();
+        let n = 5 * !fog as i32;
+        assert_eq!([g.players[0].life - life[0], life[1] - g.players[1].life], [n, n], "{fog}");
+        assert_eq!(g.players[0].hand.len(), !fog as usize);
+        assert_eq!(g.players[1].cmd_damage[0][1], n);
+    }
+}
+
+/// CR 714/715.3, 715.4: a Saga's chapters come one a turn, each once, and it is sacrificed after
+/// the last has resolved.
+#[test]
+fn a_saga_tells_its_chapters_in_order() {
+    let d = prep(&[
+        card(
+            "Tale",
+            "{1}{W}",
+            "Enchantment — Saga",
+            "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — You gain 1 life.\nII — You gain 10 life.\nIII — You gain 100 life.",
+            None,
+        ),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    for p in 0..2 {
+        g.players[p].library = vec![1; 20];
+        g.players[p].hand.clear();
+    }
+    let life = g.players[0].life;
+    let tale = put(&mut g, 0, 0);
+    let mut seen = vec![g.players[0].life - life];
+    for who in [1, 0, 1, 0] {
+        g.take_turn(who, false);
+        seen.push(g.players[0].life - life);
+    }
+    assert_eq!(seen, [1, 1, 11, 11, 111]);
+    assert!(g.idx(tale).is_none() && g.players[0].graveyard.contains(&0));
+}
+
+/// CR 500.7: an extra turn comes right after this one, and the turn order goes on from there.
+#[test]
+fn an_extra_turn_is_taken_next() {
+    let db = db();
+    let d = prep(&[
+        db.get("Kang the Conqueror").unwrap().clone(),
+        card("Clock", "{W}", "Enchantment", "At the beginning of your upkeep, you gain 1 life.", None),
+        Card::basic_land("Island", 'U'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    for p in 0..2 {
+        g.players[p].library = vec![2; 20];
+        g.players[p].hand.clear();
+    }
+    put(&mut g, 0, 1);
+    g.active = 0;
+    let kang = put(&mut g, 0, 0);
+    fire(&mut g, kang, ability(&d, 0, "extra turn"));
+    assert_eq!(g.players[0].extra_turns, 1);
+    let life = g.players[0].life;
+    g.take_turns(0, false);
+    assert_eq!((g.players[0].life - life, g.players[0].extra_turns), (2, 0));
+    g.take_turns(0, false);
+    assert_eq!(g.players[0].life - life, 3);
+}
+
+/// CR 701.9, 701.8: "discard two cards" with one card discards it; each card discarded triggers.
+/// CR 101.3: a player does as much as possible.
+#[test]
+fn as_much_as_possible() {
+    let d = prep(&[
+        card("Rot", "{B}", "Sorcery", "Target opponent discards two cards.", None),
+        card("Edict", "{B}", "Sorcery", "Each opponent sacrifices two creatures.", None),
+        card("Grudge", "{B}", "Enchantment", "Whenever an opponent discards a card, you gain 1 life.", None),
+        beast("Ape", "", "3"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 2);
+    let life = g.players[0].life;
+    g.players[1].hand = vec![3; 3];
+    cast(&mut g, 0, 0);
+    assert_eq!((g.players[1].hand.len(), g.players[0].life - life), (1, 2));
+    cast(&mut g, 0, 0);
+    assert_eq!((g.players[1].hand.len(), g.players[0].life - life), (0, 3));
+    put(&mut g, 1, 3);
+    cast(&mut g, 0, 1);
+    assert!(!g.perms.iter().any(|x| x.ctrl == 1));
+}
+
+/// CR 613.4, 613.7: power and toughness: the set value, then counters and "gets +N/+N", whatever
+/// their order; losing all abilities doesn't undo another permanent's bonus.
+#[test]
+fn power_and_toughness_in_layers() {
+    let d = prep(&[
+        beast("Ape", "Flying", "3"),
+        card("Shrink", "{U}", "Sorcery", "Target creature has base power and toughness 1/1 until end of turn.", None),
+        card("Banner", "{W}", "Enchantment", "Creatures you control get +1/+1.", None),
+        card("Frog", "{U}", "Enchantment — Aura", "Enchant creature\nEnchanted creature loses all abilities and has base power and toughness 1/1.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 1;
+    let ape = put(&mut g, 0, 0);
+    let i = at(&g, ape);
+    (g.perms[i].counters, g.perms[i].temp_p) = (2, 4);
+    put(&mut g, 0, 2);
+    assert_eq!((perm(&g, ape).p, perm(&g, ape).t), (10, 6));
+    cast(&mut g, 1, 1);
+    assert_eq!((perm(&g, ape).p, perm(&g, ape).t), (8, 4));
+    g.cleanup(1);
+    g.recalc();
+    let frog = g.enter_card(1, 3, 1, false).unwrap();
+    g.attach_to(frog, ape);
+    g.recalc();
+    let x = perm(&g, ape);
+    assert_eq!((x.p, x.t, x.has(FLYING)), (4, 4, false), "1/1, two counters, the Banner");
+}
+
+/// CR 616.1, 616.1f: when several replacement effects would change one event, the player it
+/// happens to (or the affected permanent's controller) picks the order: counters on our creature
+/// grow before they double, damage to an opponent doubles before it grows.
+#[test]
+fn the_affected_player_orders_replacements() {
+    let db = db();
+    let real = |n: &str| db.get(n).unwrap_or_else(|| panic!("{n}")).clone();
+    let d = prep(&[
+        beast("Ape", "", "3"),
+        real("Doubling Season"),
+        real("Yoshimaru, Beloved Companion"),
+        real("Twinflame Tyrant"),
+        real("Tomik, Izzet Sparkmage"),
+        card("Grow", "{G}", "Sorcery", "Put a +1/+1 counter on target creature you control.", None),
+        card("Ping", "{R}", "Sorcery", "Ping deals 2 damage to each opponent.", None),
+    ]);
+    for (with, counters, damage) in
+        [(vec![], 1, 2), (vec![1], 2, 2), (vec![2], 2, 2), (vec![1, 2], 4, 2), (vec![3], 1, 4), (vec![4], 1, 3), (vec![4, 3], 1, 5)]
+    {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let ape = put(&mut g, 0, 0);
+        for &c in &with {
+            put(&mut g, 0, c);
+        }
+        let i = at(&g, ape);
+        g.perms[i].temp_p = 50; // the best one to grow
+        g.recalc();
+        cast(&mut g, 0, 5);
+        let got: i32 = g.perms.iter().map(|x| x.counters as i32).sum();
+        assert_eq!(got, counters, "counters with {with:?}");
+        let life = g.players[1].life;
+        cast(&mut g, 0, 6);
+        assert_eq!(life - g.players[1].life, damage, "damage with {with:?}");
+    }
+}
+
+/// CR 111.1, 614.16, 616.1: every token doubler applies, and the doubled tokens may be replaced by
+/// others.
+#[test]
+fn token_replacements_multiply() {
+    let db = db();
+    let real = |n: &str| db.get(n).unwrap_or_else(|| panic!("{n}")).clone();
+    let d = prep(&[
+        real("Doubling Season"),
+        real("Bard, King of Dale"),
+        real("Draconic Visitor"),
+        card("Hoard", "{R}", "Sorcery", "Create a Treasure token.", None),
+        card("Muster", "{R}", "Sorcery", "Create two 1/1 red Goblin creature tokens.", None),
+    ]);
+    for (with, treasures, dragons, goblins) in
+        [(vec![], 1, 0, 2), (vec![0], 2, 0, 4), (vec![0, 1], 4, 0, 8), (vec![2], 0, 1, 2), (vec![0, 1, 2], 0, 4, 8)]
+    {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for &c in &with {
+            put(&mut g, 0, c);
+        }
+        cast(&mut g, 0, 3);
+        let count = |g: &Game, p: i16| g.perms.iter().filter(|x| x.is_token() && x.is(T_CREATURE) && x.p == p).count();
+        let all = g.perms.iter().filter(|x| x.is_token()).count();
+        assert_eq!((all - count(&g, 5), count(&g, 5)), (treasures, dragons), "{with:?}");
+        cast(&mut g, 0, 4);
+        assert_eq!(count(&g, 1), goblins, "{with:?}");
+    }
+}
+
+/// CR 614.6, 700.4: a creature exiled instead of dying never died; the commander's owner may still
+/// put it into the command zone (CR 903.9a).
+#[test]
+fn exiled_instead_is_not_dying() {
+    let db = db();
+    let real = |n: &str| db.get(n).unwrap_or_else(|| panic!("{n}")).clone();
+    let d = prep(&[
+        beast("Martyr", "When this creature dies, you gain 5 life.", "3"),
+        real("Garruk, Veiled Butcher"),
+        real("Darksteel Colossus"),
+    ]);
+    for garruk in [false, true] {
+        let mut g = game(&[&d, &d]);
+        if garruk {
+            put(&mut g, 1, 1);
+        }
+        let x = put(&mut g, 0, 0);
+        let life = g.players[0].life;
+        let i = at(&g, x);
+        g.destroy(i);
+        g.run_pending();
+        assert_eq!(g.players[0].life - life, 5 * !garruk as i32);
+        assert_eq!(g.players[0].graveyard.len(), !garruk as usize);
+        // Darksteel Colossus: its controller may choose the library (CR 616.1).
+        let mut g = game(&[&d, &d]);
+        if garruk {
+            put(&mut g, 1, 1);
+        }
+        g.players[0].library.clear();
+        let x = put(&mut g, 0, 2);
+        let i = at(&g, x);
+        g.sacrifice(i);
+        g.run_pending();
+        assert_eq!(g.players[0].library, [2], "garruk {garruk}");
+    }
+}
+
+/// CR 114.1, 114.4, 800.4a: an emblem outlives the planeswalker that made it, works for its
+/// owner only, and leaves the game with them.
+#[test]
+fn emblems() {
+    let db = db();
+    let d = prep(&[beast("Ape", "", "3"), db.get("Ajani Resolute").unwrap().clone()]);
+    let mut g = game(&[&d, &d, &d]);
+    let mine = put(&mut g, 0, 0);
+    let theirs = put(&mut g, 1, 0);
+    let ajani = put(&mut g, 0, 1);
+    let k = ability_of(&g, ajani, |a| a.text.contains("emblem"));
+    fire(&mut g, ajani, k);
+    g.run_pending();
+    let i = at(&g, ajani);
+    g.destroy(i);
+    g.recalc();
+    assert_eq!((perm(&g, mine).p, perm(&g, theirs).p), (5, 3));
+    let later = put(&mut g, 0, 0);
+    assert_eq!(perm(&g, later).t, 5);
+}
+
+/// CR 305.2, 305.2b, 505.6b: additional land plays add up; a land put onto the battlefield
+/// isn't played.
+#[test]
+fn land_plays_add_up() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Loot, Exuberant Explorer").unwrap().clone(),
+        db.get("Way of the Paradox").unwrap().clone(),
+    ]);
+    for (loots, want) in [(0, 1), (1, 2)] {
+        let mut g = game(&[&d, &d]);
+        for p in 0..2 {
+            g.players[p].library = vec![0; 20];
+            g.players[p].hand.clear();
+        }
+        for _ in 0..loots {
+            put(&mut g, 0, 1);
+        }
+        g.players[0].hand = vec![0; 4];
+        g.take_turn(0, false);
+        let n = g.perms.iter().filter(|x| x.ctrl == 0 && x.is(T_LAND)).count();
+        assert_eq!(n, want);
+    }
+}
+
+/// CR 103.8a, 103.8c: only in a two-player game does the first player skip the first draw.
+#[test]
+fn the_first_draw() {
+    let d = prep(&[Card::basic_land("Forest", 'G')]);
+    for n in [2, 3] {
+        let mut g = game(&vec![&d; n]);
+        g.players[0].library = vec![0; 10];
+        g.players[0].hand.clear();
+        g.take_turn(0, skips_first_draw(n, 1, 0));
+        assert_eq!(10 - g.players[0].library.len(), (n > 2) as usize, "{n} players");
+    }
+}
+
+/// CR 603.10a: creatures that die together see each other die, and those that leave the
+/// battlefield some other way don't.
+#[test]
+fn creatures_that_die_together_see_each_other() {
+    let d = prep(&[
+        beast("Mourner", "Whenever another creature dies, you gain 1 life.", "3"),
+        card("Doom", "{B}", "Sorcery", "Destroy all creatures.", None),
+        card("Rift", "{U}", "Sorcery", "Return all creatures to their owners' hands.", None),
+    ]);
+    for (spell, gained) in [(1, 6), (2, 0)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for p in [0, 0, 1] {
+            put(&mut g, p, 0);
+        }
+        let life = [0, 1].map(|p| g.players[p].life);
+        cast(&mut g, 0, spell);
+        assert!(g.perms.is_empty());
+        let got: i32 = (0..2).map(|p| g.players[p].life - life[p]).sum();
+        assert_eq!(got, gained);
+    }
+}
+
+/// CR 704.5f, 704.5g, 702.12b: indestructible saves from lethal damage, not from 0 toughness.
+#[test]
+fn small_creatures_die() {
+    let d = prep(&[
+        beast("Golem", "Indestructible", "2"),
+        card("Wither", "{B}", "Sorcery", "Target creature gets -2/-2 until end of turn.", None),
+        card("Blast", "{R}", "Sorcery", "Blast deals 5 damage to target creature.", None),
+    ]);
+    for (spell, lives) in [(1, false), (2, true)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let x = put(&mut g, 1, 0);
+        cast(&mut g, 0, spell);
+        assert_eq!(g.idx(x).is_some(), lives);
+    }
+}
+
+/// CR 506.4, 510.1c: a creature whose controller changes leaves combat; CR 301.5d: Equipment
+/// stays attached to a stolen creature, and still belongs to its own controller.
+#[test]
+fn control_changes_in_combat_and_with_equipment() {
+    let d = prep(&[
+        beast("Ape", "", "3"),
+        card("Axe", "{1}", "Artifact — Equipment", "Equipped creature gets +2/+0.\nEquip {1}", None),
+        card("Steal", "{R}", "Sorcery", "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ape = put(&mut g, 1, 0);
+    let axe = put(&mut g, 1, 1);
+    let a = at(&g, axe);
+    g.attach_to(a, ape);
+    let i = at(&g, ape);
+    (g.perms[i].attacking, g.perms[i].tapped) = (true, true);
+    g.recalc();
+    cast(&mut g, 0, 2);
+    let x = perm(&g, ape);
+    assert_eq!((x.ctrl, x.attacking, x.tapped, x.p), (0, false, false, 5));
+    assert_eq!(perm(&g, axe).ctrl, 1);
+    g.cleanup(0);
+    g.recalc();
+    assert_eq!((perm(&g, ape).ctrl, perm(&g, ape).p), (1, 5));
+}
+
+/// CR 704.5m, 704.5n: when what they are attached to is gone, an Aura goes to its owner's
+/// graveyard and an Equipment stays, attached to nothing.
+#[test]
+fn auras_fall_off_and_equipment_stays() {
+    let d = prep(&[
+        beast("Ape", "", "3"),
+        card("Rage", "{R}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +2/+2.", None),
+        card("Axe", "{1}", "Artifact — Equipment", "Equipped creature gets +2/+0.\nEquip {1}", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let ape = put(&mut g, 0, 0);
+    let [aura, axe] = [1, 2].map(|c| {
+        let i = g.enter_card(0, c, 0, false).unwrap();
+        g.attach_to(i, ape);
+        g.perms[i].id
+    });
+    g.recalc();
+    assert_eq!((perm(&g, ape).p, perm(&g, ape).t), (7, 5));
+    let i = at(&g, ape);
+    g.leave(i, Zone::Hand, false);
+    g.sba();
+    assert!(g.idx(aura).is_none() && g.players[0].graveyard == [1]);
+    assert_eq!(perm(&g, axe).attached, None);
+}
+
+/// CR 101.2: "can't" wins over "may": life that can't be gained, a creature that must attack
+/// but can't.
+#[test]
+fn cant_beats_can() {
+    let d = prep(&[
+        card("Drought", "{B}", "Enchantment", "Players can't gain life.", None),
+        beast("Cleric", "Lifelink\nWhenever you gain life, draw a card.", "3"),
+        card("Balm", "{W}", "Sorcery", "You gain 5 life.", None),
+        beast("Berserker", "Defender\nThis creature attacks each combat if able.", "3"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[0].library = vec![1; 5];
+    put(&mut g, 1, 0);
+    put(&mut g, 0, 1);
+    let zerk = put(&mut g, 0, 3);
+    let life = g.players[0].life;
+    cast(&mut g, 0, 2);
+    g.combat(0);
+    g.run_pending();
+    assert_eq!((g.players[0].life, g.players[0].library.len()), (life, 5));
+    assert!(!perm(&g, zerk).tapped, "a defender stays home");
+}
+
+/// CR 903.10a: 21 combat damage from one commander; noncombat damage from it doesn't count.
+/// CR 704.6c.
+#[test]
+fn only_combat_damage_counts_for_commanders() {
+    let d = prep(&[beast("Boss", "When this creature enters, it deals 25 damage to each opponent.", "3")]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    g.players[1].life = 60;
+    g.players[0].command = vec![(0, 1)];
+    assert!(g.cast(0, Src::Command(0), CastOpts { free: true, ..Default::default() }));
+    g.run_pending();
+    g.sba();
+    assert!(g.players[1].alive);
+    assert_eq!((g.players[1].life, g.players[1].cmd_damage[0][1]), (35, 0));
+}
