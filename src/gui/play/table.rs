@@ -38,6 +38,18 @@ pub(super) struct Menu {
     pos: Pos2,
 }
 
+/// A card opened to read, over the table: the card itself and, when it can do something
+/// now, those actions as buttons.
+#[derive(Clone)]
+pub(super) struct Inspect {
+    card: Card,
+    /// Which object it is: a second tap on the same one does its only action.
+    key: String,
+    /// A line about the object itself ("P2 · tapped · attached to ...").
+    note: String,
+    items: Vec<(String, Answer)>,
+}
+
 const GLOW_PAY: Color32 = Color32::from_rgb(90, 220, 120);
 const GLOW_AUTO: Color32 = Color32::from_rgb(240, 190, 80);
 const ATTACK: Color32 = Color32::from_rgb(240, 90, 80);
@@ -212,20 +224,21 @@ impl GuiApp {
 
         if Self::narrow(ui) {
             // A phone: the side panel would leave the table no room, so it opens as a
-            // sheet from a thin bar above the table.
-            let bar = Panel::top("table_side_bar").show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    let label = if self.play.side_open { "Close menu & log" } else { "Menu & log" };
+            // sheet over the table.
+            // During a game the button is on the app's own top row (`game_bar`).
+            if !self.play.in_game() {
+                Panel::top("table_side_bar").show(ui, |ui| {
+                    let label = if self.play.side_open { "Close log" } else { "Game & log" };
                     if ui.selectable_label(self.play.side_open, label).clicked() {
                         self.play.side_open = !self.play.side_open;
                     }
                 });
-            });
-            let below_bar = bar.response.rect.bottom() + 4.0;
+            }
+            let below_bar = ui.available_rect_before_wrap().top() + 4.0;
             if self.play.side_open {
                 let screen = ctx.content_rect();
                 let mut open = true;
-                egui::Window::new("Menu & log")
+                egui::Window::new("Game & log")
                     .id(egui::Id::unique("table_side_sheet"))
                     .open(&mut open)
                     .collapsible(false)
@@ -300,8 +313,8 @@ impl GuiApp {
                 // Top half: the opponents in equal boxes. Bottom half: the turn bar and you.
                 let gap = 6.0;
                 // A phone's opponents get a little less than half (their boards open full
-                // size with "Open").
-                let share = if Self::narrow(ui) { 0.3 } else { 0.5 };
+                // size with "P1 ›").
+                let share = if Self::narrow(ui) { 0.36 } else { 0.5 };
                 let half = (full.height() - gap) * share;
                 let n = opps.len().max(1) as f32;
                 let bw = (full.width() - gap * (n - 1.0)) / n;
@@ -439,8 +452,8 @@ impl GuiApp {
             }
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            // Esc closes a menu first, then leaves an expanded board.
-            if self.play.menu.take().is_none() {
+            // Esc closes a menu or an opened card first, then leaves an expanded board.
+            if self.play.menu.take().is_none() && self.play.inspect.take().is_none() {
                 self.play.focus_opp = None;
             }
         }
@@ -454,6 +467,10 @@ impl GuiApp {
         self.table_menu(&ctx);
         for c in clicks {
             self.table_click(c, &v, ask.as_ref(), &ctx);
+        }
+        self.inspect_sheet(&ctx);
+        if ctx.content_rect().width() < super::super::NARROW_WIDTH && self.play.in_game() {
+            self.table_toast(&ctx);
         }
     }
 
@@ -964,7 +981,7 @@ impl GuiApp {
             .corner_radius(6.0)
             .inner_margin(6.0)
             .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
+                let row = |ui: &mut Ui| {
                     let who = v
                         .players
                         .get(v.active)
@@ -1063,7 +1080,13 @@ impl GuiApp {
                             ui.add(egui::Label::new(RichText::new(l).small().weak()).truncate());
                         }
                     }
-                });
+                };
+                // Text-height rows on a phone: button-height ones took a third more.
+                if Self::narrow(ui) {
+                    crate::gui::text_row(ui, row);
+                } else {
+                    ui.horizontal_wrapped(row);
+                }
             });
     }
 
@@ -1100,7 +1123,9 @@ impl GuiApp {
             .stroke(stroke)
             .corner_radius(8.0)
             .inner_margin(6.0);
-        let inner = size - vec2(12.0, 12.0);
+        // The frame's edge is part of its size (left out, the right and bottom edges fell
+        // outside the box and were cut off).
+        let inner = size - Vec2::splat(12.0 + 2.0 * stroke.width);
         let resp = frame
             .show(ui, |ui| {
                 ui.set_min_size(inner);
@@ -1265,19 +1290,6 @@ impl GuiApp {
                         if !pl.alive {
                             ui.label(RichText::new("out").small().color(BAD));
                         }
-                        if let Some(Ask::Attack { .. }) = ask {
-                            if pl.alive {
-                                let b = egui::Button::new(
-                                    RichText::new(if aimed { "Target" } else { "Aim here" })
-                                        .strong()
-                                        .color(if aimed { Color32::WHITE } else { ATTACK }),
-                                )
-                                .fill(if aimed { ATTACK } else { Color32::TRANSPARENT });
-                                if ui.add(b).clicked() {
-                                    clicks.push(Click::Mat(p));
-                                }
-                            }
-                        }
                         return;
                     }
                     let mut bits = vec![
@@ -1342,7 +1354,8 @@ impl GuiApp {
                     // Aiming attacks: a button on the mat (the whole frame being clickable
                     // took clicks meant for the cards on it).
                     if let Some(Ask::Attack { .. }) = ask {
-                        if !me && pl.alive {
+                        // (On a phone the prompt has a button for each opponent.)
+                        if !me && pl.alive && !phone {
                             let b = egui::Button::new(
                                 RichText::new(if aimed { "Target" } else { "Aim here" })
                                     .strong()
@@ -1394,6 +1407,8 @@ impl GuiApp {
                 );
                 ScrollArea::vertical()
                     .id_salt(("mat", p))
+                    // (By default it takes at least 64 px, more than a small box has left.)
+                    .min_scrolled_height(0.0)
                     .auto_shrink([false, false])
                     .max_height(room.y)
                     .show(ui, |ui| {
@@ -1469,6 +1484,16 @@ impl GuiApp {
         if r.hovered() {
             self.play.hover = Some(name.split(" (").next().unwrap_or(name).to_string());
         }
+        // A long press opens any card to read (a finger can't point).
+        if r.long_touched() {
+            let name = name.split(" (").next().unwrap_or(name);
+            self.play.inspect = Some(Inspect {
+                card: hand_card(&self.db, name),
+                key: format!("look {}", name),
+                note: String::new(),
+                items: Vec::new(),
+            });
+        }
     }
 
     /// A permanent: its card with what matters drawn over it (tapped, counters, damage,
@@ -1491,6 +1516,9 @@ impl GuiApp {
         let rect = resp.rect;
         self.play.perm_rects.insert(x.id, rect);
         self.note_hover(&resp, &x.name);
+        if resp.long_touched() {
+            self.play.inspect = Some(self.inspect_perm(v, x, Vec::new()));
+        }
         if resp.hovered() && x.token {
             self.play.token_hover = Some((x.name.clone(), card.clone()));
         }
@@ -1800,28 +1828,38 @@ impl GuiApp {
                     ..
                 } => {
                     ui.label(RichText::new(phase).strong());
+                    let phone = Self::narrow(ui);
                     let playable = actions.iter().filter(|a| a.payable || a.auto_ok).count();
                     ui.label(
                         RichText::new(if playable == 0 {
                             "Nothing to play right now.".to_string()
                         } else {
                             format!(
-                                "{} play{} available - glowing cards",
+                                "{} play{} available{}",
                                 playable,
-                                if playable == 1 { "" } else { "s" }
+                                if playable == 1 { "" } else { "s" },
+                                if phone { "" } else { " - glowing cards" }
                             )
                         })
                         .small()
                         .weak(),
                     );
-                    // A phone has no Space key; the shorter labels fit the buttons on one row.
-                    let phone = Self::narrow(ui);
-                    let pass = match (*window, phone) {
-                        (true, false) => "Pass (Space)",
-                        (false, false) => "End phase (Space)",
-                        (true, true) => "Pass",
-                        (false, true) => "End phase",
+                    if !*window && actions.iter().any(|a| a.label.starts_with("Play land")) {
+                        ui.label(RichText::new("Land drop unused").small().color(WARN));
+                    }
+                    // What passing leads to. A phone has no Space key; the shorter labels fit
+                    // the buttons on one row.
+                    let pass = match (*window, step_index(phase)) {
+                        (true, _) => "Pass",
+                        (false, Some(2)) => "To combat",
+                        (false, Some(6)) => "End turn",
+                        _ => "End phase",
                     };
+                    if phone {
+                        // The buttons keep one place, whatever the text above them says.
+                        ui.end_row();
+                    }
+                    let pass = format!("{}{}", pass, if phone { "" } else { " (Space)" });
                     if ui.button(RichText::new(pass).size(16.0).strong()).clicked() {
                         clicks.push(Click::Send(Answer::Pass));
                     }
@@ -1887,19 +1925,32 @@ impl GuiApp {
                         self.play.attacks = vec![None; attackers.len()];
                     }
                     let n = self.play.attacks.iter().filter(|a| a.is_some()).count();
-                    let target = defenders
-                        .get(self.play.attack_target)
-                        .cloned()
-                        .unwrap_or_default();
-                    ui.label(RichText::new("Declare attackers").strong());
-                    ui.label(
-                        RichText::new(format!(
-                            "Aiming at {} - click an opponent to change, then click your creatures",
-                            target
-                        ))
-                        .small()
-                        .weak(),
-                    );
+                    let phone = Self::narrow(ui);
+                    ui.label(RichText::new("Attack").strong());
+                    // Whom new attackers go at: one button each, players and planeswalkers.
+                    for (d, name) in defenders.iter().enumerate() {
+                        let on = self.play.attack_target == d;
+                        let seat = (0..v.players.len()).find(|&p| defender_of(defenders, p) == Some(d));
+                        let text = match seat {
+                            Some(p) if phone => format!("P{} · {}", p, v.players[p].life),
+                            _ => name.clone(),
+                        };
+                        let b = egui::Button::new(
+                            RichText::new(text).strong().color(if on { Color32::WHITE } else { ATTACK }),
+                        )
+                        .fill(if on { ATTACK } else { Color32::TRANSPARENT })
+                        .stroke(Stroke::new(1.0, ATTACK));
+                        if ui.add(b).clicked() {
+                            self.play.attack_target = d;
+                        }
+                    }
+                    if phone {
+                        ui.end_row();
+                    } else {
+                        ui.label(
+                            RichText::new("then click your creatures").small().weak(),
+                        );
+                    }
                     if ui
                         .button(
                             RichText::new(format!("Attack with {}", n))
@@ -1916,14 +1967,18 @@ impl GuiApp {
                             .collect();
                         clicks.push(Click::Send(Answer::Attacks(v)));
                     }
-                    if ui.button("All at target").clicked() {
+                    if ui
+                        .button(if phone { "All" } else { "All at target" })
+                        .on_hover_text("Every creature that can attack goes at the chosen target")
+                        .clicked()
+                    {
                         let t = self.play.attack_target;
                         self.play.attacks.iter_mut().for_each(|a| *a = Some(t));
                     }
-                    if ui.button("No attack").clicked() {
+                    if ui.button(if phone { "None" } else { "No attack" }).clicked() {
                         clicks.push(Click::Send(Answer::Attacks(Vec::new())));
                     }
-                    if ui.button("Bot's attack").clicked() {
+                    if ui.button(if phone { "Bot decides" } else { "Bot's attack" }).clicked() {
                         clicks.push(Click::Send(Answer::Auto));
                     }
                 }
@@ -1961,14 +2016,38 @@ impl GuiApp {
                         clicks.push(Click::Send(Answer::Auto));
                     }
                 }
-                Ask::Pay { cost, missing, .. } => {
+                // Paying stays in the prompt, so the lands to tap are never covered.
+                Ask::Pay { prompt, cost, missing, auto_ok } => {
+                    ui.label(RichText::new(prompt).strong());
+                    ui.label(format!("{} · still needed {}", cost, missing));
+                    if ui
+                        .add_enabled(
+                            *auto_ok,
+                            egui::Button::new(RichText::new("Tap the rest for me").size(16.0).strong()),
+                        )
+                        .on_disabled_hover_text("Your untapped mana can't pay the rest")
+                        .clicked()
+                    {
+                        clicks.push(Click::Send(Answer::Auto));
+                    }
+                    if ui.button("Cancel").clicked() {
+                        clicks.push(Click::Send(Answer::Cancel));
+                    }
+                    if ui
+                        .selectable_label(self.play.mana_list, "Mana list")
+                        .on_hover_text("Every untapped mana source, with each colour it can make")
+                        .clicked()
+                    {
+                        self.play.mana_list = !self.play.mana_list;
+                    }
                     ui.label(
-                        RichText::new(format!("Pay {} - still needed {}", cost, missing)).strong(),
-                    );
-                    ui.label(
-                        RichText::new("Click your lands and rocks to tap them")
-                            .small()
-                            .weak(),
+                        RichText::new(if Self::narrow(ui) {
+                            "or tap your lands"
+                        } else {
+                            "or click your lands and rocks to tap them"
+                        })
+                        .small()
+                        .weak(),
                     );
                 }
                 Ask::Continue { prompt } => {
@@ -2108,6 +2187,7 @@ impl GuiApp {
                 continue;
             }
             let resp = ui.interact(hit, ui.scope_id().with(("hand", k)), Sense::click());
+            self.note_hover(&resp, &hand[k]);
             if resp.clicked() {
                 clicks.push(Click::Hand(k, hand[k].clone()));
             }
@@ -2116,6 +2196,7 @@ impl GuiApp {
             let r = rects[k];
             let hit = Rect::from_min_max(r.min - vec2(0.0, 14.0), r.max);
             let resp = ui.interact(hit, ui.scope_id().with(("hand", k)), Sense::click());
+            self.note_hover(&resp, &hand[k]);
             if resp.clicked() {
                 clicks.push(Click::Hand(k, hand[k].clone()));
             }
@@ -2131,7 +2212,7 @@ impl GuiApp {
             Ask::Pick { .. } => "Choose",
             Ask::YesNo { .. } => "Decide",
             Ask::Number { .. } => "Choose a number",
-            Ask::Pay { .. } => "Pay the cost",
+            Ask::Pay { .. } if self.play.mana_list => "Mana",
             _ => return,
         };
         let screen = ctx.content_rect();
@@ -2169,6 +2250,17 @@ impl GuiApp {
         };
         win
             .show(ctx, |ui| {
+                // Paying itself is in the prompt bar; this is the list of sources.
+                if matches!(ask, Ask::Pay { .. }) {
+                    ScrollArea::vertical()
+                        .id_salt("mana_list")
+                        .max_height(screen.height() * 0.35)
+                        .show(ui, |ui| self.mana_panel(ui));
+                    if small_btn(ui, "Close").clicked() {
+                        self.play.mana_list = false;
+                    }
+                    return;
+                }
                 if let Ask::Mulligan { hand, mulligans, suggest_keep } = &ask {
                     ui.label(format!("Mulligans so far: {}", mulligans));
                     ui.horizontal_wrapped(|ui| {
@@ -2282,10 +2374,6 @@ impl GuiApp {
                     }
                 }
                 self.question(ui);
-                if matches!(ask, Ask::Pay { .. }) {
-                    ui.separator();
-                    self.mana_panel(ui);
-                }
                 let _ = v;
             });
     }
@@ -2330,6 +2418,163 @@ impl GuiApp {
         } else if close {
             self.play.menu = None;
         }
+    }
+
+    /// A permanent opened to read: its card, whose it is and what is on it.
+    fn inspect_perm(&self, v: &GameView, x: &PermView, items: Vec<(String, Answer)>) -> Inspect {
+        let art = self.play.token_pick.get(&x.id).copied().flatten();
+        let mut note = vec![if x.ctrl == v.seat {
+            "Yours".to_string()
+        } else {
+            format!("P{}'s", x.ctrl)
+        }];
+        if x.creature {
+            note.push(format!("{}/{}", x.p, x.t));
+        }
+        if x.planeswalker {
+            note.push(format!("loyalty {}", x.loyalty));
+        }
+        if x.damage > 0 {
+            note.push(format!("{} damage", x.damage));
+        }
+        if x.counters != 0 {
+            note.push(format!("{:+}/{:+} from counters", x.counters, x.counters));
+        }
+        if x.other_counters > 0 {
+            note.push(format!("{} other counters", x.other_counters));
+        }
+        if x.tapped {
+            note.push("tapped".into());
+        }
+        if let Some(h) = x.attached.and_then(|h| v.perms.iter().find(|y| y.id == h)) {
+            note.push(format!("on {}", h.name));
+        }
+        let on: Vec<&str> = v
+            .perms
+            .iter()
+            .filter(|y| y.attached == Some(x.id))
+            .map(|y| y.name.as_str())
+            .collect();
+        if !on.is_empty() {
+            note.push(format!("with {}", on.join(", ")));
+        }
+        Inspect {
+            card: perm_card(&self.db, x, art),
+            key: format!("perm {}", x.id),
+            note: note.join(" · "),
+            items,
+        }
+    }
+
+    /// Opens a card to read, or - when it is already open and can do just one thing - does
+    /// that (tap to read, tap again to play).
+    fn open_inspect(&mut self, i: Inspect) {
+        let again = self.play.inspect.as_ref().is_some_and(|o| o.key == i.key);
+        self.play.inspect = None;
+        match i.items.as_slice() {
+            [(_, a)] if again => self.play_send(a.clone()),
+            _ if again => {}
+            _ => self.play.inspect = Some(i),
+        }
+    }
+
+    /// The opened card: along the bottom of the table, above your hand, so the next card in
+    /// hand can be tapped straight away.
+    fn inspect_sheet(&mut self, ctx: &egui::Context) {
+        let Some(i) = self.play.inspect.clone() else {
+            return;
+        };
+        let screen = ctx.content_rect();
+        let table = self.play.table_rect.unwrap_or(screen);
+        let width = (screen.width() - 16.0).min(460.0);
+        let mut send = None;
+        let mut close = false;
+        egui::Area::new(egui::Id::unique("table_inspect"))
+            .order(egui::Order::Foreground)
+            .pivot(Align2::CENTER_BOTTOM)
+            .fixed_pos(pos2(table.center().x, table.bottom()))
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    let inner = width - 16.0;
+                    ui.set_width(inner);
+                    ui.horizontal_top(|ui| {
+                        let w = (inner * 0.42).min(170.0);
+                        let tex = self.full_texture(&i.card);
+                        card_widget(
+                            ui,
+                            CardLook {
+                                card: &i.card,
+                                width: w,
+                                image: tex.as_ref(),
+                                badge: None,
+                                dimmed: false,
+                                selected: false,
+                            },
+                        );
+                        ui.vertical(|ui| {
+                            ui.set_width(ui.available_width());
+                            ui.label(RichText::new(&i.card.name).strong());
+                            if !i.note.is_empty() {
+                                ui.label(RichText::new(&i.note).small().weak());
+                            }
+                            for (label, a) in &i.items {
+                                let b = egui::Button::new(RichText::new(label).strong()).wrap();
+                                if ui.add(b).clicked() {
+                                    send = Some(a.clone());
+                                }
+                            }
+                            if ui.button("Close").clicked() {
+                                close = true;
+                            }
+                            ScrollArea::vertical()
+                                .id_salt("inspect_text")
+                                .max_height((w * CARD_RATIO - ui.min_rect().height()).max(90.0))
+                                .show(ui, |ui| {
+                                    ui.label(RichText::new(i.card.front_text()).small());
+                                    if let Some(b) = i.card.back_face() {
+                                        ui.label(
+                                            RichText::new(format!("Other side: {} - {}", b.name, b.oracle_text))
+                                                .small()
+                                                .weak(),
+                                        );
+                                    }
+                                });
+                        });
+                    });
+                });
+            });
+        if let Some(a) = send {
+            self.play.inspect = None;
+            self.play_send(a);
+        } else if close {
+            self.play.inspect = None;
+        }
+    }
+
+    /// A phone's table: a new status message ("Opt can't be played right now") over the
+    /// table for a few seconds, instead of a status row that is there all game.
+    fn table_toast(&mut self, ctx: &egui::Context) {
+        let now = ctx.input(|i| i.time);
+        if self.play.toast.0 != self.status {
+            self.play.toast = (self.status.clone(), now);
+        }
+        let left = 4.0 - (now - self.play.toast.1);
+        if left <= 0.0 || self.status.is_empty() {
+            return;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+        let table = self.play.table_rect.unwrap_or(ctx.content_rect());
+        egui::Area::new(egui::Id::unique("table_toast"))
+            .order(egui::Order::Tooltip)
+            .interactable(false)
+            .pivot(Align2::CENTER_TOP)
+            .fixed_pos(pos2(table.center().x, table.top() + 6.0))
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_max_width(ctx.content_rect().width() - 40.0);
+                    ui.label(&self.status);
+                });
+            });
     }
 
     fn open_menu(&mut self, ctx: &egui::Context, title: String, items: Vec<(String, Answer)>) {
@@ -2418,6 +2663,18 @@ impl GuiApp {
                     return;
                 }
                 let items = card_actions(&name, From::Hand, None);
+                // A phone: the tap opens the card, with "Cast" on it (nothing to point with
+                // to read it first).
+                if ctx.content_rect().width() < super::super::NARROW_WIDTH {
+                    let note = if items.is_empty() { "Can't be played right now" } else { "" };
+                    self.open_inspect(Inspect {
+                        card: hand_card(&self.db, &name),
+                        key: format!("hand {} {}", slot, name),
+                        note: note.into(),
+                        items,
+                    });
+                    return;
+                }
                 match items.len() {
                     0 => self.status = format!("{} can't be played right now.", name),
                     1 => self.play_send(items[0].1.clone()),
@@ -2426,6 +2683,16 @@ impl GuiApp {
             }
             Click::Command(name) => {
                 let items = card_actions(&name, From::Command, None);
+                if ctx.content_rect().width() < super::super::NARROW_WIDTH {
+                    let note = if items.is_empty() { "Can't be cast right now" } else { "Command zone" };
+                    self.open_inspect(Inspect {
+                        card: hand_card(&self.db, &name),
+                        key: format!("command {}", name),
+                        note: note.into(),
+                        items,
+                    });
+                    return;
+                }
                 match items.len() {
                     0 => self.status = format!("{} can't be cast right now.", name),
                     1 => self.play_send(items[0].1.clone()),
@@ -2436,6 +2703,19 @@ impl GuiApp {
                 let Some(x) = v.perms.iter().find(|x| x.id == id).cloned() else {
                     return;
                 };
+                // In combat a phone's tap on anything that can't attack or block opens it.
+                let idle = match ask {
+                    Ask::Attack { attackers, .. } => !attackers.iter().any(|a| a.0 == id),
+                    Ask::Block { attackers, blockers, .. } => {
+                        !attackers.iter().any(|a| a.0 == id) && !blockers.iter().any(|b| b.0 == id)
+                    }
+                    _ => false,
+                };
+                if idle && ctx.content_rect().width() < super::super::NARROW_WIDTH {
+                    let i = self.inspect_perm(v, &x, Vec::new());
+                    self.open_inspect(i);
+                    return;
+                }
                 match ask {
                     Ask::Attack { attackers, .. } => {
                         if let Some(k) = attackers.iter().position(|a| a.0 == id) {
@@ -2499,6 +2779,16 @@ impl GuiApp {
                             } else if x.land && x.ctrl == v.seat && x.tapped {
                                 self.status = format!("{} is already tapped.", x.name);
                             }
+                        }
+                        // A phone: a tap opens the card to read, except on something that only
+                        // taps for one kind of mana.
+                        let mana = items.iter().all(|i| matches!(i.1, Answer::Tap { .. }));
+                        if ctx.content_rect().width() < super::super::NARROW_WIDTH
+                            && !(mana && items.len() == 1)
+                        {
+                            let i = self.inspect_perm(v, &x, items);
+                            self.open_inspect(i);
+                            return;
                         }
                         match items.len() {
                             0 => {}

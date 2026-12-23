@@ -26,7 +26,7 @@ const MANA: [Color32; 6] = [
 #[derive(Default)]
 pub(super) struct PlayState {
     /// On a phone-width window: the side panel (buttons, log) shown as a sheet.
-    side_open: bool,
+    pub(super) side_open: bool,
     /// The game end (seed, round) at which the sheet was last closed for Game over.
     sheet_closed_at: Option<(u64, u32)>,
     handle: Option<PlayHandle>,
@@ -75,6 +75,12 @@ pub(super) struct PlayState {
     /// The attacker picked first when declaring blocks.
     block_sel: Option<u32>,
     menu: Option<table::Menu>,
+    /// A card opened to read (a tap on a phone, or a long press), with what it can do now.
+    inspect: Option<table::Inspect>,
+    /// The list of mana sources, opened while paying a cost.
+    mana_list: bool,
+    /// The status text the phone's table last showed, and when it appeared.
+    toast: (String, f64),
     menu_age: u32,
     /// Permanents that arrived since the previous decision, and each player's life change
     /// over the same stretch (what happened while the bots played).
@@ -232,6 +238,11 @@ impl PlayState {
         }
         ctx.request_repaint();
         (1.0 - age / secs).clamp(0.0, 1.0) as f32
+    }
+
+    /// The card table is on screen (not the setup page or the text view).
+    pub(super) fn on_table(&self) -> bool {
+        self.handle.is_some() && !self.classic
     }
 
     fn running(&self) -> bool {
@@ -443,6 +454,7 @@ impl GuiApp {
                     self.play.ask = Some(ask);
                     self.play.edits_ok = edits_ok;
                     self.play.menu = None;
+                    self.play.inspect = None;
                     self.play.hint = None;
                     self.play.reset_controls();
                 }
