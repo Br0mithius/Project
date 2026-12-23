@@ -6648,7 +6648,10 @@ fn holdup(g: &Game, p: usize, opts: &[(f32, u32, Act)], avail: u32) -> (u32, Opt
         .map(|h| (h, pl.hand[h], &pl.cards[pl.hand[h] as usize]))
         .filter(|(_, _, c)| c.is(T_INSTANT) || has_flash(g, p, c))
         .filter_map(|(h, idx, c)| {
-            let cost = g.cast_cost(p, Src::Hand(h), CastOpts::default())?;
+            g.ext.for_later.set(true);
+            let cost = g.cast_cost(p, Src::Hand(h), CastOpts::default());
+            g.ext.for_later.set(false);
+            let cost = cost?;
             let why = Purpose::Spell {
                 card: (p as u8, idx),
                 from_hand: true,
@@ -6688,6 +6691,12 @@ fn holdup(g: &Game, p: usize, opts: &[(f32, u32, Act)], avail: u32) -> (u32, Opt
     } else {
         (0, None)
     }
+}
+
+/// `holdup` with no other plays to weigh it against, for tests.
+#[cfg(test)]
+pub(crate) fn holdup_alone(g: &Game, p: usize, avail: u32) -> (u32, Option<usize>) {
+    holdup(g, p, &[], avail)
 }
 
 /// What an action is, for the log.

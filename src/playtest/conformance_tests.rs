@@ -5728,3 +5728,17 @@ fn a_modal_counterspell_needs_a_spell_or_its_other_target() {
     assert!(g.perms.iter().all(|x| !x.is_creature()), "{:#?}", g.log);
     assert!(g.players[1].hand.is_empty(), "{:#?}", g.log);
 }
+
+/// Icy Reception with an empty stack and an empty board can't be cast, but a bot still keeps
+/// its mana open for the spells to come.
+#[test]
+fn a_modal_counterspell_is_held_with_nothing_to_target() {
+    let db = db();
+    let d = prep(&[db.get("Icy Reception").unwrap().clone(), Card::basic_land("Island", 'U')]);
+    let mut g = modal_game_of(&d);
+    lands(&mut g, 0, 2, 'U');
+    g.players[0].hand = vec![0];
+    assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(ai::holdup_alone(&g, 0, 2), (2, Some(0)));
+    assert!(!g.ext.for_later.get());
+}

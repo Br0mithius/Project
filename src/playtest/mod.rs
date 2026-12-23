@@ -922,12 +922,7 @@ impl<'a> Game<'a> {
         if a.modal {
             return a.mode_groups().into_iter().enumerate().any(|(m, r)| {
                 let (text, _) = a.mode_text(m);
-                // ("Counter target creature or legendary spell" - Icy Reception: something is
-                // on the stack.)
-                let counters = a.effects[r.clone()].contains(&crate::abilities::Effect::CounterSpell);
-                let spell = || self.stack.iter().any(|x| matches!(x.kind, StackKind::Spell(_)));
-                (!counters || text.contains("ability") && !self.stack.is_empty() || spell())
-                    && self.effects_targets_exist(p, c, src, a, text, &a.effects[r])
+                self.effects_targets_exist(p, c, src, a, text, &a.effects[r])
             });
         }
         if !has!(a.text, "target") {
@@ -958,6 +953,16 @@ impl<'a> Game<'a> {
         use crate::abilities::Effect as E;
         if !text.contains("target") || compile::first_target_optional(text) {
             return true;
+        }
+        // A counter mode ("counter target creature or legendary spell" - Icy Reception): a
+        // spell on the stack other than this one, or an ability where it says so. (Not asked
+        // of a card held for a later spell, `ai::holdup`.)
+        if a.modal && effects.contains(&E::CounterSpell) && !self.ext.for_later.get() {
+            let ability = text.contains("ability");
+            return self.stack.iter().any(|x| {
+                Some(x.id) != self.ext.announcing_id
+                    && (ability || matches!(x.kind, StackKind::Spell(_)))
+            });
         }
         // "Two target creatures controlled by different players" (Run Away Together).
         if compile::bounces_two_players_creatures(text) {

@@ -329,3 +329,9 @@ hero	9488	9488	PR 214 reviewer: Thanos 75 hero, 602f5680 vs main 4ef8e9b	2026-12
 hero	9489	9489	SIM 57 (author): Thanos 75 hero 20k vs main 730fd8c	2026-12-23	19.17 vs 19.17
 checked	9543	9543	SIM 57 (author): checked verify-recalc smoke hero 3,000, with Icy Reception and Fleeting Distraction	2026-12-23	no panic
 fuzz	750	752	SIM 57 (author): checked human_fuzz 200x3; 751-752 with 12 random decks	2026-12-23	0 failures
+identity	7787	7788	SIM 57 (reviewer): league / peer log hashes vs main 730fd8c at 0240c130; 7788 also used for the 2,000 swap games	2026-12-23	0 of 20k logs change
+gate	1092	1093	SIM 57 (reviewer): Thanos 75 gate vs main 730fd8c at 0240c130	2026-12-23	identical, -0.68 and -0.27
+hero	9490	9490	SIM 57 (reviewer): Thanos 75 hero vs main 730fd8c at 0240c130	2026-12-23	18.62 vs 18.62
+identity	7788	7788	SIM 57 (author): 10k peer hero games, Thanos 75 with Icy Reception and Fleeting Distraction, vs main 730fd8c (reviewer's seed reused to check their finding)	2026-12-23	8.64 vs 8.64; 249 logs change, held mana equal in 244
+checked	9544	9544	SIM 57 (author): checked verify-recalc smoke hero 3,000 after the hold fix, same list	2026-12-23	no panic
+fuzz	753	755	SIM 57 (author): checked human_fuzz 200x3 after the hold fix; 754-755 with 12 random decks	2026-12-23	0 failures
