@@ -44,8 +44,8 @@ one. If main has moved to a new SIM by the time of the review, the reviewer's se
 | lands | owner_Thanos_75 | his nonbasic lands and those of his pool | 12,000 per opponent set | fixed |
 | 4 | owner_Thanos_75 | `owner_pick.py contenders ... --also <differing cards>`, on an export of stages 1-3 | 32,000 | 103 |
 
-The differing cards are those in one but not all of: main's draft, the stage 1-3 export's draft, and
-the tested list (`builder_gate` prints both differences). Its games for that use seed 1300, and
+The differing cards are those in one but not all of: main's draft, the drafts of the stage 1-3 export
+at both table weights for Thanos (below), and the tested list (`builder_gate` prints both differences). Its games for that use seed 1300, and
 their win rates decide nothing.
 
 The lands stage is there for Baxter Building, which is in Brom's list and was fixed in SIM 63 and 64.
@@ -64,7 +64,22 @@ cores). Skipping paired games that can't differ (PR 235) should cut that by 1.4 
         --align 1 --redo-pool 3 --alias owner_Thanos_75=owner_Thanos_S6
         --center <new> --group ec72db5+07f4923
 
-All stages, one export, called **N**.
+All stages, one export, called **N**, with one choice made before the tests: how much Brom's table
+counts in the Thanos decks (next section).
+
+### Table weight for Thanos: 30% or 50%
+On its 105 swaps the audit found that a 50/50 blend tracks the true gains better than 30/70 at the
+rebuilt table (expected correlation 0.86 against 0.76), equally at a stronger one (0.95 both) and a
+little worse against the peer decks (0.75 against 0.79). That is one deck and one seed per table, and
+the same data suggested the weight, so fresh games decide:
+- Two exports: **N30** as above, and **N50** with `--table-for "Thanos, the Mad Titan=0.5"`. Every
+  other commander stays at 30/70, as nothing was measured for them.
+- Each one's Thanos draft plays `pod_compare --mix research/tools/pods/brom_top_table.tsv`, 20,000
+  games on each of seeds 56001-56006, paired. The Thanos gate can't make this choice: its referee is
+  itself a 30/70 blend.
+- N is N50 if its draft is ahead by t >= 2.02 (one-sided 95%, 5 degrees of freedom), else N30,
+  also when both drafts are the same deck. These games are for the choice only. N is then tested on
+  the bench and gate seeds below, which played no part in it.
 
 ### Pooling
 The methodology audit played 105 swaps in Brom's list against the old and the rebuilt opponents

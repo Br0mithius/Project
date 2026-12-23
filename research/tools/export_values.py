@@ -5,7 +5,7 @@
                      [--pool OLDER1,OLDER2,...] [--zmax 3] [--align]
                      [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2] [--redo-pool 3]
                      [--group OLD1+OLD2,...] [--changes research/data/effect_changes.tsv]
-                     [--table-newest 0.3]
+                     [--table-newest 0.3 [--table-for "COMMANDER=0.5"]]
 
 `--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
 one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
@@ -40,6 +40,7 @@ of a value. The table part comes from the newest campaign alone, and the two are
 + (1 - W) peer after pooling. For a campaign on rebuilt table decks: a card's worth against other
 opponents is on another scale and ranks cards differently, which an offset per deck can't mend.
 Pooling, alignment, centring and the 3 se tests then all work on the peer part.
+`--table-for "COMMANDER=W"`: another table weight in the decks led by that commander.
 
 Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
 research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
@@ -136,6 +137,12 @@ def main():
     if changed:
         print(f"{before - len(rows)} rows of all campaigns left out: measured before an engine fix to the card")
     table_w = float(o["table-newest"]) if "table-newest" in o else None
+    table_for = {}
+    if "table-for" in o:
+        if table_w is None:
+            sys.exit("--table-for needs --table-newest")
+        cmd, w = o["table-for"].rsplit("=", 1)
+        table_for[cmd] = float(w)
     table = {}
     if table_w is not None:
         table = campaign_values([dict(r, value=r["table_value"], se=r["table_se"]) for r in rows
@@ -150,6 +157,8 @@ def main():
     for a in [x for x in o.get("alias", "").split(",") if x]:
         new_deck, old_deck = a.split("=")
         alias[old_deck] = new_deck
+    if unknown := set(table_for) - {v[3] for v in vals.values()}:
+        sys.exit(f"--table-for: no deck led by {', '.join(unknown)}")
     dropped = defaultdict(int)
     shift = {}
     for c in older:
@@ -239,6 +248,8 @@ def main():
             f.write(f"# {len(changed)} cards whose effect an engine fix changed keep no value from before it.\n")
         if table_w is not None:
             f.write(f"# Older campaigns count only against the peer field; the table part ({table_w:.0%}) is {commit}'s alone.\n")
+            for cmd, tw in table_for.items():
+                f.write(f"# Table part {tw:.0%} in the decks led by {cmd}.\n")
         if redo_pool is not None:
             f.write(f"# Re-measured rows (stage r*) pooled with the campaign's own unless more than {redo_pool:g} se apart.\n")
         if alias:
@@ -251,8 +262,9 @@ def main():
             se = math.sqrt(1 / sum(w))
             if table_w is not None:
                 tv, tse = table[(deck, card)][:2]
-                v = table_w * tv + (1 - table_w) * v
-                se = math.sqrt((table_w * tse) ** 2 + ((1 - table_w) * se) ** 2)
+                tw = table_for.get(vs[0][3], table_w)
+                v = tw * tv + (1 - tw) * v
+                se = math.sqrt((tw * tse) ** 2 + ((1 - tw) * se) ** 2)
             cmd, date = vs[0][3], max(x[4] for x in vs)
             f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(x[2] for x in vs)}\t{sim}\t{date}\n")
     print(f"{len(lands)} land rows ({carried} in the previous file, {fresh} from the campaign's lands folder)")

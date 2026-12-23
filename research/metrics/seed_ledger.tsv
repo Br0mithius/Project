@@ -440,3 +440,4 @@ policy_ab	99901	99901	BODY_MANA with 1.0 and 3.0 a point (author): John one seat
 checked	9558	9558	SIM 70 (author): checked build, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	783	784	SIM 70 (author): checked human_fuzz 2 x 300, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer and league decks	2026-12-23	0 failures
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
+pod_compare	56001	56006	next card-value campaign CLAIM: Thanos table weight 30% or 50%, draft against draft on the Brom table mix	2026-12-23	
