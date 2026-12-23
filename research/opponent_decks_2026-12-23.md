@@ -18,8 +18,10 @@ known to have. This rebuild uses only cards each player can own. No engine chang
   and Javi (both). Everyone opened three Reality Fracture packs on 10 Dec; packs opened on the day can't be
   used until the next session, so the lists here are for the next session, not for the recorded games.
 - **The log has no gap.** Under the league's rules a card comes only from packs, picks, the shop, the
-  skill tree or a paid reroll, and all but the packs are logged. There were no auctions; the bonus for a
-  win is points, not cards. So cards seen in play but not in the log came from packs.
+  skill tree or a paid reroll, and all but the packs are logged. The 11 auctions in rounds 1-4 were
+  contested picks, and every winner has the card in the pick log. The bonus for a win is points, not cards.
+  (Packs also hold a few bonus-sheet cards from outside the three sets: 7 of the 764 trade-ins. Ignored.)
+  So cards seen in play but not in the log came from packs.
 - **Seen in play**: Will's extra combats (Desert Were-Worm) and team double strike (Dáin Ironfoot),
   both Hobbit cards, and stacked equipment; Andrew's Hawkeye's Bow; Javi's Elves with white removal. No planeswalkers in any deck (Brom).
 
@@ -74,15 +76,19 @@ now):
 
 | table | the bots focus on | before | now |
 |---|---|---|---|
-| his table mix (`brom_top_table.tsv`) | Brom (1.3, the default) | 20.3 | 45.2 |
+| his table mix (`brom_top_table.tsv`) | Brom (1.3, the default) | 20.3 | 45.2 (44.0 over 4 seeds) |
 | | nobody | 37.1 | 66.4 |
 | | Will | 48.3 | 73.2 |
 | Will, Will, Drake | Brom (1.3) | 12.4 | 36.3 |
 | | nobody | 24.3 | 63.1 |
 | | Will | 29.8 | 67.5 |
-| **stress test** (`stress_table.tsv`) | Brom (1.3) | | 23.2 |
+| **stress test** (`stress_table.tsv`) | Brom (1.3) | | 23.2 (22.7 over 3 seeds) |
 | | nobody | | 39.0 |
 | | Will | | 46.8 |
+
+The reviewer replayed these on fresh seeds: 42.9, 43.8 and 44.2 on the table mix and 21.9 and 22.9 on the
+stress test (`pod_compare` 48001-48005), and league-wide Brom 69.4, Drake 34.9, JD 26.1, Will 14.6 (`baseline`
+48006, 12,000 games). **Quote about 44 and 22.**
 
 ## The gap that is left: Will
 
@@ -101,7 +107,7 @@ of the time. The old list reached 50% with cards he does not have. What it could
 - **The format.** The recorded games were played with smaller decks, before 75-card singleton.
 - **Luck.** Ten games.
 
-Any figure with Will at the table is therefore probably too kind to Brom: read 45% as the upper side of an
+Any figure with Will at the table is therefore probably too kind to Brom: read 44% as the upper side of an
 estimate, not a forecast. Brom's 3 of 8 is weak support for it (eight games, older lists). Drake, at 33%, is
 above his target but within what 3 of 10 allows.
 

@@ -448,3 +448,5 @@ pod_compare	45015	45017	SIM 72 (author): Dec 17 list on the table mix, Will/Will
 baseline	45018	45018	SIM 72 decks on the look-ahead branch 62cf854b (author): all seats look ahead or none	2026-12-23	Will 14.2 vs 16.0, 1,000 games
 policy_ab	45019	45019	SIM 72 decks on the look-ahead branch 62cf854b (author): only Will looks ahead	2026-12-23	table +7.0 +- 2.4, peer field -0.3 +- 0.6, 300 games each
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
+pod_compare	48001	48005	SIM 72 at af07565 (reviewer): Dec 17 list on the table mix (48001/3/4) and the stress test (48002/5)	2026-12-23	42.9, 43.8, 44.2; 21.9, 22.9; 6,000 games each
+baseline	48006	48006	SIM 72 at af07565 (reviewer): league strength of the rebuilt decks, 12,000 games	2026-12-23	Brom 69.4, Drake 34.9, JD 26.1, Will 14.6
