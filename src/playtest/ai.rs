@@ -452,6 +452,11 @@ fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     f.iter().zip(b).map(|(x, c)| x * c).sum()
 }
 
+/// The win predictor's log-odds for `o`, up to a constant shared by the table (`search`).
+pub fn win_odds(g: &Game, o: usize) -> f32 {
+    win_score_v2(g, o, perm_value)
+}
+
 /// `win_features` without filling caches (for collecting positions to fit the predictor).
 pub fn win_features_peek(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
     win_features(g, o, perm_value_peek)
@@ -2970,6 +2975,10 @@ pub mod exp {
     /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target. Measured
     /// -0.012 +- 0.004 for Thanos 75 over 16 fresh seeds: not adopted.
     pub const FLICKER_KEEP: Bits = 1 << 75;
+    /// (Off by default, the bit turns it on.) Look-ahead: in its main phases the bot plays
+    /// its best few actions, and stopping, out on copies of the game before it picks one
+    /// (`playtest::search`).
+    pub const LOOKAHEAD: Bits = 1 << 76;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -7199,6 +7208,50 @@ fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
         .map(|(src, _)| src)
 }
 
+/// (`exp::LOOKAHEAD`) The action to take now, or None to end the main phase: the plan's
+/// `pick`, the other affordable actions worth most by the bot's own numbers, and stopping,
+/// each tried on copies of the game (`search::best`).
+fn look_ahead(
+    g: &mut Game,
+    p: usize,
+    opts: &[(f32, u32, Act)],
+    pick: Option<usize>,
+) -> Option<usize> {
+    let cfg = super::search::Config::get();
+    let avail = g.mana_available(p);
+    let mut rest: Vec<usize> = (0..opts.len())
+        .filter(|&k| Some(k) != pick && opts[k].1 <= avail)
+        .collect();
+    rest.sort_by(|&a, &b| opts[b].0.partial_cmp(&opts[a].0).unwrap());
+    let mut moves = vec![pick];
+    if pick.is_some() {
+        moves.push(None);
+    }
+    moves.extend(rest.into_iter().map(Some));
+    moves.truncate(cfg.width.max(1));
+    let best = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
+        Some(k) => {
+            // (Only the plan's own first action has mana set aside for what follows it.)
+            if m > 0 {
+                c.ext.reserve.set(0);
+                c.ext.follow.set(Mana::default());
+            }
+            do_act(c, p, opts[k].2);
+        }
+        None => c.end_main_phase(),
+    });
+    if best > 0 {
+        g.ext.reserve.set(0);
+        g.ext.follow.set(Mana::default());
+        if g.log.is_some() {
+            let name = |m: Option<usize>| m.map_or("nothing".into(), |k| act_name(g, p, &opts[k].2));
+            let (took, own) = (name(moves[best]), name(pick));
+            g.note(|| format!("AI P{} looks ahead: {} instead of {}", p, took, own));
+        }
+    }
+    moves[best]
+}
+
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     let mut failed: Vec<String> = Vec::new();
     for _ in 0..30 {
@@ -7444,7 +7497,11 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 continue;
             }
         }
-        let Some((i, _)) = pick else {
+        let mut pick = pick.map(|(i, _)| i);
+        if exp_on(g, p, exp::LOOKAHEAD) && !g.playout {
+            pick = look_ahead(g, p, &opts, pick);
+        }
+        let Some(i) = pick else {
             return;
         };
         let act = opts[i].2;
