@@ -90,11 +90,13 @@ now):
 known picks optional, the best of 70 reached 19.9%. At 16.5%, winning 5 or more of 10 happens about 1.5%
 of the time. The old list reached 50% with cards he does not have. What it could be:
 
-- **Play.** Card by card (`card_play`, 3,000 games) the bot plays the deck sensibly: Were-Worm, Dáin and
-  the Equipment are cast 89-99% of the time they are drawn, though it holds Bolt Bend, Undying Malice and
-  Fake Your Own Death in most games. But an experimental look-ahead bot added 15 ± 3 points to the *old*
-  Will list in a first screen (not confirmed, 23 Dec), so choosing which card to play when could explain a
-  good part of the gap.
+- **Play: a small part at most.** Card by card (`card_play`, 3,000 games) the bot plays the deck
+  sensibly: Were-Worm, Dáin and the Equipment are cast 89-99% of the time they are drawn, though it holds
+  Bolt Bend, Undying Malice and Fake Your Own Death in most games. An experimental look-ahead bot (not on
+  main; commit 62cf854b, quick setting) was tried on the new lists. When all four players look ahead, Will
+  does no better: 14.2% against 16.0% (`baseline` seed 45018, 1,000 games, SE about 1.7 each). When only
+  Will does, he gains 7.0 ± 2.4 points at the next table and none against the peer field (`policy_ab` seed
+  45019, 300 games each). So he closes the gap only in part, and only if he plays much better than the rest.
 - **Pack cards we can't see.** Of 140 random draws none came close, so it would take unusual luck.
 - **The format.** The recorded games were played with smaller decks, before 75-card singleton.
 - **Luck.** Ten games.
