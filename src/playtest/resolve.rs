@@ -4605,6 +4605,7 @@ impl<'a> Game<'a> {
             .iter()
             .copied()
             .filter(|&c| self.worth_free_cast(me, (me as u8, c)))
+            .filter(|&c| self.free_cast_legal(me, (me as u8, c)))
             .collect();
         order.sort_by(|&a, &b| {
             self.card((me as u8, b))
@@ -7665,6 +7666,7 @@ impl<'a> Game<'a> {
                         }
                         let mv = self.card(r).mv as u32;
                         if self.worth_free_cast(me, r)
+                            && self.free_cast_legal(me, r)
                             && self.card(r).value > 2.5
                             && self.can_pay(me, &Mana::generic(mv))
                         {
@@ -10102,6 +10104,8 @@ impl<'a> Game<'a> {
                                 let c = &pl.cards[pl.hand[h] as usize];
                                 !c.is(T_LAND) && c.mv <= limit && !ai::is_reactive_only(c)
                             })
+                            // (One without a legal target can't be cast, CR 601.2c.)
+                            .filter(|&h| self.free_cast_legal(me, (me as u8, pl.hand[h])))
                             .collect();
                         self.h_hand_card(
                             me,
@@ -13468,7 +13472,13 @@ impl<'a> Game<'a> {
             self.players[o].exile.push(c);
             cards.push(c);
         }
+        let left_graveyard = !cards.is_empty();
+        // (A copy without a legal target for what it must target can't be cast, CR 601.2c.)
+        cards.retain(|&c| self.free_cast_legal(me, (me as u8, c)));
         if cards.is_empty() {
+            if left_graveyard {
+                self.emit(Ev::LeavesGraveyard, me, None);
+            }
             return;
         }
         // The copies cast: as many as fit the total, in order; the player at the table says
@@ -13514,7 +13524,9 @@ impl<'a> Game<'a> {
             .copied()
             .filter(|&c| !pl.cards[c as usize].is(T_LAND))
             .collect();
-        let mut order = could.clone();
+        // (The bot takes only cards whose copy it can cast.)
+        let mut order: Vec<u16> =
+            could.iter().copied().filter(|&c| self.free_cast_legal(me, (me as u8, c))).collect();
         order.sort_by(|&a, &b| {
             let v = |c: u16| pl.cards[c as usize].value;
             v(b).total_cmp(&v(a))
@@ -13604,6 +13616,8 @@ impl<'a> Game<'a> {
                 let c = self.card(r);
                 !c.is(T_LAND) && c.mv <= limit
             })
+            // (One without a legal target can't be cast, CR 601.2c.)
+            .filter(|&r| self.free_cast_legal(me, r))
             .collect();
         picks.sort_by(|&a, &b| self.card(b).value.partial_cmp(&self.card(a).value).unwrap());
         let could = picks.clone();

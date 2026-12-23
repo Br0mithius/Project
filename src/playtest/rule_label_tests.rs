@@ -1649,3 +1649,83 @@ fn face_yourself_recalcs_once_for_all_its_copies() {
     let recalcs = g.tick - ticks;
     assert!(recalcs < 30, "{recalcs} recalcs for 300 copies");
 }
+
+/// A spell cast without paying needs its targets like any other (CR 601.2c): with no
+/// creature to destroy, Zemo's copy of the removal spell isn't cast.
+#[test]
+fn a_free_cast_needs_a_legal_target() {
+    let db = db();
+    let bolt = card("Night Knife", "{B}{B}{B}{B}{B}", "Sorcery", "Destroy target creature an opponent controls.", None);
+    let watcher = card("Echoing Choir", "{1}{W}", "Enchantment", "Whenever you cast a spell, you gain 1 life.", None);
+    let d = prep(&[
+        db.get("Baron Helmut Zemo").unwrap().clone(),
+        bolt,
+        Card::basic_land("Swamp", 'B'),
+        watcher,
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    for theirs in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 4, 'B');
+        let zemo = put(&mut g, 0, 0);
+        put(&mut g, 0, 3);
+        let cub = theirs.then(|| put(&mut g, 1, 4));
+        let i = g.idx(zemo).unwrap();
+        g.perms[i].attacked_turn = true;
+        g.players[0].attacked_this_turn = true;
+        g.players[0].graveyard = vec![1, 1, 1];
+        let life = g.players[0].life;
+        let k = ability_of(&g, zemo, |a| a.text.starts_with("exile any number of black cards"));
+        assert!(g.activate(0, zemo, k));
+        assert_eq!(g.players[0].life > life, theirs, "cast only with a target");
+        assert!(cub.is_none_or(|c| g.idx(c).is_none()));
+    }
+}
+
+/// What a free cast asks of each kind of card: a target for a removal spell, something to
+/// enchant for an Aura, a spell for a counterspell, nothing of a creature.
+#[test]
+fn free_cast_legal_asks_for_each_target() {
+    let db = db();
+    let aura = card("Iron Bonds", "{1}{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature can't attack or block.", None);
+    let d = prep(&[
+        db.get("Counterspell").unwrap().clone(),
+        db.get("Icy Reception").unwrap().clone(),
+        aura,
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let legal = |g: &Game| [0, 1, 2, 3].map(|c| g.free_cast_legal(0, (0, c)));
+    assert_eq!(legal(&g), [false, false, false, true]);
+    put(&mut g, 1, 3);
+    assert_eq!(legal(&g), [false, true, true, true]);
+}
+
+/// Uldaros Theorix's bot exiles only cards whose copy it can cast.
+#[test]
+fn uldaros_leaves_a_spell_without_a_target_in_the_graveyard() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Night Knife", "{1}{B}", "Sorcery", "Destroy target creature an opponent controls.", None),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    for theirs in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 5, 'B');
+        put(&mut g, 0, 1);
+        if theirs {
+            put(&mut g, 1, 4);
+        }
+        g.players[0].hand = vec![2];
+        g.players[0].graveyard = vec![3, 4];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        assert_eq!(g.players[0].graveyard.contains(&3), !theirs);
+        assert!(!g.perms.iter().any(|x| x.ctrl == 1), "the Knife destroys their Cub");
+        assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "the Cub's copy");
+    }
+}

@@ -389,7 +389,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    takes the least valuable; a modal counterspell's counter mode needs a spell on the stack
 //    (Icy Reception). vs SIM 56 (730fd8c): 0 of 10k league and 10k peer logs change (7001 /
 //    7002); Thanos 75 hero 19.17 vs 19.17 (9489).
-pub const SIM_VERSION: u32 = 57;
+// 58: a spell cast without paying as an ability resolves needs its legal targets too (CR
+//    601.2c): Etali and Cosmic Cube no longer cast a counterspell at nothing. vs SIM 57
+//    (e80f1f4): league 71 / peer 87 of 10k logs change (7001 / 7002), no win rate moves by
+//    more than 0.17 SE; Thanos 75 hero 19.13 vs 19.12 (9492).
+pub const SIM_VERSION: u32 = 58;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
