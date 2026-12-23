@@ -1021,7 +1021,7 @@ pub enum Hit {
 /// kills, or the biggest threat's face.
 pub fn damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Target, n: i32) -> Hit {
     let me = ctx.ctrl;
-    let face_ok = to.kind == Kind::AnyTarget || to.kind == Kind::Player;
+    let face_ok = to.kind.takes_both() || to.kind == Kind::Player;
     if face_ok {
         if let Some(o) = g
             .opponents(me)
@@ -1121,7 +1121,7 @@ pub fn least_bad_damage_target(g: &Game, ctx: &Ctx, to: &crate::abilities::Targe
     let ours = ours();
     // ("Any target" is also ourselves: rather some life than a permanent that would die.)
     let survives = ours.is_some_and(|i| survives(&g.perms[i]));
-    if to.kind == Kind::AnyTarget && !survives && (ours.is_none() || g.players[me].life > n + 5) {
+    if to.kind.takes_both() && !survives && (ours.is_none() || g.players[me].life > n + 5) {
         return Hit::Player(me);
     }
     ours.map_or(Hit::None, |i| Hit::Perm(g.perms[i].id))
@@ -3545,7 +3545,7 @@ fn effect_now_with(
                 x.is_creature() && x.t - x.damage <= n && !x.has(INDESTRUCTIBLE)
                     || x.is(T_PLANESWALKER) && x.loyalty <= n
             });
-            let face = if to.kind == Kind::AnyTarget
+            let face = if to.kind.takes_both()
                 || to.kind == Kind::Player
                 || text.contains("each opponent")
             {

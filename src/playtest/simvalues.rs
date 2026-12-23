@@ -443,7 +443,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    10k peer logs change (7001 / 7002).
 // 69: A bot sends burn that would kill it elsewhere with Bolt Bend, however small; the new
 //    target's ward has to be paid; "target player or planeswalker" (Boros Charm, Viashino
-//    Pyromancer) may hit a planeswalker. (Will has drafted Bolt Bend; no list holds these.)
+//    Pyromancer) may hit a planeswalker. (Drafted, but in no current list: Bolt Bend by Will,
+//    Boros Charm by Spencer.)
 //    vs SIM 68 (e7dc276): 0 of 10k league and 10k peer logs change (7001 / 7002).
 pub const SIM_VERSION: u32 = 69;
 

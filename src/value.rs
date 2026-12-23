@@ -5,7 +5,7 @@
 //! measure it, and a creature's value is also compared with what a fair creature of its
 //! mana cost gives (`fair_value`).
 
-use crate::abilities::{Ability, Effect, When, Whose};
+use crate::abilities::{Ability, Effect, Kind, When, Whose};
 use crate::card::Card;
 
 /// Ability points are on the card-points scale (a card drawn = 1.3); this puts them on the
@@ -26,6 +26,8 @@ pub fn effect_value(e: &Effect) -> f32 {
                 3.5
             }
         }
+        // (As a drain of one player: it hits no creature.)
+        Effect::Damage { amount, to } if to.kind == Kind::PlayerOrPlaneswalker => amount.value() * 0.5,
         Effect::Damage { amount, to } if to.whose != Whose::Yours => {
             let n = amount.n.min(6) as f32;
             if to.mass { n * 1.2 } else { 0.5 + n * 0.5 }
@@ -345,9 +347,9 @@ pub fn keyword_value(kw: &str, p: f32, t: f32) -> f32 {
 
 /// Does this effect answer an opponent's permanent (a creature, any target, an artifact...)?
 fn answers_permanents(e: &Effect) -> bool {
-    use crate::abilities::Kind;
     let hits = |t: &crate::abilities::Target| {
-        t.whose != Whose::Yours && !matches!(t.kind, Kind::Player | Kind::Spell | Kind::It)
+        t.whose != Whose::Yours
+            && !matches!(t.kind, Kind::Player | Kind::PlayerOrPlaneswalker | Kind::Spell | Kind::It)
     };
     match e {
         Effect::Destroy(t) | Effect::Fight(t) | Effect::Bounce(t) | Effect::GainControl(t) => {

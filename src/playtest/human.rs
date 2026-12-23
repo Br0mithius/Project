@@ -2522,7 +2522,7 @@ impl<'a> Game<'a> {
         }
         let mut hits: Vec<ai::Hit> = Vec::new();
         let mut options = Vec::new();
-        if to.kind == Kind::AnyTarget || to.kind == Kind::Player {
+        if to.kind.takes_both() || to.kind == Kind::Player {
             for o in self.opponents(ctx.ctrl) {
                 // (Not one with hexproof, CR 702.11c, or one an earlier part already targets.)
                 if self.player_hexproof(o) || taken.contains(&ai::Hit::Player(o)) {
@@ -2540,7 +2540,7 @@ impl<'a> Game<'a> {
             hits.push(ai::Hit::Perm(self.perms[i].id));
             options.push(self.perm_desc(&self.perms[i]));
         }
-        if to.kind == Kind::AnyTarget && !taken.contains(&ai::Hit::Player(ctx.ctrl)) {
+        if to.kind.takes_both() && !taken.contains(&ai::Hit::Player(ctx.ctrl)) {
             hits.push(ai::Hit::Player(ctx.ctrl));
             options.push(format!("You ({} life)", self.players[ctx.ctrl].life));
         }

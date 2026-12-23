@@ -6106,3 +6106,20 @@ fn a_countered_bolt_bend_changes_nothing() {
         assert_eq!([0, 1].map(|p| g.players[p].hand.len()), [0, 1 - counter as usize]);
     }
 }
+
+/// A spell that chooses as it resolves (no target announced), sent at a creature whose ward its
+/// caster can't pay: none of it happens. (Paid: all of it does.)
+#[test]
+fn an_unannounced_spells_new_target_has_ward_too() {
+    let zap = || zapper("Destroy target creature. Draw a card.");
+    for (cost, paid) in [("1", true), ("30", false)] {
+        let table = [
+            (0, beast("Mine", "Trample", "6")),
+            (2, beast("Warded", &format!("Ward {{{cost}}}"), "5")),
+        ];
+        let (g, ids, asked) = bend_table(zap(), 40, &table, Some("Warded"));
+        assert_eq!(asked.len(), 1);
+        assert_eq!([0, 1].map(|k| g.idx(ids[k]).is_some()), [true, !paid], "{cost}: {:#?}", g.log);
+        assert_eq!(g.players[1].hand.len(), paid as usize, "{cost}: {:#?}", g.log);
+    }
+}

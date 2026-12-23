@@ -1271,7 +1271,7 @@ impl<'a> Game<'a> {
             Kind::Artifact => x.is(T_ARTIFACT),
             Kind::Enchantment => x.is(T_ENCHANTMENT),
             Kind::ArtifactOrEnchantment => x.is(T_ARTIFACT | T_ENCHANTMENT),
-            Kind::Planeswalker => x.is(T_PLANESWALKER),
+            Kind::Planeswalker | Kind::PlayerOrPlaneswalker => x.is(T_PLANESWALKER),
             Kind::Land => x.is(T_LAND),
             Kind::It | Kind::Player | Kind::Spell | Kind::Other => false,
         }
@@ -1284,10 +1284,6 @@ impl<'a> Game<'a> {
         // "Each of up to two other targets" (Drakuseth): not what the ability already hit.
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
-        }
-        // "Target player or planeswalker" (Boros Charm): "any target" without the creatures.
-        if !t.mass && t.kind == Kind::AnyTarget && ctx.text.contains("target player or planeswalker") {
-            c.retain(|&i| self.perms[i].is(T_PLANESWALKER));
         }
         // "Whenever ~ deals combat damage to a player, ... target artifact or enchantment
         // that player controls" (Trygon Predator): a player it dealt combat damage to this
@@ -1950,7 +1946,7 @@ impl<'a> Game<'a> {
             if !self.target_legal_now(&ctx, t, now) {
                 return;
             }
-            let anything = damage && t.kind == crate::abilities::Kind::AnyTarget;
+            let anything = damage && t.kind.takes_both();
             let mut alts: Vec<u32> = Vec::new();
             if subject_player(now).is_none() || anything {
                 alts.extend(self.perms.iter().map(|x| x.id));
@@ -2125,7 +2121,7 @@ impl<'a> Game<'a> {
                 // (The "target opponent" of Harmless Offering's pair.)
                 let any_target = slots
                     .get(n)
-                    .is_some_and(|s| s.1.target.kind == crate::abilities::Kind::AnyTarget);
+                    .is_some_and(|s| s.1.target.kind.takes_both());
                 if subject_player(now).is_some() && !any_target {
                     continue;
                 }
@@ -2156,7 +2152,7 @@ impl<'a> Game<'a> {
                 };
                 let face = slots.get(n).is_some_and(|s| {
                     matches!(s.1.kind, SlotKind::Damage | SlotKind::Divided)
-                        && s.1.target.kind == crate::abilities::Kind::AnyTarget
+                        && s.1.target.kind.takes_both()
                 });
                 let mut others: Vec<u32> = self.perms.iter().map(|x| x.id).collect();
                 if face {
@@ -6395,7 +6391,7 @@ impl<'a> Game<'a> {
                     }
                     return;
                 }
-                if to.kind == Kind::AnyTarget || to.whose == Whose::Theirs || to.whose == Whose::Any
+                if to.kind.takes_both() || to.whose == Whose::Theirs || to.whose == Whose::Any
                 {
                     // "4 damage to any target and 3 damage to each of up to two other targets"
                     // (Drakuseth): one target for each, none of them twice.
