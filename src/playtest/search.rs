@@ -3,8 +3,8 @@
 //! default). Hidden cards are dealt afresh before every try (`Game::hide_from`), so it knows
 //! no more than the seat does, and every candidate meets the same deals.
 use super::ai;
-use super::state::{Game, Until};
-use super::NO_WINNER;
+use super::copy::Until;
+use super::state::Game;
 
 /// How a search is run. The numbers come from the environment while it is an experiment.
 #[derive(Debug, Clone, Copy)]
@@ -13,21 +13,11 @@ pub struct Config {
     pub deals: u32,
     /// Moves weighed, the bot's own included.
     pub width: usize,
-    /// Turns played on before the board is scored; 0 plays the game out.
-    pub turns: u32,
+    /// Turns played on after this one before the board is scored; 0 plays the game out, -1
+    /// stops at the end of this turn, -2 at the start of the seat's next turn.
+    pub turns: i32,
     /// A move replaces the bot's own only if its mean lead is this many standard errors.
     pub z: f32,
-}
-
-impl Config {
-    pub fn get() -> Config {
-        Config {
-            deals: tuned!("MSH_LOOK_DEALS", 16.0) as u32,
-            width: tuned!("MSH_LOOK_WIDTH", 4.0) as usize,
-            turns: tuned!("MSH_LOOK_TURNS", 0.0) as u32,
-            z: tuned!("MSH_LOOK_Z", 1.0),
-        }
-    }
 }
 
 /// `p`'s chance to win from here as the board shows it: the win predictor's log-odds over
@@ -54,15 +44,17 @@ fn deal_seed(g: &Game, p: usize, k: u32) -> u64 {
     z ^ (z >> 31)
 }
 
-/// The candidate (0..`n`; 0 is the bot's own move) that does best for `p`, `make` doing
+/// The candidate (0..`n`; 0 is the bot's own move) that does best for `p` and its mean lead over the bot's, `make` doing
 /// candidate `k` on a copy.
-pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, usize)) -> usize {
+pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, usize)) -> (usize, f32) {
     if n < 2 || cfg.deals < 2 {
-        return 0;
+        return (0, 0.0);
     }
     let until = match cfg.turns {
         0 => Until::GameOver,
-        t => Until::Turns(t),
+        -1 => Until::TurnEnd,
+        -2 => Until::TurnOf(p),
+        t => Until::Turns(t.unsigned_abs()),
     };
     // Each candidate's lead over the bot's move, deal by deal: sum and sum of squares.
     let mut lead = vec![(0.0f64, 0.0f64); n];
@@ -74,11 +66,9 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
             g.copy_into(&mut c);
             c.hide_from(p, seed);
             make(&mut c, m);
-            let won = c.play_on(until);
-            let v = if won != NO_WINNER {
-                f64::from(won == p)
-            } else {
-                chance(&c, p) as f64
+            let v = match c.play_on(until) {
+                Some(w) => f64::from(w == p),
+                None => chance(&c, p) as f64,
             };
             if m == 0 {
                 own = v;
@@ -96,5 +86,5 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
             best = (m, mean);
         }
     }
-    best.0
+    (best.0, best.1 as f32)
 }

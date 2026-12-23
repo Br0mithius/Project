@@ -7227,7 +7227,12 @@ fn look_ahead(
     opts: &[(f32, u32, Act)],
     pick: Option<usize>,
 ) -> Option<usize> {
-    let cfg = super::search::Config::get();
+    let cfg = super::search::Config {
+        deals: tuned!("MSH_LOOK_DEALS", 16.0) as u32,
+        width: tuned!("MSH_LOOK_WIDTH", 4.0) as usize,
+        turns: tuned!("MSH_LOOK_TURNS", 0.0) as i32,
+        z: tuned!("MSH_LOOK_Z", 1.0),
+    };
     let avail = g.mana_available(p);
     let mut rest: Vec<usize> = (0..opts.len())
         .filter(|&k| Some(k) != pick && opts[k].1 <= avail)
@@ -7239,17 +7244,37 @@ fn look_ahead(
     }
     moves.extend(rest.into_iter().map(Some));
     moves.truncate(cfg.width.max(1));
-    let best = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
+    // (Experiment) which candidates: 1 stopping only, 2 other actions only.
+    match tuned!("MSH_LOOK_ONLY", 0.0) as u8 {
+        1 => moves.retain(|&m| m.is_none() || m == pick),
+        2 => moves.retain(|&m| m.is_some() || m == pick),
+        _ => {}
+    }
+    match tuned!("MSH_LOOK_WHEN", 0.0) as u8 {
+        1 if g.ext.at.place != super::copy::Place::First => moves.truncate(1),
+        2 if g.ext.at.place == super::copy::Place::First => moves.truncate(1),
+        _ => {}
+    }
+    let (best, lead) = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
         Some(k) => {
             // (Only the plan's own first action has mana set aside for what follows it.)
             if m > 0 {
                 c.ext.reserve.set(0);
                 c.ext.follow.set(Mana::default());
             }
-            do_act(c, p, opts[k].2);
+            take_act(c, p, opts[k].2);
         }
         None => c.end_main_phase(),
     });
+    if tuned!("MSH_LOOK_LOG", 0.0) > 0.0 {
+        let name = |m: Option<usize>| {
+            m.map_or("nothing\t0\t0".into(), |k| {
+                format!("{}\t{:.1}\t{}", act_name(g, p, &opts[k].2), opts[k].0, opts[k].1)
+            })
+        };
+        let place = g.ext.at.place;
+        eprintln!("LOOK\t{place:?}\t{}\t{}\t{}\t{avail}\t{}\t{}\t{lead:.3}", g.players[p].cards.len(), g.round, moves.len(), name(pick), name(moves[best]));
+    }
     if best > 0 {
         g.ext.reserve.set(0);
         g.ext.follow.set(Mana::default());
@@ -7515,7 +7540,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             }
         }
         let mut pick = pick.map(|(i, _)| i);
-        if exp_on(g, p, exp::LOOKAHEAD) && !g.playout {
+        if exp_on(g, p, exp::LOOKAHEAD) && !g.ext.playout {
             pick = look_ahead(g, p, &opts, pick);
         }
         let Some(i) = pick else {
