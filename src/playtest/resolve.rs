@@ -11616,6 +11616,12 @@ impl<'a> Game<'a> {
                         }
                     })
                     .collect();
+                // (The bot's pick may be one that can't be targeted: then the best of these.)
+                let pick = pick.filter(|i| cands.contains(i)).or_else(|| {
+                    cands.iter().copied().max_by(|&a, &b| {
+                        ai::copy_gain(g, me, a).total_cmp(&ai::copy_gain(g, me, b))
+                    })
+                });
                 g.h_pick(me, &cands, "Create a copy of which permanent?", pick, false)
             };
             let pick = if announced {

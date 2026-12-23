@@ -4596,3 +4596,175 @@ fn divided_damage_that_kills_nothing_suggests_a_player() {
     put(&mut g, 0, 0);
     assert_eq!((asks.borrow().len(), life - g.players[1].life), (1, 7));
 }
+
+/// Our own tapped creature earns Magnificent End's discount too, a hexproof one of theirs
+/// doesn't, and the full cost isn't offered when no other creature could be the target.
+#[test]
+fn our_own_tapped_creature_earns_the_discount() {
+    let db = db();
+    let d = prep(&[
+        db.get("Magnificent End").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        creature("Cub", "2", "2"),
+        card("Ghost", "{4}", "Creature — Spirit", "Hexproof", Some(("4", "4"))),
+    ]);
+    for (mine, lands, cast) in [(true, 2, true), (true, 5, true), (false, 2, false)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let cub = put(&mut g, 0, 2);
+        let ghost = put(&mut g, 1, 3);
+        let i = g.idx(if mine { cub } else { ghost }).unwrap();
+        g.perms[i].tapped = true;
+        for _ in 0..lands {
+            put(&mut g, 0, 1);
+        }
+        g.players[0].hand = vec![0];
+        human(&mut g, |ask, _| match ask {
+            Ask::Pick { options, prompt, .. } => {
+                assert!(!prompt.contains("what will it target"), "nothing else to aim at");
+                assert_eq!(options.len(), 1, "{options:?}");
+                Answer::Pick(vec![0])
+            }
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        assert_eq!(g.cast(0, Src::Hand(0), CastOpts::default()), cast);
+        g.sba();
+        assert_eq!(g.idx(cub).is_none(), cast);
+        assert!(!g.ext.full_price);
+        assert_eq!(g.perms.iter().filter(|x| x.is(T_LAND) && x.tapped).count(), if cast { 2 } else { 0 });
+    }
+}
+
+/// The full cost a person chose is for that spell alone: a bot's own discount spell, and the
+/// person's next one, cost less as before.
+#[test]
+fn the_full_cost_is_for_one_spell() {
+    let db = db();
+    let d = prep(&[
+        db.get("Magnificent End").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        creature("Cub", "2", "2"),
+        creature("Imp", "1", "1"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ids = [put(&mut g, 0, 2), put(&mut g, 1, 3)];
+    for id in ids {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+    }
+    put(&mut g, 1, 2);
+    for _ in 0..5 {
+        put(&mut g, 0, 1);
+    }
+    g.players[0].hand = vec![0, 0];
+    g.players[1].hand = vec![0];
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { prompt, .. } if prompt.contains("what will it target") => Answer::Pick(vec![1]),
+        Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "(P1)")]),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    let cost = |g: &Game, p: usize| g.cast_plan(p, Src::Hand(0), CastOpts::default()).unwrap().0;
+    let cheap = cost(&g, 0);
+    g.ext.full_price = true;
+    assert_eq!(cost(&g, 1), cheap, "the bot's");
+    assert_ne!(cost(&g, 0), cheap);
+    g.ext.full_price = false;
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert!(!g.ext.full_price);
+    assert_eq!(cost(&g, 0), cheap);
+}
+
+/// "For each opponent, exile up to one target nonland permanent that player controls"
+/// (Celebrate the Mountain-king): each prompt lists that opponent's, wards we can't pay too.
+#[test]
+fn each_opponents_prompt_lists_only_theirs() {
+    let db = db();
+    let d = prep(&[
+        db.get("Celebrate the Mountain-king").unwrap().clone(),
+        creature("Cub", "2", "2"),
+        card("Sentry", "{4}", "Creature — Giant", "Ward {9}", Some(("4", "4"))),
+    ]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    for p in 0..3 {
+        put(&mut g, p, 1);
+        put(&mut g, p, 2);
+    }
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 0);
+    let asks = asks.borrow();
+    let lists: Vec<&Vec<String>> = asks
+        .iter()
+        .filter_map(|a| match a {
+            Ask::Pick { prompt, options, .. } if prompt.contains("choose up to") => Some(options),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lists.len(), 2, "{asks:?}");
+    for (k, list) in lists.iter().enumerate() {
+        assert_eq!(list.len(), 2, "{list:?}");
+        assert!(list.iter().all(|o| o.contains(&format!("(P{})", k + 1))), "{list:?}");
+    }
+}
+
+/// "You may tap target creature" with only our own to tap, which no bot would: it is aimed at
+/// one of them (CR 603.3d), and left alone as it resolves.
+#[test]
+fn a_may_with_only_our_own_target_can_be_declined() {
+    let d = prep(&[
+        card("Net", "{2}", "Creature — Wizard", "When this creature enters, you may tap target creature.", Some(("1", "1"))),
+        creature("Cub", "2", "2"),
+    ]);
+    for yes in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let cub = put(&mut g, 0, 1);
+        let asks = human(&mut g, move |ask, _| match ask {
+            Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Cub")]),
+            Ask::YesNo { .. } => Answer::Yes(yes),
+            _ => Answer::Pass,
+        });
+        put(&mut g, 0, 0);
+        assert_eq!(perm(&g, cub).tapped, yes, "{:?}", asks.borrow());
+    }
+}
+
+/// Rite of Replication with the best creature hexproof: the pick suggested, and made when the
+/// player leaves it to the bot, is one that can be targeted.
+#[test]
+fn a_copy_left_to_the_bot_is_of_a_legal_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Rite of Replication").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        creature("Imp", "1", "1"),
+        creature("Giant", "4", "4"),
+        card("Ghost", "{8}", "Creature — Spirit", "Hexproof\nFlying", Some(("9", "9"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for c in [2, 3, 4] {
+        put(&mut g, 1, c);
+    }
+    for _ in 0..4 {
+        put(&mut g, 0, 1);
+    }
+    g.players[0].hand = vec![0];
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, suggested, .. } => {
+            assert_eq!(options.len(), 2, "{options:?}");
+            assert_eq!(*suggested, vec![option(options, "Giant")]);
+            Answer::Auto
+        }
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.p == 4).count(), 1);
+}
