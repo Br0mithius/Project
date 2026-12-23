@@ -1,0 +1,23 @@
+# measure_commander: Gandalf, Goblins' Bane + The Prismatic Piper - deck research/data/campaign_a043502/inputs/decks/league_Andrew.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Stark Industries Executive | Basilisk Collar | Burst Lightning | Eye of Jace | Vibranium Energy Daggers || Bilbo, Thief in the Night | Dragon Fodder | Afterthought Sentry | Hydraulic Helper | Ragged Short Spear || Guttersnipe | Divining Duelist | Identity Echo | The Black Arrow | Erudite Wizard || Tetsuko Umezawa, Pursuer | Hapatra, the Desert Frost | Aetherize | Repulsor Blast | Long Lake Nuisance || Awaken the Inferno | Gorehorn Raider | Incinerating Blast | Tether Technician | Pyromancer's Goggles || Niv-Mizzet, Visionary | Shivan Dragon | Lathliss, Dragon Queen | Time Stop | Curator of Destinies || Ovika, Enigma Goliath | Darksteel Colossus | Terror of Mount Velus | Stone-Giant of High Pass | Emrakul, the Exigent Doom
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arcanis the Omnipotent	own	1.208	0.427	2400	0.546	0.188	5600	0.745	0.184	32	95	2026-12-14
+Gratuitous Violence	own	1.692	0.424	2400	0.743	0.185	5600	1.027	0.181	32	95	2026-12-14
+Hawkeye, Young Avenger	own	1.292	0.410	2400	0.382	0.173	5600	0.655	0.172	32	95	2026-12-14
+Pym Particles	own	0.733	0.444	2400	0.332	0.184	5600	0.452	0.185	32	95	2026-12-14
+Sol Ring	own	1.425	0.494	2400	0.146	0.195	5600	0.530	0.201	32	95	2026-12-14
+Super Intelligence	own	0.983	0.425	2400	-0.043	0.173	5600	0.265	0.176	32	95	2026-12-14
+The Vision	own	0.825	0.423	2400	0.057	0.178	5600	0.287	0.178	32	95	2026-12-14
+Faebloom Trick	outside	0.708	0.365	2400	-0.029	0.139	5600	0.193	0.147	32	95	2026-12-14
+Gandalf, Spark Starter	outside	-0.542	0.373	2400	-0.350	0.143	5600	-0.408	0.150	32	95	2026-12-14
+Giant Cindermaw	outside	0.750	0.341	2400	0.632	0.159	5600	0.668	0.151	32	95	2026-12-14
+HYDRA Assault Robot	outside	0.417	0.364	2400	0.311	0.159	5600	0.343	0.156	32	95	2026-12-14
+Kiora of Fire and Ashes	outside	0.958	0.491	2400	0.025	0.194	5600	0.305	0.200	32	95	2026-12-14
+Ovika, Enigma Goliath	outside	1.167	0.469	2400	0.364	0.194	5600	0.605	0.195	32	95	2026-12-14
+Quick Study	outside	0.333	0.337	2400	0.204	0.152	5600	0.243	0.147	32	95	2026-12-14
+Riddles in the Dark	outside	0.875	0.362	2400	0.114	0.154	5600	0.343	0.153	32	95	2026-12-14
+Rite of the Dragoncaller	outside	0.083	0.322	2400	0.025	0.143	5600	0.043	0.139	32	95	2026-12-14
+River's Rebuke	outside	1.917	0.457	2400	1.329	0.214	5600	1.505	0.203	32	95	2026-12-14
+The Lord of the Eagles	outside	1.208	0.387	2400	-0.064	0.154	5600	0.317	0.158	32	95	2026-12-14
+The Ten Rings	outside	1.208	0.376	2400	0.579	0.184	5600	0.767	0.171	32	95	2026-12-14
+Uncharted Voyage	outside	0.792	0.373	2400	0.311	0.160	5600	0.455	0.159	32	95	2026-12-14

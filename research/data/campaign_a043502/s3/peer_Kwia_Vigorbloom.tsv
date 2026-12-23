@@ -1,0 +1,23 @@
+# measure_commander: Kwia Vigorbloom - deck research/data/campaign_a043502/inputs/decks/peer_Kwia_Vigorbloom.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Giant's Boulder | Expedition Map | Leonin Vanguard | Snakeskin Veil | Well-Worn Spatula || Ordeal of Nylea | Surgical Precision | Lull | Belladonna Took | A.I.M. Synthoids || Pia, Aether Ascetic | Ultron, Artificial Malevolence | Dauntless Veteran | Stroke of Midnight | Powerful Broker || Exemplar of Light | White Widow, Free Agent | Lake-town Toymaker | Elvish Regrower | Thorin's Last Stand || Esgaroth Garrison | Way of the Wildspeaker | Captain Mar-Vell, Space-Born | Eagle of the Great Shelf | Luminous Rebuke || Guarded Heir | Steel Hellkite | Austere Command | The Thing, Ben Grimm | Primeval Bounty || Darksteel Colossus | Kindred Judgment | Emrakul, the Exigent Doom | Omnipresence | Meteor Golem
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Anthem of Champions	own	2.433	0.523	2400	1.300	0.340	5600	1.640	0.285	32	94	2026-12-14
+Archive Arbiter	own	1.167	0.513	2400	1.575	0.340	5600	1.452	0.283	32	94	2026-12-14
+Archway Angel	own	-0.008	0.474	2400	-0.029	0.310	5600	-0.022	0.260	32	94	2026-12-14
+Blossom-Blessed Angel	own	0.992	0.510	2400	0.189	0.312	5600	0.430	0.267	32	94	2026-12-14
+Ghalta, Primal Hunger	own	0.975	0.577	2400	1.696	0.367	5600	1.480	0.310	32	94	2026-12-14
+Grow from the Ashes	own	1.358	0.466	2400	0.496	0.305	5600	0.755	0.255	32	94	2026-12-14
+Hedron Archive	own	2.033	0.562	2400	1.021	0.343	5600	1.325	0.293	32	94	2026-12-14
+Old Fat Spider	own	0.867	0.477	2400	1.236	0.318	5600	1.125	0.265	32	94	2026-12-14
+Prayer of Binding	own	0.275	0.588	2400	0.689	0.353	5600	0.565	0.303	32	94	2026-12-14
+The Mind Stone	own	2.950	0.598	2400	2.079	0.360	5600	2.340	0.309	32	94	2026-12-14
+Disenchant	outside	0.333	0.466	2400	0.607	0.307	5600	0.525	0.256	32	94	2026-12-14
+Emrakul, the Exigent Doom	outside	2.083	0.458	2400	2.357	0.329	5600	2.275	0.268	32	94	2026-12-14
+Garruk, Curse Breaker	outside	3.500	0.468	2400	2.625	0.338	5600	2.888	0.275	32	94	2026-12-14
+Leyline Axe	outside	1.875	0.479	2400	1.500	0.308	5600	1.612	0.259	32	94	2026-12-14
+Return to the Light Realms	outside	2.667	0.469	2400	4.625	0.355	5600	4.037	0.285	32	94	2026-12-14
+The Arkenstone	outside	2.833	0.479	2400	2.071	0.328	5600	2.300	0.271	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	4.000	0.547	2400	2.893	0.354	5600	3.225	0.297	32	94	2026-12-14
+The Ten Rings	outside	3.125	0.441	2400	3.107	0.352	5600	3.112	0.280	32	94	2026-12-14
+Wildborn Preserver	outside	-0.625	0.491	2400	-0.089	0.300	5600	-0.250	0.256	32	94	2026-12-14
+Zetalpa, Primal Dawn	outside	3.167	0.462	2400	2.339	0.325	5600	2.588	0.267	32	94	2026-12-14

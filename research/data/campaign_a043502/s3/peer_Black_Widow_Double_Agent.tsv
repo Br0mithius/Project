@@ -1,0 +1,23 @@
+# measure_commander: Black Widow, Double Agent - deck research/data/campaign_a043502/inputs/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Leonin Vanguard | Diregraf Ghoul | Moment of Triumph | Authority of the Consuls | Lake-town Lookout || Belladonna Took | Super Villain Lockup | Supper for Spiders | Sun-Blessed Healer | Wishclaw Talisman || Germinate Recruits | Stasis Snare | Kree Commandos | Long-Bodied Grey Dog | Iron Man Armor || Soul-Shackled Zombie | Dwarven Shortsword | Okoye, Dora Milaje Leader | Angelic Destiny | Luke Cage, Power Man || Luminous Rebuke | Massacre Girl, Most Wanted | Eagle of the Great Shelf | Painful Quandary | Yargle, Glutton of Urborg || Ancestor Dragon | Liliana, Dreadhorde General | Doctor Doom | Great Ugly-Looking Goblin | The Masters of Evil || Emrakul, the Exigent Doom | Ghalta the Immovable | Return to the Light Realms | Darksteel Colossus | The Ten Rings
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Azog, Moria's Ruin	own	-0.675	0.448	2400	0.164	0.241	5600	-0.088	0.216	32	94	2026-12-14
+Bake into a Pie	own	-0.667	0.480	2400	0.171	0.262	5600	-0.080	0.233	32	94	2026-12-14
+Crypt Feaster	own	0.383	0.445	2400	-0.064	0.226	5600	0.070	0.207	32	94	2026-12-14
+Decoy Ploy	own	0.917	0.452	2400	0.314	0.240	5600	0.495	0.216	32	94	2026-12-14
+Driver of the Dead	own	0.358	0.397	2400	0.143	0.246	5600	0.207	0.209	32	94	2026-12-14
+Front Porch Sentries	own	0.933	0.454	2400	0.004	0.234	5600	0.282	0.213	32	94	2026-12-14
+Inspiring Overseer	own	1.558	0.436	2400	0.821	0.230	5600	1.043	0.207	32	94	2026-12-14
+Rage into the Valley	own	0.417	0.416	2400	0.725	0.221	5600	0.632	0.199	32	94	2026-12-14
+Solemn Simulacrum	own	0.867	0.517	2400	0.707	0.277	5600	0.755	0.248	32	94	2026-12-14
+Solve for Disappointment	own	0.325	0.467	2400	0.132	0.244	5600	0.190	0.221	32	94	2026-12-14
+Doctor Doom	outside	1.825	0.639	2400	2.825	0.364	5600	2.525	0.319	32	94	2026-12-14
+Emrakul, the Exigent Doom	outside	2.617	0.608	2400	2.254	0.345	5600	2.362	0.303	32	94	2026-12-14
+Exemplar of Light	outside	0.992	0.438	2400	1.093	0.248	5600	1.062	0.218	32	94	2026-12-14
+Liliana, Dreadhorde General	outside	3.408	0.649	2400	3.486	0.374	5600	3.462	0.326	32	94	2026-12-14
+Return to the Light Realms	outside	2.742	0.426	2400	4.004	0.299	5600	3.625	0.245	32	94	2026-12-14
+Rise of the Dark Realms	outside	4.075	0.451	2400	4.861	0.320	5600	4.625	0.262	32	94	2026-12-14
+The Arkenstone	outside	4.200	0.492	2400	2.521	0.278	5600	3.025	0.244	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	5.117	0.545	2400	2.396	0.290	5600	3.213	0.260	32	94	2026-12-14
+The Ten Rings	outside	4.367	0.461	2400	2.789	0.291	5600	3.263	0.246	32	94	2026-12-14
+Valkyrie's Call	outside	2.283	0.429	2400	1.146	0.244	5600	1.487	0.214	32	94	2026-12-14

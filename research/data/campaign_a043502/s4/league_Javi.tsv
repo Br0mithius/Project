@@ -1,0 +1,19 @@
+# measure_commander: Super-Skrull - deck research/data/campaign_a043502/inputs/decks/league_Javi.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Blessed Ghoul | Dark Matter Manipulator | Rick Jones, Destined Sidekick | Well-Worn Spatula | Helicarrier Strike || Take Up the Shield | Resolute Reinforcements | Zul Ashur, Lich Lord | Woodland Weavemaster | Felidar Cub || Thrashing Brontodon | The Mountain-king's Return | My Precious | Memory Trap | Velvetwing Butterflies || Wildheart Invoker | Vanguard Seraph | Head of the Hunt | Angel of Finality | Fiendish Panda || The Notary Hobbits | Garruk, Veiled Butcher | Herald of Faith | Massacre Girl, Most Wanted | Regal Caracal || Cantankerous Keepers | Kwia Vigorbloom | Biogenic Upgrade | Archive Arbiter | Primeval Bounty || Kindred Judgment | Herald of Eternal Dawn | Return to the Light Realms | The Ten Rings | Gate Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Felidar Retreat	own	-0.058	0.266	2400	0.350	0.136	5600	0.228	0.124	32	95	2026-12-14
+Overwrite the Multiverse	own	0.108	0.245	2400	0.225	0.139	5600	0.190	0.122	32	95	2026-12-14
+Arcane Signet	outside	0.542	0.251	2400	0.457	0.135	5600	0.483	0.121	32	95	2026-12-14
+Captain America's Shield	outside	0.667	0.293	2400	0.082	0.101	5600	0.258	0.113	32	95	2026-12-14
+Desecration Demon	outside	0.417	0.249	2400	0.296	0.113	5600	0.333	0.109	32	95	2026-12-14
+Enlightened Confidant	outside	0.375	0.244	2400	0.082	0.108	5600	0.170	0.105	32	95	2026-12-14
+Garruk, Curse Breaker	outside	0.125	0.236	2400	0.314	0.125	5600	0.257	0.113	32	95	2026-12-14
+Garruk, Veiled Butcher	outside	0.250	0.253	2400	0.421	0.131	5600	0.370	0.119	32	95	2026-12-14
+Liliana, Dreadhorde General	outside	0.417	0.237	2400	0.243	0.122	5600	0.295	0.111	32	95	2026-12-14
+Lull	outside	-0.292	0.194	2400	0.207	0.112	5600	0.057	0.097	32	95	2026-12-14
+Mabel, Bitter Recluse	outside	0.583	0.259	2400	0.332	0.126	5600	0.407	0.118	32	95	2026-12-14
+Rank Rat	outside	0.292	0.236	2400	0.296	0.120	5600	0.295	0.110	32	95	2026-12-14
+Screeching Soulbreaker	outside	-0.125	0.202	2400	0.154	0.097	5600	0.070	0.091	32	95	2026-12-14
+Sylvan Scavenging	outside	0.292	0.227	2400	0.118	0.096	5600	0.170	0.096	32	95	2026-12-14
+The Master of Lake-town	outside	0.458	0.241	2400	0.118	0.114	5600	0.220	0.107	32	95	2026-12-14
+Worn Powerstone	outside	-0.167	0.206	2400	0.225	0.115	5600	0.107	0.102	32	95	2026-12-14

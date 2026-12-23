@@ -1,0 +1,23 @@
+# measure_commander: Smaug, Wicked Worm - deck research/data/campaign_a043502/inputs/decks/league_Will.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Boltwave | Soul-Guide Lantern | Frenzied Goblin | Giant's Boulder | Undying Malice || Offer Immortality | Dark Deed | Macabre Waltz | Knight of Malice | Pilfer || Iron Fist, Living Weapon | Iron Man Armor | Chaos Warp | Pyre Rhymer | Hallway Heckler || Robot Domination | Heartstring Puller | Battle-Rattle Shaman | Sower of Chaos | Hidetsugu's Second Rite || Bolg of the North | Tragic Banshee | Arc Reactor | Massacre Girl, Most Wanted | Gorehorn Raider || Red Hulk | Archive Arbiter | Ajani Unrelenting | Gandalf, Spark Starter | Arbiter of Woe || Smaug, the Great Calamity | Dragon Mage | Craterclaw Colossus | The Ten Rings | Blasphemous Act
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Desert Were-Worm	own	0.042	0.485	2400	0.789	0.323	5600	0.565	0.269	32	94	2026-12-14
+Drakuseth, Maw of Flames	own	0.308	0.547	2400	1.400	0.355	5600	1.073	0.297	32	94	2026-12-14
+Etali, Primal Storm	own	1.292	0.459	2400	1.114	0.299	5600	1.168	0.251	32	94	2026-12-14
+Ingris Stingerquill	own	1.225	0.426	2400	1.200	0.264	5600	1.207	0.225	32	94	2026-12-14
+Leyline Axe	own	0.392	0.502	2400	1.225	0.297	5600	0.975	0.257	32	94	2026-12-14
+Lich's Relic	own	1.067	0.564	2400	1.600	0.333	5600	1.440	0.288	32	94	2026-12-14
+Massacre Wurm	own	-0.192	0.498	2400	1.636	0.324	5600	1.087	0.272	32	94	2026-12-14
+Mjölnir, Hammer of Thor	own	-0.225	0.569	2400	1.132	0.369	5600	0.725	0.310	32	94	2026-12-14
+Rank Rat	own	1.242	0.518	2400	1.782	0.315	5600	1.620	0.270	32	94	2026-12-14
+Swiftfoot Boots	own	-0.917	0.480	2400	1.218	0.300	5600	0.577	0.255	32	94	2026-12-14
+Garruk, Veiled Butcher	outside	0.992	0.464	2400	1.754	0.306	5600	1.525	0.256	32	94	2026-12-14
+Klaw, Sonic Subjugator	outside	0.200	0.380	2400	1.021	0.254	5600	0.775	0.211	32	94	2026-12-14
+Liliana, Dreadhorde General	outside	2.200	0.476	2400	2.396	0.328	5600	2.338	0.270	32	94	2026-12-14
+Mabel, Bitter Recluse	outside	0.700	0.421	2400	1.754	0.286	5600	1.438	0.237	32	94	2026-12-14
+Mind Stone	outside	1.617	0.482	2400	1.200	0.304	5600	1.325	0.257	32	94	2026-12-14
+Nullpriest of Oblivion	outside	1.408	0.460	2400	1.450	0.309	5600	1.438	0.256	32	94	2026-12-14
+Scrawling Crawler	outside	1.992	0.412	2400	2.325	0.280	5600	2.225	0.232	32	94	2026-12-14
+Thought Vessel	outside	1.450	0.481	2400	1.539	0.308	5600	1.513	0.260	32	94	2026-12-14
+Too Evil to Stay Dead	outside	0.408	0.390	2400	1.218	0.278	5600	0.975	0.227	32	94	2026-12-14
+Way of the Necromancer	outside	0.075	0.412	2400	1.396	0.276	5600	1.000	0.230	32	94	2026-12-14
