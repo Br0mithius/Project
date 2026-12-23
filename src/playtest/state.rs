@@ -5541,7 +5541,21 @@ impl<'a> Game<'a> {
             Tok::Creature | Tok::Other => perm.types |= T_TOKEN,
             Tok::None => {}
             Tok::Equip(..) => perm.types = T_ARTIFACT | T_EQUIPMENT | T_TOKEN,
-            _ => perm.types = T_ARTIFACT | T_TOKEN,
+            _ => {
+                perm.types = T_ARTIFACT | T_TOKEN;
+                // Their artifact types (CR 111.10): "the number of Treasures you control"
+                // (Smaug the Magnificent).
+                let kind = match tok {
+                    Tok::Treasure => Some("treasure"),
+                    Tok::Food => Some("food"),
+                    Tok::Clue => Some("clue"),
+                    Tok::Map => Some("map"),
+                    Tok::Blood => Some("blood"),
+                    Tok::Heartwood => Some("heartwood"),
+                    _ => None,
+                };
+                perm.subtypes.extend(kind.map(String::from));
+            }
         }
         self.perms.push(perm);
         self.perms.len() - 1

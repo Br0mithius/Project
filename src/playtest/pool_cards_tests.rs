@@ -940,3 +940,428 @@ fn small_engines() {
     act(&mut g, t, "damage equal to its power");
     assert!(g.idx(foe).is_none() && g.idx(t).is_none());
 }
+
+#[test]
+fn more_attack_and_combat_triggers() {
+    let d = deck(&["Kang, Temporal Tyrant", "Dreadwing Scavenger", "Dauntless Veteran", "Nori, Teller of Tales", "Smaug the Magnificent", "Stone-Giant of High Pass", "Savage Ventmaw", "Ruby, Daring Tracker", "Nighthowl Pursuer", "Pelakka Wurm", "Syr Alin, the Lion's Claw", "Wargling", "Battlesong Berserker", "Stromkirk Noble", "Predator Ooze", "The Kingpin of Crime", "Herald of Faith"]);
+    let mut g = table(&d, 0);
+    let vet = put(&mut g, 0, 9);
+    let cub = put(&mut g, 0, CUB);
+    trigger(&mut g, vet, "attacks");
+    assert_eq!((pt(&g, vet), pt(&g, cub)), ((3, 3), (3, 3)));
+    let alin = put(&mut g, 0, 17);
+    trigger(&mut g, alin, "attacks");
+    assert_eq!((pt(&g, alin), pt(&g, cub)), ((4, 4), (4, 4)), "others");
+
+    let mut g = table(&d, 0);
+    let nori = put(&mut g, 0, 10);
+    let cub = put(&mut g, 0, CUB);
+    attacking(&mut g, &[cub]);
+    trigger(&mut g, nori, "attacks");
+    assert!(has(&g, cub, FIRST_STRIKE));
+
+    let mut g = table(&d, 0);
+    let s = put(&mut g, 0, 11);
+    g.phase_triggers(1, Phase::Upkeep);
+    g.phase_triggers(0, Phase::Upkeep);
+    g.phase_triggers(0, Phase::Upkeep);
+    trigger(&mut g, s, "attacks");
+    assert_eq!(life(&g, 1), -2, "two Treasures: {:#?}", g.log);
+
+    let mut g = table(&d, 1);
+    let giant = put(&mut g, 0, 12);
+    assert_eq!(tokens(&g, 0), [(3, 1)]);
+    trigger(&mut g, giant, "attacks");
+    assert_eq!(tokens(&g, 0).len(), 2);
+    let foe = put(&mut g, 1, CUB);
+    act(&mut g, giant, "4 damage");
+    assert_eq!((g.idx(foe).is_none() || life(&g, 1) == -4, tokens(&g, 0).len()), (true, 1));
+
+    for (idx, up, base) in [(14, (3, 4), (1, 2)), (15, (3, 3), (1, 1))] {
+        let mut g = table(&d, 0);
+        let x = put(&mut g, 0, idx);
+        g.players[1].life = 1;
+        g.combat(0);
+        assert_eq!(pt(&g, x), base, "nothing with power 4: {:?}", g.log);
+        let mut g = table(&d, 0);
+        let x = put(&mut g, 0, idx);
+        put(&mut g, 0, 16);
+        g.players[1].life = 1;
+        g.combat(0);
+        assert!(perm(&g, x).tapped);
+        assert_eq!(pt(&g, x), up, "{:?}", g.log);
+    }
+
+    let mut g = table(&d, 0);
+    let o = put(&mut g, 0, 21);
+    let ooze = perm(&g, o).clone();
+    assert!(ooze.has(INDESTRUCTIBLE));
+    trigger(&mut g, o, "attacks");
+    assert_eq!(pt(&g, o), (2, 2));
+    let foe = put(&mut g, 1, CUB);
+    let i = g.idx(foe).unwrap();
+    g.perms[i].hurt_by = o;
+    kill(&mut g, foe);
+    assert_eq!(pt(&g, o), (3, 3), "it dealt damage to what died");
+    let foe = put(&mut g, 1, CUB);
+    kill(&mut g, foe);
+    assert_eq!(pt(&g, o), (3, 3));
+
+    let mut g = table(&d, 0);
+    let had = life(&g, 0);
+    let k = put(&mut g, 0, 22);
+    g.players[1].life = 5;
+    g.combat(0);
+    assert!(perm(&g, k).tapped && g.players[1].life <= 0, "toughness 5 as damage: {:?}", g.log);
+    assert_eq!(had - life(&g, 0), 2);
+
+    // Stromkirk Noble and Humans.
+    let d = deck(&["Stromkirk Noble", "Fanatical Firebrand", "Hinterland Sanctifier", "Viashino Pyromancer", "Resolute Reinforcements", "Vampire Interloper", "Brazen Scourge"]);
+    for (blocker, may) in [(11, false), (CUB, true), (12, false)] {
+        let mut g = table(&d, 0);
+        let n = put(&mut g, 0, 7);
+        let b = put(&mut g, 1, blocker);
+        g.players[1].life = 1;
+        let blocks = ai::declare_blocks(&g, 1, &attack_on(&[n], 1));
+        assert_eq!(blocks.contains(&(b, n)), may, "{blocker}");
+    }
+}
+
+#[test]
+fn more_enters_and_statics() {
+    let d = deck(&["Arahbo, the First Fang", "Ajani's Pridemate", "Prideful Parent", "Ant-Man, Colony Commander", "Regal Caracal", "Felidar Savior", "Crude Bent Blade", "Dwarven Mattock", "Dori, Bearer of Friends", "Pirate's Cutlass", "Corsair Captain", "Empyrean Eagle", "Serra Angel", "Multiversal Incursion", "Banishing Light", "Training Regimen", "Great Ugly-Looking Goblin", "Nessian Hornbeetle", "Surrak, the Hunt Caller"]);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    assert_eq!(tokens(&g, 0), [(2, 2)], "Arahbo himself; the token gets +1/+1");
+    let parent = put(&mut g, 0, 9);
+    assert_eq!((pt(&g, parent), tokens(&g, 0).len()), ((3, 3), 3), "its own token and one for a nontoken Cat");
+
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 10);
+    let cub = put(&mut g, 0, CUB);
+    for n in [1, 1] {
+        let i = g.idx(cub).unwrap();
+        g.add_counters(i, 1);
+        g.run_pending();
+        assert_eq!(tokens(&g, 0).len(), n, "once each turn");
+    }
+
+    let mut g = table(&d, 0);
+    let cat = put(&mut g, 0, 8);
+    let car = put(&mut g, 0, 11);
+    assert_eq!((pt(&g, cat), pt(&g, car), tokens(&g, 0)), ((3, 3), (3, 3), vec![(2, 2); 2]));
+    assert_eq!((has(&g, cat, LIFELINK), has(&g, car, LIFELINK)), (true, false));
+
+    for n in [1, 3] {
+        let mut g = table(&d, 0);
+        let ids: Vec<u32> = (0..n).map(|_| put(&mut g, 0, CUB)).collect();
+        let s = put(&mut g, 0, 12);
+        let up: i32 = ids.iter().map(|&i| perm(&g, i).counters as i32).sum();
+        assert_eq!((up, perm(&g, s).counters), (n.min(2), 0));
+    }
+
+    let mut g = table(&d, 0);
+    put(&mut g, 1, CUB);
+    let cub = put(&mut g, 0, CUB);
+    put(&mut g, 0, 13);
+    assert_eq!((count(&g, 1, CUB), pt(&g, cub)), (0, (2, 2)));
+
+    for (gear, body, size) in [(14, 15, (5, 4)), (16, 17, (4, 3))] {
+        let mut g = table(&d, 0);
+        let cub = put(&mut g, 0, CUB);
+        let e = put(&mut g, 0, gear);
+        assert_eq!((perm(&g, e).attached, pt(&g, cub)), (None, (2, 2)), "neither a Dwarf nor a Pirate");
+        let b = put(&mut g, 0, body);
+        let e = put(&mut g, 0, gear);
+        assert_eq!((perm(&g, e).attached, pt(&g, b)), (Some(b), size));
+    }
+
+    let mut g = table(&d, 0);
+    let e = put(&mut g, 0, 18);
+    let a = put(&mut g, 0, 19);
+    let cub = put(&mut g, 0, CUB);
+    assert_eq!((pt(&g, e), pt(&g, a), pt(&g, cub)), ((2, 3), (5, 5), (2, 2)));
+
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 19);
+    put(&mut g, 0, CUB);
+    token(&mut g, 0, 1);
+    put(&mut g, 1, CUB);
+    cast(&mut g, 20, plain());
+    assert_eq!(tokens(&g, 0).len(), 3, "a copy of each nontoken creature: {:?}", tokens(&g, 0));
+
+    let mut g = table(&d, 0);
+    put(&mut g, 1, 19);
+    let l = put(&mut g, 0, 21);
+    assert_eq!(count(&g, 1, 19), 0);
+    kill(&mut g, l);
+    assert_eq!(count(&g, 1, 19), 1);
+
+    let mut g = table(&d, 0);
+    let a = put(&mut g, 0, CUB);
+    let b = put(&mut g, 0, CUB);
+    put(&mut g, 0, 22);
+    put(&mut g, 0, 23);
+    g.phase_triggers(0, Phase::Combat);
+    let both = [a, b].map(|i| (perm(&g, i).counters > 0, has(&g, i, TRAMPLE), has(&g, i, MENACE)));
+    assert!(both.iter().all(|x| x.0 == x.1 && x.0 == x.2), "{both:?}");
+
+    for (big, up) in [(false, 0), (true, 1)] {
+        let mut g = table(&d, 0);
+        let h = put(&mut g, 0, 24);
+        if big {
+            put(&mut g, 0, 19);
+        }
+        g.phase_triggers(0, Phase::Combat);
+        assert_eq!(perm(&g, h).counters, up);
+    }
+    for (n, haste) in [(1, false), (2, true)] {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, 25);
+        for _ in 0..n {
+            put(&mut g, 0, CUB);
+        }
+        g.perms.iter_mut().for_each(|x| x.sick = true);
+        g.phase_triggers(0, Phase::Combat);
+        assert_eq!(g.perms.iter().any(|x| x.has(HASTE)), haste, "power {}", 5 + 2 * n);
+    }
+}
+
+#[test]
+fn more_spells() {
+    let d = deck(&["Bulk Up", "Obliterating Bolt", "Precise Redaction", "Uncharted Voyage", "Uneasy Partings", "Vandalblast", "Hedron Archive", "Team Tactics", "Devout Decree", "Serra Angel", "Shivan Dragon", "Zombify", "Pelakka Wurm", "Refute Destiny", "Joust Through", "Quarrel", "Tethermage's Advantage", "Crash Through", "Claws Out", "Prideful Parent", "Vision of Love"]);
+    let mut g = table(&d, 1);
+    let cub = put(&mut g, 0, 19);
+    cast(&mut g, 7, plain());
+    assert_eq!(pt(&g, cub), (14, 7), "doubled");
+
+    let mut g = table(&d, 1);
+    put(&mut g, 1, CUB);
+    cast(&mut g, 8, plain());
+    assert_eq!((count(&g, 1, CUB), g.players[1].exile.clone(), g.players[1].graveyard.len()), (0, vec![CUB], 0));
+
+    for (tapped, cost) in [(true, 3), (false, 4)] {
+        let mut g = table(&d, 1);
+        let a = put(&mut g, 1, 16);
+        if tapped {
+            attacking(&mut g, &[a]);
+        }
+        let free = g.mana_available(0);
+        cast(&mut g, 11, plain());
+        assert_eq!((count(&g, 1, 16), free - g.mana_available(0)), (0, cost), "an attacker: {tapped}");
+        assert!(g.players[1].library.contains(&16));
+    }
+    let mut g = table(&d, 1);
+    put(&mut g, 1, 16);
+    cast(&mut g, 10, plain());
+    assert!(g.players[1].library.contains(&16));
+
+    let mut g = table(&d, 1);
+    put(&mut g, 0, 13);
+    put(&mut g, 1, 13);
+    put(&mut g, 1, 13);
+    cast(&mut g, 12, CastOpts { overload: true, ..plain() });
+    assert_eq!((count(&g, 0, 13), count(&g, 1, 13)), (1, 0));
+    let mut g = table(&d, 1);
+    put(&mut g, 1, 13);
+    put(&mut g, 1, 13);
+    cast(&mut g, 12, plain());
+    assert_eq!(count(&g, 1, 13), 1);
+
+    for team in [false, true] {
+        let mut g = table(&d, 1);
+        let a = put(&mut g, 0, 16);
+        put(&mut g, 0, CUB);
+        cast(&mut g, 14, CastOpts { teamwork: team, ..plain() });
+        let x = g.perms.iter().find(|x| x.has(DOUBLE_STRIKE)).expect("one creature");
+        assert_eq!(x.has(TRAMPLE), team, "{a}");
+    }
+
+    // Devout Decree: black or red; Refute Destiny: green or blue.
+    for (spell, target, ok) in [(15, 17, true), (15, 16, false), (20, 19, true), (20, 17, false)] {
+        let mut g = table(&d, 1);
+        put(&mut g, 1, target);
+        hand(&mut g, 0, &[spell]);
+        g.cast(0, Src::Hand(0), plain());
+        g.run_pending();
+        assert_eq!(count(&g, 1, target) == 0, ok, "{spell} {target}");
+    }
+
+    let mut g = table(&d, 1);
+    g.players[0].graveyard = vec![RITE, 19, 0];
+    cast(&mut g, 18, plain());
+    assert_eq!(count(&g, 0, 19), 1);
+
+    // Joust Through: an attacker or blocker only.
+    let mut g = table(&d, 1);
+    let c = put(&mut g, 1, CUB);
+    hand(&mut g, 0, &[21]);
+    assert!(!g.cast(0, Src::Hand(0), plain()));
+    attacking(&mut g, &[c]);
+    assert!(g.cast(0, Src::Hand(0), plain()));
+    g.run_pending();
+    g.sba();
+    assert_eq!((count(&g, 1, CUB), life(&g, 0)), (0, 1));
+
+    let mut g = table(&d, 1);
+    let w = put(&mut g, 0, 19);
+    let a = put(&mut g, 1, 16);
+    cast(&mut g, 22, plain());
+    assert_eq!((g.idx(a), perm(&g, w).damage), (None, 0), "one-sided");
+
+    let mut g = table(&d, 1);
+    let cub = put(&mut g, 0, CUB);
+    g.perms.iter_mut().filter(|x| x.id == cub).for_each(|x| x.tapped = true);
+    cast(&mut g, 23, plain());
+    assert_eq!((pt(&g, cub), has(&g, cub, REACH), perm(&g, cub).tapped), ((4, 4), true, false));
+
+    let mut g = table(&d, 1);
+    put(&mut g, 0, 26);
+    let free = g.mana_available(0);
+    for i in 0..4 {
+        put(&mut g, 0, i);
+    }
+    let _ = free;
+    let had = g.mana_available(0);
+    cast(&mut g, 25, plain());
+    assert_eq!((had - g.mana_available(0), tokens(&g, 0)), (3, vec![(3, 3)]), "two Cats: {{2}} less");
+
+    for (h, n) in [(vec![], 0), (vec![0], 2)] {
+        let mut g = table(&d, 1);
+        hand(&mut g, 0, &h);
+        cast(&mut g, 27, plain());
+        assert_eq!(drawn(&g, 0), n);
+    }
+
+    for (spell, countered) in [(16, true), (17, false)] {
+        let mut g = table(&d, 2);
+        put(&mut g, 1, 2);
+        put(&mut g, 1, 2);
+        hand(&mut g, 0, &[spell]);
+        hand(&mut g, 1, &[9]);
+        assert!(g.cast(0, Src::Hand(0), plain()));
+        g.run_pending();
+        assert_eq!(count(&g, 0, spell) == 0, countered, "a white or black spell");
+    }
+}
+
+#[test]
+fn sagas_tokens_and_the_rest() {
+    let d = deck(&["The Coming of Galactus", "Down, Down to Goblin-town", "White Tiger, Ava Ayala", "Falcon, Winged Wonder", "U.S.Agent, John Walker", "Liliana the Repentant", "Pelakka Wurm", "Yuriko, Hope from the Shadows", "Ori, Keeper of Songs", "Arni, Humble Scribe", "Storm Fleet Spy", "Goblin Boarders", "Phyrexian Arena", "Avengers Assemble!", "Brave Brawler", "Arnim Zola, Bio-Fanatic", "Vampire Soulcaller", "Hawkeye's Bow", "Saheeli, Consul of Oversight", "Clinquant Skymage", "Balmor, Battlemage Captain", "Ajani's Anguish"]);
+    let mut g = table(&d, 0);
+    put(&mut g, 1, CUB);
+    let s = put(&mut g, 0, 7);
+    assert_eq!(count(&g, 1, CUB), 0);
+    for want in [-2, -4] {
+        let i = g.idx(s).unwrap();
+        g.add_other_counters(i, 1);
+        g.run_pending();
+        assert_eq!(life(&g, 1), want);
+    }
+    let i = g.idx(s).unwrap();
+    g.add_other_counters(i, 1);
+    g.run_pending();
+    g.sba();
+    assert_eq!((tokens(&g, 0), count(&g, 0, 7)), (vec![(16, 16)], 0));
+    let gal = g.perms.iter().find(|x| x.is_token()).unwrap().id;
+    assert!(has(&g, gal, FLYING) && has(&g, gal, TRAMPLE));
+    put(&mut g, 1, 0);
+    g.perms.iter_mut().for_each(|x| x.sick = false);
+    g.combat(0);
+    assert!(perm(&g, gal).tapped);
+    assert_eq!(count(&g, 1, 0), 0, "{:?}", g.log);
+
+    let mut g = table(&d, 0);
+    g.players[1].hand = vec![0, 13];
+    let s = put(&mut g, 0, 8);
+    assert_eq!(g.players[1].hand, [0], "a nonland card");
+    let i = g.idx(s).unwrap();
+    g.add_other_counters(i, 1);
+    g.run_pending();
+    assert_eq!(tokens(&g, 0), [(1, 1)]);
+
+    let mut g = table(&d, 2);
+    let t = put(&mut g, 0, 9);
+    act(&mut g, t, "tiger god");
+    assert_eq!((pt(&g, t), tokens(&g, 0)), ((3, 3), vec![(4, 4)]));
+
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 10);
+    let red = g.perms.iter().find(|x| x.is_token()).unwrap().id;
+    assert_eq!((pt(&g, red), has(&g, red, FLYING), perm(&g, red).is(T_LEGENDARY)), ((1, 1), true, true));
+
+    let mut g = table(&d, 0);
+    let a = put(&mut g, 0, 11);
+    assert_eq!(pt(&g, a), (4, 4), "with his shield");
+
+    let mut g = table(&d, 2);
+    let l = put(&mut g, 0, 12);
+    put(&mut g, 0, CUB);
+    assert_eq!(g.players[0].graveyard.len(), 2);
+    g.players[0].graveyard.push(13);
+    act(&mut g, l, "return target creature or planeswalker");
+    assert_eq!((count(&g, 0, 13), pt(&g, l)), (1, (3, 3)));
+
+    let mut g = table(&d, 1);
+    let ar = put(&mut g, 0, 16);
+    g.perms.iter_mut().filter(|x| x.id == ar).for_each(|x| x.tapped = true);
+    token(&mut g, 0, 1);
+    g.run_pending();
+    assert!(perm(&g, ar).tapped);
+    put(&mut g, 0, CUB);
+    assert!(!perm(&g, ar).tapped);
+
+    for raid in [false, true] {
+        let mut g = table(&d, 0);
+        g.players[0].attacked_this_turn = raid;
+        put(&mut g, 0, 17);
+        let b = put(&mut g, 0, 18);
+        assert_eq!((drawn(&g, 0), pt(&g, b)), if raid { (1, (4, 3)) } else { (0, (3, 2)) });
+    }
+
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 19);
+    g.phase_triggers(0, Phase::Upkeep);
+    g.phase_triggers(1, Phase::Upkeep);
+    assert_eq!((drawn(&g, 0), life(&g, 0)), (1, -1));
+
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 20);
+    g.phase_triggers(1, Phase::End);
+    assert_eq!(drawn(&g, 0), 0);
+    let h = put(&mut g, 0, 21);
+    assert_eq!(pt(&g, h), (4, 3));
+    g.phase_triggers(1, Phase::End);
+    assert_eq!(drawn(&g, 0), 1, "a Hero entered");
+
+    let mut g = table(&d, 2);
+    let z = put(&mut g, 0, 22);
+    let k = ability_of(&g, z, |a| a.text.contains("create a tapped"));
+    g.players[0].graveyard = vec![CUB];
+    assert!(!g.activate(0, z, k));
+    g.players[0].graveyard = vec![CUB, CUB];
+    assert!(g.activate(0, z, k));
+    g.run_pending();
+    let v = g.perms.iter().find(|x| x.is_token()).unwrap();
+    assert!((v.p, v.t, v.tapped, v.has(MENACE)) == (2, 1, true, true));
+
+    let mut g = table(&d, 0);
+    let b = put(&mut g, 0, 26);
+    g.draw(0, 2);
+    g.run_pending();
+    assert_eq!(pt(&g, b), (3, 3), "each card");
+
+    let mut g = table(&d, 1);
+    let b = put(&mut g, 0, 27);
+    let cub = put(&mut g, 0, CUB);
+    cast(&mut g, RITE, plain());
+    assert_eq!((pt(&g, b), pt(&g, cub), has(&g, cub, TRAMPLE)), ((2, 3), (3, 2), true));
+
+    let mut g = table(&d, 1);
+    let foe = put(&mut g, 1, 13);
+    let cub = put(&mut g, 0, CUB);
+    cast(&mut g, 28, CastOpts { x: Some(3), ..plain() });
+    let hit = perm(&g, foe).damage as i32 - life(&g, 1) + i32::from(g.idx(foe).is_none());
+    assert!(has(&g, cub, TRAMPLE));
+    assert_eq!(hit, 3 - 7, "X damage (their Wurm gained them 7): {:?}", g.log);
+}

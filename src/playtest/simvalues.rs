@@ -406,7 +406,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Hero onto the battlefield, or else draws. vs SIM 60 (ce40375): league 4,850 / peer 3,504
 //    of 10k logs change (7001 / 7002); John (Verdant Kraken) +2.0 points (+3.4 / +2.2 SE), no
 //    other deck by more than 1.2 SE; Thanos 75 hero 19.35 vs 19.20 (9497).
-pub const SIM_VERSION: u32 = 61;
+// 62: eight cards of the wider pool against their text: Treasure, Food, Clue, Map, Blood and
+//    Heartwood tokens have their artifact type, so Smaug the Magnificent counts Treasures (he
+//    dealt nothing); Loot, the Nexus makes mana for each different power, not its own; Quick-Draw
+//    Katana's bonus applies; Kid Loki gives hexproof to what got a counter this turn; a token
+//    copy of Sphinx of False Conclusions leaves no copy; The Misty Mountains Cold counts the
+//    Treasure it makes; Mild-Mannered Librarian becomes a Werewolf. vs SIM 61: 0 of 10k league
+//    and 10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 62;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
