@@ -47,6 +47,8 @@ mod restrict_tests;
 mod rule_label_tests;
 #[cfg(test)]
 mod league_cards_tests;
+#[cfg(test)]
+mod pool_cards_tests;
 pub mod review;
 pub mod simvalues;
 pub mod state;
@@ -2583,7 +2585,7 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p
                     && x.id != src_id
                     && match kind {
-                        Some(k) => x.commander == 0 && x.subtypes.iter().any(|s| s == k),
+                        Some(k) => x.subtypes.iter().any(|s| s == k),
                         None => x.fits_types(types),
                     }
             })
@@ -2626,17 +2628,28 @@ impl<'a> Game<'a> {
                     .any(|x| x.id == src_id && x.subtypes.iter().any(|s| s == k))
             })
         {
+            let person = self.is_human(p);
             return (0..self.perms.len())
                 .filter(|&i| {
                     let x = &self.perms[i];
                     x.ctrl as usize == p
                         && x.id != src_id
-                        && x.commander == 0
+                        && (x.commander == 0 || person)
                         && x.subtypes.iter().any(|s| s == kind)
                 })
                 .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
         }
-        ai::fodder(self, p, types, src_id)
+        // (A bot keeps what is worth more than the ability; the player at the table may give
+        // up anything legal, `h_sac_cost`, so the ability is offered then too.)
+        ai::fodder(self, p, types, src_id).or_else(|| {
+            (0..self.perms.len())
+                .filter(|_| self.is_human(p))
+                .filter(|&i| {
+                    let x = &self.perms[i];
+                    x.ctrl as usize == p && x.id != src_id && x.fits_types(types)
+                })
+                .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)))
+        })
     }
 
     /// "Sacrifice an artifact or discard a (nonland) card": the cheaper of the two - Ok(the

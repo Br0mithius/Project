@@ -3106,6 +3106,8 @@ impl<'a> Game<'a> {
                 (Some(s), Some(it)) => s.p > it.p || s.t > it.t,
                 _ => false,
             },
+            // (As it last was: Sphinx of False Conclusions has left when its trigger resolves.)
+            Cond::NotToken => source.as_ref().is_none_or(|s| !s.is_token()),
             Cond::SubjectWasAttacking => subject.as_ref().is_some_and(|s| s.attacking),
             Cond::SubjectHurtBySource => subject
                 .as_ref()
@@ -3253,6 +3255,20 @@ impl<'a> Game<'a> {
                         && matches!(ab.effects.first(), Some(Effect::OtherCounters(_))) =>
                 {
                     self.perms[si].other_counters + 1 >= *n
+                }
+                // "Create a Treasure token. Then if you control four or more Treasures, sacrifice
+                // ~" (The Misty Mountains Cold): with the ones it is about to create.
+                (Some(Cond::Treasures(n)), _)
+                    if pc.first > 0
+                        && matches!(ab.effects.first(), Some(Effect::ItemTokens { kind, .. }) if kind == "treasure") =>
+                {
+                    let made = self.tokens_made(me, 1, false).max(0) as usize;
+                    let have = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me && x.tok == Tok::Treasure)
+                        .count();
+                    have + made >= *n as usize
                 }
                 (c, _) => c.as_ref().is_none_or(|c| self.cond_holds(c, me, s)),
             };
@@ -3680,9 +3696,14 @@ impl<'a> Game<'a> {
         }
         // "If ~ is a Scout, it becomes a Human Faerie Detective" (Kellan): its new types
         // (and size) count for the next "if ~ is a Detective".
-        if has!(ab.text, "if ~ is a ") {
+        // "~ becomes a Werewolf" (Mild-Mannered Librarian) replaces its types too.
+        let new_type = has!(ab.text, "~ becomes a ")
+            .then(|| ab.text.split("~ becomes a ").nth(1))
+            .flatten()
+            .filter(|r| r.split('.').next().is_some_and(|w| !w.contains(' ')));
+        if has!(ab.text, "if ~ is a ") || new_type.is_some() {
             if let (Some(rest), Some(i)) = (
-                ab.text.split("it becomes a ").nth(1),
+                new_type.or_else(|| ab.text.split("it becomes a ").nth(1)),
                 pend.source.and_then(|id| self.idx(id)),
             ) {
                 let words: Vec<&str> = rest

@@ -1668,6 +1668,33 @@ fn a_sacrifice_cost_takes_the_permanent_the_player_gives_up() {
     assert!(picked(&log, if left[0] == 0 { "Cub" } else { "Ring" }));
 }
 
+/// The player may give up a creature a bot would keep, their commander too; a bot doesn't.
+#[test]
+fn a_sacrifice_cost_may_take_the_best_creature() {
+    let d = prep(&[
+        card("Altar", "{1}", "Artifact", "Sacrifice a creature: Draw a card.", None),
+        creature("Titan", "9", "9"),
+    ]);
+    for (commander, person) in [(false, true), (true, true), (false, false)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let altar = put(&mut g, 0, 0);
+        let titan = put(&mut g, 0, 1);
+        if commander {
+            let i = g.idx(titan).unwrap();
+            g.perms[i].commander = 1;
+        }
+        if person {
+            let log = rebel(&mut g, "draw a card");
+            g.human_main(0, false);
+            assert_eq!(named(&g, 0, "Titan"), 0, "{commander}: {:?}", log.borrow());
+        } else {
+            let i = g.idx(altar).unwrap();
+            assert!(g.activation_plan(0, i, 0).is_none(), "a bot keeps its Titan");
+        }
+    }
+}
+
 #[test]
 fn target_player_controls_is_the_player_the_human_names() {
     let d0 = prep(&[
