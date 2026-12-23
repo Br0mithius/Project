@@ -2367,17 +2367,19 @@ pub const CHANGELING_TYPES: &[&str] = &[
 /// different source (`cap`: how many symbols each may pay - several only for a source of
 /// mixed colours such as Ramos): a bipartite matching by augmenting paths, trying the
 /// cheapest-to-lose sources first (not Treasures, not the colours `reserve` keeps, fewest
-/// colours). How many symbols each source pays, or None if no assignment pays them all.
+/// colours). `first` pays all it can (a filter: its activation costs the same either way).
+/// How many symbols each source pays, or None if no assignment pays them all.
 fn match_symbols(
     units: &[u8],
     srcs: &[(usize, u8, u8, bool)],
     cap: &[u32],
     reserve: u8,
+    first: Option<usize>,
 ) -> Option<Vec<u32>> {
     let mut order: Vec<usize> = (0..srcs.len()).collect();
     order.sort_by_key(|&i| {
         let s = &srcs[i];
-        (s.3, s.1 & reserve != 0, s.1.count_ones())
+        (Some(i) != first, s.3, s.1 & reserve != 0, s.1.count_ones())
     });
     // Which source pays each symbol.
     let mut by: Vec<Option<usize>> = vec![None; units.len()];
@@ -2446,6 +2448,7 @@ fn match_kinds(
     let mut cap: Vec<u32> = Vec::new();
     let mut whose: Vec<usize> = Vec::new();
     let mut choose: Vec<usize> = Vec::new();
+    let mut first = None;
     let asked = units.iter().fold(0, |a, u| a | u);
     for (i, s) in srcs.iter().enumerate() {
         if let Makes::Each(n) = kind(i) {
@@ -2455,6 +2458,9 @@ fn match_kinds(
                 whose.push(i);
             }
             continue;
+        }
+        if kind(i) == Makes::Any {
+            first = Some(parts.len());
         }
         if kind(i) == Makes::One && s.2 > 1 && (s.1 & asked).count_ones() > 1 {
             choose.push(parts.len());
@@ -2471,7 +2477,7 @@ fn match_kinds(
         paid
     };
     // Not payable even if each could mix its colours: no choice of colours helps.
-    let mixed = match_symbols(units, &parts, &cap, reserve)?;
+    let mixed = match_symbols(units, &parts, &cap, reserve, first)?;
     if choose.is_empty() {
         return Some(fold(mixed));
     }
@@ -2491,7 +2497,7 @@ fn match_kinds(
             one[k].1 = cs[w % cs.len()];
             w /= cs.len();
         }
-        match_symbols(units, &one, &cap, reserve)
+        match_symbols(units, &one, &cap, reserve, first)
     })
     .map(fold)
 }
@@ -4329,7 +4335,7 @@ impl<'a> Game<'a> {
     }
 
     /// `plan_payment` from these sources (some set aside).
-    fn plan_payment_from(
+    pub(super) fn plan_payment_from(
         &self,
         p: usize,
         cost: &Mana,

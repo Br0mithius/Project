@@ -1365,3 +1365,251 @@ fn sagas_tokens_and_the_rest() {
     assert!(has(&g, cub, TRAMPLE));
     assert_eq!(hit, 3 - 7, "X damage (their Wurm gained them 7): {:?}", g.log);
 }
+
+/// Payoffs whose recorded effect (`probe_snapshot`) can't show what they leave out.
+#[test]
+fn triggers_that_leave_things_out() {
+    let d = deck(&["Firespitter Whelp", "Dragon Trainer", "Dancing from Dark to Dawn", "Rite of the Dragoncaller", "Hedron Archive", "Madame Hydra", "Yellowjacket, Heartless Marauder", "Youthful Valkyrie", "Serra Angel", "Liliana the Faultless", "Keeper of the Quiet Hour", "Denzilore Fatehold", "Wakandan Drone Flock", "Terror of Mount Velus", "Stab"]);
+    // A noncreature or Dragon spell.
+    for (spell, hurts) in [(CUB, false), (RITE, true), (20, true), (8, false)] {
+        let mut g = table(&d, 3);
+        put(&mut g, 0, 7);
+        cast(&mut g, spell, plain());
+        assert_eq!(life(&g, 1), -i32::from(hurts), "Firespitter Whelp {spell}");
+    }
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 9);
+    let cub = put(&mut g, 0, CUB);
+    cast(&mut g, 8, plain());
+    assert_eq!(perm(&g, cub).counters, 5, "the Trainer's mana value: {:?}", g.log);
+    put(&mut g, 0, 0);
+    assert!(tokens(&g, 0).contains(&(2, 2)));
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 10);
+    cast(&mut g, 11, plain());
+    assert_eq!(tokens(&g, 0), [], "an artifact spell");
+    cast(&mut g, RITE, plain());
+    assert_eq!(tokens(&g, 0), [(5, 5)]);
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 12);
+    let y = put(&mut g, 0, 13);
+    assert_eq!(pt(&g, y), (1, 2), "not cast, and not itself");
+    cast(&mut g, CUB, plain());
+    assert_eq!((tokens(&g, 0).len(), pt(&g, y)), (0, (1, 2)));
+    let mut g = table(&d, 1);
+    let v = put(&mut g, 0, 14);
+    put(&mut g, 1, 15);
+    put(&mut g, 0, CUB);
+    assert_eq!(pt(&g, v), (1, 3), "their Angel, our Bear");
+    put(&mut g, 0, 15);
+    assert_eq!(pt(&g, v), (2, 4));
+    // Another creature or planeswalker.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 16);
+    assert_eq!(life(&g, 0), 0, "not herself");
+    put(&mut g, 0, 11);
+    assert_eq!(life(&g, 0), 0, "an artifact");
+    put(&mut g, 0, 17);
+    assert_eq!(life(&g, 0), 2, "the Keeper and its Jace token");
+    // Scry and surveil, once each.
+    let mut g = table(&d, 0);
+    let f = put(&mut g, 0, 18);
+    let cub = put(&mut g, 0, CUB);
+    put(&mut g, 0, 19);
+    assert_eq!((perm(&g, f).counters, perm(&g, cub).counters), (1, 1), "scry 2 is one scry");
+}
+
+#[test]
+fn threshold_and_other_standing_conditions() {
+    let d = deck(&["Theorix Metamage", "Void Extrapolator", "Giant Cindermaw", "Vampire Spawn", "Vigorbloom Vanguard", "Samut, Hazoret's Champion", "Óin the Brave", "Hedron Archive", "Nasty Little Rabbit", "Pelakka Wurm", "Agents of S.H.I.E.L.D."]);
+    for (n, meta, void, flies) in [(6, (2, 3), (2, 2), false), (7, (3, 3), (3, 3), true)] {
+        let mut g = table(&d, 0);
+        g.players[0].graveyard = vec![CUB; n];
+        g.players[1].graveyard = vec![CUB; 9];
+        let a = put(&mut g, 0, 7);
+        let b = put(&mut g, 0, 8);
+        g.recalc();
+        assert_eq!((pt(&g, a), pt(&g, b), has(&g, a, FLYING)), (meta, void, flies), "{n} cards");
+    }
+    let mut g = table(&d, 0);
+    let c = put(&mut g, 1, 9);
+    put(&mut g, 0, 10);
+    assert_eq!((life(&g, 0), life(&g, 1)), (0, -2), "no player gains life");
+    kill(&mut g, c);
+    put(&mut g, 0, 10);
+    assert_eq!((life(&g, 0), life(&g, 1)), (2, -4));
+
+    let mut g = table(&d, 0);
+    let v = put(&mut g, 0, 11);
+    let cub = put(&mut g, 0, CUB);
+    let theirs = put(&mut g, 1, CUB);
+    for id in [cub, theirs] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].counters = 1;
+    }
+    g.recalc();
+    assert_eq!([v, cub, theirs].map(|i| has(&g, i, VIGILANCE)), [false, true, false]);
+
+    let mut g = table(&d, 0);
+    let cub = put(&mut g, 0, CUB);
+    let theirs = put(&mut g, 1, CUB);
+    let s = put(&mut g, 0, 12);
+    assert!(has(&g, cub, HASTE) && has(&g, s, HASTE) && !has(&g, theirs, HASTE));
+    kill(&mut g, s);
+    assert!(!has(&g, cub, HASTE));
+
+    // Storied: three artifacts, legendaries and Sagas, then for the rest of the game.
+    let mut g = table(&d, 0);
+    let o = put(&mut g, 0, 13);
+    let a = put(&mut g, 0, 14);
+    assert_eq!((pt(&g, o), has(&g, o, HASTE)), ((1, 3), false), "two");
+    put(&mut g, 0, 14);
+    assert_eq!((pt(&g, o), has(&g, o, HASTE)), ((2, 3), true));
+    kill(&mut g, a);
+    assert_eq!(pt(&g, o), (2, 3), "the story endures");
+
+    for (friend, grows) in [(CUB, 0), (16, 1)] {
+        let mut g = table(&d, 0);
+        let r = put(&mut g, 0, 15);
+        put(&mut g, 0, friend);
+        put(&mut g, 1, 16);
+        g.phase_triggers(0, Phase::Combat);
+        g.phase_triggers(1, Phase::Combat);
+        assert_eq!(perm(&g, r).counters, grows, "Nasty Little Rabbit with {friend}");
+    }
+    for others in [0, 1] {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, 17);
+        let ids: Vec<u32> = (0..=others).map(|_| put(&mut g, 0, 16)).collect();
+        g.perms.iter_mut().filter(|x| x.card == Some((0, 17))).for_each(|x| x.tapped = true);
+        g.combat(0);
+        assert_eq!(life(&g, 1), if others == 0 { -8 } else { -14 }, "alone or not ({ids:?})");
+    }
+}
+
+#[test]
+fn worlds_within_worlds_swaps_the_board_for_hands() {
+    let d = deck(&["Worlds Within Worlds", "Pelakka Wurm", "Hedron Archive"]);
+    let mut g = table(&d, 2);
+    put(&mut g, 0, CUB);
+    put(&mut g, 1, CUB);
+    token(&mut g, 1, 3);
+    put(&mut g, 1, 9);
+    hand(&mut g, 0, &[8, 9]);
+    hand(&mut g, 1, &[8, RITE]);
+    cast(&mut g, 7, plain());
+    assert_eq!((count(&g, 0, 8), count(&g, 1, 8)), (1, 1), "from both hands: {:?}", g.log);
+    assert_eq!((count(&g, 0, CUB), count(&g, 1, CUB), tokens(&g, 1).len()), (0, 0, 0));
+    assert_eq!(count(&g, 1, 9), 1, "not a creature");
+    assert!(g.players[0].hand.contains(&CUB) && g.players[1].hand.contains(&CUB), "back in their owners' hands");
+    assert!(g.players[0].exile.contains(&7) && !g.players[0].graveyard.contains(&7));
+}
+
+#[test]
+fn lasts_until_end_of_turn_only() {
+    let d = deck(&["Crawling Barrens", "Desolation Prowler", "Undulating Witness", "Afterthought Sentry", "Super Speed", "Celestial Armor", "Hercules, Prince of Power", "Heroic Reinforcements"]);
+    let mut g = table(&d, 1);
+    let b = put(&mut g, 0, 7);
+    act(&mut g, b, "put two +1/+1 counters");
+    assert!(perm(&g, b).is_creature() && perm(&g, b).is(T_LAND));
+    assert_eq!(pt(&g, b), (2, 2));
+    g.cleanup(0);
+    assert!(!perm(&g, b).is_creature());
+    assert_eq!(perm(&g, b).counters, 2, "the counters stay");
+
+    let mut g = table(&d, 0);
+    let p = put(&mut g, 0, 8);
+    act(&mut g, p, "pay 2 life");
+    assert_eq!((pt(&g, p), life(&g, 0)), ((4, 4), -2));
+    let k = ability_of(&g, p, |a| a.text.contains("pay 2 life"));
+    assert!(!g.activate(0, p, k), "once each turn");
+    g.cleanup(0);
+    assert_eq!(pt(&g, p), (2, 2));
+
+    let mut g = table(&d, 1);
+    let w = put(&mut g, 0, 9);
+    act(&mut g, w, "+1/-1");
+    act(&mut g, w, "+1/-1");
+    assert_eq!(pt(&g, w), (5, 3));
+
+    let mut g = table(&d, 1);
+    let cub = put(&mut g, 0, CUB);
+    cast(&mut g, 11, plain());
+    assert_eq!((pt(&g, cub), has(&g, cub, HASTE), has(&g, cub, FIRST_STRIKE)), ((3, 2), true, true));
+    g.cleanup(0);
+    assert_eq!((pt(&g, cub), has(&g, cub, HASTE), has(&g, cub, FIRST_STRIKE)), ((3, 2), true, false));
+
+    let mut g = table(&d, 1);
+    let cub = put(&mut g, 0, CUB);
+    cast(&mut g, 12, plain());
+    assert_eq!((pt(&g, cub), has(&g, cub, FLYING), has(&g, cub, INDESTRUCTIBLE)), ((4, 2), true, true));
+    g.cleanup(0);
+    assert_eq!((pt(&g, cub), has(&g, cub, FLYING), has(&g, cub, INDESTRUCTIBLE)), ((4, 2), true, false));
+
+    // The two Soldiers get the bonus too; a creature that comes later doesn't.
+    let mut g = table(&d, 1);
+    cast(&mut g, 14, plain());
+    assert_eq!(tokens(&g, 0), [(2, 2), (2, 2)]);
+    let late = put(&mut g, 0, CUB);
+    assert_eq!((pt(&g, late), has(&g, late, HASTE)), ((2, 2), false));
+    g.cleanup(0);
+    assert_eq!(tokens(&g, 0), [(1, 1), (1, 1)]);
+}
+
+#[test]
+fn restricted_targets_and_mana() {
+    let d = deck(&["Your Fate Ends Here", "Eardrum Rattler", "Pelakka Wurm", "Heartwood Crafter", "Rogue's Passage", "Stark Industries Executive", "Felidar Cub", "Hedron Archive", "Impact Tremors", "The Echoverse Fulcrum", "Vampiric Rites", "Incinerating Blast"]);
+    for (theirs, dies) in [(CUB, false), (9, true)] {
+        let mut g = table(&d, 1);
+        put(&mut g, 1, theirs);
+        hand(&mut g, 0, &[7]);
+        g.cast(0, Src::Hand(0), plain());
+        g.run_pending();
+        assert_eq!(count(&g, 1, theirs) == 0, dies, "mana value 3 or greater: {theirs}");
+    }
+    // Another creature of ours with power 2 or less.
+    let mut g = table(&d, 1);
+    let r = put(&mut g, 0, 8);
+    let wurm = put(&mut g, 0, 9);
+    let k = ability_of(&g, r, |a| a.text.contains("can't be blocked"));
+    assert!(!g.activate(0, r, k), "only itself and the Wurm");
+    let cub = put(&mut g, 0, CUB);
+    assert!(g.activate(0, r, k));
+    g.run_pending();
+    assert_eq!([r, wurm, cub].map(|i| has(&g, i, UNBLOCKABLE)), [false, false, true]);
+    // The Crafter's {C} isn't for spells from hand, but is for abilities.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 10);
+    put(&mut g, 0, 0);
+    hand(&mut g, 0, &[RITE]);
+    assert!(!g.cast(0, Src::Hand(0), plain()), "{{2}} from a Forest and the Crafter");
+    let e = put(&mut g, 0, 12);
+    act(&mut g, e, "create a treasure token");
+    assert_eq!(g.perms.iter().filter(|x| x.tok == Tok::Treasure).count(), 1);
+
+    let mut g = table(&d, 0);
+    let c = put(&mut g, 0, 13);
+    put(&mut g, 1, 14);
+    let k = ability_of(&g, c, |a| a.text.contains("destroy target enchantment"));
+    assert!(!g.activate(0, c, k), "an artifact only");
+    put(&mut g, 1, 15);
+    assert!(g.activate(0, c, k));
+    g.run_pending();
+    assert_eq!((count(&g, 1, 15), count(&g, 1, 14), count(&g, 0, 13)), (0, 1, 0));
+
+    let mut g = table(&d, 1);
+    hand(&mut g, 0, &[0]);
+    let f = put(&mut g, 0, 16);
+    put(&mut g, 0, CUB);
+    put(&mut g, 1, 9);
+    put(&mut g, 1, 14);
+    act(&mut g, f, "destroy all creatures");
+    assert_eq!((count(&g, 0, CUB), count(&g, 1, 9), count(&g, 1, 14)), (0, 0, 1));
+    assert!(g.players[0].exile.contains(&16));
+
+    // "You may discard a card. If you do, draw": nothing to discard, nothing drawn.
+    let mut g = table(&d, 1);
+    put(&mut g, 1, 9);
+    cast(&mut g, 18, plain());
+    assert_eq!((count(&g, 1, 9), drawn(&g, 0)), (1, 0), "6 damage on a 7/7");
+}
