@@ -6,22 +6,34 @@ use super::ai;
 use super::copy::Until;
 use super::state::Game;
 
-/// How a search is run. The numbers come from the environment while it is an experiment.
+/// How a search is run.
 #[derive(Debug, Clone, Copy)]
 pub struct Config {
     /// Deals tried for every candidate.
     pub deals: u32,
     /// Moves weighed, the bot's own included.
     pub width: usize,
-    /// Turns played on after this one before the board is scored; 0 plays the game out, -1
-    /// stops at the end of this turn, -2 at the start of the seat's next turn.
-    pub turns: i32,
-    /// From this deal on, a move clearly behind the best so far isn't tried any more
-    /// (0: every move gets every deal).
-    pub race: u32,
-    /// A move replaces the bot's own only if its mean lead is this many standard errors.
-    pub z: f32,
+    /// Rounds played on before the board is scored: 1 stops at the start of the seat's next
+    /// turn, 2 a round later.
+    pub rounds: u32,
 }
+
+/// `exp::LOOKAHEAD`.
+pub const QUICK: Config = Config {
+    deals: 4,
+    width: 8,
+    rounds: 1,
+};
+/// `exp::LOOKAHEAD_DEEP`.
+pub const DEEP: Config = Config {
+    deals: 8,
+    width: 8,
+    rounds: 2,
+};
+
+/// From this deal on, a move clearly behind the best so far isn't tried any more. (On 430
+/// scored decisions this kept the whole gain for about 60% of the tries.)
+const RACE: u32 = 2;
 
 /// `p`'s chance to win from here as the board shows it: the win predictor's log-odds over
 /// the players still in.
@@ -47,19 +59,16 @@ fn deal_seed(g: &Game, p: usize, k: u32) -> u64 {
     z ^ (z >> 31)
 }
 
-/// The candidate (0..`n`; 0 is the bot's own move) that does best for `p` and its mean lead over the bot's, `make` doing
+/// The candidate (0..`n`; 0 is the bot's own move) that does best for `p`, `make` doing
 /// candidate `k` on a copy.
-pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, usize)) -> (usize, f32) {
+pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, usize)) -> usize {
     if n < 2 || cfg.deals < 2 {
-        return (0, 0.0);
+        return 0;
     }
-    let until = match cfg.turns {
-        0 => Until::GameOver,
-        -1 => Until::TurnEnd,
-        -2 => Until::TurnOf(p),
-        // (Turns to come after this one, so to the end of the round after next.)
-        -3 => Until::Turns(2 * g.alive_count() as u32 - 1),
-        t => Until::Turns(t.unsigned_abs()),
+    let until = match cfg.rounds {
+        1 => Until::TurnOf(p),
+        // (Turns to come after this one.)
+        r => Until::Turns(r * g.alive_count() as u32 - 1),
     };
     // The other moves still in the race, with their lead over the bot's move, deal by deal:
     // sum and sum of squares.
@@ -80,25 +89,25 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
             *sq += v * v;
         }
         deals += 1.0;
-        if cfg.race > 0 && k + 1 >= cfg.race.max(2) {
+        if k + 1 >= RACE {
             let top = live.iter().map(|x| stat(x, deals).0).fold(0.0, f64::max);
             live.retain(|x| {
                 let (mean, se) = stat(x, deals);
                 mean + se.max(0.004) >= top
             });
             if live.is_empty() {
-                return (0, 0.0);
+                return 0;
             }
         }
     }
     let mut best = (0, 0.0);
     for x in &live {
         let (mean, se) = stat(x, deals);
-        if mean > best.1 && mean > cfg.z as f64 * se {
+        if mean > best.1 && mean > se {
             best = (x.0, mean);
         }
     }
-    (best.0, best.1 as f32)
+    best.0
 }
 
 /// How candidate `m` turns out for `p` on one deal, 0 to 1 (`c`: a copy to play it on).
@@ -118,26 +127,6 @@ fn score<'a>(
         Some(w) => f64::from(w == p),
         None => chance(c, p) as f64,
     }
-}
-
-/// (Experiment) What each of `n` candidates scores on `deals` deals from number `from` on,
-/// played on to `until`: a row per deal.
-pub fn table(
-    g: &Game,
-    p: usize,
-    n: usize,
-    (from, deals): (u32, u32),
-    until: Until,
-    make: &impl Fn(&mut Game, usize),
-) -> Vec<Vec<f32>> {
-    let mut c = g.copy();
-    (from..from + deals)
-        .map(|k| {
-            (0..n)
-                .map(|m| score(g, &mut c, p, m, deal_seed(g, p, k), until, make) as f32)
-                .collect()
-        })
-        .collect()
 }
 
 #[cfg(test)]
@@ -162,6 +151,12 @@ mod tests {
             }
         };
         let until = Until::Turns(4);
+        let table = |g: &Game| -> Vec<[f64; 2]> {
+            let (p, mut c) = (g.active, g.copy());
+            (0..4)
+                .map(|k| [0, 1].map(|m| score(g, &mut c, p, m, deal_seed(g, p, k), until, &make)))
+                .collect()
+        };
         let (mut told_apart, mut seen) = (0, 0);
         for m in mains.iter().step_by(3) {
             let p = m.active;
@@ -177,8 +172,8 @@ mod tests {
                     pl.hand = pl.library.split_off(pl.library.len() - n);
                 }
             }
-            let scores = table(m, p, 2, (0, 4), until, &make);
-            assert_eq!(scores, table(&other, p, 2, (0, 4), until, &make));
+            let scores = table(m);
+            assert_eq!(scores, table(&other));
             told_apart += u32::from(scores.iter().any(|r| r[0] != r[1]));
             // (Without the new deal the change does show.)
             let real = |g: &Game| {

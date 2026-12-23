@@ -2975,10 +2975,13 @@ pub mod exp {
     /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target. Measured
     /// -0.012 +- 0.004 for Thanos 75 over 16 fresh seeds: not adopted.
     pub const FLICKER_KEEP: Bits = 1 << 75;
-    /// (Off by default, the bit turns it on.) Look-ahead: in its main phases the bot plays
-    /// its best few actions, and stopping, out on copies of the game before it picks one
-    /// (`playtest::search`).
+    /// (Off by default, the bit turns it on.) Look-ahead: in its first main phase the bot
+    /// plays its best few actions, and stopping, out on copies of the game for about a round
+    /// before it picks one (`playtest::search`). Many times slower than the ordinary bot.
     pub const LOOKAHEAD: Bits = 1 << 76;
+    /// (Off by default, the bit turns it on.) `LOOKAHEAD` with more tries that go on for two
+    /// rounds: stronger, and about three times slower still.
+    pub const LOOKAHEAD_DEEP: Bits = 1 << 77;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -7219,21 +7222,15 @@ fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
 }
 
 /// (`exp::LOOKAHEAD`) The action to take now, or None to end the main phase: the plan's
-/// `pick`, the other affordable actions worth most by the bot's own numbers, and stopping,
+/// `pick`, stopping, and the other affordable actions worth most by the bot's own numbers,
 /// each tried on copies of the game (`search::best`).
 fn look_ahead(
     g: &mut Game,
     p: usize,
     opts: &[(f32, u32, Act)],
     pick: Option<usize>,
+    cfg: super::search::Config,
 ) -> Option<usize> {
-    let cfg = super::search::Config {
-        deals: tuned!("MSH_LOOK_DEALS", 16.0) as u32,
-        width: tuned!("MSH_LOOK_WIDTH", 4.0) as usize,
-        turns: tuned!("MSH_LOOK_TURNS", 0.0) as i32,
-        race: tuned!("MSH_LOOK_RACE", 0.0) as u32,
-        z: tuned!("MSH_LOOK_Z", 1.0),
-    };
     let avail = g.mana_available(p);
     let mut rest: Vec<usize> = (0..opts.len())
         .filter(|&k| Some(k) != pick && opts[k].1 <= avail)
@@ -7244,19 +7241,12 @@ fn look_ahead(
         moves.push(None);
     }
     moves.extend(rest.into_iter().map(Some));
-    moves.truncate(cfg.width.max(1));
-    // (Experiment) which candidates: 1 stopping only, 2 other actions only.
-    match tuned!("MSH_LOOK_ONLY", 0.0) as u8 {
-        1 => moves.retain(|&m| m.is_none() || m == pick),
-        2 => moves.retain(|&m| m.is_some() || m == pick),
-        _ => {}
+    moves.truncate(cfg.width);
+    // (One action or none: scored over 430 decisions, the search gained nothing there.)
+    if moves.len() < 3 {
+        return pick;
     }
-    match tuned!("MSH_LOOK_WHEN", 0.0) as u8 {
-        1 if g.ext.at.place != super::copy::Place::First => moves.truncate(1),
-        2 if g.ext.at.place == super::copy::Place::First => moves.truncate(1),
-        _ => {}
-    }
-    let make = |c: &mut Game, m: usize| match moves[m] {
+    let best = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
         Some(k) => {
             // (Only the plan's own first action has mana set aside for what follows it.)
             if m > 0 {
@@ -7266,46 +7256,7 @@ fn look_ahead(
             take_act(c, p, opts[k].2);
         }
         None => c.end_main_phase(),
-    };
-    if (moves.len() as f32) < tuned!("MSH_LOOK_MIN", 2.0) {
-        return pick;
-    }
-    // (Experiment) `MSH_LOOK_DUMP=<k>`: one decision in k prints every candidate's scores at
-    // several horizons (`research/tools/look_policy.py` reads them).
-    let every = tuned!("MSH_LOOK_DUMP", 0.0) as u64;
-    if every > 0 && moves.len() > 1 && (g.tick / 7 + g.next_id as u64).is_multiple_of(every) {
-        use super::copy::Until;
-        use super::search::table;
-        let n = moves.len();
-        let near = table(g, p, n, (100, 32), Until::TurnOf(p), &make);
-        let turns = Until::Turns(2 * g.alive_count() as u32 - 1);
-        let far = table(g, p, n, (100, 32), turns, &make);
-        let full = table(g, p, n, (1000, 48), Until::GameOver, &make);
-        let vals: Vec<(f32, u32)> = moves
-            .iter()
-            .map(|m| m.map_or((0.0, 0), |k| (opts[k].0, opts[k].1)))
-            .collect();
-        let names: Vec<String> = moves
-            .iter()
-            .map(|m| m.map_or("nothing".into(), |k| act_name(g, p, &opts[k].2)))
-            .collect();
-        eprintln!(
-            "DUMP\t{:?}\t{}\t{avail}\t{}\t{vals:?}\t{near:.3?}\t{far:.3?}\t{full:?}",
-            g.ext.at.place,
-            g.round,
-            names.join("|")
-        );
-    }
-    let (best, lead) = super::search::best(g, p, moves.len(), cfg, make);
-    if tuned!("MSH_LOOK_LOG", 0.0) > 0.0 {
-        let name = |m: Option<usize>| {
-            m.map_or("nothing\t0\t0".into(), |k| {
-                format!("{}\t{:.1}\t{}", act_name(g, p, &opts[k].2), opts[k].0, opts[k].1)
-            })
-        };
-        let place = g.ext.at.place;
-        eprintln!("LOOK\t{place:?}\t{}\t{}\t{}\t{avail}\t{}\t{}\t{lead:.3}", g.players[p].cards.len(), g.round, moves.len(), name(pick), name(moves[best]));
-    }
+    });
     if best > 0 {
         g.ext.reserve.set(0);
         g.ext.follow.set(Mana::default());
@@ -7571,8 +7522,16 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             }
         }
         let mut pick = pick.map(|(i, _)| i);
-        if exp_on(g, p, exp::LOOKAHEAD) && !g.ext.playout {
-            pick = look_ahead(g, p, &opts, pick);
+        // (After combat the search gained nothing; a copy never searches itself.)
+        if !post && !g.ext.playout {
+            let cfg = if exp_on(g, p, exp::LOOKAHEAD_DEEP) {
+                Some(super::search::DEEP)
+            } else {
+                exp_on(g, p, exp::LOOKAHEAD).then_some(super::search::QUICK)
+            };
+            if let Some(cfg) = cfg {
+                pick = look_ahead(g, p, &opts, pick, cfg);
+            }
         }
         let Some(i) = pick else {
             return;
