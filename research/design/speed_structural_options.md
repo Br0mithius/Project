@@ -107,3 +107,27 @@ Measure a prototype search before choosing.
 - The source list is cloned on every `SourcesMemo` hit. Not profiled as a cost.
 - Inputs that force a recalc without a board change: `drawn_this_turn`, `casting`, life,
   `last_targets`. Narrowing what `recalc_run` reads from them would raise the skip rate.
+
+## Copies of a game (23 December 2026, SIM 70)
+
+The third lever above is done: `src/playtest/copy.rs`. `Game::copy_into` takes about 4
+microseconds (peer field, release build, one cloud core), because a copy is written over an
+earlier one and nearly nothing is allocated. `Game::play_on` carries on from a main phase to
+the end of the turn, a number of turns, or the end of the game; where the turn is
+(`TurnAt`) is part of the state, since the calls a turn runs in can't be copied.
+
+What a play-out costs (`examples/copy_bench --time`, 835 positions of 15 peer games):
+
+| Play-out | Time |
+| --- | --- |
+| to the end of the turn | 0.25 ms |
+| 4 turns, one round | 1.7 ms |
+| 8 turns | 3.0 ms |
+| the whole game | 13 ms |
+
+So the copy is about 0.2% of the shortest useful play-out, and a searching bot's budget is
+spent on ordinary play: options A and B above are what would make it cheaper.
+
+Proof that a copy is exact: `examples/copy_bench <data dir> <games>` plays copies on and
+compares the ends; `--features verify-copy` swaps a copy in before every main phase action,
+and `baseline --log-hash` must write the same file with and without it.
