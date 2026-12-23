@@ -31,6 +31,8 @@ pub mod copy;
 #[cfg(test)]
 mod conformance_tests;
 #[cfg(test)]
+mod cr_tests;
+#[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
@@ -407,6 +409,15 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
+        g.ext.flyer_bar_cards = g.players.iter().flat_map(|pl| pl.cards).any(|c| {
+            let token = c.token.iter().flat_map(|t| &t.abilities);
+            let back = c.back.iter().flat_map(|b| &b.abilities);
+            c.abilities
+                .iter()
+                .chain(back)
+                .chain(token)
+                .any(|a| has!(a.text, "creatures with flying can't attack you"))
+        });
         g.ext.multi_block_cards = g.players.iter().any(|pl| {
             pl.cards.iter().any(|c| {
                 c.abilities
@@ -424,12 +435,22 @@ impl<'a> Game<'a> {
     /// The card a cast would use, and whether it's the back face.
     pub fn spell_card(&self, p: usize, src: Src, opts: CastOpts) -> Option<(u16, bool)> {
         let pl = &self.players[p];
+        // Only a card in hand, a commander in the command zone or one's own card played from
+        // exile has the choice (an Adventure, or the back of a modal double-faced card).
+        let other = |c: u16| opts.back && pl.cards[c as usize].back_castable();
         Some(match src {
             Src::Hand(h) => (*pl.hand.get(h)?, opts.back),
-            Src::Command(k) => (pl.command.get(k)?.0, false),
+            Src::Command(k) => {
+                let c = pl.command.get(k)?.0;
+                (c, other(c))
+            }
             Src::Graveyard(k) => (*pl.graveyard.get(k)?, false),
+            // (Not as an Adventure again: CR 716.3d.)
             Src::Adventure(k) => (*pl.adventure.get(k)?, false),
-            Src::Exile(k) => (pl.playable.get(k)?.card.1, false),
+            Src::Exile(k) => {
+                let r = pl.playable.get(k)?.card;
+                (r.1, r.0 as usize == p && other(r.1))
+            }
             Src::Top => {
                 let &c = pl.library.last()?;
                 let card = &pl.cards[c as usize];
@@ -939,11 +960,8 @@ impl<'a> Game<'a> {
             return true;
         }
         let activated = matches!(a.trig, Trig::Activated { .. });
-        if activated || has!(a.text, "up to") {
-            let body = body();
-            if !body.contains("target") || compile::first_target_optional(body) {
-                return true;
-            }
+        if (activated || has!(a.text, "up to")) && a.body_needs_no_target() {
+            return true;
         }
         self.effects_targets_exist(p, c, src, a, &a.text, &a.effects)
     }
@@ -961,7 +979,8 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
-        if !text.contains("target") || compile::first_target_optional(text) {
+        let words = a.target_words(text);
+        if !words.target || words.first_optional {
             return true;
         }
         // A counter mode ("counter target creature or legendary spell" - Icy Reception): a
@@ -980,7 +999,7 @@ impl<'a> Game<'a> {
             return !self.stack.is_empty() || self.ext.redirecting.get();
         }
         // "Two target creatures controlled by different players" (Run Away Together).
-        if compile::bounces_two_players_creatures(text) {
+        if words.two_players {
             let ctx = self.target_ctx(p, c, src, a, text);
             let t = &*compile::ANY_CREATURE;
             let mut owners: Vec<u8> = [true, false]
@@ -995,8 +1014,7 @@ impl<'a> Game<'a> {
         // "Return target creature card from your graveyard ..." (Decoy Ploy, Deadly Plot): a
         // card there that fits (a mode by its own words).
         if effects.iter().any(|e| matches!(e, E::Regrowth | E::Reanimate))
-            && compile::returns_graveyard_card(text)
-            && !text.contains("this turn")
+            && words.from_graveyard
         {
             let restr = a.mode_views.iter().find(|v| *v.text == *text).map_or(a.card_restr, |v| v.card_restr);
             // ("If this spell was cast using teamwork, instead choose target creature card" -
@@ -1024,33 +1042,28 @@ impl<'a> Game<'a> {
             };
         }
         // A creature card put into a graveyard this turn (Abyssal Harvester).
-        if compile::exiles_a_fresh_creature_card(text) {
+        if words.fresh_card {
             return self.fresh_creature_card().is_some();
         }
         // Two artifacts of ours (Shuri); two permanents that share a type (Burglar's Plot).
-        if compile::copies_a_second_target(text) {
+        if words.second_target {
             return self.perms.iter().filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT) && !x.has(SHROUD)).count() >= 2;
         }
-        if compile::exchanges_two_targets(text) {
+        if words.exchanges {
             let ctx = self.target_ctx(p, c, src, a, text);
             return !self.exchange_pairs(&ctx, true, self.is_human(p)).is_empty();
         }
         // "Target opponent gains control of target permanent you control" (Harmless Offering).
-        if compile::gives_a_target_away(text) {
+        if words.gives_away {
             return self.opponents(p).into_iter().any(|o| !self.player_hexproof(o))
                 && self.perms.iter().any(|x| x.ctrl as usize == p);
         }
         // (Of a text with an "up to" after its first target, only that one is needed. A player
         // - Restorative Technique, Cloak and Dagger - isn't checked here.)
-        let some_optional = text.contains("up to");
-        if some_optional
-            && text.find("target").is_some_and(|k| {
-                ["target player", "target opponent"].iter().any(|w| text[k..].starts_with(w))
-            })
-        {
+        let some_optional = words.up_to;
+        if some_optional && words.first_player {
             return true;
         }
-        let later = text.contains("when you do") || text.contains("if you do");
         // (Each with whether it is harmful, and whether the bot has a use for it on either side:
         // a copy of anyone's; "gets -4/-0. Draw a card".)
         let named = effects.iter().filter_map(|e| match e {
@@ -1086,7 +1099,7 @@ impl<'a> Game<'a> {
         });
         // ("Target creature you control deals damage equal to its power to ..." - Bite Down -
         // and "fights ...": the effect holds only the other creature.)
-        if (compile::bites(text) || text.contains("target creature you control fights "))
+        if words.fighter
             && !self.one_target_exists(p, c, src, a, text, compile::biter(text), false)
         {
             return false;
@@ -1094,7 +1107,7 @@ impl<'a> Game<'a> {
         // (No more of them than the text has targets: "put a +1/+1 counter on a creature you
         // control" isn't one.)
         // (Nor those after an "up to": only the first is needed - Trickster's Stratagem.)
-        let n = if later || some_optional { 1 } else { text.matches("target").count() };
+        let n = if words.later || some_optional { 1 } else { words.targets as usize };
         named
             .take(n)
             .all(|(t, harmful, either)| {
@@ -1380,8 +1393,9 @@ impl<'a> Game<'a> {
                     x.ctrl as usize == p
                         && !x.tapped
                         && self.abilities_of(x).iter().any(|a| {
-                            a.text.contains(
-                                "when that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1",
+                            has!(
+                                a.text,
+                                "when that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1"
                             )
                         })
                 })
@@ -1400,11 +1414,10 @@ impl<'a> Game<'a> {
                     x.ctrl as usize == p
                         && !x.tapped
                         && self.abilities_of(x).iter().any(|a| {
-                            a.text
-                                .split("if that mana is spent on a ")
-                                .nth(1)
+                            Some(&a.text)
+                                .filter(|t| has!(t, " creature spell, it gains haste"))
+                                .and_then(|t| t.split("if that mana is spent on a ").nth(1))
                                 .and_then(|r| r.split(" creature spell, it gains haste").next())
-                                .filter(|_| has!(a.text, " creature spell, it gains haste"))
                                 .is_some_and(|kind| c.has_subtype(kind))
                         })
                 })
@@ -1586,6 +1599,11 @@ impl<'a> Game<'a> {
             }
             Src::Adventure(k) => {
                 self.players[p].adventure.remove(k);
+                // One's commander on an Adventure is still the commander.
+                let px = &mut self.players[p].px;
+                if let Some(k) = px.commander_away.iter().position(|x| x.0 == idx) {
+                    commander_slot = px.commander_away.remove(k).1;
+                }
             }
             Src::Top => {
                 self.players[p].library.pop();
@@ -2445,10 +2463,14 @@ impl<'a> Game<'a> {
             match src {
                 _ if copy => {}
                 Src::Prepared(_) => {}
-                // On an Adventure only if it resolved (CR 715.3d); otherwise the graveyard
+                // On an Adventure only if it resolved (CR 716.3d); otherwise the graveyard
                 // (CR 608.2b).
-                Src::Hand(_) if back && kind == Some(BackKind::Adventure) && !fizzled => {
-                    self.players[p].adventure.push(idx)
+                _ if back && kind == Some(BackKind::Adventure) && !fizzled && list == p => {
+                    self.players[p].adventure.push(idx);
+                    if commander_slot > 0 {
+                        // (Its owner may put it into the command zone: `commanders_away`.)
+                        self.players[p].px.commander_away.push((idx, commander_slot, false));
+                    }
                 }
                 Src::Graveyard(_) => self.players[p].exile.push(idx),
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),

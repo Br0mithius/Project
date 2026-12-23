@@ -15,8 +15,8 @@ is more than one standard error.
 
 | Switch | Deals | Played on for | Time a game, one seat searching |
 |---|---|---|---|
-| `exp::LOOKAHEAD` (bit 76) | 4 | one round | about 0.3 to 0.5 s of one core |
-| `exp::LOOKAHEAD_DEEP` (bit 77) | 8 | two rounds | about 3 times that |
+| `exp::LOOKAHEAD` (bit 77) | 4 | one round | about 0.3 to 0.5 s of one core |
+| `exp::LOOKAHEAD_DEEP` (bit 78) | 8 | two rounds | about 3 times that |
 
 An ordinary game takes about 0.03 s, so this is far under the 2,000 games a minute floor when
 used in bulk. It is meant for the Play tab and for small, careful measurements.
@@ -57,6 +57,19 @@ into a rule. Raw data and the experiment version of the code: project files,
 
 ## Confirmation
 
-Pre-stated in the seed ledger, seeds 110041-110048: quick setting on six decks, 300 games a half
-per seed, primary = panel mean with the seed as the unit; deep on Thanos 75, secondary. Running;
-results go here before merge.
+Pre-stated in the seed ledger: seeds 110041-110048, one seat, 300 games a half per deck and seed,
+the seed as the unit. Measured at SIM 70, before CMDR_ADVENTURE (SIM 71) took bit 76, so the raw
+files name the switches as bits 76 and 77.
+
+| Quick setting | Gain | 95% CI (one deck at a time) | Seeds above 0 |
+|---|---|---|---|
+| **Mean of six decks (primary)** | **+9.55 ± 0.23** | +9.0 to +10.1 | 8 of 8 |
+| Will | +18.7 ± 0.8 | +16.7 to +20.7 | 8 |
+| Thanos 75 | +14.8 ± 0.7 | +13.2 to +16.4 | 8 |
+| Drake | +11.3 ± 0.4 | +10.4 to +12.2 | 8 |
+| JD | +9.0 ± 0.6 | +7.7 to +10.4 | 8 |
+| Spencer | +2.2 ± 0.4 | +1.3 to +3.0 | 8 |
+| Andrew | +1.3 ± 0.5 | +0.1 to +2.5 | 7 |
+
+With Bonferroni over the six decks all but Andrew stay above 0. Deep on Thanos 75 (secondary):
+**+19.8 ± 0.6** (+18.5 to +21.1, 8 of 8).

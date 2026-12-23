@@ -2206,3 +2206,15 @@ creatures the attack planner would send unless the plan gained 0.35 for each poi
 John's list, one seat: -0.220 ± 0.120 (seed 99901, 4,000 games a field), +0.032 ± 0.093 (99902)
 and +0.060 ± 0.103 (99903, 6,000 each); pooled -0.02 ± 0.06. Stronger settings on 99901 were
 worse: -0.222 ± 0.149 at 1.0 and -0.508 ± 0.166 at 3.0. Flat, so the bots stay as they are.
+
+## 23 Dec: a commander's Adventure from the command zone (`CMDR_ADVENTURE`, adopted)
+
+The engine never offered it, though the rules allow it (CR 716.3a, 903.8). Andrew's Gandalf,
+Goblins' Bane casts Flameshape first (two cards to play later), then comes from exile without
+the tax. A seat that drops the rule, John's and the other league commanders having no Adventure:
+- Andrew: -0.412 ± 0.117 (seed 99904) and -0.185 ± 0.106 (99905), 6,000 games a field.
+
+Planeswalkers' starting loyalty had been guessed as their mana value, held between 3 and 6. Four
+of the pool's 13 were wrong: Ajani Resolute 2 (not 3), Ajani, Caller of the Pride 4 (not 3), The
+Theorist, Jace Beleren 3 (not 4) and Ajani Unrelenting 5 (not 6). Values of cards that hold them
+measured before SIM 71 are a little off.
