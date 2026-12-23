@@ -10,7 +10,7 @@ import subprocess
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA = os.path.join(ROOT, "research", "data")
 DOCS = ["research/FINDINGS.md", "research/STATE.md", "research/ROADMAP.md",
-        "research/TRADE_TARGETS.md", "research/audit/other_decks_audit.md"]
+        "research/TRADE_TARGETS.md", "research/audit/state_2026-12-11.md", "research/audit/other_decks_audit.md"]
 TOOLS = [  # name prefix -> tool and kind
     ("builder_bench", "builder_bench", "builder benchmark"),
     ("builder_gate", "builder_gate", "builder gate (auto-build vs tested list)"),

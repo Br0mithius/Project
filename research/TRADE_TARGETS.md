@@ -1,6 +1,25 @@
 # Trade targets for the Thanos lists
 
-## Current: 1 Dec, on the corrected simulator
+## Current: 14 Dec, for the 75-card Dec 17 list (SIM 32)
+
+Each card in place of Ninja of the Hand, 8 seeds (35101-35108), win-rate points averaged over the
+targeting cases; the reviewer replicated the first three on fresh seeds (+1.70, +1.56, +1.49).
+
+| Card | Gain |
+|---|---|
+| Smaug, Wicked Worm | +1.62 |
+| Drogskol Reaver | +1.51 |
+| Fellwar Stone (skill tree) | +1.49 |
+| Austere Command (shop) | +1.19 |
+| Phyrexian Arena (shop) | +1.00 |
+| Head of the Hunt | +0.92 |
+| Confiscate | +0.57 |
+
+Together: Smaug and Fellwar Stone for Ninja of the Hand and Avengers Tower +2.7; with Drogskol
+Reaver for Iron Man, Master of Machines as well +4.4 (seeds 35111-35118). Seeds and reviewer runs:
+`metrics/seed_ledger.tsv`.
+
+## 1 Dec, 60-card lists, on the corrected simulator
 
 Supersedes everything below (kept for the record). Measured after the two bot audits of
 1 Dec (rule errors and misplays fixed, the owner's table now answers wipes and JD uses his
