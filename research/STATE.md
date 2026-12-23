@@ -28,8 +28,9 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 - Speed: SIM 69 is about 20% slower than SIM 38 on the same machine (23 Dec audit), still above
   the floor of 2,000 games a minute on one thread. The cause is rules text searched during
   play by the target-announcement code (`compile::announce_slots_or_gap` and its helpers).
-- Until 23 Dec the CI speed gate compared the base build with itself, so no speed verdict on a pull
-  request before that date means anything.
+- The CI speed gate also times each pull request against a fixed older version
+  (`metrics/speed_reference.txt`). Until 23 Dec it compared the base build with itself, so no speed
+  verdict on a pull request before that date means anything.
 
 ## The bots
 

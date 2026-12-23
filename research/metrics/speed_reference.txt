@@ -1,0 +1,5 @@
+# The fixed older commit the speed gate also times each pull request against
+# (research/tools/speed_gate.sh). The first word of the first line without a # is the full commit id.
+# Move it forward only when a speed-up lands (to that merge), or when a slowdown is accepted
+# on purpose; say which here, with the numbers.
+7b5a9d2a55ccf26e6a7ca217a93156b8d725cca6 SIM 38, 17 Dec 2026: before the target-announcement batches (SIM 39-51) cost about 20%.
