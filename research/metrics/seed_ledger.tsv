@@ -427,3 +427,11 @@ identity	7821	7822	SIM 69 at 7100f8e (reviewer): league and peer logs vs main e7
 gate	1124	1125	SIM 69 at 7100f8e (reviewer): Thanos 75 paired gate vs main e7dc276	2026-12-23	-1.08 and +0.28, main -1.09 and +0.28
 hero	9526	9526	SIM 69 at 7100f8e (reviewer): Thanos 75 hero vs main e7dc276	2026-12-23	18.98 vs 18.98
 hero	9527	9527	SIM 69 at 7100f8e (reviewer): Bolt Bend in the list of Will, 20k vs main e7dc276	2026-12-23	Will 29.68 vs 29.71, Thanos seat 46.95 vs 46.98
+identity	7823	7824	SIM 69 at 5a3bee3 (reviewer): league and peer logs vs main e7dc276	2026-12-23	0 of 10k change in each
+gate	1126	1127	SIM 69 at 5a3bee3 (reviewer): Thanos 75 paired gate vs main e7dc276	2026-12-23	-0.75 and -1.11, the same on main
+hero	9528	9528	SIM 69 at 5a3bee3 (reviewer): Thanos 75 hero vs main e7dc276	2026-12-23	18.91 vs 18.91
+hero	9529	9529	SIM 69 at 5a3bee3 (reviewer): Bolt Bend in the list of Will, 20k vs main e7dc276	2026-12-23	Will 29.38 vs 29.40, Thanos seat 47.94 vs 47.99
+policy_ab	99901	99903	BODY_MANA (bit 76, local; author): John one seat, mana of planned attackers kept unless the plan gains 0.35 a point of power	2026-12-23	-0.220 +- 0.120, +0.032 +- 0.093, +0.060 +- 0.103: flat; dropped
+policy_ab	99901	99901	BODY_MANA with 1.0 and 3.0 a point (author): John one seat, 4k	2026-12-23	-0.222 +- 0.149, -0.508 +- 0.166; dropped
+checked	9558	9558	SIM 70 (author): checked build, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
+fuzz	783	784	SIM 70 (author): checked human_fuzz 2 x 300, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer and league decks	2026-12-23	0 failures
