@@ -1371,6 +1371,13 @@ fn new_horizons_makes_one_color() {
 #[test]
 fn baxter_building_pays_all_the_symbols() {
     let d = deck(&["Baxter Building"]);
+    // {U}{B}: both from the filter, not from the lands its {4} needs.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    let lands: Vec<u32> = [1, 1, 3, 3].map(|c| put(&mut g, 0, c)).to_vec();
+    let srcs = g.sources(0);
+    let filtered = g.plan_payment_from(0, &cost_of([0, 1, 1, 0, 0], 0), &srcs).expect("{U}{B}");
+    assert_eq!(filtered.0.len(), 1 + lands.len());
     for (land, pips) in [(1, [1, 0, 1, 1, 0]), (3, [1, 0, 1, 1, 0]), (0, [0, 0, 0, 2, 2])] {
         let mut g = table(&d, 0);
         put(&mut g, 0, 7);

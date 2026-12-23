@@ -48,6 +48,8 @@ mod rule_label_tests;
 #[cfg(test)]
 mod league_cards_tests;
 #[cfg(test)]
+mod payment_tests;
+#[cfg(test)]
 mod pool_cards_tests;
 pub mod review;
 pub mod simvalues;
@@ -2433,10 +2435,12 @@ impl<'a> Game<'a> {
                 }
                 Src::Graveyard(_) => self.players[p].exile.push(idx),
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
-                // "Exile ~." as the spell's last line (Finale of Revelation): not to the
-                // graveyard.
+                // "Exile ~." as the spell's last line (Finale of Revelation) or last sentence
+                // (Worlds Within Worlds): not to the graveyard.
                 _ if !fizzled && abilities.iter().any(|a| {
-                    matches!(a.trig, Trig::Spell) && a.text.trim_end_matches('.') == "exile ~"
+                    let text = a.text.trim_end_matches('.');
+                    matches!(a.trig, Trig::Spell)
+                        && (text == "exile ~" || text.ends_with(". exile ~"))
                 }) =>
                 {
                     self.players[list].exile.push(idx)
