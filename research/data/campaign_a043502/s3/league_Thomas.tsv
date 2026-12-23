@@ -1,0 +1,23 @@
+# measure_commander: Thorin Oakenshield - deck research/data/campaign_a043502/inputs/decks/league_Thomas.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Hawkeye's Bow | Savannah Lions | Moment of Glory | Boltwave | Joust Through || Bilbo's Gambit | Sting, Bilbo's Sword | Stone by Sunlight | Speed, Young Avenger | Vow to Erebor || The Scarlet Witch | Agents of S.H.I.E.L.D. | Ultron, Artificial Malevolence | Agent 13, Sharon Carter | Angel of Vitality || S.H.I.E.L.D. Helicarrier | Twinblade Paladin | Traxos, Scourge Eternal | Exemplar of Light | Jazal Goldmane || Pyromancer's Goggles | Iron Hills Stalwart | Ingenious Leonin | Twinflame Tyrant | Avengers Assemble! || Austere Command | Gandalf, Spark Starter | Guarded Heir | Steel Hellkite | Shivan Dragon || Blasphemous Act | Ghalta the Immovable | Meteor Golem | Face Yourself | Kindred Judgment
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ancestor Dragon	own	0.000	0.312	2400	0.243	0.133	5600	0.170	0.132	32	94	2026-12-14
+Captain America, Super-Soldier	own	0.192	0.249	2400	0.182	0.127	5600	0.185	0.116	32	94	2026-12-14
+Chromatic Lantern	own	0.025	0.324	2400	0.336	0.133	5600	0.243	0.135	32	94	2026-12-14
+Daredevil, Man Without Fear	own	-0.200	0.336	2400	0.111	0.141	5600	0.017	0.141	32	94	2026-12-14
+Desert Were-Worm	own	0.458	0.338	2400	0.239	0.137	5600	0.305	0.140	32	94	2026-12-14
+Draconic Visitor	own	-0.367	0.398	2400	0.050	0.140	5600	-0.075	0.154	32	94	2026-12-14
+Drakuseth, Maw of Flames	own	1.183	0.392	2400	0.496	0.158	5600	0.702	0.161	32	94	2026-12-14
+Fin Fang Foom	own	-0.292	0.361	2400	0.032	0.138	5600	-0.065	0.145	32	94	2026-12-14
+Goblin Surprise	own	-0.058	0.288	2400	-0.064	0.122	5600	-0.062	0.121	32	94	2026-12-14
+Jiang Yanggu, Alone	own	-0.450	0.383	2400	0.068	0.132	5600	-0.088	0.148	32	94	2026-12-14
+Ajani Unrelenting	outside	1.358	0.379	2400	0.593	0.151	5600	0.822	0.155	32	94	2026-12-14
+Ajani, Caller of the Pride	outside	1.858	0.376	2400	0.521	0.148	5600	0.923	0.153	32	94	2026-12-14
+Cosmic Cube	outside	1.442	0.347	2400	0.682	0.144	5600	0.910	0.145	32	94	2026-12-14
+Return to the Light Realms	outside	1.483	0.339	2400	1.004	0.168	5600	1.148	0.156	32	94	2026-12-14
+The Arkenstone	outside	2.525	0.404	2400	0.700	0.161	5600	1.248	0.165	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	3.775	0.455	2400	1.164	0.178	5600	1.948	0.185	32	94	2026-12-14
+The Ten Rings	outside	2.900	0.400	2400	1.396	0.186	5600	1.848	0.177	32	94	2026-12-14
+Tidings of War	outside	0.400	0.316	2400	0.218	0.121	5600	0.272	0.127	32	94	2026-12-14
+Twinflame Tyrant	outside	1.108	0.346	2400	0.450	0.142	5600	0.648	0.144	32	94	2026-12-14
+Zetalpa, Primal Dawn	outside	3.733	0.433	2400	0.843	0.158	5600	1.710	0.171	32	94	2026-12-14

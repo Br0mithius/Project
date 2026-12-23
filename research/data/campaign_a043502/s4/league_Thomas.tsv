@@ -1,0 +1,11 @@
+# measure_commander: Thorin Oakenshield - deck research/data/campaign_a043502/inputs/decks/league_Thomas.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Hawkeye's Bow | Savannah Lions | Moment of Glory | Boltwave | Joust Through || Bilbo's Gambit | Sting, Bilbo's Sword | Stone by Sunlight | Speed, Young Avenger | Vow to Erebor || The Scarlet Witch | Agents of S.H.I.E.L.D. | Ultron, Artificial Malevolence | Agent 13, Sharon Carter | Angel of Vitality || S.H.I.E.L.D. Helicarrier | Twinblade Paladin | Traxos, Scourge Eternal | Exemplar of Light | Jazal Goldmane || Pyromancer's Goggles | Iron Hills Stalwart | Ingenious Leonin | Twinflame Tyrant | Avengers Assemble! || Austere Command | Gandalf, Spark Starter | Guarded Heir | Steel Hellkite | Shivan Dragon || Blasphemous Act | Ghalta the Immovable | Meteor Golem | Face Yourself | Kindred Judgment
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Captain Mar-Vell, Space-Born	own	0.317	0.317	2400	-0.014	0.114	5600	0.085	0.124	32	95	2026-12-14
+Darksteel Colossus	own	0.583	0.437	2400	0.100	0.162	5600	0.245	0.174	32	95	2026-12-14
+Dáin, Lord of the Iron Hills	own	0.583	0.389	2400	-0.129	0.129	5600	0.085	0.148	32	95	2026-12-14
+Helpful Hunter	own	0.808	0.347	2400	-0.164	0.118	5600	0.128	0.133	32	95	2026-12-14
+Artifist Acumen	outside	0.642	0.370	2400	0.064	0.112	5600	0.238	0.136	32	95	2026-12-14
+Krenko, Mob Boss	outside	0.850	0.341	2400	0.386	0.119	5600	0.525	0.132	32	95	2026-12-14
+Panther Pounce	outside	-0.358	0.322	2400	0.082	0.115	5600	-0.050	0.126	32	95	2026-12-14
+Valkyrie's Call	outside	1.558	0.365	2400	0.439	0.129	5600	0.775	0.142	32	95	2026-12-14

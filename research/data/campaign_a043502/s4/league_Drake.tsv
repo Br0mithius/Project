@@ -1,0 +1,17 @@
+# measure_commander: Tatyova, Benthic Druid - deck research/data/campaign_a043502/inputs/decks/league_Drake.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Aerial Doombot | Fishing Pole | Bushwhack | Go Nuts! | Aegis Turtle || Knight of Wundagore | Claim the Kingdom | Guardian of the Halls | Elementalist Adept | Plunder the Trollshaws || Hulkling, Burgeoning Bruiser | Dictate of Kruphix | Inspiration from Beyond | Starlight Snare | Epic Fight || Thranduil, Sindarin Liege | Leyline Axe | Traxos, Academy Guardian | Radagast of Rhosgobel | Hexhaven Invigorator || Elfsworn Giant | Wrecking Gecko | Wiccan, Rising Magician | Edgar, Moonlit Sovereign | Overrun || Time Stop | Affectionate Indrik | The Thing, Ben Grimm | Arcanis the Omnipotent | Quakestrider Ceratops || Darksteel Colossus | Ghalta, Primal Hunger | Worlds Within Worlds | Multiversal Incursion | Gate Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Prime Speaker Zegana	own	-2.275	0.740	2400	-0.821	0.369	5600	-1.257	0.341	32	95	2026-12-14
+The Ten Rings	own	0.242	0.621	2400	-0.279	0.323	5600	-0.122	0.293	32	95	2026-12-14
+Way of the Paradox	own	1.392	0.544	2400	0.496	0.287	5600	0.765	0.259	32	95	2026-12-14
+Curator of Destinies	outside	0.842	0.612	2400	-0.154	0.304	5600	0.145	0.281	32	95	2026-12-14
+Finale of Revelation	outside	0.217	0.563	2400	-0.279	0.276	5600	-0.130	0.256	32	95	2026-12-14
+Fynn, the Fangbearer	outside	2.550	0.561	2400	1.346	0.300	5600	1.708	0.269	32	95	2026-12-14
+Ghalta the Unstoppable	outside	3.258	0.591	2400	1.454	0.313	5600	1.995	0.282	32	95	2026-12-14
+Kaito, Cunning Infiltrator	outside	2.967	0.582	2400	2.025	0.328	5600	2.308	0.289	32	95	2026-12-14
+Koma, World-Eater	outside	3.467	0.596	2400	1.704	0.313	5600	2.232	0.283	32	95	2026-12-14
+Loot, Exuberant Explorer	outside	0.800	0.589	2400	1.257	0.307	5600	1.120	0.278	32	95	2026-12-14
+Preposterous Proportions	outside	2.592	0.616	2400	1.454	0.317	5600	1.795	0.289	32	95	2026-12-14
+Pym Particles	outside	1.800	0.570	2400	0.650	0.296	5600	0.995	0.268	32	95	2026-12-14
+Restorative Technique	outside	1.383	0.573	2400	0.561	0.290	5600	0.808	0.266	32	95	2026-12-14
+Uncover the Moon-Letters	outside	-1.242	0.547	2400	0.686	0.317	5600	0.108	0.276	32	95	2026-12-14

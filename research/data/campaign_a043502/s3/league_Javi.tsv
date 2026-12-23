@@ -1,0 +1,23 @@
+# measure_commander: Super-Skrull - deck research/data/campaign_a043502/inputs/decks/league_Javi.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Blessed Ghoul | Dark Matter Manipulator | Rick Jones, Destined Sidekick | Well-Worn Spatula | Helicarrier Strike || Take Up the Shield | Resolute Reinforcements | Zul Ashur, Lich Lord | Woodland Weavemaster | Felidar Cub || Thrashing Brontodon | The Mountain-king's Return | My Precious | Memory Trap | Velvetwing Butterflies || Wildheart Invoker | Vanguard Seraph | Head of the Hunt | Angel of Finality | Fiendish Panda || The Notary Hobbits | Garruk, Veiled Butcher | Herald of Faith | Massacre Girl, Most Wanted | Regal Caracal || Cantankerous Keepers | Kwia Vigorbloom | Biogenic Upgrade | Archive Arbiter | Primeval Bounty || Kindred Judgment | Herald of Eternal Dawn | Return to the Light Realms | The Ten Rings | Gate Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Austere Command	own	-0.167	0.286	2400	0.068	0.131	5600	-0.003	0.125	32	94	2026-12-14
+Bilbo Baggins, Burglar	own	-0.267	0.176	2400	0.036	0.116	5600	-0.055	0.097	32	94	2026-12-14
+Celebrate the Mountain-king	own	-0.250	0.273	2400	0.229	0.161	5600	0.085	0.140	32	94	2026-12-14
+Doctor Doom	own	-0.483	0.250	2400	0.011	0.151	5600	-0.137	0.130	32	94	2026-12-14
+Druid of the Cowl	own	0.575	0.267	2400	-0.036	0.121	5600	0.148	0.117	32	94	2026-12-14
+Hapatra, the Desert Fang	own	0.425	0.264	2400	0.375	0.136	5600	0.390	0.124	32	94	2026-12-14
+Imperious Perfect	own	-0.658	0.175	2400	0.096	0.114	5600	-0.130	0.096	32	94	2026-12-14
+Mirkwood Pathmaker	own	-0.417	0.178	2400	0.146	0.112	5600	-0.023	0.095	32	94	2026-12-14
+Opt	own	0.183	0.247	2400	0.075	0.120	5600	0.108	0.112	32	94	2026-12-14
+Swords to Plowshares	own	0.275	0.277	2400	0.025	0.145	5600	0.100	0.131	32	94	2026-12-14
+A.I.M. Synthoids	outside	0.183	0.197	2400	0.189	0.111	5600	0.188	0.098	32	94	2026-12-14
+Bloodthirsty Conqueror	outside	3.558	0.384	2400	1.296	0.169	5600	1.975	0.165	32	94	2026-12-14
+Gleaming Barrier	outside	0.350	0.208	2400	0.100	0.107	5600	0.175	0.098	32	94	2026-12-14
+Greenhouse Propagator	outside	0.725	0.261	2400	0.100	0.117	5600	0.287	0.113	32	94	2026-12-14
+Herald of Eternal Dawn	outside	1.433	0.299	2400	0.493	0.134	5600	0.775	0.130	32	94	2026-12-14
+Hexhaven Invigorator	outside	1.308	0.274	2400	0.314	0.127	5600	0.613	0.121	32	94	2026-12-14
+Kwia Vigorbloom	outside	2.225	0.335	2400	0.600	0.147	5600	1.088	0.144	32	94	2026-12-14
+Sire of Seven Deaths	outside	2.808	0.357	2400	0.814	0.156	5600	1.413	0.153	32	94	2026-12-14
+Super-Adaptoid	outside	0.975	0.258	2400	0.939	0.155	5600	0.950	0.133	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	3.017	0.377	2400	1.029	0.167	5600	1.625	0.163	32	94	2026-12-14

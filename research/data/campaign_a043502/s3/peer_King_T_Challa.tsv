@@ -1,0 +1,23 @@
+# measure_commander: King T'Challa - deck research/data/campaign_a043502/inputs/decks/peer_King_T_Challa.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Agent Maria Hill | Most Decrepit Old Bird | Fleeting Distraction | Goblin Firebomb | Stature, Size Shifter || Medic's Kitesail | Brave Brawler | Iron Hills Blacksmith | Gleaming Splendor | Mystic Archaeologist || Dazzling Angel | Velvetwing Butterflies | Gateway Sneak | Atlantean Cavalry | Quake, Agent of S.H.I.E.L.D. || Traxos, Scourge Eternal | Homunculus Horde | Micromancer | Prayer of Binding | Lightshell Duo || Invisible Woman, Sue Storm | Yargle, Goliath of Otaria | Way of the Mind Sculptor | Gandalf, Wandering Wizard | Jace, Reality Sculptor || Time Stop | Extravagant Replication | Arcanis the Omnipotent | Austere Command | Archway Angel || Return to the Light Realms | Kindred Judgment | Emrakul, the Exigent Doom | Tolarian Terror | Atlantis Attacks
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arcane Epiphany	own	1.083	0.557	2400	0.918	0.381	5600	0.967	0.315	32	94	2026-12-14
+Cloudblazer	own	1.675	0.621	2400	1.489	0.409	5600	1.545	0.342	32	94	2026-12-14
+Giant's Boulder	own	-1.667	0.615	2400	-0.450	0.403	5600	-0.815	0.337	32	94	2026-12-14
+Inspiring Overseer	own	1.383	0.499	2400	1.100	0.349	5600	1.185	0.287	32	94	2026-12-14
+Justice, Vance Astrovik	own	0.658	0.593	2400	0.586	0.381	5600	0.608	0.321	32	94	2026-12-14
+Lyra, Tolarian Archangel	own	0.658	0.581	2400	0.564	0.360	5600	0.592	0.306	32	94	2026-12-14
+Mind Stone	own	1.442	0.648	2400	0.886	0.421	5600	1.053	0.353	32	94	2026-12-14
+Prophesied End	own	-0.225	0.639	2400	0.114	0.426	5600	0.012	0.354	32	94	2026-12-14
+Shipwreck Dowser	own	1.008	0.562	2400	0.693	0.387	5600	0.788	0.319	32	94	2026-12-14
+Valorous Stance	own	0.833	0.559	2400	0.279	0.386	5600	0.445	0.318	32	94	2026-12-14
+Chart a Course	outside	1.233	0.540	2400	1.011	0.364	5600	1.077	0.302	32	94	2026-12-14
+Emrakul, the Exigent Doom	outside	2.358	0.518	2400	3.314	0.381	5600	3.027	0.308	32	94	2026-12-14
+Guiding Hydra	outside	0.233	0.529	2400	-0.239	0.358	5600	-0.097	0.297	32	94	2026-12-14
+H.E.R.B.I.E. Scout Unit	outside	1.817	0.511	2400	1.171	0.340	5600	1.365	0.283	32	94	2026-12-14
+Multiversal Incursion	outside	3.983	0.557	2400	3.225	0.388	5600	3.452	0.319	32	94	2026-12-14
+Return to the Light Realms	outside	2.108	0.504	2400	6.279	0.416	5600	5.028	0.328	32	94	2026-12-14
+Sting, Bilbo's Sword	outside	0.817	0.509	2400	0.850	0.348	5600	0.840	0.288	32	94	2026-12-14
+Super-Adaptoid	outside	3.233	0.540	2400	3.993	0.385	5600	3.765	0.314	32	94	2026-12-14
+Take Up the Shield	outside	0.067	0.486	2400	0.350	0.332	5600	0.265	0.274	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	6.983	0.640	2400	5.368	0.435	5600	5.852	0.360	32	94	2026-12-14

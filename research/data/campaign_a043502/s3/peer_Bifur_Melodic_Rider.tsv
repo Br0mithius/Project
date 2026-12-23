@@ -1,0 +1,23 @@
+# measure_commander: Bifur, Melodic Rider - deck research/data/campaign_a043502/inputs/decks/peer_Bifur_Melodic_Rider.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Divine Resilience | Eye of Jace | Stark Industries Executive | Panther Pounce | Bofur, Reliable Guardian || Nori, Teller of Tales | Obliterating Bolt | Raft Security Officer | Bilbo's Gambit | Vision of Love || Cultivator's Caravan | Command the Stage | Yoshimaru, Beloved Companion | Danitha, Sword of Hope | Make a Stand || Thorin, Mountain-king | Getaway Barrel | Angel of Finality | S.H.I.E.L.D. Helicarrier | Luke Cage, Power Man || Jiang Yanggu, Alone | Gratuitous Violence | Regal Caracal | Syr Alin, the Lion's Claw | Fateshaper Aspirant || Aurelia, the Warleader | Desert Were-Worm | Gandalf, Spark Starter | Steel Hellkite | Shivan Dragon || Face Yourself | Emrakul, the Exigent Doom | Gate Colossus | Craterclaw Colossus | Herald of Eternal Dawn
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Archive Arbiter	own	0.033	0.410	2400	0.232	0.160	5600	0.173	0.166	32	94	2026-12-14
+Exemplar of Light	own	0.258	0.420	2400	0.157	0.152	5600	0.188	0.165	32	94	2026-12-14
+HULK SMASH!	own	-0.242	0.421	2400	0.311	0.158	5600	0.145	0.168	32	94	2026-12-14
+Linden, the Steadfast Queen	own	0.525	0.338	2400	0.221	0.132	5600	0.312	0.137	32	94	2026-12-14
+Political Triumph	own	0.333	0.386	2400	0.400	0.156	5600	0.380	0.159	32	94	2026-12-14
+Sure Strike	own	0.058	0.362	2400	-0.071	0.142	5600	-0.032	0.147	32	94	2026-12-14
+Thor Odinson	own	0.033	0.409	2400	0.061	0.160	5600	0.053	0.166	32	94	2026-12-14
+Thorin Oakenshield	own	-0.150	0.414	2400	0.050	0.157	5600	-0.010	0.166	32	94	2026-12-14
+Thrill of Possibility	own	0.233	0.394	2400	0.236	0.154	5600	0.235	0.160	32	94	2026-12-14
+Valkyrie's Call	own	0.300	0.387	2400	0.332	0.164	5600	0.322	0.163	32	94	2026-12-14
+Campus Crier	outside	-0.017	0.346	2400	-0.104	0.114	5600	-0.078	0.131	32	94	2026-12-14
+Cosmic Cube	outside	1.358	0.353	2400	0.843	0.163	5600	0.998	0.156	32	94	2026-12-14
+Dazzling Angel	outside	0.983	0.338	2400	0.021	0.121	5600	0.310	0.132	32	94	2026-12-14
+Emrakul, the Exigent Doom	outside	1.483	0.383	2400	1.004	0.174	5600	1.148	0.167	32	94	2026-12-14
+Heraldic Banner	outside	0.900	0.422	2400	0.200	0.142	5600	0.410	0.161	32	94	2026-12-14
+Kíli the Resourceful	outside	0.983	0.402	2400	0.539	0.168	5600	0.673	0.168	32	94	2026-12-14
+Scrawling Crawler	outside	0.900	0.371	2400	1.039	0.181	5600	0.997	0.169	32	94	2026-12-14
+Sire of Seven Deaths	outside	3.400	0.469	2400	0.736	0.174	5600	1.535	0.186	32	94	2026-12-14
+The Ten Rings	outside	1.483	0.395	2400	1.254	0.183	5600	1.323	0.175	32	94	2026-12-14
+Thought Vessel	outside	0.650	0.392	2400	0.450	0.148	5600	0.510	0.157	32	94	2026-12-14

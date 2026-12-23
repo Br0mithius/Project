@@ -1,0 +1,11 @@
+# measure_commander: Smaug, Wicked Worm - deck research/data/campaign_a043502/inputs/decks/league_Will.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Boltwave | Soul-Guide Lantern | Frenzied Goblin | Giant's Boulder | Undying Malice || Offer Immortality | Dark Deed | Macabre Waltz | Knight of Malice | Pilfer || Iron Fist, Living Weapon | Iron Man Armor | Chaos Warp | Pyre Rhymer | Hallway Heckler || Robot Domination | Heartstring Puller | Battle-Rattle Shaman | Sower of Chaos | Hidetsugu's Second Rite || Bolg of the North | Tragic Banshee | Arc Reactor | Massacre Girl, Most Wanted | Gorehorn Raider || Red Hulk | Archive Arbiter | Ajani Unrelenting | Gandalf, Spark Starter | Arbiter of Woe || Smaug, the Great Calamity | Dragon Mage | Craterclaw Colossus | The Ten Rings | Blasphemous Act
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Marauding Blight-Priest	own	1.258	0.377	2400	1.879	0.259	5600	1.693	0.214	32	95	2026-12-14
+Rank Rat	own	1.650	0.501	2400	0.779	0.322	5600	1.040	0.271	32	95	2026-12-14
+Ajani Unrelenting	outside	1.767	0.590	2400	1.996	0.385	5600	1.927	0.322	32	95	2026-12-14
+Extended Absence	outside	1.267	0.451	2400	0.461	0.289	5600	0.702	0.243	32	95	2026-12-14
+Liliana, Dreadhorde General	outside	0.517	0.488	2400	1.532	0.321	5600	1.227	0.268	32	95	2026-12-14
+Nullpriest of Oblivion	outside	0.808	0.500	2400	1.568	0.305	5600	1.340	0.261	32	95	2026-12-14
+Scrawling Crawler	outside	2.433	0.459	2400	1.889	0.279	5600	2.053	0.239	32	95	2026-12-14
+The Ten Rings	outside	1.683	0.439	2400	1.889	0.291	5600	1.827	0.243	32	95	2026-12-14

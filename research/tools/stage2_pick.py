@@ -2,14 +2,16 @@
 """Stage 2 of the per-commander campaign: which cards get more games, by rules fixed before
 any data was seen (research/ROADMAP.md, "Card values by commander").
 
-    stage2_pick.py <stage-1 dir> <out dir>
+    stage2_pick.py <stage-1 dir> <out dir> [--also <tsv with a card column>]
 
 <stage-1 dir> holds one measure_commander TSV per deck (<deck>.tsv). For each deck, writes
 <out dir>/<deck>.txt: the cards to measure again on fresh games. A card is picked in a deck
 when any of these holds:
   (a) its values disagree between decks: I^2 > 50% or tau > 0.5 points (all its decks);
   (b) it is among the deck's 25 highest values (contenders for that deck);
-  (c) its value there deviates from its random-effects average by |z| >= 3 (to confirm).
+  (c) its value there deviates from its random-effects average by |z| >= 3 (to confirm);
+  (d) with `--also`: it is in that list (cards an engine fix changed, which have no older values
+      to pool with: research/data/effect_changes.tsv).
 Prints how many cards each rule picked.
 """
 import csv
@@ -55,6 +57,13 @@ def main():
         top = sorted(cards, key=lambda c: -cards[c][0])[:TOP]
         picks[d].update(top)
         why["(b) top of the deck"] += len(top)
+    if "--also" in sys.argv:
+        with open(sys.argv[sys.argv.index("--also") + 1]) as f:
+            also = {r["card"] for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t")}
+        for d, cards in decks.items():
+            here = also & set(cards)
+            picks[d].update(here)
+            why["(d) changed by an engine fix"] += len(here)
     os.makedirs(out, exist_ok=True)
     total = 0
     for d in decks:

@@ -1,0 +1,7 @@
+# measure_commander: Thanos, the Mad Titan - deck research/data/campaign_a043502/inputs/decks/peer_Thanos_the_Mad_Titan.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Super Intelligence | Eaten Alive | Divine Resilience | Bushwhack | Whiplash, Vengeful Engineer || Scorching Dragonfire | Run Away Together | Wargling | Courageous Goblin | Goblin Plate Mail || Loot, the Nexus | Mindseeker Oculus | Seismic Rupture | Mindsparker | Dropkick Bomber || Radagast of Rhosgobel | Squad Rallier | Vanguard Seraph | Titanbones, Towering Heart | Alien Invasion || Jace, Reality Sculptor | Yargle, Glutton of Urborg | Hungering Puppetbeast | Misty Mountains Raider | Blasphemous Edict || Arcanis the Omnipotent | Self-Reflection | River's Rebuke | Apex Witchstalker | Extravagant Replication || Terror of Mount Velus | Stone-Giant of High Pass | Atlantis Attacks | Return to the Light Realms | Darksteel Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Chandra, Flameshaper	outside	1.958	0.445	2400	1.764	0.301	5600	1.822	0.249	32	95	2026-12-14
+Doubling Season	outside	0.000	0.394	2400	-0.271	0.247	5600	-0.190	0.210	32	95	2026-12-14
+Inside Information	outside	0.458	0.449	2400	1.818	0.306	5600	1.410	0.253	32	95	2026-12-14
+Valkyrie's Call	outside	1.167	0.420	2400	1.371	0.282	5600	1.310	0.235	32	95	2026-12-14

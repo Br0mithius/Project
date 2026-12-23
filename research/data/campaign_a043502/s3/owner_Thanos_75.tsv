@@ -1,0 +1,23 @@
+# measure_commander: Thanos, the Mad Titan - deck research/data/campaign_a043502/inputs/decks/owner_Thanos_75.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Serpent Specialist | Basilisk Collar | Healer's Hawk | Heartwood Crafter | Expedition Map || Thrór's Map | Obliterating Bolt | Dáin's Company | Terminal Criticism | Bear Cub || Unflinching Courage | Dori, Bearer of Friends | Tribute to Hunger | Reclamation Sage | Sylvan Scavenging || Hawkeye, Young Avenger | Squad Rallier | The Theorist, Jace Beleren | Halana and Alena, Partners | Violent Echoes || Painful Quandary | Ingenious Leonin | Awaken the Inferno | Twisted Fates | Large Bear || The Masters of Evil | Affectionate Indrik | Desert Were-Worm | Ramos, Dragon Engine | Rampaging Baloths || Preposterous Proportions | Gigantic Big Bear | Meteor Golem | Terror of Mount Velus | Rise of the Dark Realms
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Artifist Acumen	own	0.942	0.557	2400	0.325	0.308	5600	0.510	0.273	32	94	2026-12-14
+Ghalta the Immovable	own	0.067	0.443	2400	0.032	0.268	5600	0.043	0.230	32	94	2026-12-14
+Iron Man, Master of Machines	own	0.658	0.497	2400	0.064	0.297	5600	0.243	0.256	32	94	2026-12-14
+Lich's Relic	own	0.392	0.578	2400	0.789	0.315	5600	0.670	0.280	32	94	2026-12-14
+Murdock's Crusade	own	-0.300	0.512	2400	0.307	0.295	5600	0.125	0.258	32	94	2026-12-14
+Ninja of the Hand	own	-0.525	0.422	2400	0.107	0.250	5600	-0.083	0.216	32	94	2026-12-14
+Political Triumph	own	0.558	0.524	2400	0.811	0.289	5600	0.735	0.256	32	94	2026-12-14
+Saheeli, Jewel of Avishkar	own	-0.258	0.427	2400	-0.868	0.277	5600	-0.685	0.232	32	94	2026-12-14
+She-Hulk, Jade Defender	own	0.558	0.474	2400	0.093	0.305	5600	0.233	0.256	32	94	2026-12-14
+Stony-Voiced Goblins	own	0.900	0.519	2400	0.200	0.278	5600	0.410	0.249	32	94	2026-12-14
+Crossbones, Malicious Mercenary	outside	-0.133	0.427	2400	-0.446	0.240	5600	-0.352	0.211	32	94	2026-12-14
+HYDRA Troopers	outside	-0.342	0.426	2400	-0.161	0.232	5600	-0.215	0.207	32	94	2026-12-14
+Hydraulic Helper	outside	-0.508	0.467	2400	0.071	0.243	5600	-0.103	0.221	32	94	2026-12-14
+Predictive Preparations	outside	0.075	0.382	2400	-0.375	0.214	5600	-0.240	0.189	32	94	2026-12-14
+Super Suit	outside	-0.717	0.383	2400	-0.571	0.227	5600	-0.615	0.196	32	94	2026-12-14
+Thor Odinson	outside	0.117	0.385	2400	-0.054	0.236	5600	-0.002	0.201	32	94	2026-12-14
+Unsummon	outside	0.075	0.446	2400	-0.054	0.255	5600	-0.015	0.223	32	94	2026-12-14
+Vigorbloom Vanguard	outside	0.700	0.454	2400	0.161	0.241	5600	0.323	0.217	32	94	2026-12-14
+Warrior's Blades	outside	0.533	0.437	2400	-0.393	0.243	5600	-0.115	0.215	32	94	2026-12-14
+Way of the Deathbringer	outside	0.075	0.423	2400	0.464	0.253	5600	0.348	0.218	32	94	2026-12-14
