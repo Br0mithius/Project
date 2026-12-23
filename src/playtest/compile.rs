@@ -1001,6 +1001,8 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
+    "that you've put one or more +1/+1 counters on this turn",
+    "~ becomes a ",
     " alone",
     " and gains \"",
     " attacks while ",
@@ -6974,6 +6976,21 @@ pub fn compile(card: &Card) -> SimCard {
                     .into_iter()
                     .filter(|a| matches!(a.trig, Trig::Loyalty(_))),
             );
+        }
+    }
+    // "Each creature you control that you've put one or more +1/+1 counters on this turn has
+    // hexproof" (Kid Loki): "this turn" belongs to the counters (`recalc` checks them), and a
+    // counter that is gone since still counts.
+    for a in abilities.iter_mut().filter(|a| {
+        a.trig == Trig::Static
+            && a.text.contains("that you've put one or more +1/+1 counters on this turn")
+    }) {
+        for e in a.effects.iter_mut() {
+            if let Effect::Grant { until_eot, to, .. } = e {
+                *until_eot = false;
+                to.restr = Default::default();
+                to.restricted = false;
+            }
         }
     }
     // "Enchanted creature loses all abilities and is a 1/1 Skeleton", "... loses all

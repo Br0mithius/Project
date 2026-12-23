@@ -6844,7 +6844,7 @@ ABILITIES:
   Static: "each creature you control that you've put one or more +1/+1 counters on this turn has hexproof."
       (static: shown under "On entering")
   Event(Draw, Filter { yours: Some(true), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [the second card drawn each turn]: "whenever you draw your second card each turn, put a +1/+1 counter on ~."
-      -> Your Kid Loki: 1/1 -> 2/2, +1/+1 counters +1
+      -> Your Kid Loki: 1/1 -> 2/2, +1/+1 counters +1, gains hexproof
 
 Killmonger, Scourge of Wakanda | {2}{B}{G} | Legendary Creature — Human Mercenary Villain | 3/3
 TEXT: When Killmonger enters, you may sacrifice another creature. When you do, destroy target nonland permanent an opponent controls. / As long as there are two or more creature cards in your graveyard, Killmonger gets +2/+1.
@@ -9354,7 +9354,7 @@ TEXT: During your turn, equipped creature gets +2/+0 and has first strike. (It d
 SIM: equip {2}
 On entering (attached to your Bear):
       itself: 
-      -> (nothing changes)
+      -> Your Bear: 2/2 -> 4/2, gains first strike
 ABILITIES:
   Static [only if MyTurn]: "during your turn, equipped creature gets +2/+0 and has first strike."
       (static: shown under "On entering")
