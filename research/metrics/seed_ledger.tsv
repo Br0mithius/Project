@@ -427,7 +427,7 @@ identity	7821	7822	SIM 69 at 7100f8e (reviewer): league and peer logs vs main e7
 gate	1124	1125	SIM 69 at 7100f8e (reviewer): Thanos 75 paired gate vs main e7dc276	2026-12-23	-1.08 and +0.28, main -1.09 and +0.28
 hero	9526	9526	SIM 69 at 7100f8e (reviewer): Thanos 75 hero vs main e7dc276	2026-12-23	18.98 vs 18.98
 hero	9527	9527	SIM 69 at 7100f8e (reviewer): Bolt Bend in the list of Will, 20k vs main e7dc276	2026-12-23	Will 29.68 vs 29.71, Thanos seat 46.95 vs 46.98
-policy_ab	110001	110008	pilot_vs_ref_pts on SIM 69 (author, pilot thread): REF = bits 64-68,72,73,74 off, panel T75/Drake/Will/JD/Andrew/Spencer, 6000 games	2026-12-23	pre-stated 21:10 UTC, result pending
+policy_ab	110001	110008	pilot_vs_ref_pts on SIM 69 (author, pilot thread): REF = bits 64-68,72,73,74 off, panel T75/Drake/Will/JD/Andrew/Spencer, 6000 games	2026-12-23	+0.230 +- 0.055, 7 of 8 positive
 policy_ab	110011	110040	Look-ahead bot screens (author, pilot thread): LOOKAHEAD bit 76, one seat, setting grid	2026-12-23	exploration only, never quoted as a confirmed gain
 fuzz	790	790	23 Dec audit: ci human_fuzz 300 on main cb757a2 (SIM 69), Thanos 75, Will, Drake, John	2026-12-23	0 failures
 campaign	100	103	next card-value campaign CLAIM: stages 1-4, --typical-seed 3 (research/card_values_campaign_plan.md)	2026-12-23	next campaign from 104
