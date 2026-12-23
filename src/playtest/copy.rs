@@ -357,6 +357,17 @@ impl<'a> Game<'a> {
         stop
     }
 
+    /// A point a copy can play on from: before each bot main phase action, and before the
+    /// land of a turn an opponent runs. Adds a copy to `Game::mains`, if they are kept.
+    pub(super) fn keep_copy(&mut self) {
+        #[cfg(feature = "verify-copy")]
+        self.swap_for_copy();
+        if self.mains.is_some() {
+            let c = self.copy();
+            self.mains.as_mut().unwrap().push(c);
+        }
+    }
+
     /// `--features verify-copy`: goes on as a copy of itself.
     #[cfg(feature = "verify-copy")]
     pub(super) fn swap_for_copy(&mut self) {
@@ -729,19 +740,29 @@ mod tests {
         g.mains = Some(Vec::new());
         play(&mut g);
         let mains = g.mains.take().unwrap();
-        let mut c = mains[0].copy();
-        c.ext.at.place = Place::Hijacked;
-        c.players[0].hand = vec![15, 0, 0];
-        c.players[0].extra_combats = 0;
+        // The turn after player 0's first main phase began, run by an opponent.
+        let mut g = mains[0].copy();
+        g.players[0].hand = vec![15, 0, 0];
+        g.players[0].extra_combats = 0;
+        g.players[0].hijacked = true;
+        g.mains = Some(Vec::new());
+        g.take_turn(0, false);
+        let kept = g.mains.take().unwrap();
+        assert_eq!(kept.len(), 1, "one point to play on from, and no bot main phase");
+        let m = &kept[0];
+        assert_eq!(m.ext.at.place, Place::Hijacked);
         let lands = |c: &Game| {
             let mine = |x: &&Perm| x.ctrl == 0 && x.is(T_LAND);
             c.perms.iter().filter(mine).count()
         };
-        let before = (lands(&c), c.perms.len());
+        let mut c = m.copy();
         assert_eq!(c.play_on(Until::TurnEnd), None);
-        // Its land and nothing else: no spell, no combat.
-        assert_eq!((lands(&c), c.perms.len()), (before.0 + 1, before.1 + 1));
-        assert_eq!(c.ext.at.combats, mains[0].ext.at.combats);
-        assert_eq!(c.ext.at.place, Place::NotMain);
+        // Its land and nothing else: no spell, no combat. The same as in the game itself.
+        for c in [&c, &g] {
+            assert_eq!((lands(c), c.perms.len()), (lands(m) + 1, m.perms.len() + 1));
+            assert_eq!(c.ext.at.combats, m.ext.at.combats);
+            assert_eq!(c.ext.at.place, Place::NotMain);
+            assert_eq!(c.players[0].hand, g.players[0].hand);
+        }
     }
 }

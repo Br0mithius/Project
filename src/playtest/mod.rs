@@ -4282,6 +4282,7 @@ impl<'a> Game<'a> {
         if hijacked {
             self.ext.at.place = Place::Hijacked;
             self.priority_window();
+            self.keep_copy();
             self.hijacked_main(a);
         } else {
             self.phase_triggers(a, Phase::Main);

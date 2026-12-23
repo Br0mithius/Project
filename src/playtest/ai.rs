@@ -7221,12 +7221,7 @@ fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
-        #[cfg(feature = "verify-copy")]
-        g.swap_for_copy();
-        if g.mains.is_some() {
-            let c = g.copy();
-            g.mains.as_mut().unwrap().push(c);
-        }
+        g.keep_copy();
         g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;

@@ -13479,7 +13479,10 @@ fn recalc_runs_when_what_a_card_reads_changes() {
 /// `Game::lists_read` watches.
 #[test]
 fn recalc_runs_for_stories_emblems_and_lasting_effects() {
-    let d = prep_db(&db(), &["Thorin Oakenshield", "Whiplash Wordsmith", "Forest"]);
+    let d = prep_db(
+        &db(),
+        &["Thorin Oakenshield", "Whiplash Wordsmith", "Forest", "Fíli the Pathfinder"],
+    );
     // Changes something (`change`) on a settled board and says how many recalcs were skipped
     // in the one call after it.
     fn skipped(g: &mut Game, change: impl Fn(&mut Game)) -> u64 {
@@ -13491,6 +13494,13 @@ fn recalc_runs_for_stories_emblems_and_lasting_effects() {
         g.recalc();
         recalc_skips() - n
     }
+    // The condition alone (Fíli: +1/+1 with an enduring story), then Thorin's wards.
+    let mut g = game(&[&d, &d]);
+    let fili = put(&mut g, 0, 3);
+    let p = perm(&g, fili).p;
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!(perm(&g, fili).p, p + 1);
+
     let mut g = game(&[&d, &d]);
     let thorin = put(&mut g, 0, 0);
     let vampire = put(&mut g, 0, 1);
