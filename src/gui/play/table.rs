@@ -189,6 +189,18 @@ fn on_object(a: &ActOption, name: &str, perm: Option<u32>) -> bool {
     }
 }
 
+/// A tap on a card when `open` is showing: None opens the card; on the card already open,
+/// its only action, or nothing (just close) when it has none or several.
+fn second_tap(open: Option<&Inspect>, i: &Inspect) -> Option<Option<Answer>> {
+    if open.is_none_or(|o| o.key != i.key) {
+        return None;
+    }
+    Some(match i.items.as_slice() {
+        [(_, a)] => Some(a.clone()),
+        _ => None,
+    })
+}
+
 fn hand_card(db: &crate::db::CardDb, name: &str) -> Card {
     db.get(name).cloned().unwrap_or_else(|| Card {
         name: name.to_string(),
@@ -671,7 +683,7 @@ impl GuiApp {
             .show(ctx, |ui| {
                 egui::Grid::new("keys").striped(true).show(ui, |ui| {
                     for (k, what) in [
-                        ("Space", "Pass / end the phase, confirm attacks and blocks, keep a hand, accept the suggested choice"),
+                        ("Space", "Pass / end the phase, confirm attacks and blocks, keep a hand, accept the suggested choice, pay from your untapped lands"),
                         ("B", "Let the bot decide this one"),
                         ("H", "Deep hint: play each option out and show how often it won"),
                         ("1 - 9", "Play the nth card in your hand"),
@@ -1680,8 +1692,11 @@ impl GuiApp {
                         .get(d)
                         .and_then(|s| s.split_whitespace().next())
                         .unwrap_or("?");
+                    // Below the counters on a small card, where the two would overlap.
+                    let marked = x.commander || x.counters != 0 || x.other_counters > 0;
+                    let down = if w < 70.0 && marked { small.size + 6.0 } else { 0.0 };
                     let r = Rect::from_min_size(
-                        rect.left_top() + vec2(2.0, 2.0),
+                        rect.left_top() + vec2(2.0, 2.0 + down),
                         vec2(w * 0.5, w * 0.22),
                     );
                     painter.rect_filled(r, CornerRadius::from(3.0), ATTACK);
@@ -1969,10 +1984,10 @@ impl GuiApp {
                         let t = self.play.attack_target;
                         self.play.attacks.iter_mut().for_each(|a| *a = Some(t));
                     }
-                    if ui.button(if phone { "None" } else { "No attack" }).clicked() {
+                    if ui.button("No attack").clicked() {
                         clicks.push(Click::Send(Answer::Attacks(Vec::new())));
                     }
-                    if ui.button(if phone { "Bot decides" } else { "Bot's attack" }).clicked() {
+                    if ui.button(if phone { "Bot picks" } else { "Bot's attack" }).clicked() {
                         clicks.push(Click::Send(Answer::Auto));
                     }
                 }
@@ -2470,12 +2485,10 @@ impl GuiApp {
     /// Opens a card to read, or - when it is already open and can do just one thing - does
     /// that (tap to read, tap again to play).
     fn open_inspect(&mut self, i: Inspect) {
-        let again = self.play.inspect.as_ref().is_some_and(|o| o.key == i.key);
-        self.play.inspect = None;
-        match i.items.as_slice() {
-            [(_, a)] if again => self.play_send(a.clone()),
-            _ if again => {}
-            _ => self.play.inspect = Some(i),
+        match second_tap(self.play.inspect.take().as_ref(), &i) {
+            None => self.play.inspect = Some(i),
+            Some(Some(a)) => self.play_send(a),
+            Some(None) => {}
         }
     }
 
@@ -2515,23 +2528,28 @@ impl GuiApp {
                         );
                         ui.vertical(|ui| {
                             ui.set_width(ui.available_width());
-                            ui.label(RichText::new(&i.card.name).strong());
+                            // The name, and the close button in the corner.
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                                close = ui.button("✖").on_hover_text("Close").clicked();
+                                ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
+                                    ui.add(egui::Label::new(RichText::new(&i.card.name).strong()).wrap());
+                                });
+                            });
                             if !i.note.is_empty() {
                                 ui.label(RichText::new(&i.note).small().weak());
                             }
-                            for (label, a) in &i.items {
-                                let b = egui::Button::new(RichText::new(label).strong()).wrap();
-                                if ui.add(b).clicked() {
-                                    send = Some(a.clone());
-                                }
-                            }
-                            if ui.button("Close").clicked() {
-                                close = true;
-                            }
+                            // The actions scroll with the text: a card with many (an equip
+                            // for each creature) would have covered the whole table.
                             ScrollArea::vertical()
                                 .id_salt("inspect_text")
                                 .max_height((w * CARD_RATIO - ui.min_rect().height()).max(90.0))
                                 .show(ui, |ui| {
+                                    for (label, a) in &i.items {
+                                        let b = egui::Button::new(RichText::new(label).strong()).wrap();
+                                        if ui.add(b).clicked() {
+                                            send = Some(a.clone());
+                                        }
+                                    }
                                     ui.label(RichText::new(i.card.front_text()).small());
                                     if let Some(b) = i.card.back_face() {
                                         ui.label(
@@ -2841,6 +2859,21 @@ mod tests {
         let cast = ActOption { label: "Cast Opt".into(), card: Some("Opt".into()), ..Default::default() };
         assert!(on_object(&cast, "Opt", None));
         assert!(on_object(&cast, "Opt", Some(3)), "options without a permanent go by name");
+    }
+
+    #[test]
+    fn a_second_tap_plays_only_the_open_card() {
+        let card = |key: &str, n: usize| Inspect {
+            card: Card::default(),
+            key: key.into(),
+            note: String::new(),
+            items: (0..n).map(|k| (format!("Cast {}", k), Answer::Pick(vec![k]))).collect(),
+        };
+        assert_eq!(second_tap(None, &card("a", 1)), None, "the first tap opens it");
+        assert_eq!(second_tap(Some(&card("a", 1)), &card("b", 1)), None, "another card opens");
+        assert_eq!(second_tap(Some(&card("a", 1)), &card("a", 1)), Some(Some(Answer::Pick(vec![0]))));
+        assert_eq!(second_tap(Some(&card("a", 0)), &card("a", 0)), Some(None), "nothing to do: it closes");
+        assert_eq!(second_tap(Some(&card("a", 2)), &card("a", 2)), Some(None), "several: use the buttons");
     }
 
     #[test]

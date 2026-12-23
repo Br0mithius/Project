@@ -476,12 +476,14 @@ impl GuiApp {
                     self.play.note_changes(&view);
                     self.play.view = Some(*view);
                     self.play.over = Some(winner);
+                    self.play.inspect = None;
                     self.save_game_record(winner, &transcript);
                     self.play.transcript = transcript;
                     self.play.ask = None;
                 }
                 FromEngine::Failed(msg) => {
                     self.play.failed = Some(msg);
+                    self.play.inspect = None;
                     self.play.ask = None;
                 }
             }
@@ -495,6 +497,10 @@ impl GuiApp {
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
+        // An opened card's buttons (and a menu's) are answers to this question only: left
+        // open, a tap on one would have answered a later question.
+        self.play.inspect = None;
+        self.play.menu = None;
         if let Some(h) = &self.play.handle {
             let _ = h.tx.send(ToEngine::Answer(a.clone()));
             self.play.pump_next = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
