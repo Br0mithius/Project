@@ -1001,8 +1001,6 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
-    "that you've put one or more +1/+1 counters on this turn",
-    "~ becomes a ",
     " alone",
     " and gains \"",
     " attacks while ",
@@ -1123,6 +1121,7 @@ pub const FACTS: &[&str] = &[
     "target player",
     "that many",
     "that much",
+    "that you've put one or more +1/+1 counters on this turn",
     "their first noncreature spell each turn",
     "this ability costs {1} less to activate for each ",
     "those creatures",
@@ -1134,6 +1133,7 @@ pub const FACTS: &[&str] = &[
     "up to",
     "up to three times",
     "up to two times",
+    "when that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1",
     "when that mana is spent to cast a red instant or sorcery",
     "whenever a land you control enters",
     "whenever one or more lands you control enter",
@@ -1151,6 +1151,7 @@ pub const FACTS: &[&str] = &[
     "you may cast ~ for as long as it remains exiled",
     "you put",
     "your next instant or sorcery",
+    "~ becomes a ",
     "~ can attack as though it didn't have defender",
     "~ can block an additional",
     "~ can block any number of creatures",
@@ -1434,6 +1435,132 @@ pub struct SimAbility {
     /// "... If it's a Zombie card, draw a card.": effects that need the card in question
     /// (the top card, the returned card, the destroyed permanent) to be of a kind.
     pub gate: Option<Gate>,
+    /// Answers read from the rest of it once, when first asked during play.
+    pub memo: AbMemo,
+}
+
+/// What a finished ability's text and effects say about its targets, worked out when first
+/// asked: the wordings that decide it are many, and the same few abilities are asked about
+/// thousands of times a game. A clone starts empty, so an ability copied to be changed
+/// (`reflexive_view`) answers for itself; one must not be changed after it was asked. Tests
+/// and `--features verify-facts` check every remembered answer.
+#[derive(Default)]
+pub struct AbMemo {
+    slots: std::sync::OnceLock<Option<Vec<HeldSlot>>>,
+    reflexive: std::sync::OnceLock<Option<Box<SimAbility>>>,
+    /// `TargetWords` of the whole text, then of each mode's.
+    words: std::sync::OnceLock<Vec<TargetWords>>,
+    body_free: std::sync::OnceLock<bool>,
+}
+
+impl Clone for AbMemo {
+    fn clone(&self) -> AbMemo {
+        AbMemo::default()
+    }
+}
+
+impl std::fmt::Debug for AbMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("AbMemo")
+    }
+}
+
+/// A `Slot` that owns its target.
+#[derive(Debug, Clone, PartialEq)]
+struct HeldSlot {
+    effect: usize,
+    target: crate::abilities::Target,
+    harmful: bool,
+    kind: SlotKind,
+}
+
+impl HeldSlot {
+    fn read(ab: &SimAbility) -> Option<Vec<HeldSlot>> {
+        let slots = announce_slots_or_gap(ab).ok()?;
+        let held = |s: &Slot| HeldSlot {
+            effect: s.effect,
+            target: *s.target,
+            harmful: s.harmful,
+            kind: s.kind,
+        };
+        Some(slots.iter().map(held).collect())
+    }
+}
+
+/// The questions `Game::effects_targets_exist` asks of an ability's text (or a mode's).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TargetWords {
+    pub target: bool,
+    pub first_optional: bool,
+    pub two_players: bool,
+    /// `returns_graveyard_card`, and not "this turn".
+    pub from_graveyard: bool,
+    pub fresh_card: bool,
+    pub second_target: bool,
+    pub exchanges: bool,
+    pub gives_away: bool,
+    pub up_to: bool,
+    /// The first target is a player.
+    pub first_player: bool,
+    /// "When you do" or "if you do".
+    pub later: bool,
+    pub fighter: bool,
+    /// How many times it says "target".
+    pub targets: u32,
+}
+
+impl TargetWords {
+    pub fn read(text: &str) -> TargetWords {
+        let first = text.find("target");
+        TargetWords {
+            target: first.is_some(),
+            first_optional: first_target_optional(text),
+            two_players: bounces_two_players_creatures(text),
+            from_graveyard: returns_graveyard_card(text) && !text.contains("this turn"),
+            fresh_card: exiles_a_fresh_creature_card(text),
+            second_target: copies_a_second_target(text),
+            exchanges: exchanges_two_targets(text),
+            gives_away: gives_a_target_away(text),
+            up_to: text.contains("up to"),
+            first_player: first.is_some_and(|k| {
+                ["target player", "target opponent"].iter().any(|w| text[k..].starts_with(w))
+            }),
+            later: text.contains("when you do") || text.contains("if you do"),
+            fighter: bites(text) || text.contains("target creature you control fights "),
+            targets: text.matches("target").count() as u32,
+        }
+    }
+}
+
+impl SimAbility {
+    /// `TargetWords` of `text`: remembered for its whole text and for what each mode says
+    /// (`mode_text`).
+    pub fn target_words(&self, text: &str) -> TargetWords {
+        let modes = if self.modal { self.mode_groups().len() } else { 0 };
+        let known = || std::iter::once(self.text.as_str()).chain((0..modes).map(|m| self.mode_text(m).0));
+        let Some(k) = known().position(|t| std::ptr::eq(t, text)) else {
+            return TargetWords::read(text);
+        };
+        let w = self.memo.words.get_or_init(|| known().map(TargetWords::read).collect())[k];
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(w, TargetWords::read(text), "target words of {text:?}");
+        w
+    }
+
+    /// What it does after its cost needs no target: it names none, or "up to one".
+    pub fn body_needs_no_target(&self) -> bool {
+        let read = || {
+            let body = match self.trig {
+                Trig::Activated { .. } => self.text.split_once(": ").map_or("", |x| x.1),
+                _ => self.text.as_str(),
+            };
+            !body.contains("target") || first_target_optional(body)
+        };
+        let free = *self.memo.body_free.get_or_init(read);
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(free, read(), "the targets of what {:?} does", self.text);
+        free
+    }
 }
 
 /// The one spell ability of an instant or sorcery whose targets are chosen as it is cast
@@ -1809,7 +1936,19 @@ fn after_trigger(body: &str) -> &str {
 /// `None` for abilities without that shape, and for those whose reflexive part reads what
 /// was paid ("that creature's power", "the discarded card"): those still do it all as
 /// they resolve.
-pub fn reflexive_view(ab: &SimAbility) -> Option<SimAbility> {
+pub fn reflexive_view(ab: &SimAbility) -> Option<&SimAbility> {
+    let view = ab.memo.reflexive.get_or_init(|| read_reflexive(ab).map(Box::new));
+    #[cfg(any(test, feature = "verify-facts"))]
+    assert_eq!(
+        format!("{view:?}"),
+        format!("{:?}", read_reflexive(ab)),
+        "the reflexive part of {:?}",
+        ab.text
+    );
+    view.as_deref()
+}
+
+fn read_reflexive(ab: &SimAbility) -> Option<SimAbility> {
     let first = reflexive_split(ab)?;
     let (_, _, rest) = reflexive_parts(&ab.text)?;
     let mut v = ab.clone();
@@ -2604,7 +2743,16 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// be followed by more of the same on that creature and "you gain N life"; a single target,
 /// no mode, condition, option or cost on resolution.
 pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
-    announce_slots_or_gap(ab).ok()
+    let held = ab.memo.slots.get_or_init(|| HeldSlot::read(ab));
+    #[cfg(any(test, feature = "verify-facts"))]
+    assert_eq!(*held, HeldSlot::read(ab), "announced targets of {:?}", ab.text);
+    let slots = held.as_ref()?.iter().map(|s| Slot {
+        effect: s.effect,
+        target: &s.target,
+        harmful: s.harmful,
+        kind: s.kind,
+    });
+    Some(slots.collect())
 }
 
 /// The targets the mode `view` (`SimAbility::mode_views`) chooses as it is announced: none
@@ -6201,6 +6349,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     && !matches!(w, When::Dies | When::Spell | When::Static),
                 pay: pay.clone(),
                 gate: gate_of(&a.text),
+                memo: Default::default(),
                 card_restr: crate::restrict::object_restr(&a.text),
             });
             instead.push(a.instead);

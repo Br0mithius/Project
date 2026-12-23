@@ -568,6 +568,7 @@ impl RecalcInputs {
         );
         let GameExtra {
             multi_block_cards: _,
+            flyer_bar_cards: _,
             destroying: _,
             attack_plains_pumps: _,
             counter_how: _,
@@ -2013,6 +2014,10 @@ pub struct GameExtra {
     pub wanted_side: std::cell::Cell<bool>,
     /// A targeted player or permanent's owner is answering with Bolt Bend (`ai::redirect`).
     pub redirecting: std::cell::Cell<bool>,
+    /// Some card in this game says "creatures with flying can't attack you" (Storm,
+    /// Windrider): set once when the game is built, so `Game::flyers_barred` looks for one
+    /// in no other game.
+    pub flyer_bar_cards: bool,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in
@@ -2588,6 +2593,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             card_restr: Default::default(),
             pay: None,
             gate: None,
+            memo: Default::default(),
         };
         let it = Target {
             kind: crate::abilities::Kind::Creature,
@@ -2620,6 +2626,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             card_restr: Default::default(),
             pay: None,
             gate: None,
+            memo: Default::default(),
         };
         let table = vec![
             (
