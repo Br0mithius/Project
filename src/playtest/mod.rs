@@ -38,6 +38,7 @@ pub mod human;
 mod human_tests;
 pub mod lab;
 pub mod layers;
+pub mod library;
 pub mod priority;
 pub mod probe;
 pub mod resolve;
@@ -80,6 +81,8 @@ pub struct Prepared {
     /// The play settings of this deck (`ai::deck_profile`): `ai::exp` rules flipped for
     /// its seat while `ai::exp::DECK_PROFILE` is on. 0 = plays like every other deck.
     pub ai_profile: ai::exp::Bits,
+    /// Which `Prepared::new` this deck came from: a deck and its `with_swaps` copies share it.
+    family: u64,
 }
 
 impl Prepared {
@@ -135,8 +138,16 @@ impl Prepared {
             commanders,
             ai_flags: 0,
             ai_profile,
+            family: new_family(),
         }
     }
+}
+
+/// A number no other `Prepared::family` has.
+pub(crate) fn new_family() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 /// Where a spell is cast from.
@@ -204,6 +215,19 @@ pub struct CastOpts {
     pub x: Option<u16>,
 }
 
+/// Can a card of this deck block several attackers (`GameExtra::multi_block_cards`)?
+fn multi_block_cards(cards: &[SimCard]) -> bool {
+    cards.iter().any(|c| {
+        c.abilities
+            .iter()
+            .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
+            .any(|a| {
+                a.text.contains("can block an additional")
+                    || a.text.contains("can block any number of creatures")
+            })
+    })
+}
+
 impl<'a> Game<'a> {
     pub fn new(decks: &[&'a Prepared], rules: &Rules, rng: Rng) -> Game<'a> {
         Game::new_audited(decks, rules, rng, false, false)
@@ -246,7 +270,7 @@ impl<'a> Game<'a> {
                 cards: &d.cards,
                 life,
                 poison: 0,
-                library: d.library.clone(),
+                library: d.library.clone().into(),
                 hand: Vec::new(),
                 graveyard: Vec::new(),
                 exile: Vec::new(),
@@ -358,6 +382,8 @@ impl<'a> Game<'a> {
         }
         for p in 0..g.players.len() {
             g.players[p].px.chosen_type = g.most_common_type(p);
+            // (`lab::unseen_swap` checks what this start reads of the whole deck itself.)
+            g.players[p].library.forget_seen();
             g.players[p].px.identity = decks[p]
                 .commanders
                 .iter()
@@ -371,7 +397,7 @@ impl<'a> Game<'a> {
         }
         for p in 0..g.players.len() {
             let mut lib = std::mem::take(&mut g.players[p].library);
-            g.rng.shuffle(&mut lib);
+            lib.shuffle(&mut g.rng);
             g.players[p].library = lib;
             if g.is_human(p) {
                 g.human_mulligan(p);
@@ -403,17 +429,7 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
-        g.ext.multi_block_cards = g.players.iter().any(|pl| {
-            pl.cards.iter().any(|c| {
-                c.abilities
-                    .iter()
-                    .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
-                    .any(|a| {
-                        a.text.contains("can block an additional")
-                            || a.text.contains("can block any number of creatures")
-                    })
-            })
-        });
+        g.ext.multi_block_cards = g.players.iter().any(|pl| multi_block_cards(pl.cards));
         g
     }
 
