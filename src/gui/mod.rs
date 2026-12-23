@@ -1704,6 +1704,8 @@ impl GuiApp {
         ui.horizontal_wrapped(|ui| {
             if Self::narrow(ui) {
                 ui.spacing_mut().item_spacing.x = 2.0;
+                // Five sections on one row down to 360 px.
+                ui.spacing_mut().button_padding.x = 9.0;
             }
             for (i, (name, pages)) in GROUPS.iter().enumerate() {
                 let sel = i == current;
@@ -2420,7 +2422,11 @@ impl GuiApp {
                     ui.separator();
                     ui.selectable_value(&mut self.settings.visual_deck, true, "Cards");
                     ui.selectable_value(&mut self.settings.visual_deck, false, "List");
-                    ui.separator();
+                    if Self::narrow(ui) {
+                        ui.end_row();
+                    } else {
+                        ui.separator();
+                    }
                     ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
                     let before = self.settings.group_by_job;
                     ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
@@ -5352,7 +5358,7 @@ impl GuiApp {
 
     fn collection_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         page_title(ui, "My league pool");
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(format!(
                 "{} cards ({} different).",
                 self.coll.total(),
