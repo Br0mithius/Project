@@ -692,6 +692,7 @@ impl RecalcInputs {
             legal_check: _,
             for_later: _,
             wanted_side: _,
+            redirecting: _,
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
         } = ext;
@@ -1979,6 +1980,8 @@ pub struct GameExtra {
     /// `effects_targets_exist` counts only targets on the side the effect is meant for: ours
     /// for a pump, theirs for removal (`Game::free_cast_useful`).
     pub wanted_side: std::cell::Cell<bool>,
+    /// A targeted player or permanent's owner is answering with Bolt Bend (`ai::redirect`).
+    pub redirecting: std::cell::Cell<bool>,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in
@@ -4598,7 +4601,7 @@ impl<'a> Game<'a> {
             match self.players[p].library.pop() {
                 Some(c) => {
                     self.players[p].hand.push(c);
-                    self.players[p].drawn_this_turn += 1;
+                    self.players[p].drawn_this_turn = self.players[p].drawn_this_turn.saturating_add(1);
                     if self.log.is_some() {
                         let name = self.players[p].cards[c as usize].name.clone();
                         let tag = self.cause_tag();
@@ -4868,7 +4871,8 @@ impl<'a> Game<'a> {
         let creature = perm.is_creature();
         let to_gy = matches!(to, Zone::Graveyard);
         if creature && to_gy {
-            self.died_this_turn += 1;
+            // (A wide board of tokens can lose more than 255.)
+            self.died_this_turn = self.died_this_turn.saturating_add(1);
             self.dead.push(perm.clone());
         }
         // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
@@ -6837,11 +6841,11 @@ impl<'a> Game<'a> {
 
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
-        self.players[p].spells_this_turn += 1;
+        self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
         if card.is(T_CREATURE) {
-            self.players[p].creature_spells_turn += 1;
+            self.players[p].creature_spells_turn = self.players[p].creature_spells_turn.saturating_add(1);
         } else {
-            self.players[p].noncreature_spells_turn += 1;
+            self.players[p].noncreature_spells_turn = self.players[p].noncreature_spells_turn.saturating_add(1);
         }
         // Build a stand-in permanent to match filters against the spell.
         let probe = Perm {

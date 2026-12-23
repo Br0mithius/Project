@@ -964,6 +964,11 @@ impl<'a> Game<'a> {
                     && (ability || matches!(x.kind, StackKind::Spell(_)))
             });
         }
+        // Bolt Bend: a spell or ability on the stack to redirect. (One being answered as it
+        // resolves has left the engine's stack: `ai::redirect` says it is there.)
+        if effects.iter().any(|e| matches!(e, E::Rule(l) if l == "redirects a spell")) {
+            return !self.stack.is_empty() || self.ext.redirecting.get();
+        }
         // "Two target creatures controlled by different players" (Run Away Together).
         if compile::bounces_two_players_creatures(text) {
             let ctx = self.target_ctx(p, c, src, a, text);
@@ -1036,7 +1041,7 @@ impl<'a> Game<'a> {
         }
         let later = text.contains("when you do") || text.contains("if you do");
         // (Each with whether it is harmful, and whether the bot has a use for it on either side:
-        // base power and toughness, big or small; a copy of anyone's; "gets -4/-0. Draw a card".)
+        // a copy of anyone's; "gets -4/-0. Draw a card".)
         let named = effects.iter().filter_map(|e| match e {
             // ("Fights up to one target creature" - Yoshimaru - may have no opponent.)
             E::Fight(_) if some_optional => None,
@@ -1049,10 +1054,13 @@ impl<'a> Game<'a> {
             E::Untap(t) => Some((t, false, false)),
             // (Effects that hold no target of their own: the slot they announce.)
             E::Rule(l) if l.starts_with("weakens a") && text.contains("target creature") => {
-                Some((compile::weakened_creature(text), true, true))
+                let draws = c.is_some_and(|c| c.abilities.iter().flat_map(|a| &a.effects).any(|e| matches!(e, E::Draw { .. })));
+                Some((compile::weakened_creature(text), true, draws))
             }
             E::Rule(l) if l == "sets base power/toughness" && text.starts_with("target creature has base") => {
-                Some((&*compile::ANY_CREATURE, false, true))
+                // (Small is for theirs, big for ours: `Game::set_base_pt`.)
+                let small = resolve::base_pt_of(text).is_some_and(|(p, t)| p + t <= 2);
+                Some((&*compile::ANY_CREATURE, small, false))
             }
             E::Rule(l) if l == "returns when it dies" && compile::lends_a_return(text) => {
                 Some((&*compile::ANY_CREATURE, false, false))

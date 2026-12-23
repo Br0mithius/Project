@@ -5742,3 +5742,16 @@ fn a_modal_counterspell_is_held_with_nothing_to_target() {
     assert_eq!(ai::holdup_alone(&g, 0, 2), (2, Some(0)));
     assert!(!g.ext.for_later.get());
 }
+
+/// More than 255 creatures dying in one turn still count as creatures having died.
+#[test]
+fn a_huge_board_dying_is_still_counted() {
+    let d = prep(&[card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+    let mut g = game(&[&d, &d]);
+    for _ in 0..256 {
+        let id = put(&mut g, 1, 0);
+        let i = g.idx(id).unwrap();
+        g.leave(i, Zone::Graveyard, false);
+    }
+    assert_eq!(g.died_this_turn, 255);
+}

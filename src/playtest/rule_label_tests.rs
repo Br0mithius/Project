@@ -1749,3 +1749,75 @@ fn creature_spells_read_as_rules_need_a_target() {
         }
     }
 }
+
+/// The side a bot's free cast wants, card by card: worth casting with only its own Cub in
+/// play, and with only an opponent's.
+#[test]
+fn a_bot_wants_a_free_spells_target_on_the_right_side() {
+    let db = db();
+    let want = [
+        ("Giant Growth", true, false),
+        ("Swords to Plowshares", false, true),
+        ("Pacifism", false, true),
+        ("Unflinching Courage", true, false),
+        ("Multiply by Zero", false, true),
+        ("Perfected Theory", true, true),
+        ("Icy Reception", false, true),
+        ("Depower", true, true),
+        ("I Am Iron Man", true, true),
+        ("Rite of Replication", true, true),
+        ("Gnashing of Teeth", true, true),
+        ("Bolt Bend", false, false),
+    ];
+    for (name, ours, theirs) in want {
+        let d = prep(&[db.get(name).unwrap().clone(), card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+        for (side, useful) in [(0, ours), (1, theirs)] {
+            let mut g = game(&[&d, &d]);
+            put(&mut g, side, 1);
+            assert_eq!(g.free_cast_useful(0, (0, 0)), useful, "{name}, the Cub is player {side}'s");
+            assert!(!g.ext.wanted_side.get() && !g.ext.redirecting.get());
+        }
+    }
+    // A bot's free spell from hand is chosen the same way.
+    let d = prep(&[
+        card("Night Knife", "{1}{B}", "Sorcery", "Destroy target creature.", None),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    for (side, choice) in [(0, None), (1, Some(0))] {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, side, 1);
+        g.players[0].hand = vec![0];
+        assert_eq!(ai::free_spell_choice(&g, 0, 9), choice);
+    }
+}
+
+/// Charge the Sanctum and Gnashing of Teeth with creatures only on the other side: the bot
+/// takes the mode without a target of the wrong side.
+#[test]
+fn a_bot_avoids_a_mode_whose_target_is_on_the_wrong_side() {
+    let db = db();
+    for (name, side) in [("Charge the Sanctum", 1), ("Gnashing of Teeth", 0)] {
+        let d = prep(&[db.get(name).unwrap().clone(), card("Cub", "{1}{G}", "Creature — Bear", "", Some(("3", "3")))]);
+        let mut g = game(&[&d, &d]);
+        put(&mut g, side, 1);
+        let a = d.cards[0].abilities.iter().position(|a| a.modal).unwrap();
+        let ab = &d.cards[0].abilities[a];
+        let ctx = g.target_ctx(0, None, None, ab, &ab.text);
+        let modes = ai::choose_modes(&g, &ctx, ab, 0);
+        let (text, _) = ab.mode_text(modes[0]);
+        assert!(!text.contains("target creature"), "{name}: {text}");
+    }
+}
+
+/// Bolt Bend can't be cast with nothing on the stack to redirect (CR 601.2c).
+#[test]
+fn bolt_bend_needs_something_to_redirect() {
+    let db = db();
+    let d = prep_db(&db, &["Mountain", "Bolt Bend"]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 4, 'R');
+    g.players[0].hand = vec![1];
+    assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()));
+    g.ext.redirecting.set(true);
+    assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()));
+}

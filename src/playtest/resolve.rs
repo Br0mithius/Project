@@ -13364,7 +13364,7 @@ fn becomes_types(text: &str) -> (u16, Vec<String>) {
     (types, subs)
 }
 
-fn base_pt_of(text: &str) -> Option<(i16, i16)> {
+pub(super) fn base_pt_of(text: &str) -> Option<(i16, i16)> {
     let rest = text.split("base power and toughness ").nth(1)?;
     let rest = rest
         .trim_start_matches("become ")
