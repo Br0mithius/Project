@@ -1996,6 +1996,7 @@ pub fn free_spell_choice(g: &Game, me: usize, limit: u8) -> Option<usize> {
                         ..Default::default()
                     },
                 )
+                && g.free_cast_useful(me, (me as u8, pl.hand[h]))
         })
         .max_by(|&a, &b| {
             pl.cards[pl.hand[a] as usize]

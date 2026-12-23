@@ -4851,3 +4851,164 @@ fn a_counter_mode_without_a_spell_is_marked() {
     assert!(asks.borrow().iter().any(modes), "{:?}", asks.borrow());
     assert_eq!(perm(&g, cub).temp_p, -5);
 }
+
+fn knife() -> Card {
+    card("Night Knife", "{1}{B}", "Sorcery", "Destroy target creature an opponent controls.", None)
+}
+
+/// Etali casts no spell at nothing (CR 601.2c), and its bot none that has only a target on
+/// the wrong side: ours for Swords to Plowshares, theirs for Giant Growth.
+#[test]
+fn etali_leaves_spells_without_a_useful_target() {
+    let db = db();
+    let get = |n: &str| db.get(n).unwrap().clone();
+    let d = prep(&[
+        get("Etali, Primal Storm"),
+        get("Counterspell"),
+        get("Giant Growth"),
+        get("Swords to Plowshares"),
+        creature("Cub", "2", "2"),
+    ]);
+    // (Their library's top card, is it cast with their Cub in play, and without it?)
+    for (top, with_cub, alone) in [(1, false, false), (2, true, true), (3, true, false), (4, true, true)] {
+        for (cub, cast) in [(true, with_cub), (false, alone)] {
+            let mut g = game(&[&d, &d]);
+            g.active = 0;
+            let etali = put(&mut g, 0, 0);
+            if cub {
+                put(&mut g, 1, 4);
+            }
+            g.players[0].library.clear();
+            g.players[1].library = vec![top];
+            fire(&mut g, etali, "attacks");
+            assert_eq!(!g.players[1].exile.contains(&top), cast, "card {top}, their Cub {cub}: {:?}", g.log);
+        }
+    }
+    // Giant Growth with only their creature: legal, and no use to the bot.
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 1, 4);
+    assert!(g.free_cast_legal(0, (0, 2)) && !g.free_cast_useful(0, (0, 2)));
+}
+
+/// The player at the table isn't offered Etali's spells that have no legal target.
+#[test]
+fn etali_offers_the_player_only_what_can_be_cast() {
+    let db = db();
+    let d0 = prep(&[db.get("Etali, Primal Storm").unwrap().clone(), creature("Cub", "2", "2")]);
+    let d1 = prep(&[db.get("Counterspell").unwrap().clone()]);
+    let mut g = game(&[&d0, &d1]);
+    g.active = 0;
+    let etali = put(&mut g, 0, 0);
+    g.players[0].library = vec![1];
+    g.players[1].library = vec![0];
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        _ => Answer::Pass,
+    });
+    fire(&mut g, etali, "attacks");
+    let offered: Vec<Vec<String>> = asks
+        .borrow()
+        .iter()
+        .filter_map(|a| match a {
+            Ask::Pick { prompt, options, .. } if prompt.contains("without paying") => Some(options.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(offered.len(), 1);
+    assert!(offered[0].iter().any(|o| o.contains("Cub")) && !offered[0].iter().any(|o| o.contains("Counterspell")), "{offered:?}");
+    assert_eq!(named(&g, 0, "Cub"), 1);
+}
+
+/// Black Widow, Super Spy: a card without a legal target can't be cast, so she gets the
+/// counter; with one it is cast.
+#[test]
+fn black_widow_grows_when_the_card_has_no_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Black Widow, Super Spy").unwrap().clone(),
+        db.get("Swords to Plowshares").unwrap().clone(),
+        Card::basic_land("Swamp", 'B'),
+        creature("Cub", "2", "2"),
+    ]);
+    for theirs in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let widow = put(&mut g, 0, 0);
+        put(&mut g, 0, 2);
+        let cub = theirs.then(|| put(&mut g, 1, 3));
+        let i = g.idx(widow).unwrap();
+        g.perms[i].hit_turn = 1 << 1;
+        g.players[1].library = vec![1];
+        fire(&mut g, widow, "exiles cards from the top");
+        assert_eq!(perm(&g, widow).counters, i16::from(!theirs), "{:?}", g.log);
+        assert_eq!(g.players[1].exile.contains(&1), !theirs);
+        assert!(cub.is_none_or(|c| g.idx(c).is_none()));
+    }
+}
+
+/// "You may cast a spell from your hand without paying": the list holds what can be cast.
+#[test]
+fn a_free_spell_from_hand_is_offered_only_with_a_target() {
+    let gate = card(
+        "Gate",
+        "{1}",
+        "Artifact",
+        "When this artifact enters, you may cast a spell with mana value 4 or less from your hand without paying its mana cost.",
+        None,
+    );
+    for theirs in [false, true] {
+        let d = prep(&[gate.clone(), knife(), creature("Cub", "2", "2")]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        if theirs {
+            put(&mut g, 1, 2);
+        }
+        let id = put(&mut g, 0, 0);
+        g.players[0].hand = vec![1, 2];
+        let log: Log = Default::default();
+        let l2 = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, suggested, .. } => {
+                if prompt.contains("without paying") {
+                    l2.borrow_mut().extend(options.iter().cloned());
+                }
+                Answer::Pick(suggested.clone())
+            }
+            Ask::YesNo { .. } => Answer::Yes(true),
+            _ => Answer::Pass,
+        });
+        fire(&mut g, id, "from your hand");
+        assert!(picked(&log, "Cub"), "{:?}", log.borrow());
+        assert_eq!(picked(&log, "Knife"), theirs, "{:?}", log.borrow());
+    }
+}
+
+/// Uldaros Theorix: the player may exile a card whose copy can't be cast. It isn't offered
+/// then, and it left the graveyard all the same (Along the Crooked Way sees a creature go).
+#[test]
+fn uldaros_exiles_a_card_whose_copy_cannot_be_cast() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Uldaros Theorix").unwrap().clone(),
+        knife(),
+        db.get("Along the Crooked Way").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..5 {
+        put(&mut g, 0, 0);
+    }
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 4);
+    g.players[0].hand = vec![2];
+    g.players[0].graveyard = vec![3];
+    let log = wants(&mut g, "Cast Uldaros", "Copy which cards", "Knife");
+    g.human_main(0, false);
+    assert!(picked(&log, "Copy which cards"), "{:?}", log.borrow());
+    assert!(!picked(&log, "Cast which of the copies"), "{:?}", log.borrow());
+    assert!(g.players[0].exile.contains(&3) && g.players[0].graveyard.is_empty());
+    assert!(!g.log.as_ref().is_some_and(|l| l.iter().any(|x| x.contains("casts a copy"))));
+    assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "the amassed Army: {:?}", g.log);
+}

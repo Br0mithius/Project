@@ -691,6 +691,7 @@ impl RecalcInputs {
             ability_stored: _,
             legal_check: _,
             for_later: _,
+            wanted_side: _,
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
         } = ext;
@@ -1975,6 +1976,9 @@ pub struct GameExtra {
     /// A counterspell is priced to be held for a later turn: there needn't be a spell to
     /// counter now (`ai::holdup`).
     pub for_later: std::cell::Cell<bool>,
+    /// `effects_targets_exist` counts only targets on the side the effect is meant for: ours
+    /// for a pump, theirs for removal (`Game::free_cast_useful`).
+    pub wanted_side: std::cell::Cell<bool>,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in

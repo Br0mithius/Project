@@ -4605,7 +4605,7 @@ impl<'a> Game<'a> {
             .iter()
             .copied()
             .filter(|&c| self.worth_free_cast(me, (me as u8, c)))
-            .filter(|&c| self.free_cast_legal(me, (me as u8, c)))
+            .filter(|&c| self.free_cast_useful(me, (me as u8, c)))
             .collect();
         order.sort_by(|&a, &b| {
             self.card((me as u8, b))
@@ -7666,7 +7666,7 @@ impl<'a> Game<'a> {
                         }
                         let mv = self.card(r).mv as u32;
                         if self.worth_free_cast(me, r)
-                            && self.free_cast_legal(me, r)
+                            && self.free_cast_useful(me, r)
                             && self.card(r).value > 2.5
                             && self.can_pay(me, &Mana::generic(mv))
                         {
@@ -13487,7 +13487,7 @@ impl<'a> Game<'a> {
         let mut left = total;
         let mut cast: Vec<usize> = Vec::new();
         for (j, &c) in cards.iter().enumerate() {
-            if mv(c) <= left {
+            if mv(c) <= left && self.free_cast_useful(me, (me as u8, c)) {
                 left -= mv(c);
                 cast.push(j);
             }
@@ -13526,7 +13526,7 @@ impl<'a> Game<'a> {
             .collect();
         // (The bot takes only cards whose copy it can cast.)
         let mut order: Vec<u16> =
-            could.iter().copied().filter(|&c| self.free_cast_legal(me, (me as u8, c))).collect();
+            could.iter().copied().filter(|&c| self.free_cast_useful(me, (me as u8, c))).collect();
         order.sort_by(|&a, &b| {
             let v = |c: u16| pl.cards[c as usize].value;
             v(b).total_cmp(&v(a))
@@ -13621,10 +13621,11 @@ impl<'a> Game<'a> {
             .collect();
         picks.sort_by(|&a, &b| self.card(b).value.partial_cmp(&self.card(a).value).unwrap());
         let could = picks.clone();
+        picks.retain(|&r| self.free_cast_useful(me, r));
         picks.truncate(spec.spells);
         // (The player at the table says which of them they cast, if any.)
         if self.is_human(me) && !could.is_empty() {
-            let bot: Vec<usize> = (0..picks.len()).collect();
+            let bot: Vec<usize> = (0..could.len()).filter(|&j| picks.contains(&could[j])).collect();
             picks = self
                 .h_choose_n(
                     me,

@@ -1035,25 +1035,33 @@ impl<'a> Game<'a> {
             return true;
         }
         let later = text.contains("when you do") || text.contains("if you do");
+        // (Each with whether it is harmful, and whether the bot has a use for it on either side:
+        // base power and toughness, big or small; a copy of anyone's; "gets -4/-0. Draw a card".)
         let named = effects.iter().filter_map(|e| match e {
             // ("Fights up to one target creature" - Yoshimaru - may have no opponent.)
             E::Fight(_) if some_optional => None,
-            E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true)),
-            E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true)),
-            E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true)),
+            E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true, false)),
+            E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true, false)),
+            E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true, false)),
             E::PlusCounters { to, .. } | E::Pump { to, .. } | E::Grant { to, .. } => {
-                Some((to, false))
+                Some((to, false, false))
             }
-            E::Untap(t) => Some((t, false)),
+            E::Untap(t) => Some((t, false, false)),
             // (Effects that hold no target of their own: the slot they announce.)
             E::Rule(l) if l.starts_with("weakens a") && text.contains("target creature") => {
-                Some((compile::weakened_creature(text), true))
+                Some((compile::weakened_creature(text), true, true))
+            }
+            E::Rule(l) if l == "sets base power/toughness" && text.starts_with("target creature has base") => {
+                Some((&*compile::ANY_CREATURE, false, true))
+            }
+            E::Rule(l) if l == "returns when it dies" && compile::lends_a_return(text) => {
+                Some((&*compile::ANY_CREATURE, false, false))
             }
             E::Rule(_) if compile::makes_an_artifact_creature(text) => {
-                Some((&*compile::ARTIFACT_OR_CREATURE, false))
+                Some((&*compile::ARTIFACT_OR_CREATURE, false, true))
             }
             E::ItemTokens { kind, .. } if kind == "copy" && compile::copies_target_creature(text) => {
-                Some((compile::copied_creature(text), false))
+                Some((compile::copied_creature(text), false, true))
             }
             _ => None,
         });
@@ -1070,7 +1078,13 @@ impl<'a> Game<'a> {
         let n = if later || some_optional { 1 } else { text.matches("target").count() };
         named
             .take(n)
-            .all(|(t, harmful)| self.one_target_exists(p, c, src, a, text, t, harmful))
+            .all(|(t, harmful, either)| {
+                let strict = self.ext.wanted_side.get();
+                self.ext.wanted_side.set(strict && !either);
+                let found = self.one_target_exists(p, c, src, a, text, t, harmful);
+                self.ext.wanted_side.set(strict);
+                found
+            })
     }
 
     /// Has the target `t` a legal choice? (True for what isn't one permanent.)
@@ -1110,7 +1124,9 @@ impl<'a> Game<'a> {
         }
         let ctx = self.target_ctx(p, c, src, a, text);
         !self.candidates(&ctx, t, harmful).is_empty()
-            || t.whose == W::Any && !self.candidates(&ctx, t, !harmful).is_empty()
+            || t.whose == W::Any
+                && !self.ext.wanted_side.get()
+                && !self.candidates(&ctx, t, !harmful).is_empty()
     }
 
     /// What `candidates` reads to say what ability `a`, worded `text`, could target.
@@ -1961,6 +1977,22 @@ impl<'a> Game<'a> {
         });
         (!counters || self.stack.iter().any(|x| matches!(x.kind, StackKind::Spell(_))))
             && self.targets_exist(p, c, &c.abilities)
+    }
+
+    /// `free_cast_legal`, and the bot would find each target on the side it wants: not a
+    /// removal spell with only our own creatures to take, or a pump with only theirs.
+    pub(crate) fn free_cast_useful(&self, p: usize, r: CardRef) -> bool {
+        let c = self.card(r);
+        if !self.free_cast_legal(p, r) {
+            return false;
+        }
+        if c.is_permanent() {
+            return !c.is(T_AURA) || ai::aura_target(self, p, r).is_some();
+        }
+        let outer = self.ext.wanted_side.replace(true);
+        let useful = self.targets_exist(p, c, &c.abilities);
+        self.ext.wanted_side.set(outer);
+        useful
     }
 
     /// An Aura spell whose target was chosen as it was cast: why it doesn't resolve, if it

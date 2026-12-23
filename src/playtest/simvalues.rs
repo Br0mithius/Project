@@ -393,7 +393,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    601.2c): Etali and Cosmic Cube no longer cast a counterspell at nothing. vs SIM 57
 //    (e80f1f4): league 71 / peer 87 of 10k logs change (7001 / 7002), no win rate moves by
 //    more than 0.17 SE; Thanos 75 hero 19.13 vs 19.12 (9492).
-pub const SIM_VERSION: u32 = 58;
+// 59: a bot declines a free cast whose only targets are on the wrong side (removal with only
+//    its own creatures to take); Undying Malice, Multiply by Zero and Perfected Theory need a
+//    creature to target. vs SIM 58 (be46d64): league 3 / peer 1 of 10k logs change (7001 /
+//    7002); Thanos 75 hero 19.74 vs 19.74 (9494).
+pub const SIM_VERSION: u32 = 59;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
