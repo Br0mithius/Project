@@ -9,14 +9,19 @@
 # warm-up run each) and the medians are compared, so a busy runner slows both alike and
 # going first or second evens out. SPEED_LIMIT (percent, default 5), GAMES (default 2000),
 # ROUNDS (default 6, keep it even). SPEED_REPORT_ONLY=1 prints the verdict but never fails.
+# Each tree builds in its own target dir ($CARGO_TARGET_DIR/base and /head, or <tree>/target).
+# Sharing one made every verdict until 23 Dec 2026 meaningless: cargo gives the same package in
+# two checkouts the same fingerprint, saw the head tree (checked out before the base was built)
+# as up to date, and the gate timed the base binary against itself.
 set -euo pipefail
 BASE=$(realpath "${1:?base tree}"); HEAD=$(realpath "${2:?head tree}")
 LIMIT=${SPEED_LIMIT:-5}; GAMES=${GAMES:-2000}; ROUNDS=${ROUNDS:-6}; FLOOR=2000
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 for side in base head; do
   tree=$BASE; [ $side = head ] && tree=$HEAD
-  (cd "$tree" && cargo build --profile ci --locked --example baseline)
-  cp "${CARGO_TARGET_DIR:-$tree/target}/ci/examples/baseline" "$W/$side-bin"
+  target=${CARGO_TARGET_DIR:+$CARGO_TARGET_DIR/$side}; target=${target:-$tree/target}
+  (cd "$tree" && CARGO_TARGET_DIR=$target cargo build --profile ci --locked --example baseline)
+  cp "$target/ci/examples/baseline" "$W/$side-bin"
   mkdir "$W/$side-data"; cp "$tree"/data/* "$W/$side-data/"; cp "$tree"/research/s5_setup/* "$W/$side-data/"
   ln -s "$tree/league_data/decks" "$W/$side-decks"
 done

@@ -34,7 +34,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: head -> ../target
+          workspaces: |
+            base -> ../target/base
+            head -> ../target/head
       - name: Base against head, same runner
         env:
           SPEED_REPORT_ONLY: ${{ contains(github.event.pull_request.labels.*.name, 'slower-ok') && '1' || '' }}
