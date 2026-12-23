@@ -446,3 +446,7 @@ policy_ab	99904	99905	CMDR_ADVENTURE (bit 76; author): Andrew one seat without t
 checked	9559	9559	SIM 71 (author): checked build, Thanos 75 with Captain America, Supper for Spiders, Rise of the Dark Realms, The Theorist and Bilbo as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	785	786	SIM 71 (author): checked human_fuzz 2 x 300, the same list and league decks	2026-12-23	0 failures
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
+identity	7827	7828	SIM 71 at 0b277d7 (reviewer): league and peer logs vs main 348bf0d	2026-12-23	5,092 and 2,988 of 10k change
+gate	1130	1131	SIM 71 at 0b277d7 (reviewer): Thanos 75 paired gate vs main 348bf0d	2026-12-23	-0.81/-0.52 vs -0.84/-0.60
+hero	9532	9532	SIM 71 at 0b277d7 (reviewer): Thanos 75 hero vs main 348bf0d	2026-12-23	18.86 vs 18.92 (se 0.28)
+hero	9533	9533	SIM 71 at 0b277d7 (reviewer): Andrew hero vs main 348bf0d	2026-12-23	8.20 vs 7.95 (se 0.19)

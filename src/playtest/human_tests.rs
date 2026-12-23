@@ -61,7 +61,7 @@ fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
 }
 
 /// The human plays seat 0, answering with `f`; returns the asks it saw.
-fn human(
+pub(super) fn human(
     g: &mut Game,
     f: impl FnMut(&Ask, &GameView) -> Answer + 'static,
 ) -> Rc<std::cell::RefCell<Vec<Ask>>> {

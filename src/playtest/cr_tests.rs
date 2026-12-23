@@ -1145,3 +1145,106 @@ fn only_combat_damage_counts_for_commanders() {
     assert!(g.players[1].alive);
     assert_eq!((g.players[1].life, g.players[1].cmd_damage[0][1]), (35, 0));
 }
+
+/// A table where Gandalf's Adventure is all player 0 can pay for ({1}{R}; he costs three),
+/// `from` the command zone or exile (where the card is player `owner`'s).
+fn gandalf_table<'a>(d: &'a Prepared, command: bool, owner: u8) -> Game<'a> {
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    g.players[0].hand.clear();
+    g.players[0].library = vec![1; 5];
+    lands(&mut g, 0, 2, 'R');
+    if command {
+        g.players[0].command = vec![(0, 1)];
+    } else {
+        g.players[owner as usize].exile = vec![0];
+        g.players[0].playable.push(state::Playable {
+            card: (owner, 0),
+            until: (99, 0),
+            own_turn: false,
+            pay_life: false,
+            needs_type: None,
+            free: false,
+            needs_src: None,
+        });
+    }
+    g
+}
+
+fn gandalf_deck() -> Prepared {
+    prep(&[db().get("Gandalf, Goblins' Bane").unwrap().clone(), Card::basic_land("Mountain", 'R')])
+}
+
+/// CR 716.3d: the Adventure of a commander in the command zone, or of one's own card played
+/// from exile, is offered to the player at the table and cast by a bot.
+#[test]
+fn an_adventure_is_offered_from_the_command_zone_and_exile() {
+    let d = gandalf_deck();
+    for command in [true, false] {
+        let mut g = gandalf_table(&d, command, 0);
+        ai::main_phase(&mut g, 0, false);
+        assert_eq!(g.players[0].adventure, [0], "the bot, command zone: {command}");
+        let mut g = gandalf_table(&d, command, 0);
+        let asks = human_tests::human(&mut g, |_, _| human::Answer::Pass);
+        g.human_main(0, false);
+        let from = if command { "from the command zone" } else { "from exile" };
+        let offered = asks.borrow().iter().any(|a| match a {
+            human::Ask::Act { actions, .. } => {
+                actions.iter().any(|o| o.label.contains("Flameshape") && o.label.contains(from))
+            }
+            _ => false,
+        });
+        assert!(offered, "{from}: {:#?}", asks.borrow());
+    }
+}
+
+/// Only one's own card has the choice here: an opponent's is cast as its front face.
+#[test]
+fn an_opponents_card_is_cast_as_its_front_face() {
+    let d = gandalf_deck();
+    let side = CastOpts { back: true, ..Default::default() };
+    for owner in [0, 1] {
+        let g = gandalf_table(&d, false, owner);
+        assert_eq!(g.spell_card(0, Src::Exile(0), side), Some((0, owner == 0)));
+    }
+}
+
+/// CR 903.9a: a commander exiled on its Adventure may go to the command zone instead; then it
+/// isn't on the Adventure any more.
+#[test]
+fn a_commander_may_go_home_from_its_adventure() {
+    let d = gandalf_deck();
+    let side = CastOpts { back: true, ..Default::default() };
+    for home in [true, false] {
+        let mut g = gandalf_table(&d, true, 0);
+        human_tests::human(&mut g, move |ask, _| match ask {
+            human::Ask::YesNo { prompt, .. } if prompt.contains("command zone") => human::Answer::Yes(home),
+            _ => human::Answer::Auto,
+        });
+        assert!(g.cast(0, Src::Command(0), side));
+        g.sba();
+        let pl = &g.players[0];
+        assert_eq!((pl.command.len(), pl.adventure.len()), (home as usize, !home as usize));
+    }
+}
+
+/// CR 120.10: excess damage to a creature that is also a planeswalker is the greater of what is
+/// beyond its toughness and beyond its loyalty.
+#[test]
+fn excess_damage_to_a_creature_planeswalker() {
+    let d = prep(&[
+        db().get("Ajani, Caller of the Pride").unwrap().clone(),
+        card("Blast", "{R}", "Sorcery", "Blast deals 6 damage to target creature or planeswalker.", None),
+    ]);
+    for (loyalty, toughness, excess) in [(4, 5, 2), (5, 2, 4), (4, 9, 2)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let ajani = put(&mut g, 1, 0);
+        let i = at(&g, ajani);
+        let x = &mut g.perms[i];
+        (x.loyalty, x.temp_creature, x.temp_base) = (loyalty, true, Some((5, toughness)));
+        g.recalc();
+        cast(&mut g, 0, 1);
+        assert_eq!(g.last_excess, excess, "loyalty {loyalty}, toughness {toughness}");
+    }
+}
