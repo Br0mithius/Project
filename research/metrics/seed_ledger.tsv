@@ -387,3 +387,9 @@ gate	1108	1109	SIM 63 (reviewer): Thanos 75 paired gate vs main 79e5fd8	2026-12-
 hero	9513	9515	SIM 63 (reviewer): Thanos 75 hero 20k x3 vs main 79e5fd8	2026-12-23	19.09 vs 19.30, 19.00 vs 19.06, 18.83 vs 18.68
 checked	9552	9552	SIM 64 (author): checked verify-recalc hero 3,000, Thanos 75 with Worlds Within Worlds and Baxter Building	2026-12-23	no panic
 fuzz	773	773	SIM 64 (author): checked human_fuzz 300, same list with John, Spencer and Javi	2026-12-23	0 failures
+identity	7805	7806	SIM 64 (reviewer): league (7805) and peer (7806) logs vs main 3f42d776	2026-12-23	0 of 10k change in each
+gate	1110	1111	SIM 64 (reviewer): Thanos 75 paired gate vs main 3f42d776	2026-12-23	-0.36 and -0.75, the same on main
+hero	9516	9516	SIM 64 (reviewer): Thanos 75 hero vs main 3f42d776	2026-12-23	19.18 vs 19.18
+hero	9517	9517	SIM 65 (author): Thanos 75 hero 20k vs main 7f2eb6c	2026-12-23	19.28 vs 19.25
+checked	9553	9553	SIM 65 (author): checked verify-recalc hero 3,000, Thanos 75	2026-12-23	no panic
+fuzz	774	774	SIM 65 (author): checked human_fuzz 300, Thanos 75, the league decks and 12 random decks	2026-12-23	0 failures

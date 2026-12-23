@@ -1613,3 +1613,19 @@ fn restricted_targets_and_mana() {
     cast(&mut g, 18, plain());
     assert_eq!((count(&g, 1, 9), drawn(&g, 0)), (1, 0), "6 damage on a 7/7");
 }
+
+/// "Put the rest on the bottom in a random order" is about the rest: Loot's creature is the
+/// best of those found, whatever the dice say.
+#[test]
+fn a_random_order_for_the_rest_leaves_the_choice() {
+    let d = deck(&["Loot, Exuberant Explorer", "Kree Sentinel", "Hero in Training"]);
+    for seed in 0..8 {
+        let mut g = table(&d, 6);
+        g.rng = Rng::new(seed);
+        let loot = put(&mut g, 0, 7);
+        g.players[0].library = vec![0, 0, 9, 9, 8, 9, 9];
+        act(&mut g, loot, "look at the top six");
+        let found = |c| g.perms.iter().filter(|x| x.card == Some((0, c))).count();
+        assert_eq!((found(8), found(9)), (1, 0), "seed {seed}");
+    }
+}

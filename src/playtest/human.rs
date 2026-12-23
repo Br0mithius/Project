@@ -2777,6 +2777,12 @@ impl<'a> Game<'a> {
         if ab.text.contains("from your hand onto the battlefield. if you don't, draw") {
             return true;
         }
+        // "Mill two cards. You may put a permanent card from among them into your hand. You
+        // gain 2 life" (Rapid Rescue): the ability happens, and what is optional is asked as
+        // it comes up.
+        if !super::compile::may_comes_first(&ab.text) {
+            return true;
+        }
         match self.ask(
             Ask::YesNo {
                 prompt: format!(
@@ -2793,6 +2799,14 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The optional last effect of an ability that has already done the rest
+    /// (`compile::optional_last_effect`).
+    pub(crate) fn h_may_finish(&self, ctx: &Ctx, ab: &SimAbility) -> bool {
+        let part = ab.text.find("you may ").map_or(ab.text.as_str(), |k| &ab.text[k..]);
+        let prompt = format!("{}: \"{}\" - do it?", self.source_label(ctx), short(part));
+        self.h_yes(ctx.ctrl, &prompt, true)
+    }
+
     /// "You may pay ...".
     pub(crate) fn h_pay_ok(&self, ctx: &Ctx, ab: &SimAbility, pc: &PayCost) -> bool {
         let ai_pick = ai::wants_to_pay(self, ctx, ab, pc);
@@ -2806,6 +2820,11 @@ impl<'a> Game<'a> {
             ResCost::Mana(m) if !m.x && !self.can_pay(ctx.ctrl, m) => Some(mana_str(m)),
             _ => None,
         };
+        // ("Draw two cards. Then you may exile ~ ...": the part that is optional.)
+        let part = match ab.text.find("you may ") {
+            Some(k) if !super::compile::may_comes_first(&ab.text) => &ab.text[k..],
+            _ => ab.text.as_str(),
+        };
         match self.ask(
             Ask::YesNo {
                 prompt: match &short_of {
@@ -2813,13 +2832,13 @@ impl<'a> Game<'a> {
                         "{}: \"{}\" - you can't pay {} now (not enough untapped mana), so this \
                          does nothing. Try to pay anyway?",
                         self.source_label(ctx),
-                        short(&ab.text),
+                        short(part),
                         cost
                     ),
                     None => format!(
                         "{}: \"{}\" - pay the cost?",
                         self.source_label(ctx),
-                        short(&ab.text)
+                        short(part)
                     ),
                 },
                 suggested: ai_pick,

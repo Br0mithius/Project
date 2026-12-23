@@ -3322,16 +3322,10 @@ impl<'a> Game<'a> {
             }
             // "Draw a card, then you may put a land card ..." (H.E.R.B.I.E. Scout Unit):
             // only what follows "then you may" is optional - the card is drawn.
-            let body = &ab.text[ab.text.trigger().len()..];
-            let draws_first = body
-                .split_once(", then you may ")
-                .is_some_and(|(first, _)| !first.contains(" may ") && first.contains("draw "))
-                && ab.effects.len() > 1
-                && matches!(ab.effects[0], Effect::Draw { .. });
-            if !draws_first {
+            let Some(n) = super::compile::optional_last_effect(ab) else {
                 return;
-            }
-            mandatory_only = Some(1usize);
+            };
+            mandatory_only = Some(n);
         }
         // "When you cast this spell, copy it X times. You may choose new targets for the
         // copies" (Photon Blast Barrage): X copies, each resolving on its own (state-based
@@ -3510,6 +3504,13 @@ impl<'a> Game<'a> {
         for (k, text, card_restr) in picks {
             if !self.players[me].alive {
                 return;
+            }
+            // (The player at the table is asked about it now, with the rest done.)
+            if self.is_human(me)
+                && super::compile::optional_last_effect(ab) == Some(k)
+                && !self.h_may_finish(&ctx, ab)
+            {
+                break;
             }
             if let Some(e) = of_mode.iter_mut().find(|e| e.0 == k) {
                 self.ext.stored_targets = e.1.take();
@@ -4497,6 +4498,12 @@ impl<'a> Game<'a> {
             let h = self.players[me].hand.len() - 1;
             if castable
                 && self.can_cast(me, super::Src::Hand(h), Default::default())
+                && (!self.is_human(me)
+                    || self.h_yes(
+                        me,
+                        &format!("Cast {}?", self.players[me].cards[c as usize].name),
+                        true,
+                    ))
                 && self.cast(me, super::Src::Hand(h), Default::default())
             {
                 self.ext.impulse_cast = true;
@@ -4805,7 +4812,9 @@ impl<'a> Game<'a> {
         } else {
             ai::best_card_in_hand(self, o)
         };
-        // The player at the table chooses among the cards that fit.
+        // The player at the table chooses among the cards that fit ("you may exile a nonland
+        // card from their hand": or none).
+        let may = text.contains("you may exile a nonland card from their hand");
         let pick = if self.is_human(me) {
             let pl = &self.players[o];
             let cands: Vec<usize> = (0..pl.hand.len())
@@ -4828,9 +4837,13 @@ impl<'a> Game<'a> {
                 o,
                 Pile::Hand,
                 &cands,
-                &format!("P{}'s hand: choose a card", o),
+                &if may {
+                    format!("P{}'s hand: choose a card (or none)", o)
+                } else {
+                    format!("P{}'s hand: choose a card", o)
+                },
                 pick,
-                false,
+                may,
             )
         } else {
             pick
@@ -7738,6 +7751,7 @@ impl<'a> Game<'a> {
                     .find(|&o| hit & (1 << o.min(7)) != 0 && o != me && self.players[o].alive)
                     .or_else(|| self.h_choose_opponent(me, 0, ctx.text.contains("target")));
                 let mut cast = false;
+                let mut declined = false;
                 if let Some(o) = o {
                     while let Some(c) = self.players[o].library.pop() {
                         let r = (o as u8, c);
@@ -7746,11 +7760,30 @@ impl<'a> Game<'a> {
                             continue;
                         }
                         let mv = self.card(r).mv as u32;
-                        if self.worth_free_cast(me, r)
+                        let bot = self.worth_free_cast(me, r)
                             && self.free_cast_useful(me, r)
                             && self.card(r).value > 2.5
-                            && self.can_pay(me, &Mana::generic(mv))
-                        {
+                            && self.can_pay(me, &Mana::generic(mv));
+                        // (The player at the table: the counter, the spell or neither.)
+                        let take = if self.is_human(me) {
+                            let mut options = vec!["Put a +1/+1 counter on her".to_string()];
+                            if self.free_cast_legal(me, r) && self.can_pay(me, &Mana::generic(mv))
+                            {
+                                options.push(format!("Cast {} ({} mana)", self.card(r).name, mv));
+                            }
+                            let pick = self.h_choose(
+                                me,
+                                "Which one? (or neither)",
+                                || options,
+                                Some(bot as usize),
+                                true,
+                            );
+                            declined = pick.is_none();
+                            pick == Some(1)
+                        } else {
+                            bot
+                        };
+                        if take {
                             self.pay(me, &Mana::generic(mv));
                             self.cast_foreign(me, r, false);
                             cast = true;
@@ -7760,7 +7793,7 @@ impl<'a> Game<'a> {
                         break;
                     }
                 }
-                if !cast {
+                if !cast && !declined {
                     if let Some(i) = self.src_idx(ctx) {
                         self.add_counters(i, 1);
                     }
@@ -7998,8 +8031,14 @@ impl<'a> Game<'a> {
             } => {
                 // "Gains your choice of trample, hexproof, or haste": one of them.
                 let bits = if text.contains("your choice of") {
-                    keywords
-                        .first()
+                    let one = self.h_choose(
+                        me,
+                        "It gains which one?",
+                        || keywords.iter().map(|k| k.to_string()).collect(),
+                        (!keywords.is_empty()).then_some(0),
+                        false,
+                    );
+                    one.and_then(|k| keywords.get(k))
                         .map_or(0, |k| keyword_bits(std::slice::from_ref(k)))
                 } else {
                     keyword_bits(keywords)
@@ -11315,12 +11354,14 @@ impl<'a> Game<'a> {
         // number of creature cards ... instead" (Earth's Mightiest Heroes).
         let all = t.contains("any number of")
             && (ctx.teamwork || !t.contains("cast using teamwork, put any number"));
-        let random = t.contains("random");
+        // (Not "put the rest on the bottom of your library in a random order".)
+        let random = t.contains("put a random ");
         let mut picks: Vec<u16> = revealed
             .iter()
             .copied()
             .filter(|&c| fits(self, c))
             .collect();
+        let could = picks.clone();
         if !all && picks.len() > 1 {
             let keep = if random {
                 self.rand(picks.len())
@@ -11333,25 +11374,32 @@ impl<'a> Game<'a> {
                     })
                     .unwrap_or(0)
             };
-            // The player at the table takes the one they want.
-            let keep = if random {
-                keep
-            } else {
-                self.h_choose(
-                    me,
-                    "Take which of the revealed cards?",
-                    || {
-                        picks
-                            .iter()
-                            .map(|&c| self.players[me].cards[c as usize].name.clone())
-                            .collect()
-                    },
-                    Some(keep),
-                    false,
-                )
-                .unwrap_or(keep)
-            };
             picks = vec![picks[keep]];
+        }
+        // The player at the table takes the ones they want ("you may put", "any number of":
+        // or none).
+        let may = all || t.contains("you may put") || t.contains("you may reveal a ");
+        if self.is_human(me) && !random && (may || could.len() > 1) {
+            let bot: Vec<usize> =
+                (0..could.len()).filter(|&j| all || picks.contains(&could[j])).take(if all { could.len() } else { 1 }).collect();
+            picks = self
+                .h_choose_n(
+                    me,
+                    if all {
+                        "Put which of these onto the battlefield? (any of them, or none)"
+                    } else if may {
+                        "Put which of these onto the battlefield? (or none)"
+                    } else {
+                        "Put which of these onto the battlefield?"
+                    },
+                    could.iter().map(|&c| self.players[me].cards[c as usize].name.clone()).collect(),
+                    &bot,
+                    !may as usize,
+                    if all { could.len() } else { 1 },
+                )
+                .into_iter()
+                .map(|k| could[k])
+                .collect();
         }
         let mut rest: Vec<u16> = revealed;
         for &c in &picks {
