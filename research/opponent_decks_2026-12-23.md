@@ -88,7 +88,9 @@ now):
 
 The reviewer replayed these on fresh seeds: 42.9, 43.8 and 44.2 on the table mix and 21.9 and 22.9 on the
 stress test (`pod_compare` 48001-48005), and league-wide Brom 69.4, Drake 34.9, JD 26.1, Will 14.6 (`baseline`
-48006, 12,000 games). **Quote about 44 and 22.**
+48006, 12,000 games). With the SIM 71 rules in as well: 43.6,
+43.8 and 43.0 on the table mix, 22.3 and 23.5 on the stress test (45020-45024), so nothing moved.
+**Quote about 44 and 22.**
 
 ## The gap that is left: Will
 
