@@ -631,14 +631,21 @@ impl<'a> Game<'a> {
             return;
         }
         h.fork.set(None);
-        let (fair, seat) = (h.fork_fair.get(), h.seat);
+        let hide = h.fork_fair.get().then_some(h.seat);
+        self.reshuffle(seed, hide);
+    }
+
+    /// The same position with different luck: a new random seed, every library reshuffled
+    /// and, with `hide`, every hand but that seat's put back into its library first and
+    /// drawn again.
+    pub(crate) fn reshuffle(&mut self, seed: u64, hide: Option<usize>) {
         self.rng = Rng::new(seed);
         for p in 0..self.players.len() {
             let mut lib = std::mem::take(&mut self.players[p].library);
             // (Hands are card indices into the player's own list, like the library.) Only
             // hands are re-dealt: other hidden cards (face-down exile, e.g. foretold) stay
             // where they are, so the play-outs still know those.
-            let hidden = if fair && p != seat {
+            let hidden = if hide.is_some_and(|seat| p != seat) {
                 let hand = std::mem::take(&mut self.players[p].hand);
                 let n = hand.len();
                 lib.extend(hand);

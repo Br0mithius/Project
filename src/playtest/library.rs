@@ -268,3 +268,9 @@ impl<const N: usize> PartialEq<[u16; N]> for Library {
         self[..] == other[..]
     }
 }
+
+impl PartialEq for Library {
+    fn eq(&self, other: &Library) -> bool {
+        self[..] == other[..]
+    }
+}

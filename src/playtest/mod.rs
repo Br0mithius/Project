@@ -27,6 +27,7 @@ mod audit_triggers_tests;
 mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
+pub mod copy;
 #[cfg(test)]
 mod conformance_tests;
 #[cfg(test)]
@@ -65,6 +66,7 @@ use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
 use crate::has;
 use compile::*;
+use copy::Place;
 use priority::Step;
 use state::*;
 
@@ -371,6 +373,7 @@ impl<'a> Game<'a> {
             dmg_flag: false,
             quiet_enter: false,
             human,
+            mains: None,
         };
         if log {
             g.log = Some(Vec::new());
@@ -4203,6 +4206,11 @@ impl<'a> Game<'a> {
         if self.players[a].alive {
             self.main_turn(a, hijacked);
         }
+        self.finish_turn(a);
+    }
+
+    /// Player `a`'s turn after the main phases and combats: end step and cleanup.
+    fn finish_turn(&mut self, a: usize) {
         // A player eliminated during their own turn: the turn goes on without them (end step
         // triggers of the others, damage and "until end of turn" effects wear off - CR 800.4a).
         if self.alive_count() <= 1 {
@@ -4278,25 +4286,38 @@ impl<'a> Game<'a> {
         } else {
             self.phase_triggers(a, Phase::Main);
             self.priority_window_except(1 << a);
+            self.ext.at.place = Place::First;
+            self.ext.at.combats = 0;
+            self.ext.at.second_main = false;
             if self.is_human(a) {
                 self.human_main(a, false);
             } else {
                 ai::main_phase(self, a, false);
             }
-            self.empty_pools();
-            // Extra combats added during a combat ("after this phase, there is an additional
-            // combat phase") count too (CR 505.1a); at most five in a turn (loops).
-            // An additional main phase granted with an additional combat follows one of
-            // the combats (CR 505.1a, 500.8): between combats while more are to come, else
-            // after the second main phase (an extra combat granted during it).
+            self.after_main(a);
+        }
+    }
+
+    /// The rest of player `a`'s combats and main phases, once the main phase `GameExtra::at`
+    /// names is over. (Where the turn is stays in the game, so that a copy taken during a
+    /// main phase can play on from it: `Game::play_on`.)
+    fn after_main(&mut self, a: usize) {
+        self.empty_pools();
+        let mut ended = self.ext.at.place;
+        // Extra combats added during a combat ("after this phase, there is an additional
+        // combat phase") count too (CR 505.1a); at most five in a turn (loops).
+        // An additional main phase granted with an additional combat follows one of
+        // the combats (CR 505.1a, 500.8): between combats while more are to come, else
+        // after the second main phase (an extra combat granted during it).
+        if ended == Place::First {
             self.players[a].extra_combats = self.players[a].extra_combats.saturating_add(1);
-            let mut combats = 0;
-            let mut second_main = false;
-            let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
-            'phases: loop {
-                while self.players[a].extra_combats > 0 && combats < 5 {
+        }
+        let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
+        'phases: loop {
+            if ended != Place::Last {
+                while self.players[a].extra_combats > 0 && self.ext.at.combats < 5 {
                     self.players[a].extra_combats -= 1;
-                    combats += 1;
+                    self.ext.at.combats += 1;
                     if !going(self) {
                         break 'phases;
                     }
@@ -4310,33 +4331,37 @@ impl<'a> Game<'a> {
                     self.empty_pools();
                     if self.players[a].extra_mains > 0
                         && self.players[a].extra_combats > 0
-                        && combats < 5
+                        && self.ext.at.combats < 5
                         && going(self)
                     {
                         self.players[a].extra_mains -= 1;
+                        self.ext.at.place = Place::Between;
                         self.post_combat_main(a);
                     }
                 }
                 if !going(self) {
                     break;
                 }
-                if !second_main {
-                    second_main = true;
+                if !self.ext.at.second_main {
+                    self.ext.at.second_main = true;
                 } else if self.players[a].extra_mains > 0 {
                     self.players[a].extra_mains -= 1;
                 } else {
                     break;
                 }
+                self.ext.at.place = Place::Last;
                 self.post_combat_main(a);
-                if self.players[a].extra_combats == 0 && self.players[a].extra_mains == 0
-                    || combats >= 5
-                {
-                    break;
-                }
             }
-            self.players[a].extra_combats = 0;
-            self.players[a].extra_mains = 0;
+            ended = Place::Between;
+            if self.players[a].extra_combats == 0 && self.players[a].extra_mains == 0
+                || self.ext.at.combats >= 5
+            {
+                break;
+            }
         }
+        self.players[a].extra_combats = 0;
+        self.players[a].extra_mains = 0;
+        self.ext.at.place = Place::NotMain;
     }
 
     /// A main phase after a combat (the second main phase, or an additional one).
@@ -4365,7 +4390,16 @@ impl<'a> Game<'a> {
     pub fn take_turns(&mut self, a: usize, first_turn: bool) {
         self.take_turn(a, first_turn);
         self.sba();
+        self.more_turns(a);
+    }
+
+    /// Player `a`'s extra turns, after a turn of theirs.
+    fn more_turns(&mut self, a: usize) {
         while self.players[a].alive && self.players[a].extra_turns > 0 && self.alive_count() > 1 {
+            // (A copy playing on may stop between turns.)
+            if self.stops_before(a) {
+                return;
+            }
             self.players[a].extra_turns -= 1;
             self.players[a].no_powerups = true;
             self.take_turn(a, false);
@@ -4694,36 +4728,65 @@ pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
     if g.log.is_some() && g.stats.is_none() {
         g.stats = Some(Box::new(audit::Stats::new(g.players.len())));
     }
-    let n = g.players.len();
     for round in 1..=MAX_ROUNDS {
         g.round = round;
         at_round(g);
-        for a in 0..n {
-            if !g.players[a].alive {
-                continue;
-            }
-            g.take_turns(a, skips_first_draw(n, round, a));
-            // A replay that has shown its player what it needed stops here (the browser's
-            // Play tab, `human::ReplayIo`).
-            if g.human.as_ref().is_some_and(|h| h.io.finished()) {
-                return NO_WINNER;
-            }
-            // (Everything put on the stack has resolved or been countered by now.)
-            debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
-            let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();
-            match alive.len() {
-                0 => {
-                    g.audit_game_end(NO_WINNER, false, true);
-                    return NO_WINNER;
-                }
-                1 => {
-                    g.audit_game_end(alive[0], false, false);
-                    return alive[0];
-                }
-                _ => {}
-            }
+        if let Some(w) = round_from(g, 0) {
+            return w;
         }
     }
+    round_limit(g)
+}
+
+/// The turns of this round from seat `from` on; the winner if the game ended. (A copy that
+/// stops between turns - `Game::play_on` - returns None with `TurnAt::stopped` set.)
+fn round_from(g: &mut Game, from: usize) -> Option<usize> {
+    let n = g.players.len();
+    for a in from..n {
+        if !g.players[a].alive {
+            continue;
+        }
+        if g.stops_before(a) {
+            return None;
+        }
+        g.take_turns(a, skips_first_draw(n, g.round, a));
+        if let Some(w) = after_turns(g) {
+            return Some(w);
+        }
+        if g.ext.at.stopped {
+            return None;
+        }
+    }
+    None
+}
+
+/// After a player's turn (and extra turns): the winner if the game has ended.
+fn after_turns(g: &mut Game) -> Option<usize> {
+    // A replay that has shown its player what it needed stops here (the browser's
+    // Play tab, `human::ReplayIo`).
+    if g.human.as_ref().is_some_and(|h| h.io.finished()) {
+        return Some(NO_WINNER);
+    }
+    // (Everything put on the stack has resolved or been countered by now.)
+    debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
+    let mut alive = (0..g.players.len()).filter(|&i| g.players[i].alive);
+    let (first, second) = (alive.next(), alive.next());
+    match (first, second) {
+        (None, _) => {
+            g.audit_game_end(NO_WINNER, false, true);
+            Some(NO_WINNER)
+        }
+        (Some(w), None) => {
+            g.audit_game_end(w, false, false);
+            Some(w)
+        }
+        _ => None,
+    }
+}
+
+/// The game hit the round limit: the best standing wins.
+fn round_limit(g: &mut Game) -> usize {
+    let n = g.players.len();
     let w = (0..n)
         .max_by(|&x, &y| g.standing(x).partial_cmp(&g.standing(y)).unwrap())
         .unwrap_or(0);

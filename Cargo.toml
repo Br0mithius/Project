@@ -25,6 +25,10 @@ verify-recalc = []
 # Plays the paired games the lab skips because no changed card was looked at, and checks that
 # they end as the first deck's game did (tests always check this).
 verify-swaps = []
+# Plays every bot main phase on a copy of the game (`playtest::copy`), swapped in before each
+# action. For proving a copy is complete: the logs must hash the same as without it
+# (`baseline --log-hash`).
+verify-copy = []
 # Tallies `Game::recalc` runs and skips and the code that touched the battlefield before each
 # run (`playtest::state::recalc_trace`); `baseline` prints it.
 recalc-trace = []
