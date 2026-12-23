@@ -1,0 +1,447 @@
+//! Reading the engine's log for the table: log lines and prompts in plain words, and what
+//! happened since your last move, grouped by whose turn it was. Text only: nothing here
+//! touches the game.
+
+/// "9/9", "-1/4", "*/3".
+fn is_stat(w: &str) -> bool {
+    let mut parts = w.split('/');
+    let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '*');
+    matches!((parts.next(), parts.next(), parts.next()), (Some(a), Some(b), None) if ok(a) && ok(b))
+}
+
+/// "P3", "P3's", "(P3)" ... -> the text before, the player, the text after.
+fn seat_word(w: &str) -> Option<(&str, usize, &str)> {
+    let at = w.find('P')?;
+    let (head, rest) = (&w[..at], &w[at + 1..]);
+    if head.chars().any(|c| c.is_alphanumeric()) {
+        return None;
+    }
+    let n = rest.chars().take_while(|c| c.is_ascii_digit()).count();
+    let tail = &rest[n..];
+    if n == 0 || tail.chars().next().is_some_and(|c| c.is_alphanumeric()) {
+        return None;
+    }
+    Some((head, rest[..n].parse().ok()?, tail))
+}
+
+/// "casts" -> "cast", for a sentence about you.
+fn second_person(verb: &str) -> String {
+    match verb {
+        "doesn't" => "don't".into(),
+        "is" => "are".into(),
+        "has" => "have".into(),
+        "was" => "were".into(),
+        v if ["sses", "shes", "ches", "xes"].iter().any(|e| v.ends_with(e)) => v[..v.len() - 2].into(),
+        v if v.ends_with('s') && !v.ends_with("ss") => v[..v.len() - 1].into(),
+        v => v.into(),
+    }
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}
+
+/// `{c}{w}` -> `{C}{W}` (the engine keeps rules text in lower case).
+fn upper_symbols(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut inside = false;
+    for c in s.chars() {
+        inside = (inside || c == '{') && c != '}';
+        out.extend(if inside { c.to_uppercase().collect::<Vec<_>>() } else { vec![c] });
+    }
+    out
+}
+
+/// Names the players in a sentence from your side: "P0 draws X" -> "You draw X", "(P0)" ->
+/// "(yours)", "P0's" -> "your"; the others stay "P2".
+fn from_your_side(line: &str, seat: usize) -> String {
+    let mut out: Vec<String> = Vec::new();
+    let mut verb_next = false;
+    // "P0 opening hand #1: ..." is a noun, not something you do.
+    let line = &line.replace(&format!("P{} opening hand", seat), "Your opening hand");
+    for w in line.split(' ') {
+        match seat_word(w) {
+            Some((head, p, tail)) if p == seat => {
+                let first = out.iter().all(|w| w.is_empty() || w == "(");
+                let word = if tail.starts_with("'s") {
+                    format!("your{}", &tail[2..])
+                } else if head.ends_with('(') && tail.starts_with(')') {
+                    format!("yours{}", tail)
+                } else {
+                    verb_next = first || head.ends_with('(');
+                    format!("you{}", tail)
+                };
+                out.push(format!("{}{}", head, if first && head.is_empty() { capital(&word) } else { word }));
+                continue;
+            }
+            _ if verb_next => out.push(second_person(w)),
+            _ => out.push(w.to_string()),
+        }
+        verb_next = false;
+    }
+    out.join(" ")
+}
+
+/// A log line in plain words (its round already cut off): without the bots' scores, mana
+/// arithmetic and "~" for the card's own name.
+pub(super) fn tidy_line(line: &str, seat: usize) -> String {
+    let mut s = line.trim_start().to_string();
+    // The targeting rules' scores: "... targets X 9/9 (P1) v31.1 | passed over: ...".
+    if let Some(at) = s.find(" | passed over:") {
+        s.truncate(at);
+    }
+    if let Some(at) = s.rfind(" v") {
+        let score = &s[at + 2..];
+        if !score.is_empty() && score.chars().all(|c| c.is_ascii_digit() || c == '.' || c == '-') {
+            s.truncate(at);
+        }
+    }
+    // An unknown cause.
+    if let Some(r) = s.strip_suffix(" (?)").map(str::len) {
+        s.truncate(r);
+    }
+    // "casts X (MV 3) ... for {1}{B}{B} = 3, 1 mana left" -> "casts X ... for {1}{B}{B}".
+    if s.contains(" casts ") {
+        if let Some(at) = s.find(" (MV ") {
+            if let Some(end) = s[at..].find(')') {
+                s.replace_range(at..at + end + 1, "");
+            }
+        }
+        if let (Some(a), Some(b)) = (s.rfind(" = "), s.rfind(" mana left")) {
+            if a < b {
+                s.replace_range(a..b + " mana left".len(), "");
+            }
+        }
+        if let Some(at) = s.find(" (commander cast #") {
+            if let Some(end) = s[at..].find(')') {
+                s.replace_range(at..at + end + 1, "");
+            }
+        }
+    }
+    // "plays land Swamp (tapped) -> 3 lands, 3 mana available".
+    if s.contains(" plays land ") {
+        if let Some(at) = s.find(" -> ") {
+            s.truncate(at);
+        }
+        s = s.replacen(" plays land ", " plays ", 1).replacen(" (untapped)", "", 1);
+    }
+    // "resolves X: when ~ enters, ..." names the card once more.
+    if s.contains('~') {
+        let name = s
+            .split_once(" resolves ")
+            .or_else(|| s.split_once(" activates "))
+            .and_then(|(_, r)| r.split_once(": "))
+            .map(|(n, _)| card_only(n).to_string());
+        s = s.replace('~', name.as_deref().map_or("it", short_name));
+    }
+    upper_symbols(&from_your_side(&s, seat))
+}
+
+/// "Thanos, the Mad Titan" -> "Thanos" (how a card's own text calls a legend).
+fn short_name(name: &str) -> &str {
+    name.split(", ").next().unwrap_or(name)
+}
+
+/// "Gollum, Riddle Master 3/1 (P3)" -> "Gollum, Riddle Master".
+fn card_only(s: &str) -> &str {
+    let mut s = s.trim();
+    if let Some((head, last)) = s.rsplit_once(' ') {
+        if seat_word(last).is_some() && last.starts_with('(') {
+            s = head;
+        }
+    }
+    if let Some((head, last)) = s.rsplit_once(' ') {
+        if is_stat(last) || last.starts_with('[') && last.ends_with(']') {
+            s = head;
+        }
+    }
+    s
+}
+
+/// A question in plain words: the card's name for "~", mana symbols as printed, "Choose a
+/// target" for "choose 1 target(s)", and no "4/4 (P0)" after your own cards.
+pub(super) fn tidy_prompt(prompt: &str, seat: usize) -> String {
+    let mut s = prompt.to_string();
+    if let Some(name) = prompt.split_once(": \"").map(|(n, _)| card_only(n).to_string()) {
+        s = s.replace('~', short_name(&name));
+    }
+    // Your own permanent's size and seat.
+    let mine = format!("(P{})", seat);
+    let mut words: Vec<String> = Vec::new();
+    for w in s.split(' ') {
+        if let Some(rest) = w.strip_prefix(mine.as_str()) {
+            if words.last().is_some_and(|l| is_stat(l)) {
+                words.pop();
+            }
+            if let Some(l) = words.last_mut() {
+                l.push_str(rest);
+            }
+            continue;
+        }
+        words.push(w.to_string());
+    }
+    s = words.join(" ");
+    for (from, to) in [
+        ("choose up to 1 target(s)", "choose up to one target"),
+        ("choose 1 target(s)", "choose a target"),
+        ("target(s)", "targets"),
+        ("1 card(s)", "1 card"),
+        ("card(s)", "cards"),
+        ("permanent(s)", "permanents"),
+        ("mode(s)", "modes"),
+    ] {
+        s = s.replace(from, to);
+    }
+    // `Card: "text" - choose a target` -> the text, then what to do, as sentences.
+    if let Some((head, rest)) = s.split_once(": \"") {
+        if let Some((text, todo)) = rest.rsplit_once("\" - ") {
+            // A long text comes cut off ("... if an instant ..."): up to its last whole
+            // sentence, when there is one.
+            let whole = match text.strip_suffix("...").or_else(|| text.strip_suffix('…')) {
+                Some(cut) => cut.rfind(". ").map_or(text, |at| &cut[..at]),
+                None => text.trim_end_matches('.'),
+            };
+            let text: Vec<String> = whole.split(". ").map(capital).collect();
+            let stop = if todo.ends_with('?') { "" } else { "." };
+            let end = if whole.ends_with("...") { "" } else { "." };
+            s = format!("{}: {}{} {}{}", head, text.join(". "), end, capital(todo), stop);
+        }
+    }
+    upper_symbols(&s)
+}
+
+/// An answer in a list: "double target creature's power..." starts with a capital.
+pub(super) fn tidy_option(o: &str) -> String {
+    capital(&upper_symbols(o))
+}
+
+/// The card a prompt is about ("Web Up: ..." -> "Web Up"), for showing it.
+pub(super) fn prompt_card(prompt: &str) -> Option<&str> {
+    prompt.split_once(": ").map(|(head, _)| card_only(head))
+}
+
+/// One thing that happened.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum Did {
+    /// Cast this card.
+    Cast(String),
+    /// Played this land.
+    Land(String),
+    /// Attacked a player (or their planeswalker) with this many.
+    Attack { at: usize, n: usize },
+    /// Dealt this much damage to you, or made you lose it (total for the turn).
+    HitYou(i32),
+    /// One of your cards left the battlefield: its name and what became of it.
+    YouLost(String, String),
+    /// Another player's card did.
+    Removed(String, String),
+}
+
+/// What happened in one player's turn since your last move.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(super) struct TurnRecap {
+    pub(super) player: usize,
+    pub(super) did: Vec<Did>,
+    /// The log lines themselves, in plain words, for the full list.
+    pub(super) lines: Vec<(bool, String)>,
+}
+
+/// The number after `key` in `s`.
+fn number_after(s: &str, key: &str) -> Option<i32> {
+    let r = &s[s.find(key)? + key.len()..];
+    let end = r.find(|c: char| !c.is_ascii_digit()).unwrap_or(r.len());
+    r[..end].parse().ok()
+}
+
+/// What the log says happened, by turn (`first`: whose turn it was when the lines begin).
+/// Lines hold no debug lines and nothing private to a bot.
+pub(super) fn recap<'a>(lines: impl Iterator<Item = &'a str>, seat: usize, first: usize) -> Vec<TurnRecap> {
+    let mut out = vec![TurnRecap { player: first, ..Default::default() }];
+    for raw in lines {
+        let (_, l) = super::table::split_round(raw);
+        // "======== P1's turn 5 ========"
+        if l.contains("========") {
+            if let Some((_, p, _)) = l.split_whitespace().nth(1).and_then(seat_word) {
+                out.push(TurnRecap { player: p, ..Default::default() });
+            }
+            continue;
+        }
+        let t = l.trim_start();
+        let Some(turn) = out.last_mut() else { continue };
+        let who = t.split(' ').next().and_then(seat_word).map(|w| w.1);
+        let me = format!("P{} ", seat);
+        if let Some((_, name)) = super::cast_of(l) {
+            if who != Some(seat) {
+                // "My Precious (back face: Allure of Power)": the card's own name.
+                turn.did.push(Did::Cast(name.split(" (").next().unwrap_or(&name).to_string()));
+            }
+        } else if let Some((_, r)) = t.split_once(" plays land ") {
+            turn.did.push(Did::Land(r.split(" (").next().unwrap_or(r).to_string()));
+        } else if t.contains(" attacks with ") {
+            // Each "-> P1" (or a planeswalker's "(P1)") is one attacker.
+            let mut at: Vec<(usize, usize)> = Vec::new();
+            for part in t.split(" -> ").skip(1) {
+                let target = part.split(' ').find_map(|w| {
+                    seat_word(w.trim_end_matches(',')).map(|x| x.1)
+                });
+                if let Some(d) = target {
+                    match at.iter_mut().find(|a| a.0 == d) {
+                        Some(a) => a.1 += 1,
+                        None => at.push((d, 1)),
+                    }
+                }
+            }
+            turn.did.extend(at.into_iter().map(|(at, n)| Did::Attack { at, n }));
+        } else if t.starts_with(&me)
+            && ["takes combat damage ", "takes damage ", "loses life "].iter().any(|k| t[me.len()..].starts_with(k))
+        {
+            let n = ["damage ", "loses life "].iter().find_map(|k| number_after(t, k)).unwrap_or(0);
+            match turn.did.iter_mut().find_map(|d| match d {
+                Did::HitYou(h) => Some(h),
+                _ => None,
+            }) {
+                Some(h) => *h += n,
+                None => turn.did.push(Did::HitYou(n)),
+            }
+        } else if let Some(r) = t.strip_prefix("- ") {
+            // "- Gollum, Riddle Master 3/1 (P3) -> graveyard: destroyed by ..."
+            let (obj, end) = match r.split_once(" -> ") {
+                Some((o, e)) => (o, e.split(':').next().unwrap_or(e).trim().to_string()),
+                None => match r.split_once(" ceases to exist") {
+                    Some((o, _)) => (o, "gone".to_string()),
+                    None => (r, "gone".to_string()),
+                },
+            };
+            let owner = obj.rsplit(' ').next().and_then(seat_word).map(|w| w.1);
+            let name = card_only(obj).to_string();
+            turn.did.push(if owner == Some(seat) {
+                Did::YouLost(name, end)
+            } else {
+                Did::Removed(name, end)
+            });
+        }
+        // (The damage and who died say it: no line for each unblocked attacker.)
+        if t.contains(" is unblocked (") || t.starts_with("commander damage to ") {
+            continue;
+        }
+        turn.lines.push((l.starts_with("  ") || l.starts_with(" ("), tidy_line(t, seat)));
+    }
+    out.retain(|t| !t.lines.is_empty());
+    out
+}
+
+/// One turn in a few words, without the casts (the table shows those as cards): "attacked
+/// you with 2, you lost 5 life, killed your Attercop".
+pub(super) fn in_words(t: &TurnRecap, seat: usize) -> String {
+    let mut bits: Vec<String> = Vec::new();
+    for d in &t.did {
+        match d {
+            Did::Attack { at, n } => bits.push(if *at == seat {
+                format!("attacked you with {}", n)
+            } else {
+                format!("attacked P{} with {}", at, n)
+            }),
+            Did::HitYou(n) if *n > 0 => bits.push(format!("you lost {} life", n)),
+            Did::YouLost(name, end) => bits.push(format!("your {} {}", short_name(name), fate(end))),
+            _ => {}
+        }
+    }
+    bits.join(", ")
+}
+
+/// "graveyard" -> "died", "exile" -> "was exiled".
+fn fate(end: &str) -> &'static str {
+    match end {
+        e if e.starts_with("graveyard") => "died",
+        e if e.starts_with("exile") => "was exiled",
+        e if e.starts_with("hand") => "went back to hand",
+        e if e.starts_with("command zone") => "went to the command zone",
+        e if e.starts_with("library") => "went into the library",
+        _ => "is gone",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_lines_in_plain_words() {
+        let t = |s: &str| tidy_line(s, 0);
+        assert_eq!(
+            t("P0 casts Thought Vessel (MV 2) for {2} = 2, 0 mana left"),
+            "You cast Thought Vessel for {2}"
+        );
+        assert_eq!(
+            t("P1 casts Tatyova, Benthic Druid (MV 5) from the command zone (commander cast #1, tax +0) for {3}{U}{G} = 5, 0 mana left"),
+            "P1 casts Tatyova, Benthic Druid from the command zone for {3}{U}{G}"
+        );
+        assert_eq!(
+            t("    Bilbo's Deadly Slice (P2) destroy targets The Thing 9/9 (P1) v31.1 | passed over: Thanos 6/6 (P0) v29.8"),
+            "Bilbo's Deadly Slice (P2) destroy targets The Thing 9/9 (P1)"
+        );
+        assert_eq!(t("P3 plays land Swamp (untapped) -> 3 lands, 3 mana available"), "P3 plays Swamp");
+        assert_eq!(
+            t("P0 resolves Thanos, the Mad Titan: {c}{w}: put two +1/+1 counters on ~."),
+            "You resolve Thanos, the Mad Titan: {C}{W}: put two +1/+1 counters on Thanos."
+        );
+        assert_eq!(
+            t("P2 attacks with 1: Smaug 7/7 (P2) -> P0"),
+            "P2 attacks with 1: Smaug 7/7 (P2) -> you"
+        );
+        assert_eq!(t("(P0 lets the bot play the rest of this phase)"), "(you let the bot play the rest of this phase)");
+        assert_eq!(t("  P0's graveyard is exiled (3 cards)"), "Your graveyard is exiled (3 cards)");
+    }
+
+    #[test]
+    fn prompts_in_plain_words() {
+        assert_eq!(
+            tidy_prompt(
+                "Web Up: \"when ~ enters, exile target nonland permanent an opponent controls until ~ leaves the battlefield.\" - choose 1 target(s)",
+                0
+            ),
+            "Web Up: When Web Up enters, exile target nonland permanent an opponent controls until Web Up leaves the battlefield. Choose a target."
+        );
+        assert_eq!(
+            tidy_prompt("Pay for Thanos, the Mad Titan 4/4 (P0)'s ability", 0),
+            "Pay for Thanos, the Mad Titan's ability"
+        );
+        assert_eq!(
+            tidy_prompt("Bilbo, Thief in the Night 2/2 (P0): \"whenever ~ attacks, you may cast a spell. if an instant ...\" - do it?", 0),
+            "Bilbo, Thief in the Night: Whenever Bilbo attacks, you may cast a spell. Do it?"
+        );
+        assert_eq!(prompt_card("Bilbo, Thief in the Night 2/2 (P0): x"), Some("Bilbo, Thief in the Night"));
+        assert_eq!(tidy_prompt("Put 2 card(s) on the bottom of your library", 0), "Put 2 cards on the bottom of your library");
+        assert_eq!(tidy_prompt("P2's hand: choose a card", 0), "P2's hand: choose a card");
+    }
+
+    #[test]
+    fn a_recap_says_who_did_what_to_you() {
+        let log = [
+            "R6 ======== P2's turn 6 ========",
+            "R6 P2 plays land Mountain (untapped) -> 6 lands, 6 mana available",
+            "R6 P2 casts Bilbo's Deadly Slice (MV 3) for {1}{B}{B} = 3, 1 mana left",
+            "R6   - The Thing, Ben Grimm 9/9 (P0) -> graveyard: destroyed by Bilbo's Deadly Slice (P2)",
+            "R6 ======== P3's turn 6 ========",
+            "R6 P3 attacks with 3: Bolg of the North 5/5 (P3) -> P0, Wolf token 2/2 (P3) -> P0, Wolf token 2/2 (P3) -> P1",
+            "R6   P0 takes combat damage 5: life 38 -> 33 [combat: Bolg of the North 5/5 (P3)]",
+            "R6   P0 takes combat damage 2: life 33 -> 31 [combat: Wolf token 2/2 (P3)]",
+        ];
+        let r = recap(log.into_iter(), 0, 0);
+        assert_eq!(r.len(), 2, "the empty stretch before the first turn is left out");
+        assert_eq!(
+            r[0].did,
+            [
+                Did::Land("Mountain".into()),
+                Did::Cast("Bilbo's Deadly Slice".into()),
+                Did::YouLost("The Thing, Ben Grimm".into(), "graveyard".into()),
+            ]
+        );
+        assert_eq!(in_words(&r[0], 0), "your The Thing died");
+        assert_eq!(in_words(&r[1], 0), "attacked you with 2, attacked P1 with 1, you lost 7 life");
+    }
+}
