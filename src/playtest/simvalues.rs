@@ -415,7 +415,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    copy of Sphinx of False Conclusions leaves no copy; The Misty Mountains Cold counts the
 //    Treasure it makes; Mild-Mannered Librarian becomes a Werewolf. vs SIM 61: 0 of 10k league
 //    and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 62;
+// 63: a source of several mana of one colour pays several symbols of that colour (Gilded Lotus,
+//    Kwia's Lotus tokens, Doc Samson, Loot; it paid one), and New Horizons' two mana are one
+//    colour; Ramos makes two of each colour, not ten of any; Baxter Building's filter pays all
+//    the symbols it can, leaving the lands for its {4}. vs SIM 62 (79e5fd8): league 2,455 /
+//    peer 2,379 of 10k logs change (7001 / 7002), no deck by more than 0.92 SE; Thanos 75 hero
+//    19.27 vs 19.16 (9511); Andrew 5.92 vs 5.81, Spencer 2.93 vs 2.94 (9512).
+pub const SIM_VERSION: u32 = 63;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
