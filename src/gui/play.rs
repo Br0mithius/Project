@@ -9,6 +9,7 @@ use eframe::egui;
 use egui::{Color32, Panel, RichText, ScrollArea, Ui};
 use std::sync::mpsc::Receiver;
 
+mod recap;
 mod table;
 
 const GOOD: Color32 = Color32::from_rgb(110, 220, 120);
@@ -90,8 +91,21 @@ pub(super) struct PlayState {
     skip_to_mine: bool,
     /// An opponent's board blown up to fill the table.
     focus_opp: Option<usize>,
-    /// Spells the other players cast since your last decision (caster, card).
-    fresh_casts: Vec<(usize, String)>,
+    /// The table as it was when you last decided something: what "new" is measured from
+    /// (questions answered for you in between don't count).
+    seen: Option<GameView>,
+    /// What the others did since your turn, by turn, and the log line it starts from. It
+    /// stays through your turn; `recap_next` (log line, round) is where the next one starts:
+    /// your last answer on your own turn.
+    recap: Vec<recap::TurnRecap>,
+    recap_from: usize,
+    recap_next: (usize, u32),
+    recap_open: bool,
+    /// The bot is playing this phase for you (round, active player, phase): its small
+    /// questions there are its own to answer. Never a question of a later phase or turn.
+    bot_phase: Option<(u32, usize, String)>,
+    /// The option last tapped in a one-card choice: a second tap confirms it.
+    tapped: Option<usize>,
     /// A big notice across the table ("Your turn"), and when it was first shown.
     banner: Option<String>,
     banner_at: Option<f64>,
@@ -173,7 +187,7 @@ impl PlayState {
 
     /// What changed since the previous view: new permanents, life totals.
     fn note_changes(&mut self, v: &GameView) {
-        match &self.view {
+        match self.seen.as_ref().or(self.view.as_ref()) {
             Some(old) => {
                 let had: std::collections::HashSet<u32> = old.perms.iter().map(|x| x.id).collect();
                 self.new_ids = v
@@ -188,19 +202,21 @@ impl PlayState {
                     .enumerate()
                     .map(|(k, p)| p.life - old.players.get(k).map_or(p.life, |q| q.life))
                     .collect();
-                if v.active != old.active || v.round != old.round {
-                    self.banner = Some(if v.active == v.seat {
-                        format!("Your turn - round {}", v.round)
-                    } else {
-                        let who = v.players.get(v.active).map_or("", |p| p.name.as_str());
-                        format!("P{}'s turn - {}", v.active, who)
-                    });
-                    self.banner_at = None;
-                }
             }
             None => {
                 self.new_ids.clear();
                 self.life_delta.clear();
+            }
+        }
+        if let Some(old) = &self.view {
+            if v.active != old.active || v.round != old.round {
+                self.banner = Some(if v.active == v.seat {
+                    format!("Your turn - round {}", v.round)
+                } else {
+                    let who = v.players.get(v.active).map_or("", |p| p.name.as_str());
+                    format!("P{}'s turn - {}", v.active, who)
+                });
+                self.banner_at = None;
             }
         }
         // Token art: picked on arrival, while its maker is still easy to spot.
@@ -216,14 +232,60 @@ impl PlayState {
                 self.out_round[k] = Some(v.round);
             }
         }
-        // What the others cast, for the "since your last decision" strip.
-        for l in &v.new_log {
-            if let Some((p, name)) = cast_of(l) {
-                if p != v.seat && !l.contains("[manual edit]") {
-                    self.fresh_casts.push((p, name));
+    }
+
+    /// The answer to a question you needn't see: the bot's own small choices while it plays
+    /// your phase, and steps where nothing calls for you (`every_step` off).
+    fn auto_answer(&mut self, ask: &Ask, v: &GameView, every_step: bool) -> Option<Answer> {
+        match ask {
+            Ask::Act { phase, window, .. } => {
+                // The bot's phase lasts through the responses to its spells.
+                if !(*window && !v.stack.is_empty()) {
+                    self.bot_phase = None;
                 }
+                let skip = *window
+                    && !every_step
+                    && !self.opts.stop_every_window
+                    && v.stack.is_empty()
+                    && quiet_step(phase, v);
+                skip.then_some(Answer::Pass)
             }
+            Ask::Pick { .. } | Ask::YesNo { .. } | Ask::Number { .. } | Ask::Pay { auto_ok: true, .. }
+                if self
+                    .bot_phase
+                    .as_ref()
+                    .is_some_and(|(r, a, p)| *r == v.round && *a == v.active && *p == v.phase) =>
+            {
+                Some(Answer::Auto)
+            }
+            _ => None,
         }
+    }
+
+    /// The bot plays the phase only when asked in a main phase: not one of your choices, nor
+    /// one chance to respond.
+    fn set_bot_phase(&mut self, a: &Answer) {
+        self.bot_phase = match (&self.ask, &self.view) {
+            (Some(Ask::Act { window: false, .. }), Some(v)) if *a == Answer::Auto => {
+                Some((v.round, v.active, v.phase.clone()))
+            }
+            _ => None,
+        };
+    }
+
+    /// What the others did, for the turn bar: worked out when a question reaches you.
+    fn update_recap(&mut self, v: &GameView) {
+        let n = v.players.len();
+        // Your turn is over: the next recap starts at your last answer in it.
+        if v.active != v.seat || v.round != self.recap_next.1 {
+            self.recap_from = self.recap_next.0;
+        }
+        let from = self.recap_from;
+        let lines = self.log[from.min(self.log.len())..]
+            .iter()
+            .map(|l| l.as_str())
+            .filter(|l| l.contains("========") || !private_to_a_bot(l, v.seat, n) && !table::is_debug(l));
+        self.recap = recap::recap(lines, v.seat, v.seat);
     }
 
     /// 1 just after the latest view arrived, falling to 0 over `secs` (keeps repainting
@@ -270,11 +332,11 @@ impl PlayState {
                     .collect();
             }
             Some(Ask::Block {
+                attackers,
                 blockers,
                 suggested,
-                ..
             }) => {
-                self.block_sel = None;
+                self.block_sel = attackers.first().map(|a| a.0);
                 self.blocks = blockers
                     .iter()
                     .map(|(id, _, _)| suggested.iter().find(|s| s.0 == *id).map(|s| s.1))
@@ -302,6 +364,32 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
             }
         }
     });
+}
+
+/// A step where stopping seldom matters, although you hold something you could cast. Not
+/// quiet: anyone's attack or blocks being declared, and an opponent's end step. (Your main
+/// phases, an attack on you and your combat tricks ask in their own windows.)
+fn quiet_step(phase: &str, v: &GameView) -> bool {
+    let Some((step, _)) = phase.split_once(" (P") else {
+        return false;
+    };
+    const STEPS: [&str; 10] = [
+        "Upkeep",
+        "Draw step",
+        "Precombat main phase",
+        "Beginning of combat",
+        "Declare attackers step",
+        "Declare blockers step",
+        "First-strike damage step",
+        "Combat damage step",
+        "End of combat step",
+        "Postcombat main phase",
+    ];
+    if !STEPS.contains(&step) {
+        return v.active == v.seat && step == "End step";
+    }
+    let declared = matches!(step, "Declare attackers step" | "Declare blockers step");
+    !(declared && v.perms.iter().any(|x| x.attacking))
 }
 
 /// A log line showing a bot's hidden cards or the AI's reasoning (shown only with "show the
@@ -421,6 +509,15 @@ impl GuiApp {
             }
         }
         for m in msgs {
+            let mut m = m;
+            // A player who is out has no name in the view any more: keep the one they had.
+            if let FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } = &mut m {
+                for (k, p) in view.players.iter_mut().enumerate().filter(|(_, p)| p.name.is_empty()) {
+                    if let Some(old) = self.play.view.as_ref().and_then(|v| v.players.get(k)) {
+                        p.name = old.name.clone();
+                    }
+                }
+            }
             match m {
                 FromEngine::Ask {
                     ask,
@@ -429,6 +526,15 @@ impl GuiApp {
                 } => {
                     self.play.log.extend(view.new_log.iter().cloned());
                     self.play.note_changes(&view);
+                    let every = self.settings.play_every_step;
+                    if let Some(a) = self.play.auto_answer(&ask, &view, every) {
+                        self.play.view = Some(*view);
+                        if let Some(h) = &self.play.handle {
+                            let _ = h.tx.send(ToEngine::Answer(a.clone()));
+                            self.play.sent.push(a);
+                        }
+                        continue;
+                    }
                     // "Skip to my turn": pass the opponents' windows and stops for you.
                     if self.play.skip_to_mine {
                         if view.active == view.seat {
@@ -449,6 +555,7 @@ impl GuiApp {
                             }
                         }
                     }
+                    self.play.update_recap(&view);
                     self.play.view = Some(*view);
                     self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.ask = Some(ask);
@@ -497,6 +604,13 @@ impl GuiApp {
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
+        self.play.set_bot_phase(&a);
+        self.play.tapped = None;
+        self.play.recap_open = false;
+        self.play.seen = self.play.view.clone();
+        if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
+            self.play.recap_next = (self.play.log.len(), v.round);
+        }
         // An opened card's buttons (and a menu's) are answers to this question only: left
         // open, a tap on one would have answered a later question.
         self.play.inspect = None;
@@ -506,7 +620,6 @@ impl GuiApp {
             self.play.pump_next = cfg!(all(target_arch = "wasm32", target_os = "unknown"));
             self.play.sent.push(a);
             self.play.ask = None;
-            self.play.fresh_casts.clear();
         }
     }
 
@@ -997,6 +1110,15 @@ impl GuiApp {
             &mut self.play.opts.stop_every_window,
             "Ask at every instant-speed window (even with nothing to cast)",
         );
+        if ui
+            .checkbox(
+                &mut self.settings.play_every_step,
+                "Stop at every step I could act in (otherwise only where it tends to matter)",
+            )
+            .changed()
+        {
+            self.save_settings();
+        }
         ui.checkbox(
             &mut self.play.opts.show_bot_hands,
             "Show the bots' hands (for checking the AI)",
@@ -1136,9 +1258,11 @@ impl GuiApp {
             .view
             .as_ref()
             .map(|v| format!("Round {} - P{}'s turn - {}", v.round, v.active, v.phase));
-        if let Some(p) = phase {
+        // (The table's turn bar says it already.)
+        if let Some(p) = phase.filter(|_| self.play.classic) {
             ui.label(RichText::new(p).small().weak());
         }
+        let seat = self.play.view.as_ref().map_or(0, |v| v.seat);
         match ask {
             Ask::Mulligan {
                 hand,
@@ -1268,15 +1392,15 @@ impl GuiApp {
                 max,
                 suggested,
             } => {
-                ui.label(RichText::new(&prompt).strong());
-                ui.label(
-                    RichText::new(if min == max {
+                ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
+                if (min, max) != (1, 1) {
+                    let how = if min == max {
                         format!("Choose {}", min)
                     } else {
                         format!("Choose {} to {}", min, max)
-                    })
-                    .small(),
-                );
+                    };
+                    ui.label(RichText::new(how).small());
+                }
                 if self.play.picks.len() != options.len() {
                     self.play.picks = vec![false; options.len()];
                 }
@@ -1284,24 +1408,33 @@ impl GuiApp {
                     .id_salt("play_pick")
                     .max_height(300.0)
                     .show(ui, |ui| {
-                        for (k, o) in options.iter().enumerate() {
-                            let mark = if suggested.contains(&k) {
-                                "  (bot)"
-                            } else {
-                                ""
-                            };
-                            if max == 1 {
-                                if ui
-                                    .selectable_label(self.play.picks[k], format!("{}{}", o, mark))
-                                    .clicked()
-                                {
-                                    let was = self.play.picks[k];
-                                    self.play.picks.iter_mut().for_each(|p| *p = false);
-                                    self.play.picks[k] = !was;
+                        // Short answers (colours, odd or even) side by side, longer ones a line each.
+                        let short = max == 1 && options.iter().all(|o| o.chars().count() <= 10);
+                        let mut list = |ui: &mut Ui| {
+                            for (k, o) in options.iter().enumerate() {
+                                let mark = if suggested.contains(&k) {
+                                    "  (bot)"
+                                } else {
+                                    ""
+                                };
+                                if max == 1 {
+                                    if ui
+                                        .selectable_label(self.play.picks[k], format!("{}{}", recap::tidy_option(o), mark))
+                                        .clicked()
+                                    {
+                                        let was = self.play.picks[k];
+                                        self.play.picks.iter_mut().for_each(|p| *p = false);
+                                        self.play.picks[k] = !was;
+                                    }
+                                } else {
+                                    ui.checkbox(&mut self.play.picks[k], format!("{}{}", recap::tidy_option(o), mark));
                                 }
-                            } else {
-                                ui.checkbox(&mut self.play.picks[k], format!("{}{}", o, mark));
                             }
+                        };
+                        if short {
+                            ui.horizontal_wrapped(list);
+                        } else {
+                            list(ui);
                         }
                     });
                 let n = self.play.picks.iter().filter(|&&p| p).count();
@@ -1320,7 +1453,7 @@ impl GuiApp {
                 self.hint_row(ui);
             }
             Ask::YesNo { prompt, suggested } => {
-                ui.label(RichText::new(&prompt).strong());
+                ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
                 ui.label(
                     RichText::new(format!(
                         "Bot would say {}",
@@ -1345,7 +1478,7 @@ impl GuiApp {
                 max,
                 suggested,
             } => {
-                ui.label(RichText::new(&prompt).strong());
+                ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
                 ui.add(egui::Slider::new(&mut self.play.number, min..=max));
                 ui.label(
                     RichText::new(format!("Bot would choose {}", suggested))
@@ -1479,7 +1612,7 @@ impl GuiApp {
                 missing,
                 auto_ok,
             } => {
-                ui.label(RichText::new(&prompt).strong());
+                ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
                 ui.label(format!("Cost {} - still needed: {}", cost, missing));
                 ui.label(
                     RichText::new("Tap mana below (or click your lands on the board).")
@@ -1499,7 +1632,7 @@ impl GuiApp {
                 });
             }
             Ask::Continue { prompt } => {
-                ui.label(RichText::new(&prompt).strong());
+                ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
                 if ui.button("Continue").clicked() {
                     self.play_send(Answer::Continue);
                 }
@@ -1955,5 +2088,75 @@ impl GuiApp {
         if let Some(a) = send {
             self.play_send(a);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::playtest::human::{PermView, StackView};
+
+    fn view(active: usize, phase: &str) -> GameView {
+        GameView { round: 3, active, seat: 0, phase: phase.into(), ..Default::default() }
+    }
+
+    fn act(phase: &str, window: bool) -> Ask {
+        Ask::Act { phase: phase.into(), actions: Vec::new(), window, suggested: None }
+    }
+
+    fn edict() -> Ask {
+        Ask::Pick {
+            prompt: "sacrifice a creature".into(),
+            options: vec!["A".into(), "B".into()],
+            min: 1,
+            max: 1,
+            suggested: vec![0],
+        }
+    }
+
+    #[test]
+    fn quiet_steps_never_hide_a_chance_that_matters() {
+        let window = |v: &GameView, every| {
+            PlayState::default().auto_answer(&act(&v.phase, true), v, every)
+        };
+        // Quiet: an opponent's upkeep and main phase, and steps without an attack.
+        for step in ["Upkeep", "Precombat main phase", "Declare attackers step", "End of combat step"] {
+            let v = view(1, &format!("{} (P1's turn)", step));
+            assert_eq!(window(&v, false), Some(Answer::Pass), "{step}");
+            assert_eq!(window(&v, true), None, "{step}: stop at every step");
+        }
+        // A spell or ability to answer always asks.
+        let mut v = view(1, "Upkeep (P1's turn)");
+        v.stack.push(StackView::default());
+        assert_eq!(window(&v, false), None);
+        // Attackers and blockers declared, on you or on somebody else, on any turn.
+        for active in [0, 1] {
+            for step in ["Declare attackers step", "Declare blockers step"] {
+                let mut v = view(active, &format!("{} (P{}'s turn)", step, active));
+                v.perms.push(PermView { ctrl: active, attacking: true, attack_target: Some(2), ..Default::default() });
+                assert_eq!(window(&v, false), None, "{step} P{active}");
+            }
+        }
+        // The end of an opponent's turn, and the windows of your own combat and defence.
+        for phase in ["End step (P1's turn)", "End of P1's turn", "Before blockers", "After blockers (combat tricks)"] {
+            assert_eq!(window(&view(1, phase), false), None, "{phase}");
+        }
+    }
+
+    #[test]
+    fn the_bot_answers_only_within_the_phase_it_was_given() {
+        let mut s = PlayState::default();
+        s.ask = Some(act("Main phase 2", false));
+        s.view = Some(view(0, "Main phase 2"));
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&edict(), &view(0, "Main phase 2"), false), Some(Answer::Auto));
+        // An opponent's edict on their turn is yours to answer, with no question in between.
+        assert_eq!(s.auto_answer(&edict(), &view(1, "Main phase 1"), true), None);
+        assert_eq!(s.auto_answer(&edict(), &view(1, "Main phase 2"), true), None);
+        // One response left to the bot hands over nothing else.
+        s.ask = Some(act("Upkeep (P1's turn)", true));
+        s.view = Some(view(1, "Upkeep (P1's turn)"));
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&edict(), &view(1, "Upkeep (P1's turn)"), false), None);
     }
 }

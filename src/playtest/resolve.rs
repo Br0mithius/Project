@@ -4916,7 +4916,6 @@ impl<'a> Game<'a> {
             _ => Tok::Other,
         };
         let i = self.new_token(ctrl, ctrl, None, tok)?;
-        self.perms[i].sick = false;
         self.perms[i].tapped = tapped;
         let id = self.perms[i].id;
         self.after_enter(i);
@@ -5522,10 +5521,10 @@ impl<'a> Game<'a> {
         let x = &mut self.perms[i];
         let lethal = if x.is(T_PLANESWALKER) && !x.is_creature() {
             x.loyalty
-        } else if deathtouch {
-            1
         } else {
-            x.t - x.damage
+            let toughness = if deathtouch { 1 } else { x.t - x.damage };
+            // (Both a creature and a planeswalker: the greater excess, CR 120.10.)
+            if x.is(T_PLANESWALKER) { toughness.min(x.loyalty) } else { toughness }
         };
         self.last_excess = n - lethal.max(0) as i32;
         x.hurt_by = ctx.src.unwrap_or(0);
@@ -10045,7 +10044,6 @@ impl<'a> Game<'a> {
                         let Some(i) = self.new_token(me, me, None, Tok::Jace) else {
                             return;
                         };
-                        self.perms[i].sick = false;
                         self.after_enter(i);
                         self.perms
                             .iter()
@@ -10442,7 +10440,6 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     if let Some(j) = self.return_from_exile(owner, r.1, back_ctrl) {
-                        self.perms[j].sick = x.sick;
                         // "Return that card to the battlefield tapped".
                         if text.contains("to the battlefield tapped") {
                             self.perms[j].tapped = true;
