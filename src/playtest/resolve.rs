@@ -807,6 +807,16 @@ impl<'a> Game<'a> {
                         .max()
                         .unwrap_or(0),
                 )
+            } else if m.starts_with("greatest mana value among cards in your graveyard") {
+                // (Hapatra, the Desert Fang.)
+                let pl = &self.players[me];
+                Some(
+                    pl.graveyard
+                        .iter()
+                        .map(|&c| pl.cards[c as usize].mv as i32)
+                        .max()
+                        .unwrap_or(0),
+                )
             } else if m.starts_with("greatest mana value among") {
                 Some(
                     self.perms
@@ -6947,6 +6957,51 @@ impl<'a> Game<'a> {
             }
             // "Exile all the cards from your hand, then draw that many cards. Until the end
             // of your next turn, you may play cards exiled this way" (Hex Magic).
+            // "You may put a Hero creature card with mana value 3 or less from your hand onto
+            // the battlefield. If you don't, draw a card" (Origin of the Avengers).
+            Effect::Draw { you: true, amount }
+                if text.contains("from your hand onto the battlefield. if you don't, draw") =>
+            {
+                let what = text
+                    .split("you may put a")
+                    .nth(1)
+                    .map(|r| r.trim_start_matches('n').trim_start())
+                    .unwrap_or("");
+                let sub = what.split(" creature card").next().unwrap_or("");
+                let most = what
+                    .split("with mana value ")
+                    .nth(1)
+                    .and_then(|r| r.split(' ').next())
+                    .and_then(|n| n.parse::<i32>().ok())
+                    .unwrap_or(i32::MAX);
+                let pl = &self.players[me];
+                let cands: Vec<usize> = (0..pl.hand.len())
+                    .filter(|&h| {
+                        let c = &pl.cards[pl.hand[h] as usize];
+                        c.is(T_CREATURE) && c.has_subtype(sub) && c.mv as i32 <= most
+                    })
+                    .collect();
+                let best = cands.iter().copied().max_by(|&a, &b| {
+                    let v = |h: usize| pl.cards[pl.hand[h] as usize].value;
+                    v(a).total_cmp(&v(b))
+                });
+                match self.h_hand_card(
+                    me,
+                    &cands,
+                    "Put which card onto the battlefield? (or none: draw a card)",
+                    best,
+                ) {
+                    Some(h) => {
+                        let c = self.players[me].hand.remove(h);
+                        self.enter_card(me, c, me, false);
+                    }
+                    None => {
+                        let n = self.x_value(ctx, amount).max(0);
+                        self.last_drawn = n;
+                        self.draw(me, n as u32);
+                    }
+                }
+            }
             Effect::Draw { you: true, .. }
                 if text.contains("exile all the cards from your hand, then draw that many") =>
             {
@@ -7525,6 +7580,8 @@ impl<'a> Game<'a> {
                 n = self.tokens_made(me, n, true);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
+                // Verdant Kraken's Forest Tentacles: lands too, that tap for mana (`sources`).
+                let land = text.contains("land creature token");
                 // Abilities in quotes, a name ("Zabu, a legendary ... token"): the card's token.
                 let quoted = ctx
                     .card_ref
@@ -7553,6 +7610,9 @@ impl<'a> Game<'a> {
                     };
                     if artifact {
                         self.perms[i].types |= T_ARTIFACT;
+                    }
+                    if land {
+                        self.perms[i].types |= T_LAND;
                     }
                     if let Some(r) = quoted {
                         let t = self
@@ -8452,11 +8512,16 @@ impl<'a> Game<'a> {
                 let split = text.contains("and the other into your hand");
                 let tapped = text.contains("battlefield tapped") || text.contains("tapped and");
                 self.ext.fetch_gates = text.contains("and/or gate cards");
+                // "A Forest card" (Wood Elves): any land with that type, basic or not.
+                self.ext.fetch_type = ["plains", "island", "swamp", "mountain", "forest"]
+                    .into_iter()
+                    .find(|w| text.contains(&format!("for a {} card", w)));
                 let first_new = self.next_id;
                 for k in 0..n {
                     self.fetch_land(me, *battlefield && (!split || k == 0), tapped, basic);
                 }
                 self.ext.fetch_gates = false;
+                self.ext.fetch_type = None;
                 // "You may behold an Elf. If you do, untap that land" (Elven Passage): with an
                 // Elf on the battlefield or an Elf card in hand.
                 if let Some(kind) = text
@@ -14141,8 +14206,9 @@ fn token_subtypes(text: &str) -> Vec<String> {
         let before: Vec<&str> = text[..i].split_whitespace().collect();
         for w in before.iter().rev().take(5) {
             let w = w.trim_matches(|c: char| !c.is_alphabetic());
-            // "Robot Villain artifact creature token": the types come before "artifact".
-            if w == "artifact" {
+            // "Robot Villain artifact creature token", "Forest Tentacle land creature token":
+            // the types come before "artifact" or "land".
+            if w == "artifact" || w == "land" {
                 continue;
             }
             if [

@@ -2766,6 +2766,11 @@ impl<'a> Game<'a> {
         if !self.is_human(ctx.ctrl) {
             return ai_pick;
         }
+        // "You may put a Hero creature card ... onto the battlefield. If you don't, draw a
+        // card" (Origin of the Avengers): the card pick asks it, and declining it draws.
+        if ab.text.contains("from your hand onto the battlefield. if you don't, draw") {
+            return true;
+        }
         match self.ask(
             Ask::YesNo {
                 prompt: format!(
@@ -3611,20 +3616,16 @@ impl<'a> Game<'a> {
         let pl = &self.players[p];
         let cands = (0..pl.library.len())
             .filter(|&k| {
-                let c = &pl.cards[pl.library[k] as usize];
-                c.is(T_LAND)
-                    && (!basic_only
-                        || c.is(T_BASIC)
-                        || self.ext.fetch_gates && c.has_subtype("gate"))
+                self.fetchable(&pl.cards[pl.library[k] as usize], basic_only)
             })
             .collect();
         self.pick_library(
             p,
             cands,
-            if basic_only {
-                "Search for a basic land"
-            } else {
-                "Search for a land"
+            &match self.ext.fetch_type {
+                Some(w) => format!("Search for a card with the land type {}", w),
+                None if basic_only => "Search for a basic land".into(),
+                None => "Search for a land".into(),
             },
             ai_pick,
         )

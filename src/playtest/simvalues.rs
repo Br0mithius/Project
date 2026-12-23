@@ -400,7 +400,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 60: a bot no longer picks a mode whose only target is on the wrong side when another mode
 //    does something; Bolt Bend needs something on the stack to redirect. vs SIM 59 (f0a2619):
 //    league 1 / peer 0 of 10k logs change (7001 / 7002: HULK SMASH!); Thanos 75 hero 18.80 vs 18.80 (9496).
-pub const SIM_VERSION: u32 = 60;
+// 61: four cards against their text: X for Hapatra, the Desert Fang counts the cards in the
+//    graveyard, not our permanents; Wood Elves finds a Forest card, not any land; Verdant
+//    Kraken's Forest Tentacles are lands that tap for {G}; Origin of the Avengers II puts a
+//    Hero onto the battlefield, or else draws. A land that is a creature too now counts as a
+//    creature in how strong a board looks to the bots. vs SIM 60 (ce40375): league 4,850 /
+//    peer 3,504 of 10k logs change (7001 / 7002); John (Verdant Kraken) as hero +0.46 and
+//    +0.74 (9503-9504), reviewer +0.78 over four seeds (9499-9502); no other deck by more
+//    than 1.4 SE; Thanos 75 hero 19.34 vs 19.33 (9505).
+pub const SIM_VERSION: u32 = 61;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

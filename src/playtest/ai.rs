@@ -348,7 +348,9 @@ fn threat_parts_uncached(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> 
         }
         if x.is(T_LAND) {
             lands += 1;
-        } else {
+        }
+        // (A land that is a creature too - Verdant Kraken's Tentacles - counts as both.)
+        if !x.is(T_LAND) || x.is_creature() {
             board += value(g, i);
         }
         if x.is_creature() {
@@ -387,9 +389,10 @@ fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN
         }
         if x.is(T_LAND) {
             f[3] += 1.0;
-        } else {
+        }
+        if !x.is(T_LAND) || x.is_creature() {
             f[4] += value(g, i);
-            if x.card.is_some_and(|r| g.card(r).mana_ability) {
+            if !x.is(T_LAND) && x.card.is_some_and(|r| g.card(r).mana_ability) {
                 f[7] += 1.0;
             }
         }
@@ -1749,8 +1752,7 @@ pub fn land_to_fetch(g: &Game, p: usize, basic_only: bool) -> Option<usize> {
     (0..pl.library.len())
         .filter(|&k| {
             let c = &pl.cards[pl.library[k] as usize];
-            c.is(T_LAND)
-                && (!basic_only || c.is(T_BASIC) || g.ext.fetch_gates && c.has_subtype("gate"))
+            g.fetchable(c, basic_only)
         })
         .max_by_key(|&k| {
             let c = &pl.cards[pl.library[k] as usize];

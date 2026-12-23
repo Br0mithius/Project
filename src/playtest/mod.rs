@@ -45,6 +45,8 @@ pub mod resolve;
 mod restrict_tests;
 #[cfg(test)]
 mod rule_label_tests;
+#[cfg(test)]
+mod league_cards_tests;
 pub mod review;
 pub mod simvalues;
 pub mod state;
