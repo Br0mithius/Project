@@ -429,7 +429,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Play tab, declining a "you may" skips only that part, and a choice of keywords is asked for.
 //    vs SIM 64 (7f2eb6c): league 1,201 / peer 731 of 10k logs change (7001 / 7002), no deck by
 //    more than 0.50 SE; Thanos 75 hero 19.28 vs 19.25 (9517).
-pub const SIM_VERSION: u32 = 65;
+// 66: Speedball's controller may choose new targets for a spell that targets him (a bot sends an
+//    opponent's harmful spell at the best permanent that isn't its own). No league or peer deck
+//    holds him. vs SIM 65 (c62be55): 0 of 10k league and 10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 66;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

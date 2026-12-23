@@ -1838,6 +1838,216 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Can permanent `id` be target `j` of the slot `ids`, of a spell of `p`'s with this text?
+    /// The limits an effect keeps in its own code rather than in its slot's `Target`: which
+    /// side each of two targets is on, who owns it, how the two go together.
+    fn fits_among(&self, text: &str, p: usize, ids: &[u32], j: usize, id: u32) -> bool {
+        let Some(x) = self.idx(id).map(|i| &self.perms[i]) else {
+            return true; // (a player)
+        };
+        let other = ids
+            .iter()
+            .enumerate()
+            .find(|&(k, _)| k != j)
+            .and_then(|(_, &o)| self.idx(o))
+            .map(|i| &self.perms[i]);
+        let own = x.ctrl as usize == p;
+        if text.starts_with("target creature you control fights target creature ") {
+            return own == (j == 0);
+        }
+        if text.contains("target creatures controlled by different players") {
+            return other.is_none_or(|o| o.ctrl != x.ctrl);
+        }
+        if text.starts_with("choose target creature you own") {
+            return x.owner as usize == p;
+        }
+        if text.contains("target creatures and/or lands") {
+            return x.is_creature() || x.is(T_LAND);
+        }
+        // (Ours, then theirs.)
+        if super::compile::exchanges_two_targets(text) {
+            let kinds = T_CREATURE | T_ARTIFACT | T_ENCHANTMENT | T_PLANESWALKER;
+            return own == (j == 0)
+                && !x.is(T_LAND)
+                && other.is_none_or(|o| o.types & x.types & kinds != 0);
+        }
+        true
+    }
+
+    /// Player `me` may choose new targets for the spell on the stack that targets permanent
+    /// `about` (CR 115.7d: any number of its targets, each new one legal for the spell and its
+    /// controller). A bot sends an opponent's harmful spell away from `about`, at the most
+    /// valuable permanent that isn't its own (or the caster's face); the player at the table
+    /// is asked about each target. (Targets that are cards in graveyards, or "target player",
+    /// stay as they are.)
+    fn new_targets_for_spell(&mut self, me: usize, about: u32) {
+        let targets_it = |x: &StackItem| match &x.kind {
+            StackKind::Spell(sp) => sp
+                .targets
+                .as_ref()
+                .is_some_and(|a| a.slots.iter().any(|s| s.contains(&about))),
+            StackKind::Ability(_) => false,
+        };
+        let Some(k) = self.stack.iter().rposition(targets_it) else {
+            return;
+        };
+        let spell_id = self.stack[k].id;
+        let StackKind::Spell(sp) = &self.stack[k].kind else {
+            return;
+        };
+        let Some(mut held) = sp.targets.clone() else {
+            return;
+        };
+        let (p, card, back, x, teamwork) =
+            (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.x, sp.teamwork);
+        let how = super::compile::CastAs {
+            kicked: sp.kicked,
+            gift: sp.gift,
+            teamwork: sp.teamwork,
+            from_graveyard: sp.from_graveyard,
+        };
+        let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
+        let aura = !back && c.is(T_AURA);
+        // Each slot with the text it is read from (a modal spell's: its mode's).
+        let mut slots: Vec<(&'a SimAbility, super::compile::Slot<'a>)> = Vec::new();
+        if !aura {
+            let Some(ab) = super::compile::announced_face_as(c, back, how) else {
+                return;
+            };
+            let views: Vec<&'a SimAbility> = match &held.modes {
+                Some(m) => m.iter().filter_map(|&(m, _)| ab.mode_views.get(m)).collect(),
+                None => vec![ab],
+            };
+            for v in views {
+                slots.extend(mode_slots(v).unwrap_or_default().into_iter().map(|s| (v, s)));
+            }
+            if slots.len() < held.slots.len() {
+                return;
+            }
+            // "Exile up to one target Equipment attached to that creature" (Fiery Annihilation):
+            // one targeted only fits the creature it is on, so both stay.
+            let on_it = |n: &usize| {
+                !held.slots[*n].is_empty()
+                    && slots[*n].0.text.contains("target equipment attached to that creature")
+                    && slots[*n].1.kind == SlotKind::Perm
+            };
+            if (0..held.slots.len()).any(|n| on_it(&n)) {
+                return;
+            }
+        }
+        let mut moved: Vec<u32> = Vec::new();
+        for n in 0..held.slots.len() {
+            if slots.get(n).is_some_and(|s| s.1.kind == SlotKind::Same) {
+                held.slots[n] = held.slots[n - 1].clone();
+                continue;
+            }
+            if slots.get(n).is_some_and(|s| matches!(s.1.kind, SlotKind::Card | SlotKind::Player)) {
+                continue;
+            }
+            for j in 0..held.slots[n].len() {
+                let now = held.slots[n][j];
+                // (The "target opponent" of Harmless Offering's pair.)
+                let any_target = slots
+                    .get(n)
+                    .is_some_and(|s| s.1.target.kind == crate::abilities::Kind::AnyTarget);
+                if subject_player(now).is_some() && !any_target {
+                    continue;
+                }
+                let legal = |g: &Self, id: u32| match slots.get(n) {
+                    None => g
+                        .idx(id)
+                        .is_some_and(|i| g.aura_spell_target_legal(p, card, &g.perms[i])),
+                    Some((v, s)) => {
+                        let ctx = Ctx {
+                            ctrl: p,
+                            src: None,
+                            snap: None,
+                            card: Some(c),
+                            card_ref: Some(card),
+                            subject: None,
+                            text: &v.text,
+                            until_eot: v.until_eot,
+                            overload: false,
+                            card_restr: v.card_restr,
+                            x,
+                            paid: None,
+                            teamwork,
+                            about: None,
+                        };
+                        g.target_legal_now(&ctx, s.target, id)
+                            && g.fits_among(&v.text, p, &held.slots[n], j, id)
+                    }
+                };
+                let face = slots.get(n).is_some_and(|s| {
+                    matches!(s.1.kind, SlotKind::Damage | SlotKind::Divided)
+                        && s.1.target.kind == crate::abilities::Kind::AnyTarget
+                });
+                let mut others: Vec<u32> = self.perms.iter().map(|x| x.id).collect();
+                if face {
+                    others.extend((0..self.players.len()).map(player_subject));
+                }
+                others.retain(|&id| !held.slots[n].contains(&id) && legal(self, id));
+                let harmful = slots.get(n).map_or(c.harmful_aura, |s| s.1.harmful);
+                let bot = if harmful && p != me && now == about {
+                    let worth = |id: u32| match self.idx(id) {
+                        Some(i) => ai::perm_value(self, i),
+                        None => 0.0,
+                    };
+                    others
+                        .iter()
+                        .copied()
+                        .filter(|&id| match (subject_player(id), self.idx(id)) {
+                            (Some(o), _) => o == p,
+                            (None, Some(i)) => self.perms[i].ctrl as usize != me,
+                            _ => false,
+                        })
+                        .max_by(|&a, &b| worth(a).total_cmp(&worth(b)))
+                } else {
+                    None
+                };
+                let desc = |id: u32| match subject_player(id) {
+                    Some(o) => format!("P{o}"),
+                    None => self.id_desc(id),
+                };
+                let prompt = format!("{} targets {}: which new target? (or none)", c.name, desc(now));
+                let pick = self.h_choose(
+                    me,
+                    &prompt,
+                    || others.iter().map(|&id| desc(id)).collect(),
+                    bot.and_then(|b| others.iter().position(|&id| id == b)),
+                    true,
+                );
+                if let Some(&id) = pick.and_then(|k| others.get(k)) {
+                    let line = format!("    {} now targets {}", c.name, desc(id));
+                    self.note(|| line);
+                    held.slots[n][j] = id;
+                    moved.push(id);
+                }
+            }
+        }
+        if moved.is_empty() {
+            return;
+        }
+        if let StackKind::Spell(sp) = &mut self.stack[k].kind {
+            sp.targets = Some(held);
+        }
+        // Ward and "becomes the target" see the new targets; "whenever a player casts a spell
+        // that targets ..." doesn't, the spell having been cast already.
+        let outer = std::mem::replace(&mut self.ext.announcing, true);
+        let outer_id = self.ext.announcing_id.replace(spell_id);
+        let watch = self.ext.cast_watch.take();
+        for id in moved {
+            let Some(i) = self.idx(id) else { continue };
+            if self.perms[i].ctrl as usize != p {
+                self.ward_target(p, i);
+            }
+            self.actor = p as u8;
+            self.emit_targeted(id);
+        }
+        self.ext.cast_watch = watch;
+        (self.ext.announcing, self.ext.announcing_id) = (outer, outer_id);
+    }
+
     /// Step S3a: chooses the targets of an announced ability as its spell is cast, one
     /// entry per slot. The choice, ward and the triggers that targeting sets off happen
     /// now; the targets' owners answer when the ability resolves (`stored_now`).
@@ -3543,6 +3753,15 @@ impl<'a> Game<'a> {
                 ..ctx.clone()
             };
             self.apply(&inner, &ab.effects[k]);
+            // "Whenever a player casts a spell that targets ~, he gets +2/+2 until end of turn.
+            // You may choose new targets for that spell" (Speedball).
+            if matches!(ab.effects[k], Effect::Pump { .. })
+                && ab.text.contains("you may choose new targets for that spell")
+            {
+                if let Some(id) = pend.source {
+                    self.new_targets_for_spell(me, id);
+                }
+            }
             // "Put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it,
             // sacrifice ~" (Ordeal of Nylea): the creature the Aura is on.
             if matches!(ab.effects[k], Effect::PlusCounters { .. })
@@ -13763,7 +13982,13 @@ impl<'a> Game<'a> {
             picks = self
                 .h_choose_n(
                     me,
-                    "Cast which of these without paying? (any of them, or none)",
+                    &match spec.spells {
+                        1 => "Cast which of these without paying? (one, or none)".to_string(),
+                        n if n < could.len() => {
+                            format!("Cast which of these without paying? (up to {n}, or none)")
+                        }
+                        _ => "Cast which of these without paying? (any of them, or none)".to_string(),
+                    },
                     could.iter().map(|&r| self.card(r).name.clone()).collect(),
                     &bot,
                     0,

@@ -5127,6 +5127,10 @@ fn answers(
         g.players[p].library = vec![1; 6];
         g.players[p].library.extend((0..top.len() as u16).rev().map(|k| first + k));
     }
+    // (The opponent holds the first of them; Hero in Training attacks.)
+    g.players[1].hand.extend((!top.is_empty()).then_some(first));
+    let hero = g.perms.iter().position(|x| x.card == Some((0, 2))).unwrap();
+    g.perms[hero].attacking = true;
     let k = g.players[0].cards[0]
         .abilities
         .iter()
@@ -5215,19 +5219,105 @@ fn no_to_a_you_may_skips_only_that_part() {
     // Way of the Paradox: nothing to ask, the life is gained.
     let (g, asked) = answers("Way of the Paradox", "gain 1 life", &[], false, &[]);
     assert_eq!((g.players[0].life, asked.len()), (41, 0));
-    // Chandra: the damage is what happens if you don't cast it.
-    for yes in [false, true] {
-        let (g, _) = answers(
-            "Chandra, Torch of Defiance",
-            "you may cast that card",
-            &["Iron Hills Blacksmith"],
-            yes,
-            &[],
-        );
-        assert_eq!(g.players[1].life, 38 + 2 * (on_table(&g, "Iron Hills Blacksmith") as i32));
-        if !yes {
-            assert_eq!((g.players[1].life, g.players[0].exile.len()), (38, 1));
-        }
+    // Chandra: 2 damage is what happens if the player doesn't cast it (Boltwave deals 3).
+    for (yes, life, exiled) in [(false, 38, 1), (true, 37, 0)] {
+        let what = "you may cast that card";
+        let (g, _) = answers("Chandra, Torch of Defiance", what, &["Boltwave"], yes, &[]);
+        assert_eq!((g.players[1].life, g.players[0].exile.len()), (life, exiled));
+    }
+    // Cloak and Dagger: the opponent's card is exiled only if it's picked.
+    for (pick, held) in [(&[][..], 1), (&["Boltwave"][..], 0)] {
+        let what = "they reveal their hand";
+        let (g, asked) = answers("Cloak and Dagger, Entwined", what, &["Boltwave"], true, pick);
+        assert_eq!(g.players[1].hand.len(), held, "{asked:?}");
+    }
+}
+
+/// "You may" is the first thing an ability says, or a later part of it.
+#[test]
+fn where_a_you_may_stands() {
+    use super::compile::may_comes_first as first;
+    assert!(first("when ~ enters, you may draw a card. if you do, discard a card."));
+    assert!(first("draw a card."));
+    assert!(!first("draw a card. you may discard a card."));
+    assert!(!first("draw a card, then you may discard a card."));
+    assert!(!first("copy that spell and you may choose new targets for the copy."));
+}
+
+/// The question about free spells says how many may be cast.
+#[test]
+fn the_free_spell_question_says_how_many() {
+    let top = ["Boltwave", "Hero in Training", "Iron Hills Blacksmith"];
+    for (card, what, says) in [
+        ("Cosmic Cube", "you may cast a spell from among them", "(one, or none)"),
+        ("Doom Reigns Supreme", "you may cast up to two spells", "(up to 2, or none)"),
+        ("Etali, Primal Storm", "cast any number of spells", "(any of them, or none)"),
+    ] {
+        let (_, asked) = answers(card, what, &top, true, &[]);
+        assert!(asked.iter().any(|a| a.contains(says)), "{card}: {asked:?}");
+    }
+}
+
+/// Player 1 casts `spell` at player 0's Speedball, whose player picks the new target named
+/// `pick` ("" for none; `None`: a bot plays him). Both have a Hero in Training; player 2 has a
+/// creature with ward {1}.
+fn speedball(spell: &str, pick: Option<&'static str>, mana: usize) -> (Game<'static>, [u32; 4]) {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    let d: &'static _ = Box::leak(Box::new(prep(&[
+        spare("Speedball, New Warrior"),
+        spare("Hero in Training"),
+        spare(WARDED),
+        spare(spell),
+        Card::basic_land("Mountain", 'R'),
+        Card::basic_land("Swamp", 'B'),
+    ])));
+    let mut g = game(&[d, d, d]);
+    g.active = 1;
+    let ids = [put(&mut g, 0, 0), put(&mut g, 0, 1), put(&mut g, 1, 1), put(&mut g, 2, 2)];
+    for _ in 0..mana {
+        put(&mut g, 1, 4);
+        put(&mut g, 1, 5);
+    }
+    if let Some(pick) = pick {
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("which new target") => {
+                let exact = options.iter().position(|o| o == pick);
+                let k = exact
+                    .or_else(|| options.iter().position(|o| !pick.is_empty() && o.contains(pick)));
+                Answer::Pick(k.into_iter().collect())
+            }
+            _ => Answer::Auto,
+        });
+    }
+    g.players[1].hand = vec![3];
+    g.focus = Some(ids[0]);
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    g.focus = None;
+    g.sba();
+    (g, ids)
+}
+const WARDED: &str = "Unflinching Hortimancer";
+
+/// "You may choose new targets for that spell" (Speedball).
+#[test]
+fn speedball_sends_a_spell_elsewhere() {
+    let gone = |g: &Game, id: u32| g.idx(id).is_none();
+    // Kept: he takes the 3 damage as a 4/4. Moved: their own Hero, or their face, does.
+    let (g, [ball, mine, theirs, _]) = speedball("Lightning Strike", Some(""), 2);
+    assert!(!gone(&g, ball) && !gone(&g, mine) && !gone(&g, theirs));
+    assert_eq!((perm(&g, ball).p, perm(&g, ball).damage), (4, 3));
+    let (g, [ball, _, theirs, _]) = speedball("Lightning Strike", Some("(P1)"), 2);
+    assert_eq!((gone(&g, theirs), perm(&g, ball).damage), (true, 0));
+    let (g, [ball, ..]) = speedball("Lightning Strike", Some("P1"), 2);
+    assert_eq!((g.players[1].life, perm(&g, ball).damage), (37, 0));
+    // A bot moves it to the best creature that isn't its own.
+    let (g, [ball, mine, ..]) = speedball("Lightning Strike", None, 2);
+    assert_eq!((perm(&g, ball).damage, gone(&g, mine)), (0, false));
+    // The new target's ward: countered unless the caster pays.
+    for (mana, dead) in [(1, false), (2, true)] {
+        let (g, [ball, _, _, warded]) = speedball("Lightning Strike", Some("(P2)"), mana);
+        assert_eq!((perm(&g, ball).damage, gone(&g, warded)), (0, dead), "{mana}");
     }
 }
 
@@ -5311,4 +5401,80 @@ fn a_choice_of_keywords_is_asked_for() {
     g.emit_about(Ev::EachAttacker, 0, &snap);
     g.run_pending();
     assert!(perm(&g, hero).has(DEATHTOUCH) && !perm(&g, hero).has(TRAMPLE));
+}
+
+/// The new targets offered are legal ones, also where the limit is not in the slot's own
+/// target: whose creatures fight, two players' creatures, a creature its caster owns,
+/// "creatures and/or lands".
+#[test]
+fn speedballs_new_targets_are_legal() {
+    // What his player is offered as `caster` casts `spell` at him, one line per target.
+    let offered = |spell: &str, caster: usize| -> Vec<String> {
+        let db = db();
+        let spare = |n: &str| db.get(n).unwrap().clone();
+        let d = prep(&[
+            spare("Speedball, New Warrior"),
+            spare("Hero in Training"),
+            spare("Quick-Draw Katana"),
+            Card::basic_land("Forest", 'G'),
+            spare(spell),
+        ]);
+        let mut g = game(&[&d, &d, &d]);
+        g.active = caster;
+        let ball = put(&mut g, 0, 0);
+        for p in 0..3 {
+            put(&mut g, p, 1);
+        }
+        // A creature of player 2's that player 0 controls.
+        let stolen = put(&mut g, 2, 1);
+        let i = g.idx(stolen).unwrap();
+        g.perms[i].ctrl = 0;
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 3);
+        let log: Log = Default::default();
+        let l = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("which new target") => {
+                let mut o = options.clone();
+                o.sort();
+                l.borrow_mut().push(o.join(", "));
+                Answer::Pick(vec![])
+            }
+            Ask::Pick { options, .. } => match options.iter().position(|o| o.contains("Speedball")) {
+                Some(k) => Answer::Pick(vec![k]),
+                None => Answer::Auto,
+            },
+            _ => Answer::Auto,
+        });
+        g.players[caster].hand = vec![4];
+        g.focus = Some(ball);
+        let back = spell == "Lake-town Mariners";
+        assert!(g.cast(caster, Src::Hand(0), CastOpts { free: true, back, ..Default::default() }));
+        let asked = log.borrow().clone();
+        asked
+    };
+    let (h0, h1, h2) =
+        ("Hero in Training 2/2 (P0)", "Hero in Training 2/2 (P1)", "Hero in Training 2/2 (P2)");
+    // Fights: ours on one side, theirs on the other (Bushwhack, Epic Fight, Go Nuts!).
+    let mine = format!("{h0}, {h0}");
+    let fight = offered("Bushwhack", 0);
+    assert_eq!((fight.len(), &fight[0]), (2, &mine));
+    assert!(fight[1] == h1 || fight[1] == h2, "{fight:?}");
+    // Two players' creatures: not a second one of the other target's player.
+    let two = offered("Run Away Together", 0);
+    assert_eq!(two.len(), 2);
+    assert!(two[0] == format!("{mine}, {h1}") || two[0] == format!("{mine}, {h2}"), "{two:?}");
+    assert!(two[1] == h1 || two[1] == h2, "{two:?}");
+    // "You own": not the borrowed one.
+    assert_eq!(offered("The Eagles Are Coming!", 0), [h0]);
+    // The opponent stays; the permanent is the caster's.
+    let gift = offered("Harmless Offering", 0);
+    assert_eq!(gift.len(), 1, "{gift:?}");
+    assert!(gift[0].contains("Forest") && !gift[0].contains("(P1)"), "{gift:?}");
+    // Creatures and lands, no Equipment.
+    let fishing = offered("Lake-town Mariners", 0);
+    assert!(!fishing.is_empty());
+    for o in &fishing {
+        assert!(!o.contains("Katana") && !o.contains("(P1)"), "{fishing:?}");
+    }
 }
