@@ -7,7 +7,7 @@ general panel (+0.41 ± 0.08 over 12 seeds) but a worse Thanos draft (-0.53 ± 0
 never shipped. This plan aims at that failure.
 
 **Start** only when the rebuilt opponent decks are on main. The code is main at that point. Before
-starting, add rows to `research/data/effect_changes.tsv` for any fix merged after SIM 69, copy this
+starting, add rows to `research/data/effect_changes.tsv` for any fix merged after SIM 70 (70 itself needs none: it changes what a person may target, not what bots do), copy this
 plan to the campaign's README, and note there anything that changed. Nothing below changes after
 the first game.
 

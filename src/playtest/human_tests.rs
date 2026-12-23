@@ -2901,7 +2901,7 @@ fn the_player_names_both_permanents_of_an_exchange() {
             prompt, options, ..
         } if prompt.contains("xchange") => {
             l2.borrow_mut().push(prompt.clone());
-            let want = if prompt.contains("give which") {
+            let want = if prompt.contains("which permanent first") {
                 "Kodiak"
             } else {
                 "Moose"
@@ -5542,9 +5542,9 @@ fn speedballs_new_targets_react_and_belong_together() {
     let (_, asked) = run("Fiery Annihilation", false, 1, false, "");
     assert_eq!(asked.len(), 1);
     assert!(run("Fiery Annihilation", false, 1, true, "").1.is_empty(), "the Equipment is a target");
-    // The caster's Speedball for their creature: only creatures, one on each side.
+    // The caster's Speedball for their creature: any creatures, no other permanent.
     let (_, asked) = run("Bilbo, Luckwearer", true, 0, false, "");
-    assert_eq!(asked, ["Old Fat Spider 6/7 (P0)", "Old Fat Spider 6/7 (P2)"]);
+    assert_eq!(asked, ["Old Fat Spider 6/7 (P2), Old Fat Spider 6/7 (P0)"; 2]);
 }
 
 /// Bolt Bend in the hand of the player at the table: asked when an opponent's harmful spell
@@ -6121,5 +6121,189 @@ fn an_unannounced_spells_new_target_has_ward_too() {
         assert_eq!(asked.len(), 1);
         assert_eq!([0, 1].map(|k| g.idx(ids[k]).is_some()), [true, !paid], "{cost}: {:#?}", g.log);
         assert_eq!(g.players[1].hand.len(), paid as usize, "{cost}: {:#?}", g.log);
+    }
+}
+
+/// Damage to "target player or planeswalker" (Boros Charm, Viashino Pyromancer) is never
+/// pointed at a creature: not offered to a person, not chosen by a bot.
+#[test]
+fn player_or_planeswalker_never_means_a_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Boros Charm").unwrap().clone(),
+        db.get("Viashino Pyromancer").unwrap().clone(),
+        db.get("Ajani, Caller of the Pride").unwrap().clone(),
+        beast("Cub", "", "2"),
+    ]);
+    for (spell, damage) in [(0, 4), (1, 2)] {
+        for person in [true, false] {
+            for walker in [true, false] {
+                let mut g = game(&[&d, &d]);
+                g.active = 0;
+                let cub = put(&mut g, 1, 3);
+                let ajani = walker.then(|| put(&mut g, 1, 2));
+                if let Some(a) = ajani {
+                    let i = g.idx(a).unwrap();
+                    g.perms[i].loyalty = 9;
+                }
+                g.players[1].life = 40;
+                let seen: Log = Default::default();
+                let s = seen.clone();
+                if person {
+                    human(&mut g, move |ask, _| match ask {
+                        Ask::Pick { prompt, options, .. } if prompt.contains("damage - choose") => {
+                            s.borrow_mut().push(options.join(", "));
+                            Answer::Pick(vec![options.iter().position(|o| o.contains("Ajani")).unwrap_or(0)])
+                        }
+                        Ask::Pick { options, .. } => {
+                            let k = options.iter().position(|o| o.to_lowercase().contains("damage")).unwrap_or(0);
+                            Answer::Pick(vec![k])
+                        }
+                        _ => Answer::Auto,
+                    });
+                }
+                g.players[0].hand = vec![spell];
+                assert!(g.cast(0, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+                g.run_pending();
+                g.sba();
+                let hit = (40 - g.players[1].life) + ajani.map_or(0, |a| 9 - perm(&g, a).loyalty as i32);
+                assert_eq!((hit, perm(&g, cub).damage), (damage, 0), "{spell} {person} {walker}");
+                if person {
+                    let asked = seen.borrow().join("; ");
+                    assert!(asked.contains("P1 (") && !asked.contains("Cub"), "{asked}");
+                    assert_eq!(asked.contains("Ajani"), walker, "{asked}");
+                    assert_eq!(g.players[1].life < 40, !walker);
+                }
+            }
+        }
+    }
+}
+
+/// Burglar's Plot exchanges any two nonland permanents that share a type: two opponents'
+/// too, not one with hexproof, and nothing happens with two of one player's (CR 701.12b).
+#[test]
+fn burglars_plot_takes_any_two_permanents() {
+    let db = db();
+    let d = prep(&[
+        db.get("Bilbo, Luckwearer").unwrap().clone(),
+        beast("Ape", "", "2"),
+        beast("Bat", "", "6"),
+        beast("Ghost", "Hexproof", "5"),
+        db.get("Mind Stone").unwrap().clone(),
+        beast("Cub", "", "1"),
+    ]);
+    // The exchange of `first` and `second`, with `stolen` (player 1's Ape) ours for the turn:
+    // who controls the Ape, the Bat and our Cub (if any), and what was offered.
+    let play = |ours: bool, stolen: bool, first: &'static str, second: &'static str| {
+        let mut g = game(&[&d, &d, &d]);
+        g.active = 0;
+        let mut ids = vec![put(&mut g, 1, 1), put(&mut g, 2, 2)];
+        put(&mut g, 2, 3);
+        put(&mut g, 1, 4);
+        if ours {
+            ids.push(put(&mut g, 0, 5));
+        }
+        if stolen {
+            let i = g.idx(ids[0]).unwrap();
+            g.gain_control(i, 0, state::ControlEnds::Cleanup { player: None, skip: false });
+        }
+        let seen: Log = Default::default();
+        let s = seen.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("xchange") => {
+                let want = if s.borrow().is_empty() { first } else { second };
+                s.borrow_mut().push(options.join(", "));
+                Answer::Pick(vec![option(options, want)])
+            }
+            _ => Answer::Auto,
+        });
+        g.players[0].hand = vec![0];
+        assert!(g.cast(0, Src::Hand(0), CastOpts { free: true, back: true, ..Default::default() }));
+        g.sba();
+        g.cleanup(0);
+        let who: Vec<u8> = ids.iter().map(|&id| perm(&g, id).ctrl).collect();
+        let asked = seen.borrow().clone();
+        (who, asked)
+    };
+    let (who, asked) = play(false, false, "Ape", "Bat");
+    assert_eq!(who, [2, 1]);
+    // (The hexproof Ghost and the lone artifact aren't offered.)
+    assert_eq!(asked, ["Ape 2/2 (P1), Bat 6/6 (P2)", "Bat 6/6 (P2)"]);
+    assert_eq!(play(true, false, "Bat", "Cub").0, [1, 0, 2], "theirs first");
+    // Both ours as it resolves: nothing happens, and the Ape goes home at end of turn.
+    assert_eq!(play(true, true, "Ape", "Cub").0, [1, 2, 0]);
+}
+
+/// Garruk, Veiled Butcher's "+2: up to one target creature gets -4/-1" may target the
+/// caster's own creature; the bot never chooses that.
+#[test]
+fn garruks_plus_two_may_target_your_own_creature() {
+    let db = db();
+    let d = prep(&[
+        db.get("Garruk, Veiled Butcher").unwrap().clone(),
+        beast("Mine", "", "6"),
+        beast("Yours", "", "5"),
+    ]);
+    for (person, theirs) in [(true, true), (true, false), (false, true), (false, false)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let mine = put(&mut g, 0, 1);
+        let yours = theirs.then(|| put(&mut g, 1, 2));
+        let garruk = put(&mut g, 0, 0);
+        let asks = person.then(|| {
+            human(&mut g, |ask, _| match ask {
+                Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Mine")]),
+                _ => Answer::Auto,
+            })
+        });
+        let plus = super::tests::ability_of(&g, garruk, |a| a.trig == Trig::Loyalty(2));
+        assert!(g.activate(0, garruk, plus));
+        let small = |id: u32| perm(&g, id).p;
+        assert_eq!(small(mine), if person { 2 } else { 6 });
+        assert_eq!(yours.map(small), theirs.then_some(if person { 5 } else { 1 }));
+        if let Some(asks) = asks {
+            let asks = asks.borrow();
+            let Some(Ask::Pick { options, suggested, .. }) = asks.iter().find(|a| matches!(a, Ask::Pick { .. })) else {
+                panic!("not asked");
+            };
+            assert_eq!(options.len(), 1 + theirs as usize);
+            // (Suggested: theirs, or nobody.)
+            assert_eq!(*suggested, if theirs { vec![option(options, "Yours")] } else { vec![] });
+        }
+    }
+}
+
+/// A creature whose ward the caster can't pay is a legal target (CR 702.21a): the player at
+/// the table may cast a spell at it, and the ward counters it. A bot keeps the card, and
+/// hexproof still leaves nothing to target.
+#[test]
+fn a_ward_too_dear_is_still_a_legal_target() {
+    let d = prep(&[
+        card("Doom", "{B}", "Instant", "Destroy target creature an opponent controls.", None),
+        beast("Sentry", "Ward {9}", "4"),
+        beast("Ghost", "Hexproof", "4"),
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    for (person, there, cast) in [(true, 1, true), (false, 1, false), (true, 2, false)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        put(&mut g, 0, 3);
+        let id = put(&mut g, 1, there);
+        g.players[0].hand = vec![0];
+        if person {
+            human(&mut g, |ask, _| match ask {
+                Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Sentry")]),
+                _ => Answer::Auto,
+            });
+        }
+        g.log = Some(Vec::new());
+        assert_eq!(g.free_cast_legal(0, (0, 0)), cast, "{person} {there}");
+        if cast {
+            assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+            g.sba();
+            assert!(g.log.as_ref().unwrap().iter().any(|l| l.contains("targets Sentry")), "{:#?}", g.log);
+            assert_eq!(g.players[0].graveyard, [0]);
+        }
+        assert!(g.idx(id).is_some(), "{person} {there}");
     }
 }
