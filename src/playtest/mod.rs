@@ -1946,6 +1946,23 @@ impl<'a> Game<'a> {
                 .any(|h| self.aura_spell_target_legal(p, card, h))
     }
 
+    /// Can `p` cast card `r`, or a copy of it, without paying as an ability resolves: has
+    /// each target it requires a legal choice (CR 601.2c)? A counterspell needs a spell on
+    /// the stack.
+    pub(crate) fn free_cast_legal(&self, p: usize, r: CardRef) -> bool {
+        let c = self.card(r);
+        if c.is_permanent() {
+            return self.has_targets(p, r);
+        }
+        let counters = c.abilities.iter().any(|a| {
+            matches!(a.trig, Trig::Spell)
+                && !a.modal
+                && a.effects.contains(&crate::abilities::Effect::CounterSpell)
+        });
+        (!counters || self.stack.iter().any(|x| matches!(x.kind, StackKind::Spell(_))))
+            && self.targets_exist(p, c, &c.abilities)
+    }
+
     /// An Aura spell whose target was chosen as it was cast: why it doesn't resolve, if it
     /// doesn't (ward unpaid, or the target gone or illegal now: CR 608.3b).
     fn aura_fails(&self, sp: &SpellOnStack) -> Option<&'static str> {
