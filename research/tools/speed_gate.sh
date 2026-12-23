@@ -32,7 +32,6 @@ play() { # side -> games a minute
     "$d/Spencer.txt" "$d/Thomas.txt" "$d/Will.txt" | sed -n 's/^time .*s: \([0-9]*\) games\/min.*/\1/p'
 }
 median() { sort -n | awk '{a[NR]=$1} END {print int((a[int((NR+1)/2)] + a[int(NR/2)+1]) / 2)}'; }
-cmp -s "$W/base-bin" "$W/head-bin" && echo "note: the two binaries are identical (no change to compiled code)"
 GAMES_SET=$GAMES; GAMES=200; play base > /dev/null; play head > /dev/null; GAMES=$GAMES_SET
 for r in $(seq "$ROUNDS"); do
   if [ $((r % 2)) = 1 ]; then b=$(play base); h=$(play head); else h=$(play head); b=$(play base); fi
