@@ -452,7 +452,17 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    caster can't pay. Bots: Burglar's Plot respects protection; a bot's Speedball may move it
 //    onto more permanents. No league or peer deck holds them.
 //    vs SIM 69 (cb757a2): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 70;
+// 71: Rules without a test until now (cr_tests.rs). A commander's Adventure may be cast from the
+//    command zone, and one of a card played from exile (`exp::CMDR_ADVENTURE` for bots: Andrew's
+//    Gandalf); planeswalkers start with their printed loyalty, not a guess from their cost (The
+//    Theorist, Jace Beleren 3, not 4; three Ajanis); an exiled and returned creature, and a
+//    token animated the turn it is made, is summoning sick (CR 302.6); what a player who leaves
+//    the game put onto the battlefield from others' graveyards is exiled (CR 800.4a); a shield
+//    counter heals nothing and doesn't stop state-based actions (CR 122.1c); a planeswalker that
+//    is a creature is dealt damage both ways (CR 120.3c).
+//    vs SIM 70 (348bf0d): 5,113 of 10k league and 3,108 of 10k peer logs change (7001 / 7002);
+//    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
+pub const SIM_VERSION: u32 = 71;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

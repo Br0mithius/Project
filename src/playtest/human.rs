@@ -1477,10 +1477,7 @@ impl<'a> Game<'a> {
             if !c.is(T_LAND) {
                 cast(&mut out, Src::Hand(h), idx, false, "");
             }
-            if c.back
-                .as_ref()
-                .is_some_and(|b| b.kind != BackKind::Prepare && b.kind != BackKind::Transform)
-            {
+            if c.back_castable() {
                 cast(&mut out, Src::Hand(h), idx, true, "");
             }
         }
@@ -1492,6 +1489,9 @@ impl<'a> Game<'a> {
                 false,
                 " from the command zone",
             );
+            if pl.cards[idx as usize].back_castable() {
+                cast(&mut out, Src::Command(k), idx, true, " from the command zone");
+            }
         }
         for (k, &idx) in pl.adventure.iter().enumerate() {
             cast(
@@ -1506,6 +1506,9 @@ impl<'a> Game<'a> {
             let c = self.card(x.card);
             if !c.is(T_LAND) {
                 cast(&mut out, Src::Exile(k), x.card.1, false, " from exile");
+                if x.card.0 as usize == p && c.back_castable() {
+                    cast(&mut out, Src::Exile(k), x.card.1, true, " from exile");
+                }
             }
         }
         for (k, &idx) in pl.graveyard.iter().enumerate() {

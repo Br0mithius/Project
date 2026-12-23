@@ -31,6 +31,8 @@ pub mod copy;
 #[cfg(test)]
 mod conformance_tests;
 #[cfg(test)]
+mod cr_tests;
+#[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
@@ -423,12 +425,22 @@ impl<'a> Game<'a> {
     /// The card a cast would use, and whether it's the back face.
     pub fn spell_card(&self, p: usize, src: Src, opts: CastOpts) -> Option<(u16, bool)> {
         let pl = &self.players[p];
+        // Only a card in hand, a commander in the command zone or one's own card played from
+        // exile has the choice (an Adventure, or the back of a modal double-faced card).
+        let other = |c: u16| opts.back && pl.cards[c as usize].back_castable();
         Some(match src {
             Src::Hand(h) => (*pl.hand.get(h)?, opts.back),
-            Src::Command(k) => (pl.command.get(k)?.0, false),
+            Src::Command(k) => {
+                let c = pl.command.get(k)?.0;
+                (c, other(c))
+            }
             Src::Graveyard(k) => (*pl.graveyard.get(k)?, false),
+            // (Not as an Adventure again: CR 716.3d.)
             Src::Adventure(k) => (*pl.adventure.get(k)?, false),
-            Src::Exile(k) => (pl.playable.get(k)?.card.1, false),
+            Src::Exile(k) => {
+                let r = pl.playable.get(k)?.card;
+                (r.1, r.0 as usize == p && other(r.1))
+            }
             Src::Top => {
                 let &c = pl.library.last()?;
                 let card = &pl.cards[c as usize];
@@ -1585,6 +1597,11 @@ impl<'a> Game<'a> {
             }
             Src::Adventure(k) => {
                 self.players[p].adventure.remove(k);
+                // One's commander on an Adventure is still the commander.
+                let px = &mut self.players[p].px;
+                if let Some(k) = px.commander_away.iter().position(|x| x.0 == idx) {
+                    commander_slot = px.commander_away.remove(k).1;
+                }
             }
             Src::Top => {
                 self.players[p].library.pop();
@@ -2444,10 +2461,14 @@ impl<'a> Game<'a> {
             match src {
                 _ if copy => {}
                 Src::Prepared(_) => {}
-                // On an Adventure only if it resolved (CR 715.3d); otherwise the graveyard
+                // On an Adventure only if it resolved (CR 716.3d); otherwise the graveyard
                 // (CR 608.2b).
-                Src::Hand(_) if back && kind == Some(BackKind::Adventure) && !fizzled => {
-                    self.players[p].adventure.push(idx)
+                _ if back && kind == Some(BackKind::Adventure) && !fizzled && list == p => {
+                    self.players[p].adventure.push(idx);
+                    if commander_slot > 0 {
+                        // (Its owner may put it into the command zone: `commanders_away`.)
+                        self.players[p].px.commander_away.push((idx, commander_slot, false));
+                    }
                 }
                 Src::Graveyard(_) => self.players[p].exile.push(idx),
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),

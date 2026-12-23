@@ -5293,8 +5293,8 @@ impl<'a> Game<'a> {
             return false;
         }
         if x.shield > 0 {
+            // (Damage already dealt stays: CR 122.1c.)
             x.shield -= 1;
-            x.damage = 0;
             return false;
         }
         // "Destroy ... It can't be regenerated" (Wrath of God, Pongify).
@@ -5348,7 +5348,6 @@ impl<'a> Game<'a> {
             }
             if x.shield > 0 {
                 x.shield -= 1;
-                x.damage = 0;
                 continue;
             }
             // "Destroy ... It can't be regenerated" (Wrath of God).
@@ -5427,13 +5426,16 @@ impl<'a> Game<'a> {
         if x.has(NO_DAMAGE) {
             return 0;
         }
-        if x.is(T_PLANESWALKER) && !x.is_creature() {
-            x.loyalty = stat_add(x.loyalty, -(n as i32));
-            return n;
-        }
         if x.shield > 0 {
             x.shield -= 1;
             return 0;
+        }
+        // (One that is a creature too is dealt both ways: CR 120.3c, 120.3e.)
+        if x.is(T_PLANESWALKER) {
+            x.loyalty = stat_add(x.loyalty, -(n as i32));
+            if !x.is_creature() {
+                return n;
+            }
         }
         // "If damage would be dealt to ~, instead that damage is dealt, but all other damage
         // already dealt to him is healed" (Wolverine, Fierce Fighter).
@@ -6864,22 +6866,18 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Who controls permanent `id` now: its latest control effect, else `base` (a player
-    /// who has left the game controls nothing: then its owner, CR 800.4a).
+    /// Who controls permanent `id` now: its latest control effect (not one of a player who
+    /// has left the game), else `base`. (If `base` has left the game, it is exiled as
+    /// state-based actions are next checked: CR 800.4c.)
     fn apply_control(&mut self, id: u32, base: u8) {
         let Some(i) = self.idx(id) else { return };
         let to = self
             .ext
             .control
             .iter()
-            .filter(|f| f.target == id)
+            .filter(|f| f.target == id && self.players[f.ctrl as usize].alive)
             .max_by_key(|f| f.ts)
             .map_or(base, |f| f.ctrl);
-        let to = if self.players.get(to as usize).is_some_and(|p| p.alive) {
-            to
-        } else {
-            self.perms[i].owner
-        };
         if self.perms[i].ctrl != to {
             self.perms[i].ctrl = to;
             // A change of control: sick again (CR 302.6), out of combat (CR 506.4).
@@ -7478,14 +7476,17 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 let in_gy = pl.graveyard.contains(&c);
-                if in_gy || pl.exile.contains(&c) {
+                let on_adventure = pl.adventure.contains(&c);
+                if in_gy || on_adventure || pl.exile.contains(&c) {
                     if decided {
                         k += 1;
                         continue;
                     }
                     let name = &pl.cards[c as usize].name;
                     let card = (p as u8, c);
-                    let returns = self.perms.iter().any(|x| x.holding.contains(&(p as u8, card)))
+                    // (On an Adventure it can be cast from exile, without the tax.)
+                    let returns = on_adventure
+                        || self.perms.iter().any(|x| x.holding.contains(&(p as u8, card)))
                         || self.ext.delayed.iter().any(|d| {
                             matches!(d, Delayed::Return { owner, card: dc, ctrl, from_graveyard, .. }
                                 if *owner as usize == p && *dc == c && *ctrl as usize == p
@@ -7521,6 +7522,8 @@ impl<'a> Game<'a> {
                             pl.graveyard.remove(i);
                         }
                         pl.recast.retain(|&x| x != c);
+                    } else if on_adventure {
+                        pl.adventure.retain(|&x| x != c);
                     } else if let Some(i) = pl.exile.iter().rposition(|&x| x == c) {
                         pl.exile.remove(i);
                     }
@@ -7677,7 +7680,6 @@ impl<'a> Game<'a> {
                             || (!x.has(INDESTRUCTIBLE)
                                 && (x.damage >= x.t || x.deathtouched && x.damage > 0))))
                         || (x.is(T_PLANESWALKER)
-                            && !x.is_creature()
                             && x.loyalty <= 0
                             && self.rules[x.ctrl as usize % 8] & R_WALKERS_STAY == 0)
                         // An Aura on nothing, or on something it can't enchant now
@@ -7704,14 +7706,12 @@ impl<'a> Game<'a> {
             changed |= !going.is_empty();
             for id in dead {
                 let Some(i) = self.idx(id) else { continue };
-                let x = &mut self.perms[i];
-                // Destroyed by lethal damage or deathtouch (not 0 toughness): a shield
-                // counter, or regeneration (CR 701.19, 704.5g-h).
+                let x = &self.perms[i];
+                // Destroyed by lethal damage or deathtouch (not 0 toughness): regeneration can
+                // replace it (CR 701.19, 704.5g-h). A shield counter can't: it only stops
+                // damage and destruction by an effect (CR 122.1c).
                 let destroyed = x.is_creature() && x.t > 0;
-                if destroyed && x.shield > 0 && !x.deathtouched {
-                    x.shield -= 1;
-                    x.damage = 0;
-                } else if !(destroyed && self.regenerates(i)) {
+                if !(destroyed && self.regenerates(i)) {
                     going.push(id);
                 }
                 changed = true;
@@ -7739,30 +7739,23 @@ impl<'a> Game<'a> {
             });
             for p in 0..self.players.len() {
                 if !self.players[p].alive {
-                    // A player who leaves takes what they own with them, and what they
-                    // controlled but didn't own goes back to its owner (control effects end -
-                    // CR 800.4a). Leaving the battlefield the usual way, cards exiled "until ~
-                    // leaves the battlefield" by their permanents come back.
-                    // (Looked for before it is written: an untouched battlefield lets the
-                    // next recalc skip its work.)
-                    let theirs = |x: &Perm| x.ctrl as usize == p && x.owner as usize != p;
-                    if !self.perms.iter().any(theirs) {
-                        // Nothing of another player's to hand back.
-                    } else {
-                        let ids: Vec<u32> =
-                            self.perms.iter().filter(|x| theirs(x)).map(|x| x.id).collect();
-                        self.ext.control.retain(|f| !ids.contains(&f.target));
-                        for x in self.perms.iter_mut() {
-                            if theirs(x) {
-                                x.ctrl = x.owner;
-                                x.attacking = false;
-                                x.blocking = false;
-                                changed = true;
-                            }
-                        }
+                    // A player who leaves takes what they own with them, and the effects that
+                    // give them control of something end: it goes back to whoever controls it
+                    // without them. What they still control then (a creature they put onto the
+                    // battlefield from another's graveyard) is exiled - CR 800.4a. Leaving the
+                    // battlefield the usual way, cards exiled "until ~ leaves the battlefield"
+                    // by their permanents come back.
+                    if self.ext.control.iter().any(|f| f.ctrl as usize == p) {
+                        self.end_control(|f| f.ctrl as usize == p);
+                        changed = true;
                     }
                     let exiled = self.players[p].exile.len();
                     while let Some(i) = self.perms.iter().position(|x| x.owner as usize == p) {
+                        self.leave_why = super::audit::LeaveWhy::PlayerLeft;
+                        self.leave(i, Zone::Exile, true);
+                        changed = true;
+                    }
+                    while let Some(i) = self.perms.iter().position(|x| x.ctrl as usize == p) {
                         self.leave_why = super::audit::LeaveWhy::PlayerLeft;
                         self.leave(i, Zone::Exile, true);
                         changed = true;
