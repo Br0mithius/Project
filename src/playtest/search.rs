@@ -16,6 +16,9 @@ pub struct Config {
     /// Turns played on after this one before the board is scored; 0 plays the game out, -1
     /// stops at the end of this turn, -2 at the start of the seat's next turn.
     pub turns: i32,
+    /// From this deal on, a move clearly behind the best so far isn't tried any more
+    /// (0: every move gets every deal).
+    pub race: u32,
     /// A move replaces the bot's own only if its mean lead is this many standard errors.
     pub z: f32,
 }
@@ -54,39 +57,67 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
         0 => Until::GameOver,
         -1 => Until::TurnEnd,
         -2 => Until::TurnOf(p),
+        // (Turns to come after this one, so to the end of the round after next.)
+        -3 => Until::Turns(2 * g.alive_count() as u32 - 1),
         t => Until::Turns(t.unsigned_abs()),
     };
-    // Each candidate's lead over the bot's move, deal by deal: sum and sum of squares.
-    let mut lead = vec![(0.0f64, 0.0f64); n];
+    // The other moves still in the race, with their lead over the bot's move, deal by deal:
+    // sum and sum of squares.
+    let mut live: Vec<(usize, f64, f64)> = (1..n).map(|m| (m, 0.0, 0.0)).collect();
     let mut c = g.copy();
+    let mut deals = 0.0;
+    // Mean lead and its standard error after `d` deals.
+    let stat = |&(_, sum, sq): &(usize, f64, f64), d: f64| {
+        let mean = sum / d;
+        (mean, ((sq / d - mean * mean).max(0.0) / (d - 1.0)).sqrt())
+    };
     for k in 0..cfg.deals {
         let seed = deal_seed(g, p, k);
-        let mut own = 0.0;
-        for (m, l) in lead.iter_mut().enumerate() {
-            g.copy_into(&mut c);
-            c.hide_from(p, seed);
-            make(&mut c, m);
-            let v = match c.play_on(until) {
-                Some(w) => f64::from(w == p),
-                None => chance(&c, p) as f64,
-            };
-            if m == 0 {
-                own = v;
+        let own = score(g, &mut c, p, 0, seed, until, &make);
+        for (m, sum, sq) in live.iter_mut() {
+            let v = score(g, &mut c, p, *m, seed, until, &make) - own;
+            *sum += v;
+            *sq += v * v;
+        }
+        deals += 1.0;
+        if cfg.race > 0 && k + 1 >= cfg.race.max(2) {
+            let top = live.iter().map(|x| stat(x, deals).0).fold(0.0, f64::max);
+            live.retain(|x| {
+                let (mean, se) = stat(x, deals);
+                mean + se.max(0.004) >= top
+            });
+            if live.is_empty() {
+                return (0, 0.0);
             }
-            l.0 += v - own;
-            l.1 += (v - own) * (v - own);
         }
     }
-    let d = cfg.deals as f64;
     let mut best = (0, 0.0);
-    for (m, &(sum, sq)) in lead.iter().enumerate().skip(1) {
-        let mean = sum / d;
-        let se = ((sq / d - mean * mean).max(0.0) / (d - 1.0)).sqrt();
+    for x in &live {
+        let (mean, se) = stat(x, deals);
         if mean > best.1 && mean > cfg.z as f64 * se {
-            best = (m, mean);
+            best = (x.0, mean);
         }
     }
     (best.0, best.1 as f32)
+}
+
+/// How candidate `m` turns out for `p` on one deal, 0 to 1 (`c`: a copy to play it on).
+fn score<'a>(
+    g: &Game<'a>,
+    c: &mut Game<'a>,
+    p: usize,
+    m: usize,
+    seed: u64,
+    until: Until,
+    make: &impl Fn(&mut Game, usize),
+) -> f64 {
+    g.copy_into(c);
+    c.hide_from(p, seed);
+    make(c, m);
+    match c.play_on(until) {
+        Some(w) => f64::from(w == p),
+        None => chance(c, p) as f64,
+    }
 }
 
 /// (Experiment) What each of `n` candidates scores on `deals` deals from number `from` on,
@@ -103,16 +134,59 @@ pub fn table(
     (from..from + deals)
         .map(|k| {
             (0..n)
-                .map(|m| {
-                    g.copy_into(&mut c);
-                    c.hide_from(p, deal_seed(g, p, k));
-                    make(&mut c, m);
-                    match c.play_on(until) {
-                        Some(w) => f32::from(w == p),
-                        None => chance(&c, p),
-                    }
-                })
+                .map(|m| score(g, &mut c, p, m, deal_seed(g, p, k), until, make) as f32)
                 .collect()
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::copy::tests::{deck, start};
+    use super::super::play;
+    use super::*;
+    use crate::analysis::Rng;
+
+    /// A search can't see the opponents' hands or the order of any library: with those
+    /// cards changed around under it, every score stays the same.
+    #[test]
+    fn a_search_sees_no_hidden_card() {
+        let d = deck();
+        let mut g = start(&d);
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        let mains = g.mains.take().unwrap();
+        let make = |c: &mut Game, m: usize| {
+            if m == 1 {
+                c.end_main_phase()
+            }
+        };
+        let until = Until::Turns(4);
+        let (mut told_apart, mut seen) = (0, 0);
+        for m in mains.iter().step_by(3) {
+            let p = m.active;
+            let mut other = m.copy();
+            let mut rng = Rng::new(99);
+            for (o, pl) in other.players.iter_mut().enumerate() {
+                let n = pl.hand.len();
+                if o != p {
+                    pl.library.append(&mut pl.hand);
+                }
+                rng.shuffle(&mut pl.library);
+                if o != p {
+                    pl.hand = pl.library.split_off(pl.library.len() - n);
+                }
+            }
+            let scores = table(m, p, 2, (0, 4), until, &make);
+            assert_eq!(scores, table(&other, p, 2, (0, 4), until, &make));
+            told_apart += u32::from(scores.iter().any(|r| r[0] != r[1]));
+            // (Without the new deal the change does show.)
+            let real = |g: &Game| {
+                let mut c = g.copy();
+                (c.play_on(until), chance(&c, p))
+            };
+            seen += u32::from(real(m) != real(&other));
+        }
+        assert!(told_apart > 0 && seen > 0, "{told_apart} {seen}");
+    }
 }

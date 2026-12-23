@@ -364,14 +364,14 @@ impl<'a> Game<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::tests::{card, game, prep};
     use super::super::*;
     use super::*;
     use crate::card::Card;
 
     /// Two small creature decks with lands and removal, full libraries.
-    fn deck() -> Prepared {
+    pub fn deck() -> Prepared {
         let mut cards: Vec<Card> = (0..14)
             .map(|k| {
                 let pt = ["1", "2", "3"][k % 3];
@@ -399,7 +399,7 @@ mod tests {
 
     /// A game about to start round 3 with hands, libraries, and an extra combat, an extra
     /// main phase and an extra turn waiting for player 0.
-    fn start(d: &Prepared) -> Game<'_> {
+    pub fn start(d: &Prepared) -> Game<'_> {
         let mut g = game(&[d, d, d]);
         for p in 0..3 {
             let mut lib: Vec<u16> = (0..14)

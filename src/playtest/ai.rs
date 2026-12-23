@@ -7231,6 +7231,7 @@ fn look_ahead(
         deals: tuned!("MSH_LOOK_DEALS", 16.0) as u32,
         width: tuned!("MSH_LOOK_WIDTH", 4.0) as usize,
         turns: tuned!("MSH_LOOK_TURNS", 0.0) as i32,
+        race: tuned!("MSH_LOOK_RACE", 0.0) as u32,
         z: tuned!("MSH_LOOK_Z", 1.0),
     };
     let avail = g.mana_available(p);
@@ -7266,6 +7267,9 @@ fn look_ahead(
         }
         None => c.end_main_phase(),
     };
+    if (moves.len() as f32) < tuned!("MSH_LOOK_MIN", 2.0) {
+        return pick;
+    }
     // (Experiment) `MSH_LOOK_DUMP=<k>`: one decision in k prints every candidate's scores at
     // several horizons (`research/tools/look_policy.py` reads them).
     let every = tuned!("MSH_LOOK_DUMP", 0.0) as u64;
