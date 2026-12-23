@@ -88,10 +88,28 @@ impl Seen {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct Library {
     cards: Vec<u16>,
     seen: Cell<Seen>,
+}
+
+/// A copy can be played on, and what is looked at there isn't noted here: so copying a
+/// library notes every card of it, in both.
+impl Clone for Library {
+    fn clone(&self) -> Library {
+        self.note_all();
+        Library {
+            cards: self.cards.clone(),
+            seen: self.seen.clone(),
+        }
+    }
+
+    fn clone_from(&mut self, from: &Library) {
+        from.note_all();
+        self.cards.clone_from(&from.cards);
+        self.seen.set(from.seen());
+    }
 }
 
 impl Library {

@@ -479,6 +479,12 @@ mod unseen_tests {
         assert_eq!(unseen_swap(base, &flagged), None, "another bot");
     }
 
+    fn lib_from(l: &mut super::super::library::Library) {
+        let mut to = super::super::library::Library::default();
+        to.clone_from(l);
+        assert_eq!(to.len(), 3);
+    }
+
     #[test]
     fn a_library_notes_what_is_read() {
         let lib = |v: &[u16]| super::super::library::Library::from(v.to_vec());
@@ -518,6 +524,8 @@ mod unseen_tests {
             |l| l.reverse(),
             |l| drop(l.take_all()),
             |l| l.swap_with(&mut vec![1]),
+            |l| assert_eq!(l.clone().len(), 3),
+            |l| lib_from(l),
         ] {
             let mut l = lib(&[0, 1, 2]);
             assert!(!l.seen().has(0));

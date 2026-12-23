@@ -25,6 +25,9 @@ runs would.
 
 - **Common random numbers**: already used (the deck and the changed deck play the same
   games). This is the main reason our ± values are small.
+- **Skipping games that can't differ** (23 Dec): the simulator remembers which library cards were
+  looked at (`src/playtest/library.rs`). When no swapped card was, the changed deck's game is the
+  base deck's game and is not played again (`lab::one_game`). Exact, not an approximation.
 - **Control variates**: correct each game's result by something known to predict it but
   unrelated to the change, e.g. the opening hand's land count, or who went first. The
   textbook figures are large (a control variate cut the standard deviation to 16% of the

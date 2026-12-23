@@ -438,3 +438,4 @@ policy_ab	99901	99903	BODY_MANA (bit 76, local; author): John one seat, mana of 
 policy_ab	99901	99901	BODY_MANA with 1.0 and 3.0 a point (author): John one seat, 4k	2026-12-23	-0.222 +- 0.149, -0.508 +- 0.166; dropped
 checked	9558	9558	SIM 70 (author): checked build, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	783	784	SIM 70 (author): checked human_fuzz 2 x 300, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer and league decks	2026-12-23	0 failures
+pod_compare	50001	50002	methodology audit: timing and identity of skipped games	2026-12-23	
