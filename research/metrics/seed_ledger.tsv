@@ -429,4 +429,4 @@ hero	9526	9526	SIM 69 at 7100f8e (reviewer): Thanos 75 hero vs main e7dc276	2026
 hero	9527	9527	SIM 69 at 7100f8e (reviewer): Bolt Bend in the list of Will, 20k vs main e7dc276	2026-12-23	Will 29.68 vs 29.71, Thanos seat 46.95 vs 46.98
 campaign	100	103	next card-value campaign CLAIM: stages 1-4, --typical-seed 3 (research/card_values_campaign_plan.md)	2026-12-23	next campaign from 104
 builder_bench	1001	1016	next card-value campaign CLAIM: export N 1001-1008, fallback F 1009-1016	2026-12-23	reviewer from 1017
-builder_gate	1200	1212	next card-value campaign CLAIM: 1200 draft differences only, N 1201-1206, F 1207-1212	2026-12-23	reviewer from 1213
+builder_gate	1300	1312	next card-value campaign CLAIM: 1300 draft differences only, N 1301-1306, F 1307-1312	2026-12-23	reviewer from 1313

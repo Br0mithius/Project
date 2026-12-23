@@ -38,7 +38,7 @@ the first game.
 | 4 | owner_Thanos_75 | `owner_pick.py contenders ... --also <differing cards>`, on an export of stages 1-3 | 32,000 | 103 |
 
 The differing cards are those in one but not all of: main's draft, the stage 1-3 export's draft, and
-the tested list (`builder_gate` prints both differences). Its games for that use seed 1200, and
+the tested list (`builder_gate` prints both differences). Its games for that use seed 1300, and
 their win rates decide nothing.
 
 About 7 hours of runner time in all, estimated from a 1,000-game local run of the measuring tool
@@ -61,14 +61,14 @@ main's file in place of N's.
   (values file minus main's, same seed). It passes if both drafts are the same deck, or if the mean
   over the seeds has mean + 2 se >= 0 and mean - 1.645 se >= -0.25.
 
-1. N: bench seeds 1001-1008, gate seeds 1201-1206. Ships if the bench gain has z >= 2.24 (two
+1. N: bench seeds 1001-1008, gate seeds 1301-1306. Ships if the bench gain has z >= 2.24 (two
    chances, Bonferroni) and the gate passes.
-2. F, only if N passes the bench and fails the gate: bench seeds 1009-1016, gate seeds 1207-1212,
+2. F, only if N passes the bench and fails the gate: bench seeds 1009-1016, gate seeds 1307-1312,
    same bars.
 3. Neither passes: main keeps its values, and the result is written up as it is. No third export.
 
 Either one also needs the independent review, with the reviewer's own fresh seeds (bench from 1017,
-gate from 1213); those are the headline numbers.
+gate from 1313); those are the headline numbers.
 
 ## What to expect
 At a seed-to-seed spread of 0.4 the 8 bench seeds find a gain of about 0.45 four times in five.
