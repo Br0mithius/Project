@@ -5610,3 +5610,50 @@ fn a_player_who_gained_hexproof_takes_no_divided_damage() {
         assert_eq!((life - g.players[1].life, perm(&g, big).damage), (if shield { 0 } else { 5 }, 2), "{:#?}", g.log);
     }
 }
+
+/// Fleeting Distraction, "target creature gets -1/-0", cast by a bot: theirs if there is one,
+/// else its own; with no creature at all it can't be cast (CR 601.2c).
+#[test]
+fn a_weakening_spell_needs_a_target() {
+    let db = db();
+    let d = prep(&[
+        db.get("Fleeting Distraction").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        card("Cub", "{2}", "Creature \u{2014} Bear", "", Some(("2", "2"))),
+    ]);
+    for (ours, theirs) in [(true, true), (true, false), (false, true), (false, false)] {
+        let mut g = modal_game_of(&d);
+        lands(&mut g, 0, 1, 'U');
+        let a = ours.then(|| put(&mut g, 0, 2));
+        let b = theirs.then(|| put(&mut g, 1, 2));
+        g.players[0].hand = vec![0];
+        g.players[0].library = vec![1; 5];
+        assert_eq!(g.cast(0, Src::Hand(0), CastOpts::default()), ours || theirs);
+        let weak = |id: Option<u32>| id.is_some_and(|id| perm(&g, id).temp_p < 0);
+        assert_eq!((weak(a), weak(b)), (!theirs && ours, theirs), "{:#?}", g.log);
+    }
+}
+
+/// Magnificent End, {3} less "if it targets a tapped creature", in a bot's hand: a tapped
+/// creature that can't be the target doesn't make it cheaper.
+#[test]
+fn an_untargetable_creature_earns_no_discount() {
+    let db = db();
+    let d = prep(&[
+        db.get("Magnificent End").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        card("Cub", "{2}", "Creature \u{2014} Bear", "", Some(("2", "2"))),
+        card("Ghost", "{4}", "Creature \u{2014} Spirit", "Hexproof", Some(("4", "4"))),
+        card("Shade", "{4}", "Creature \u{2014} Spirit", "Shroud", Some(("4", "4"))),
+    ]);
+    for (c, cheap) in [(2, true), (3, false), (4, false)] {
+        let mut g = modal_game_of(&d);
+        lands(&mut g, 0, 2, 'W');
+        put(&mut g, 1, 2);
+        let id = put(&mut g, 1, c);
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+        g.players[0].hand = vec![0];
+        assert_eq!(g.can_cast(0, Src::Hand(0), CastOpts::default()), cheap, "{c}");
+    }
+}

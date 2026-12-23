@@ -313,3 +313,13 @@ hero	9484	9484	PR 212 reviewer: Thanos 75 hero, 1c805919 vs main ee5fb00	2026-12
 hero	9485	9485	SIM 55 (author): Thanos 75 hero 20k vs main a9bc4dd	2026-12-22	18.86 vs 18.86
 checked	9541	9541	SIM 55 (author): checked verify-recalc smoke hero 3,000, targeted-discount cards	2026-12-22	no panic
 fuzz	730	736	SIM 55 (author): checked human_fuzz 100x7; 733-736 with 12 random decks from every card	2026-12-22	0 failures
+identity	7781	7782	PR 213 reviewer: log hashes 7a87e269 vs main a9bc4dd	2026-12-23	0 of 20k differ
+gate	1086	1087	PR 213 reviewer: Thanos 75 paired gate, 7a87e269 vs main a9bc4dd	2026-12-23	identical, -0.08
+hero	9486	9486	PR 213 reviewer: Thanos 75 hero, 7a87e269 vs main a9bc4dd	2026-12-23	19.01 vs 19.01
+fuzz	737	743	Own creatures earn the discount (author): checked human_fuzz 100x4 (737-740), then 740-743 at 200 each on the discount list and on 12 random decks	2026-12-23	1 failure (740: Rite of Replication on auto), fixed; then 0 of 1,600
+identity	7783	7784	PR 214 reviewer: log hashes 7347f041 vs main 4ef8e9b	2026-12-23	0 of 20k differ
+gate	1088	1089	PR 214 reviewer: Thanos 75 paired gate, 7347f041 vs main 4ef8e9b	2026-12-23	identical, -0.88
+fuzz	744	746	PR 214 reviewer: human_fuzz 200x3, 12 random decks, picks checked against their lists	2026-12-23	0 failures
+hero	9487	9487	SIM 56 (author): Thanos 75 hero 20k vs main 4ef8e9b	2026-12-23	18.46 vs 18.46
+checked	9542	9542	SIM 56 (author): checked verify-recalc smoke hero 3,000, targeted-discount cards	2026-12-23	no panic
+fuzz	747	749	SIM 56 (author): checked human_fuzz 200x3; 748-749 with 12 random decks	2026-12-23	0 failures

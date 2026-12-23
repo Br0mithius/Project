@@ -3839,19 +3839,12 @@ impl<'a> Game<'a> {
                             && !(other && src.is_some_and(|s| self.perms[s].id == x.id))
                     })
             }
-            Cond::TappedCreatureToTarget | Cond::AttackingCreatureToTarget(_)
-                if self.ext.full_price =>
-            {
-                false
+            // (The player at the table may aim such a spell at one of their own, or at another
+            // creature for its full cost; the bots do neither.)
+            Cond::TappedCreatureToTarget => self.discount_aim(p, |x| x.is_creature() && x.tapped),
+            Cond::AttackingCreatureToTarget(nontoken) => {
+                self.discount_aim(p, |x| x.attacking && !(*nontoken && x.is_token()))
             }
-            Cond::TappedCreatureToTarget => self
-                .perms
-                .iter()
-                .any(|x| x.ctrl as usize != p && x.is_creature() && x.tapped),
-            Cond::AttackingCreatureToTarget(nontoken) => self
-                .perms
-                .iter()
-                .any(|x| x.ctrl as usize != p && x.attacking && !(*nontoken && x.is_token())),
             Cond::GainedLifeAtLeast(n) => pl.life_gained_turn >= *n,
             Cond::CastNoncreatureThisTurn => pl.noncreature_spells_turn > 0,
             // (`Perm::powered` marks a harnessed Infinity Stone.)
@@ -3861,6 +3854,22 @@ impl<'a> Game<'a> {
                 ((self.round as usize * 7 + p * 3 + src.unwrap_or(0)) % 100) as f32 / 100.0 < *f
             }
         }
+    }
+
+    /// Is there a creature `fits` finds for `p` to aim a spell at that costs less for it?
+    fn discount_aim(&self, p: usize, fits: impl Fn(&Perm) -> bool) -> bool {
+        let person = self.is_human(p);
+        if person && self.ext.full_price {
+            return false;
+        }
+        self.perms.iter().any(|x| {
+            fits(x)
+                && if x.ctrl as usize == p {
+                    person && !x.has(SHROUD)
+                } else {
+                    !x.has(SHROUD | HEXPROOF)
+                }
+        })
     }
 
     // ------------------------------------------------------------ mana
