@@ -359,3 +359,11 @@ gate	1100	1101	SIM 60 (reviewer): paired gate vs main f0a2619	2026-12-23	identic
 hero	9497	9497	SIM 60 (reviewer): Thanos 75 hero vs main f0a2619; also used by the author for SIM 61	2026-12-23	19.20 vs 19.20 (SIM 60); 19.35 vs 19.20 (SIM 61)
 checked	9548	9548	SIM 61 (author): checked verify-recalc smoke hero 3,000, Thanos 75 with the 4 changed cards swapped in	2026-12-23	no panic
 fuzz	765	767	SIM 61 (author): checked human_fuzz 200x3, same list with John, Spencer and Drake; 767 with 12 random decks	2026-12-23	0 failures
+identity	7797	7798	SIM 61 (reviewer, at 02ac3cbb): league (7797) and peer (7798) logs vs main ce40375	2026-12-23	4,906 and 3,428 of 10k change; 119 of 120 sampled start at a changed card
+gate	1102	1103	SIM 61 (reviewer, at 02ac3cbb): Thanos 75 paired gate vs main ce40375	2026-12-23	+0.01 and -0.12
+hero	9498	9498	SIM 61 (reviewer, at 02ac3cbb): Thanos 75 hero vs main ce40375	2026-12-23	19.15 vs 19.18
+hero	9499	9502	SIM 61 (reviewer): John hero 10k x4 vs main ce40375; at 02ac3cbb, then with the threat fix	2026-12-23	+1.22, then +0.78
+hero	9503	9504	SIM 61 (author): John hero 10k x2 vs main ce40375, with the threat fix	2026-12-23	9.66 vs 9.20, 9.70 vs 8.96
+hero	9505	9505	SIM 61 (author): Thanos 75 hero 20k vs main ce40375, with the threat fix	2026-12-23	19.34 vs 19.33
+checked	9550	9550	SIM 61 (author): checked verify-recalc smoke hero 3,000, with the threat fix	2026-12-23	no panic
+fuzz	770	770	SIM 61 (author): checked human_fuzz 200, with John, Spencer and Drake, with the threat fix	2026-12-23	0 failures

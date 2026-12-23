@@ -2766,6 +2766,11 @@ impl<'a> Game<'a> {
         if !self.is_human(ctx.ctrl) {
             return ai_pick;
         }
+        // "You may put a Hero creature card ... onto the battlefield. If you don't, draw a
+        // card" (Origin of the Avengers): the card pick asks it, and declining it draws.
+        if ab.text.contains("from your hand onto the battlefield. if you don't, draw") {
+            return true;
+        }
         match self.ask(
             Ask::YesNo {
                 prompt: format!(
