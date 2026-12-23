@@ -444,6 +444,9 @@ fn counted(phrase: &str) -> (&str, u64) {
 /// unbounded token growth.
 pub const TOKEN_CAP: usize = 1000;
 
+/// `GameExtra::target_total` once the single target's owner has had the chance to change it.
+const REDIRECT_SETTLED: usize = usize::MAX;
+
 impl<'a> Game<'a> {
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
@@ -2738,6 +2741,22 @@ impl<'a> Game<'a> {
         )
     }
 
+    /// The owner of an announced single target has answered, or not: they aren't asked again
+    /// for the rest of the ability, and its later parts that hold the same target ("~ deals 2
+    /// damage to target opponent. That player reveals their hand", Stinging Vitriol) follow it
+    /// to the new one.
+    fn redirect_settled(&mut self, old: u32, new: u32) {
+        if self.ext.target_total != 1 {
+            return;
+        }
+        self.ext.target_total = REDIRECT_SETTLED;
+        if let Some(a) = self.ext.stored_targets.as_mut() {
+            for id in a.slots.iter_mut().flatten().filter(|id| **id == old) {
+                *id = new;
+            }
+        }
+    }
+
     /// The player a spell or ability aimed at player `o` hits after `o` has had the chance to
     /// change its target: `o`, or the new target.
     fn redirected_player(&mut self, ctx: &Ctx, o: usize) -> usize {
@@ -2764,7 +2783,9 @@ impl<'a> Game<'a> {
             };
             if let Some(alt) = alt.filter(|_| harmful) {
                 let by = if self.is_human(o) { self.source_label(ctx) } else { String::new() };
-                if ai::redirect_player(self, o, ctx.ctrl, alt, &by) {
+                let moved = ai::redirect_player(self, o, ctx.ctrl, alt, &by);
+                self.redirect_settled(player_subject(o), player_subject(if moved { alt } else { o }));
+                if moved {
                     self.note(|| format!("  -> its target becomes P{}", alt));
                     self.actor = ctx.ctrl as u8;
                     self.emit(Ev::Targeted, alt, None);
@@ -2910,7 +2931,9 @@ impl<'a> Game<'a> {
                 alts.retain(|&j| self.perms[j].ctrl as usize != owner);
             }
             let by = if self.is_human(owner) { self.source_label(ctx) } else { String::new() };
-            if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts, &by) {
+            let moved = ai::redirect(self, owner, ctx.ctrl, id, &alts, &by);
+            self.redirect_settled(id, moved.unwrap_or(id));
+            if let Some(new_id) = moved {
                 self.spell_target_chosen(Some(new_id), None);
                 let Some(j) = self.idx(new_id) else {
                     return Answer::Gone;

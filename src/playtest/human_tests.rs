@@ -5612,60 +5612,85 @@ fn a_person_may_answer_with_bolt_bend() {
     assert_eq!((g.players[0].life, g.players[1].life, asked.len()), (40, 37, 1), "{asked:?}");
 }
 
-/// Bolt Bend is for "a single target": not offered when the spell has two, or against
-/// nothing it could move to; it is offered for a small creature too, and never at the
-/// permanent whose "other target" it is.
-#[test]
-fn bolt_bend_is_for_a_single_target() {
+/// Player 1 casts `name` at player 0, who holds Bolt Bend and answers `yes`, or picks the
+/// first new target; player 2 watches. Everyone has a Hero in Training, player 1 a Watcher that
+/// draws a card whenever its controller's ability targets something. Returns the game and
+/// what was asked about Bolt Bend.
+fn bend_against(name: &str, yes: bool) -> (Game<'static>, Vec<String>) {
     let db = db();
     let spare = |n: &str| db.get(n).unwrap().clone();
-    // Player 1 resolves the spell or trigger of `card` at player 0, who holds Bolt Bend. Has
-    // each player a Hero; returns what was asked about Bolt Bend.
-    let asked = |card: &str, hero: bool| -> Vec<String> {
-        let d = prep(&[
-            Card::basic_land("Mountain", 'R'),
-            spare("Bolt Bend"),
-            spare("Hero in Training"),
-            spare(card),
-        ]);
-        let mut g = game(&[&d, &d]);
-        g.active = 1;
-        for _ in 0..4 {
-            put(&mut g, 0, 0);
+    let watch = "Whenever a player or permanent becomes the target of an ability you control, draw a card.";
+    let d: &'static _ = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        spare("Bolt Bend"),
+        spare("Hero in Training"),
+        spare(name),
+        card("Watcher", "{1}", "Artifact", watch, None),
+        spare("Boltwave"),
+    ])));
+    let mut g = game(&[d, d, d]);
+    g.active = 1;
+    for _ in 0..4 {
+        put(&mut g, 0, 0);
+    }
+    for p in 0..3 {
+        put(&mut g, p, 2);
+        g.players[p].library = vec![0; 8];
+        g.players[p].hand = vec![0, 5, 5, 5];
+    }
+    put(&mut g, 1, 4);
+    g.players[0].life = 10; // (the opponent such a spell picks)
+    g.players[0].hand.push(1);
+    g.players[1].hand = vec![3];
+    let log: Log = Default::default();
+    let l = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
+            l.borrow_mut().push(options.join(", "));
+            Answer::Pick(if yes { vec![0] } else { vec![] })
         }
-        if hero {
-            put(&mut g, 0, 2);
+        Ask::YesNo { prompt, .. } if prompt.contains("Bolt Bend") => {
+            l.borrow_mut().push(prompt.clone());
+            Answer::Yes(yes)
         }
-        put(&mut g, 1, 2);
-        for p in 0..2 {
-            g.players[p].library = vec![0; 8];
-        }
-        g.players[0].hand = vec![1, 0, 0];
-        g.players[1].hand = vec![3];
-        let log: Log = Default::default();
-        let l = log.clone();
-        human(&mut g, move |ask, _| match ask {
-            Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
-                l.borrow_mut().push(options.join(", "));
-                Answer::Pick(vec![])
-            }
-            Ask::YesNo { prompt, .. } if prompt.contains("Bolt Bend") => {
-                l.borrow_mut().push(prompt.clone());
-                Answer::Yes(false)
-            }
-            _ => Answer::Auto,
-        });
-        assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
-        g.run_pending();
-        let v = log.borrow().clone();
-        v
-    };
+        _ => Answer::Auto,
+    });
+    assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+    g.run_pending();
+    let asked = log.borrow().clone();
+    (g, asked)
+}
+
+/// Bolt Bend is for "a single target": not offered when the spell has two; offered for a
+/// small creature too, and never at the permanent whose "other target" it is.
+#[test]
+fn bolt_bend_is_for_a_single_target() {
+    let asked = |name: &str| bend_against(name, false).1;
     // One target, a 2/2: asked, and the new target may be the caster's.
-    let one = asked("Hero's Downfall", true);
-    assert_eq!(one, ["Hero in Training 2/2 (P1)"]);
-    // An opponent and their creature: two targets. The opponent alone: one.
-    assert_eq!(asked("Cloak and Dagger, Entwined", true), Vec::<String>::new());
+    assert_eq!(asked("Hero's Downfall"), ["Hero in Training 2/2 (P1), Hero in Training 2/2 (P2)"]);
+    // Two targets: a player and a creature, a permanent and a player, two creatures.
+    for name in ["Cloak and Dagger, Entwined", "Twisted Fates", "Trickster's Stratagem"] {
+        assert_eq!(asked(name), Vec::<String>::new(), "{name}");
+    }
     // "One other target nonland permanent": not the enchantment itself.
-    let plan = asked("Plan for All Outcomes", true);
+    let plan = asked("Plan for All Outcomes");
     assert!(!plan.is_empty() && plan.iter().all(|o| !o.contains("Plan")), "{plan:?}");
+}
+
+/// A player targeted once answers once, and all of the spell follows its new target; the new
+/// target has become the target.
+#[test]
+fn bolt_bend_moves_the_whole_spell() {
+    // Stinging Vitriol: 2 damage to target opponent, then that player discards.
+    let (g, asked) = bend_against("Stinging Vitriol", true);
+    let state = |g: &Game| [0, 2].map(|p| (g.players[p].life, g.players[p].hand.len()));
+    assert_eq!((state(&g), asked.len()), ([(10, 4), (38, 3)], 1), "{asked:?}");
+    let (g, asked) = bend_against("Stinging Vitriol", false);
+    assert_eq!((state(&g), asked.len()), ([(8, 4), (40, 4)], 1), "{asked:?}");
+    // HYDRA Infiltration's trigger: the Watcher sees player 0, then player 2.
+    let (g, asked) = bend_against("HYDRA Infiltration", true);
+    assert_eq!((state(&g), asked.len()), ([(10, 4), (40, 2)], 1), "{asked:?}");
+    assert_eq!(g.players[1].hand.len(), 2);
+    let (g, _) = bend_against("HYDRA Infiltration", false);
+    assert_eq!((state(&g), g.players[1].hand.len()), ([(10, 3), (40, 4)], 1));
 }

@@ -408,3 +408,7 @@ gate	1116	1117	PR 225 at 1aa195a (reviewer): Thanos 75 paired gate vs main 2923a
 hero	9521	9521	PR 225 at 1aa195a (reviewer): Thanos 75 hero vs main 2923ae3	2026-12-23	19.34 vs 19.34
 fuzz	777	777	SIM 67 (author): checked human_fuzz 300, Thanos 75 with Bolt Bend and the league decks	2026-12-23	0 failures
 checked	9555	9555	SIM 67 (author): checked verify-recalc hero 3,000, Thanos 75 with Bolt Bend	2026-12-23	no panic
+identity	7815	7816	SIM 67 at d496b56 (reviewer): league and peer logs vs main 2923ae3	2026-12-23	0 of 10k change in each
+gate	1118	1119	SIM 67 at d496b56 (reviewer): Thanos 75 paired gate vs main 2923ae3	2026-12-23	-1.15 and -0.05, the same on main
+hero	9522	9522	SIM 67 at d496b56 (reviewer): Thanos 75 hero vs main 2923ae3	2026-12-23	19.09 vs 19.09
+fuzz	778	778	SIM 67 (author): checked human_fuzz 300, Thanos 75 with Bolt Bend and the league decks	2026-12-23	0 failures
