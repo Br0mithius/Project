@@ -3392,7 +3392,7 @@ impl<'a> Game<'a> {
             if let Some(ab) = own_ability {
                 if pend.reflexive {
                     if let Some(view) = super::compile::reflexive_view(ab) {
-                        self.offer_redirect(&pend, &view);
+                        self.offer_redirect(&pend, view);
                     }
                 } else {
                     self.offer_redirect(&pend, ab);
@@ -3627,7 +3627,7 @@ impl<'a> Game<'a> {
                     self.note(|| "    (none of its targets is legal any more: it doesn't resolve)".into());
                     return;
                 }
-            } else if let Some(slots) = announce_slots(view.as_ref().unwrap_or(ab)) {
+            } else if let Some(slots) = announce_slots(view.unwrap_or(ab)) {
                 let mut any = false;
                 let mut legal = false;
                 for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
@@ -4472,10 +4472,8 @@ impl<'a> Game<'a> {
         }
         let orig = self.pending_ability(pend)?;
         // (The reflexive part of a paid ability: what follows "when you do".)
-        let view;
         let ab: &SimAbility = if pend.reflexive {
-            view = super::compile::reflexive_view(orig)?;
-            &view
+            super::compile::reflexive_view(orig)?
         } else {
             orig
         };
