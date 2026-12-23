@@ -1,0 +1,23 @@
+# measure_commander: Bilbo, Thief in the Night - deck research/data/campaign_a043502/inputs/decks/peer_Bilbo_Thief_in_the_Night.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Spectral Sailor | Fleeting Distraction | Key to the Side-Door | Aegis Turtle | Most Decrepit Old Bird || Old Thrush | Elvenking's Harper | Loki, God of Mischief | Shuri, Wakandan Inventor | Troop of Ponies || Adaptive Automaton | Enchanted River's Grasp | Sphinx's Approach | Commander's Sphere | Cancel || Plan for All Outcomes | Micromancer | Uncharted Voyage | Homunculus Horde | Leyline Axe || Gilded Lotus | Banner of Kinship | Fateful Discovery | Voracious Greatshark | Undulating Witness || Self-Reflection | Archive Arbiter | Curator of Destinies | Grappling Kraken | Lake-town Mariners || Multiversal Incursion | Tolarian Terror | Sphinx of the Final Word | Emrakul, the Exigent Doom | Meteor Golem
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arcane Epiphany	own	0.558	0.414	2400	0.254	0.241	5600	0.345	0.209	32	94	2026-12-14
+Bilbo Baggins, Burglar	own	0.850	0.414	2400	0.268	0.210	5600	0.443	0.193	32	94	2026-12-14
+Confiscate	own	1.567	0.484	2400	0.871	0.254	5600	1.080	0.229	32	94	2026-12-14
+Diviner of Victory	own	0.308	0.482	2400	0.325	0.249	5600	0.320	0.226	32	94	2026-12-14
+Lightshell Duo	own	-0.467	0.456	2400	0.007	0.240	5600	-0.135	0.217	32	94	2026-12-14
+Master's Councillors	own	0.017	0.540	2400	-0.100	0.274	5600	-0.065	0.251	32	94	2026-12-14
+Ruric Thar, Biomagus	own	0.258	0.449	2400	0.089	0.235	5600	0.140	0.213	32	94	2026-12-14
+Shipwreck Dowser	own	-0.317	0.405	2400	0.336	0.240	5600	0.140	0.207	32	94	2026-12-14
+Steel Hellkite	own	0.117	0.471	2400	-0.161	0.242	5600	-0.078	0.221	32	94	2026-12-14
+Surveillance Phantasm	own	1.208	0.481	2400	0.146	0.240	5600	0.465	0.221	32	94	2026-12-14
+Curator of Destinies	outside	2.600	0.455	2400	0.679	0.238	5600	1.255	0.216	32	94	2026-12-14
+Emrakul, the Exigent Doom	outside	2.433	0.438	2400	1.714	0.245	5600	1.930	0.216	32	94	2026-12-14
+Into the Roil	outside	1.183	0.429	2400	0.286	0.228	5600	0.555	0.205	32	94	2026-12-14
+Kang the Conqueror	outside	2.767	0.455	2400	1.500	0.253	5600	1.880	0.224	32	94	2026-12-14
+Multiversal Incursion	outside	2.558	0.446	2400	1.214	0.230	5600	1.618	0.209	32	94	2026-12-14
+Perfected Theory	outside	-0.900	0.333	2400	0.321	0.196	5600	-0.045	0.170	32	94	2026-12-14
+Scrawling Crawler	outside	1.267	0.425	2400	1.000	0.246	5600	1.080	0.214	32	94	2026-12-14
+Storm Fleet Spy	outside	0.142	0.374	2400	0.357	0.208	5600	0.292	0.184	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	8.392	0.623	2400	3.268	0.310	5600	4.805	0.287	32	94	2026-12-14
+Way of the Mind Sculptor	outside	0.308	0.364	2400	0.786	0.208	5600	0.642	0.182	32	94	2026-12-14

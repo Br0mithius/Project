@@ -481,6 +481,7 @@ impl RecalcInputs {
             // (Read by the game log alone.)
             quiet_enter: _,
             human: _,
+            mains: _,
         } = g;
         // (Field by field against the game's own values: a copy built here and compared
         // whole stalls on its freshly written bytes.)
@@ -678,6 +679,8 @@ impl RecalcInputs {
             deaths_announced: _,
             resolving: _,
             no_regen: _,
+            at: _,
+            playout: _,
             // (L0's tally, written after a recalc; S3a's target announcement, read while a
             // spell is cast or resolves and by the search for targets.)
             layer_count: _,
@@ -1045,6 +1048,23 @@ thread_local! {
     pub static RECALC_SKIPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     /// State-based checks skipped on this thread (`Game::sba`).
     pub static SBA_SKIPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+impl<T> Tracked<T> {
+    /// Becomes a copy of `o`, marks included: `f` copies the value (reusing its storage).
+    pub(crate) fn copy_from(&mut self, o: &Tracked<T>, f: impl FnOnce(&mut T, &T)) {
+        f(&mut self.v, &o.v);
+        self.touched = o.touched;
+    }
+}
+
+impl RecalcState {
+    /// Nothing is known about the last run any more: the next `recalc` does its work (which
+    /// changes nothing if a skip was due). The storage stays.
+    pub(crate) fn forget(&mut self) {
+        self.settled = false;
+        self.skipped = false;
+    }
 }
 
 /// What `recalc` remembers of its last run (`Game::recalc`).
@@ -1686,6 +1706,9 @@ pub struct Game<'a> {
     pub quiet_enter: bool,
     /// The seat a person plays by hand (the Play tab), if any (`human`).
     pub human: Option<Box<super::human::HumanLink>>,
+    /// When set, a copy of the game is added before every bot main phase action, for looking
+    /// at the decisions afterwards (`examples/copy_bench`). None in play.
+    pub mains: Option<Vec<Game<'a>>>,
 }
 
 pub const NO_CARD: u16 = u16::MAX;
@@ -2260,6 +2283,12 @@ pub struct GameExtra {
     pub resolving: Vec<u32>,
     /// The resolving effect says "it can't be regenerated" (Wrath of God).
     pub no_regen: bool,
+    /// Where in the turn the game is, while a main phase is being played: a copy of the game
+    /// plays on from there (`copy`).
+    pub at: super::copy::TurnAt,
+    /// This game is a copy being played out to compare choices (`Game::copy`): a bot in it
+    /// doesn't try moves out itself.
+    pub playout: bool,
     /// `sources` answers remembered while the game is only being looked at (`SourcesMemo`).
     pub sources_memo: SourcesMemo,
 }

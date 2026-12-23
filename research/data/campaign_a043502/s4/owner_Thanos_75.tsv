@@ -1,0 +1,5 @@
+# measure_commander: Thanos, the Mad Titan - deck research/data/campaign_a043502/inputs/decks/owner_Thanos_75.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Serpent Specialist | Basilisk Collar | Healer's Hawk | Heartwood Crafter | Expedition Map || Thrór's Map | Obliterating Bolt | Dáin's Company | Terminal Criticism | Bear Cub || Unflinching Courage | Dori, Bearer of Friends | Tribute to Hunger | Reclamation Sage | Sylvan Scavenging || Hawkeye, Young Avenger | Squad Rallier | The Theorist, Jace Beleren | Halana and Alena, Partners | Violent Echoes || Painful Quandary | Ingenious Leonin | Awaken the Inferno | Twisted Fates | Large Bear || The Masters of Evil | Affectionate Indrik | Desert Were-Worm | Ramos, Dragon Engine | Rampaging Baloths || Preposterous Proportions | Gigantic Big Bear | Meteor Golem | Terror of Mount Velus | Rise of the Dark Realms
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ghalta the Unstoppable	outside	-0.667	0.429	2400	-0.136	0.250	5600	-0.295	0.217	32	95	2026-12-14
+Pet Avengers	outside	0.417	0.425	2400	0.329	0.254	5600	0.355	0.219	32	95	2026-12-14

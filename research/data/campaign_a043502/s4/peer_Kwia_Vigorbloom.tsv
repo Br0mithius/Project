@@ -1,0 +1,9 @@
+# measure_commander: Kwia Vigorbloom - deck research/data/campaign_a043502/inputs/decks/peer_Kwia_Vigorbloom.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Giant's Boulder | Expedition Map | Leonin Vanguard | Snakeskin Veil | Well-Worn Spatula || Ordeal of Nylea | Surgical Precision | Lull | Belladonna Took | A.I.M. Synthoids || Pia, Aether Ascetic | Ultron, Artificial Malevolence | Dauntless Veteran | Stroke of Midnight | Powerful Broker || Exemplar of Light | White Widow, Free Agent | Lake-town Toymaker | Elvish Regrower | Thorin's Last Stand || Esgaroth Garrison | Way of the Wildspeaker | Captain Mar-Vell, Space-Born | Eagle of the Great Shelf | Luminous Rebuke || Guarded Heir | Steel Hellkite | Austere Command | The Thing, Ben Grimm | Primeval Bounty || Darksteel Colossus | Kindred Judgment | Emrakul, the Exigent Doom | Omnipresence | Meteor Golem
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+H.E.R.B.I.E. Scout Unit	outside	1.258	0.458	2400	0.979	0.310	5600	1.062	0.257	32	95	2026-12-14
+Restore with Empathy	outside	1.717	0.485	2400	0.907	0.299	5600	1.150	0.255	32	95	2026-12-14
+The Ten Rings	outside	3.008	0.499	2400	2.371	0.336	5600	2.562	0.279	32	95	2026-12-14
+Thornweald Archer	outside	1.008	0.457	2400	0.943	0.299	5600	0.962	0.250	32	95	2026-12-14
+Wood Elves	outside	1.592	0.492	2400	0.550	0.299	5600	0.862	0.256	32	95	2026-12-14
+Yoshimaru, Scrappy Stray	outside	0.300	0.485	2400	-0.289	0.304	5600	-0.112	0.258	32	95	2026-12-14

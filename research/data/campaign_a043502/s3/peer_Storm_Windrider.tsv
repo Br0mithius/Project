@@ -1,0 +1,23 @@
+# measure_commander: Storm, Windrider - deck research/data/campaign_a043502/inputs/decks/peer_Storm_Windrider.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Giant's Boulder | Expedition Map | Leonin Vanguard | Snakeskin Veil | Well-Worn Spatula || Troop of Ponies | The Echoverse Fulcrum | Gnarlid Colony | Disenchant | Crystal Barricade || Captain America, Wings of Freedom | Viv Vision, Teen Synthezoid | Mossborn Hydra | Cultivate | Way of the Mentor || Vizier of the Menagerie | Juggernaut | Magnigoth Sentry | Wildheart Invoker | Twinblade Paladin || Herald of Faith | Saheeli, Consul of Oversight | Elfsworn Giant | Super Strength | Hungering Puppetbeast || Affectionate Indrik | Vinelasher Adept | Hexhaven Battalion | Quakestrider Ceratops | Rampaging Baloths || Gigantic Big Bear | Ghalta the Immovable | Omnipresence | Emrakul, the Exigent Doom | Kindred Judgment
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Angelic Edict	own	-2.092	0.543	2400	-0.996	0.339	5600	-1.325	0.288	32	94	2026-12-14
+Celebrate the Mountain-king	own	-0.750	0.640	2400	-0.057	0.396	5600	-0.265	0.337	32	94	2026-12-14
+Ingenious Leonin	own	-0.567	0.453	2400	-0.518	0.280	5600	-0.532	0.239	32	94	2026-12-14
+Political Triumph	own	0.142	0.470	2400	0.014	0.306	5600	0.053	0.256	32	94	2026-12-14
+Punishing Punch	own	-0.408	0.428	2400	-0.179	0.272	5600	-0.248	0.230	32	94	2026-12-14
+Stasis Snare	own	-1.467	0.455	2400	-0.693	0.293	5600	-0.925	0.247	32	94	2026-12-14
+Sting, Bilbo's Sword	own	0.042	0.516	2400	-0.171	0.316	5600	-0.108	0.270	32	94	2026-12-14
+The Black Arrow	own	-1.033	0.428	2400	-0.536	0.271	5600	-0.685	0.229	32	94	2026-12-14
+Web Up	own	-0.350	0.453	2400	-0.132	0.296	5600	-0.198	0.248	32	94	2026-12-14
+Wrecking Gecko	own	-0.750	0.455	2400	-0.661	0.288	5600	-0.688	0.243	32	94	2026-12-14
+Captain Marvel, Earth's Protector	outside	2.908	0.494	2400	2.707	0.308	5600	2.767	0.262	32	94	2026-12-14
+Quilled Greatwurm	outside	2.867	0.495	2400	1.154	0.301	5600	1.668	0.258	32	94	2026-12-14
+Scrawling Crawler	outside	1.325	0.455	2400	2.011	0.299	5600	1.805	0.250	32	94	2026-12-14
+Sire of Seven Deaths	outside	3.825	0.523	2400	1.832	0.309	5600	2.430	0.267	32	94	2026-12-14
+Sun-Blessed Healer	outside	-0.133	0.464	2400	0.279	0.278	5600	0.155	0.239	32	94	2026-12-14
+Super-Adaptoid	outside	1.408	0.474	2400	2.029	0.291	5600	1.842	0.249	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	5.367	0.530	2400	4.118	0.337	5600	4.493	0.284	32	94	2026-12-14
+The Ten Rings	outside	1.617	0.449	2400	2.136	0.311	5600	1.980	0.256	32	94	2026-12-14
+The Thing, Ben Grimm	outside	-0.217	0.444	2400	0.118	0.278	5600	0.017	0.236	32	94	2026-12-14
+Vanguard Seraph	outside	-0.967	0.411	2400	-0.329	0.271	5600	-0.520	0.227	32	94	2026-12-14

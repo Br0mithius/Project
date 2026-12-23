@@ -1,0 +1,13 @@
+# measure_commander: Bifur, Melodic Rider - deck research/data/campaign_a043502/inputs/decks/peer_Bifur_Melodic_Rider.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Divine Resilience | Eye of Jace | Stark Industries Executive | Panther Pounce | Bofur, Reliable Guardian || Nori, Teller of Tales | Obliterating Bolt | Raft Security Officer | Bilbo's Gambit | Vision of Love || Cultivator's Caravan | Command the Stage | Yoshimaru, Beloved Companion | Danitha, Sword of Hope | Make a Stand || Thorin, Mountain-king | Getaway Barrel | Angel of Finality | S.H.I.E.L.D. Helicarrier | Luke Cage, Power Man || Jiang Yanggu, Alone | Gratuitous Violence | Regal Caracal | Syr Alin, the Lion's Claw | Fateshaper Aspirant || Aurelia, the Warleader | Desert Were-Worm | Gandalf, Spark Starter | Steel Hellkite | Shivan Dragon || Face Yourself | Emrakul, the Exigent Doom | Gate Colossus | Craterclaw Colossus | Herald of Eternal Dawn
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Celebrate the Mountain-king	own	1.067	0.488	2400	0.454	0.197	5600	0.637	0.201	32	95	2026-12-14
+Kree Sentinel	own	0.208	0.390	2400	0.200	0.165	5600	0.203	0.164	32	95	2026-12-14
+Political Triumph	own	1.058	0.406	2400	0.200	0.155	5600	0.458	0.163	32	95	2026-12-14
+Red Hulk	own	1.525	0.409	2400	0.354	0.176	5600	0.705	0.174	32	95	2026-12-14
+Valkyrie's Call	own	0.467	0.361	2400	0.525	0.167	5600	0.507	0.159	32	95	2026-12-14
+Ajani, Caller of the Pride	outside	1.425	0.426	2400	0.518	0.169	5600	0.790	0.174	32	95	2026-12-14
+Ancestor Dragon	outside	1.175	0.403	2400	0.232	0.154	5600	0.515	0.162	32	95	2026-12-14
+Crystal Barricade	outside	0.883	0.391	2400	0.214	0.134	5600	0.415	0.150	32	95	2026-12-14
+Heraldic Banner	outside	0.508	0.417	2400	0.321	0.152	5600	0.377	0.164	32	95	2026-12-14
+Take Up the Shield	outside	0.175	0.320	2400	0.214	0.126	5600	0.203	0.130	32	95	2026-12-14
