@@ -8,7 +8,7 @@ use crate::card::Card;
 
 /// A deck: Forest (0), Plains (1), Island (2), Swamp (3), Mountain (4), a plain 2/2 (5), a
 /// noncreature spell that does nothing here (6), then `names` from 7.
-fn deck(names: &[&str]) -> Prepared {
+pub(super) fn deck(names: &[&str]) -> Prepared {
     let db = db();
     let mut cards: Vec<Card> = ["Forest", "Plains", "Island", "Swamp", "Mountain"]
         .iter()
@@ -19,11 +19,11 @@ fn deck(names: &[&str]) -> Prepared {
     cards.extend(names.iter().map(|n| db.get(n).unwrap_or_else(|| panic!("{n}")).clone()));
     prep(&cards)
 }
-const CUB: u16 = 5;
-const RITE: u16 = 6;
+pub(super) const CUB: u16 = 5;
+pub(super) const RITE: u16 = 6;
 
 /// Player 0's turn, with `n` lands of each colour.
-fn table<'a>(d: &'a Prepared, n: usize) -> Game<'a> {
+pub(super) fn table<'a>(d: &'a Prepared, n: usize) -> Game<'a> {
     let mut g = game(&[d, d]);
     g.active = 0;
     g.log = Some(Vec::new());
@@ -36,7 +36,7 @@ fn table<'a>(d: &'a Prepared, n: usize) -> Game<'a> {
 }
 
 /// Casts card `idx` from player 0's hand (just put there).
-fn cast(g: &mut Game, idx: u16, opts: CastOpts) {
+pub(super) fn cast(g: &mut Game, idx: u16, opts: CastOpts) {
     g.players[0].hand.push(idx);
     let h = g.players[0].hand.len() - 1;
     assert!(g.cast(0, Src::Hand(h), opts), "cast {}: {:?}", g.players[0].cards[idx as usize].name, g.log);
@@ -44,43 +44,43 @@ fn cast(g: &mut Game, idx: u16, opts: CastOpts) {
     g.sba();
 }
 
-fn act(g: &mut Game, id: u32, what: &str) {
+pub(super) fn act(g: &mut Game, id: u32, what: &str) {
     let k = ability_of(g, id, |a| a.text.contains(what));
     assert!(g.activate(0, id, k), "{what}: {:?}", g.log);
     g.run_pending();
     g.sba();
 }
 
-fn trigger(g: &mut Game, id: u32, what: &str) {
+pub(super) fn trigger(g: &mut Game, id: u32, what: &str) {
     let k = ability_of(g, id, |a| a.text.contains(what));
     fire(g, id, k);
 }
 
-fn kill(g: &mut Game, id: u32) {
+pub(super) fn kill(g: &mut Game, id: u32) {
     let i = g.idx(id).unwrap();
     g.leave(i, Zone::Graveyard, false);
     g.run_pending();
     g.sba();
 }
 
-fn tokens(g: &Game, p: usize) -> Vec<(i32, i32)> {
+pub(super) fn tokens(g: &Game, p: usize) -> Vec<(i32, i32)> {
     g.perms
         .iter()
         .filter(|x| x.is_token() && x.ctrl as usize == p)
         .map(|x| (x.p as i32, x.t as i32))
         .collect()
 }
-fn pt(g: &Game, id: u32) -> (i32, i32) {
+pub(super) fn pt(g: &Game, id: u32) -> (i32, i32) {
     (perm(g, id).p as i32, perm(g, id).t as i32)
 }
 /// Cards drawn since the library held 30 (nothing else here touches it).
-fn drawn(g: &Game, p: usize) -> usize {
+pub(super) fn drawn(g: &Game, p: usize) -> usize {
     30 - g.players[p].library.len()
 }
-fn life(g: &Game, p: usize) -> i32 {
+pub(super) fn life(g: &Game, p: usize) -> i32 {
     g.players[p].life as i32 - 30
 }
-fn count(g: &Game, p: usize, idx: u16) -> usize {
+pub(super) fn count(g: &Game, p: usize, idx: u16) -> usize {
     g.perms.iter().filter(|x| x.ctrl as usize == p && x.card == Some((p as u8, idx))).count()
 }
 
@@ -224,7 +224,7 @@ fn token_makers_on_phases() {
     assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.is(T_LAND) && x.is_creature()));
     assert_eq!(g.mana_available(0), 0, "summoning sick");
     g.perms.iter_mut().for_each(|x| x.sick = false);
-    let mut plain = 0.0;
+    let mut plain = (0.0, 0.0, 0.0, 0.0);
     assert_eq!(g.sources(0).iter().map(|s| (s.1, s.2)).collect::<Vec<_>>(), [(0b10000, 1); 2], "each taps for green");
     assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.subtypes == ["tentacle", "forest"]));
     let t = g.perms.iter().position(|x| x.is_token()).unwrap();
@@ -247,7 +247,10 @@ fn token_makers_on_phases() {
             h.perms[i].types |= types;
         }
         h.recalc();
-        let v = ai::threat(&h, 1);
+        let f = ai::win_features_peek(&h, 1);
+        // (Creature power, lands, the board's value, nonland mana permanents.)
+        let v = (ai::threat(&h, 1), f[2], f[4], f[7]);
+        assert_eq!(f[3], if types == 0 { 0.0 } else { 4.0 }, "and lands too");
         if types == 0 {
             plain = v;
         } else {
@@ -693,7 +696,7 @@ fn discards_from_the_rats() {
 }
 
 /// Colours (WUBRG bits) and amount of each untapped mana source of player 0.
-fn mana(g: &Game) -> Vec<(u8, u8)> {
+pub(super) fn mana(g: &Game) -> Vec<(u8, u8)> {
     g.sources(0).iter().map(|s| (s.1, s.2)).collect()
 }
 const W: u8 = 1;
@@ -703,7 +706,7 @@ const R: u8 = 8;
 const G: u8 = 16;
 
 /// Uses up the summoning sickness and tapping of player 0's permanents.
-fn untap(g: &mut Game) {
+pub(super) fn untap(g: &mut Game) {
     g.perms.iter_mut().for_each(|x| (x.tapped, x.sick) = (false, false));
 }
 

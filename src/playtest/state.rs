@@ -3317,8 +3317,14 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                let attached_text =
-                    a.text.starts_with("equipped") || a.text.starts_with("enchanted");
+                // ("During your turn, equipped creature gets +2/+0": Quick-Draw Katana.)
+                let attached_text = a.text.starts_with("equipped")
+                    || a.text.starts_with("enchanted")
+                    || a.text.starts_with("during your turn, equipped");
+                // "Each creature you control that you've put one or more +1/+1 counters on this
+                // turn has hexproof" (Kid Loki).
+                let countered =
+                    has!(a.text, "that you've put one or more +1/+1 counters on this turn");
                 for e in &a.effects {
                     let (dp, dt, kw, lock, target) = match e {
                         Effect::Pump {
@@ -3390,6 +3396,9 @@ impl<'a> Game<'a> {
                                 continue;
                             }
                         } else if !t.is_creature() && filt.types & !T_CREATURE == 0 {
+                            continue;
+                        }
+                        if countered && !t.countered_turn {
                             continue;
                         }
                         if (to.other || filt.other) && ti == si {
@@ -4009,7 +4018,11 @@ impl<'a> Game<'a> {
             }
             if land || c.mana_ability {
                 let mut amount = match &c.mana_count {
-                    Some(what) if what.contains("power") => x.p.clamp(0, 10) as u8,
+                    // ("Each different power among creatures you control" is a count: Loot,
+                    // the Nexus.)
+                    Some(what) if what.contains("power") && !what.contains("different power") => {
+                        x.p.clamp(0, 10) as u8
+                    }
                     Some(what) => self
                         .count_of(p, Some(x.id), what)
                         .map_or(c.mana_amount, |k| k.clamp(0, 10) as u8),
@@ -5528,7 +5541,21 @@ impl<'a> Game<'a> {
             Tok::Creature | Tok::Other => perm.types |= T_TOKEN,
             Tok::None => {}
             Tok::Equip(..) => perm.types = T_ARTIFACT | T_EQUIPMENT | T_TOKEN,
-            _ => perm.types = T_ARTIFACT | T_TOKEN,
+            _ => {
+                perm.types = T_ARTIFACT | T_TOKEN;
+                // Their artifact types (CR 111.10): "the number of Treasures you control"
+                // (Smaug the Magnificent).
+                let kind = match tok {
+                    Tok::Treasure => Some("treasure"),
+                    Tok::Food => Some("food"),
+                    Tok::Clue => Some("clue"),
+                    Tok::Map => Some("map"),
+                    Tok::Blood => Some("blood"),
+                    Tok::Heartwood => Some("heartwood"),
+                    _ => None,
+                };
+                perm.subtypes.extend(kind.map(String::from));
+            }
         }
         self.perms.push(perm);
         self.perms.len() - 1
