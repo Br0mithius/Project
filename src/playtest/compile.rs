@@ -3989,7 +3989,7 @@ impl SimAbility {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BackKind {
-    /// Cast the Adventure, then the card from exile later (CR 715).
+    /// Cast the Adventure, then the card from exile later (CR 716).
     Adventure,
     /// A creature's prepare spell: castable as a copy while it's prepared (CR 722).
     Prepare,
@@ -4299,6 +4299,12 @@ impl SimAbility {
 }
 
 impl SimCard {
+    /// Has it another face a player may choose to cast: an Adventure, or the back of a modal
+    /// double-faced card (not of a transforming one, nor a prepare spell)?
+    pub fn back_castable(&self) -> bool {
+        self.back.as_ref().is_some_and(|b| matches!(b.kind, BackKind::Adventure | BackKind::Other))
+    }
+
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
     }
@@ -7322,10 +7328,12 @@ pub fn compile(card: &Card) -> SimCard {
         .as_deref()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
-    // The card database has no starting loyalty; planeswalkers start with about their
-    // mana value (most 3-5 mana walkers start at 3-5).
+    // (Of a planeswalker whose loyalty the card data lacks, about its mana value.)
     let loyalty = if types & T_PLANESWALKER != 0 {
-        card.mana_value().clamp(3, 6) as i16
+        card.loyalty
+            .as_deref()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(|| card.mana_value().clamp(3, 6) as i16)
     } else {
         0
     };

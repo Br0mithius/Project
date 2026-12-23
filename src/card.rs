@@ -22,6 +22,9 @@ pub struct Card {
     pub power: Option<String>,
     #[serde(default)]
     pub toughness: Option<String>,
+    /// A planeswalker's starting loyalty (CR 209).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loyalty: Option<String>,
     #[serde(default)]
     pub rarity: String,
     #[serde(default)]

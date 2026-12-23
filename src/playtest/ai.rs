@@ -2426,6 +2426,7 @@ pub mod exp {
     pub const WINDOW_RULES: Bits = STACK_PROTECT | STACK_REMOVAL_RESPONSE;
 
     pub const ADOPTED: Bits = HERALD_SAFE
+        | CMDR_ADVENTURE
         | COPY_VALUE
         | SAC_OTHER_COST
         | PROTECT_FIT
@@ -2970,6 +2971,11 @@ pub mod exp {
     /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target. Measured
     /// -0.012 +- 0.004 for Thanos 75 over 16 fresh seeds: not adopted.
     pub const FLICKER_KEEP: Bits = 1 << 75;
+    /// (Adopted: on by default, the bit turns it off.) A bot may cast its commander's
+    /// Adventure from the command zone, and the Adventure of a card it may play from exile
+    /// (the rules always allowed it, CR 716.3a, 903.8; the engine didn't): Gandalf, Goblins'
+    /// Bane exiles two cards to play first, and is then cast from exile without the tax.
+    pub const CMDR_ADVENTURE: Bits = 1 << 76;
 }
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
@@ -6019,10 +6025,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 out.push((v, cost.total(), Act::ActivateHand(h, k)));
             }
         }
-        if c.back
-            .as_ref()
-            .is_some_and(|b| b.kind != BackKind::Prepare && b.kind != BackKind::Transform)
-        {
+        if c.back_castable() {
             push_cast(&mut out, Src::Hand(h), idx, true, false);
         }
         // Cycling a dead card.
@@ -6059,9 +6062,14 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
     }
     for (k, &(idx, _)) in pl.command.iter().enumerate() {
         push_cast(&mut out, Src::Command(k), idx, false, true);
+        // `exp::CMDR_ADVENTURE`: its Adventure too.
+        if pl.cards[idx as usize].back_castable() && exp_on(g, p, exp::CMDR_ADVENTURE) {
+            push_cast(&mut out, Src::Command(k), idx, true, true);
+        }
     }
     for (k, &idx) in pl.adventure.iter().enumerate() {
-        push_cast(&mut out, Src::Adventure(k), idx, false, false);
+        let commander = pl.px.commander_away.iter().any(|x| x.0 == idx);
+        push_cast(&mut out, Src::Adventure(k), idx, false, commander);
     }
     // Vizier of the Menagerie: a creature on top of the library.
     if g.rules[p % 8] & R_CREATURES_FROM_TOP != 0 {
@@ -6078,6 +6086,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 continue;
             }
             push_cast(&mut out, Src::Exile(k), idx, false, false);
+            if c.back_castable() && exp_on(g, p, exp::CMDR_ADVENTURE) {
+                push_cast(&mut out, Src::Exile(k), idx, true, false);
+            }
         } else if !c.is(T_LAND) {
             // An opponent's card: worth about what it is.
             if let Some(cost) = g.cast_cost(p, Src::Exile(k), CastOpts::default()) {
