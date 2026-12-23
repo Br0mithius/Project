@@ -2198,7 +2198,16 @@ impl<'a> Game<'a> {
     /// The spell resolves (CR 608): a permanent spell enters the battlefield, an instant
     /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
     fn resolve_spell(&mut self, mut sp: SpellOnStack) -> bool {
+        let c = &self.players[sp.list].cards[sp.idx as usize];
+        let safe = sp.protected || self.uncounterable(sp.ctrl, c, sp.spell_types);
+        let outer = std::mem::replace(&mut self.ext.resolving_uncounterable, safe);
         self.offer_aura_redirect(&mut sp);
+        let r = self.resolve_spell_inner(sp);
+        self.ext.resolving_uncounterable = outer;
+        r
+    }
+
+    fn resolve_spell_inner(&mut self, sp: SpellOnStack) -> bool {
         if let Some(why) = self.aura_fails(&sp) {
             self.ext.not_resolving = true;
             self.spell_off_stack(sp, Some(why));

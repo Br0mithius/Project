@@ -400,7 +400,7 @@ fn spell_targets(abilities: &[SimAbility], types: u16, harmful_aura: bool) -> u8
                     (true, _) => bits |= TGT_OPP_CREATURE,
                     _ => {}
                 }
-                if t.kind == Kind::AnyTarget {
+                if t.kind.takes_both() {
                     bits |= TGT_OPPONENT;
                 }
                 if matches!(
@@ -3077,6 +3077,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !((two_kinds || settles) && **w == "target player")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             && !(player_first && **w == "target player")
+            // ("Target player or planeswalker" is a slot of its own: `Effect::Damage`.)
+            && !(ab.text.contains("target player or planeswalker") && **w == "target player")
             && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
             && !(rebuke && **w == "return")
             && !(doubles_chosen && **w == "choose target creature you control.")
@@ -3747,7 +3749,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 || matches!(e, Effect::Lock { .. }) && text.contains("tap one or two target creatures"))
             && t.count == 2
             && plain(&crate::abilities::Target { count: 1, ..*t });
-        if !(plain(t) || two_counters) || t.kind == Kind::AnyTarget && kind != SlotKind::Damage {
+        if !(plain(t) || two_counters) || t.kind.takes_both() && kind != SlotKind::Damage {
             return Err(G::NotPlain(k));
         }
         out.push(slot(t, harmful, kind));

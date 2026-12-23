@@ -5830,3 +5830,296 @@ fn bolt_bend_never_answers_a_player_and_a_creature() {
         assert_eq!([0, 2].map(|p| g.players[p].hand.len()), [2, 1], "{pick:?}");
     }
 }
+
+/// A table of three for one more look at Bolt Bend: `cards` are in play for the players named
+/// with them, player 0 has `life` and holds Bolt Bend with four Mountains out, and player 1,
+/// who has three lands of each kind, casts `spell` (a permanent spell's trigger is what
+/// targets) at the first card of player 0's, if any. `pick`: as in `burn_against`. Returns the
+/// game, the ids of `cards` and what the person was offered.
+fn bend_table(
+    spell: Card,
+    life: i16,
+    cards: &[(usize, Card)],
+    pick: Option<&'static str>,
+) -> (Game<'static>, Vec<u32>, Vec<String>) {
+    let db = db();
+    let mut all: Vec<Card> = [("Mountain", 'R'), ("Swamp", 'B'), ("Island", 'U'), ("Plains", 'W'), ("Forest", 'G')]
+        .map(|(n, c)| Card::basic_land(n, c))
+        .into();
+    all.push(db.get("Bolt Bend").unwrap().clone());
+    all.push(spell);
+    all.extend(cards.iter().map(|c| c.1.clone()));
+    let d: &'static _ = Box::leak(Box::new(prep(&all)));
+    let mut g = game(&[d, d, d]);
+    g.active = 1;
+    for p in 0..3 {
+        g.players[p].library = vec![0; 8];
+        g.players[p].hand.clear();
+    }
+    for _ in 0..4 {
+        put(&mut g, 0, 0);
+    }
+    for l in 0..15 {
+        put(&mut g, 1, l / 3);
+    }
+    let ids: Vec<u32> = cards.iter().enumerate().map(|(k, c)| put(&mut g, c.0, 7 + k as u16)).collect();
+    g.players[0].life = life as _;
+    g.players[0].hand = vec![5];
+    g.players[1].hand = vec![6];
+    let log: Log = Default::default();
+    if let Some(pick) = pick {
+        let l = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(options.join(", "));
+                let k = options.iter().position(|o| !pick.is_empty() && o.contains(pick));
+                Answer::Pick(k.into_iter().collect())
+            }
+            _ => Answer::Auto,
+        });
+    }
+    g.focus = cards.iter().position(|c| c.0 == 0).map(|k| ids[k]);
+    g.log = Some(Vec::new());
+    assert!(g.cast(1, Src::Hand(0), CastOpts::default()));
+    g.focus = None;
+    g.run_pending();
+    g.sba();
+    let asked = log.borrow().clone();
+    (g, ids, asked)
+}
+
+fn zapper(text: &str) -> Card {
+    card("Zapper", "{1}{R}", "Instant", text, None)
+}
+
+fn beast(name: &str, text: &str, size: &str) -> Card {
+    card(name, "{3}{G}", "Creature — Beast", text, Some((size, size)))
+}
+
+/// Two damage to the face is worth Bolt Bend when it would kill.
+#[test]
+fn a_bot_bends_a_small_burn_that_would_kill_it() {
+    let zap = || zapper("Zapper deals 2 damage to any target.");
+    let (g, _, _) = bend_table(zap(), 2, &[], None);
+    assert_eq!((g.players[0].life, g.players[1].life, g.players[0].hand.len()), (2, 38, 0));
+    let (g, _, _) = bend_table(zap(), 3, &[], None);
+    assert_eq!((g.players[0].life, g.players[1].life, g.players[0].hand.len()), (1, 40, 1));
+}
+
+/// Damage its creature survives isn't worth Bolt Bend; one more and it is.
+#[test]
+fn a_bot_bends_only_what_kills_its_creature() {
+    for (n, kept) in [(5, true), (6, false)] {
+        let zap = zapper(&format!("Zapper deals {n} damage to target creature."));
+        let table = [(0, beast("Mine", "Trample", "6")), (1, beast("Hers", "Trample", "6"))];
+        let (g, ids, _) = bend_table(zap, 40, &table, None);
+        assert!(g.idx(ids[0]).is_some());
+        assert_eq!((g.idx(ids[1]).is_some(), g.players[0].hand.len()), (kept, kept as usize), "{n}");
+    }
+}
+
+/// "Target player or planeswalker", and damage that could have been divided: every legal
+/// target is offered, and no other.
+#[test]
+fn bolt_bend_offers_planeswalkers_and_divided_targets() {
+    let db = db();
+    let table = [
+        (2, db.get("Ajani, Caller of the Pride").unwrap().clone()),
+        (2, beast("Cub", "", "4")),
+    ];
+    let charm = || db.get("Viashino Pyromancer").unwrap().clone();
+    let (g, ids, asked) = bend_table(charm(), 2, &table, Some("Ajani"));
+    assert!(asked[0].contains("Ajani") && asked[0].ends_with("P1, P2") && !asked[0].contains("Cub"), "{asked:?}");
+    let hit = perm(&g, ids[0]).loyalty;
+    assert_eq!(g.players[0].life, 2);
+    let (g, ids, _) = bend_table(charm(), 2, &table, Some(""));
+    assert_eq!((g.players[0].alive, perm(&g, ids[0]).loyalty), (false, hit + 2));
+    let gandalf = db.get("Gandalf, Spark Starter").unwrap().clone();
+    let (_, _, asked) = bend_table(gandalf, 3, &table[..0], Some(""));
+    assert!(asked[0].contains("Gandalf") && asked[0].ends_with("P1, P2"), "{asked:?}");
+}
+
+/// The new target's ward: its spell is countered unless its controller pays, for a removal
+/// spell, burn and an Aura; a spell that can't be countered resolves all the same.
+#[test]
+fn the_new_targets_ward_is_paid_or_the_spell_countered() {
+    let db = db();
+    let table = |cost: &str| {
+        let ward = format!("Ward {{{cost}}}");
+        [(0, beast("Mine", "Trample", "6")), (2, beast("Warded", &ward, "5"))]
+    };
+    let spells = [
+        (db.get("Hero's Downfall").unwrap().clone(), false),
+        (zapper("Zapper deals 6 damage to target creature."), false),
+        // (Sphinx of the Final Word: its controller's can't be countered.)
+        (db.get("Hero's Downfall").unwrap().clone(), true),
+    ];
+    for (spell, sure) in spells {
+        for (cost, paid) in [("1", true), ("30", false)] {
+            let mut on = table(cost).to_vec();
+            if sure {
+                on.push((1, db.get("Sphinx of the Final Word").unwrap().clone()));
+            }
+            let (g, ids, _) = bend_table(spell.clone(), 40, &on, Some("Warded"));
+            let there = [0, 1].map(|k| g.idx(ids[k]).is_some());
+            assert_eq!(there, [true, !(paid || sure)], "{} {cost}: {:#?}", spell.oracle_text, g.log);
+            assert_eq!(g.players[1].graveyard.len(), 1, "{}", spell.oracle_text);
+        }
+    }
+    let pacifism = db.get("Pacifism").unwrap();
+    for (cost, there) in [("1", 1), ("30", 0)] {
+        let (g, ids, _) = bend_table(pacifism.clone(), 40, &table(cost), Some("Warded"));
+        assert_eq!(g.perms.iter().filter(|x| x.attached == Some(ids[1])).count(), there, "{cost}");
+        assert_eq!(g.perms.iter().filter(|x| x.attached == Some(ids[0])).count(), 0, "{cost}");
+    }
+}
+
+/// What a redirected spell may not hit, and what still has to happen.
+#[test]
+fn bolt_bend_keeps_to_the_rules_of_the_spell() {
+    let db = db();
+    // A player with hexproof isn't offered.
+    let veil = card("Veil", "{W}", "Enchantment", "You have hexproof.", None);
+    let bolt = || zapper("Zapper deals 3 damage to target player.");
+    let (_, _, asked) = bend_table(bolt(), 5, &[(2, veil)], Some(""));
+    assert_eq!(asked, ["P1"]);
+    // "... that player controls": only the same player's.
+    let one_each = zapper("For each opponent, destroy up to one target creature that player controls.");
+    let mine = || (0, beast("Mine", "Trample", "6"));
+    let (_, _, asked) = bend_table(
+        one_each,
+        40,
+        // (Player 1's bot can't pay Far's ward, so it targets nothing of player 2's.)
+        &[mine(), (0, beast("Runt", "", "1")), (2, beast("Far", "Ward {30}", "4"))],
+        Some(""),
+    );
+    assert_eq!(asked, ["Runt 1/1 (P0)"]);
+    // A reflexive ability ("when you do") is asked about too.
+    let kill = card(
+        "Reaper",
+        "{1}{B}",
+        "Creature — Rat",
+        "When Reaper enters, you may sacrifice another creature. When you do, Reaper deals 9 damage to target creature an opponent controls.",
+        Some(("1", "1")),
+    );
+    let (g, ids, asked) =
+        bend_table(kill, 40, &[mine(), (1, beast("Food", "", "1")), (2, beast("Theirs", "", "4"))], Some("Theirs"));
+    assert_eq!(asked, ["Theirs 4/4 (P2)"], "{:#?}", g.log);
+    assert_eq!([0, 2].map(|k| g.idx(ids[k]).is_some()), [true, false]);
+    // The new host of an Aura has become the target of a spell.
+    let jumpy = beast("Jumpy", "Whenever Jumpy becomes the target of a spell or ability, you gain 5 life.", "4");
+    let pacifism = db.get("Pacifism").unwrap().clone();
+    let (g, _, _) = bend_table(pacifism, 40, &[mine(), (2, jumpy)], Some("Jumpy"));
+    assert_eq!(g.players[2].life, 45);
+}
+
+/// An Aura that helps isn't answered, though an opponent put it on the bot's creature.
+#[test]
+fn a_bot_keeps_an_opponents_helpful_aura() {
+    for (text, on) in [("gets +3/+3", 0), ("can't attack or block", 1)] {
+        let aura = card(
+            "Mantle",
+            "{1}{W}",
+            "Enchantment — Aura",
+            &format!("Enchant creature\nEnchanted creature {text}."),
+            None,
+        );
+        let d: &'static _ = Box::leak(Box::new(prep(&[
+            Card::basic_land("Mountain", 'R'),
+            db().get("Bolt Bend").unwrap().clone(),
+            beast("Mine", "Trample", "6"),
+            beast("Hers", "Trample", "5"),
+            aura,
+        ])));
+        let mut g = game(&[d, d, d]);
+        g.active = 1;
+        for _ in 0..4 {
+            put(&mut g, 0, 0);
+        }
+        let ids = [put(&mut g, 0, 2), put(&mut g, 1, 3)];
+        for p in 0..3 {
+            g.players[p].library = vec![0; 8];
+            g.players[p].hand.clear();
+        }
+        g.players[0].hand = vec![1];
+        g.players[1].hand = vec![4];
+        let io = FnIo::new(|ask: &Ask, _: &GameView| match ask {
+            Ask::Pick { options, .. } => match options.iter().position(|o| o.contains("Mine")) {
+                Some(k) => Answer::Pick(vec![k]),
+                None => Answer::Auto,
+            },
+            _ => Answer::Auto,
+        });
+        g.human = Some(Box::new(HumanLink::new(1, PlayOptions::default(), Box::new(io))));
+        assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+        g.sba();
+        let host = g.perms.iter().find_map(|x| x.card.filter(|c| c.1 == 4).and(x.attached));
+        assert_eq!((host, g.players[0].hand.len()), (Some(ids[on]), 1 - on), "{text}");
+    }
+}
+
+/// Bolt Bend countered: the spell keeps its target.
+#[test]
+fn a_countered_bolt_bend_changes_nothing() {
+    for counter in [false, true] {
+        let spare = |n: &str| db().get(n).unwrap().clone();
+        let d: &'static _ = Box::leak(Box::new(prep(&[
+            Card::basic_land("Mountain", 'R'),
+            Card::basic_land("Island", 'U'),
+            spare("Bolt Bend"),
+            spare("Counterspell"),
+            zapper("Zapper deals 6 damage to target creature."),
+            beast("Mine", "Trample", "6"),
+            beast("Hers", "Trample", "5"),
+        ])));
+        let mut g = game(&[d, d, d]);
+        g.active = 1;
+        for _ in 0..4 {
+            put(&mut g, 0, 0);
+            put(&mut g, 1, 1);
+        }
+        let ids = [put(&mut g, 0, 5), put(&mut g, 1, 6)];
+        for p in 0..3 {
+            g.players[p].library = vec![0; 8];
+            g.players[p].hand.clear();
+        }
+        g.players[0].hand = vec![2];
+        g.players[1].hand = vec![4, 3];
+        let io = FnIo::new(move |ask: &Ask, _: &GameView| match ask {
+            Ask::YesNo { prompt, .. } if prompt.contains("Counterspell") => Answer::Yes(counter),
+            Ask::Pick { prompt, options, .. } if prompt.contains("Counterspell") || options.iter().any(|o| o.contains("Counterspell")) => {
+                Answer::Pick(options.iter().position(|o| o.contains("Counterspell")).filter(|_| counter).into_iter().collect())
+            }
+            Ask::Pick { options, .. } => match options.iter().position(|o| o.contains("Mine")) {
+                Some(k) => Answer::Pick(vec![k]),
+                None => Answer::Auto,
+            },
+            _ => Answer::Auto,
+        });
+        let asks = io.asks.clone();
+        g.human = Some(Box::new(HumanLink::new(1, PlayOptions::default(), Box::new(io))));
+        g.log = Some(Vec::new());
+        assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+        g.sba();
+        let there = ids.map(|id| g.idx(id).is_some());
+        assert_eq!(there, [!counter, counter], "{:#?} {:#?}", g.log, asks.borrow());
+        assert_eq!([0, 1].map(|p| g.players[p].hand.len()), [0, 1 - counter as usize]);
+    }
+}
+
+/// A spell that chooses as it resolves (no target announced), sent at a creature whose ward its
+/// caster can't pay: none of it happens. (Paid: all of it does.)
+#[test]
+fn an_unannounced_spells_new_target_has_ward_too() {
+    let zap = || zapper("Destroy target creature. Draw a card.");
+    for (cost, paid) in [("1", true), ("30", false)] {
+        let table = [
+            (0, beast("Mine", "Trample", "6")),
+            (2, beast("Warded", &format!("Ward {{{cost}}}"), "5")),
+        ];
+        let (g, ids, asked) = bend_table(zap(), 40, &table, Some("Warded"));
+        assert_eq!(asked.len(), 1);
+        assert_eq!([0, 1].map(|k| g.idx(ids[k]).is_some()), [true, !paid], "{cost}: {:#?}", g.log);
+        assert_eq!(g.players[1].hand.len(), paid as usize, "{cost}: {:#?}", g.log);
+    }
+}

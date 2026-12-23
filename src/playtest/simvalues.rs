@@ -441,7 +441,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    it when the damage wouldn't kill its creature, or is 1 or 2 to its face. No league or peer
 //    deck holds it. vs SIM 67 (209ba30): 0 of 10k league and
 //    10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 68;
+// 69: A bot sends burn that would kill it elsewhere with Bolt Bend, however small; the new
+//    target's ward has to be paid; "target player or planeswalker" (Boros Charm, Viashino
+//    Pyromancer) may hit a planeswalker. (Drafted, but in no current list: Bolt Bend by Will,
+//    Boros Charm by Spencer.)
+//    vs SIM 68 (e7dc276): 0 of 10k league and 10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 69;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

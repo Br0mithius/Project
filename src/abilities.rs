@@ -74,6 +74,8 @@ pub enum Kind {
     Land,
     /// "any target": a creature, planeswalker or player.
     AnyTarget,
+    /// "player or planeswalker" (Boros Charm): no creature, so not removal.
+    PlayerOrPlaneswalker,
     Player,
     Spell,
     /// The card itself ("~").
@@ -105,6 +107,13 @@ pub struct Target {
     pub count: u32,
     /// Exactly what qualifies (types, mana value, power, tapped, attacking, colours...).
     pub restr: crate::restrict::Restr,
+}
+
+impl Kind {
+    /// Takes players and permanents alike.
+    pub fn takes_both(self) -> bool {
+        matches!(self, Kind::AnyTarget | Kind::PlayerOrPlaneswalker)
+    }
 }
 
 impl Target {
@@ -158,6 +167,8 @@ fn read_target(phrase: &str, mass: bool) -> Target {
         Kind::CreatureOrPlaneswalker
     } else if p.starts_with("any target") || p.starts_with("any other target") {
         Kind::AnyTarget
+    } else if p.starts_with("player or planeswalker") {
+        Kind::PlayerOrPlaneswalker
     } else if p.starts_with("nonland permanent")
         || p.starts_with("noncreature, nonland permanent")
         // (Justice, Vance Astrovik; Wiccan, Rising Magician: "nontoken" is a restriction.)
@@ -962,6 +973,13 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
                 amount: amt,
                 each: true,
             });
+        }
+        // "Target player or planeswalker" (Boros Charm).
+        if let Some(phrase) = to.strip_prefix("target ").filter(|t| t.starts_with("player or planeswalker")) {
+            let mut t = read_target(phrase, false);
+            t.count = 1;
+            out.push(Effect::Damage { amount: amt, to: t });
+            continue;
         }
         if to.starts_with("each opponent")
             || to.starts_with("target opponent")
@@ -3732,6 +3750,7 @@ impl Effect {
                 Kind::Planeswalker => "planeswalker",
                 Kind::Land => "land",
                 Kind::AnyTarget => "any target",
+                Kind::PlayerOrPlaneswalker => "player/planeswalker",
                 Kind::Player => "player",
                 Kind::Spell => "spell",
                 Kind::It => return "itself".to_string(),
@@ -4671,6 +4690,17 @@ mod tests {
                     && to.restr.has(crate::restrict::ATTACKING)
                     && to.restr.has(crate::restrict::BLOCKING)
         ));
+        // "Target player or planeswalker" hits no creature: damage, but not removal.
+        for (name, n) in [("Boros Charm", 4), ("Viashino Pyromancer", 2)] {
+            let c = p(&db, name);
+            assert!(
+                c.effects().any(|(_, e)| matches!(e, Effect::Damage { amount, to }
+                    if amount.n == n && to.kind == Kind::PlayerOrPlaneswalker && !to.hits_their_creatures())),
+                "{name}"
+            );
+            assert!(c.removal().is_none(), "{name}");
+            assert!(!db.get(name).unwrap().roles().contains(&crate::card::Role::Removal), "{name}");
+        }
         // "That creature" in a condition stays as it is (Wakandan Royal Guard).
         assert!(
             p(&db, "Wakandan Royal Guard")
