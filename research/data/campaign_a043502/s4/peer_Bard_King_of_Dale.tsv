@@ -1,0 +1,13 @@
+# measure_commander: Bard, King of Dale - deck research/data/campaign_a043502/inputs/decks/peer_Bard_King_of_Dale.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Savannah Lions | Bofur, Reliable Guardian | Dive Down | Fishing Pole | Vibranium Energy Daggers || Mischievous Mystic | Brave Brawler | Karn, Argent Defender | Goldvein Pick | Negate || Great Gilded Boat | Kree Commandos | Germinate Recruits | Inspiration from Beyond | Viv Vision, Teen Synthezoid || Release the Dogs | Twinblade Paladin | Traxos, Scourge Eternal | Dwarven Shortsword | Lake-town Toymaker || Armasaur Guide | Invisible Woman, Sue Storm | The Arkenstone | Arc Reactor | Cosmic Cube || Guarded Heir | Thranduil's Decree | Time Stop | Curator of Destinies | River's Rebuke || Meteor Golem | Gate Colossus | The Ten Rings | Return to the Light Realms | Sire of Seven Deaths
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Bilbo Baggins, Burglar	own	1.758	0.478	2400	0.704	0.309	5600	1.020	0.259	32	95	2026-12-14
+Dáin, Lord of the Iron Hills	own	2.858	0.513	2400	1.129	0.337	5600	1.648	0.282	32	95	2026-12-14
+Political Triumph	own	2.175	0.529	2400	1.579	0.352	5600	1.758	0.293	32	95	2026-12-14
+Valkyrie's Call	own	1.333	0.471	2400	1.071	0.323	5600	1.150	0.267	32	95	2026-12-14
+Captain America, Super-Soldier	outside	1.183	0.457	2400	1.321	0.315	5600	1.280	0.260	32	95	2026-12-14
+Crystal Barricade	outside	1.142	0.474	2400	1.054	0.317	5600	1.080	0.264	32	95	2026-12-14
+Darksteel Colossus	outside	0.725	0.416	2400	1.250	0.302	5600	1.092	0.246	32	95	2026-12-14
+Gilded Lotus	outside	1.142	0.450	2400	1.821	0.315	5600	1.617	0.258	32	95	2026-12-14
+Origin of the Avengers	outside	1.558	0.447	2400	0.839	0.304	5600	1.055	0.252	32	95	2026-12-14
+Way of the Healer	outside	0.392	0.427	2400	0.536	0.285	5600	0.493	0.237	32	95	2026-12-14

@@ -427,3 +427,6 @@ identity	7821	7822	SIM 69 at 7100f8e (reviewer): league and peer logs vs main e7
 gate	1124	1125	SIM 69 at 7100f8e (reviewer): Thanos 75 paired gate vs main e7dc276	2026-12-23	-1.08 and +0.28, main -1.09 and +0.28
 hero	9526	9526	SIM 69 at 7100f8e (reviewer): Thanos 75 hero vs main e7dc276	2026-12-23	18.98 vs 18.98
 hero	9527	9527	SIM 69 at 7100f8e (reviewer): Bolt Bend in the list of Will, 20k vs main e7dc276	2026-12-23	Will 29.68 vs 29.71, Thanos seat 46.95 vs 46.98
+campaign	100	103	next card-value campaign CLAIM: stages 1-4, --typical-seed 3 (research/card_values_campaign_plan.md)	2026-12-23	next campaign from 104
+builder_bench	1001	1016	next card-value campaign CLAIM: export N 1001-1008, fallback F 1009-1016	2026-12-23	reviewer from 1017
+builder_gate	1200	1212	next card-value campaign CLAIM: 1200 draft differences only, N 1201-1206, F 1207-1212	2026-12-23	reviewer from 1213

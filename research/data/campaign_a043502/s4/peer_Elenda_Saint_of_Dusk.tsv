@@ -1,0 +1,15 @@
+# measure_commander: Elenda, Saint of Dusk - deck research/data/campaign_a043502/inputs/decks/peer_Elenda_Saint_of_Dusk.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Healer's Hawk | Vibranium Energy Daggers | Eaten Alive | Guiding Hydra | Giant's Boulder || Belladonna Took | Super-Adaptoid | Supper for Spiders | Super Villain Lockup | Wishclaw Talisman || Generous Revival | Stasis Snare | Koth of the Homestead | Long-Bodied Grey Dog | Inspiring Paladin || Robot Domination | U.S.Agent, John Walker | Traxos, Scourge Eternal | Elektra, Daughter of the Hand | Hour of Defeat || Invisible Woman, Sue Storm | Yargle, Glutton of Urborg | Twisted Fates | Fateshaper Aspirant | M.O.D.O.K. || Maalfeld Twins | Massacre Wurm | Steel Hellkite | Overwrite the Multiverse | Liliana, Dreadhorde General || Ghalta the Immovable | Return to the Light Realms | The Ten Rings | Rise of the Dark Realms | Kindred Judgment
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Celebrate the Mountain-king	own	0.225	0.471	2400	0.557	0.251	5600	0.457	0.225	32	95	2026-12-14
+Exemplar of Light	own	1.008	0.444	2400	0.464	0.221	5600	0.628	0.204	32	95	2026-12-14
+H.E.R.B.I.E. Scout Unit	own	1.133	0.426	2400	0.443	0.224	5600	0.650	0.202	32	95	2026-12-14
+Mind Stone	own	0.550	0.480	2400	-0.129	0.255	5600	0.075	0.229	32	95	2026-12-14
+Political Triumph	own	0.742	0.445	2400	0.257	0.232	5600	0.403	0.210	32	95	2026-12-14
+Valkyrie's Call	own	0.308	0.424	2400	0.368	0.226	5600	0.350	0.203	32	95	2026-12-14
+Charming Prince	outside	0.033	0.382	2400	0.139	0.215	5600	0.107	0.189	32	95	2026-12-14
+Fellwar Stone	outside	0.825	0.431	2400	0.104	0.221	5600	0.320	0.201	32	95	2026-12-14
+Kindred Judgment	outside	0.700	0.412	2400	0.479	0.229	5600	0.545	0.202	32	95	2026-12-14
+Liliana, Dreadhorde General	outside	0.492	0.444	2400	1.282	0.253	5600	1.045	0.222	32	95	2026-12-14
+The Ten Rings	outside	1.908	0.403	2400	1.014	0.240	5600	1.283	0.207	32	95	2026-12-14
+Too Evil to Stay Dead	outside	0.658	0.367	2400	0.729	0.216	5600	0.707	0.187	32	95	2026-12-14

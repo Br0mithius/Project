@@ -1,0 +1,23 @@
+# measure_commander: Vraska, Soul of Stone - deck research/data/campaign_a043502/inputs/decks/peer_Vraska_Soul_of_Stone.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Agent Maria Hill | Healer's Hawk | Expedition Map | Pym Particles | Feldon's Cane || Academic Ascent | Gallia, the Merrymaker | Captain America's Shield | Scorching Dragonfire | No Admittance || Crusader of Odric | Elven Raft-Steerer | Rune-Sealed Wall | Gandalf, Goblins' Bane | Cultivator's Caravan || Iron Man, Master of Machines | Leyline Axe | Flickering Hound | Squad Rallier | Okoye, Dora Milaje Leader || Wonder Man, Hollywood Hero | Fire Elemental | Gratuitous Violence | The Super Hero Civil War | Angelic Edict || Thousand-Year Storm | Ajani Unrelenting | Shivan Dragon | Archway Angel | Lake-town Mariners || Herald of Eternal Dawn | Gate Colossus | Return to the Light Realms | The Lord of the Eagles | Chandra, Flameshaper
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arcane Epiphany	own	0.467	0.476	2400	0.725	0.266	5600	0.647	0.235	32	94	2026-12-14
+Atlantis Attacks	own	0.117	0.468	2400	-0.061	0.264	5600	-0.008	0.232	32	94	2026-12-14
+Death to Our Enemies	own	0.325	0.400	2400	0.296	0.236	5600	0.305	0.204	32	94	2026-12-14
+Hapatra, the Desert Frost	own	0.175	0.501	2400	0.032	0.284	5600	0.075	0.249	32	94	2026-12-14
+Hero in Training	own	0.983	0.510	2400	0.250	0.255	5600	0.470	0.235	32	94	2026-12-14
+Justice, Vance Astrovik	own	0.150	0.507	2400	0.132	0.265	5600	0.138	0.240	32	94	2026-12-14
+Kykar, Zephyr Awakener	own	0.650	0.451	2400	0.357	0.257	5600	0.445	0.225	32	94	2026-12-14
+Theorist's Proxy	own	1.450	0.512	2400	0.204	0.274	5600	0.577	0.246	32	94	2026-12-14
+Thranduil's Decree	own	1.058	0.417	2400	0.386	0.248	5600	0.587	0.214	32	94	2026-12-14
+Twinned Vision	own	1.517	0.523	2400	0.639	0.282	5600	0.902	0.252	32	94	2026-12-14
+Ajani Unrelenting	outside	1.975	0.486	2400	1.993	0.295	5600	1.988	0.253	32	94	2026-12-14
+H.E.R.B.I.E. Scout Unit	outside	1.225	0.430	2400	0.332	0.230	5600	0.600	0.206	32	94	2026-12-14
+Kang the Conqueror	outside	1.975	0.467	2400	1.368	0.256	5600	1.550	0.227	32	94	2026-12-14
+Multiversal Incursion	outside	2.892	0.449	2400	1.011	0.254	5600	1.575	0.223	32	94	2026-12-14
+Return to the Light Realms	outside	2.642	0.446	2400	3.296	0.298	5600	3.100	0.248	32	94	2026-12-14
+The Arkenstone	outside	2.808	0.464	2400	2.046	0.278	5600	2.275	0.239	32	94	2026-12-14
+The Sentry, Golden Guardian	outside	4.017	0.538	2400	2.529	0.291	5600	2.975	0.260	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	7.183	0.646	2400	4.511	0.346	5600	5.312	0.310	32	94	2026-12-14
+Think Twice	outside	1.350	0.412	2400	0.279	0.239	5600	0.600	0.208	32	94	2026-12-14
+Zetalpa, Primal Dawn	outside	3.725	0.473	2400	2.064	0.271	5600	2.562	0.237	32	94	2026-12-14

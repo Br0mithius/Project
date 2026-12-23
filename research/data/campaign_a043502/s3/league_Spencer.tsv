@@ -1,0 +1,23 @@
+# measure_commander: Ramos, Dragon Engine - deck research/data/campaign_a043502/inputs/decks/league_Spencer.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Deathmark | Unsummon | Mold Adder | Swords to Plowshares | Ghitu Lavarunner || Carnivorous Cultivator | Chart a Course | Gleaming Splendor | Pilfer | Ravenous Amulet || Vraska, Soul of Stone | Genesis Wave | Flamewake Phoenix | Lunar Insight | Refute || Revenge of the Rats | Semester Foreseer | Daredevil, Man Without Fear | Felidar Retreat | Mister Fantastic, Reed Richards || Gilded Lotus | Doubling Season | Iron Hills Stalwart | Beorn, Reluctant Host | Garruk, Curse Breaker || Thranduil's Decree | Liliana, Dreadhorde General | Affectionate Indrik | Guarded Heir | Kiora of Fire and Ashes || Atlantis Attacks | Rune-Scarred Demon | Brass's Bounty | Face Yourself | Sphinx of the Final Word
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Beast Within	own	-0.225	0.225	2400	-0.071	0.097	5600	-0.117	0.096	32	94	2026-12-14
+Bloodtithe Collector	own	0.175	0.232	2400	-0.043	0.106	5600	0.023	0.102	32	94	2026-12-14
+Celebrate the Mountain-king	own	0.358	0.344	2400	0.036	0.120	5600	0.132	0.133	32	94	2026-12-14
+Darksteel Colossus	own	0.150	0.318	2400	-0.082	0.138	5600	-0.012	0.136	32	94	2026-12-14
+Dawnwing Marshal	own	0.108	0.314	2400	0.082	0.116	5600	0.090	0.125	32	94	2026-12-14
+Dragon Mage	own	-0.392	0.256	2400	-0.107	0.109	5600	-0.192	0.108	32	94	2026-12-14
+Eaten Alive	own	-0.617	0.300	2400	0.082	0.121	5600	-0.127	0.124	32	94	2026-12-14
+Hulk, Gamma Goliath	own	0.067	0.286	2400	0.182	0.127	5600	0.147	0.123	32	94	2026-12-14
+Murdock's Crusade	own	0.017	0.299	2400	0.086	0.121	5600	0.065	0.123	32	94	2026-12-14
+Quakestrider Ceratops	own	0.183	0.288	2400	0.071	0.124	5600	0.105	0.122	32	94	2026-12-14
+Bloodthirsty Conqueror	outside	1.900	0.331	2400	0.446	0.130	5600	0.882	0.134	32	94	2026-12-14
+Garruk, Curse Breaker	outside	1.942	0.340	2400	0.696	0.147	5600	1.070	0.145	32	94	2026-12-14
+Herald of Eternal Dawn	outside	1.150	0.292	2400	0.446	0.132	5600	0.658	0.127	32	94	2026-12-14
+Jennifer Walters	outside	0.817	0.306	2400	-0.018	0.106	5600	0.233	0.118	32	94	2026-12-14
+Propaganda	outside	2.650	0.372	2400	0.857	0.148	5600	1.395	0.152	32	94	2026-12-14
+Quilled Greatwurm	outside	2.150	0.358	2400	0.536	0.136	5600	1.020	0.143	32	94	2026-12-14
+Scrawling Crawler	outside	0.442	0.280	2400	0.214	0.123	5600	0.282	0.120	32	94	2026-12-14
+Storm, Windrider	outside	2.442	0.370	2400	2.232	0.212	5600	2.295	0.186	32	94	2026-12-14
+The Theorist, Jace Beleren	outside	4.400	0.462	2400	2.000	0.210	5600	2.720	0.202	32	94	2026-12-14
+Zetalpa, Primal Dawn	outside	1.608	0.317	2400	0.536	0.136	5600	0.858	0.135	32	94	2026-12-14
