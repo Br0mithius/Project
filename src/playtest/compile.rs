@@ -2332,6 +2332,16 @@ pub(crate) static ANOTHER_CREATURE_OR_WALKER: std::sync::LazyLock<crate::abiliti
         restr: crate::restrict::Restr::default(),
     });
 
+/// "Target creature gets -4/-0" (Depower): any creature, ours too, unless it says "an opponent
+/// controls" (Burrog Befuddler).
+pub(crate) fn weakened_creature(text: &str) -> &'static crate::abilities::Target {
+    if text.contains("target creature an opponent controls") {
+        &THEIR_CREATURE
+    } else {
+        &ANY_CREATURE
+    }
+}
+
 /// Any creature, for a `SlotKind::Perm` slot's legality on resolution.
 pub(crate) static ANY_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -3571,7 +3581,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     && (text.contains("target creature gets -") || text.contains("target creature an opponent controls gets -"))
                     && (!text.contains("gets -x") || text.contains("where x is the number of cards in your graveyard")) =>
             {
-                (&*THEIR_CREATURE, true, SlotKind::Pick)
+                (weakened_creature(text), true, SlotKind::Pick)
             }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
                 out.push(slot(copied_creature(text), false, SlotKind::Perm));

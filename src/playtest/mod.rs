@@ -1036,6 +1036,9 @@ impl<'a> Game<'a> {
             }
             E::Untap(t) => Some((t, false)),
             // (Effects that hold no target of their own: the slot they announce.)
+            E::Rule(l) if l.starts_with("weakens a") && text.contains("target creature") => {
+                Some((compile::weakened_creature(text), true))
+            }
             E::Rule(_) if compile::makes_an_artifact_creature(text) => {
                 Some((&*compile::ARTIFACT_OR_CREATURE, false))
             }

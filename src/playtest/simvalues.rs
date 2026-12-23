@@ -379,7 +379,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    target (Magnificent End) keeps to that target or is cast for its full cost. vs SIM 54
 //    (a9bc4dd): league 1 / peer 0 of 10k logs change (7001 / 7002), no win rate moves;
 //    Thanos 75 hero 18.86 vs 18.86 (9485).
-pub const SIM_VERSION: u32 = 55;
+// 56: a creature that can't be targeted (hexproof, shroud) earns a bot no discount on a spell
+//    that costs less for its target: Luminous Rebuke was cast at nothing. "Target creature
+//    gets -4/-0" (Depower, Fleeting Distraction, Burrog Befuddler) needs a legal target. vs
+//    SIM 55 (4ef8e9b): league 0 / peer 95 of 10k logs change (7001 / 7002), 88 of them only
+//    in the line for a Befuddler without a target; no win rate moves by more than 0.06 SE;
+//    Thanos 75 hero 18.46 vs 18.46 (9487).
+pub const SIM_VERSION: u32 = 56;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

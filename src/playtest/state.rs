@@ -3867,7 +3867,7 @@ impl<'a> Game<'a> {
                 && if x.ctrl as usize == p {
                     person && !x.has(SHROUD)
                 } else {
-                    !person || !x.has(SHROUD | HEXPROOF)
+                    !x.has(SHROUD | HEXPROOF)
                 }
         })
     }

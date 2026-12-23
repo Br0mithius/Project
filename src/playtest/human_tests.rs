@@ -4768,3 +4768,55 @@ fn a_copy_left_to_the_bot_is_of_a_legal_target() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.p == 4).count(), 1);
 }
+
+/// Depower, "target creature gets -4/-0": our own attacker, for less, when it is the only
+/// attacker; one of theirs that isn't attacking for the full cost; not cast without a target.
+#[test]
+fn depower_needs_a_target_and_may_take_ours() {
+    let db = db();
+    let d = prep(&[
+        db.get("Depower").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        creature("Cub", "2", "2"),
+        creature("Ogre", "5", "5"),
+        card("Ghost", "{4}", "Creature — Spirit", "Hexproof", Some(("4", "4"))),
+        card("Shade", "{4}", "Creature — Spirit", "Shroud", Some(("4", "4"))),
+    ]);
+    // (our attacker, theirs, lands, full cost; the target, lands tapped)
+    for (ours, theirs, lands, full, want) in [
+        (Some(2), None, 1, false, Some(("Cub", 1))),
+        (Some(2), Some(3), 7, false, Some(("Cub", 1))),
+        (Some(2), Some(3), 7, true, Some(("Ogre", 3))),
+        (Some(5), Some(3), 1, false, None),
+        (Some(5), Some(3), 7, false, Some(("Ogre", 3))),
+        (None, Some(4), 7, false, None),
+        (None, None, 7, false, None),
+    ] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        if let Some(c) = ours {
+            let id = put(&mut g, 0, c);
+            let i = g.idx(id).unwrap();
+            g.perms[i].attacking = true;
+        }
+        if let Some(c) = theirs {
+            put(&mut g, 1, c);
+        }
+        for _ in 0..lands {
+            put(&mut g, 0, 1);
+        }
+        g.players[0].hand = vec![0];
+        g.players[0].library = vec![1; 5];
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, .. } if prompt.contains("what will it target") => Answer::Pick(vec![full as usize]),
+            Ask::Pick { options, .. } => Answer::Pick(vec![option(options, want.unwrap().0)]),
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        assert_eq!(g.cast(0, Src::Hand(0), CastOpts::default()), want.is_some(), "{ours:?} {theirs:?} {lands}");
+        let tapped = g.perms.iter().filter(|x| x.is(T_LAND) && x.tapped).count();
+        assert_eq!(tapped, want.map_or(0, |w| w.1), "{ours:?} {theirs:?} {lands}");
+        let weak: Vec<String> = g.perms.iter().filter(|x| x.temp_p < 0).map(|x| g.perm_name(x)).collect();
+        assert_eq!(weak, want.map(|w| w.0.to_string()).into_iter().collect::<Vec<_>>());
+    }
+}

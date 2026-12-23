@@ -1861,6 +1861,12 @@ impl<'a> Game<'a> {
         for (n, slot) in slots.iter().enumerate() {
             self.ext.needs_target = mixed && n == 0;
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
+            // (Fleeting Distraction, worth its card alone, needs a target too, CR 601.2c: with
+            // none of theirs, one of ours.)
+            let harmful = harmful
+                && (self.ext.forced_pick
+                    || !matches!(ab.effects.get(slot.effect), Some(Effect::Rule(l)) if l.starts_with("weakens a"))
+                    || !self.candidates(ctx, t, true).is_empty());
             // (Old Fat Spider's chapter II is read from its text, with no effect.)
             static FROM_TEXT: Effect = Effect::Rule(String::new());
             let effect = ab.effects.get(slot.effect).unwrap_or(&FROM_TEXT);
@@ -11897,16 +11903,10 @@ impl<'a> Game<'a> {
                     Some(d) => d.parse().unwrap_or(2),
                     None => 2,
                 };
-                let t = Target {
-                    kind: Kind::Creature,
-                    whose: Whose::Theirs,
-                    // "Target creature gets -5/-0" is one creature.
-                    mass: label == "weakens attackers" && !text.contains("target creature"),
-                    other: false,
-                    restricted: false,
-                    restr: Default::default(),
-                    count: 1,
-                };
+                // "Target creature gets -5/-0" is one creature.
+                let mass = label == "weakens attackers" && !text.contains("target creature");
+                let one = super::compile::weakened_creature(text);
+                let t = if mass { Target { mass, whose: Whose::Theirs, ..*one } } else { *one };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
                         self.perms[i].temp_p = stat_add(self.perms[i].temp_p, -(n as i32));
