@@ -189,6 +189,9 @@ struct Settings {
     refine_auto: bool,
     /// The play-by-hand options last used (stops, auto-pay), kept between sessions.
     play_opts: crate::playtest::human::PlayOptions,
+    /// Play a game: stop at every step you could act in, also the ones that seldom matter
+    /// (your own upkeep, an opponent's draw step...).
+    play_every_step: bool,
 }
 
 /// The opponents the playtest lab plays against.
@@ -268,6 +271,7 @@ impl Default for Settings {
             group_by_job: false,
             refine_auto: true,
             play_opts: Default::default(),
+            play_every_step: false,
         }
     }
 }

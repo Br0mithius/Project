@@ -1001,8 +1001,6 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
-    "that you've put one or more +1/+1 counters on this turn",
-    "~ becomes a ",
     " alone",
     " and gains \"",
     " attacks while ",
@@ -1123,6 +1121,7 @@ pub const FACTS: &[&str] = &[
     "target player",
     "that many",
     "that much",
+    "that you've put one or more +1/+1 counters on this turn",
     "their first noncreature spell each turn",
     "this ability costs {1} less to activate for each ",
     "those creatures",
@@ -1134,6 +1133,7 @@ pub const FACTS: &[&str] = &[
     "up to",
     "up to three times",
     "up to two times",
+    "when that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1",
     "when that mana is spent to cast a red instant or sorcery",
     "whenever a land you control enters",
     "whenever one or more lands you control enter",
@@ -1151,6 +1151,7 @@ pub const FACTS: &[&str] = &[
     "you may cast ~ for as long as it remains exiled",
     "you put",
     "your next instant or sorcery",
+    "~ becomes a ",
     "~ can attack as though it didn't have defender",
     "~ can block an additional",
     "~ can block any number of creatures",
@@ -1434,6 +1435,132 @@ pub struct SimAbility {
     /// "... If it's a Zombie card, draw a card.": effects that need the card in question
     /// (the top card, the returned card, the destroyed permanent) to be of a kind.
     pub gate: Option<Gate>,
+    /// Answers read from the rest of it once, when first asked during play.
+    pub memo: AbMemo,
+}
+
+/// What a finished ability's text and effects say about its targets, worked out when first
+/// asked: the wordings that decide it are many, and the same few abilities are asked about
+/// thousands of times a game. A clone starts empty, so an ability copied to be changed
+/// (`reflexive_view`) answers for itself; one must not be changed after it was asked. Tests
+/// and `--features verify-facts` check every remembered answer.
+#[derive(Default)]
+pub struct AbMemo {
+    slots: std::sync::OnceLock<Option<Vec<HeldSlot>>>,
+    reflexive: std::sync::OnceLock<Option<Box<SimAbility>>>,
+    /// `TargetWords` of the whole text, then of each mode's.
+    words: std::sync::OnceLock<Vec<TargetWords>>,
+    body_free: std::sync::OnceLock<bool>,
+}
+
+impl Clone for AbMemo {
+    fn clone(&self) -> AbMemo {
+        AbMemo::default()
+    }
+}
+
+impl std::fmt::Debug for AbMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("AbMemo")
+    }
+}
+
+/// A `Slot` that owns its target.
+#[derive(Debug, Clone, PartialEq)]
+struct HeldSlot {
+    effect: usize,
+    target: crate::abilities::Target,
+    harmful: bool,
+    kind: SlotKind,
+}
+
+impl HeldSlot {
+    fn read(ab: &SimAbility) -> Option<Vec<HeldSlot>> {
+        let slots = announce_slots_or_gap(ab).ok()?;
+        let held = |s: &Slot| HeldSlot {
+            effect: s.effect,
+            target: *s.target,
+            harmful: s.harmful,
+            kind: s.kind,
+        };
+        Some(slots.iter().map(held).collect())
+    }
+}
+
+/// The questions `Game::effects_targets_exist` asks of an ability's text (or a mode's).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TargetWords {
+    pub target: bool,
+    pub first_optional: bool,
+    pub two_players: bool,
+    /// `returns_graveyard_card`, and not "this turn".
+    pub from_graveyard: bool,
+    pub fresh_card: bool,
+    pub second_target: bool,
+    pub exchanges: bool,
+    pub gives_away: bool,
+    pub up_to: bool,
+    /// The first target is a player.
+    pub first_player: bool,
+    /// "When you do" or "if you do".
+    pub later: bool,
+    pub fighter: bool,
+    /// How many times it says "target".
+    pub targets: u32,
+}
+
+impl TargetWords {
+    pub fn read(text: &str) -> TargetWords {
+        let first = text.find("target");
+        TargetWords {
+            target: first.is_some(),
+            first_optional: first_target_optional(text),
+            two_players: bounces_two_players_creatures(text),
+            from_graveyard: returns_graveyard_card(text) && !text.contains("this turn"),
+            fresh_card: exiles_a_fresh_creature_card(text),
+            second_target: copies_a_second_target(text),
+            exchanges: exchanges_two_targets(text),
+            gives_away: gives_a_target_away(text),
+            up_to: text.contains("up to"),
+            first_player: first.is_some_and(|k| {
+                ["target player", "target opponent"].iter().any(|w| text[k..].starts_with(w))
+            }),
+            later: text.contains("when you do") || text.contains("if you do"),
+            fighter: bites(text) || text.contains("target creature you control fights "),
+            targets: text.matches("target").count() as u32,
+        }
+    }
+}
+
+impl SimAbility {
+    /// `TargetWords` of `text`: remembered for its whole text and for what each mode says
+    /// (`mode_text`).
+    pub fn target_words(&self, text: &str) -> TargetWords {
+        let modes = if self.modal { self.mode_groups().len() } else { 0 };
+        let known = || std::iter::once(self.text.as_str()).chain((0..modes).map(|m| self.mode_text(m).0));
+        let Some(k) = known().position(|t| std::ptr::eq(t, text)) else {
+            return TargetWords::read(text);
+        };
+        let w = self.memo.words.get_or_init(|| known().map(TargetWords::read).collect())[k];
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(w, TargetWords::read(text), "target words of {text:?}");
+        w
+    }
+
+    /// What it does after its cost needs no target: it names none, or "up to one".
+    pub fn body_needs_no_target(&self) -> bool {
+        let read = || {
+            let body = match self.trig {
+                Trig::Activated { .. } => self.text.split_once(": ").map_or("", |x| x.1),
+                _ => self.text.as_str(),
+            };
+            !body.contains("target") || first_target_optional(body)
+        };
+        let free = *self.memo.body_free.get_or_init(read);
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(free, read(), "the targets of what {:?} does", self.text);
+        free
+    }
 }
 
 /// The one spell ability of an instant or sorcery whose targets are chosen as it is cast
@@ -1809,7 +1936,19 @@ fn after_trigger(body: &str) -> &str {
 /// `None` for abilities without that shape, and for those whose reflexive part reads what
 /// was paid ("that creature's power", "the discarded card"): those still do it all as
 /// they resolve.
-pub fn reflexive_view(ab: &SimAbility) -> Option<SimAbility> {
+pub fn reflexive_view(ab: &SimAbility) -> Option<&SimAbility> {
+    let view = ab.memo.reflexive.get_or_init(|| read_reflexive(ab).map(Box::new));
+    #[cfg(any(test, feature = "verify-facts"))]
+    assert_eq!(
+        format!("{view:?}"),
+        format!("{:?}", read_reflexive(ab)),
+        "the reflexive part of {:?}",
+        ab.text
+    );
+    view.as_deref()
+}
+
+fn read_reflexive(ab: &SimAbility) -> Option<SimAbility> {
     let first = reflexive_split(ab)?;
     let (_, _, rest) = reflexive_parts(&ab.text)?;
     let mut v = ab.clone();
@@ -2604,7 +2743,16 @@ const ANNOUNCE_NOT_YET: &[&str] = &[
 /// be followed by more of the same on that creature and "you gain N life"; a single target,
 /// no mode, condition, option or cost on resolution.
 pub fn announce_slots(ab: &SimAbility) -> Option<Vec<Slot<'_>>> {
-    announce_slots_or_gap(ab).ok()
+    let held = ab.memo.slots.get_or_init(|| HeldSlot::read(ab));
+    #[cfg(any(test, feature = "verify-facts"))]
+    assert_eq!(*held, HeldSlot::read(ab), "announced targets of {:?}", ab.text);
+    let slots = held.as_ref()?.iter().map(|s| Slot {
+        effect: s.effect,
+        target: &s.target,
+        harmful: s.harmful,
+        kind: s.kind,
+    });
+    Some(slots.collect())
 }
 
 /// The targets the mode `view` (`SimAbility::mode_views`) chooses as it is announced: none
@@ -3989,7 +4137,7 @@ impl SimAbility {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BackKind {
-    /// Cast the Adventure, then the card from exile later (CR 715).
+    /// Cast the Adventure, then the card from exile later (CR 716).
     Adventure,
     /// A creature's prepare spell: castable as a copy while it's prepared (CR 722).
     Prepare,
@@ -4212,6 +4360,13 @@ pub struct SimCard {
     /// The same for abilities that work from the graveyard.
     pub gy_ev_mask: u32,
     pub has_static: bool,
+    /// What its static abilities read apart from the battlefield (`READS_*`):
+    /// `Game::recalc` compares only what a card in play reads.
+    pub static_reads: u8,
+    /// It has a static ability that gives ward to the creature it's attached to, or to
+    /// "artifacts and creatures you control" (`Game::recalc` looks at no other card's).
+    pub gives_ward: bool,
+    pub gives_group_ward: bool,
     /// Counters it enters with: (kind - "+1/+1", "shield", other names -, amount, condition).
     pub enters_counters: Vec<(String, EntersCounters, Cond)>,
     /// Power and/or toughness defined by a count ("*/*": Crusader of Odric, Tarmogoyf).
@@ -4299,6 +4454,12 @@ impl SimAbility {
 }
 
 impl SimCard {
+    /// Has it another face a player may choose to cast: an Adventure, or the back of a modal
+    /// double-faced card (not of a transforming one, nor a prepare spell)?
+    pub fn back_castable(&self) -> bool {
+        self.back.as_ref().is_some_and(|b| matches!(b.kind, BackKind::Adventure | BackKind::Other))
+    }
+
     pub fn is(&self, t: u16) -> bool {
         self.types & t != 0
     }
@@ -6201,6 +6362,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     && !matches!(w, When::Dies | When::Spell | When::Static),
                 pay: pay.clone(),
                 gate: gate_of(&a.text),
+                memo: Default::default(),
                 card_restr: crate::restrict::object_restr(&a.text),
             });
             instead.push(a.instead);
@@ -7322,10 +7484,12 @@ pub fn compile(card: &Card) -> SimCard {
         .as_deref()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
-    // The card database has no starting loyalty; planeswalkers start with about their
-    // mana value (most 3-5 mana walkers start at 3-5).
+    // (Of a planeswalker whose loyalty the card data lacks, about its mana value.)
     let loyalty = if types & T_PLANESWALKER != 0 {
-        card.mana_value().clamp(3, 6) as i16
+        card.loyalty
+            .as_deref()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(|| card.mana_value().clamp(3, 6) as i16)
     } else {
         0
     };
@@ -7526,6 +7690,9 @@ pub fn compile(card: &Card) -> SimCard {
         ev_mask: 0,
         gy_ev_mask: 0,
         has_static: false,
+        static_reads: 0,
+        gives_ward: false,
+        gives_group_ward: false,
         enters_counters: enters_counters(&own_text),
         cda: cda_of(&own_text),
         spell_targets: 0,
@@ -7640,7 +7807,179 @@ pub fn compile(card: &Card) -> SimCard {
         _ => m,
     });
     sc.has_static = both().any(|a| a.trig == Trig::Static);
+    let statics = || sc.abilities.iter().filter(|a| a.trig == Trig::Static);
+    let gives_ward = statics().any(|a| {
+        (a.text.starts_with("equipped creature") || a.text.starts_with("enchanted creature"))
+            && a.text.ward().is_some()
+    });
+    let gives_group_ward = statics()
+        .any(|a| has!(a.text, "artifacts and creatures you control have ward {"));
+    // (Every ability it can have in play: its own, and its back face's of any kind.)
+    let back = sc.back.iter().flat_map(|b| b.abilities.iter());
+    let mut reads = sc.abilities.iter().chain(back).fold(0, |m, a| m | a.static_reads());
+    if sc.cda.as_ref().is_some_and(|c| !counts_only_the_board(&c.phrase)) {
+        reads |= READS_REST;
+    }
+    sc.static_reads = reads;
+    sc.gives_ward = gives_ward;
+    sc.gives_group_ward = gives_group_ward;
     sc
+}
+
+/// `SimCard::static_reads`: whose turn it is.
+pub const READS_TURN: u8 = 1;
+/// `SimCard::static_reads`: the players' life totals and enduring stories.
+pub const READS_LIFE: u8 = 4;
+/// `SimCard::static_reads`: anything else that isn't on the battlefield (hands, graveyards,
+/// what happened this turn).
+pub const READS_REST: u8 = 2;
+
+/// Is what `Game::count_of` counts for this phrase on the battlefield for certain ("creature
+/// you control", not "card in your hand")? A word that may lead anywhere else says no.
+fn counts_only_the_board(phrase: &str) -> bool {
+    ![
+        "opponent",
+        "player",
+        "graveyard",
+        "hand",
+        "library",
+        "exile",
+        "this way",
+        "this turn",
+        "spell",
+        "card",
+        "draw",
+        "life",
+    ]
+    .iter()
+    .any(|w| phrase.contains(w))
+}
+
+impl SimAbility {
+    /// What `Game::recalc` may read for this ability that isn't on the battlefield
+    /// (`SimCard::static_reads`): nothing unless it is a static ability.
+    fn static_reads(&self) -> u8 {
+        if self.trig != Trig::Static {
+            return 0;
+        }
+        // (The abilities layer 4 looks for by their words: `Game::recalc_layer4`.)
+        let mut used = has!(self.text, "is all creature types")
+            || has!(self.text, " in addition to its other types");
+        let mut reads = 0;
+        for e in &self.effects {
+            let to = match e {
+                Effect::Pump { to, .. } | Effect::Shrink { to, .. } | Effect::Grant { to, .. } => to,
+                Effect::Lock { target, .. } => target,
+                _ => continue,
+            };
+            used = true;
+            // ("With mana value X or less": the X of the spell resolving.)
+            if to.restr.has(crate::restrict::MV_LE_X) {
+                reads |= READS_REST;
+            }
+        }
+        // Thorin Oakenshield's wards (`Game::recalc_story`).
+        if has!(self.text, "artifacts and creatures you control have ward {") {
+            used = true;
+            reads |= READS_LIFE;
+        }
+        // (Any other static, a cost or a permission, does nothing in a run: whether its
+        // condition holds doesn't matter there.)
+        if !used {
+            return 0;
+        }
+        let counted = [self.text.for_each(), self.text.for_every().map(|x| x.1)];
+        if counted.into_iter().flatten().any(|what| !counts_only_the_board(what)) {
+            reads |= READS_REST;
+        }
+        reads | self.cond.reads()
+    }
+}
+
+impl Cond {
+    /// What `Game::cond_holds` reads for this condition apart from the battlefield
+    /// (`READS_*`). Every condition is listed: a new one doesn't compile until it says.
+    /// When in doubt, `READS_REST`. Tests check every skipped `recalc`.
+    fn reads(&self) -> u8 {
+        match self {
+            Cond::Not(c) => c.reads(),
+            Cond::MyTurn | Cond::NotMyTurn => READS_TURN,
+            Cond::LifeAtLeast(_) | Cond::LifeAboveStart(_) | Cond::Storied => READS_LIFE,
+            // Never true there, whatever the game holds.
+            Cond::Always
+            | Cond::Teamwork
+            | Cond::Gift
+            | Cond::CastFromGraveyard
+            | Cond::Kicked
+            | Cond::XAtLeast(_)
+            | Cond::SubjectBigger
+            | Cond::SubjectWasAttacking
+            | Cond::SubjectHurtBySource
+            | Cond::NthResolution(_) => 0,
+            // Permanents alone.
+            Cond::Equipped
+            | Cond::ControlPower(_)
+            | Cond::ControlToughness(_)
+            | Cond::ControlLands(_)
+            | Cond::Control(..)
+            | Cond::NoPlaneswalker
+            | Cond::HasPlaneswalker
+            | Cond::NotPrepared
+            | Cond::NotToken
+            | Cond::CountersAtLeast(_)
+            | Cond::PowerAtMost(_)
+            | Cond::HasShield
+            | Cond::Treasures(_)
+            | Cond::ControlCount(..)
+            | Cond::TotalPower(_)
+            | Cond::PowerAtLeast(_)
+            | Cond::SourceNotCreature
+            | Cond::SourceSubtype(_)
+            | Cond::JaceLoyalty(_)
+            | Cond::AnyPermanentColor(_)
+            | Cond::OtherCountersAtLeast(_)
+            | Cond::SourceAttacking
+            | Cond::SourceHitThisTurn
+            | Cond::SourceNeverHit
+            | Cond::AttacksAlone
+            | Cond::AttackersAtLeast(_)
+            | Cond::AttackedOrEntered(_)
+            | Cond::TypeEnteredThisTurn(_)
+            | Cond::AttackerSubtype(_)
+            | Cond::AttackingPower(_)
+            | Cond::ControlOtherPower(_)
+            | Cond::CounteredThisTurn
+            | Cond::HadOtherCounters
+            | Cond::Harnessed => 0,
+            Cond::AttackedThisTurn
+            | Cond::CreatureDiedThisTurn
+            | Cond::Graveyard(..)
+            | Cond::OpponentLostLife
+            | Cond::DrawnThisTurn(_)
+            | Cond::GainedLife
+            | Cond::NoSpellsThisTurn
+            | Cond::CreaturesDied(_)
+            | Cond::OpponentCastSpell
+            | Cond::OpponentLostLifeLastTurn
+            | Cond::OpponentLifeExactly(_)
+            | Cond::LoyaltyActivated
+            | Cond::Scried
+            | Cond::CanBeholdJace
+            | Cond::OpponentNoncombatDamaged
+            | Cond::TreasureSpent
+            | Cond::LoyaltyCostAtLeast(_)
+            | Cond::GraveyardTypes(..)
+            | Cond::LastLeftWasYours
+            | Cond::CounteredMvAtMost(_)
+            | Cond::TargetIs(_)
+            | Cond::WasCast
+            | Cond::TappedCreatureToTarget
+            | Cond::AttackingCreatureToTarget(_)
+            | Cond::GainedLifeAtLeast(_)
+            | Cond::CastNoncreatureThisTurn
+            | Cond::Chance(_) => READS_REST,
+        }
+    }
 }
 
 pub use crate::value::effect_value;
