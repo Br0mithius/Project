@@ -18,13 +18,15 @@
 # loss of many small slowdowns that each pass the base check: SIM 38 to 69 lost 20% that way. It
 # takes its turn with the other two, on its own decks, and the head plays those same decks once more
 # a round, so a change of deck lists doesn't read as a change of speed. More than DRIFT_LIMIT
-# percent (default 10) slower than the reference fails a head that is itself more than
-# DRIFT_SHARE percent (default 1) slower than its base; any other head only gets a warning.
+# percent (default 10) slower than the reference fails a head only if it is itself clearly more than
+# DRIFT_SHARE percent (default 2) slower than its base: by the median, and by the one-sided 99%
+# bound over the paired rounds (needs ROUNDS=6 or more). Any other head gets a warning. Over the 195
+# CI runs that timed one binary against itself, a plain 1% limit would have failed 8, this rule 1.
 # SPEED_REF_BIN: where the reference binary is kept; it is built only if the file isn't there.
 set -euo pipefail
 BASE=$(realpath "${1:?base tree}"); HEAD=$(realpath "${2:?head tree}"); REF=${3:+$(realpath "$3")}
 LIMIT=${SPEED_LIMIT:-5}; GAMES=${GAMES:-2000}; ROUNDS=${ROUNDS:-6}; FLOOR=2000
-DRIFT_LIMIT=${DRIFT_LIMIT:-10}; DRIFT_SHARE=${DRIFT_SHARE:-1}
+DRIFT_LIMIT=${DRIFT_LIMIT:-10}; DRIFT_SHARE=${DRIFT_SHARE:-2}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 build() { # side tree -> $W/<side>-bin
   local target=${CARGO_TARGET_DIR:+$CARGO_TARGET_DIR/$1}; target=${target:-$2/target}
@@ -55,6 +57,13 @@ play() { # side whose build plays, side whose decks -> games a minute
 median() { sort -n "$1" | awk '{a[NR]=$1} END {print int((a[int((NR+1)/2)] + a[int(NR/2)+1]) / 2)}'; }
 percent() { awk -v b="$1" -v h="$2" 'BEGIN {printf "%+.1f", (h - b) * 100 / b}'; }
 below() { awk -v c="$1" -v l="$2" 'BEGIN {exit !(c < -l)}'; }
+# The change's upper bound over the paired rounds, percent: mean log ratio + t * its standard error
+# (t = 3.365, one-sided 99% with 5 degrees of freedom: 6 rounds, and on the safe side with more).
+upper() {
+  paste "$1" "$2" | awk '{d = log($2 / $1) * 100; n++; s += d; q += d * d}
+    END {m = s / n; v = n > 1 ? (q - n * m * m) / (n - 1) : 0; if (v < 0) v = 0
+         printf "%+.1f", n < 6 ? 99 : m + 3.365 * sqrt(v / n)}'
+}
 # Turns are <name>:<whose build>:<whose decks>.
 order="base:base:base head:head:head"
 [ -n "$REF" ] && order="$order ref:ref:ref headref:head:ref"
@@ -78,9 +87,11 @@ if [ -n "$REF" ]; then
   R=$(median "$W/ref"); HR=$(median "$W/headref"); drift=$(percent "$R" "$HR")
   echo "drift: reference $R, head $HR games/min on the reference's decks ($drift%); limit -$DRIFT_LIMIT%"
   if below "$drift" "$DRIFT_LIMIT"; then
-    if [ -z "$fail" ] && below "$change" "$DRIFT_SHARE"; then
-      fail="$drift% against the reference (limit -$DRIFT_LIMIT%), and this change adds to it ($change%)"
+    most=$(upper "$W/base" "$W/head")
+    if [ -z "$fail" ] && below "$change" "$DRIFT_SHARE" && below "$most" "$DRIFT_SHARE"; then
+      fail="$drift% against the reference (limit -$DRIFT_LIMIT%), and this change clearly adds to it ($change%, at best $most%)"
     else
+      echo "(not failing: this change is $change% against its base, at best $most%; it fails from a clear -$DRIFT_SHARE%)"
       echo "::warning title=Speed drift::The engine is $drift% against the speed reference (research/metrics/speed_reference.txt)."
     fi
   fi

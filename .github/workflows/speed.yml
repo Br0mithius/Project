@@ -32,18 +32,24 @@ jobs:
           path: base
       - name: Speed reference
         id: ref
-        run: echo "sha=$(grep -v '^#' head/research/metrics/speed_reference.txt | head -n 1 | grep -oE '^[0-9a-f]{40}')" >> "$GITHUB_OUTPUT"
+        run: |
+          sha=$(grep -v '^#' head/research/metrics/speed_reference.txt | head -n 1 | grep -oE '^[0-9a-f]{40}\b') ||
+            { echo "::error::speed_reference.txt has no 40-character commit id on its first line without a #"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.ref.outputs.sha }}
           path: ref
-      - uses: actions/cache@v4
-        with:
-          path: ref-bin
-          key: speed-ref-ubuntu-24.04-${{ steps.ref.outputs.sha }}
       - name: System libraries for the GUI crate
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
       - uses: dtolnay/rust-toolchain@stable
+        id: rust
+      # The compiler is part of the key: the reference must be built by the one that builds head.
+      # (GitHub keeps this cache per pull request, so each builds the reference once.)
+      - uses: actions/cache@v4
+        with:
+          path: ref-bin
+          key: speed-ref-ubuntu-24.04-${{ steps.rust.outputs.cachekey }}-${{ steps.ref.outputs.sha }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
