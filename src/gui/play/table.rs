@@ -936,8 +936,8 @@ impl GuiApp {
         if ui
             .checkbox(&mut self.settings.play_every_step, "Stop at every step")
             .on_hover_text(
-                "Off: you are asked in your main phases, in combat, when an opponent attacks you \
-                 or ends their turn, and when something is on the stack. On: at every step you \
+                "Off: you are asked in your main phases, when attackers or blockers are declared, \
+                 when an opponent ends their turn, and when something is on the stack. On: at every step you \
                  could act in, such as each upkeep.",
             )
             .changed()
@@ -2611,12 +2611,18 @@ impl GuiApp {
                             }
                         });
                         if let Some(k) = toggled {
-                            // One card to choose: a tap on the chosen one confirms it.
-                            if (*min, *max) == (1, 1) && self.play.picks.get(k) == Some(&true) {
-                                self.play_send(Answer::Pick(vec![k]));
-                                return;
+                            // One card to choose: a second tap on it confirms. The first tap
+                            // only chooses, also on the card marked for you as the bot's pick.
+                            let chosen = self.play.picks.get(k) == Some(&true);
+                            let again = self.play.tapped.replace(k) == Some(k);
+                            if (*min, *max) == (1, 1) && chosen {
+                                if again {
+                                    self.play_send(Answer::Pick(vec![k]));
+                                    return;
+                                }
+                            } else {
+                                self.toggle_pick(k, *max);
                             }
-                            self.toggle_pick(k, *max);
                         }
                         let n = self.play.picks.iter().filter(|&&p| p).count();
                         // The button says what it does: the card's name, or how many.

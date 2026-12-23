@@ -99,8 +99,11 @@ pub(super) struct PlayState {
     recap: Vec<recap::TurnRecap>,
     recap_from: (usize, usize),
     recap_open: bool,
-    /// The bot is playing this phase for you: its small questions are its own to answer.
-    bot_phase: bool,
+    /// The bot is playing this phase for you (round, active player, phase): its small
+    /// questions there are its own to answer. Never a question of a later phase or turn.
+    bot_phase: Option<(u32, usize, String)>,
+    /// The option last tapped in a one-card choice: a second tap confirms it.
+    tapped: Option<usize>,
     /// A big notice across the table ("Your turn"), and when it was first shown.
     banner: Option<String>,
     banner_at: Option<f64>,
@@ -236,7 +239,7 @@ impl PlayState {
             Ask::Act { phase, window, .. } => {
                 // The bot's phase lasts through the responses to its spells.
                 if !(*window && !v.stack.is_empty()) {
-                    self.bot_phase = false;
+                    self.bot_phase = None;
                 }
                 let skip = *window
                     && !every_step
@@ -246,12 +249,26 @@ impl PlayState {
                 skip.then_some(Answer::Pass)
             }
             Ask::Pick { .. } | Ask::YesNo { .. } | Ask::Number { .. } | Ask::Pay { auto_ok: true, .. }
-                if self.bot_phase =>
+                if self
+                    .bot_phase
+                    .as_ref()
+                    .is_some_and(|(r, a, p)| *r == v.round && *a == v.active && *p == v.phase) =>
             {
                 Some(Answer::Auto)
             }
             _ => None,
         }
+    }
+
+    /// The bot plays the phase only when asked in a main phase: not one of your choices, nor
+    /// one chance to respond.
+    fn set_bot_phase(&mut self, a: &Answer) {
+        self.bot_phase = match (&self.ask, &self.view) {
+            (Some(Ask::Act { window: false, .. }), Some(v)) if *a == Answer::Auto => {
+                Some((v.round, v.active, v.phase.clone()))
+            }
+            _ => None,
+        };
     }
 
     /// What the others did, for the turn bar: worked out when a question reaches you.
@@ -350,9 +367,9 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
     });
 }
 
-/// A step where stopping seldom matters, although you hold something you could cast: all of
-/// your own turn's steps (your main phases, attacks and combat tricks ask separately) and an
-/// opponent's, except their end step and an attack on you.
+/// A step where stopping seldom matters, although you hold something you could cast. Not
+/// quiet: anyone's attack or blocks being declared, and an opponent's end step. (Your main
+/// phases, an attack on you and your combat tricks ask in their own windows.)
 fn quiet_step(phase: &str, v: &GameView) -> bool {
     let Some((step, _)) = phase.split_once(" (P") else {
         return false;
@@ -372,9 +389,8 @@ fn quiet_step(phase: &str, v: &GameView) -> bool {
     if !STEPS.contains(&step) {
         return v.active == v.seat && step == "End step";
     }
-    let at_you = step == "Declare attackers step"
-        && v.perms.iter().any(|x| x.ctrl != v.seat && x.attack_target == Some(v.seat));
-    v.active == v.seat || !at_you
+    let declared = matches!(step, "Declare attackers step" | "Declare blockers step");
+    !(declared && v.perms.iter().any(|x| x.attacking))
 }
 
 /// A log line showing a bot's hidden cards or the AI's reasoning (shown only with "show the
@@ -589,11 +605,8 @@ impl GuiApp {
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
-        // The bot plays the phase only when asked at its start, not one of your choices.
-        match &self.play.ask {
-            Some(Ask::Act { .. }) => self.play.bot_phase = a == Answer::Auto,
-            _ => self.play.bot_phase = false,
-        }
+        self.play.set_bot_phase(&a);
+        self.play.tapped = None;
         self.play.recap_open = false;
         self.play.seen = self.play.view.clone();
         if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
@@ -2076,5 +2089,75 @@ impl GuiApp {
         if let Some(a) = send {
             self.play_send(a);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::playtest::human::{PermView, StackView};
+
+    fn view(active: usize, phase: &str) -> GameView {
+        GameView { round: 3, active, seat: 0, phase: phase.into(), ..Default::default() }
+    }
+
+    fn act(phase: &str, window: bool) -> Ask {
+        Ask::Act { phase: phase.into(), actions: Vec::new(), window, suggested: None }
+    }
+
+    fn edict() -> Ask {
+        Ask::Pick {
+            prompt: "sacrifice a creature".into(),
+            options: vec!["A".into(), "B".into()],
+            min: 1,
+            max: 1,
+            suggested: vec![0],
+        }
+    }
+
+    #[test]
+    fn quiet_steps_never_hide_a_chance_that_matters() {
+        let window = |v: &GameView, every| {
+            PlayState::default().auto_answer(&act(&v.phase, true), v, every)
+        };
+        // Quiet: an opponent's upkeep and main phase, and steps without an attack.
+        for step in ["Upkeep", "Precombat main phase", "Declare attackers step", "End of combat step"] {
+            let v = view(1, &format!("{} (P1's turn)", step));
+            assert_eq!(window(&v, false), Some(Answer::Pass), "{step}");
+            assert_eq!(window(&v, true), None, "{step}: stop at every step");
+        }
+        // A spell or ability to answer always asks.
+        let mut v = view(1, "Upkeep (P1's turn)");
+        v.stack.push(StackView::default());
+        assert_eq!(window(&v, false), None);
+        // Attackers and blockers declared, on you or on somebody else, on any turn.
+        for active in [0, 1] {
+            for step in ["Declare attackers step", "Declare blockers step"] {
+                let mut v = view(active, &format!("{} (P{}'s turn)", step, active));
+                v.perms.push(PermView { ctrl: active, attacking: true, attack_target: Some(2), ..Default::default() });
+                assert_eq!(window(&v, false), None, "{step} P{active}");
+            }
+        }
+        // The end of an opponent's turn, and the windows of your own combat and defence.
+        for phase in ["End step (P1's turn)", "End of P1's turn", "Before blockers", "After blockers (combat tricks)"] {
+            assert_eq!(window(&view(1, phase), false), None, "{phase}");
+        }
+    }
+
+    #[test]
+    fn the_bot_answers_only_within_the_phase_it_was_given() {
+        let mut s = PlayState::default();
+        s.ask = Some(act("Main phase 2", false));
+        s.view = Some(view(0, "Main phase 2"));
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&edict(), &view(0, "Main phase 2"), false), Some(Answer::Auto));
+        // An opponent's edict on their turn is yours to answer, with no question in between.
+        assert_eq!(s.auto_answer(&edict(), &view(1, "Main phase 1"), true), None);
+        assert_eq!(s.auto_answer(&edict(), &view(1, "Main phase 2"), true), None);
+        // One response left to the bot hands over nothing else.
+        s.ask = Some(act("Upkeep (P1's turn)", true));
+        s.view = Some(view(1, "Upkeep (P1's turn)"));
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&edict(), &view(1, "Upkeep (P1's turn)"), false), None);
     }
 }
