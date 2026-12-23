@@ -77,8 +77,12 @@ the same data suggested the weight, so fresh games decide:
 - Each one's Thanos draft plays `pod_compare --mix research/tools/pods/brom_top_table.tsv`, 20,000
   games on each of seeds 56001-56006, paired. The Thanos gate can't make this choice: its referee is
   itself a 30/70 blend.
-- N is N50 if its draft is ahead by t >= 2.02 (one-sided 95%, 5 degrees of freedom), else N30,
-  also when both drafts are the same deck. These games are for the choice only. N is then tested on
+- Brom's table mix leans the other way, so both drafts also play the stress table
+  (`--mix research/tools/pods/stress_table.tsv`, which comes with the rebuilt opponents, PR 236) the
+  same way on seeds 56007-56012.
+- N is N50 if its draft is ahead on the table mix by t >= 2.02 (one-sided 95%, 5 degrees of freedom)
+  and not behind on the stress table beyond noise (mean + 2.02 se >= 0). Otherwise N is N30, also
+  when both drafts are the same deck. These games are for the choice only. N is then tested on
   the bench and gate seeds below, which played no part in it.
 
 ### Pooling
