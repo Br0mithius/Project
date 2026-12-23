@@ -1,0 +1,11 @@
+# measure_commander: Nick Fury, Agent of S.H.I.E.L.D. - deck research/data/campaign_a043502/inputs/decks/league_JD.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Key to the Side-Door | Undying Malice | Mild-Mannered Librarian | Panther Pounce | Vampire Neonate || Thrill of Possibility | Nullpriest of Oblivion | Dáin's Company | Terminal Criticism | Balmor, Battlemage Captain || Loot, Exuberant Explorer | Adaptive Automaton | Thanos, the Mad Titan | Elvish Archdruid | Greenhouse Propagator || Revenge of the Rats | Semester Foreseer | Day of Judgment | Felidar Savior | Micromancer || Painful Quandary | Ingenious Leonin | Awaken the Inferno | Twisted Fates | Large Bear || The Thing, Ben Grimm | Joraga Invocation | Quakestrider Ceratops | The Masters of Evil | Apothecary Stomper || Ghalta the Unstoppable | Craterclaw Colossus | Atlantis Attacks | Emrakul, the Exigent Doom | Gate Colossus
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Thor, God of Thunder	own	-0.100	0.507	2400	0.471	0.234	5600	0.300	0.223	32	95	2026-12-14
+Ajani, Caller of the Pride	outside	0.158	0.380	2400	0.429	0.189	5600	0.347	0.175	32	95	2026-12-14
+Fumigate	outside	0.658	0.426	2400	0.732	0.218	5600	0.710	0.199	32	95	2026-12-14
+Herald of Eternal Dawn	outside	1.033	0.396	2400	-0.054	0.182	5600	0.273	0.174	32	95	2026-12-14
+Kaito, Cunning Infiltrator	outside	0.033	0.361	2400	0.232	0.187	5600	0.173	0.170	32	95	2026-12-14
+Liliana, Dreadhorde General	outside	1.200	0.436	2400	0.393	0.209	5600	0.635	0.196	32	95	2026-12-14
+Part in Friendship	outside	-0.217	0.369	2400	0.518	0.194	5600	0.297	0.175	32	95	2026-12-14
+Rite of Replication	outside	0.700	0.415	2400	0.554	0.204	5600	0.598	0.189	32	95	2026-12-14

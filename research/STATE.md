@@ -1,4 +1,4 @@
-# Where everything stands (23 Dec 2026, SIM_VERSION 69)
+# Where everything stands (23 Dec 2026, SIM_VERSION 70)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.
@@ -7,16 +7,16 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 
 ## The league and the owner's deck
 
-- 75-card singleton (commander included) from Session 6, 17 Dec 2026
-  (`league_75_singleton_2026-12-11.md`).
+- 75-card singleton (commander included) from Session 6 on (`league_75_singleton_2026-12-11.md`).
+  Session 6 was planned for 17 Dec and was not played, so no real 75-card game exists yet.
 - The owner's list: `league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`. The 60-card
   Session 5 and 6 lists in the same folder are history.
 - It wins about 19% of simulated games as the hero seat of the SIM checks (20,000 games each,
   18.4 to 19.8 since SIM 43). That is a figure against stand-in decks, with the table aiming at
   Thanos more than at the others; it is not a prediction.
 - Trade advice: `TRADE_TARGETS.md`, top section (14 Dec).
-- Real results: 8 logged games, the last on 10 Dec (`league_data/real_games.tsv`). No game of
-  Session 6 is logged yet, so nothing has checked the simulator on games it wasn't fitted to.
+- Real results: 8 logged games, the last on 10 Dec (`league_data/real_games.tsv`). All are
+  60-card games the simulator was fitted to, so it is unchecked on games it hasn't seen.
 
 ## The simulator
 
@@ -24,9 +24,9 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
   audit (`sim_coverage`). The other two (Echo, Perceptive Prodigy; Scientist Supreme of A.I.M.) are
   played approximately: the bots don't copy an ability that is still on the stack.
 - Targets and modes are chosen as a spell or ability goes on the stack (SIM 38-60), and the pool's
-  cards were tested against their printed text (SIM 61-69).
-- Speed: SIM 69 is about 20% slower than SIM 38 on the same machine (23 Dec audit), still at least
-  1.5 times the floor of 2,000 games a minute on one thread. The cause is rules text searched during
+  cards were tested against their printed text (SIM 61-70).
+- Speed: SIM 69 is about 20% slower than SIM 38 on the same machine (23 Dec audit), still above
+  the floor of 2,000 games a minute on one thread. The cause is rules text searched during
   play by the target-announcement code (`compile::announce_slots_or_gap` and its helpers).
 - Until 23 Dec the CI speed gate compared the base build with itself, so no speed verdict on a pull
   request before that date means anything.

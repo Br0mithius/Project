@@ -68,11 +68,13 @@ jobs:
       # The release profile (LTO, stripped): the same binary a local `cargo build --release` makes.
       - name: Build the app and the CLI
         run: cargo build --release --locked --bins ${{ matrix.target && format('--target {0}', matrix.target) }}
-      - name: The macOS binaries are arm64
+      # Apple silicon refuses to run an unsigned binary; the linker signs ad hoc.
+      - name: The macOS binaries are arm64 and signed
         if: matrix.system == 'macos'
         run: |
           for b in msh-deckbuilder msh-cli; do
             lipo -archs "target/${{ matrix.target }}/release/$b" | tee /dev/stderr | grep -qx arm64
+            codesign --verify --strict --verbose=2 "target/${{ matrix.target }}/release/$b"
           done
       - name: Package
         shell: bash
