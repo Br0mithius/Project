@@ -7948,6 +7948,121 @@ pub fn redirect(
     Some(new_id)
 }
 
+/// Does `p` hold a "change the target" spell at all (`redirect_single` asks if they can cast it)?
+pub fn holds_redirect(g: &Game, p: usize) -> bool {
+    let pl = &g.players[p];
+    pl.hand.iter().any(|&c| is_redirect(&pl.cards[c as usize]))
+}
+
+/// `owner`, or their permanent, is the single target `now` of `caster`'s harmful spell or
+/// ability (`amount`: the damage it deals, when the card says): they may cast Bolt Bend to
+/// make it one of `alts` (permanents and players, `state::player_subject`). The new target,
+/// if they did. A bot answers for a permanent worth it, not for damage that permanent
+/// survives nor for 1 or 2 to the face; it picks the most valuable permanent of another
+/// player's (the caster's own counting a bit more), or for itself the caster, else the
+/// opponent with the most life, else a permanent of its own worth much less. The player at the
+/// table picks, or none to keep the card.
+pub fn redirect_single(
+    g: &mut Game,
+    owner: usize,
+    caster: usize,
+    now: u32,
+    alts: &[u32],
+    amount: Option<i32>,
+    by: &str,
+) -> Option<u32> {
+    if g.ext.split_second || alts.is_empty() {
+        return None;
+    }
+    let h = redirect_in_hand(g, owner)?;
+    let player = subject_player(now);
+    let worth = match (player, g.idx(now)) {
+        (Some(_), _) => amount.is_none_or(|n| n >= 3),
+        (None, Some(i)) => {
+            let x = &g.perms[i];
+            let dies = amount.is_none_or(|n| !x.is_creature() || x.damage as i32 + n >= x.t as i32);
+            dies && perm_value(g, i) >= 3.0
+        }
+        _ => return None,
+    };
+    let score = |id: u32| {
+        g.idx(id).map_or(0.0, |j| {
+            perm_value(g, j) * if g.perms[j].ctrl as usize == caster { 1.2 } else { 1.0 }
+        })
+    };
+    let perm = alts
+        .iter()
+        .copied()
+        .filter(|_| player.is_none())
+        .filter(|&id| {
+            g.idx(id).is_some_and(|j| g.perms[j].ctrl as usize != owner && perm_value(g, j) >= 2.0)
+        })
+        .max_by(|&a, &b| score(a).total_cmp(&score(b)));
+    let face = || {
+        let mut them = alts.iter().copied().filter(|&id| subject_player(id).is_some_and(|o| o != owner));
+        them.clone().find(|&id| subject_player(id) == Some(caster)).or_else(|| {
+            them.by_ref().max_by_key(|&id| subject_player(id).map_or(0, |o| g.players[o].life))
+        })
+    };
+    // ("... that player controls", or nobody else has one: a permanent of its own it values
+    // much less.)
+    let least = || {
+        let floor = g.idx(now).map_or(0.0, |i| perm_value(g, i)) - 3.0;
+        alts.iter()
+            .copied()
+            .filter(|&id| {
+                g.idx(id).is_some_and(|j| g.perms[j].ctrl as usize == owner && perm_value(g, j) < floor)
+            })
+            .min_by(|&a, &b| score(a).total_cmp(&score(b)))
+    };
+    let best = perm.or_else(face).or_else(least).filter(|_| worth);
+    let new = if g.is_human(owner) {
+        let desc = |id: u32| match subject_player(id) {
+            Some(o) => format!("P{o}"),
+            None => g.id_desc(id),
+        };
+        let what = match player {
+            Some(_) => "you".to_string(),
+            None => format!("your {}", desc(now)),
+        };
+        let prompt = format!(
+            "{} targets {}. Cast {} to change its target to which? (or none, to keep the card)",
+            by,
+            what,
+            g.players[owner].cards[g.players[owner].hand[h] as usize].name
+        );
+        let k = g.h_choose(
+            owner,
+            &prompt,
+            || alts.iter().map(|&id| desc(id)).collect(),
+            best.and_then(|b| alts.iter().position(|&id| id == b)),
+            true,
+        )?;
+        alts[k]
+    } else {
+        best?
+    };
+    g.ext.redirected = false;
+    let focus = player.is_none().then_some(now);
+    if !cast_redirect(g, owner, h, focus, "redirect the spell or ability") {
+        return None;
+    }
+    // (Countered, or the new target gone meanwhile: the original target stays.)
+    if !std::mem::take(&mut g.ext.redirected)
+        || subject_player(new).is_none() && g.idx(new).is_none()
+    {
+        return None;
+    }
+    if g.log.is_some() {
+        let d = match subject_player(new) {
+            Some(o) => format!("P{o}"),
+            None => g.id_desc(new),
+        };
+        g.note(|| format!("  -> its target becomes {}", d));
+    }
+    Some(new)
+}
+
 /// The owner of a targeted permanent answers with a protection spell if it's worth it.
 /// (`by`: what is aiming at it, for the question a person at the table is asked - like a
 /// counterspell, their protection spell is theirs to cast or keep.)
