@@ -4258,7 +4258,7 @@ fn announce_then(
     let k = c.abilities.iter().position(|a| a.text.contains(words)).unwrap_or_else(|| panic!("{}: {words}", c.name));
     let a = &c.abilities[k];
     let view = compile::reflexive_view(a);
-    let ab = view.as_ref().unwrap_or(a);
+    let ab = view.unwrap_or(a);
     let ctx = resolve::Ctx {
         ctrl: 0,
         src,
@@ -4338,7 +4338,7 @@ fn cards_with_a_wording_of_their_own_announce() {
         let c = compile::compile(db.get(name).unwrap());
         let a = c.abilities.iter().find(|a| a.text.contains(words)).unwrap_or_else(|| panic!("{name}"));
         let view = compile::reflexive_view(a);
-        let gap = compile::announce_slots_or_gap(view.as_ref().unwrap_or(a)).err();
+        let gap = compile::announce_slots_or_gap(view.unwrap_or(a)).err();
         assert!(gap.is_none(), "{name}: {gap:?}");
     }
     let c = compile::compile(db.get("Bilbo, Luckwearer").unwrap());

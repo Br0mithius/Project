@@ -6308,3 +6308,34 @@ fn a_ward_too_dear_is_still_a_legal_target() {
         assert!(g.idx(id).is_some(), "{person} {there}");
     }
 }
+
+/// A person may give up their commander to "sacrifice another creature"; a bot doesn't. It goes
+/// to a graveyard and from there to the command zone (CR 903.9a).
+#[test]
+fn a_person_may_sacrifice_their_commander_to_a_cost() {
+    let d = prep(&[
+        beast("Altar", "Sacrifice another creature: You gain 3 life.", "1"),
+        beast("Boss", "", "6"),
+    ]);
+    for person in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let altar = put(&mut g, 0, 0);
+        let boss = put(&mut g, 0, 1);
+        let i = g.idx(boss).unwrap();
+        g.perms[i].commander = 1;
+        if person {
+            human(&mut g, |ask, _| match ask {
+                Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Boss")]),
+                Ask::YesNo { .. } => Answer::Yes(true),
+                _ => Answer::Auto,
+            });
+        }
+        let life = g.players[0].life;
+        assert_eq!(g.activate(0, altar, 0), person);
+        g.sba();
+        assert_eq!(g.idx(boss).is_none(), person);
+        assert_eq!(g.players[0].command.len(), person as usize);
+        assert_eq!(g.players[0].life - life, 3 * person as i32);
+    }
+}

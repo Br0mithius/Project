@@ -141,10 +141,15 @@ impl<'a> Game<'a> {
     /// "Creatures with flying can't attack you or block creatures you control" (Storm,
     /// Windrider): does player `d` control a permanent saying so?
     pub fn flyers_barred(&self, d: usize) -> bool {
-        (0..self.perms.len()).any(|i| {
+        if !self.ext.flyer_bar_cards && !cfg!(any(test, feature = "verify-facts")) {
+            return false;
+        }
+        let barred = (0..self.perms.len()).any(|i| {
             self.perms[i].ctrl as usize == d
                 && self.static_holds(i, |t| has!(t, "creatures with flying can't attack you"))
-        })
+        });
+        assert!(self.ext.flyer_bar_cards || !barred, "a flyer-barring card nobody's list holds");
+        barred
     }
 
     /// May creature `i` attack player `d`? (Storm, Windrider keeps flyers off its controller.)

@@ -13414,29 +13414,66 @@ fn recalc_skips_only_an_unchanged_board() {
     assert_eq!(recalc_skips(), n + 2);
     g.recalc();
     assert_eq!(recalc_skips(), n + 3);
-    // A value outside the battlefield that conditions and counts may read.
+    // A life total, a graveyard and the turn: nothing on this board reads them.
     g.players[0].life -= 1;
     g.recalc();
-    assert_eq!(
-        recalc_skips(),
-        n + 3,
-        "a changed life total is a changed input"
-    );
-    g.recalc();
-    assert_eq!(recalc_skips(), n + 4);
-    // A card changing zones.
     g.players[1].graveyard.push(0);
     g.recalc();
-    assert_eq!(
-        recalc_skips(),
-        n + 4,
-        "a changed graveyard is a changed input"
-    );
+    g.active = 1;
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 6, "nothing in play reads what changed");
     // A new permanent.
     let t = token(&mut g, 0, 1);
     g.recalc();
-    assert_eq!(recalc_skips(), n + 4);
+    assert_eq!(recalc_skips(), n + 6);
     assert_eq!(perm(&g, t).p, 2);
+}
+
+/// A board with a static ability that reads something other than permanents is worked out again
+/// when that changes, and only then (`SimCard::static_reads`).
+#[test]
+fn recalc_runs_when_what_a_card_reads_changes() {
+    let creature = |name, text| card(name, "{1}{W}", "Creature — Bear", text, Some(("2", "2")));
+    let d = prep(&[
+        creature("Turner", "During your turn, ~ gets +1/+1."),
+        creature("Healthy", "As long as you have 30 or more life, ~ gets +1/+1."),
+        creature("Digger", "~ gets +1/+1 for each creature card in your graveyard."),
+        creature("Cheap", "~ costs {1} less to cast if you've drawn two or more cards this turn."),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    // (The card, a change it reads, its power before and after; then a change it doesn't.)
+    type Change = fn(&mut Game);
+    let turn: Change = |g| g.active = 1 - g.active;
+    let life: Change = |g| g.players[0].life = 20;
+    let grave: Change = |g| g.players[0].graveyard.push(4);
+    let drawn: Change = |g| g.players[0].drawn_this_turn += 2;
+    for (k, reads, before, after, other) in [
+        (0, turn, 3, 2, Some(life)),
+        (1, life, 3, 2, Some(turn)),
+        (2, grave, 2, 3, None),
+        (3, drawn, 2, 2, Some(grave)),
+    ] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].life = 40;
+        let id = put(&mut g, 0, k);
+        g.recalc();
+        g.recalc();
+        g.recalc();
+        assert_eq!(perm(&g, id).p, before, "card {k}");
+        if let Some(other) = other {
+            let n = recalc_skips();
+            other(&mut g);
+            g.recalc();
+            assert_eq!(recalc_skips(), n + 1, "card {k} doesn't read it");
+        }
+        let n = recalc_skips();
+        reads(&mut g);
+        g.recalc();
+        // (A cost isn't the board's business: that card reads nothing here.)
+        assert_eq!(recalc_skips(), n + (k == 3) as u64, "card {k}");
+        assert_eq!(perm(&g, id).p, after, "card {k}");
+    }
 }
 
 /// Whole league games with every skipped `recalc` checked against doing the work.
