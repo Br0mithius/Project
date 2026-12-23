@@ -5500,7 +5500,7 @@ fn reactive_value(g: &Game, p: usize, c: &SimCard) -> f32 {
 // ------------------------------------------------------------ main phase
 
 #[derive(Debug, Clone, Copy)]
-enum Act {
+pub(crate) enum Act {
     Cast(Src, CastOpts),
     Activate(u32, usize),
     /// An ability of a card in the graveyard: (graveyard slot, ability).
@@ -7136,7 +7136,17 @@ pub fn modes_worth_paying(g: &Game, p: usize, vals: &[f32], n: u32) -> usize {
 
 /// A main phase: land, then the best plan for the mana, re-planned after each action.
 pub fn main_phase(g: &mut Game, p: usize, post: bool) {
-    main_phase_inner(g, p, post);
+    g.ext.at.actions = 0;
+    g.ext.at.failed.clear();
+    g.ext.at.done = false;
+    main_phase_on(g, p, post);
+}
+
+/// The rest of a main phase, from where `GameExtra::at` says it is (`Game::play_on`).
+pub(crate) fn main_phase_on(g: &mut Game, p: usize, post: bool) {
+    if !g.ext.at.done {
+        main_phase_inner(g, p, post);
+    }
     g.ext.reserve.set(0);
     g.ext.follow.set(Mana::default());
     // Mana empties from the pool between steps and phases.
@@ -7200,8 +7210,15 @@ fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
 }
 
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
-    let mut failed: Vec<String> = Vec::new();
-    for _ in 0..30 {
+    // (How many actions were taken and which failed is kept in the game, for its copies.)
+    while g.ext.at.actions < 30 {
+        #[cfg(feature = "verify-copy")]
+        g.swap_for_copy();
+        if g.mains.is_some() {
+            let c = g.copy();
+            g.mains.as_mut().unwrap().push(c);
+        }
+        g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;
         }
@@ -7249,8 +7266,8 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             g.audit_mana_avail(p);
         }
         let mut opts: Vec<(f32, u32, Act)> = options(g, p, post);
-        if !failed.is_empty() {
-            opts.retain(|o| !failed.contains(&format!("{:?}", o.2)));
+        if !g.ext.at.failed.is_empty() {
+            opts.retain(|o| !g.ext.at.failed.contains(&format!("{:?}", o.2)));
         }
         if opts.is_empty() {
             return;
@@ -7447,16 +7464,19 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         let Some((i, _)) = pick else {
             return;
         };
-        let act = opts[i].2;
-        let ok = do_act(g, p, act);
-        g.ext.reserve.set(0);
-        g.ext.follow.set(Mana::default());
-        if !ok {
-            g.note(|| format!("   P{} couldn't do {:?}", p, act));
-        }
-        if !ok {
-            failed.push(format!("{:?}", act));
-        }
+        take_act(g, p, opts[i].2);
+    }
+}
+
+/// Does what the main phase picked; an action that couldn't be done isn't tried again in
+/// this main phase.
+pub(crate) fn take_act(g: &mut Game, p: usize, act: Act) {
+    let ok = do_act(g, p, act);
+    g.ext.reserve.set(0);
+    g.ext.follow.set(Mana::default());
+    if !ok {
+        g.note(|| format!("   P{} couldn't do {:?}", p, act));
+        g.ext.at.failed.push(format!("{:?}", act));
     }
 }
 
