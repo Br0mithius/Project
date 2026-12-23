@@ -2707,6 +2707,7 @@ pub fn rank_commanders<'a>(
 }
 
 /// Small deterministic PRNG so simulations don't need extra crates.
+#[derive(Clone)]
 pub struct Rng(u64);
 
 impl Rng {
