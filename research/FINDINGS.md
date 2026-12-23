@@ -2197,3 +2197,12 @@ Written up in the 17 Dec audit; the numbers are the ones in `simvalues.rs` and t
 - `FLICKER_KEEP` (bit 75, PR 181): a sacrifice keeps the blink's best target. Thanos 75
   -0.011 ± 0.007 (author) and -0.012 ± 0.004 (reviewer, 99659-99666, CI wholly below 0), so it
   ships off and main stays SIM 37.
+
+## 23 Dec: keeping attackers' mana (BODY_MANA, not adopted)
+
+The bots tap Verdant Kraken's Tentacles (land creatures) for mana before combat when a plan
+needs it, so they attack less. `BODY_MANA` (tried locally, not in the code) kept the mana of
+creatures the attack planner would send unless the plan gained 0.35 for each point of power.
+John's list, one seat: -0.220 ± 0.120 (seed 99901, 4,000 games a field), +0.032 ± 0.093 (99902)
+and +0.060 ± 0.103 (99903, 6,000 each); pooled -0.02 ± 0.06. Stronger settings on 99901 were
+worse: -0.222 ± 0.149 at 1.0 and -0.508 ± 0.166 at 3.0. Flat, so the bots stay as they are.

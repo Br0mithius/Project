@@ -446,7 +446,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Pyromancer) may hit a planeswalker. (Drafted, but in no current list: Bolt Bend by Will,
 //    Boros Charm by Spencer.)
 //    vs SIM 68 (e7dc276): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 69;
+// 70: Mostly the Play tab. Garruk, Veiled Butcher's +2 may target any creature; Burglar's Plot
+//    exchanges any two permanents that share a type (two opponents' too), and nothing happens
+//    with two of one player's (CR 701.12b); a spell may be cast at a creature whose ward its
+//    caster can't pay. Bots: Burglar's Plot respects protection; a bot's Speedball may move it
+//    onto more permanents. No league or peer deck holds them.
+//    vs SIM 69 (cb757a2): 0 of 10k league and 10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 70;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -1576,8 +1576,7 @@ pub(crate) static ANOTHER_CREATURE: std::sync::LazyLock<crate::abilities::Target
         restr: crate::restrict::Restr::default(),
     });
 
-/// The target of a harmful "up to one target creature gets -4/-1 until your next turn"
-/// (Garruk, Veiled Butcher): a creature of an opponent's, as the effect chooses it.
+/// "Target creature an opponent controls", with no other limit.
 pub(crate) static THEIR_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
         kind: crate::abilities::Kind::Creature,
@@ -1590,8 +1589,8 @@ pub(crate) static THEIR_CREATURE: std::sync::LazyLock<crate::abilities::Target> 
     });
 
 /// "(Up to one) target creature gets -4/-1 until your next turn" (Garruk, Veiled
-/// Butcher's +2), its only effect: whether it harms (the target the effect builds is an
-/// opponent's creature then, else one of ours).
+/// Butcher's +2), its only effect: whether it harms (the bot points it at an opponent's
+/// creature then, else at one of ours; anyone's is legal).
 fn until_next_turn_pump(ab: &SimAbility) -> Option<bool> {
     let [crate::abilities::Effect::Rule(l)] = ab.effects.as_slice() else { return None };
     if l != "gets +N/+N until your next turn" || ab.text.matches("target").count() != 1 {
@@ -2639,7 +2638,7 @@ pub(crate) fn copies_a_second_target(text: &str) -> bool {
 }
 
 /// "Exchange control of two target nonland permanents that share a card type" (Burglar's
-/// Plot): one slot, ours and then theirs.
+/// Plot): one slot of two ids, any two such permanents.
 pub(crate) fn exchanges_two_targets(text: &str) -> bool {
     text.starts_with("exchange control of two target nonland permanents that share a card type")
 }
@@ -2971,7 +2970,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if let Some(harmful) = until_next_turn_pump(ab) {
         return Ok(vec![Slot {
             effect: 0,
-            target: if harmful { &*THEIR_CREATURE } else { &*OWN_CREATURE },
+            target: &*ANY_CREATURE,
             harmful,
             kind: SlotKind::Pick,
         }]);
