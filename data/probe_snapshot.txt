@@ -13302,7 +13302,7 @@ On entering:
       -> (nothing changes)
 ABILITIES:
   Phase { phase: Upkeep, any_player: true, opponents_only: false }: "at the beginning of each player's upkeep, you create a 3/3 green forest tentacle land creature token."
-      -> You gets 3/3 land tentacle forest token 3/3
+      -> You gets 3/3 tentacle forest token 3/3
 
 Viashino Pyromancer | {1}{R} | Creature — Lizard Wizard | 2/1
 TEXT: When Viashino Pyromancer enters, it deals 2 damage to target player or planeswalker.

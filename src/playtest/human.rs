@@ -3611,20 +3611,16 @@ impl<'a> Game<'a> {
         let pl = &self.players[p];
         let cands = (0..pl.library.len())
             .filter(|&k| {
-                let c = &pl.cards[pl.library[k] as usize];
-                c.is(T_LAND)
-                    && (!basic_only
-                        || c.is(T_BASIC)
-                        || self.ext.fetch_gates && c.has_subtype("gate"))
+                self.fetchable(&pl.cards[pl.library[k] as usize], basic_only)
             })
             .collect();
         self.pick_library(
             p,
             cands,
-            if basic_only {
-                "Search for a basic land"
-            } else {
-                "Search for a land"
+            &match self.ext.fetch_type {
+                Some(w) => format!("Search for a card with the land type {}", w),
+                None if basic_only => "Search for a basic land".into(),
+                None => "Search for a land".into(),
             },
             ai_pick,
         )

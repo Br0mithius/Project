@@ -627,6 +627,7 @@ impl RecalcInputs {
             dmg_hits: _,
             not_targets: _,
             fetch_gates: _,
+            fetch_type: _,
             resolving_kicked: _,
             that_player: _,
             while_on,
@@ -2118,6 +2119,8 @@ pub struct GameExtra {
     pub not_targets: Vec<u32>,
     /// A search for "basic land cards and/or Gate cards" (Circuitous Route): Gates count.
     pub fetch_gates: bool,
+    /// The land type a search is for ("a Forest card": Wood Elves).
+    pub fetch_type: Option<&'static str>,
     /// The resolving spell was kicked ("if this spell was kicked, instead choose any number
     /// of target creatures you own": The Eagles Are Coming!).
     pub resolving_kicked: bool,
@@ -3968,6 +3971,19 @@ impl<'a> Game<'a> {
                 out.push((i, 0b11111, n, false));
                 continue;
             }
+            // A token with basic land types has their mana abilities (CR 305.6: Verdant Kraken's
+            // Forest Tentacles).
+            if x.card.is_none() && x.is(T_LAND) && !x.no_abilities {
+                let colors = ["plains", "island", "swamp", "mountain", "forest"]
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, w)| x.subtypes.iter().any(|s| s == *w))
+                    .fold(0, |a, (k, _)| a | 1 << k);
+                if colors != 0 {
+                    out.push((i, colors, 1, false));
+                }
+                continue;
+            }
             let Some(r) = x.card else { continue };
             // (Emrakul's "{T}: Add {C}{C}" on this land.)
             if x.cc_until_cast.is_some() && x.is(T_LAND) {
@@ -4073,8 +4089,19 @@ impl<'a> Game<'a> {
             }
         }
         // Cheapest-to-lose first: single-colour lands before rainbow sources, Treasures last.
-        out.sort_by_key(|s| (s.3, s.1.count_ones(), s.2));
+        // (A land token that is a creature could attack or block: after the other lands.)
+        out.sort_by_key(|s| {
+            let body = self.perms[s.0].card.is_none() && self.perms[s.0].is(T_LAND);
+            (s.3, body, s.1.count_ones(), s.2)
+        });
         (out, asked)
+    }
+
+    /// May the land search under way find this card (`fetch_land`)?
+    pub(crate) fn fetchable(&self, c: &SimCard, basic_only: bool) -> bool {
+        c.is(T_LAND)
+            && (!basic_only || c.is(T_BASIC) || self.ext.fetch_gates && c.has_subtype("gate"))
+            && self.ext.fetch_type.is_none_or(|w| c.has_subtype(w))
     }
 
     pub fn mana_available(&self, p: usize) -> u32 {
