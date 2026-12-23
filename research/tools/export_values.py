@@ -6,6 +6,7 @@
                      [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2] [--redo-pool 3]
                      [--group OLD1+OLD2,...] [--changes research/data/effect_changes.tsv]
                      [--table-newest 0.3 [--table-for "COMMANDER=0.5"]]
+                     [--fresh-decks league_]
 
 `--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
 one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
@@ -40,6 +41,8 @@ of a value. The table part comes from the newest campaign alone, and the two are
 + (1 - W) peer after pooling. For a campaign on rebuilt table decks: a card's worth against other
 opponents is on another scale and ranks cards differently, which an offset per deck can't mend.
 Pooling, alignment, centring and the 3 se tests then all work on the peer part.
+`--fresh-decks PREFIX,...`: decks whose list changed since the older campaigns keep only the newest
+campaign's rows: the older ones measured a card in another deck.
 `--table-for "COMMANDER=W"`: another table weight in the decks led by that commander.
 
 Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
@@ -132,6 +135,9 @@ def main():
         with open(o["changes"]) as f:
             for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"):
                 changed[r["card"]] = max(int(r["sim"]), changed.get(r["card"], 0))
+    fresh_decks = tuple(x for x in o.get("fresh-decks", "").split(",") if x)
+    if fresh_decks:
+        rows = [r for r in rows if r["commit"] == commit or not r["deck"].startswith(fresh_decks)]
     before = len(rows)
     rows = [r for r in rows if r["commit"] == commit or int(r["sim"]) >= changed.get(r["subject"], 0)]
     if changed:
@@ -244,6 +250,8 @@ def main():
         if center and align:
             f.write(f"# Each deck centred on the consensus of independent baselines (same typical draw: {', '.join(center)}"
                     + "".join(f"; {'+'.join(g)}" for g in joined) + ").\n")
+        if fresh_decks:
+            f.write(f"# Decks with a new list ({', '.join(x + '*' for x in fresh_decks)}) keep only {commit}'s values.\n")
         if changed:
             f.write(f"# {len(changed)} cards whose effect an engine fix changed keep no value from before it.\n")
         if table_w is not None:

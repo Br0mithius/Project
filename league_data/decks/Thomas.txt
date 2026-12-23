@@ -2,62 +2,47 @@ Commander
 1 Thorin Oakenshield
 
 Deck
-1 Ancestor Dragon
+1 Afterthought Sentry
+1 An Unexpected Party
 1 Arcane Signet
-1 Asgardian Citadel
 1 Aurelia, the Warleader
-1 Avengers Tower
-1 Baxter Building
+1 Balin, Loremaster
 1 Bifur, Melodic Rider
-1 Boros Guildgate
-1 Captain America's Shield
-1 Captain America, Super-Soldier
-1 Captain Mar-Vell, Space-Born
-1 Carnelian Orb of Dragonkind
-1 Castle Doom
+1 Bofur, Reliable Guardian
+1 Burn, Burn, Tree and Fern
 1 Celebrate the Mountain-king
-1 Chromatic Lantern
-1 Command Tower
-1 Daredevil, Man Without Fear
-1 Darksteel Colossus
-1 Day of Judgment
-1 Dedicated Commons
 1 Desert Were-Worm
-1 Draconic Visitor
-1 Drakuseth, Maw of Flames
+1 Dori, Bearer of Friends
 1 Dwarven Shortsword
 1 Dáin, Lord of the Iron Hills
-1 Emrakul, the Exigent Doom
-1 Exotic Orchard
-1 Fellwar Stone
-1 Fin Fang Foom
+1 Eagle of the Great Shelf
+1 Enlightened Confidant
+1 Esgaroth Garrison
 1 Fíli the Pathfinder
-1 Gate Colossus
-1 Goblin Surprise
-1 HULK SMASH!
-1 Hedron Archive
-1 Helpful Hunter
-1 Herald of Eternal Dawn
-1 Heraldic Banner
-1 Hoarding Dragon
-1 Iron Hills
-1 Jiang Yanggu, Alone
-7 Mountain
-1 Murdock's Crusade
-1 Path of Ancestry
-10 Plains
-1 Political Triumph
+1 Gandalf, Spark Starter
+1 Ghalta the Immovable
+1 Goblin-town Flunkies
+1 Gundabad Opportunist
+1 Iron Hills Blacksmith
+1 Iron Hills Stalwart
+1 Kíli the Resourceful
+1 Lake-town Lookout
+1 Liliana the Faultless
+1 Long-Bodied Grey Dog
+1 Mabel, Valley Hero
+1 Moment of Glory
+14 Mountain
+1 Murmuring Volume
+1 Old Thrush
+1 Pinecone Strike
+18 Plains
+1 Predictive Preparations
 1 Ragged Short Spear
-1 Red Hulk
-1 Scrawling Crawler
-1 Secluded Courtyard
-1 Sire of Seven Deaths
-1 Sol Ring
-1 Super-Adaptoid
-1 Surveillance Room
-1 The Lonely Mountain
-1 The Vision
-1 Thor, God of Thunder
-1 Valorous Stance
-1 Villainous Hideout
-1 Wind-Scarred Crag
+1 Rescue Girl, First Responder
+1 Stone by Sunlight
+1 The Arkenstone
+1 The Black Arrow
+1 Thorin's Last Stand
+1 Tidings of War
+1 Troop of Ponies
+1 Way of the Pyromancer

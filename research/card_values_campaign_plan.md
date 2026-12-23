@@ -7,8 +7,9 @@ general panel (+0.41 ± 0.08 over 12 seeds) but a worse Thanos draft (-0.53 ± 0
 never shipped. This plan aims at that failure.
 
 **Start** only when the rebuilt opponent decks are on main. The code is main at that point. Before
-starting, add rows to `research/data/effect_changes.tsv` for any fix merged after SIM 71 (70
-adds none; 71 adds the four planeswalkers whose starting loyalty was guessed wrong). Copy this plan to the campaign's README, and note there anything that changed.
+starting, add rows to `research/data/effect_changes.tsv` for any fix merged after SIM 72 (70
+and 72 add none; 71 adds the four planeswalkers whose starting loyalty was guessed wrong). Copy this
+plan to the campaign's README, and note there anything that changed.
 Nothing below changes after the first game.
 
 **One commit** for everything: every stage, the bench and the gate, for main's values too, run on the
@@ -59,7 +60,7 @@ cores). Skipping paired games that can't differ (PR 235) should cut that by 1.4 
 
 ## Export
     export_values.py --commit <new> --sim <SIM> --changes research/data/effect_changes.tsv
-        --pool a043502,ec72db5,07f4923,a61a571 --table-newest 0.3
+        --pool a043502,ec72db5,07f4923,a61a571 --table-newest 0.3 --fresh-decks league_
         --align 1 --redo-pool 3 --alias owner_Thanos_75=owner_Thanos_S6
         --center <new> --group ec72db5+07f4923
 
@@ -80,7 +81,9 @@ the same data suggested the weight, so fresh games decide:
   (`--mix research/tools/pods/stress_table.tsv`, which comes with the rebuilt opponents, PR 236) the
   same way on seeds 56007-56012.
 - N is N50 if its draft is ahead on the table mix by t >= 2.02 (one-sided 95%, 5 degrees of freedom)
-  and not behind on the stress table beyond noise (mean + 2.02 se >= 0). Otherwise N is N30, also
+  and not behind on the stress table beyond noise (mean + 2.02 se >= 0). The
+  stress check only catches large losses: with seeds spread by 0.3, a draft 0.25 behind passes it
+  about 46% of the time. Otherwise N is N30, also
   when both drafts are the same deck. These games are for the choice only. N is then tested on
   the bench and gate seeds below, which played no part in it.
 
@@ -106,9 +109,16 @@ an offset per deck can't mend it.
 
   The rule: a campaign is pooled if its interval holds 1. The four that fail are the 60-card campaigns
   from before SIM 21, when opponents began to treat the measured deck's seat as the archenemy.
-- If the peer decks change before the start, or the peer scale of a043502 to the new stage 1 has an
-  interval that leaves out 1, the peer part isn't pooled either and N is the new campaign alone. That
-  is read from stage 1, before any bench or gate game.
+- **The same rule against the new stage 1**, for each of the three and a043502
+  (`campaign_scale.py <new> a043502 ec72db5 07f4923 a61a571 --not-decks league_`): one whose interval
+  leaves out 1 isn't pooled. 07f4923 and a61a571 pass above mainly because their intervals are wide.
+  If the peer decks change before the start, nothing is pooled. This is read from stage 1, before any
+  bench or gate game.
+- **The eight league decks keep only new rows** (`--fresh-decks league_`). SIM 72 rebuilt their lists,
+  so the old rows measured cards in other decks. Brom's list and the peer decks are unchanged.
+- Centring moves only the peer part. On a043502 that leaves out up to 0.16 points for a whole deck at
+  30% table (Will's) and 0.06 or less for Thanos at 50%. It shifts every card of a deck alike, so it
+  doesn't change their order.
 
 The fallback **F** keeps main's values for Thanos and takes N's for every other commander:
 
@@ -129,6 +139,7 @@ The fallback **F** keeps main's values for Thanos and takes N's for every other 
 - **Thanos gate**: `builder_gate` 6,000 games on Brom's pool against his tested list, **paired**
   (values file minus main's, same seed). It passes if both drafts are the same deck, or if the mean
   over the seeds has mean + 2 se >= 0 and mean - 2.02 se >= -0.25 (one-sided 95%, 5 degrees of freedom).
+  Its referee is a 30/70 blend, so it leans against N50. The result will say so if N is N50.
 
 1. N: bench seeds 1001-1008, gate seeds 1301-1306. Ships if the bench clears its bar and
    the gate passes.

@@ -2,7 +2,7 @@
 """Are two campaigns' card values on the same scale? How much bigger a card's true worth is in each
 older campaign than in the reference, against the table and against the peer field.
 
-    campaign_scale.py <reference commit> <other commit>...
+    campaign_scale.py <reference commit> <other commit>... [--not-decks league_]
 
 A plain regression of one campaign's values on another's gives too small a slope, because both are
 noisy. Here every slope is a ratio of covariances with third campaigns (instrumental variables):
@@ -10,7 +10,8 @@ their games are independent, so the noise drops out, and no reported error is us
     slope of B on the reference A = sum over C of cov(B, C) / sum over C of cov(A, C)
 within decks, over the cards every campaign measured. Stage 1 only: later stages measure cards picked
 for their stage 1 values. Two campaigns with the same typical baseline cards (ec72db5 and 07f4923)
-aren't used as each other's C. The interval resamples decks. Needs at least 3 campaigns.
+aren't used as each other's C. `--not-decks PREFIX`
+leaves out decks whose list changed between the campaigns. The interval resamples decks. Needs at least 3 campaigns.
 """
 import os
 import random
@@ -25,13 +26,18 @@ SAME_BASELINE = [{"ec72db5", "07f4923"}]
 
 
 def main():
-    ref, *others = sys.argv[1:]
+    args, skip = sys.argv[1:], None
+    if "--not-decks" in args:
+        i = args.index("--not-decks")
+        skip = args[i + 1]
+        del args[i:i + 2]
+    ref, *others = args
     camps = [ref] + others
     if len(camps) < 3:
         sys.exit(__doc__)
     vals = defaultdict(dict)
     for r in load():
-        if r["kind"] == "card_value" and r["stage"] == "1" and r["commit"] in camps:
+        if r["kind"] == "card_value" and r["stage"] == "1" and r["commit"] in camps and not (skip and r["deck"].startswith(skip)):
             for part in ("table", "peer"):
                 if r[part + "_se"] and float(r[part + "_se"]) > 0:
                     key = (ALIAS.get(r["deck"], r["deck"]), r["subject"])
