@@ -5087,3 +5087,228 @@ fn ramos_by_hand_makes_two_of_each() {
     }), [2; 5]);
     assert!(asks.borrow().is_empty());
 }
+
+/// Player 0 resolves the ability of `name` whose text contains `what`, answering every
+/// yes/no question with `yes` and every pick with `pick` (options by name; none of them when
+/// they may). Three lands and Hero in Training are out; the library's top cards are
+/// `top` (first on top). Returns the game and what was asked.
+fn answers(
+    name: &str,
+    what: &str,
+    top: &[&str],
+    yes: bool,
+    pick: &'static [&'static str],
+) -> (Game<'static>, Vec<String>) {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    let mut cards = vec![
+        spare(name),
+        Card::basic_land("Mountain", 'R'),
+        spare("Hero in Training"),
+        spare("Quick-Draw Katana"),
+    ];
+    let first = cards.len() as u16;
+    cards.extend(top.iter().map(|n| spare(n)));
+    let d: &'static _ = Box::leak(Box::new(prep(&cards)));
+    let mut g = game(&[d, d]);
+    g.active = 0;
+    for _ in 0..3 {
+        put(&mut g, 0, 1);
+    }
+    put(&mut g, 0, 2);
+    let permanent = g.players[0].cards[0].is_permanent();
+    let id = permanent.then(|| put(&mut g, 0, 0));
+    g.pending.clear();
+    // (Whatever it did on entering is undone.)
+    g.players[0].life = 40;
+    for p in 0..2 {
+        g.players[p].hand.clear();
+        g.players[p].graveyard.clear();
+        g.players[p].library = vec![1; 6];
+        g.players[p].library.extend((0..top.len() as u16).rev().map(|k| first + k));
+    }
+    let k = g.players[0].cards[0]
+        .abilities
+        .iter()
+        .position(|a| a.text.contains(what))
+        .unwrap_or_else(|| panic!("no ability with {:?}", what));
+    let log: Log = Default::default();
+    let l = log.clone();
+    human(&mut g, move |ask, _| match ask {
+        Ask::Pick { prompt, options, min, .. } => {
+            l.borrow_mut().push(format!("{prompt} {options:?}"));
+            let mut out: Vec<usize> = Vec::new();
+            for n in pick {
+                if let Some(k) = options.iter().position(|o| o.contains(n)) {
+                    out.push(k);
+                }
+            }
+            for k in 0..options.len() {
+                if out.len() < *min && !out.contains(&k) {
+                    out.push(k);
+                }
+            }
+            Answer::Pick(out)
+        }
+        Ask::YesNo { prompt, .. } => {
+            l.borrow_mut().push(prompt.clone());
+            Answer::Yes(yes)
+        }
+        _ => Answer::Auto,
+    });
+    g.pending.push(Pending {
+        ctrl: 0,
+        source: id,
+        card: (0, 0),
+        back: false,
+        ability: k as u16,
+        snapshot: None,
+        subject: None,
+        teamwork: false,
+        gift: false,
+        from_graveyard: false,
+        kicked: false,
+        overloaded: false,
+        x: Some(3),
+        cast: false,
+        that_player: None,
+        reflexive: false,
+    });
+    g.run_pending();
+    let asked = log.borrow().clone();
+    (g, asked)
+}
+
+fn on_table(g: &Game, name: &str) -> usize {
+    g.perms
+        .iter()
+        .filter(|x| x.ctrl == 0 && x.card.is_some_and(|r| g.card(r).name == name))
+        .count()
+}
+
+/// Declining the optional part of an ability leaves the rest of it: the cards are milled and
+/// the life is gained, the counters are put.
+#[test]
+fn no_to_a_you_may_skips_only_that_part() {
+    let top = ["Iron Hills Blacksmith", "Boltwave"];
+    let (g, _) = answers("Rapid Rescue", "mill two", &top, false, &[]);
+    assert_eq!((g.players[0].graveyard.len(), g.players[0].hand.len()), (2, 0));
+    assert_eq!(g.players[0].life, 42);
+    let (g, _) = answers("Rapid Rescue", "mill two", &top, false, &["Blacksmith"]);
+    assert_eq!((g.players[0].graveyard.len(), g.players[0].hand.len()), (1, 1));
+    assert_eq!(g.players[0].life, 42);
+
+    // Crawling Barrens: two counters either way, a creature only on yes.
+    for yes in [false, true] {
+        let (g, asked) = answers("Crawling Barrens", "elemental", &[], yes, &[]);
+        let x = g.perms.iter().find(|x| x.card == Some((0, 0))).unwrap();
+        assert_eq!((x.counters, x.is_creature()), (2, yes));
+        assert!(asked.len() == 1 && asked[0].contains("\"you may have it become"), "{asked:?}");
+    }
+    // Old Thrush: 2 life either way.
+    for yes in [false, true] {
+        let (g, asked) = answers("Old Thrush", "gain 2 life", &["Boltwave"], yes, &["Mountain"]);
+        assert_eq!(g.players[0].life, 42);
+        assert_eq!(*g.players[0].library.last().unwrap() == 1, yes);
+        assert_eq!(asked.len(), 1 + yes as usize, "{asked:?}");
+    }
+    // Way of the Paradox: nothing to ask, the life is gained.
+    let (g, asked) = answers("Way of the Paradox", "gain 1 life", &[], false, &[]);
+    assert_eq!((g.players[0].life, asked.len()), (41, 0));
+    // Chandra: the damage is what happens if you don't cast it.
+    for yes in [false, true] {
+        let (g, _) = answers(
+            "Chandra, Torch of Defiance",
+            "you may cast that card",
+            &["Iron Hills Blacksmith"],
+            yes,
+            &[],
+        );
+        assert_eq!(g.players[1].life, 38 + 2 * (on_table(&g, "Iron Hills Blacksmith") as i32));
+        if !yes {
+            assert_eq!((g.players[1].life, g.players[0].exile.len()), (38, 1));
+        }
+    }
+}
+
+/// "You may put ... from among them onto the battlefield": the player says which, or none.
+#[test]
+fn cards_put_onto_the_battlefield_from_the_top_are_picked() {
+    let top = ["Iron Hills Blacksmith", "Boltwave", "Quick-Draw Katana", "Hero in Training"];
+    // Genesis Wave with X = 3: any number of them.
+    let wave = |pick| answers("Genesis Wave", "any number of permanent", &top, false, pick).0;
+    let g = wave(&[]);
+    assert_eq!((g.players[0].graveyard.len(), on_table(&g, "Iron Hills Blacksmith")), (3, 0));
+    let g = wave(&["Katana"]);
+    assert_eq!((on_table(&g, "Quick-Draw Katana"), on_table(&g, "Iron Hills Blacksmith")), (1, 0));
+    let g = wave(&["Katana", "Blacksmith"]);
+    assert_eq!((on_table(&g, "Quick-Draw Katana"), on_table(&g, "Iron Hills Blacksmith")), (1, 1));
+    // Loot: one creature, or none.
+    let loot =
+        |pick| answers("Loot, Exuberant Explorer", "look at the top six", &top, false, pick).0;
+    let g = loot(&[]);
+    assert_eq!((on_table(&g, "Iron Hills Blacksmith"), on_table(&g, "Hero in Training")), (0, 1));
+    let g = loot(&["Hero in Training"]);
+    assert_eq!((on_table(&g, "Iron Hills Blacksmith"), on_table(&g, "Hero in Training")), (0, 2));
+    let g = loot(&["Blacksmith"]);
+    assert_eq!((on_table(&g, "Iron Hills Blacksmith"), on_table(&g, "Hero in Training")), (1, 1));
+    // Nick Fury: his counters come either way.
+    let fury = "Nick Fury, Agent of S.H.I.E.L.D.";
+    for (pick, katanas) in [(&[][..], 0), (&["Katana"][..], 1)] {
+        let (g, _) = answers(fury, "look at the top seven", &top, false, pick);
+        let x = g.perms.iter().find(|x| x.card == Some((0, 0))).unwrap();
+        assert_eq!((x.counters, on_table(&g, "Quick-Draw Katana")), (2, katanas));
+    }
+}
+
+/// Black Widow's exiled card: the counter, the spell or neither.
+#[test]
+fn black_widow_offers_the_counter_or_the_spell() {
+    for (pick, counters, life) in
+        [(&[][..], 0, 40), (&["counter"][..], 1, 40), (&["Cast"][..], 0, 37)]
+    {
+        let (g, asked) =
+            answers("Black Widow, Super Spy", "exile a nonland", &["Boltwave"], false, pick);
+        let x = g.perms.iter().find(|x| x.card == Some((0, 0))).unwrap();
+        assert_eq!((x.counters, g.players[1].life), (counters, life), "{asked:?}");
+    }
+}
+
+/// "It gains your choice of trample, hexproof, or haste": the player's choice.
+#[test]
+fn a_choice_of_keywords_is_asked_for() {
+    use super::compile::{DEATHTOUCH, HASTE, HEXPROOF, TRAMPLE};
+    for (pick, kw) in
+        [(&["trample"][..], TRAMPLE), (&["hexproof"][..], HEXPROOF), (&["haste"][..], HASTE)]
+    {
+        let (g, asked) = answers("Hungering Puppetbeast", "your choice of", &[], true, pick);
+        let x = g.perms.iter().find(|x| x.card == Some((0, 0))).unwrap();
+        for k in [TRAMPLE, HEXPROOF, HASTE] {
+            assert_eq!(x.has(k), k == kw, "{pick:?} {asked:?}");
+        }
+        assert_eq!((x.counters, asked.len()), (1, 1), "{asked:?}");
+    }
+    // Hunter's Axe: the equipped creature, as it attacks.
+    let db = db();
+    let d = prep(&[
+        db.get("Hunter's Axe").unwrap().clone(),
+        db.get("Hero in Training").unwrap().clone(),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let hero = put(&mut g, 0, 1);
+    let axe = put(&mut g, 0, 0);
+    let i = g.idx(axe).unwrap();
+    g.attach_to(i, hero);
+    g.active = 0;
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => {
+            Answer::Pick(options.iter().position(|o| o.contains("deathtouch")).into_iter().collect())
+        }
+        _ => Answer::Auto,
+    });
+    g.recalc();
+    let snap = perm(&g, hero);
+    g.emit_about(Ev::EachAttacker, 0, &snap);
+    g.run_pending();
+    assert!(perm(&g, hero).has(DEATHTOUCH) && !perm(&g, hero).has(TRAMPLE));
+}

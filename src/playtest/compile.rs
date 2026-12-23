@@ -4520,6 +4520,36 @@ fn one_attacker(trigger: &str) -> bool {
         && !trigger.contains(" alone")
 }
 
+/// Is "you may" the first thing the ability says to do ("When ~ enters, you may draw a card"),
+/// so that declining it declines the whole ability? In "Mill two cards. You may put a
+/// permanent card from among them into your hand. You gain 2 life" (Rapid Rescue) it isn't:
+/// the rest happens anyway.
+pub(crate) fn may_comes_first(text: &str) -> bool {
+    let Some(k) = text.find("you may ") else {
+        return true;
+    };
+    let before = &text[..k];
+    !(before.contains(". ") || before.contains(", then ") || before.ends_with(" and "))
+}
+
+/// The last effect of an ability whose other effects happen anyway ("Put two +1/+1 counters
+/// on ~. Then you may have it become a 0/0 Elemental creature": Crawling Barrens), when
+/// nothing else asks about it as it resolves. Its index.
+pub(crate) fn optional_last_effect(ab: &SimAbility) -> Option<usize> {
+    (ab.optional
+        && ab.pay.is_none()
+        && ab.effects.len() > 1
+        && !may_comes_first(&ab.text)
+        && [
+            "you may put a land card from your hand",
+            "you may have it become a",
+            "you may search your library for a basic land card",
+        ]
+        .iter()
+        .any(|w| ab.text.contains(w)))
+    .then(|| ab.effects.len() - 1)
+}
+
 /// The trigger of a triggered ability ("whenever a nontoken, non-Angel creature you control
 /// dies") without its effect.
 pub fn trigger_part(text: &str) -> &str {

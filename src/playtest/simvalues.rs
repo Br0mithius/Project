@@ -424,7 +424,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 64: Worlds Within Worlds exiles itself; a filter (Baxter Building) pays all the symbols it can
 //    in the payment planner's fallback too. vs SIM 63 (3f42d77): 0 of 10k
 //    league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 64;
+// 65: Nick Fury and Loot, Exuberant Explorer put the best card they find onto the battlefield (it
+//    was a random one: "the rest on the bottom in a random order" was read as the choice). In the
+//    Play tab, declining a "you may" skips only that part, and a choice of keywords is asked for.
+//    vs SIM 64 (7f2eb6c): league 1,201 / peer 731 of 10k logs change (7001 / 7002), no deck by
+//    more than 0.50 SE; Thanos 75 hero 19.28 vs 19.25 (9517).
+pub const SIM_VERSION: u32 = 65;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
