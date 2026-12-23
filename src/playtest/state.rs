@@ -1075,7 +1075,13 @@ pub struct RecalcState {
     settled: bool,
     /// The last call skipped its work (`Game::sba` reads it).
     skipped: bool,
-    /// The inputs as they were after the last run.
+    /// What the last run's board reads apart from the battlefield (`Game::recalc_reads`).
+    reads: u8,
+    /// Whose turn it was at the last run.
+    active: usize,
+    /// The life totals and enduring stories at the last run.
+    life: [(i32, bool); 8],
+    /// The inputs as they were after the last run whose board reads them (`READS_REST`).
     inputs: RecalcInputs,
     /// Scratch space: the results before a run.
     results: Vec<RecalcResult>,
@@ -2928,7 +2934,8 @@ impl<'a> Game<'a> {
     ///
     /// Most calls come when nothing has changed since the last one (state-based actions call
     /// it on every pass), so it does the work only if the battlefield was touched since its
-    /// last run (`Tracked`), if anything else it reads differs (`RecalcInputs`), or if that
+    /// last run (`Tracked`), if anything else this board's static abilities read differs
+    /// (`SimCard::static_reads`, `RecalcInputs`), or if that
     /// run still changed a result (a second run can then change more: an anthem that turns
     /// on a "power 4 or greater" condition). Otherwise the results already stand.
     pub fn recalc(&mut self) {
@@ -2946,13 +2953,22 @@ impl<'a> Game<'a> {
         {
             self.recalc_state.now = self.recalc_state.inputs.clone();
         }
-        // One pass compares the remembered inputs with the game, in place, and brings them
-        // up to date. (A copy of all the inputs on every call, compared afterwards, cost more
-        // time than the skipped runs saved.)
-        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
-        let same_inputs = inputs.sync(self);
-        self.recalc_state.inputs = inputs;
-        let skip = self.recalc_state.settled && !self.perms.touched() && same_inputs;
+        // The board says which of the rest matters: most have no static ability that reads
+        // anything but permanents, and then a drawn card or a lost life point changes nothing
+        // here. (Inputs nothing read are left as they were: a board that reads them now, and
+        // didn't at the last run, runs again rather than compare with old ones.)
+        let settled = self.recalc_state.settled && !self.perms.touched();
+        let reads = self.recalc_state.reads | self.lists_read();
+        let mut synced = false;
+        let skip = settled
+            && if reads & READS_REST != 0 {
+                synced = self.recalc_state.reads & READS_REST != 0;
+                synced && self.sync_recalc_inputs()
+            } else {
+                (reads & READS_TURN == 0 || self.recalc_state.active == self.active)
+                    && (reads & READS_LIFE == 0
+                        || self.recalc_state.life == self.life_totals())
+            };
         self.recalc_state.skipped = skip;
         if skip {
             #[cfg(any(test, feature = "verify-recalc"))]
@@ -3016,6 +3032,15 @@ impl<'a> Game<'a> {
         let mut before = std::mem::take(&mut self.recalc_state.results);
         before.clear();
         before.extend(self.perms.iter().map(RecalcResult::of));
+        let reads = self.recalc_reads();
+        self.recalc_state.reads = reads;
+        self.recalc_state.active = self.active;
+        if reads & READS_LIFE != 0 {
+            self.recalc_state.life = self.life_totals();
+        }
+        if reads & READS_REST != 0 && !synced {
+            self.sync_recalc_inputs();
+        }
         let rules = self.rules;
         let moved = self.recalc_run();
         let same = !moved
@@ -3028,10 +3053,8 @@ impl<'a> Game<'a> {
         self.recalc_state.results = before;
         self.recalc_state.settled = same;
         // (The run may have given a player an enduring story, which is an input too.)
-        if moved {
-            let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
-            inputs.sync(self);
-            self.recalc_state.inputs = inputs;
+        if moved && reads & READS_REST != 0 {
+            self.sync_recalc_inputs();
         }
         #[cfg(feature = "recalc-trace")]
         {
@@ -3039,6 +3062,49 @@ impl<'a> Game<'a> {
             self.recalc_state.seen = format!("{:?}", *self.perms);
         }
         self.perms.clear_touched();
+    }
+
+    /// Brings the remembered inputs up to date with the game; true if they already were. One
+    /// pass compares and keeps, in place. (A copy of all the inputs on every call, compared
+    /// afterwards, cost more time than the skipped runs saved.)
+    fn sync_recalc_inputs(&mut self) -> bool {
+        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
+        let same = inputs.sync(self);
+        self.recalc_state.inputs = inputs;
+        same
+    }
+
+    fn life_totals(&self) -> [(i32, bool); 8] {
+        let mut life = [(0, false); 8];
+        for (l, p) in life.iter_mut().zip(self.players.iter()) {
+            *l = (p.life, p.enduring_story);
+        }
+        life
+    }
+
+    /// What a run on this board reads apart from the battlefield (`READS_*`).
+    fn recalc_reads(&self) -> u8 {
+        self.perms.iter().fold(self.lists_read(), |m, x| {
+            let Some(r) = x.card else { return m };
+            let own = match x.tok {
+                Tok::None | Tok::Creature | Tok::Other => 0,
+                // (Its abilities are the token's, which nobody has sorted: `abilities_of`.)
+                t if token_abilities(t).iter().any(|a| matches!(a.trig, Trig::Static)) => READS_REST,
+                _ => 0,
+            };
+            m | own | self.card(r).static_reads
+        })
+    }
+
+    /// `READS_REST` if there is an emblem, or an effect kept in a list of its own that a run
+    /// applies ("equal to the number of cards in your hand", "for as long as ~ remains").
+    #[inline]
+    fn lists_read(&self) -> u8 {
+        let any = !self.ext.hand_power.is_empty()
+            || !self.ext.land_pt.is_empty()
+            || !self.ext.while_on.is_empty()
+            || self.players.iter().any(|p| !p.emblems.is_empty());
+        if any { READS_REST } else { 0 }
     }
 
     /// `recalc` is about to skip its work: check that doing it would change nothing.
@@ -3569,7 +3635,7 @@ impl<'a> Game<'a> {
             let (Some(r), Some(t)) = (x.card, x.attached.and_then(|id| self.idx(id))) else {
                 continue;
             };
-            if x.no_abilities {
+            if x.no_abilities || !self.card(r).gives_ward {
                 continue;
             }
             for a in &self.card(r).abilities {
@@ -3681,7 +3747,7 @@ impl<'a> Game<'a> {
         let mut group_wards: Vec<(usize, u8)> = Vec::new();
         for x in &self.perms {
             let Some(r) = x.card else { continue };
-            if x.no_abilities || x.blank {
+            if x.no_abilities || x.blank || !self.card(r).gives_group_ward {
                 continue;
             }
             for a in &self.card(r).abilities {
@@ -7580,7 +7646,7 @@ impl<'a> Game<'a> {
             if self.recalc_state.skipped && self.sba_quiet() {
                 #[cfg(test)]
                 SBA_SKIPS.with(|n| n.set(n.get() + 1));
-                if cfg!(debug_assertions) {
+                if cfg!(any(debug_assertions, feature = "verify-recalc")) {
                     let found = self.sba_check(true);
                     assert!(!found, "state-based actions skipped a check that finds something");
                     return false;
@@ -7595,9 +7661,8 @@ impl<'a> Game<'a> {
     }
 
     /// Nothing `sba` reads was touched since its last check found nothing.
-    /// (The players' mark is a backstop: the player values the checks read, such as life and
-    /// poison, are `recalc` inputs too, so a change to one makes `recalc` run, which touches
-    /// the battlefield. No test can tell it apart today.)
+    /// (The players' mark covers the player values the checks read, such as life and poison:
+    /// a change to one makes `recalc` run only on a board that reads it.)
     #[inline]
     fn sba_quiet(&self) -> bool {
         !self.perms.touched_since_sba()

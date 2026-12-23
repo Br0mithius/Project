@@ -4360,6 +4360,13 @@ pub struct SimCard {
     /// The same for abilities that work from the graveyard.
     pub gy_ev_mask: u32,
     pub has_static: bool,
+    /// What its static abilities read apart from the battlefield (`READS_*`):
+    /// `Game::recalc` compares only what a card in play reads.
+    pub static_reads: u8,
+    /// It has a static ability that gives ward to the creature it's attached to, or to
+    /// "artifacts and creatures you control" (`Game::recalc` looks at no other card's).
+    pub gives_ward: bool,
+    pub gives_group_ward: bool,
     /// Counters it enters with: (kind - "+1/+1", "shield", other names -, amount, condition).
     pub enters_counters: Vec<(String, EntersCounters, Cond)>,
     /// Power and/or toughness defined by a count ("*/*": Crusader of Odric, Tarmogoyf).
@@ -7675,6 +7682,9 @@ pub fn compile(card: &Card) -> SimCard {
         ev_mask: 0,
         gy_ev_mask: 0,
         has_static: false,
+        static_reads: 0,
+        gives_ward: false,
+        gives_group_ward: false,
         enters_counters: enters_counters(&own_text),
         cda: cda_of(&own_text),
         spell_targets: 0,
@@ -7789,7 +7799,179 @@ pub fn compile(card: &Card) -> SimCard {
         _ => m,
     });
     sc.has_static = both().any(|a| a.trig == Trig::Static);
+    let statics = || sc.abilities.iter().filter(|a| a.trig == Trig::Static);
+    let gives_ward = statics().any(|a| {
+        (a.text.starts_with("equipped creature") || a.text.starts_with("enchanted creature"))
+            && a.text.ward().is_some()
+    });
+    let gives_group_ward = statics()
+        .any(|a| has!(a.text, "artifacts and creatures you control have ward {"));
+    // (Every ability it can have in play: its own, and its back face's of any kind.)
+    let back = sc.back.iter().flat_map(|b| b.abilities.iter());
+    let mut reads = sc.abilities.iter().chain(back).fold(0, |m, a| m | a.static_reads());
+    if sc.cda.as_ref().is_some_and(|c| !counts_only_the_board(&c.phrase)) {
+        reads |= READS_REST;
+    }
+    sc.static_reads = reads;
+    sc.gives_ward = gives_ward;
+    sc.gives_group_ward = gives_group_ward;
     sc
+}
+
+/// `SimCard::static_reads`: whose turn it is.
+pub const READS_TURN: u8 = 1;
+/// `SimCard::static_reads`: the players' life totals and enduring stories.
+pub const READS_LIFE: u8 = 4;
+/// `SimCard::static_reads`: anything else that isn't on the battlefield (hands, graveyards,
+/// what happened this turn).
+pub const READS_REST: u8 = 2;
+
+/// Is what `Game::count_of` counts for this phrase on the battlefield for certain ("creature
+/// you control", not "card in your hand")? A word that may lead anywhere else says no.
+fn counts_only_the_board(phrase: &str) -> bool {
+    ![
+        "opponent",
+        "player",
+        "graveyard",
+        "hand",
+        "library",
+        "exile",
+        "this way",
+        "this turn",
+        "spell",
+        "card",
+        "draw",
+        "life",
+    ]
+    .iter()
+    .any(|w| phrase.contains(w))
+}
+
+impl SimAbility {
+    /// What `Game::recalc` may read for this ability that isn't on the battlefield
+    /// (`SimCard::static_reads`): nothing unless it is a static ability.
+    fn static_reads(&self) -> u8 {
+        if self.trig != Trig::Static {
+            return 0;
+        }
+        // (The abilities layer 4 looks for by their words: `Game::recalc_layer4`.)
+        let mut used = has!(self.text, "is all creature types")
+            || has!(self.text, " in addition to its other types");
+        let mut reads = 0;
+        for e in &self.effects {
+            let to = match e {
+                Effect::Pump { to, .. } | Effect::Shrink { to, .. } | Effect::Grant { to, .. } => to,
+                Effect::Lock { target, .. } => target,
+                _ => continue,
+            };
+            used = true;
+            // ("With mana value X or less": the X of the spell resolving.)
+            if to.restr.has(crate::restrict::MV_LE_X) {
+                reads |= READS_REST;
+            }
+        }
+        // Thorin Oakenshield's wards (`Game::recalc_story`).
+        if has!(self.text, "artifacts and creatures you control have ward {") {
+            used = true;
+            reads |= READS_LIFE;
+        }
+        // (Any other static, a cost or a permission, does nothing in a run: whether its
+        // condition holds doesn't matter there.)
+        if !used {
+            return 0;
+        }
+        let counted = [self.text.for_each(), self.text.for_every().map(|x| x.1)];
+        if counted.into_iter().flatten().any(|what| !counts_only_the_board(what)) {
+            reads |= READS_REST;
+        }
+        reads | self.cond.reads()
+    }
+}
+
+impl Cond {
+    /// What `Game::cond_holds` reads for this condition apart from the battlefield
+    /// (`READS_*`). Every condition is listed: a new one doesn't compile until it says.
+    /// When in doubt, `READS_REST`. Tests check every skipped `recalc`.
+    fn reads(&self) -> u8 {
+        match self {
+            Cond::Not(c) => c.reads(),
+            Cond::MyTurn | Cond::NotMyTurn => READS_TURN,
+            Cond::LifeAtLeast(_) | Cond::LifeAboveStart(_) | Cond::Storied => READS_LIFE,
+            // Never true there, whatever the game holds.
+            Cond::Always
+            | Cond::Teamwork
+            | Cond::Gift
+            | Cond::CastFromGraveyard
+            | Cond::Kicked
+            | Cond::XAtLeast(_)
+            | Cond::SubjectBigger
+            | Cond::SubjectWasAttacking
+            | Cond::SubjectHurtBySource
+            | Cond::NthResolution(_) => 0,
+            // Permanents alone.
+            Cond::Equipped
+            | Cond::ControlPower(_)
+            | Cond::ControlToughness(_)
+            | Cond::ControlLands(_)
+            | Cond::Control(..)
+            | Cond::NoPlaneswalker
+            | Cond::HasPlaneswalker
+            | Cond::NotPrepared
+            | Cond::NotToken
+            | Cond::CountersAtLeast(_)
+            | Cond::PowerAtMost(_)
+            | Cond::HasShield
+            | Cond::Treasures(_)
+            | Cond::ControlCount(..)
+            | Cond::TotalPower(_)
+            | Cond::PowerAtLeast(_)
+            | Cond::SourceNotCreature
+            | Cond::SourceSubtype(_)
+            | Cond::JaceLoyalty(_)
+            | Cond::AnyPermanentColor(_)
+            | Cond::OtherCountersAtLeast(_)
+            | Cond::SourceAttacking
+            | Cond::SourceHitThisTurn
+            | Cond::SourceNeverHit
+            | Cond::AttacksAlone
+            | Cond::AttackersAtLeast(_)
+            | Cond::AttackedOrEntered(_)
+            | Cond::TypeEnteredThisTurn(_)
+            | Cond::AttackerSubtype(_)
+            | Cond::AttackingPower(_)
+            | Cond::ControlOtherPower(_)
+            | Cond::CounteredThisTurn
+            | Cond::HadOtherCounters
+            | Cond::Harnessed => 0,
+            Cond::AttackedThisTurn
+            | Cond::CreatureDiedThisTurn
+            | Cond::Graveyard(..)
+            | Cond::OpponentLostLife
+            | Cond::DrawnThisTurn(_)
+            | Cond::GainedLife
+            | Cond::NoSpellsThisTurn
+            | Cond::CreaturesDied(_)
+            | Cond::OpponentCastSpell
+            | Cond::OpponentLostLifeLastTurn
+            | Cond::OpponentLifeExactly(_)
+            | Cond::LoyaltyActivated
+            | Cond::Scried
+            | Cond::CanBeholdJace
+            | Cond::OpponentNoncombatDamaged
+            | Cond::TreasureSpent
+            | Cond::LoyaltyCostAtLeast(_)
+            | Cond::GraveyardTypes(..)
+            | Cond::LastLeftWasYours
+            | Cond::CounteredMvAtMost(_)
+            | Cond::TargetIs(_)
+            | Cond::WasCast
+            | Cond::TappedCreatureToTarget
+            | Cond::AttackingCreatureToTarget(_)
+            | Cond::GainedLifeAtLeast(_)
+            | Cond::CastNoncreatureThisTurn
+            | Cond::Chance(_) => READS_REST,
+        }
+    }
 }
 
 pub use crate::value::effect_value;
