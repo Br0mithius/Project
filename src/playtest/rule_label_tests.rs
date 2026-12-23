@@ -1729,3 +1729,23 @@ fn uldaros_leaves_a_spell_without_a_target_in_the_graveyard() {
         assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "the Cub's copy");
     }
 }
+
+/// Undying Malice, Multiply by Zero and Perfected Theory need a creature to target (CR
+/// 601.2c), either side's.
+#[test]
+fn creature_spells_read_as_rules_need_a_target() {
+    let db = db();
+    let cards = ["Undying Malice", "Multiply by Zero", "Perfected Theory"];
+    let mut list: Vec<Card> = cards.iter().map(|n| db.get(n).unwrap().clone()).collect();
+    list.push(card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))));
+    let d = prep(&list);
+    for side in [None, Some(0), Some(1)] {
+        let mut g = game(&[&d, &d]);
+        if let Some(p) = side {
+            put(&mut g, p, 3);
+        }
+        for (c, name) in cards.iter().enumerate() {
+            assert_eq!(g.free_cast_legal(0, (0, c as u16)), side.is_some(), "{name} {side:?}");
+        }
+    }
+}
