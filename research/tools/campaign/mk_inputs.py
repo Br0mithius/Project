@@ -7,7 +7,7 @@ Writes <campaign dir>/inputs/: data/ (data/cards.json, data/peer_field.txt and
 research/s6_setup/{rules,table,avoid,unavailable}), decks/ (the league decks from league_data/decks,
 the owner's Thanos list (default: Dec 17) as owner_Thanos_75, and each peer-field deck as peer_<commander>),
 collection.txt (Brom's pool, data/collection.txt), DECKS.txt (`--typical 5 --typical-seed N`, Thanos
-decks first; Javi `--colours WBG` as before) and SHA256SUMS. Same layout as campaign_ec72db5, whose
+decks first; Javi `--colours WBG` as before), LANDS.txt (the owner's deck, for stage "lands") and SHA256SUMS. Same layout as campaign_ec72db5, whose
 script was lost with its container.
 
 Stops if a deck has a card that cards.json lacks, or isn't 75 cards with its commander, or if the
@@ -66,6 +66,9 @@ with open(os.path.join(inp, "DECKS.txt"), "w") as f:
     for r in rows:
         extra = "--colours WBG " if r == "league_Javi" else ""
         f.write(f"{r}\t{extra}{opts}\n")
+with open(os.path.join(inp, "LANDS.txt"), "w") as f:
+    f.write("# deck<TAB>label of its land rows (measure_lands adds \" [land vs basic]\")\n")
+    f.write("owner_Thanos_75\tThanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%)\n")
 files = []
 for root, _, fs in os.walk(inp):
     for x in fs:

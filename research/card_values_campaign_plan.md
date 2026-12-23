@@ -1,7 +1,7 @@
 # Next card-value campaign: plan (pre-registered 23 Dec 2026, before any game of it)
 
 The shipped card values were measured on SIM 22, plus a planeswalker top-up on SIM 30. Since then
-the opponents' decks were rebuilt, 48 cards were fixed to do what they say, and most cards choose
+the opponents' decks were rebuilt, 58 cards were fixed to do what they say, and most cards choose
 their targets earlier. The SIM 32 campaign (campaign_a043502, PR 171) made better decks for the
 general panel (+0.41 ± 0.08 over 12 seeds) but a worse Thanos draft (-0.53 ± 0.09, paired), so it
 never shipped. This plan aims at that failure.
@@ -12,8 +12,12 @@ adds none: for bots it only makes Burglar's Plot respect protection and lets Spe
 more permanents). Copy this plan to the campaign's README, and note there anything that changed.
 Nothing below changes after the first game.
 
+**One commit** for everything: every stage, the bench and the gate, for main's values too, run on the
+commit named in the campaign's README. Fixes that land on main during the campaign wait for the next
+one. If main has moved to a new SIM by the time of the review, the reviewer's seeds run on that main.
+
 ## What is different this time
-1. **Fixed cards start afresh.** `research/data/effect_changes.tsv` lists 48 cards that did nothing,
+1. **Fixed cards start afresh.** `research/data/effect_changes.tsv` lists 58 cards that did nothing,
    less, more or something else before a fix. `export_values.py --changes` leaves out their values
    from before it. The old `--zmax 3` rule can't do this: with errors of 0.4 a card that gained a
    full point still counts as unchanged, and its old value drags the new one down. They also get
@@ -36,14 +40,17 @@ Nothing below changes after the first game.
 | 1 | all | every legal card | 500 | 100 |
 | 2 | all | `stage2_pick.py s1 picks2 --also research/data/effect_changes.tsv` | 1,500 | 101 |
 | 3 | owner_Thanos_75 | `owner_pick.py pool` | 16,000 | 102 |
+| lands | owner_Thanos_75 | his nonbasic lands and those of his pool | 12,000 per opponent set | fixed |
 | 4 | owner_Thanos_75 | `owner_pick.py contenders ... --also <differing cards>`, on an export of stages 1-3 | 32,000 | 103 |
 
 The differing cards are those in one but not all of: main's draft, the stage 1-3 export's draft, and
 the tested list (`builder_gate` prints both differences). Its games for that use seed 1300, and
 their win rates decide nothing.
 
-About 7 hours of runner time in all, estimated from a 1,000-game local run of the measuring tool
-(about 2.4 s per card on 4 cores).
+The lands stage is there for Baxter Building, which is in Brom's list and was fixed in SIM 63 and 64.
+`--changes` doesn't touch land rows, but this stage's rows replace the old ones of the same land.
+
+About 9 hours of runner time in all, at about 2.4 s per card per 1,000 games on 4 cores.
 
 ## Export
     export_values.py --commit <new> --sim <SIM> --changes research/data/effect_changes.tsv
@@ -52,18 +59,30 @@ About 7 hours of runner time in all, estimated from a 1,000-game local run of th
         --center <new> --group ec72db5+07f4923
 
 All stages, one export, called **N**. The SIM 32 rows join the pool: they were a sound measurement,
-and only the draft they led to failed. The fallback **F** is N with the owner_Thanos_75 rows of
-main's file in place of N's.
+and only the draft they led to failed.
+
+The fallback **F** keeps main's values for Thanos and takes N's for every other commander:
+
+    values_fallback.py <main's values> <N> "Thanos, the Mad Titan" <F>
+
+- It covers both Thanos decks, owner_Thanos_75 and peer_Thanos_the_Mad_Titan, because the builder
+  counts both as his own.
+- The kept rows get N's version stamp. Per card the builder reads only the newest version's rows, so
+  rows left at the old stamp would be ignored.
+- Cards in `effect_changes.tsv` take N's value in F too, moved by the deck's average difference
+  between main and N so that both sets share a zero. No value from before a fix comes back.
+- Land rows are N's.
 
 ## Tests, decided now
 - **Bench** (general): `builder_bench` 1,000 games, all commanders, values file against main's,
-  paired; the seed is the unit.
+  paired; the seed is the unit. Over 8 seeds the bar is
+  t >= 2.84 (7 degrees of freedom), which is a one-sided error of 1.25% for each of the two chances.
 - **Thanos gate**: `builder_gate` 6,000 games on Brom's pool against his tested list, **paired**
   (values file minus main's, same seed). It passes if both drafts are the same deck, or if the mean
-  over the seeds has mean + 2 se >= 0 and mean - 1.645 se >= -0.25.
+  over the seeds has mean + 2 se >= 0 and mean - 2.02 se >= -0.25 (one-sided 95%, 5 degrees of freedom).
 
-1. N: bench seeds 1001-1008, gate seeds 1301-1306. Ships if the bench gain has z >= 2.24 (two
-   chances, Bonferroni) and the gate passes.
+1. N: bench seeds 1001-1008, gate seeds 1301-1306. Ships if the bench clears its bar and
+   the gate passes.
 2. F, only if N passes the bench and fails the gate: bench seeds 1009-1016, gate seeds 1307-1312,
    same bars.
 3. Neither passes: main keeps its values, and the result is written up as it is. No third export.
@@ -72,6 +91,6 @@ Either one also needs the independent review, with the reviewer's own fresh seed
 gate from 1313); those are the headline numbers.
 
 ## What to expect
-At a seed-to-seed spread of 0.4 the 8 bench seeds find a gain of about 0.45 four times in five.
+At a seed-to-seed spread of 0.4 the 8 bench seeds find a gain of about 0.55 four times in five.
 After stage 4 a contender's error in Brom's deck is about 0.09 from the new games alone, so two
 cards 0.3 apart can be told apart; closer ones can't, and swapping them costs little.

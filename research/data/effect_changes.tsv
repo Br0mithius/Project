@@ -10,6 +10,14 @@ sim	card	what
 23	Shuri, Wakandan Inventor	a copy takes every copiable value
 23	Absorbing Man	a copy takes every copiable value
 23	Taskmaster, Mercenary Mimic	a copy takes every copiable value
+23	Boughside Wanderers	takes only a permanent card, not any card
+24	Arc Reactor	improvise taps artifact creatures too
+24	Ironheart, Clever Champion	improvise taps artifact creatures too
+24	M.O.D.O.K.	no longer activated on other players' turns
+24	Rescue Girl, First Responder	no longer activated on other players' turns
+24	Snowslope Hunter	no longer activated on other players' turns
+24	Scientist Supreme of A.I.M.	no longer activated on other players' turns
+24	Wishclaw Talisman	no longer activated on other players' turns
 27	Theorist's Proxy	the next spell can't be countered
 28	Puppet Crafting	adds Construct
 28	Sorcerous Spyglass	also stops abilities in graveyards and hands
@@ -48,6 +56,8 @@ sim	card	what
 63	Loot, the Nexus	pays several symbols of one colour
 63	New Horizons	its two mana are one colour
 63	Ramos, Dragon Engine	two mana of each colour, not ten of any
+63	Kwia Vigorbloom	its Lotus tokens pay several symbols of one colour
+63	Baxter Building	its filter pays several symbols (a land: measured again in the lands stage)
 64	Worlds Within Worlds	exiles itself
 65	Nick Fury, Agent of S.H.I.E.L.D.	takes the best card, not a random one
 65	Loot, Exuberant Explorer	takes the best card, not a random one
