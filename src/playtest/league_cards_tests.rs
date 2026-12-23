@@ -224,7 +224,36 @@ fn token_makers_on_phases() {
     assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.is(T_LAND) && x.is_creature()));
     assert_eq!(g.mana_available(0), 0, "summoning sick");
     g.perms.iter_mut().for_each(|x| x.sick = false);
+    let mut plain = 0.0;
     assert_eq!(g.sources(0).iter().map(|s| (s.1, s.2)).collect::<Vec<_>>(), [(0b10000, 1); 2], "each taps for green");
+    assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.subtypes == ["tentacle", "forest"]));
+    let t = g.perms.iter().position(|x| x.is_token()).unwrap();
+    g.perms[t].no_abilities = true;
+    assert_eq!(g.sources(0).len(), 1, "one that lost its abilities makes no mana");
+    g.perms[t].no_abilities = false;
+    // Paid with the Forest first: a creature that can attack is tapped last.
+    let forest = put(&mut g, 0, 0);
+    let cub = g.players[0].cards[CUB as usize].cost.clone();
+    let cost = Mana { generic: 0, ..cub };
+    assert!(g.pay(0, &cost));
+    assert!(perm(&g, forest).tapped);
+    assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| !x.tapped));
+    // As threatening as other 3/3s, and lands besides.
+    for types in [0, T_LAND] {
+        let mut h = table(&d, 0);
+        for _ in 0..4 {
+            let t = token(&mut h, 1, 3);
+            let i = h.idx(t).unwrap();
+            h.perms[i].types |= types;
+        }
+        h.recalc();
+        let v = ai::threat(&h, 1);
+        if types == 0 {
+            plain = v;
+        } else {
+            assert_eq!(v, plain, "land creatures are creatures");
+        }
+    }
 
     let mut g = table(&d, 1);
     put(&mut g, 0, 8);
@@ -408,6 +437,7 @@ fn land_searches_find_what_they_say() {
     g.players[0].library = vec![1, 0, 1];
     put(&mut g, 0, 7);
     assert_eq!((count(&g, 0, 0), count(&g, 0, 1)), (1, 0), "a Forest card");
+    assert!(g.fetchable(&g.players[0].cards[1], true), "the next search finds a Plains again");
     assert!(g.perms.iter().filter(|x| x.is(T_LAND)).all(|x| !x.tapped));
 
     let mut g = table(&d, 1);
@@ -444,7 +474,7 @@ fn hapatra_and_zegana_count_right() {
     let d = deck(&["Hapatra, the Desert Fang", "Prime Speaker Zegana", "Pelakka Wurm"]);
     let mut g = game(&[&d, &d, &d]);
     g.active = 0;
-    g.players[0].graveyard = vec![CUB, RITE];
+    g.players[0].graveyard = vec![0, CUB, RITE, 0];
     let a = put(&mut g, 1, 9);
     let b = put(&mut g, 2, 9);
     put(&mut g, 0, 7);
@@ -525,7 +555,7 @@ fn wardens_of_the_cycle_need_a_death() {
 
 #[test]
 fn sagas_of_the_league() {
-    let d = deck(&["Burn, Burn, Tree and Fern", "Origin of the Avengers", "Hero in Training", "Pelakka Wurm", "Hedron Archive"]);
+    let d = deck(&["Burn, Burn, Tree and Fern", "Origin of the Avengers", "Hero in Training", "Pelakka Wurm", "Hedron Archive", "Pet Avengers", "Captain America, Super-Soldier"]);
     let mut g = table(&d, 0);
     let wurm = put(&mut g, 1, 10);
     let archive = put(&mut g, 1, 11);
@@ -540,11 +570,22 @@ fn sagas_of_the_league() {
     trigger(&mut g, saga, "hero creature card");
     assert_eq!((count(&g, 0, 9), count(&g, 0, CUB)), (1, 0), "a Hero of mana value 3");
     let n = drawn(&g, 0);
-    g.players[0].hand = vec![CUB];
+    g.players[0].hand = vec![CUB, 12];
     trigger(&mut g, saga, "hero creature card");
-    assert_eq!(drawn(&g, 0), n + 1, "none: a card");
+    assert_eq!((drawn(&g, 0), count(&g, 0, 12)), (n + 1, 0), "a Hero of mana value 4: a card");
     trigger(&mut g, saga, "each creature you control");
     assert_eq!(g.perms.iter().filter(|x| x.is_creature() && x.counters == 1).count(), 1);
+    // The bot takes its best Hero, wherever it is in the hand.
+    let value = |i: usize| table(&d, 0).players[0].cards[i].value;
+    let best = if value(9) > value(13) { 9 } else { 13 };
+    assert_ne!(value(9), value(13));
+    for hand in [vec![9, 13], vec![13, 9]] {
+        let mut g = table(&d, 0);
+        let saga = put(&mut g, 0, 8);
+        g.players[0].hand = hand;
+        trigger(&mut g, saga, "hero creature card");
+        assert_eq!(count(&g, 0, best), 1);
+    }
 }
 
 #[test]

@@ -5039,3 +5039,32 @@ fn uldaros_exiles_a_card_whose_copy_cannot_be_cast() {
     assert!(!g.log.as_ref().is_some_and(|l| l.iter().any(|x| x.contains("casts a copy"))));
     assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "the amassed Army: {:?}", g.log);
 }
+
+/// Origin of the Avengers II: "you may put a Hero ... onto the battlefield. If you don't, draw a
+/// card". The card pick is the only question; picking none draws.
+#[test]
+fn declining_the_hero_draws_a_card() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Plains", 'W'),
+        db.get("Origin of the Avengers").unwrap().clone(),
+        db.get("Hero in Training").unwrap().clone(),
+    ]);
+    for take in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let id = put(&mut g, 0, 1);
+        g.players[0].hand = vec![2];
+        g.players[0].library = vec![0; 5];
+        let asks = human(&mut g, move |ask, _| match ask {
+            Ask::Pick { .. } => Answer::Pick(if take { vec![0] } else { vec![] }),
+            Ask::YesNo { .. } => Answer::Yes(false),
+            _ => Answer::Pass,
+        });
+        fire(&mut g, id, "hero creature card");
+        assert_eq!(asks.borrow().len(), 1, "one question");
+        assert_eq!(named(&g, 0, "Hero in Training"), usize::from(take));
+        // (The Hero draws one itself as it enters.)
+        assert_eq!(g.players[0].hand, if take { vec![0] } else { vec![2, 0] });
+    }
+}
