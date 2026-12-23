@@ -5611,3 +5611,61 @@ fn a_person_may_answer_with_bolt_bend() {
     let (g, _, asked) = play(4, false, "");
     assert_eq!((g.players[0].life, g.players[1].life, asked.len()), (40, 37, 1), "{asked:?}");
 }
+
+/// Bolt Bend is for "a single target": not offered when the spell has two, or against
+/// nothing it could move to; it is offered for a small creature too, and never at the
+/// permanent whose "other target" it is.
+#[test]
+fn bolt_bend_is_for_a_single_target() {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    // Player 1 resolves the spell or trigger of `card` at player 0, who holds Bolt Bend. Has
+    // each player a Hero; returns what was asked about Bolt Bend.
+    let asked = |card: &str, hero: bool| -> Vec<String> {
+        let d = prep(&[
+            Card::basic_land("Mountain", 'R'),
+            spare("Bolt Bend"),
+            spare("Hero in Training"),
+            spare(card),
+        ]);
+        let mut g = game(&[&d, &d]);
+        g.active = 1;
+        for _ in 0..4 {
+            put(&mut g, 0, 0);
+        }
+        if hero {
+            put(&mut g, 0, 2);
+        }
+        put(&mut g, 1, 2);
+        for p in 0..2 {
+            g.players[p].library = vec![0; 8];
+        }
+        g.players[0].hand = vec![1, 0, 0];
+        g.players[1].hand = vec![3];
+        let log: Log = Default::default();
+        let l = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(options.join(", "));
+                Answer::Pick(vec![])
+            }
+            Ask::YesNo { prompt, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(prompt.clone());
+                Answer::Yes(false)
+            }
+            _ => Answer::Auto,
+        });
+        assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+        g.run_pending();
+        let v = log.borrow().clone();
+        v
+    };
+    // One target, a 2/2: asked, and the new target may be the caster's.
+    let one = asked("Hero's Downfall", true);
+    assert_eq!(one, ["Hero in Training 2/2 (P1)"]);
+    // An opponent and their creature: two targets. The opponent alone: one.
+    assert_eq!(asked("Cloak and Dagger, Entwined", true), Vec::<String>::new());
+    // "One other target nonland permanent": not the enchantment itself.
+    let plan = asked("Plan for All Outcomes", true);
+    assert!(!plan.is_empty() && plan.iter().all(|o| !o.contains("Plan")), "{plan:?}");
+}

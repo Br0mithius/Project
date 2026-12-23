@@ -1336,7 +1336,9 @@ impl<'a> Game<'a> {
         // ("4 damage to any target and 3 damage to each of up to two other targets" -
         // Drakuseth: other than the first target, `GameExtra::not_targets`; the source may be one.)
         let another = t.other && !does.contains("damage to any target and ")
-            || does.contains(word) && !t.mass;
+            || does.contains(word) && !t.mass
+            // ("The owner of up to one other target nonland permanent": Plan for All Outcomes.)
+            || does.contains("up to one other target") && does.matches("target").count() == 1 && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
         // (Asked once here, not once per permanent below.)
@@ -2736,35 +2738,13 @@ impl<'a> Game<'a> {
         )
     }
 
-    /// The player "target opponent loses 2 life" or "target player mills three cards"
-    /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
-    /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
-    /// yet); otherwise chosen now.
-    fn player_target(
-        &mut self,
-        ctx: &Ctx,
-        choose: impl FnOnce(&Self) -> Option<usize>,
-    ) -> Option<usize> {
-        if !self.ext.announcing && self.ext.stored_targets.is_some() {
-            if let Some(ids) = self.take_stored_slot() {
-                // Still legal (CR 608.2b): in the game, and not a player who gained
-                // hexproof against this ability's controller ("you have hexproof").
-                let now = ids
-                    .first()
-                    .and_then(|&id| subject_player(id))
-                    .filter(|&o| self.players.get(o).is_some_and(|p| p.alive))
-                    .filter(|&o| o == ctx.ctrl || !self.player_hexproof(o));
-                if now.is_none() && !ids.is_empty() {
-                    self.note(|| "    (its target is gone or no longer legal)".into());
-                }
-                return now;
-            }
-        }
-        let mut pick = choose(self);
+    /// The player a spell or ability aimed at player `o` hits after `o` has had the chance to
+    /// change its target: `o`, or the new target.
+    fn redirected_player(&mut self, ctx: &Ctx, o: usize) -> usize {
         // Bolt Bend in the targeted player's hand: a harmful spell or ability aimed at them
         // goes to another legal target - another opponent for "target opponent", else its
         // own controller (CR 115.7).
-        if let Some(o) = pick.filter(|&o| o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o)) {
+        if o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o) && self.ext.target_total <= 1 {
             let t = ctx.text;
             // (Face Yourself only looks at that player's creatures: its "sacrifice" is the
             // copies' own.)
@@ -2786,9 +2766,43 @@ impl<'a> Game<'a> {
                 let by = if self.is_human(o) { self.source_label(ctx) } else { String::new() };
                 if ai::redirect_player(self, o, ctx.ctrl, alt, &by) {
                     self.note(|| format!("  -> its target becomes P{}", alt));
-                    pick = Some(alt);
+                    self.actor = ctx.ctrl as u8;
+                    self.emit(Ev::Targeted, alt, None);
+                    return alt;
                 }
             }
+        }
+        o
+    }
+
+    /// The player "target opponent loses 2 life" or "target player mills three cards"
+    /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
+    /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
+    /// yet); otherwise chosen now.
+    fn player_target(
+        &mut self,
+        ctx: &Ctx,
+        choose: impl FnOnce(&Self) -> Option<usize>,
+    ) -> Option<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                // Still legal (CR 608.2b): in the game, and not a player who gained
+                // hexproof against this ability's controller ("you have hexproof").
+                let now = ids
+                    .first()
+                    .and_then(|&id| subject_player(id))
+                    .filter(|&o| self.players.get(o).is_some_and(|p| p.alive))
+                    .filter(|&o| o == ctx.ctrl || !self.player_hexproof(o));
+                if now.is_none() && !ids.is_empty() {
+                    self.note(|| "    (its target is gone or no longer legal)".into());
+                }
+                return now.map(|o| self.redirected_player(ctx, o));
+            }
+        }
+        let mut pick = choose(self);
+        // (Announced: the player answers as it resolves, `redirected_player` above.)
+        if !self.ext.announcing {
+            pick = pick.map(|o| self.redirected_player(ctx, o));
         }
         if self.ext.announcing {
             if let Some(o) = pick {
@@ -2872,7 +2886,8 @@ impl<'a> Game<'a> {
         // "Change the target of target spell or ability with a single target" (Bolt
         // Bend): the owner sends it at something of the caster's (or another
         // opponent's) instead.
-        if harmful && n == 1 {
+        // (One target in all, not one in this part of the ability.)
+        if harmful && n == 1 && self.ext.target_total <= 1 {
             let mut alts = self.candidates(ctx, t, true);
             if t.whose == Whose::Any {
                 alts.extend(self.candidates(ctx, t, false));
@@ -3163,6 +3178,14 @@ impl<'a> Game<'a> {
         // (A triggered ability that announced its own: `run_pending` hands them over.)
         let own = self.ext.ability_stored.take();
         let stored = if mine { self.ext.spell_targets.take() } else { own };
+        // How many different targets were announced in all.
+        let total = stored.as_ref().map_or(0, |a| {
+            let mut ids: Vec<u32> = a.slots.iter().flatten().copied().collect();
+            ids.sort_unstable();
+            ids.dedup();
+            ids.len()
+        });
+        let outer_total = std::mem::replace(&mut self.ext.target_total, total);
         let outer_stored = std::mem::replace(&mut self.ext.stored_targets, stored);
         // A trigger that targeting sets off ("whenever you cast a spell that targets",
         // ward) can resolve while a spell is still being announced: it resolves for real.
@@ -3186,6 +3209,7 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.stored_targets = outer_stored;
+        self.ext.target_total = outer_total;
         self.ext.announcing = outer_announcing;
         self.ext.announce_out = outer_out;
         if let (Some(w), Some(live)) = (self.ext.cast_watch.as_mut(), was_live) {

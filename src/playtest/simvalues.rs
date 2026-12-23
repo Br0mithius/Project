@@ -432,7 +432,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 66: Speedball's controller may choose new targets for a spell that targets him (a bot sends an
 //    opponent's harmful spell at the best permanent that isn't its own). No league or peer deck
 //    holds him. vs SIM 65 (c62be55): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 66;
+// 67: Bolt Bend answers only what has one target in all (bots sent away one of two), and a spell
+//    aimed at a player as it resolves, not as it is cast; Plan for All Outcomes can't choose
+//    itself. No league or peer deck holds them. vs SIM 66 (2923ae3): 0 of 10k league and 10k
+//    peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 67;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
