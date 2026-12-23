@@ -451,3 +451,5 @@ identity	7827	7828	SIM 71 at 0b277d7 (reviewer): league and peer logs vs main 34
 gate	1130	1131	SIM 71 at 0b277d7 (reviewer): Thanos 75 paired gate vs main 348bf0d	2026-12-23	-0.81/-0.52 vs -0.84/-0.60
 hero	9532	9532	SIM 71 at 0b277d7 (reviewer): Thanos 75 hero vs main 348bf0d	2026-12-23	18.86 vs 18.92 (se 0.28)
 hero	9533	9533	SIM 71 at 0b277d7 (reviewer): Andrew hero vs main 348bf0d	2026-12-23	8.20 vs 7.95 (se 0.19)
+checked	9560	9560	SIM 73 (author): checked build, Thanos 75 with Darksteel Colossus, Progenitus, Garruk, Veiled Butcher, Necrodominance and Biogenic Upgrade as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
+fuzz	787	787	SIM 73 (author): checked human_fuzz 300, the same list with Andrew, Thomas and Spencer	2026-12-23	0 failures

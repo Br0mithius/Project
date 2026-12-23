@@ -462,7 +462,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    is a creature is dealt damage both ways (CR 120.3c).
 //    vs SIM 70 (348bf0d): 5,113 of 10k league and 3,108 of 10k peer logs change (7001 / 7002);
 //    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
-pub const SIM_VERSION: u32 = 71;
+// 73: Darksteel Colossus and Progenitus, on their way to a graveyard, are shuffled into their
+//    owner's library even if something else would exile them (Garruk, Veiled Butcher, a finality
+//    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses
+//    (CR 616.1). Play tab: Biogenic Upgrade may target any creature, one whose ward can't be
+//    paid too.
+//    vs SIM 71 (db91ae8): 26 of 10k league and 40 of 10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 73;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
