@@ -7958,7 +7958,7 @@ pub fn holds_redirect(g: &Game, p: usize) -> bool {
 /// ability (`amount`: the damage it deals, when the card says): they may cast Bolt Bend to
 /// make it one of `alts` (permanents and players, `state::player_subject`). The new target,
 /// if they did. A bot answers for a permanent worth it, not for damage that permanent
-/// survives nor for 1 or 2 to the face; it picks the most valuable permanent of another
+/// survives nor for 1 or 2 to the face it can take; it picks the most valuable permanent of another
 /// player's (the caster's own counting a bit more), or for itself the caster, else the
 /// opponent with the most life, else a permanent of its own worth much less. The player at the
 /// table picks, or none to keep the card.
@@ -7977,7 +7977,7 @@ pub fn redirect_single(
     let h = redirect_in_hand(g, owner)?;
     let player = subject_player(now);
     let worth = match (player, g.idx(now)) {
-        (Some(_), _) => amount.is_none_or(|n| n >= 3),
+        (Some(o), _) => amount.is_none_or(|n| n >= 3 || n >= g.players[o].life as i32),
         (None, Some(i)) => {
             let x = &g.perms[i];
             let dies = amount.is_none_or(|n| !x.is_creature() || x.damage as i32 + n >= x.t as i32);

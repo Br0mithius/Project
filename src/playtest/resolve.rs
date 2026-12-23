@@ -1285,6 +1285,10 @@ impl<'a> Game<'a> {
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
         }
+        // "Target player or planeswalker" (Boros Charm): "any target" without the creatures.
+        if !t.mass && t.kind == Kind::AnyTarget && ctx.text.contains("target player or planeswalker") {
+            c.retain(|&i| self.perms[i].is(T_PLANESWALKER));
+        }
         // "Whenever ~ deals combat damage to a player, ... target artifact or enchantment
         // that player controls" (Trygon Predator): a player it dealt combat damage to this
         // turn, not any opponent.
@@ -1921,8 +1925,13 @@ impl<'a> Game<'a> {
         let Some((v, slot)) = slots.get(n).filter(|_| slots.len() == a.slots.len()) else {
             return;
         };
-        let (t, text, damage) =
-            (slot.target, v.text.as_str(), matches!(slot.kind, SlotKind::Damage | SlotKind::Divided));
+        let damage = matches!(slot.kind, SlotKind::Damage | SlotKind::Divided);
+        // (A divided slot's own target only says "creature": the effect's says which kinds.)
+        let t = match v.effects.get(slot.effect) {
+            Some(Effect::Damage { to, .. }) if damage => to,
+            _ => slot.target,
+        };
+        let text = v.text.as_str();
         let harmful = match subject_player(now) {
             Some(_) => harms_a_player(text),
             // (Neither good nor bad in itself, so bad for an opponent's: Multiply by Zero,
@@ -1945,9 +1954,8 @@ impl<'a> Game<'a> {
             let mut alts: Vec<u32> = Vec::new();
             if subject_player(now).is_none() || anything {
                 alts.extend(self.perms.iter().map(|x| x.id));
-                alts.retain(|&id| {
-                    self.target_legal_now(&ctx, t, id) && self.fits_among(text, me, &a.slots[n], 0, id)
-                });
+                // (The limits of `fits_among` are for spells with two targets.)
+                alts.retain(|&id| self.target_legal_now(&ctx, t, id));
                 // "... that player controls": the same player's.
                 if t.restr.has(restrict::PER_OPPONENT) {
                     alts.retain(|&id| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == owner));
@@ -1975,7 +1983,11 @@ impl<'a> Game<'a> {
         let moved = ai::redirect_single(self, owner, me, now, &alts, amount, &by);
         self.redirect_settled(now, moved.unwrap_or(now));
         if let Some(new) = moved {
-            self.now_targeted(me, new);
+            if !self.now_targeted(me, new, pend.cast) {
+                if let Some(a) = self.ext.stored_targets.as_mut() {
+                    a.warded = true;
+                }
+            }
         }
     }
 
@@ -2009,13 +2021,18 @@ impl<'a> Game<'a> {
         let by = c.name.clone();
         if let Some(new) = ai::redirect_single(self, owner, p, *now, &alts, None, &by) {
             *now = new;
-            self.now_targeted(p, new);
+            if !self.now_targeted(p, new, true) {
+                if let Some(a) = sp.targets.as_mut() {
+                    a.warded = true;
+                }
+            }
         }
     }
 
     /// `id` has become the target of player `p`'s spell or ability in place of another. (It was
-    /// not cast at it: "whenever you cast a spell that targets" doesn't see this.)
-    fn now_targeted(&mut self, p: usize, id: u32) {
+    /// not cast at it: "whenever you cast a spell that targets" doesn't see this.) False if its
+    /// ward counters the spell (`spell`) or ability: `p` pays as it resolves, not later.
+    fn now_targeted(&mut self, p: usize, id: u32, spell: bool) -> bool {
         self.actor = p as u8;
         match subject_player(id) {
             Some(o) => self.emit(Ev::Targeted, o, None),
@@ -2024,9 +2041,13 @@ impl<'a> Game<'a> {
                     let snap = self.perms[i].clone();
                     self.last_ctrl = Some(snap.ctrl);
                     self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
+                    if snap.ctrl as usize != p && !self.pay_ward_of(p, &snap, None) {
+                        return spell && self.ext.resolving_uncounterable;
+                    }
                 }
             }
         }
+        true
     }
 
     /// Player `me` may choose new targets for the spell on the stack that targets permanent
@@ -3087,6 +3108,12 @@ impl<'a> Game<'a> {
                 self.actor = ctx.ctrl as u8;
                 self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
                 self.last_ctrl = Some(snap.ctrl);
+                if snap.ctrl as usize != ctx.ctrl && !self.pay_ward_of(ctx.ctrl, &snap, None) {
+                    self.note(|| "    (the target's ward isn't paid: it's countered)".into());
+                    self.ext.ward_countered = true;
+                    self.ext.not_resolving = true;
+                    return Answer::Gone;
+                }
                 return Answer::Redirected(new_id);
             }
         }

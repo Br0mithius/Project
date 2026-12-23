@@ -963,6 +963,14 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
                 each: true,
             });
         }
+        // "Target player or planeswalker" (Boros Charm): "any target" but the creatures, which
+        // the search for targets leaves out (`playtest::resolve`).
+        if to.starts_with("target player or planeswalker") {
+            let mut t = read_target("any target", false);
+            t.count = 1;
+            out.push(Effect::Damage { amount: amt, to: t });
+            continue;
+        }
         if to.starts_with("each opponent")
             || to.starts_with("target opponent")
             || to.starts_with("each player")

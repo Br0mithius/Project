@@ -3077,6 +3077,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             && !((two_kinds || settles) && **w == "target player")
             && !(one_player && (**w == "target opponent" || **w == "target player"))
             && !(player_first && **w == "target player")
+            // ("Target player or planeswalker" is read as "any target": `Effect::Damage`.)
+            && !(ab.text.contains("target player or planeswalker") && **w == "target player")
             && !((draw_lose || gain_target || rebuke || two_players_draw) && **w == "target player")
             && !(rebuke && **w == "return")
             && !(doubles_chosen && **w == "choose target creature you control.")

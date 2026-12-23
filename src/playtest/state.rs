@@ -686,6 +686,7 @@ impl RecalcInputs {
             spell_targets: _,
             stored_targets: _,
             target_total: _,
+            resolving_uncounterable: _,
             announce_out: _,
             announce_division: _,
             fight_bonus: _,
@@ -1962,6 +1963,8 @@ pub struct GameExtra {
     /// How many different targets the ability resolving now announced in all (0: it chooses as
     /// it resolves). "A spell or ability with a single target" (Bolt Bend) has one.
     pub target_total: usize,
+    /// The spell resolving now can't be countered (nor by a ward its new target has).
+    pub resolving_uncounterable: bool,
     /// While `announcing`: what an effect that chooses its own way (damage) settled on,
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,
