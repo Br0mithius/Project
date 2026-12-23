@@ -385,7 +385,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    SIM 55 (4ef8e9b): league 0 / peer 95 of 10k logs change (7001 / 7002), 88 of them only
 //    in the line for a Befuddler without a target; no win rate moves by more than 0.06 SE;
 //    Thanos 75 hero 18.46 vs 18.46 (9487).
-pub const SIM_VERSION: u32 = 56;
+// 57: a bot that must weaken a creature of its own (Fleeting Distraction with no other target)
+//    takes the least valuable; a modal counterspell's counter mode needs a spell on the stack
+//    (Icy Reception). vs SIM 56 (730fd8c): 0 of 10k league and 10k peer logs change (7001 /
+//    7002); Thanos 75 hero 19.17 vs 19.17 (9489).
+pub const SIM_VERSION: u32 = 57;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

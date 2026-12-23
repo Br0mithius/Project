@@ -954,6 +954,16 @@ impl<'a> Game<'a> {
         if !text.contains("target") || compile::first_target_optional(text) {
             return true;
         }
+        // A counter mode ("counter target creature or legendary spell" - Icy Reception): a
+        // spell on the stack other than this one, or an ability where it says so. (Not asked
+        // of a card held for a later spell, `ai::holdup`.)
+        if a.modal && effects.contains(&E::CounterSpell) && !self.ext.for_later.get() {
+            let ability = text.contains("ability");
+            return self.stack.iter().any(|x| {
+                Some(x.id) != self.ext.announcing_id
+                    && (ability || matches!(x.kind, StackKind::Spell(_)))
+            });
+        }
         // "Two target creatures controlled by different players" (Run Away Together).
         if compile::bounces_two_players_creatures(text) {
             let ctx = self.target_ctx(p, c, src, a, text);

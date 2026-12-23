@@ -4820,3 +4820,34 @@ fn depower_needs_a_target_and_may_take_ours() {
         assert_eq!(weak, want.map(|w| w.0.to_string()).into_iter().collect::<Vec<_>>());
     }
 }
+
+/// The counter mode of Icy Reception, cast with an empty stack, is marked as having no legal
+/// target: the spell itself, on the stack by then, isn't one.
+#[test]
+fn a_counter_mode_without_a_spell_is_marked() {
+    let db = db();
+    let d = prep(&[
+        db.get("Icy Reception").unwrap().clone(),
+        Card::basic_land("Island", 'U'),
+        creature("Cub", "2", "2"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let cub = put(&mut g, 1, 2);
+    put(&mut g, 0, 1);
+    put(&mut g, 0, 1);
+    g.players[0].hand = vec![0];
+    let asks = human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } if options.iter().any(|o| o.contains("ounter target")) => {
+            assert_eq!(options.iter().filter(|o| o.contains("(no legal target)")).count(), 1, "{options:?}");
+            Answer::Pick(vec![options.iter().position(|o| !o.contains("(no legal target)")).unwrap()])
+        }
+        Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+    let modes = |a: &Ask| matches!(a, Ask::Pick { options, .. } if options.iter().any(|o| o.contains("(no legal target)")));
+    assert!(asks.borrow().iter().any(modes), "{:?}", asks.borrow());
+    assert_eq!(perm(&g, cub).temp_p, -5);
+}
