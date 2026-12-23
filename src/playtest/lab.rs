@@ -466,6 +466,40 @@ mod unseen_tests {
         assert!(skipped);
     }
 
+    /// Every swapped card counts, not only the first, and so does a changed creature type once
+    /// the game has asked for it.
+    #[test]
+    fn a_game_is_skipped_only_if_nothing_it_looked_at_differs() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let db = crate::db::CardDb::load(&dir.join("data/cards.json")).unwrap();
+        let f = dir.join("league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt");
+        let hero = Prepared::new(&crate::deck::Deck::load(&f, &db).unwrap(), &db);
+        let idx = |n: &str| hero.card_index(n).unwrap();
+        let (first, second) = (idx("Web Up"), idx("Red Hulk"));
+        let new = |n: &str| compile(db.get(n).unwrap());
+        let deck = hero.with_swaps(&[(first, new("Counterspell")), (second, new("Pet Avengers"))]);
+        let mut swaps = unseen_swap(&hero, &deck).unwrap();
+        assert_eq!(swaps.cards.len(), 2);
+        swaps.same_type = true;
+        let other = idx("Sol Ring");
+        let seen = |drawn: &[u16], asked: Option<Question>| {
+            let mut l = super::super::library::Library::from(drawn.to_vec());
+            while l.pop().is_some() {}
+            if let Some(q) = asked {
+                l.ask(q);
+            }
+            l.seen()
+        };
+        let same = |s: &Swaps, seen: Seen| s.change_nothing(&hero, &deck, &seen);
+        assert!(same(&swaps, seen(&[other], None)));
+        assert!(!same(&swaps, seen(&[other, first], None)));
+        assert!(!same(&swaps, seen(&[other, second], None)), "only the second swap was seen");
+        assert!(same(&swaps, seen(&[other], Some(Question::Type))));
+        swaps.same_type = false;
+        assert!(same(&swaps, seen(&[other], None)), "nothing asked for the type");
+        assert!(!same(&swaps, seen(&[other], Some(Question::Type))));
+    }
+
     #[test]
     fn decks_that_differ_from_the_start_are_played() {
         let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
