@@ -393,3 +393,8 @@ hero	9516	9516	SIM 64 (reviewer): Thanos 75 hero vs main 3f42d776	2026-12-23	19.
 hero	9517	9517	SIM 65 (author): Thanos 75 hero 20k vs main 7f2eb6c	2026-12-23	19.28 vs 19.25
 checked	9553	9553	SIM 65 (author): checked verify-recalc hero 3,000, Thanos 75	2026-12-23	no panic
 fuzz	774	774	SIM 65 (author): checked human_fuzz 300, Thanos 75, the league decks and 12 random decks	2026-12-23	0 failures
+identity	7807	7808	SIM 65 (reviewer): league (7807) and peer (7808) logs vs main 7f2eb6c	2026-12-23	1,256 and 700 of 10k change; 40 read, all have Nick Fury or Loot first
+gate	1112	1113	SIM 65 (reviewer): Thanos 75 paired gate vs main 7f2eb6c	2026-12-23	-1.01 vs -1.08, +0.07 vs +0.11
+hero	9518	9518	SIM 65 (reviewer): Thanos 75 hero vs main 7f2eb6c	2026-12-23	19.12 vs 19.16
+checked	9554	9554	SIM 66 (author): checked verify-recalc hero 3,000, the Thanos 75 cards under Speedball	2026-12-23	no panic
+fuzz	775	775	SIM 66 (author): checked human_fuzz 300, same list with the league decks and 12 random decks	2026-12-23	0 failures
