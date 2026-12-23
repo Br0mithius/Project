@@ -125,7 +125,7 @@ What a play-out costs (`examples/copy_bench --time`, 835 positions of 15 peer ga
 | 8 turns | 3.0 ms |
 | the whole game | 13 ms |
 
-So the copy is about 0.2% of the shortest useful play-out, and a searching bot's budget is
+So the copy is about 0.2% of a one-round play-out, and a searching bot's budget is
 spent on ordinary play: options A and B above are what would make it cheaper.
 
 Proof that a copy is exact: `examples/copy_bench <data dir> <games>` plays copies on and
