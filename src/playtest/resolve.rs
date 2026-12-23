@@ -1838,6 +1838,42 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Can permanent `id` be target `j` of the slot `ids`, of a spell of `p`'s with this text?
+    /// The limits an effect keeps in its own code rather than in its slot's `Target`: which
+    /// side each of two targets is on, who owns it, how the two go together.
+    fn fits_among(&self, text: &str, p: usize, ids: &[u32], j: usize, id: u32) -> bool {
+        let Some(x) = self.idx(id).map(|i| &self.perms[i]) else {
+            return true; // (a player)
+        };
+        let other = ids
+            .iter()
+            .enumerate()
+            .find(|&(k, _)| k != j)
+            .and_then(|(_, &o)| self.idx(o))
+            .map(|i| &self.perms[i]);
+        let own = x.ctrl as usize == p;
+        if text.starts_with("target creature you control fights target creature ") {
+            return own == (j == 0);
+        }
+        if text.contains("target creatures controlled by different players") {
+            return other.is_none_or(|o| o.ctrl != x.ctrl);
+        }
+        if text.starts_with("choose target creature you own") {
+            return x.owner as usize == p;
+        }
+        if text.contains("target creatures and/or lands") {
+            return x.is_creature() || x.is(T_LAND);
+        }
+        // (Ours, then theirs.)
+        if super::compile::exchanges_two_targets(text) {
+            let kinds = T_CREATURE | T_ARTIFACT | T_ENCHANTMENT | T_PLANESWALKER;
+            return own == (j == 0)
+                && !x.is(T_LAND)
+                && other.is_none_or(|o| o.types & x.types & kinds != 0);
+        }
+        true
+    }
+
     /// Player `me` may choose new targets for the spell on the stack that targets permanent
     /// `about` (CR 115.7d: any number of its targets, each new one legal for the spell and its
     /// controller). A bot sends an opponent's harmful spell away from `about`, at the most
@@ -1888,6 +1924,16 @@ impl<'a> Game<'a> {
             if slots.len() < held.slots.len() {
                 return;
             }
+            // "Exile up to one target Equipment attached to that creature" (Fiery Annihilation):
+            // one targeted only fits the creature it is on, so both stay.
+            let on_it = |n: &usize| {
+                !held.slots[*n].is_empty()
+                    && slots[*n].0.text.contains("target equipment attached to that creature")
+                    && slots[*n].1.kind == SlotKind::Perm
+            };
+            if (0..held.slots.len()).any(|n| on_it(&n)) {
+                return;
+            }
         }
         let mut moved: Vec<u32> = Vec::new();
         for n in 0..held.slots.len() {
@@ -1900,6 +1946,13 @@ impl<'a> Game<'a> {
             }
             for j in 0..held.slots[n].len() {
                 let now = held.slots[n][j];
+                // (The "target opponent" of Harmless Offering's pair.)
+                let any_target = slots
+                    .get(n)
+                    .is_some_and(|s| s.1.target.kind == crate::abilities::Kind::AnyTarget);
+                if subject_player(now).is_some() && !any_target {
+                    continue;
+                }
                 let legal = |g: &Self, id: u32| match slots.get(n) {
                     None => g
                         .idx(id)
@@ -1922,6 +1975,7 @@ impl<'a> Game<'a> {
                             about: None,
                         };
                         g.target_legal_now(&ctx, s.target, id)
+                            && g.fits_among(&v.text, p, &held.slots[n], j, id)
                     }
                 };
                 let face = slots.get(n).is_some_and(|s| {

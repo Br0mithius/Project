@@ -5402,3 +5402,79 @@ fn a_choice_of_keywords_is_asked_for() {
     g.run_pending();
     assert!(perm(&g, hero).has(DEATHTOUCH) && !perm(&g, hero).has(TRAMPLE));
 }
+
+/// The new targets offered are legal ones, also where the limit is not in the slot's own
+/// target: whose creatures fight, two players' creatures, a creature its caster owns,
+/// "creatures and/or lands".
+#[test]
+fn speedballs_new_targets_are_legal() {
+    // What his player is offered as `caster` casts `spell` at him, one line per target.
+    let offered = |spell: &str, caster: usize| -> Vec<String> {
+        let db = db();
+        let spare = |n: &str| db.get(n).unwrap().clone();
+        let d = prep(&[
+            spare("Speedball, New Warrior"),
+            spare("Hero in Training"),
+            spare("Quick-Draw Katana"),
+            Card::basic_land("Forest", 'G'),
+            spare(spell),
+        ]);
+        let mut g = game(&[&d, &d, &d]);
+        g.active = caster;
+        let ball = put(&mut g, 0, 0);
+        for p in 0..3 {
+            put(&mut g, p, 1);
+        }
+        // A creature of player 2's that player 0 controls.
+        let stolen = put(&mut g, 2, 1);
+        let i = g.idx(stolen).unwrap();
+        g.perms[i].ctrl = 0;
+        put(&mut g, 0, 2);
+        put(&mut g, 0, 3);
+        let log: Log = Default::default();
+        let l = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("which new target") => {
+                let mut o = options.clone();
+                o.sort();
+                l.borrow_mut().push(o.join(", "));
+                Answer::Pick(vec![])
+            }
+            Ask::Pick { options, .. } => match options.iter().position(|o| o.contains("Speedball")) {
+                Some(k) => Answer::Pick(vec![k]),
+                None => Answer::Auto,
+            },
+            _ => Answer::Auto,
+        });
+        g.players[caster].hand = vec![4];
+        g.focus = Some(ball);
+        let back = spell == "Lake-town Mariners";
+        assert!(g.cast(caster, Src::Hand(0), CastOpts { free: true, back, ..Default::default() }));
+        let asked = log.borrow().clone();
+        asked
+    };
+    let (h0, h1, h2) =
+        ("Hero in Training 2/2 (P0)", "Hero in Training 2/2 (P1)", "Hero in Training 2/2 (P2)");
+    // Fights: ours on one side, theirs on the other (Bushwhack, Epic Fight, Go Nuts!).
+    let mine = format!("{h0}, {h0}");
+    let fight = offered("Bushwhack", 0);
+    assert_eq!((fight.len(), &fight[0]), (2, &mine));
+    assert!(fight[1] == h1 || fight[1] == h2, "{fight:?}");
+    // Two players' creatures: not a second one of the other target's player.
+    let two = offered("Run Away Together", 0);
+    assert_eq!(two.len(), 2);
+    assert!(two[0] == format!("{mine}, {h1}") || two[0] == format!("{mine}, {h2}"), "{two:?}");
+    assert!(two[1] == h1 || two[1] == h2, "{two:?}");
+    // "You own": not the borrowed one.
+    assert_eq!(offered("The Eagles Are Coming!", 0), [h0]);
+    // The opponent stays; the permanent is the caster's.
+    let gift = offered("Harmless Offering", 0);
+    assert_eq!(gift.len(), 1, "{gift:?}");
+    assert!(gift[0].contains("Forest") && !gift[0].contains("(P1)"), "{gift:?}");
+    // Creatures and lands, no Equipment.
+    let fishing = offered("Lake-town Mariners", 0);
+    assert!(!fishing.is_empty());
+    for o in &fishing {
+        assert!(!o.contains("Katana") && !o.contains("(P1)"), "{fishing:?}");
+    }
+}
