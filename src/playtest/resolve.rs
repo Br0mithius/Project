@@ -2783,7 +2783,8 @@ impl<'a> Game<'a> {
                 None
             };
             if let Some(alt) = alt.filter(|_| harmful) {
-                if ai::redirect_player(self, o, ctx.ctrl) {
+                let by = if self.is_human(o) { self.source_label(ctx) } else { String::new() };
+                if ai::redirect_player(self, o, ctx.ctrl, alt, &by) {
                     self.note(|| format!("  -> its target becomes P{}", alt));
                     pick = Some(alt);
                 }
@@ -2885,10 +2886,16 @@ impl<'a> Game<'a> {
                         && self.perms[j].id != id
                         && ai::perm_value(self, j) < v
                 });
+            } else if self.is_human(owner) {
+                // The player at the table may choose any legal target, their own too.
+                alts = (0..self.perms.len())
+                    .filter(|&j| self.legal_now(ctx, t, self.perms[j].id))
+                    .collect();
             } else {
                 alts.retain(|&j| self.perms[j].ctrl as usize != owner);
             }
-            if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts) {
+            let by = if self.is_human(owner) { self.source_label(ctx) } else { String::new() };
+            if let Some(new_id) = ai::redirect(self, owner, ctx.ctrl, id, &alts, &by) {
                 self.spell_target_chosen(Some(new_id), None);
                 let Some(j) = self.idx(new_id) else {
                     return Answer::Gone;

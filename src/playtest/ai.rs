@@ -7465,14 +7465,22 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
 /// Casts an instant from hand aimed at `focus` (if any). True if it was cast.
 /// "Change the target of target spell or ability with a single target" (Bolt Bend) for a
 /// harmful spell or ability aimed at player `owner`: cast if it's in hand and castable;
-/// true if it resolved (the caller moves the target).
-pub fn redirect_player(g: &mut Game, owner: usize, caster: usize) -> bool {
-    if g.is_human(owner) || g.ext.split_second || owner == caster {
+/// true if it resolved (the caller moves the target to player `alt`). The player at the
+/// table is asked, told that `by` is what targets them.
+pub fn redirect_player(g: &mut Game, owner: usize, caster: usize, alt: usize, by: &str) -> bool {
+    if g.ext.split_second || owner == caster {
         return false;
     }
     let Some(h) = redirect_in_hand(g, owner) else {
         return false;
     };
+    if g.is_human(owner) {
+        let name = &g.players[owner].cards[g.players[owner].hand[h] as usize].name;
+        let prompt = format!("{by} targets you. Cast {name} to make its target P{alt}?");
+        if !g.h_yes(owner, &prompt, true) {
+            return false;
+        }
+    }
     g.ext.redirected = false;
     if !cast_redirect(g, owner, h, None, "redirect the spell or ability aimed at it") {
         return false;
@@ -7874,10 +7882,20 @@ fn is_redirect(c: &SimCard) -> bool {
 /// The owner of permanent `id`, which `caster`'s harmful single-target spell or ability is
 /// aimed at, answers with "change the target of target spell or ability with a single
 /// target" (Bolt Bend): the new target is the most valuable of `alts` (legal targets not the
-/// owner's), the caster's own counting a bit more. The new target's id, if it did.
-pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usize]) -> Option<u32> {
+/// owner's), the caster's own counting a bit more. The new target's id, if it did. The
+/// player at the table picks it from `alts` (any legal target), or none to keep the card;
+/// `by` is what targets their permanent.
+pub fn redirect(
+    g: &mut Game,
+    owner: usize,
+    caster: usize,
+    id: u32,
+    alts: &[usize],
+    by: &str,
+) -> Option<u32> {
     let i = g.idx(id)?;
-    if perm_value(g, i) < 3.0 || g.is_human(owner) || g.ext.split_second {
+    let person = g.is_human(owner);
+    if perm_value(g, i) < 3.0 && !person || g.ext.split_second {
         return None;
     }
     let h = redirect_in_hand(g, owner)?;
@@ -7892,12 +7910,27 @@ pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usiz
     let best = alts
         .iter()
         .copied()
-        .filter(|&j| j != i)
-        .max_by(|&a, &b| score(g, a).partial_cmp(&score(g, b)).unwrap())?;
+        .filter(|&j| j != i && (!person || g.perms[j].ctrl as usize != owner))
+        .max_by(|&a, &b| score(g, a).partial_cmp(&score(g, b)).unwrap());
     // Worth the card only if the new target matters (else keep it for a better moment).
-    if perm_value(g, best) < 2.0 {
-        return None;
-    }
+    let best = best.filter(|&j| perm_value(g, j) >= 2.0);
+    let best = if person {
+        let others: Vec<usize> = alts.iter().copied().filter(|&j| j != i).collect();
+        if others.is_empty() {
+            return None;
+        }
+        let name = &g.players[owner].cards[g.players[owner].hand[h] as usize].name;
+        let prompt = format!(
+            "{} targets your {}. Cast {} to change its target to which? (or none, to keep the card)",
+            by,
+            g.perm_desc(&g.perms[i]),
+            name
+        );
+        let suggested = best.filter(|_| perm_value(g, i) >= 3.0);
+        g.h_pick(owner, &others, &prompt, suggested, true)?
+    } else {
+        best?
+    };
     let new_id = g.perms[best].id;
     g.ext.redirected = false;
     if !cast_redirect(g, owner, h, Some(id), "redirect the spell or ability") {
