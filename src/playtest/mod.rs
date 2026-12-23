@@ -2197,7 +2197,8 @@ impl<'a> Game<'a> {
 
     /// The spell resolves (CR 608): a permanent spell enters the battlefield, an instant
     /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
-    fn resolve_spell(&mut self, sp: SpellOnStack) -> bool {
+    fn resolve_spell(&mut self, mut sp: SpellOnStack) -> bool {
+        self.offer_aura_redirect(&mut sp);
         if let Some(why) = self.aura_fails(&sp) {
             self.ext.not_resolving = true;
             self.spell_off_stack(sp, Some(why));

@@ -444,6 +444,15 @@ fn counted(phrase: &str) -> (&str, u64) {
 /// unbounded token growth.
 pub const TOKEN_CAP: usize = 1000;
 
+/// Is an ability with this text, aimed at a player, bad for them? (Face Yourself only looks at
+/// that player's creatures: its "sacrifice" is the copies' own.)
+fn harms_a_player(text: &str) -> bool {
+    !super::compile::copies_a_players_creatures(text)
+        && ["damage", "loses", "discard", "mill", "sacrifice", "exile", "return all"]
+            .iter()
+            .any(|w| text.contains(w))
+}
+
 /// `GameExtra::target_total` once the single target's owner has had the chance to change it.
 const REDIRECT_SETTLED: usize = usize::MAX;
 
@@ -1879,6 +1888,147 @@ impl<'a> Game<'a> {
         true
     }
 
+    /// The spell or ability about to resolve announced one target, and its owner may change it
+    /// ("change the target of target spell or ability with a single target": Bolt Bend, CR
+    /// 115.7a): a permanent of an opponent of its controller's, or such an opponent, that it
+    /// would harm. The new target is any other legal one: a permanent, or a player where the
+    /// slot takes players.
+    fn offer_redirect(&mut self, pend: &Pending, ab: &SimAbility) {
+        let me = pend.ctrl as usize;
+        let Some(a) = self.ext.stored_targets.as_ref().filter(|a| !a.warded) else {
+            return;
+        };
+        let Some(n) = a.slots.iter().position(|ids| !ids.is_empty()) else {
+            return;
+        };
+        let now = a.slots[n][0];
+        let owner = match (subject_player(now), self.idx(now)) {
+            (Some(o), _) => o,
+            (None, Some(i)) => self.perms[i].ctrl as usize,
+            _ => return,
+        };
+        if owner == me || !self.opponents(me).contains(&owner) || !ai::holds_redirect(self, owner) {
+            return;
+        }
+        let views: Vec<&SimAbility> = match &a.modes {
+            Some(m) => m.iter().filter_map(|&(m, _)| ab.mode_views.get(m)).collect(),
+            None => vec![ab],
+        };
+        let mut slots = Vec::new();
+        for v in views {
+            slots.extend(mode_slots(v).unwrap_or_default().into_iter().map(|s| (v, s)));
+        }
+        let Some((v, slot)) = slots.get(n).filter(|_| slots.len() == a.slots.len()) else {
+            return;
+        };
+        let (t, text, damage) =
+            (slot.target, v.text.as_str(), matches!(slot.kind, SlotKind::Damage | SlotKind::Divided));
+        let harmful = match subject_player(now) {
+            Some(_) => harms_a_player(text),
+            // (Neither good nor bad in itself, so bad for an opponent's: Multiply by Zero,
+            // Mabel, Bitter Recluse.)
+            None => {
+                slot.harmful
+                    || text.contains("has base power and toughness")
+                    || text.contains("remove up to three counters")
+            }
+        };
+        if !harmful || slot.kind == SlotKind::Card {
+            return;
+        }
+        let (alts, amount, by) = {
+            let ctx = self.announce_ctx(pend, v);
+            if !self.target_legal_now(&ctx, t, now) {
+                return;
+            }
+            let anything = damage && t.kind == crate::abilities::Kind::AnyTarget;
+            let mut alts: Vec<u32> = Vec::new();
+            if subject_player(now).is_none() || anything {
+                alts.extend(self.perms.iter().map(|x| x.id));
+                alts.retain(|&id| {
+                    self.target_legal_now(&ctx, t, id) && self.fits_among(text, me, &a.slots[n], 0, id)
+                });
+                // "... that player controls": the same player's.
+                if t.restr.has(restrict::PER_OPPONENT) {
+                    alts.retain(|&id| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == owner));
+                }
+            }
+            if subject_player(now).is_some() || anything {
+                let theirs = text.contains("target opponent");
+                alts.extend(
+                    (0..self.players.len())
+                        .filter(|&q| self.players[q].alive)
+                        .filter(|&q| if q == me { !theirs } else { !self.player_hexproof(q) })
+                        .filter(|q| !theirs || self.opponents(me).contains(q))
+                        .map(player_subject),
+                );
+            }
+            alts.retain(|&id| id != now);
+            // How much damage, when the card says.
+            let amount = match v.effects.get(slot.effect) {
+                Some(Effect::Damage { amount, .. }) if damage && !amount.x => Some(amount.n),
+                _ => None,
+            };
+            let by = if self.is_human(owner) { self.source_label(&ctx) } else { String::new() };
+            (alts, amount, by)
+        };
+        let moved = ai::redirect_single(self, owner, me, now, &alts, amount, &by);
+        self.redirect_settled(now, moved.unwrap_or(now));
+        if let Some(new) = moved {
+            self.now_targeted(me, new);
+        }
+    }
+
+    /// An Aura spell's one target, as `offer_redirect` (an Aura that helps isn't answered).
+    pub(crate) fn offer_aura_redirect(&mut self, sp: &mut super::state::SpellOnStack) {
+        let (p, card) = (sp.ctrl, (sp.list as u8, sp.idx));
+        let c = self.card(card);
+        if sp.back || !c.is(T_AURA) || !c.harmful_aura {
+            return;
+        }
+        let Some(a) = sp.targets.as_mut().filter(|a| !a.warded) else {
+            return;
+        };
+        let Some(now) = a.slots.front_mut().and_then(|ids| ids.first_mut()) else {
+            return;
+        };
+        let Some(i) = self.idx(*now) else { return };
+        let owner = self.perms[i].ctrl as usize;
+        if !self.opponents(p).contains(&owner)
+            || !ai::holds_redirect(self, owner)
+            || !self.aura_spell_target_legal(p, card, &self.perms[i])
+        {
+            return;
+        }
+        let alts: Vec<u32> = self
+            .perms
+            .iter()
+            .filter(|x| x.id != *now && self.aura_spell_target_legal(p, card, x))
+            .map(|x| x.id)
+            .collect();
+        let by = c.name.clone();
+        if let Some(new) = ai::redirect_single(self, owner, p, *now, &alts, None, &by) {
+            *now = new;
+            self.now_targeted(p, new);
+        }
+    }
+
+    /// `id` has become the target of player `p`'s spell or ability in place of another. (It was
+    /// not cast at it: "whenever you cast a spell that targets" doesn't see this.)
+    fn now_targeted(&mut self, p: usize, id: u32) {
+        self.actor = p as u8;
+        match subject_player(id) {
+            Some(o) => self.emit(Ev::Targeted, o, None),
+            None => {
+                if let Some(i) = self.idx(id) {
+                    let snap = self.perms[i].clone();
+                    self.last_ctrl = Some(snap.ctrl);
+                    self.emit_about(Ev::Targeted, snap.ctrl as usize, &snap);
+                }
+            }
+        }
+    }
+
     /// Player `me` may choose new targets for the spell on the stack that targets permanent
     /// `about` (CR 115.7d: any number of its targets, each new one legal for the spell and its
     /// controller). A bot sends an opponent's harmful spell away from `about`, at the most
@@ -2765,12 +2915,7 @@ impl<'a> Game<'a> {
         // own controller (CR 115.7).
         if o != ctx.ctrl && self.opponents(ctx.ctrl).contains(&o) && self.ext.target_total <= 1 {
             let t = ctx.text;
-            // (Face Yourself only looks at that player's creatures: its "sacrifice" is the
-            // copies' own.)
-            let harmful = !super::compile::copies_a_players_creatures(t)
-                && ["damage", "loses", "discard", "mill", "sacrifice", "exile"]
-                .iter()
-                .any(|w| t.contains(w));
+            let harmful = harms_a_player(t);
             let alt = if t.contains("target opponent") {
                 self.opponents(ctx.ctrl)
                     .into_iter()
@@ -3223,6 +3368,17 @@ impl<'a> Game<'a> {
         // until it is done; then the outer resolution's again.)
         let outer_that = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         self.ext.resolving_depth += 1;
+        if total == 1 {
+            if let Some(ab) = own_ability {
+                if pend.reflexive {
+                    if let Some(view) = super::compile::reflexive_view(ab) {
+                        self.offer_redirect(&pend, &view);
+                    }
+                } else {
+                    self.offer_redirect(&pend, ab);
+                }
+            }
+        }
         self.resolve_pending_inner(pend);
         self.ext.resolving_depth -= 1;
         self.ext.that_player = outer_that;
@@ -4248,6 +4404,42 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// What the search for the targets of `ab`, the ability of `pend`, goes by.
+    fn announce_ctx<'c>(&self, pend: &Pending, ab: &'c SimAbility) -> Ctx<'c>
+    where
+        'a: 'c,
+    {
+        // The creature the event was about, as it is or as it last was.
+        let about = pend.subject.and_then(|id| {
+            if id == u32::MAX {
+                self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
+            } else if let Some(o) = subject_player(id) {
+                Some(o)
+            } else {
+                self.idx(id)
+                    .map(|i| self.perms[i].ctrl as usize)
+                    .or_else(|| self.dead.iter().rev().find(|x| x.id == id).map(|x| x.ctrl as usize))
+            }
+        });
+        let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+        Ctx {
+            ctrl: pend.ctrl as usize,
+            src: pend.source,
+            snap: pend.snapshot.clone(),
+            card,
+            card_ref: (pend.card.1 != NO_CARD).then_some(pend.card),
+            subject: pend.subject,
+            text: &ab.text,
+            until_eot: ab.until_eot,
+            overload: false,
+            card_restr: ab.card_restr,
+            x: pend.x,
+            paid: None,
+            teamwork: pend.teamwork,
+            about,
+        }
+    }
+
     /// The targets of triggered ability `pend`, chosen as it goes on the stack, when it is
     /// one whose targets can be (`compile::announce_slots` with `announces_on_stack`): what
     /// targeting sets off and ward happen now, the rest when it resolves, as for a spell.
@@ -4285,35 +4477,7 @@ impl<'a> Game<'a> {
                 return None;
             }
         }
-        // The creature the event was about, as it is or as it last was.
-        let about = pend.subject.and_then(|id| {
-            if id == u32::MAX {
-                self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
-            } else if let Some(o) = subject_player(id) {
-                Some(o)
-            } else {
-                self.idx(id)
-                    .map(|i| self.perms[i].ctrl as usize)
-                    .or_else(|| self.dead.iter().rev().find(|x| x.id == id).map(|x| x.ctrl as usize))
-            }
-        });
-        let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
-        let ctx = Ctx {
-            ctrl: pend.ctrl as usize,
-            src: pend.source,
-            snap: pend.snapshot.clone(),
-            card,
-            card_ref: (pend.card.1 != NO_CARD).then_some(pend.card),
-            subject: pend.subject,
-            text: &ab.text,
-            until_eot: ab.until_eot,
-            overload: false,
-            card_restr: ab.card_restr,
-            x: pend.x,
-            paid: None,
-            teamwork: pend.teamwork,
-            about,
-        };
+        let ctx = self.announce_ctx(pend, ab);
         let outer = self.cause;
         self.cause = if pend.card.1 == NO_CARD {
             outer
@@ -14420,8 +14584,16 @@ impl<'a> Game<'a> {
                     count: 1,
                 };
                 if !self.ext.announcing && self.ext.stored_targets.is_some() {
-                    // The one announced, if still a legal target (CR 608.2b).
-                    let i = self.perm_target(ctx, &t, |_| None);
+                    // The one announced, if still a legal target (CR 608.2b): anyone's, if the
+                    // text doesn't say whose (Bolt Bend, or a new controller).
+                    let whose = if text.contains("target creature you control") {
+                        Whose::Yours
+                    } else if text.contains("opponent controls") || text.contains("don't control") {
+                        Whose::Theirs
+                    } else {
+                        Whose::Any
+                    };
+                    let i = self.perm_target(ctx, &Target { whose, ..t }, |_| None);
                     let id = i.map(|i| self.perms[i].id);
                     self.last_targets = id.into_iter().collect();
                     self.targeted = true;

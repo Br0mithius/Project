@@ -436,7 +436,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    aimed at a player as it resolves, not as it is cast; Plan for All Outcomes can't choose
 //    itself. No league or peer deck holds them. vs SIM 66 (2923ae3): 0 of 10k league and 10k
 //    peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 67;
+// 68: Bolt Bend also answers burn and other damage, harmful Aura spells, Cloak and Dagger aimed
+//    at a player alone, and what shrinks a creature's base power (Multiply by Zero); a bot keeps
+//    it when the damage wouldn't kill its creature, or is 1 or 2 to its face. No league or peer
+//    deck holds it. vs SIM 67 (209ba30): 0 of 10k league and
+//    10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 68;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -5606,7 +5606,7 @@ fn a_person_may_answer_with_bolt_bend() {
     assert_eq!((alive(&g, ids), g.players[1].hand.len()), ([true, true, false], 0), "{asked:?}");
     let (g, ids, asked) = play(1, true, "");
     assert_eq!((alive(&g, ids), g.players[1].hand.len()), ([true, false, true], 1), "{asked:?}");
-    let (g, _, asked) = play(4, true, "");
+    let (g, _, asked) = play(4, true, "P0");
     assert_eq!((g.players[0].life, g.players[1].life, asked.len()), (37, 40, 1), "{asked:?}");
     let (g, _, asked) = play(4, false, "");
     assert_eq!((g.players[0].life, g.players[1].life, asked.len()), (40, 37, 1), "{asked:?}");
@@ -5693,4 +5693,140 @@ fn bolt_bend_moves_the_whole_spell() {
     assert_eq!(g.players[1].hand.len(), 2);
     let (g, _) = bend_against("HYDRA Infiltration", false);
     assert_eq!((state(&g), g.players[1].hand.len()), ([(10, 3), (40, 4)], 1));
+}
+
+/// Player 1 casts `name`, for free, at player 0's Hero in Training (or, `face`, at player 0),
+/// who holds Bolt Bend with a Ghalta out; `pick`: which new target the person takes (none:
+/// keeps the card), or None for a bot. Returns the game, player 0's Hero, and the options
+/// offered.
+fn burn_against(name: &str, face: bool, pick: Option<&'static str>) -> (Game<'static>, u32, Vec<String>) {
+    let db = db();
+    let spare = |n: &str| db.get(n).unwrap().clone();
+    let made = |text: &str| card(name, "{R}", "Instant", text, None);
+    let cards = match name {
+        "Zap" => made("Zap deals 3 damage to any target."),
+        "Nick" => made("Nick deals 2 damage to any target."),
+        "Twain" => made("Target opponent discards a card. Destroy target creature."),
+        _ => spare(name),
+    };
+    let d: &'static _ = Box::leak(Box::new(prep(&[
+        Card::basic_land("Mountain", 'R'),
+        spare("Bolt Bend"),
+        card("Prize", "{3}{G}", "Creature — Bear", "Trample", Some(("5", "3"))),
+        cards,
+        card("Watcher", "{1}", "Artifact", "Whenever a player or permanent becomes the target of an ability you control, draw a card.", None),
+        card("Veiled", "{1}{G}", "Creature — Bear", "Hexproof", Some(("4", "4"))),
+    ])));
+    let mut g = game(&[d, d, d]);
+    g.active = 1;
+    for _ in 0..4 {
+        put(&mut g, 0, 0);
+    }
+    let hero = if face { u32::MAX } else { put(&mut g, 0, 2) };
+    if !face {
+        put(&mut g, 1, 2);
+    }
+    put(&mut g, 2, 5);
+    for p in 0..3 {
+        g.players[p].library = vec![0; 8];
+        g.players[p].hand.clear();
+    }
+    g.players[0].life = if face { 2 } else { 40 };
+    g.players[0].hand = vec![1];
+    g.players[1].hand = vec![3];
+    if name == "Twain" {
+        g.players[0].hand = vec![1, 0, 0];
+        g.players[2].hand = vec![0];
+    }
+    let log: Log = Default::default();
+    if let Some(pick) = pick {
+        let l = log.clone();
+        human(&mut g, move |ask, _| match ask {
+            Ask::Pick { prompt, options, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(options.join(", "));
+                let k = options.iter().position(|o| !pick.is_empty() && o.contains(pick));
+                Answer::Pick(k.into_iter().collect())
+            }
+            Ask::YesNo { prompt, .. } if prompt.contains("Bolt Bend") => {
+                l.borrow_mut().push(prompt.clone());
+                Answer::Yes(!pick.is_empty())
+            }
+            _ => Answer::Auto,
+        });
+    }
+    g.focus = (!face).then_some(hero);
+    assert!(g.cast(1, Src::Hand(0), CastOpts { free: true, ..Default::default() }));
+    g.sba();
+    let asked = log.borrow().clone();
+    (g, hero, asked)
+}
+
+/// Bolt Bend answers a burn spell: "any target" may become any player or creature it could
+/// have targeted, not a hexproof one of another player's.
+#[test]
+fn bolt_bend_answers_a_burn_spell() {
+    let prizes = |g: &Game| [0, 1].map(|p| g.perms.iter().filter(|x| x.ctrl == p && x.card.is_some_and(|c| c.1 == 2)).count());
+    let lives = |g: &Game| [0, 1, 2].map(|p| g.players[p].life);
+    let (g, _, asked) = burn_against("Zap", false, Some("(P1)"));
+    assert_eq!(asked, ["Prize 5/3 (P1), P0, P1, P2"]);
+    assert_eq!((prizes(&g), lives(&g), g.players[0].hand.len()), ([1, 0], [40, 40, 40], 0));
+    let (g, _, _) = burn_against("Zap", false, Some("P2"));
+    assert_eq!((prizes(&g), lives(&g)), ([1, 1], [40, 40, 37]));
+    let (g, _, asked) = burn_against("Zap", false, Some(""));
+    assert_eq!((prizes(&g), g.players[0].hand.len(), asked.len()), ([0, 1], 1, 1));
+    // A bot: the caster's creature. Not for damage its creature survives.
+    let (g, _, _) = burn_against("Zap", false, None);
+    assert_eq!((prizes(&g), g.players[0].hand.len()), ([1, 0], 0));
+    let (g, _, _) = burn_against("Nick", false, None);
+    assert_eq!((prizes(&g), g.players[0].hand.len()), ([1, 1], 1));
+    // Its face: back at the caster (3 or more).
+    let (g, _, asked) = burn_against("Zap", true, Some("P2"));
+    assert_eq!((lives(&g), asked), ([2, 40, 37], vec!["P1, P2".to_string()]));
+    let (g, _, _) = burn_against("Zap", true, None);
+    assert_eq!((lives(&g), g.players[0].hand.len()), ([2, 37, 40], 0));
+}
+
+/// Bolt Bend answers a harmful Aura spell: it enters on the new target.
+#[test]
+fn bolt_bend_answers_an_aura() {
+    let host = |g: &Game| {
+        let aura = g.perms.iter().find(|x| x.card.is_some_and(|c| c.1 == 3)).unwrap();
+        g.perms[g.idx(aura.attached.unwrap()).unwrap()].ctrl
+    };
+    let (g, _, asked) = burn_against("Pacifism", false, Some("(P1)"));
+    assert_eq!((host(&g), g.players[0].hand.len(), asked), (1, 0, vec!["Prize 5/3 (P1)".to_string()]));
+    let (g, _, _) = burn_against("Pacifism", false, Some(""));
+    assert_eq!((host(&g), g.players[0].hand.len()), (0, 1));
+    let (g, _, _) = burn_against("Pacifism", false, None);
+    assert_eq!((host(&g), g.players[0].hand.len()), (1, 0));
+}
+
+/// Cloak and Dagger with no creature to exile targets only an opponent: a single target, so
+/// Bolt Bend moves it, to any other opponent.
+#[test]
+fn bolt_bend_answers_cloak_and_dagger_at_a_player() {
+    let hands = |g: &Game| [0, 2].map(|p| g.players[p].hand.len());
+    let name = "Cloak and Dagger, Entwined";
+    let (g, _, asked) = burn_against(name, true, Some("P2"));
+    assert_eq!((hands(&g), asked), ([0, 0], vec!["P2".to_string()]));
+}
+
+/// ... and spells that only change a creature, or return all a player has, count as harmful.
+#[test]
+fn bolt_bend_answers_quieter_harm() {
+    let (g, hero, asked) = burn_against("Multiply by Zero", false, Some("(P1)"));
+    assert_eq!((g.idx(hero).is_some(), asked), (true, vec!["Prize 5/3 (P1)".to_string()]));
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 1 && x.card.is_some_and(|c| c.1 == 2)).count(), 0);
+    let (g, _, asked) = burn_against("River's Rebuke", true, Some("P2"));
+    assert_eq!((g.players[2].hand.len(), asked), (1, vec!["P1, P2".to_string()]));
+}
+
+/// Two targets, one of them a player: not "a single target", for the person or for a bot.
+#[test]
+fn bolt_bend_never_answers_a_player_and_a_creature() {
+    for pick in [Some("P2"), None] {
+        let (g, hero, asked) = burn_against("Twain", false, pick);
+        assert_eq!((asked.len(), g.idx(hero)), (0, None), "{pick:?}");
+        assert_eq!([0, 2].map(|p| g.players[p].hand.len()), [2, 1], "{pick:?}");
+    }
 }
