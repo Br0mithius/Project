@@ -389,6 +389,7 @@ impl GuiApp {
                         Some(Answer::Auto)
                     }
                     Some(Ask::Mulligan { .. }) => Some(Answer::Yes(true)),
+                    Some(Ask::Pay { auto_ok: true, .. }) => Some(Answer::Auto),
                     _ => None,
                 };
                 if let Some(a) = main {
@@ -465,10 +466,11 @@ impl GuiApp {
         }
         self.table_overlay(&ctx, &v, ask.as_ref());
         self.table_menu(&ctx);
+        let clicked = !clicks.is_empty();
         for c in clicks {
             self.table_click(c, &v, ask.as_ref(), &ctx);
         }
-        self.inspect_sheet(&ctx);
+        self.inspect_sheet(&ctx, clicked);
         if ctx.content_rect().width() < super::super::NARROW_WIDTH && self.play.in_game() {
             self.table_toast(&ctx);
         }
@@ -864,8 +866,10 @@ impl GuiApp {
             ui.label(RichText::new(format!("seed {}", s.seed)).small().weak());
         }
         ui.separator();
-        // The card under the pointer (from the previous frame), large.
-        let name = self.play.hover_shown.clone();
+        // The card under the pointer (from the previous frame), large. Not on a phone: a tap
+        // opens the card over the table, and here it pushed the log off the sheet.
+        let phone = Self::narrow(ui);
+        let name = self.play.hover_shown.clone().filter(|_| !phone);
         let token = self
             .play
             .token_hover
@@ -903,10 +907,12 @@ impl GuiApp {
                         .weak(),
                 );
             }
-        } else {
+        } else if !phone {
             ui.label(RichText::new("Point at a card to see it here.").weak());
         }
-        ui.separator();
+        if !phone {
+            ui.separator();
+        }
         pool_label(ui, &v.pool);
         ui.separator();
         ui.horizontal(|ui| {
@@ -1710,30 +1716,24 @@ impl GuiApp {
             top.push(format!("{} ctr", x.other_counters));
         }
         if x.commander {
-            top.push("CMDR".into());
+            // A small card has no room for the word next to its counters.
+            top.push(if w < 70.0 { "★" } else { "CMDR" }.into());
         }
         if !top.is_empty() {
             let t = top.join(" ");
-            let r = Rect::from_min_size(
-                rect.right_top() + vec2(-w * 0.62, 2.0),
-                vec2(w * 0.6, w * 0.2),
-            );
+            // As wide as its text, so nothing sticks out of the chip.
+            let text = painter.layout_no_wrap(t, small.clone(), Color32::WHITE);
+            let size = text.size() + vec2(6.0, 2.0);
+            let r = Rect::from_min_size(rect.right_top() + vec2(-size.x - 2.0, 2.0), size);
             painter.rect_filled(r, CornerRadius::from(3.0), Color32::from_rgb(30, 90, 50));
-            painter.text(
-                r.center(),
-                Align2::CENTER_CENTER,
-                t,
-                small.clone(),
-                Color32::WHITE,
-            );
+            painter.galley(r.min + vec2(3.0, 1.0), text, Color32::WHITE);
         }
         if x.creature {
             let dmg = x.damage > 0;
             let t = format!("{}/{}", x.p, x.t - x.damage.max(0));
-            let r = Rect::from_min_size(
-                rect.right_bottom() - vec2(w * 0.5, w * 0.24),
-                vec2(w * 0.48, w * 0.22),
-            );
+            let text = painter.layout_no_wrap(t, small.clone(), Color32::WHITE);
+            let size = (text.size() + vec2(6.0, 2.0)).max(vec2(w * 0.4, w * 0.2));
+            let r = Rect::from_min_size(rect.right_bottom() - size - vec2(1.0, 1.0), size);
             painter.rect_filled(
                 r,
                 CornerRadius::from(3.0),
@@ -1743,13 +1743,7 @@ impl GuiApp {
                     Color32::from_rgb(20, 20, 20)
                 },
             );
-            painter.text(
-                r.center(),
-                Align2::CENTER_CENTER,
-                t,
-                small.clone(),
-                Color32::WHITE,
-            );
+            painter.galley(r.center() - text.size() / 2.0, text, Color32::WHITE);
             if x.sick && x.ctrl == v.seat && !x.tapped {
                 painter.text(
                     rect.left_bottom() + vec2(3.0, -3.0),
@@ -2019,11 +2013,20 @@ impl GuiApp {
                 // Paying stays in the prompt, so the lands to tap are never covered.
                 Ask::Pay { prompt, cost, missing, auto_ok } => {
                     ui.label(RichText::new(prompt).strong());
-                    ui.label(format!("{} · still needed {}", cost, missing));
+                    let phone = Self::narrow(ui);
+                    ui.label(if cost == missing {
+                        cost.clone()
+                    } else {
+                        format!("{} · still needed {}", cost, missing)
+                    });
+                    if phone {
+                        ui.end_row();
+                    }
+                    let auto = if phone { "Tap for me" } else { "Tap the rest for me (Space)" };
                     if ui
                         .add_enabled(
                             *auto_ok,
-                            egui::Button::new(RichText::new("Tap the rest for me").size(16.0).strong()),
+                            egui::Button::new(RichText::new(auto).size(16.0).strong()),
                         )
                         .on_disabled_hover_text("Your untapped mana can't pay the rest")
                         .clicked()
@@ -2040,15 +2043,13 @@ impl GuiApp {
                     {
                         self.play.mana_list = !self.play.mana_list;
                     }
-                    ui.label(
-                        RichText::new(if Self::narrow(ui) {
-                            "or tap your lands"
-                        } else {
-                            "or click your lands and rocks to tap them"
-                        })
-                        .small()
-                        .weak(),
-                    );
+                    if !phone {
+                        ui.label(
+                            RichText::new("or click your lands and rocks to tap them")
+                                .small()
+                                .weak(),
+                        );
+                    }
                 }
                 Ask::Continue { prompt } => {
                     ui.label(RichText::new(prompt).strong());
@@ -2479,8 +2480,9 @@ impl GuiApp {
     }
 
     /// The opened card: along the bottom of the table, above your hand, so the next card in
-    /// hand can be tapped straight away.
-    fn inspect_sheet(&mut self, ctx: &egui::Context) {
+    /// hand can be tapped straight away. A tap beside it closes it (`clicked`: this frame's
+    /// tap was on a card or button of the table, which decides for itself).
+    fn inspect_sheet(&mut self, ctx: &egui::Context, clicked: bool) {
         let Some(i) = self.play.inspect.clone() else {
             return;
         };
@@ -2489,7 +2491,7 @@ impl GuiApp {
         let width = (screen.width() - 16.0).min(460.0);
         let mut send = None;
         let mut close = false;
-        egui::Area::new(egui::Id::unique("table_inspect"))
+        let area = egui::Area::new(egui::Id::unique("table_inspect"))
             .order(egui::Order::Foreground)
             .pivot(Align2::CENTER_BOTTOM)
             .fixed_pos(pos2(table.center().x, table.bottom()))
@@ -2543,6 +2545,11 @@ impl GuiApp {
                     });
                 });
             });
+        let beside = ctx.input(|i| {
+            i.pointer.any_click()
+                && i.pointer.interact_pos().is_some_and(|p| !area.response.rect.contains(p))
+        });
+        close |= beside && !clicked;
         if let Some(a) = send {
             self.play.inspect = None;
             self.play_send(a);
@@ -2879,7 +2886,7 @@ fn fit_card_w(room: Vec2, sp: Vec2, front: usize, back: usize, lands: usize) -> 
     let rest = back as f32 * 0.8 / 0.7 + lands as f32;
     let fit = |one: bool| -> f32 {
         let mut w: f32 = 130.0;
-        while w > 30.0 {
+        while w > 22.0 {
             let h = if one {
                 let r = rows(front as f32 / 0.7 + rest, w * 0.7);
                 r * (w * CARD_RATIO + sp.y)
