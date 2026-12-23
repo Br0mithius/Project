@@ -5,6 +5,7 @@ Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
 | File | What it is |
 |---|---|
 | STATE.md | One page: the owner's lists, what to pick up, the simulator and bots, what the app uses |
+| audit/state_2026-12-11.md | The previous STATE.md: early December numbers and the card-value campaign history |
 | METHODOLOGY.md | The measurement standard: primary metric per change type, seeds, intervals, power, screening, pooling, models, calibration |
 | metrics/ | The metrics scoreboard (`tools/scoreboard.py`) and the ledger of used seeds |
 | ROADMAP.md | Definition of done, the owner's standing decisions, how data is kept, current work and its plans |

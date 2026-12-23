@@ -11,12 +11,17 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
 3. The app ships card values measured with the same code it runs. **Done** (v22, 12 Dec: 75-card singleton campaign `data/campaign_ec72db5/` with the typical-card baseline, pooled with the earlier campaigns, aligned and centred per deck; +1.99 ± 0.14 on 8 held-out benchmark seeds, Thanos gate not worse).
+   **Open again** (23 Dec): the shipped values are from SIM 30 and older and the code is at SIM 69; the
+   SIM 32 campaign failed the Thanos gate and was not shipped.
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
    recorded with its numbers. **Done**; the deck-specific leftovers are phase 2.
-6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec).
-7. The simulator is checked against real results. **Needs the owner** (phase 3).
+6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec; re-checked 23 Dec at SIM 69).
+7. The simulator is checked against real results. **Needs the owner** (phase 3): 8 games logged,
+   none from Session 6 (17 Dec) on.
+8. Speed: the engine keeps its pace between versions. **Open** (23 Dec): SIM 69 is about 20%
+   slower than SIM 38; see STATE.md.
 
 ## The owner's standing decisions
 
@@ -124,7 +129,7 @@ How measurements are collected, combined and read, so simulated numbers track re
 - Builder check on the final values: done (1 Dec). Auto-build matches both tested lists
   within 0.2 after two builder fixes, benchmark no worse on two seeds.
 - The app's refine recovers planted known-answer swaps in both lists (2 Dec).
-- STATE.md and TRADE_TARGETS.md are current as of 3 Dec. Re-do when a trade round opens
+- STATE.md is current as of 23 Dec, TRADE_TARGETS.md as of 14 Dec. Re-do when a trade round opens
   or the owner sends the pod's lists.
 
 ## Current work (3 Dec onward)

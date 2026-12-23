@@ -40,9 +40,12 @@ jobs:
           # the GUI libraries. Built on 24.04, the binary needs glibc 2.39 or newer.
           - system: linux
             os: ubuntu-24.04
-          # Apple silicon (M1 and later).
+          # For Apple silicon (M1 and later), cross-compiled on an Intel runner: GitHub's arm64
+          # macOS runners often never start ("not acquired ... capacity constraints", more than
+          # half of the runs of 22-23 Dec 2026).
           - system: macos
-            os: macos-latest
+            os: macos-15-intel
+            target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -59,13 +62,21 @@ jobs:
         if: matrix.system == 'linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
       # The release profile (LTO, stripped): the same binary a local `cargo build --release` makes.
       - name: Build the app and the CLI
-        run: cargo build --release --locked --bins
+        run: cargo build --release --locked --bins ${{ matrix.target && format('--target {0}', matrix.target) }}
+      - name: The macOS binaries are arm64
+        if: matrix.system == 'macos'
+        run: |
+          for b in msh-deckbuilder msh-cli; do
+            lipo -archs "target/${{ matrix.target }}/release/$b" | tee /dev/stderr | grep -qx arm64
+          done
       - name: Package
         shell: bash
-        run: python3 tools/package_release.py ${{ matrix.system }} target/release "out/MSH-Deckbuilder-${{ matrix.system }}.zip"
+        run: python3 tools/package_release.py ${{ matrix.system }} "target/${{ matrix.target && format('{0}/', matrix.target) }}release" "out/MSH-Deckbuilder-${{ matrix.system }}.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: MSH-Deckbuilder-${{ matrix.system }}
@@ -73,7 +84,7 @@ jobs:
           if-no-files-found: error
 
   # Publishes even when a build leg failed (GitHub's macOS runners sometimes never start: "not
-  # acquired ... capacity constraints", 14 and 17 Dec 2026), so Windows and Linux stay current.
+  # acquired ... capacity constraints"), so Windows and Linux stay current.
   # The rolling `latest` release then keeps the previous macOS zip and says which commit it is
   # from; a version release (tag) still needs all three zips.
   publish:

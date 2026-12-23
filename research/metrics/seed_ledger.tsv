@@ -427,3 +427,4 @@ identity	7821	7822	SIM 69 at 7100f8e (reviewer): league and peer logs vs main e7
 gate	1124	1125	SIM 69 at 7100f8e (reviewer): Thanos 75 paired gate vs main e7dc276	2026-12-23	-1.08 and +0.28, main -1.09 and +0.28
 hero	9526	9526	SIM 69 at 7100f8e (reviewer): Thanos 75 hero vs main e7dc276	2026-12-23	18.98 vs 18.98
 hero	9527	9527	SIM 69 at 7100f8e (reviewer): Bolt Bend in the list of Will, 20k vs main e7dc276	2026-12-23	Will 29.68 vs 29.71, Thanos seat 46.95 vs 46.98
+fuzz	790	790	23 Dec audit: ci human_fuzz 300 on main cb757a2 (SIM 69), Thanos 75, Will, Drake, John	2026-12-23	0 failures
