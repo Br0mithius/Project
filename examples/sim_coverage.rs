@@ -215,7 +215,7 @@ fn gaps(db: &CardDb, files: &[String]) {
                 // (Paid as it resolves, "when you do": its reflexive trigger announces,
                 // `compile::reflexive_view`.)
                 let reflexive = compile::reflexive_view(a);
-                let g = match compile::announce_slots_or_gap(reflexive.as_ref().unwrap_or(a)) {
+                let g = match compile::announce_slots_or_gap(reflexive.unwrap_or(a)) {
                     Ok(_) if own_spell && reflexive.is_none() => None,
                     Ok(_) => continue,
                     Err(g) => Some(g),
