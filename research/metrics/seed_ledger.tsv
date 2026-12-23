@@ -370,3 +370,7 @@ fuzz	770	770	SIM 61 (author): checked human_fuzz 200, with John, Spencer and Dra
 checked	9549	9549	SIM 62 (author): checked verify-recalc smoke hero 3,000, Thanos 75 with 8 changed or tested pool cards swapped in	2026-12-23	no panic
 fuzz	768	769	SIM 62 (author): checked human_fuzz 200x2, 12 random decks	2026-12-23	0 failures
 hero	9498	9498	SIM 62 (author): the same swapped list, 20k vs SIM 61 (also used by the reviewer for SIM 61)	2026-12-23	12.02 vs 11.38
+identity	7799	7800	SIM 61 (reviewer): league (7799) and peer (7800) logs, 2c9753a2 vs 02ac3cbb	2026-12-23	1,308 and 1,284 of 10k change; 50 sampled all have Tentacles in play
+gate	1104	1105	SIM 61 (reviewer): Thanos 75 paired gate vs main ce40375	2026-12-23	-0.50 vs -0.41, -0.25 vs -0.49
+hero	9506	9506	SIM 61 (reviewer): Thanos 75 hero 20k vs main ce40375	2026-12-23	19.12 vs 18.98
+hero	9507	9507	SIM 61 (reviewer): John hero 10k vs main ce40375	2026-12-23	11.92 vs 11.31

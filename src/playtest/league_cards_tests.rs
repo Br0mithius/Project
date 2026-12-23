@@ -224,7 +224,7 @@ fn token_makers_on_phases() {
     assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.is(T_LAND) && x.is_creature()));
     assert_eq!(g.mana_available(0), 0, "summoning sick");
     g.perms.iter_mut().for_each(|x| x.sick = false);
-    let mut plain = 0.0;
+    let mut plain = (0.0, 0.0, 0.0, 0.0);
     assert_eq!(g.sources(0).iter().map(|s| (s.1, s.2)).collect::<Vec<_>>(), [(0b10000, 1); 2], "each taps for green");
     assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.subtypes == ["tentacle", "forest"]));
     let t = g.perms.iter().position(|x| x.is_token()).unwrap();
@@ -247,7 +247,10 @@ fn token_makers_on_phases() {
             h.perms[i].types |= types;
         }
         h.recalc();
-        let v = ai::threat(&h, 1);
+        let f = ai::win_features_peek(&h, 1);
+        // (Creature power, lands, the board's value, nonland mana permanents.)
+        let v = (ai::threat(&h, 1), f[2], f[4], f[7]);
+        assert_eq!(f[3], if types == 0 { 0.0 } else { 4.0 }, "and lands too");
         if types == 0 {
             plain = v;
         } else {
