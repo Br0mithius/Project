@@ -4757,6 +4757,15 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
                 }
                 None => -100.0,
             };
+            // A target only on the wrong side (Charge the Sanctum's "target creature gets +2/+0"
+            // with no creature of ours): worse than a mode that does nothing.
+            let useful = !legal || {
+                let outer = g.ext.wanted_side.replace(true);
+                let ok = g.effects_targets_exist(ctx.ctrl, ctx.card, ctx.src, ab, text, &ab.effects[r.clone()]);
+                g.ext.wanted_side.set(outer);
+                ok
+            };
+            let val = if useful { val } else { val.min(0.0) - 0.5 };
             (val, m)
         })
         .collect();
@@ -7459,11 +7468,11 @@ pub fn redirect_player(g: &mut Game, owner: usize, caster: usize) -> bool {
     if g.is_human(owner) || g.ext.split_second || owner == caster {
         return false;
     }
-    let Some(h) = hand_find(g, owner, is_redirect) else {
+    let Some(h) = redirect_in_hand(g, owner) else {
         return false;
     };
     g.ext.redirected = false;
-    if !cast_instant(g, owner, h, None, "redirect the spell or ability aimed at it") {
+    if !cast_redirect(g, owner, h, None, "redirect the spell or ability aimed at it") {
         return false;
     }
     std::mem::take(&mut g.ext.redirected)
@@ -7839,6 +7848,22 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
     false
 }
 
+/// A castable Bolt Bend in `p`'s hand, for the spell or ability aimed at them now.
+fn redirect_in_hand(g: &Game, p: usize) -> Option<usize> {
+    let outer = g.ext.redirecting.replace(true);
+    let h = hand_find(g, p, is_redirect);
+    g.ext.redirecting.set(outer);
+    h
+}
+
+/// Casts it (`redirect_in_hand`).
+fn cast_redirect(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str) -> bool {
+    let outer = g.ext.redirecting.replace(true);
+    let ok = cast_instant(g, p, h, focus, why);
+    g.ext.redirecting.set(outer);
+    ok
+}
+
 fn is_redirect(c: &SimCard) -> bool {
     c.is(T_INSTANT)
         && effects_of(c, false).any(|e| matches!(e, Effect::Rule(l) if l == "redirects a spell"))
@@ -7853,7 +7878,7 @@ pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usiz
     if perm_value(g, i) < 3.0 || g.is_human(owner) || g.ext.split_second {
         return None;
     }
-    let h = hand_find(g, owner, is_redirect)?;
+    let h = redirect_in_hand(g, owner)?;
     let score = |g: &Game, j: usize| {
         perm_value(g, j)
             * if g.perms[j].ctrl as usize == caster {
@@ -7873,7 +7898,7 @@ pub fn redirect(g: &mut Game, owner: usize, caster: usize, id: u32, alts: &[usiz
     }
     let new_id = g.perms[best].id;
     g.ext.redirected = false;
-    if !cast_instant(g, owner, h, Some(id), "redirect the spell or ability") {
+    if !cast_redirect(g, owner, h, Some(id), "redirect the spell or ability") {
         return None;
     }
     // (Countered: the original target stays.)

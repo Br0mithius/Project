@@ -348,3 +348,9 @@ hero	9493	9493	SIM 58 (reviewer): Thanos 75 hero vs main e80f1f4	2026-12-23	18.9
 hero	9494	9494	SIM 59 (author): Thanos 75 hero 20k vs main be46d64	2026-12-23	19.74 vs 19.74
 checked	9546	9546	SIM 59 (author): checked verify-recalc smoke hero 3,000, Thanos 75 with 12 cards swapped (free casts, one-target spells)	2026-12-23	no panic
 fuzz	759	761	SIM 59 (author): checked human_fuzz 200x3, same list; 760-761 with 12 random decks	2026-12-23	0 failures
+identity	7793	7794	SIM 59 (reviewer): league / peer log hashes vs main be46d64	2026-12-23	3 and 2 of 10k logs change, all free casts at nothing
+gate	1098	1099	SIM 59 (reviewer): Thanos 75 gate vs main be46d64	2026-12-23	identical, -0.08 and -0.16
+hero	9495	9495	SIM 59 (reviewer): Thanos 75 hero vs main be46d64	2026-12-23	19.05 vs 19.05
+hero	9496	9496	SIM 60 (author): Thanos 75 hero 20k vs main f0a2619	2026-12-23	18.80 vs 18.80
+checked	9547	9547	SIM 60 (author): checked verify-recalc smoke hero 3,000, Thanos 75 with 12 cards swapped (one-sided targets, modes, Bolt Bend)	2026-12-23	no panic
+fuzz	762	764	SIM 60 (author): checked human_fuzz 200x3, same list; 763-764 with 12 random decks	2026-12-23	1 crash in 764 (over 255 creatures died in one turn), fixed; 764 again 0 failures

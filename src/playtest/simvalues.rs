@@ -397,7 +397,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    its own creatures to take); Undying Malice, Multiply by Zero and Perfected Theory need a
 //    creature to target. vs SIM 58 (be46d64): league 3 / peer 1 of 10k logs change (7001 /
 //    7002); Thanos 75 hero 19.74 vs 19.74 (9494).
-pub const SIM_VERSION: u32 = 59;
+// 60: a bot no longer picks a mode whose only target is on the wrong side when another mode
+//    does something; Bolt Bend needs something on the stack to redirect. vs SIM 59 (f0a2619):
+//    league 1 / peer 0 of 10k logs change (7001 / 7002: HULK SMASH!); Thanos 75 hero 18.80 vs 18.80 (9496).
+pub const SIM_VERSION: u32 = 60;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
