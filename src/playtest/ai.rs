@@ -7147,9 +7147,7 @@ pub fn modes_worth_paying(g: &Game, p: usize, vals: &[f32], n: u32) -> usize {
 
 /// A main phase: land, then the best plan for the mana, re-planned after each action.
 pub fn main_phase(g: &mut Game, p: usize, post: bool) {
-    g.ext.at.actions = 0;
-    g.ext.at.failed.clear();
-    g.ext.at.done = false;
+    g.ext.at.new_main();
     main_phase_on(g, p, post);
 }
 

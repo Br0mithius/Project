@@ -452,3 +452,4 @@ identity	505	506	static reads (author): league and peer logs vs the change befor
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
 timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
 identity	8001	8005	PR 231 (reviewer): league 8001, peer 8002, extra turns deck 8003, copy_bench 8004, verify-copy 8005, vs main 348bf0d	2026-12-23	all identical
+identity	511	512	copies written over used games (author): verify-copy vs plain, league and peer, 800 and 2,500 games each	2026-12-23	all identical

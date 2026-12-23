@@ -1066,6 +1066,11 @@ impl RecalcState {
         self.settled = false;
         self.skipped = false;
     }
+
+    #[cfg(test)]
+    pub(crate) fn forgotten(&self) -> bool {
+        !self.settled && !self.skipped
+    }
 }
 
 /// What `recalc` remembers of its last run (`Game::recalc`).

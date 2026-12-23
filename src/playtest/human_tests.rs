@@ -167,6 +167,21 @@ fn a_land_and_a_creature_paid_by_tapping_by_hand() {
     assert!(g.log.as_ref().unwrap().iter().any(|l| l.contains("taps")));
 }
 
+/// A copy taken in a person's main phase plays it as a bot from the start: what the last bot
+/// did, and couldn't do, in its own phase is not carried over.
+#[test]
+fn a_persons_main_phase_starts_afresh() {
+    let d = prep(&[Card::basic_land("Forest", 'G')]);
+    let mut g = game(&[&d, &d]);
+    g.ext.at.actions = 30;
+    g.ext.at.failed = vec!["a bot's play".into()];
+    g.ext.at.done = true;
+    human(&mut g, |_, _| Answer::Pass);
+    g.human_main(0, false);
+    assert_eq!((g.ext.at.actions, g.ext.at.done), (0, false));
+    assert!(g.ext.at.failed.is_empty());
+}
+
 #[test]
 fn tapped_mana_floats_until_the_phase_ends() {
     let d = prep(&[
