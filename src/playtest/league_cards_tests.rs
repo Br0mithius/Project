@@ -1291,3 +1291,97 @@ fn we_say_thee_nay_taxes_more_with_teamwork() {
         }
     }
 }
+
+/// A cost of these symbols (W, U, B, R, G) and generic mana.
+fn cost_of(pips: [u8; 5], generic: u8) -> Mana {
+    let mut m = Mana::generic(generic as u32);
+    m.pips = pips;
+    m
+}
+
+/// "Add three mana of any one color" pays several symbols of one colour, and no second colour.
+#[test]
+fn several_mana_of_one_color() {
+    let d = deck(&["Gilded Lotus", "Doc Samson, Super Psychiatrist", "Ramos, Dragon Engine", "New Horizons", "Hedron Archive"]);
+    let can = |g: &Game, pips, generic| g.can_pay(0, &cost_of(pips, generic));
+    let mut g = table(&d, 0);
+    let lotus = put(&mut g, 0, 7);
+    assert!(can(&g, [0, 3, 0, 0, 0], 0), "{{U}}{{U}}{{U}}");
+    assert!(can(&g, [0, 0, 0, 0, 2], 1), "{{1}}{{G}}{{G}}");
+    assert!(!can(&g, [0, 1, 0, 0, 1], 0), "{{U}}{{G}}");
+    assert!(!can(&g, [0, 3, 0, 0, 0], 1), "only three mana");
+    // Each of two Lotuses has its own colour; with a Forest the right one is found.
+    let other = put(&mut g, 0, 7);
+    assert!(can(&g, [0, 2, 0, 0, 2], 2));
+    assert!(can(&g, [0, 1, 0, 3, 0], 1));
+    assert!(!can(&g, [0, 1, 1, 0, 1], 0), "three colours");
+    assert!(!can(&g, [0, 4, 0, 0, 1], 0), "four and one");
+    let forest = put(&mut g, 0, 0);
+    assert!(can(&g, [0, 3, 0, 2, 1], 0));
+    assert!(can(&g, [3, 0, 0, 0, 4], 0), "the Forest and a Lotus make {{G}}");
+    assert!(g.pay(0, &cost_of([0, 2, 0, 0, 0], 1)));
+    assert_eq!([lotus, other].iter().filter(|&&i| perm(&g, i).tapped).count(), 1, "one Lotus pays it all");
+    assert!(!perm(&g, forest).tapped);
+
+    let mut g = table(&d, 0);
+    let doc = put(&mut g, 0, 8);
+    untap(&mut g);
+    let n = perm(&g, doc).p as u8;
+    assert!(can(&g, [0, 0, 0, 0, n], 0) && !can(&g, [0, 0, 1, 0, 1], 0), "Doc Samson's {n}");
+
+    // Ramos: two of each colour, not ten of one.
+    let mut g = table(&d, 0);
+    let ramos = put(&mut g, 0, 9);
+    let i = g.idx(ramos).unwrap();
+    g.perms[i].counters = 5;
+    assert!(can(&g, [2, 2, 2, 2, 2], 0) && can(&g, [0, 0, 0, 0, 2], 8));
+    assert!(!can(&g, [0, 0, 0, 0, 3], 0));
+    put(&mut g, 0, 0);
+    assert!(can(&g, [1, 0, 0, 0, 3], 0), "a Forest makes the third");
+
+    // {C}{C} from one source.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 11);
+    let mut two = cost_of([0; 5], 0);
+    two.colorless = 2;
+    assert!(g.can_pay(0, &two));
+    two.colorless = 3;
+    assert!(!g.can_pay(0, &two));
+}
+
+/// The land under New Horizons: "add two mana of any one color".
+#[test]
+fn new_horizons_makes_one_color() {
+    let d = deck(&["New Horizons"]);
+    let mut g = table(&d, 0);
+    let lands: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 0)).collect();
+    cast(&mut g, 7, CastOpts::default());
+    let host = g.perms.iter().find_map(|x| x.attached).expect("on a land");
+    // Only the enchanted land is left untapped.
+    for x in g.perms.iter_mut().filter(|x| lands.contains(&x.id)) {
+        x.tapped = x.id != host;
+    }
+    assert_eq!(mana(&g), [(W | U | B | R | G, 2)]);
+    assert!(g.can_pay(0, &cost_of([0, 2, 0, 0, 0], 0)));
+    assert!(!g.can_pay(0, &cost_of([0, 1, 0, 1, 0], 0)));
+}
+
+/// Baxter Building's "{4}, {T}: Add four mana in any combination of colors" pays every coloured
+/// symbol, so the lands are free for its {4}.
+#[test]
+fn baxter_building_pays_all_the_symbols() {
+    let d = deck(&["Baxter Building"]);
+    for (land, pips) in [(1, [1, 0, 1, 1, 0]), (3, [1, 0, 1, 1, 0]), (0, [0, 0, 0, 2, 2])] {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, 7);
+        for _ in 0..3 {
+            put(&mut g, 0, land);
+        }
+        assert!(!g.can_pay(0, &cost_of(pips, 0)), "three lands can't pay its {{4}}");
+        put(&mut g, 0, land);
+        assert!(g.can_pay(0, &cost_of(pips, 0)));
+        assert!(!g.can_pay(0, &cost_of(pips, 2)));
+        assert!(g.pay(0, &cost_of(pips, 0)));
+        assert!(g.perms.iter().all(|x| x.tapped));
+    }
+}

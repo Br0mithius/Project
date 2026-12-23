@@ -5068,3 +5068,22 @@ fn declining_the_hero_draws_a_card() {
         assert_eq!(g.players[0].hand, if take { vec![0] } else { vec![2, 0] });
     }
 }
+
+/// Ramos, Dragon Engine tapped by hand: {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, not ten of one colour.
+#[test]
+fn ramos_by_hand_makes_two_of_each() {
+    let db = db();
+    let d = prep(&[Card::basic_land("Plains", 'W'), db.get("Ramos, Dragon Engine").unwrap().clone()]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let id = put(&mut g, 0, 1);
+    let i = g.idx(id).unwrap();
+    g.perms[i].counters = 5;
+    let asks = human(&mut g, |_, _| Answer::Pass);
+    g.human_tap(0, id, 4);
+    assert_eq!(g.pool_units(0).iter().fold([0; 5], |mut n, u| {
+        n[u.1.trailing_zeros() as usize] += 1;
+        n
+    }), [2; 5]);
+    assert!(asks.borrow().is_empty());
+}

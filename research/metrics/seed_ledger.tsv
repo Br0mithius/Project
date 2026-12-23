@@ -374,3 +374,11 @@ identity	7799	7800	SIM 61 (reviewer): league (7799) and peer (7800) logs, 2c9753
 gate	1104	1105	SIM 61 (reviewer): Thanos 75 paired gate vs main ce40375	2026-12-23	-0.50 vs -0.41, -0.25 vs -0.49
 hero	9506	9506	SIM 61 (reviewer): Thanos 75 hero 20k vs main ce40375	2026-12-23	19.12 vs 18.98
 hero	9507	9507	SIM 61 (reviewer): John hero 10k vs main ce40375	2026-12-23	11.92 vs 11.31
+identity	7801	7802	SIM 62 (reviewer): league (7801) and peer (7802) logs vs main 42739719	2026-12-23	0 of 10k change in each
+gate	1106	1107	SIM 62 (reviewer): Thanos 75 paired gate vs main 42739719	2026-12-23	identical, -0.32 and -0.06
+hero	9508	9508	SIM 62 (reviewer): Thanos 75 hero vs main 42739719	2026-12-23	19.44 vs 19.44
+hero	9509	9510	SIM 62 (reviewer): Thanos 75 with the seven changed cards swapped in, 10k x2	2026-12-23	15.97 vs 15.22, 15.48 vs 14.77
+hero	9511	9511	SIM 63 (author): Thanos 75 hero 20k vs main 79e5fd8	2026-12-23	19.27 vs 19.16
+hero	9512	9512	SIM 63 (author): Andrew and Spencer hero 10k each vs main 79e5fd8	2026-12-23	5.92 vs 5.81, 2.93 vs 2.94
+checked	9551	9551	SIM 63 (author): checked verify-recalc hero 3,000, Andrew	2026-12-23	no panic
+fuzz	771	772	SIM 63 (author): checked human_fuzz 300 with Andrew, Spencer, JD, Javi; 200 with 12 random decks	2026-12-23	0 failures

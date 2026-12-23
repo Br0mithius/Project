@@ -2422,6 +2422,80 @@ fn match_symbols(
     Some(paid)
 }
 
+/// How a source that makes several mana may spend them on coloured symbols.
+#[derive(Clone, Copy, PartialEq)]
+enum Makes {
+    /// All of one colour ("add three mana of any one color": Gilded Lotus).
+    One,
+    /// This many of each colour (Ramos, Dragon Engine).
+    Each(u8),
+    /// Any combination of colours (Baxter Building's filter).
+    Any,
+}
+
+/// `match_symbols` with each source's own rule (`Makes`): a source of several mana of one
+/// colour is tried with each colour the cost asks for.
+fn match_kinds(
+    units: &[u8],
+    srcs: &[(usize, u8, u8, bool)],
+    kind: &dyn Fn(usize) -> Makes,
+    reserve: u8,
+) -> Option<Vec<u32>> {
+    // (Ramos counts as five sources, one for each colour.)
+    let mut parts: Vec<(usize, u8, u8, bool)> = Vec::new();
+    let mut cap: Vec<u32> = Vec::new();
+    let mut whose: Vec<usize> = Vec::new();
+    let mut choose: Vec<usize> = Vec::new();
+    let asked = units.iter().fold(0, |a, u| a | u);
+    for (i, s) in srcs.iter().enumerate() {
+        if let Makes::Each(n) = kind(i) {
+            for c in 0..5 {
+                parts.push((s.0, 1 << c, n, s.3));
+                cap.push(n as u32);
+                whose.push(i);
+            }
+            continue;
+        }
+        if kind(i) == Makes::One && s.2 > 1 && (s.1 & asked).count_ones() > 1 {
+            choose.push(parts.len());
+        }
+        parts.push(*s);
+        cap.push(s.2 as u32);
+        whose.push(i);
+    }
+    let fold = |by_part: Vec<u32>| {
+        let mut paid = vec![0; srcs.len()];
+        for (k, n) in by_part.into_iter().enumerate() {
+            paid[whose[k]] += n;
+        }
+        paid
+    };
+    // Not payable even if each could mix its colours: no choice of colours helps.
+    let mixed = match_symbols(units, &parts, &cap, reserve)?;
+    if choose.is_empty() {
+        return Some(fold(mixed));
+    }
+    // (Past three such sources the others pay one symbol each.)
+    for &k in choose.iter().skip(3) {
+        cap[k] = 1;
+    }
+    choose.truncate(3);
+    let colors: Vec<Vec<u8>> = choose
+        .iter()
+        .map(|&k| (0..6).map(|c| 1u8 << c).filter(|b| parts[k].1 & asked & b != 0).collect())
+        .collect();
+    let ways: usize = colors.iter().map(Vec::len).product();
+    (0..ways).find_map(|mut w| {
+        let mut one = parts.clone();
+        for (&k, cs) in choose.iter().zip(&colors) {
+            one[k].1 = cs[w % cs.len()];
+            w /= cs.len();
+        }
+        match_symbols(units, &one, &cap, reserve)
+    })
+    .map(fold)
+}
+
 /// The tokens that have an entry in `token_abilities`' table. The table's builder asserts that
 /// each of its keys is listed here, so a new entry cannot be silently unreachable.
 fn token_has_abilities(tok: Tok) -> bool {
@@ -4331,59 +4405,69 @@ impl<'a> Game<'a> {
         }
         // (Short lists on the stack: this runs about two thousand times a game.)
         let mut used: Short<bool> = smallvec::smallvec![false; srcs.len()];
-        // Ramos' ten mana of mixed colours can pay several coloured pips at once.
-        // (Likewise a land's "two mana of any one color" under New Horizons.)
+        // Sources kept for last when only generic mana is left to pay.
         let is_multi = |s: &(usize, u8, u8, bool)| {
             self.perms.get(s.0).is_some_and(|x| {
                 x.card.is_some_and(|r| self.card(r).counter_mana.is_some())
                     || s.2 > 1 && s.1 & 0b11111 == 0b11111 && x.is(T_LAND)
             })
         };
-        // Only allocated when such a source exists (payment planning is hot).
-        let mut multi: Short<bool> = if srcs.iter().any(is_multi) {
-            srcs.iter().map(is_multi).collect()
-        } else {
-            smallvec::smallvec![false; srcs.len()]
+        // How the mana of a source that makes several may be spent on coloured symbols.
+        let kind = |i: usize| -> Makes {
+            let s = &srcs[i];
+            if filter.is_some_and(|(f, _)| f == i) {
+                Makes::Any
+            } else if s.2 >= 5
+                && self.perms.get(s.0).and_then(|x| x.card).is_some_and(|r| self.card(r).counter_mana.is_some())
+            {
+                Makes::Each(s.2 / 5)
+            } else {
+                Makes::One
+            }
         };
+        // What each source has paid so far, by symbol (W, U, B, R, G, {C}).
+        let mut gave: Short<[u8; 6]> = smallvec::smallvec![[0; 6]; srcs.len()];
+        let sum = |g: &[u8; 6]| g.iter().sum::<u8>();
+        let can_give = |i: usize, g: &[u8; 6], c: usize| {
+            let s = &srcs[i];
+            s.1 & (1 << c) != 0
+                && match kind(i) {
+                    Makes::Any => sum(g) < s.2,
+                    Makes::Each(n) => g[c] < n,
+                    Makes::One => g[c] < s.2 && sum(g) == g[c],
+                }
+        };
+        // A filter pays all the symbols it can: its activation costs the same either way, and
+        // the other sources have that to pay.
         if let Some((f, _)) = filter {
-            multi[f] = true;
+            used[f] = true;
         }
-        let mut left: Short<u32> = srcs.iter().map(|s| s.2 as u32).collect();
         let mut pips = cost.pips;
         // Most constrained colour first.
         let mut order: Short<usize> = (0..5).filter(|&c| pips[c] > 0).collect();
         order.sort_by_key(|&c| srcs.iter().filter(|s| s.1 & (1 << c) != 0).count());
-        let mut extra_generic = 0u32; // mana left over from multi-mana sources
         // Colours the rest of the turn's plan needs (`GameExtra::reserve`): a pip is paid
         // from a source that can't make them when there's a choice.
         let reserve = self.ext.reserve.get();
         let mut greedy_ok = true;
         'greedy: for c in order {
             while pips[c] > 0 {
+                // (What a source in use has left comes first: it would only float.)
                 let pick = srcs
                     .iter()
                     .enumerate()
-                    .filter(|(i, s)| {
-                        (!used[*i] || multi[*i] && left[*i] > 0) && s.1 & (1 << c) != 0
+                    .filter(|(i, _)| can_give(*i, &gave[*i], c))
+                    .min_by_key(|(i, s)| {
+                        (!used[*i], s.3, s.1 & reserve & !(1 << c) != 0, s.1.count_ones())
                     })
-                    .min_by_key(|(_, s)| (s.3, s.1 & reserve & !(1 << c) != 0, s.1.count_ones()))
                     .map(|(i, _)| i);
-                match pick {
-                    Some(i) if multi[i] => {
-                        used[i] = true;
-                        pips[c] -= 1;
-                        left[i] -= 1;
-                    }
-                    Some(i) => {
-                        used[i] = true;
-                        pips[c] -= 1;
-                        extra_generic += srcs[i].2 as u32 - 1;
-                    }
-                    None => {
-                        greedy_ok = false;
-                        break 'greedy;
-                    }
-                }
+                let Some(i) = pick else {
+                    greedy_ok = false;
+                    break 'greedy;
+                };
+                used[i] = true;
+                pips[c] -= 1;
+                gave[i][c] += 1;
             }
         }
         // {C}: only colourless sources; hybrid: either colour.
@@ -4392,24 +4476,24 @@ impl<'a> Game<'a> {
             .collect();
         if greedy_ok {
             for &mask in &wanted {
+                let symbol = |i: usize| {
+                    (0..6).find(|&c| mask & (1 << c) != 0 && can_give(i, &gave[i], c))
+                };
                 let pick = srcs
                     .iter()
                     .enumerate()
-                    .filter(|(i, s)| !used[*i] && s.1 & mask != 0)
-                    .min_by_key(|(_, s)| (s.3, s.1.count_ones()))
-                    .map(|(i, _)| i);
-                match pick {
-                    Some(i) => {
-                        used[i] = true;
-                        extra_generic += srcs[i].2 as u32 - 1;
-                    }
-                    None => {
-                        greedy_ok = false;
-                        break;
-                    }
-                }
+                    .filter_map(|(i, s)| symbol(i).map(|c| (i, c, s)))
+                    .min_by_key(|(i, _, s)| (!used[*i], s.3, s.1.count_ones()))
+                    .map(|(i, c, _)| (i, c));
+                let Some((i, c)) = pick else {
+                    greedy_ok = false;
+                    break;
+                };
+                used[i] = true;
+                gave[i][c] += 1;
             }
         }
+        let mut paid: Short<u32> = gave.iter().map(|g| sum(g) as u32).collect();
         // The greedy pass spent a source another symbol needed (Gleaming Bastion's {U} for
         // {C}{U}{G} when it is the only {C}): assign every symbol at once (a matching).
         if !greedy_ok {
@@ -4417,39 +4501,22 @@ impl<'a> Game<'a> {
                 .flat_map(|c| std::iter::repeat_n(1u8 << c, cost.pips[c] as usize))
                 .chain(wanted.iter().copied())
                 .collect();
-            let cap: Vec<u32> = srcs
-                .iter()
-                .enumerate()
-                .map(|(i, s)| if multi[i] { s.2 as u32 } else { 1 })
-                .collect();
-            let assigned = match_symbols(&units, srcs, &cap, reserve)?;
-            used = smallvec::smallvec![false; srcs.len()];
-            left = srcs.iter().map(|s| s.2 as u32).collect();
-            extra_generic = 0;
-            for (i, units_paid) in assigned.iter().enumerate() {
-                if *units_paid == 0 {
-                    continue;
-                }
-                used[i] = true;
-                if multi[i] {
-                    left[i] -= units_paid;
-                } else {
-                    extra_generic += srcs[i].2 as u32 - 1;
-                }
-            }
+            paid = match_kinds(&units, srcs, &kind, reserve)?.into_iter().collect();
+            used = paid.iter().map(|&n| n > 0).collect();
         }
         let fee = match filter {
             // A filter that pays no pip only costs mana: the plain plan already failed.
-            Some((f, _)) if !used[f] => return None,
+            Some((f, _)) if paid[f] == 0 => return None,
             Some((_, fee)) => fee,
             None => 0,
         };
-        // What's left of a multi-pip source already in use pays generic - a filter's only
+        // What's left of a source already in use pays generic - a filter's only
         // the spell's own generic, never its own activation cost.
-        let filter_left = filter.map_or(0, |(f, _)| left[f].min(cost.generic as u32));
-        extra_generic += (0..srcs.len())
-            .filter(|&i| multi[i] && used[i] && filter.is_none_or(|(f, _)| f != i))
-            .map(|i| left[i])
+        let left = |i: usize| srcs[i].2 as u32 - paid[i];
+        let filter_left = filter.map_or(0, |(f, _)| left(f).min(cost.generic as u32));
+        let extra_generic = (0..srcs.len())
+            .filter(|&i| used[i] && filter.is_none_or(|(f, _)| f != i))
+            .map(left)
             .sum::<u32>();
         let mut need = (cost.generic as u32 + fee).saturating_sub(extra_generic + filter_left);
         let mut pool = self.players[p].pool;
@@ -4463,7 +4530,7 @@ impl<'a> Game<'a> {
         let mut cands: Short<usize> = (0..srcs.len()).filter(|&i| !used[i]).collect();
         cands.sort_by_key(|&i| {
             let s = &srcs[i];
-            (s.3, s.1 & reserve != 0, multi[i], s.2, s.1.count_ones())
+            (s.3, s.1 & reserve != 0, is_multi(s), s.2, s.1.count_ones())
         });
         for &i in &cands {
             if need == 0 {

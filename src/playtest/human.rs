@@ -1029,7 +1029,7 @@ impl<'a> Game<'a> {
     }
 
     /// Tap source `id` for mana of `color`.
-    fn human_tap(&mut self, p: usize, id: u32, color: u8) {
+    pub(super) fn human_tap(&mut self, p: usize, id: u32, color: u8) {
         let Some(i) = self.idx(id) else { return };
         let Some(s) = self.sources(p).into_iter().find(|s| s.0 == i) else {
             let n = self.id_desc(id);
@@ -1050,21 +1050,27 @@ impl<'a> Game<'a> {
             return;
         }
         let name = self.id_desc(id);
+        // Ramos, Dragon Engine makes two of each colour, whichever one was asked for.
+        let each = self.perms[i].card.is_some_and(|r| self.card(r).counter_mana.is_some());
+        let mut made = [0u8; 6];
+        if each && s.2 >= 5 {
+            made[..5].fill(s.2 / 5);
+        } else {
+            made[color.min(5) as usize] = s.2;
+        }
         self.mana_source_used(i);
         let mut pool = self.pool_get();
-        pool[color.min(5) as usize] += s.2;
+        for (have, more) in pool.iter_mut().zip(made) {
+            *have = have.saturating_add(more);
+        }
         self.pool_set(pool);
         self.note(|| {
-            format!(
-                "P{} taps {} for {}",
-                p,
-                name,
-                std::iter::repeat_n(
-                    format!("{{{}}}", POOL_NAMES[color.min(5) as usize]),
-                    s.2 as usize
-                )
-                .collect::<String>()
-            )
+            let mana: String = POOL_NAMES
+                .iter()
+                .zip(made)
+                .flat_map(|(c, n)| std::iter::repeat_n(format!("{{{}}}", c), n as usize))
+                .collect();
+            format!("P{} taps {} for {}", p, name, mana)
         });
     }
 
