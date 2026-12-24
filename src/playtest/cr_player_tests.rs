@@ -196,3 +196,40 @@ fn that_player_stays_when_the_creature_changes_hands() {
     g.run_pending();
     assert_eq!(lives(&g), [30, 29, 30]);
 }
+
+/// "Until your next turn" of a player who left the game: until that turn would have begun
+/// (Garruk, Veiled Butcher's -4/-1), neither at once nor for good.
+#[test]
+fn until_your_next_turn_ends_when_the_turn_would_have_begun() {
+    let d = prep(&[real("Garruk, Veiled Butcher"), beast("Boss", "9"), Card::basic_land("Island", 'U')]);
+    for leaves in [false, true] {
+        let mut g = table(&d, 2, 0);
+        let garruk = put(&mut g, 0, 0);
+        let i = g.idx(garruk).unwrap();
+        g.perms[i].loyalty = 4;
+        let boss = put(&mut g, 1, 1);
+        let k = g.activatable(perm(&g, garruk)).find(|(_, a)| a.text.contains("-4/-1")).unwrap().0;
+        assert!(g.activate(0, garruk, k));
+        g.run_pending();
+        let power = |g: &Game| perm(g, boss).p;
+        assert_eq!(power(&g), 5);
+        // (Garruk himself goes, so that he can't act again; his effect stays.)
+        let i = g.idx(garruk).unwrap();
+        g.destroy(i);
+        g.finish_turn(0);
+        if leaves {
+            g.players[0].life = 0;
+            g.sba();
+            assert!(!g.players[0].alive);
+        }
+        for p in [1, 2] {
+            g.take_turn(p, false);
+            g.recalc();
+            assert_eq!(power(&g), 5, "leaves {leaves}: player {p}'s turn");
+        }
+        // The round's next turn: player 0's, or player 1's with player 0 gone.
+        g.take_turn(leaves as usize, false);
+        g.recalc();
+        assert_eq!(power(&g), 9, "leaves {leaves}");
+    }
+}

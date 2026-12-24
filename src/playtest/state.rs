@@ -1382,10 +1382,10 @@ impl Perm {
         }
     }
 
-    /// Player `a`'s turn begins: its "until your next turn" effects end (CR 611.2a).
-    pub fn end_till(&mut self, a: usize) {
+    /// The "until your next turn" effects of these players (a bit each) end (CR 611.2a).
+    pub fn end_till(&mut self, players: u8) {
         if !self.till.is_empty() {
-            self.till.retain(|t| t.2 != a as u8);
+            self.till.retain(|t| players & 1 << (t.2 % 8) == 0);
         }
     }
 
