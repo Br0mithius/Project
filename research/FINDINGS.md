@@ -2495,3 +2495,29 @@ the bot's best (`opening_ten cards`, `lands`, `spells`, seeds 76121-76124).
   Zetalpa, Dáin, then Captain Marvel, Attercop, Vampire Nighthawk, Ravening Warg, Doctor Doom up to
   three spells; the rest down, five cards on average. On fresh deals (76125, 76126, 30,000 each) it wins
   57.9 / 28.2, a typical player 53.0 / 23.4, the bot's choice 59.4 / 26.6 (differences ± 0.3).
+
+## Tapped lands on quiet turns (24 Dec 2026, SIM 91)
+
+The owner's rule: play the land that enters tapped when another mana wouldn't help this turn. The bots
+had a weak form of it: a missing colour outweighed it, so an untapped Plains came down before a tapped
+dual on turns with nothing to cast. It also took "enters tapped unless you control a planeswalker"
+(Dedicated Commons, Theorix Annex) for an untapped land, and didn't count power-ups, paid abilities,
+counterspells to hold or Sol Ring's own mana as uses of the extra mana.
+
+`choose_land` now asks what each untapped land's mana gets done this turn. Something: the land that gets
+the most done. Nothing: a tapped land, the one with the most needed colours (`exp::TAPPED_LAND_TIMING`,
+bit 98 turns it off).
+
+Author's numbers, plan written before the runs (one seat with the rule against the same seat without,
+`flag_ab`, SIM 89, ± is SE over 8 seeds):
+
+| Seat, table | Games a seed | Without | Gain | Seeds up |
+|---|---|---|---|---|
+| Thanos 75 (Dec 24), realistic, focus 1.3 | 10,000 | 59.7 | +1.64 ± 0.16 | 8 of 8 |
+| Thanos 75 (Dec 24), stress, focus 1.3 | 10,000 | 26.9 | +0.80 ± 0.16 | 8 of 8 |
+| Eight league decks, league tables | 2,000 a deck | 18.3 | +0.14 ± 0.07 | 6 of 8 |
+
+The league mean is "no worse, probably a little better": its 95% interval just touches zero (-0.01 to
++0.30). Thanos gains most because his five-colour list has the most tapped lands.
+
+Deck by deck: Drake +0.42 ± 0.22, Spencer +0.38 ± 0.25, Thomas +0.22 ± 0.09, JD +0.08 ± 0.10, John +0.07 ± 0.06, Javi +0.01 ± 0.22, Will -0.01 ± 0.13, Andrew -0.04 ± 0.14.
