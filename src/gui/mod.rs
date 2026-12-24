@@ -2642,7 +2642,7 @@ impl GuiApp {
                             Color32::from_rgb(255, 190, 110)
                         },
                     ),
-                ).wrap_mode(egui::TextWrapMode::Extend));
+                ).wrap_mode(if narrow { egui::TextWrapMode::Wrap } else { egui::TextWrapMode::Extend }));
             });
             ui.separator();
         }

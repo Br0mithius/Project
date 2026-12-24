@@ -12,6 +12,7 @@
 //! - Everything else (targets, yes/no, numbers, mulligans, paying) opens a panel over the
 //!   table.
 
+use std::collections::HashSet;
 use super::*;
 use crate::gui::small_btn;
 use crate::card::Card;
@@ -90,12 +91,13 @@ fn step_index(phase: &str) -> Option<usize> {
     order.iter().find(|(k, _)| p.contains(k)).map(|(_, i)| *i)
 }
 
-/// Your attack once blocks are set: "Blocks are set: 3 unblocked, for 10".
-fn unblocked(v: &GameView) -> String {
+/// Your attack once blocks are set: "Blocks are set: 3 unblocked, for 10". `blocked` are the
+/// attackers blocked in this combat, their blockers still there or not.
+fn unblocked(v: &GameView, blocked: &HashSet<u32>) -> String {
     let mine: Vec<&PermView> = v.perms.iter().filter(|x| x.attacking && x.ctrl == v.seat).collect();
     let free: Vec<i32> = mine
         .iter()
-        .filter(|a| !v.perms.iter().any(|b| b.blocking && b.blocks == Some(a.id)))
+        .filter(|a| !blocked.contains(&a.id))
         .map(|a| a.p.max(0) as i32)
         .collect();
     match (mine.len(), free.len()) {
@@ -107,7 +109,7 @@ fn unblocked(v: &GameView) -> String {
 }
 
 /// What a chance to respond is, in plain words ("Main phase 1" and the like stay).
-fn phase_label(v: &GameView, phase: &str) -> String {
+fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
     let seat = v.seat;
     // How much is coming at you (a planeswalker of yours included).
     let hits: Vec<i32> = v
@@ -135,14 +137,14 @@ fn phase_label(v: &GameView, phase: &str) -> String {
         .and_then(|r| r.split_once("'s turn"))
     {
         return if who == format!("P{}", seat) {
-            format!("{} - pump or trick?", unblocked(v))
+            format!("{} - pump or trick?", unblocked(v, blocked))
         } else {
             format!("{} attacked, blocks are set - respond?", who)
         };
     }
     match phase {
         "Before blockers" => coming("respond before blocking?"),
-        "After blockers (combat tricks)" => format!("{} - combat tricks?", unblocked(v)),
+        "After blockers (combat tricks)" => format!("{} - combat tricks?", unblocked(v, blocked)),
         p => p.into(),
     }
 }
@@ -268,10 +270,14 @@ fn cant_pay(ask: &Ask, v: &GameView) -> bool {
         && v.sources.is_empty()
 }
 
-/// Why you are paying: the question you just said yes to, without its "Pay?".
-fn pay_reason(question: &str, seat: usize) -> String {
+/// Why you are paying: the question you just said yes to, without its "Pay?". Only for a cost
+/// the engine has no name for, and only if the question named this cost.
+fn pay_reason(prompt: &str, cost: &str, question: &str, seat: usize) -> Option<String> {
+    if prompt != "Pay a cost" || !question.contains(cost) {
+        return None;
+    }
     let q = recap::tidy_prompt(question, seat);
-    q.trim_end_matches("Pay?").trim_end().to_string()
+    Some(q.trim_end_matches("Pay?").trim_end().to_string())
 }
 
 /// Which option of a choice is the card in this slot of your hand: the k-th copy in hand is
@@ -2177,7 +2183,7 @@ impl GuiApp {
                     window,
                     ..
                 } => {
-                    ui.label(RichText::new(phase_label(v, phase)).strong());
+                    ui.label(RichText::new(phase_label(v, phase, &self.play.blocked)).strong());
                     let phone = Self::narrow(ui);
                     let playable = actions.iter().filter(|a| a.payable || a.auto_ok).count();
                     ui.label(
@@ -2437,15 +2443,14 @@ impl GuiApp {
                 Ask::Pay { prompt, missing, .. } if cant_pay(ask, v) => {
                     // Not asked first (you couldn't pay): the last thing that happened is why.
                     let last = self.play.log.last().map(|l| recap::tidy_line(l, v.seat).trim().to_string());
-                    let what = self.play.pay_for.as_deref().map(|q| pay_reason(q, v.seat)).or(last);
-                    ui.label(RichText::new(what.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
+                    ui.label(RichText::new(last.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
                     ui.label(format!("You have no mana left for {}.", missing));
                     if ui.button(RichText::new("Go on (Space)").size(16.0).strong()).clicked() {
                         clicks.push(Click::Send(Answer::Cancel));
                     }
                 }
                 Ask::Pay { prompt, cost, missing, auto_ok } => {
-                    let what = self.play.pay_for.as_deref().map(|q| pay_reason(q, v.seat));
+                    let what = self.play.pay_for.as_deref().and_then(|q| pay_reason(prompt, cost, q, v.seat));
                     ui.label(RichText::new(what.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
                     let phone = Self::narrow(ui);
                     ui.label(if cost == missing {
@@ -3433,13 +3438,23 @@ mod tests {
     fn blocks_set_says_what_gets_through() {
         let mut v = GameView::default();
         let at = |id, p| PermView { id, p, attacking: true, attack_target: Some(1), ..Default::default() };
+        let blocker = |id, of| PermView { id, ctrl: 1, blocking: true, blocks: Some(of), ..Default::default() };
+        let mut play = PlayState::default();
+        let mut says = |v: &GameView| {
+            play.set_view(v.clone());
+            phase_label(v, "After blockers (combat tricks)", &play.blocked)
+        };
         v.perms = vec![at(1, 4), at(2, 6)];
-        let tricks = "After blockers (combat tricks)";
-        assert_eq!(phase_label(&v, tricks), "Blocks are set: 2 unblocked, for 10 - combat tricks?");
-        v.perms.push(PermView { id: 3, ctrl: 1, blocking: true, blocks: Some(2), ..Default::default() });
-        assert_eq!(phase_label(&v, tricks), "Blocks are set: 1 unblocked, for 4 - combat tricks?");
-        v.perms.push(PermView { id: 4, ctrl: 1, blocking: true, blocks: Some(1), ..Default::default() });
-        assert_eq!(phase_label(&v, tricks), "All blocked - combat tricks?");
+        assert_eq!(says(&v), "Blocks are set: 2 unblocked, for 10 - combat tricks?");
+        v.perms.push(blocker(3, 2));
+        assert_eq!(says(&v), "Blocks are set: 1 unblocked, for 4 - combat tricks?");
+        v.perms.pop();
+        assert_eq!(says(&v), "Blocks are set: 1 unblocked, for 4 - combat tricks?", "its blocker died");
+        v.perms.push(blocker(4, 1));
+        assert_eq!(says(&v), "All blocked - combat tricks?");
+        says(&GameView::default());
+        v.perms.pop();
+        assert_eq!(says(&v), "Blocks are set: 2 unblocked, for 10 - combat tricks?", "the next combat");
     }
 
     #[test]
@@ -3455,10 +3470,11 @@ mod tests {
         assert!(!cant_pay(&pay(true), &v));
         v.sources.push(crate::playtest::human::SourceView::default());
         assert!(!cant_pay(&pay(false), &v), "a source left to tap by hand");
-        assert_eq!(
-            pay_reason("P1's Mana Leak counters Opt unless you pay {3}. Pay?", 0),
-            "P1's Mana Leak counters Opt unless you pay {3}."
-        );
+        let q = "P1's Mana Leak counters Opt unless you pay {3}. Pay?";
+        let why = Some("P1's Mana Leak counters Opt unless you pay {3}.".to_string());
+        assert_eq!(pay_reason("Pay a cost", "{3}", q, 0), why);
+        assert_eq!(pay_reason("Pay a cost", "{2}", q, 0), None, "another cost");
+        assert_eq!(pay_reason("Pay for Opt", "{3}", q, 0), None, "it has a name");
     }
 
     #[test]
@@ -3543,8 +3559,8 @@ mod tests {
     fn an_attack_on_you_says_how_much() {
         let hit = |p, at| PermView { ctrl: 1, p, attacking: true, attack_target: Some(at), ..Default::default() };
         let v = GameView { perms: vec![hit(3, 0), hit(2, 0), hit(9, 2)], active: 1, ..Default::default() };
-        assert_eq!(phase_label(&v, "Before blockers"), "You're attacked for 5 - respond before blocking?");
-        assert_eq!(phase_label(&v, "Declare blockers step (P1's turn)"), "P1 attacked, blocks are set - respond?");
+        assert_eq!(phase_label(&v, "Before blockers", &HashSet::new()), "You're attacked for 5 - respond before blocking?");
+        assert_eq!(phase_label(&v, "Declare blockers step (P1's turn)", &HashSet::new()), "P1 attacked, blocks are set - respond?");
     }
 
     #[test]
