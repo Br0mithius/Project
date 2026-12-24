@@ -2377,7 +2377,7 @@ impl<'a> Game<'a> {
     /// removal spell with only our own creatures to take, or a pump with only theirs.
     pub(crate) fn free_cast_useful(&self, p: usize, r: CardRef) -> bool {
         let c = self.card(r);
-        if !self.free_cast_legal(p, r) {
+        if !self.free_cast_legal(p, r) || ai::regrets(self, p, c) {
             return false;
         }
         if c.is_permanent() {
@@ -2744,6 +2744,7 @@ impl<'a> Game<'a> {
                 if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
                     self.perms[t].base_p = 1;
                     self.perms[t].base_t = 1;
+                    self.as_it_enters(t, p, (list as u8, idx));
                     self.after_enter(t);
                 }
             }
@@ -4520,9 +4521,23 @@ impl<'a> Game<'a> {
         self.sba();
     }
 
+    /// The seats out of the game between `from`'s turn and `to`'s, a bit each (none for an
+    /// extra turn).
+    fn skipped_seats(&self, from: usize, to: usize) -> u8 {
+        let n = self.players.len();
+        (1..n)
+            .map(|k| (from + k) % n)
+            .take_while(|&p| from != to && p != to)
+            .filter(|&p| !self.players[p].alive)
+            .fold(0, |m, p| m | 1 << (p % 8))
+    }
+
     /// One full turn for player `a`.
     pub fn take_turn(&mut self, a: usize, first_turn: bool) {
         self.fork_check(false);
+        // Whose "until your next turn" effects end now: `a`'s, and those of players who left
+        // the game and whose turn would have begun since the last one (CR 800.4m).
+        let ends = 1u8 << (a % 8) | self.skipped_seats(self.active, a);
         self.active = a;
         self.begin_turn_extra();
         self.died_this_turn = 0;
@@ -4560,8 +4575,8 @@ impl<'a> Game<'a> {
         let outside = self.phased_join();
         // Goad lasts until the goading player's next turn; once-a-turn triggers reset.
         for x in self.perms.iter_mut() {
-            x.goad &= !(1u8 << (a % 8));
-            x.end_till(a);
+            x.goad &= !ends;
+            x.end_till(ends);
             x.fired = 0;
             // "Choose one that hasn't been chosen this turn" (The Vision): all of them again.
             x.modes_this_turn = 0;
@@ -4577,8 +4592,7 @@ impl<'a> Game<'a> {
         }
         // "Until your next turn" copy effects end as the turn begins (CR 611.2b).
         if self.perms.iter().any(|x| x.copy_back.is_some()) {
-            let me = a as u8;
-            self.end_copies(|e| e == CopyEnds::NextTurn(me));
+            self.end_copies(|e| matches!(e, CopyEnds::NextTurn(p) if ends & 1 << (p % 8) != 0));
         }
         self.phased_part(outside);
         // Untap: first, what phases in (CR 502.1).

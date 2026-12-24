@@ -1,0 +1,23 @@
+# Card power measured by playtests (see src/playtest/simvalues.rs): win-rate points
+# over a vanilla 3-drop, one row per card and deck. Re-measure from the app.
+card	deck	value	se	games	sim	date
+Command Tower	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	1.797	0.171	24000	72	2026-12-24
+Training Compound	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	1.027	0.150	24000	72	2026-12-24
+Blossoming Sands	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.968	0.161	24000	72	2026-12-24
+Baxter Building	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.788	0.158	24000	72	2026-12-24
+Gleaming Bastion	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.716	0.149	24000	72	2026-12-24
+Surveillance Room	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.714	0.148	24000	72	2026-12-24
+Pym Technologies	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.632	0.158	24000	72	2026-12-24
+Jungle Hollow	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.518	0.150	24000	72	2026-12-24
+Rugged Highlands	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.517	0.159	24000	72	2026-12-24
+Wind-Scarred Crag	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.456	0.154	24000	72	2026-12-24
+Scoured Barrens	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.437	0.143	24000	72	2026-12-24
+Swiftwater Cliffs	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.322	0.156	24000	72	2026-12-24
+Dismal Backwater	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.289	0.147	24000	72	2026-12-24
+Bloodfell Caves	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.252	0.151	24000	72	2026-12-24
+Dedicated Commons	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.251	0.159	24000	72	2026-12-24
+Tranquil Cove	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.248	0.157	24000	72	2026-12-24
+Avengers Tower	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.201	0.162	24000	72	2026-12-24
+Villainous Hideout	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.192	0.164	24000	72	2026-12-24
+Theorix Annex	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	0.085	0.148	24000	72	2026-12-24
+Hexhaven Dueling Arena	Thanos, the Mad Titan (75-card singleton list and pool, table 30% + peer 70%) [land vs basic]	-0.118	0.124	24000	72	2026-12-24

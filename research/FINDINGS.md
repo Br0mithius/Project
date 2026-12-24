@@ -2337,6 +2337,22 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
 
+## 24 Dec: new card values (SIM 72 campaign): fail the bench, main keeps its values
+
+Plan `card_values_campaign_plan.md`, everything else in `data/campaign_582c316/README.md`. 15,200 measurements in 21 decks,
+half of the games at the rebuilt table. Judged on SIM 82 with rules fixed before.
+
+- **Bench +0.12 ± 0.14 over 8 seeds (t 0.83, bar 2.84): not shipped.** Thanos gate, paired: +0.32 ± 0.19, passes.
+- Smaug's builds lose 8.1 ± 0.6 points (about 7 of them from his own rows, the reviewer found): his own rows came from one round at the table only and still led his deck. A commander's own
+  rows need as much care as Thanos's, or none at all.
+- Main's Thanos draft is 10.85 ± 0.19 points behind the new values' draft at Brom's own table mix, yet level on the referee (30%
+  table, 70% peer field). The referee hardly sees what wins at his table.
+- **Tool flaw:** the table opponents' trade picks are slotted in by card score, so two values files met slightly different opponents
+  (`builder_bench`, `builder_gate`). One seed read +0.89 instead of +0.51. Set `REF_VALUES` to one data folder for both. Earlier
+  values benches had it too; they weren't played again.
+- The league decks win 0.05-2.5% against the peer field, so card values measured there shrink to a precise zero.
+- A switch to creatures first (SIM 78) hardly moved card values: creatures -0.15 ± 0.07 against other cards, on 120 cards.
+
 ## 24 Dec: does the bot waste removal, counterspells and wipes? (SIM 82)
 
 Asked because the whole-deck search kept swapping removal for creatures. Everything here is one seat

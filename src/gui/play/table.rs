@@ -1090,7 +1090,8 @@ impl GuiApp {
             {
                 self.play.report_open = true;
             }
-            if ui.button("New game").clicked() {
+            if self.new_game_button(ui) {
+                self.play.new_armed = false;
                 self.play.handle = None;
                 self.play.view = None;
                 self.play.ask = None;

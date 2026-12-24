@@ -1,0 +1,26 @@
+diff --git a/src/playtest/ai.rs b/src/playtest/ai.rs
+index 1a614d9c..62b0ab02 100644
+--- a/src/playtest/ai.rs
++++ b/src/playtest/ai.rs
+@@ -5835,6 +5835,21 @@ fn x_variants(g: &Game, p: usize, src: Src, idx: u16, back: bool, opts: CastOpts
+ 
+ /// Everything `p` could do at sorcery speed, with its value and mana.
+ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
++    let mut o = options_raw(g, p, post);
++    if exp_on(g, p, 1 << 109) {
++        for x in o.iter_mut() {
++            if let Act::Cast(Src::Hand(h), _) = x.2 {
++                let c = &g.players[p].cards[g.players[p].hand[h] as usize];
++                if x.0 > 0.3 && c.is(T_CREATURE) {
++                    x.0 += 50.0;
++                }
++            }
++        }
++    }
++    o
++}
++
++fn options_raw(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
+     // (The board stays as it is while the options are listed: its mana sources are worked
+     // out once per player and purpose, not once per card weighed.)
+     let _sources = g.ext.sources_memo.scope();

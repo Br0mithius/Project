@@ -1,0 +1,43 @@
+# measure_commander: Elenda, Saint of Dusk - deck /home/user/Project/research/data/campaign_582c316/inputs/decks/peer_Elenda_Saint_of_Dusk.txt - SIM_VERSION 72
+# baseline: average of 5 typical cards of each cost (seed 3): Whiplash, Vengeful Engineer | Project Deathlok Soldier | Duress | Agent Maria Hill | Key to the Side-Door || Agents of HYDRA | Gallia, Tragic Host | Nullpriest of Oblivion | Moment of Craving | Stone by Sunlight || Stroke of Midnight | Stasis Snare | Vampire Nighthawk | Too Evil to Stay Dead | Arahbo, the First Fang || Gathering of Darkness | Wakandan Drone Flock | Head of the Hunt | Dwarven Shortsword | Thalia, the Survivor || Madame Masque | Banner of Kinship | Twisted Fates | Bloodthirsty Conqueror | Blasphemous Edict || Massacre Wurm | Overwrite the Multiverse | Maalfeld Twins | Great Ugly-Looking Goblin | Liliana, Dreadhorde General || Sire of Seven Deaths | Rune-Scarred Demon | Meteor Golem | Gate Colossus | Myojin of Night's Reach
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Political Triumph	own	0.373	0.399	3000	-0.167	0.347	3000	-0.005	0.271	72	104	2026-12-24
+A.I.M. Synthoids	outside	0.480	0.376	3000	0.233	0.287	3000	0.307	0.230	72	104	2026-12-24
+Abyssal Harvester	outside	-0.187	0.326	3000	-0.133	0.273	3000	-0.149	0.215	72	104	2026-12-24
+Arahbo, the First Fang	outside	-0.020	0.316	3000	-0.133	0.233	3000	-0.099	0.189	72	104	2026-12-24
+Arcane Signet	outside	0.647	0.411	3000	0.400	0.328	3000	0.474	0.261	72	104	2026-12-24
+Avengers Assemble!	outside	-1.753	0.372	3000	-0.367	0.266	3000	-0.783	0.217	72	104	2026-12-24
+Captain America, Wings of Freedom	outside	0.547	0.388	3000	-0.233	0.293	3000	0.001	0.236	72	104	2026-12-24
+Chromatic Lantern	outside	-0.287	0.378	3000	-0.167	0.311	3000	-0.203	0.246	72	104	2026-12-24
+Danitha, Sword of Hope	outside	-0.587	0.341	3000	-0.400	0.261	3000	-0.456	0.209	72	104	2026-12-24
+Dark Deed	outside	-0.120	0.363	3000	0.100	0.284	3000	0.034	0.227	72	104	2026-12-24
+Devout Decree	outside	-0.020	0.371	3000	-0.467	0.273	3000	-0.333	0.221	72	104	2026-12-24
+Eaten Alive	outside	-1.420	0.378	3000	0.033	0.290	3000	-0.403	0.232	72	104	2026-12-24
+Flickering Hound	outside	-0.187	0.342	3000	0.267	0.287	3000	0.131	0.226	72	104	2026-12-24
+Giant's Boulder	outside	-1.520	0.391	3000	-0.933	0.250	3000	-1.109	0.211	72	104	2026-12-24
+Gleaming Splendor	outside	0.713	0.386	3000	1.033	0.343	3000	0.937	0.266	72	104	2026-12-24
+Goldvein Pick	outside	-0.687	0.370	3000	0.200	0.295	3000	-0.066	0.234	72	104	2026-12-24
+Gutless Plunderer	outside	1.080	0.351	3000	-0.133	0.281	3000	0.231	0.223	72	104	2026-12-24
+Hungry Ghoul	outside	-0.320	0.367	3000	-0.533	0.276	3000	-0.469	0.222	72	104	2026-12-24
+Leonin Vanguard	outside	0.947	0.353	3000	-0.667	0.265	3000	-0.183	0.214	72	104	2026-12-24
+Magnificent End	outside	-0.953	0.347	3000	0.067	0.284	3000	-0.239	0.224	72	104	2026-12-24
+Marauding Blight-Priest	outside	-0.220	0.335	3000	-0.267	0.258	3000	-0.253	0.207	72	104	2026-12-24
+Massacre Girl, Most Wanted	outside	0.147	0.349	3000	-0.300	0.271	3000	-0.166	0.217	72	104	2026-12-24
+Midnight Reaper	outside	0.247	0.343	3000	0.033	0.289	3000	0.097	0.227	72	104	2026-12-24
+Murdock's Crusade	outside	0.047	0.364	3000	0.033	0.281	3000	0.037	0.225	72	104	2026-12-24
+Necrodominance	outside	-3.187	0.380	3000	-0.167	0.291	3000	-1.073	0.234	72	104	2026-12-24
+Prophesied End	outside	-0.587	0.378	3000	0.000	0.307	3000	-0.176	0.243	72	104	2026-12-24
+Ravenous Amulet	outside	-1.253	0.387	3000	0.100	0.279	3000	-0.306	0.227	72	104	2026-12-24
+Robot Domination	outside	-0.453	0.333	3000	0.200	0.280	3000	0.004	0.220	72	104	2026-12-24
+Seeker's Folly	outside	-0.887	0.380	3000	-0.833	0.277	3000	-0.849	0.225	72	104	2026-12-24
+Shatterwing Pegasus	outside	0.647	0.351	3000	-0.333	0.266	3000	-0.039	0.214	72	104	2026-12-24
+Silence the Echo	outside	-1.720	0.363	3000	-0.367	0.266	3000	-0.773	0.215	72	104	2026-12-24
+Soul-Guide Lantern	outside	0.247	0.349	3000	-0.100	0.283	3000	0.004	0.224	72	104	2026-12-24
+Surgical Precision	outside	0.047	0.368	3000	0.200	0.285	3000	0.154	0.228	72	104	2026-12-24
+The Echoverse Fulcrum	outside	-0.820	0.411	3000	0.367	0.313	3000	0.011	0.251	72	104	2026-12-24
+Thought Vessel	outside	0.047	0.406	3000	0.100	0.313	3000	0.084	0.251	72	104	2026-12-24
+Vampiric Rites	outside	-0.853	0.344	3000	0.133	0.293	3000	-0.163	0.230	72	104	2026-12-24
+Way of the Deathbringer	outside	-0.587	0.363	3000	0.300	0.301	3000	0.034	0.237	72	104	2026-12-24
+Way of the Mentor	outside	0.047	0.349	3000	0.433	0.282	3000	0.317	0.223	72	104	2026-12-24
+Whiplash, Vengeful Engineer	outside	0.213	0.368	3000	-0.500	0.270	3000	-0.286	0.219	72	104	2026-12-24
+Worn Powerstone	outside	-0.720	0.382	3000	-0.367	0.293	3000	-0.473	0.235	72	104	2026-12-24

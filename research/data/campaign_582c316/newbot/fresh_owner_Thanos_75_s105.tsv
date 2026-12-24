@@ -1,0 +1,43 @@
+# measure_commander: Thanos, the Mad Titan - deck /home/user/Project/research/data/campaign_582c316/inputs/decks/owner_Thanos_75.txt - SIM_VERSION 72
+# baseline: average of 5 typical cards of each cost (seed 3): Swords to Plowshares | Aegis Turtle | Agent Maria Hill | Mold Adder | Moment of Glory || Vampire Gourmand | Deadly Brew | Liliana the Repentant | Quarrel | Thorin Oakenshield || Chief Warg's Company | Velvetwing Butterflies | Identity Echo | Guttersnipe | Vraska, Soul of Stone || Kang the Conqueror | Driver of the Dead | White Widow, Free Agent | Cackling Prowler | Dwarven Shortsword || Dragon Trainer | The Super Hero Civil War | Eagle of the Great Shelf | Dancing from Dark to Dawn | Edgar, Moonlit Sovereign || Aurelia, the Warleader | Etali, Primal Storm | River's Rebuke | Kiora of Fire and Ashes | Lake-town Mariners || Drogskol Reaver | Blasphemous Act | Atlantis Attacks | Progenitus | Herald of Eternal Dawn
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Arcane Signet	own	4.080	0.743	1500	1.040	0.606	1500	1.952	0.479	72	105	2026-12-24
+Cloudblazer	own	0.560	0.663	1500	1.533	0.555	1500	1.241	0.437	72	105	2026-12-24
+Futurist Forge	own	0.307	0.649	1500	1.600	0.549	1500	1.212	0.431	72	105	2026-12-24
+Political Triumph	own	-0.573	0.575	1500	1.133	0.532	1500	0.621	0.411	72	105	2026-12-24
+Stasis Snare	own	-0.440	0.524	1500	1.147	0.529	1500	0.671	0.402	72	105	2026-12-24
+Thought Vessel	own	1.133	0.623	1500	0.533	0.570	1500	0.713	0.441	72	105	2026-12-24
+A.I.M. Scientists	outside	0.893	0.524	1500	-0.013	0.453	1500	0.259	0.354	72	105	2026-12-24
+Absorbing Man	outside	1.027	0.508	1500	0.253	0.427	1500	0.485	0.335	72	105	2026-12-24
+Arcanis the Omnipotent	outside	0.493	0.440	1500	0.120	0.441	1500	0.232	0.336	72	105	2026-12-24
+Bilbo's Deadly Slice	outside	-0.440	0.497	1500	-0.013	0.474	1500	-0.141	0.364	72	105	2026-12-24
+Commander's Sphere	outside	0.827	0.555	1500	0.787	0.555	1500	0.799	0.423	72	105	2026-12-24
+Duskwatch Hunter	outside	0.760	0.478	1500	0.387	0.380	1500	0.499	0.302	72	105	2026-12-24
+Eaten Alive	outside	-0.973	0.537	1500	-0.747	0.435	1500	-0.815	0.345	72	105	2026-12-24
+Fellwar Stone	outside	3.360	0.655	1500	2.720	0.578	1500	2.912	0.450	72	105	2026-12-24
+Fiery Annihilation	outside	-0.240	0.453	1500	-0.280	0.416	1500	-0.268	0.321	72	105	2026-12-24
+Garruk's Uprising	outside	-0.107	0.481	1500	0.987	0.472	1500	0.659	0.361	72	105	2026-12-24
+Gilded Lotus	outside	0.827	0.508	1500	0.787	0.494	1500	0.799	0.378	72	105	2026-12-24
+Hapatra, the Desert Fang	outside	0.560	0.472	1500	0.653	0.487	1500	0.625	0.369	72	105	2026-12-24
+Hero's Downfall	outside	-0.440	0.497	1500	-0.013	0.474	1500	-0.141	0.364	72	105	2026-12-24
+Hex Magic	outside	0.760	0.602	1500	0.187	0.493	1500	0.359	0.390	72	105	2026-12-24
+Inspired Tethermage	outside	-0.040	0.399	1500	-0.213	0.384	1500	-0.161	0.294	72	105	2026-12-24
+Lull	outside	0.427	0.494	1500	-0.347	0.411	1500	-0.115	0.323	72	105	2026-12-24
+Madame Hydra	outside	0.627	0.463	1500	-0.613	0.413	1500	-0.241	0.320	72	105	2026-12-24
+Pongify	outside	-1.373	0.553	1500	-0.547	0.470	1500	-0.795	0.368	72	105	2026-12-24
+Reptil, Dinomorpher	outside	0.493	0.530	1500	-0.613	0.395	1500	-0.281	0.319	72	105	2026-12-24
+Scavenging Ooze	outside	0.893	0.516	1500	-0.080	0.432	1500	0.212	0.340	72	105	2026-12-24
+Scrawling Crawler	outside	1.893	0.559	1500	1.453	0.474	1500	1.585	0.372	72	105	2026-12-24
+Soul-Guide Lantern	outside	0.427	0.512	1500	0.387	0.510	1500	0.399	0.389	72	105	2026-12-24
+Stingcaster Mage	outside	0.893	0.524	1500	0.053	0.428	1500	0.305	0.338	72	105	2026-12-24
+Super Intelligence	outside	0.427	0.569	1500	-0.080	0.484	1500	0.072	0.380	72	105	2026-12-24
+Terminal Criticism	outside	0.760	0.571	1500	0.653	0.485	1500	0.685	0.380	72	105	2026-12-24
+The Echoverse Fulcrum	outside	0.693	0.608	1500	0.387	0.501	1500	0.479	0.396	72	105	2026-12-24
+The Master of Lake-town	outside	0.960	0.573	1500	0.387	0.515	1500	0.559	0.400	72	105	2026-12-24
+Thrór's Map	outside	0.960	0.581	1500	0.120	0.522	1500	0.372	0.405	72	105	2026-12-24
+Vampiric Rites	outside	-1.373	0.504	1500	-0.613	0.406	1500	-0.841	0.322	72	105	2026-12-24
+Warg Tactics	outside	-0.173	0.477	1500	-0.280	0.401	1500	-0.248	0.315	72	105	2026-12-24
+Wargling	outside	1.293	0.537	1500	0.253	0.414	1500	0.565	0.331	72	105	2026-12-24
+Way of the Healer	outside	0.760	0.505	1500	-0.013	0.425	1500	0.219	0.334	72	105	2026-12-24
+Way of the Wildspeaker	outside	0.493	0.452	1500	-0.080	0.454	1500	0.092	0.345	72	105	2026-12-24
+Worn Powerstone	outside	0.560	0.524	1500	0.120	0.489	1500	0.252	0.376	72	105	2026-12-24

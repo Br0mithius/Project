@@ -43,6 +43,8 @@ pub(super) struct PlayState {
     over: Option<usize>,
     /// The text view's Concede was tapped once and waits for "Yes, concede".
     concede_armed: bool,
+    /// "New game" was tapped once with a game going, and waits for "End this game".
+    new_armed: bool,
     /// The question whose cost is being paid ("P1's Mana Leak counters ... Pay?").
     pay_for: Option<String>,
     /// Attackers blocked in this combat: they stay blocked when the blocker leaves.
@@ -575,6 +577,21 @@ fn view_text(v: &GameView) -> String {
 }
 
 impl GuiApp {
+    /// "New game". With a game going, which can't be got back, it asks for a second tap.
+    fn new_game_button(&mut self, ui: &mut Ui) -> bool {
+        let going = self.play.over.is_none() && self.play.view.as_ref().is_some_and(|v| v.round > 0);
+        if !going || !self.play.new_armed {
+            let hit = ui.button("New game").clicked();
+            self.play.new_armed = hit && going;
+            return hit && !going;
+        }
+        // "Keep playing" stands where the tap was, so a double tap ends nothing.
+        if ui.button("Keep playing").clicked() {
+            self.play.new_armed = false;
+        }
+        ui.button(RichText::new("End this game").color(BAD)).clicked()
+    }
+
     /// The test hook (`autoplay_hook`), read on the first frame: switches to the Play tab.
     pub(super) fn play_autoplay(&mut self) {
         if self.play.autoplay_read {
@@ -721,6 +738,7 @@ impl GuiApp {
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
+        self.play.new_armed = false;
         self.play.set_bot_phase(&a);
         // A cost asked for right after a question you said yes to is that question's cost.
         match &self.play.ask {
@@ -1307,7 +1325,7 @@ impl GuiApp {
                 self.play.report_open = true;
                 self.play.report_status.clear();
             }
-            if ui.button("New game").clicked() {
+            if self.new_game_button(ui) {
                 // Dropping the channels ends the engine thread.
                 let (opps, seed, opts, pick) = (
                     self.play.opps.take(),

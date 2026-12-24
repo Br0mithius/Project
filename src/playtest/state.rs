@@ -1382,10 +1382,10 @@ impl Perm {
         }
     }
 
-    /// Player `a`'s turn begins: its "until your next turn" effects end (CR 611.2a).
-    pub fn end_till(&mut self, a: usize) {
+    /// The "until your next turn" effects of these players (a bit each) end (CR 611.2a).
+    pub fn end_till(&mut self, players: u8) {
         if !self.till.is_empty() {
-            self.till.retain(|t| t.2 != a as u8);
+            self.till.retain(|t| players & 1 << (t.2 % 8) == 0);
         }
     }
 
@@ -6316,6 +6316,29 @@ impl<'a> Game<'a> {
         self.idx(id)
     }
 
+    /// What `look` finds as the permanent `i` enters: those entering with it aren't on the
+    /// battlefield yet (CR 614.12a), so nobody controls them for this look.
+    pub(crate) fn before_the_others<T>(&mut self, i: usize, look: impl FnOnce(&Self) -> T) -> T {
+        let (one, two) = (&self.ext.arriving, &self.ext.later.together);
+        let with: Vec<(usize, u8)> = if one.is_some() || two.is_some() {
+            let ids = |id: u32| one.iter().chain(two).any(|x| x.contains(&id));
+            (0..self.perms.len())
+                .filter(|&k| k != i && ids(self.perms[k].id))
+                .map(|k| (k, self.perms[k].ctrl))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        for &(k, _) in &with {
+            self.perms[k].ctrl = u8::MAX;
+        }
+        let seen = look(self);
+        for &(k, c) in &with {
+            self.perms[k].ctrl = c;
+        }
+        seen
+    }
+
     /// How the permanent `i` with card `r` enters: tapped or not, with what counters, and
     /// what is chosen for it (CR 614.1c-d). Not what happens because of it: `after_enter`.
     pub(crate) fn as_it_enters(&mut self, i: usize, ctrl: usize, r: CardRef) {
@@ -6328,23 +6351,8 @@ impl<'a> Game<'a> {
             self.perms[i].tapped = true;
         }
         if let Some(cond) = &c.enters_tapped_unless {
-            // Permanents entering with it aren't counted: they aren't on the battlefield yet
-            // (CR 614.12a; Deserted Beach's ruling). Nobody controls them for this look.
-            let with: Vec<(usize, u8)> = match &self.ext.arriving {
-                Some(ids) => (0..self.perms.len())
-                    .filter(|&k| k != i && ids.contains(&self.perms[k].id))
-                    .map(|k| (k, self.perms[k].ctrl))
-                    .collect(),
-                None => Vec::new(),
-            };
-            for &(k, _) in &with {
-                self.perms[k].ctrl = u8::MAX;
-            }
-            let untapped = self.cond_holds(cond, ctrl, Some(i));
-            for &(k, c) in &with {
-                self.perms[k].ctrl = c;
-            }
-            if !untapped {
+            // (Deserted Beach's ruling.)
+            if !self.before_the_others(i, |g| g.cond_holds(cond, ctrl, Some(i))) {
                 self.perms[i].tapped = true;
             }
         }
@@ -6461,24 +6469,17 @@ impl<'a> Game<'a> {
         // "Each other Angel you control enters with an additional +1/+1 counter on it for each
         // Angel you already control" (Giada).
         if c.subtypes.iter().any(|s| s == "angel") {
-            let givers = self
-                .perms
-                .iter()
-                .filter(|y| y.ctrl as usize == ctrl && y.id != id)
-                .filter(|y| {
-                    self.abilities_of(y).iter().any(|a| {
+            let (givers, angels) = self.before_the_others(i, |g| {
+                let mine = || g.perms.iter().filter(|y| y.ctrl as usize == ctrl && y.id != id);
+                let givers = mine().filter(|y| {
+                    g.abilities_of(y).iter().any(|a| {
                         matches!(a.trig, Trig::Static)
                             && has!(a.text, "each other angel you control enters with an additional +1/+1 counter")
                     })
-                })
-                .count() as i16;
-            let angels = self
-                .perms
-                .iter()
-                .filter(|y| {
-                    y.ctrl as usize == ctrl && y.id != id && y.subtypes.iter().any(|s| s == "angel")
-                })
-                .count() as i16;
+                });
+                let angels = mine().filter(|y| y.subtypes.iter().any(|s| s == "angel"));
+                (givers.count() as i16, angels.count() as i16)
+            });
             self.perms[i].counters = stat_add(self.perms[i].counters, (givers * angels) as i32);
         }
         // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die
@@ -6498,7 +6499,7 @@ impl<'a> Game<'a> {
                                 .any(|a| has!(a.text, "if you cast it from your hand")))
                 }
                 Cond::Teamwork | Cond::Gift | Cond::CastFromGraveyard => false,
-                c => self.cond_holds(c, ctrl, Some(i)),
+                c => self.before_the_others(i, |g| g.cond_holds(c, ctrl, Some(i))),
             };
             if !ok {
                 continue;
@@ -6506,14 +6507,17 @@ impl<'a> Game<'a> {
             let k = match n {
                 EntersCounters::Fixed(k) => *k as i32,
                 EntersCounters::X => x.unwrap_or(0),
-                EntersCounters::Count(what) => self.count_of(ctrl, Some(id), what).unwrap_or(0),
-                EntersCounters::GreatestOtherPower => self
-                    .perms
-                    .iter()
-                    .filter(|o| o.ctrl as usize == ctrl && o.id != id && o.is_creature())
-                    .map(|o| o.p as i32)
-                    .max()
-                    .unwrap_or(0),
+                EntersCounters::Count(what) => {
+                    self.before_the_others(i, |g| g.count_of(ctrl, Some(id), what)).unwrap_or(0)
+                }
+                EntersCounters::GreatestOtherPower => self.before_the_others(i, |g| {
+                    g.perms
+                        .iter()
+                        .filter(|o| o.ctrl as usize == ctrl && o.id != id && o.is_creature())
+                        .map(|o| o.p as i32)
+                        .max()
+                        .unwrap_or(0)
+                }),
             };
             if k <= 0 {
                 continue;
@@ -6546,7 +6550,12 @@ impl<'a> Game<'a> {
                     }
                 }
             }
-            self.recalc();
+            // (With others entering at the same time, the board stays as it was before them
+            // until all are in: a creature as big as the number of creatures you control
+            // hasn't grown yet, CR 614.12a. `after_enter_together` recalculates.)
+            if self.ext.arriving.is_none() {
+                self.recalc();
+            }
         }
     }
 
@@ -6582,6 +6591,18 @@ impl<'a> Game<'a> {
     /// triggers and events, with the others already on the battlefield (CR 603.6a: abilities
     /// that trigger on the event see every permanent that entered with it).
     pub fn after_enter_together(&mut self, ids: &[u32]) {
+        if self.ext.later.on {
+            let outer = self.ext.arriving.replace(ids.to_vec());
+            for &id in ids {
+                self.later_entering(id);
+            }
+            self.ext.arriving = outer;
+        }
+        self.entered_together(ids);
+    }
+
+    /// `after_enter_together` for permanents `later_entering` has seen.
+    pub(crate) fn entered_together(&mut self, ids: &[u32]) {
         if self.auditing() {
             for &id in ids {
                 if let Some(i) = self.idx(id) {
@@ -6610,7 +6631,9 @@ impl<'a> Game<'a> {
         let hushed = snap.is(T_ARTIFACT | T_CREATURE)
             && (self.rule_anywhere(R_NO_ETB_TRIGGERS)
                 || self.perm_rules(&snap) & R_NO_ETB_TRIGGERS != 0);
-        if let Some(r) = snap.card.filter(|_| snap.tok == Tok::None) {
+        // (A token copy of a card enters as the card would, CR 707.5: living weapon, lore
+        // counters and a name chosen. Its enters abilities are queued by what makes it.)
+        if let Some(r) = snap.card.filter(|_| matches!(snap.tok, Tok::None | Tok::Other)) {
             let c = self.card(r);
             // (The legend rule is a state-based action: `legend_rule`.)
             if c.living_weapon {
@@ -6630,7 +6653,7 @@ impl<'a> Game<'a> {
                 0
             };
             for (ai, a) in c.abilities.iter().enumerate() {
-                let fire = matches!(a.trig, Trig::Enters) && !hushed
+                let fire = matches!(a.trig, Trig::Enters) && !hushed && snap.tok == Tok::None
                     || matches!(a.trig, Trig::Chapter(n) if (n as i16) <= lore);
                 if fire {
                     self.pending.push(Pending {
