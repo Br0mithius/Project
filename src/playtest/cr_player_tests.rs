@@ -301,3 +301,46 @@ fn a_copied_game_ends_a_departed_players_effects_too() {
     assert_eq!(lasting(&c, s), [false; 3]);
     assert_eq!(lasting(&g, s), [true; 3]);
 }
+
+/// "That creature's controller" at a table of three: the player whose creature blocked
+/// (Tetsuko Umezawa, Pursuer) or was hit (Repulsor Blast's teamwork, your own included).
+#[test]
+fn that_creatures_controller_is_the_one_hurt() {
+    let d = prep(&[
+        real("Tetsuko Umezawa, Pursuer"),
+        real("Repulsor Blast"),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+        beast("Big", "8"),
+        Card::basic_land("Island", 'U'),
+    ]);
+    // (Whoever is lower on life is the usual pick, so try both.)
+    for (who, low) in [(1, 1), (1, 2), (2, 1), (2, 2)] {
+        let start = || {
+            let mut g = table(&d, 4, 0);
+            g.players[low].life = 12;
+            g
+        };
+        let expect = |g: &Game, n: i32, what: &str| {
+            for p in 0..3 {
+                let full = if p == low { 12 } else { 30 };
+                let want = full - if p == who { n } else { 0 };
+                assert_eq!(g.players[p].life, want, "{what}: player {p}, {who} hurt, {low} low");
+            }
+        };
+        let mut g = start();
+        put(&mut g, 0, 0);
+        let rat = put(&mut g, who, 2);
+        g.emit(Ev::Blocks, who, Some(rat));
+        g.run_pending();
+        expect(&g, 1, "Tetsuko");
+
+        let mut g = start();
+        put(&mut g, who, 3);
+        put(&mut g, 0, 3);
+        g.players[0].hand = vec![1];
+        let team = CastOpts { free: true, teamwork: true, ..Default::default() };
+        assert!(g.cast(0, Src::Hand(0), team));
+        g.run_pending();
+        expect(&g, 2, "Repulsor Blast");
+    }
+}

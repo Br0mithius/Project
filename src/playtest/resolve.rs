@@ -71,7 +71,8 @@ pub struct Ctx<'a> {
 fn hurts_that_player(text: &str) -> bool {
     text.contains("that player loses")
         || text.starts_with("whenever ")
-            && text.contains(" damage to that player")
+            && (text.contains(" damage to that player")
+                || text.contains(" damage to that creature's controller"))
             && !text.contains("target ")
 }
 
@@ -672,6 +673,17 @@ fn harms_a_player(text: &str) -> bool {
 const REDIRECT_SETTLED: usize = usize::MAX;
 
 impl<'a> Game<'a> {
+    /// The controller of the first of these targets (`last_targets`, or `prev_targets` for
+    /// the ability before), there still or not (as it last was, CR 608.2h), never of a
+    /// permanent that left earlier.
+    fn target_ctrl(&self, targets: &[u32]) -> Option<usize> {
+        let &id = targets.first()?;
+        self.idx(id)
+            .map(|i| self.perms[i].ctrl as usize)
+            .or_else(|| self.last_left.as_ref().filter(|x| x.id == id).map(|x| x.ctrl as usize))
+            .or(self.last_ctrl.map(|c| c as usize))
+    }
+
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
     }
@@ -4120,7 +4132,15 @@ impl<'a> Game<'a> {
         }
         // (What the resolution before this one targeted: "also put a +1/+1 counter on each
         // other creature you control" - Moment of Glory - is about the first part's target.)
+        // ("That creature's controller" - Repulsor Blast's teamwork: what it dealt damage to.)
         self.ext.prev_targets = std::mem::take(&mut self.last_targets);
+        if self.ext.prev_targets.is_empty() {
+            let hits = self.ext.dmg_hits.iter().filter_map(|h| match h {
+                ai::Hit::Perm(id) => Some(*id),
+                _ => None,
+            });
+            self.ext.prev_targets = hits.collect();
+        }
         self.last_ctrl = None;
         self.targeted = false;
         self.ext.dmg_hits.clear();
@@ -9142,6 +9162,10 @@ impl<'a> Game<'a> {
                     // "Whenever an opponent casts a spell, that player loses 5 life",
                     // "... enters, ~ deals 1 damage to that player".
                     vec![o]
+                } else if text.contains("also deals") && text.contains("to that creature's controller") {
+                    // Repulsor Blast's teamwork: whoever controls the creature it hit, you
+                    // included.
+                    self.target_ctrl(&self.ext.prev_targets).into_iter().collect()
                 } else if targets_one_player(ctx.text, e)
                     || super::compile::hurts_then_picks_a_card(ctx.text)
                     || super::compile::hurts_one_and_a_player(ctx.text)
@@ -13873,19 +13897,7 @@ impl<'a> Game<'a> {
                     .split('/')
                     .filter_map(|d| d.parse().ok())
                     .collect();
-                // The target's controller, destroyed or not (indestructible): the target
-                // of this resolution, never a permanent that left earlier.
-                let ctrl = self.last_targets.first().and_then(|&id| {
-                    self.idx(id)
-                        .map(|i| self.perms[i].ctrl as usize)
-                        .or_else(|| {
-                            self.last_left
-                                .as_ref()
-                                .filter(|x| x.id == id)
-                                .map(|x| x.ctrl as usize)
-                        })
-                        .or(self.last_ctrl.map(|c| c as usize))
-                });
+                let ctrl = self.target_ctrl(&self.last_targets);
                 if let (Some(o), [p, t]) = (ctrl, pt.as_slice()) {
                     if self.players.get(o).is_some_and(|pl| pl.alive) {
                         if let Some(i) = self.make_token(o, *p, *t, 0, token_subtypes(&text)) {
