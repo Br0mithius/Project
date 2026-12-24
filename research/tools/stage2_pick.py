@@ -3,6 +3,7 @@
 any data was seen (research/ROADMAP.md, "Card values by commander").
 
     stage2_pick.py <stage-1 dir> <out dir> [--also <tsv with a card column>]
+                   [--skip PREFIX,...]
 
 <stage-1 dir> holds one measure_commander TSV per deck (<deck>.tsv). For each deck, writes
 <out dir>/<deck>.txt: the cards to measure again on fresh games. A card is picked in a deck
@@ -12,6 +13,8 @@ when any of these holds:
   (c) its value there deviates from its random-effects average by |z| >= 3 (to confirm);
   (d) with `--also`: it is in that list (cards an engine fix changed, which have no older values
       to pool with: research/data/effect_changes.tsv).
+`--skip league_`: decks starting so take no part: they get no picks, and their values don't count
+in (a) and (c) (24 Dec: decks that win almost no game against the peer field).
 Prints how many cards each rule picked.
 """
 import csv
@@ -34,7 +37,10 @@ def read(path):
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    decks = {f[:-4]: read(os.path.join(src, f)) for f in sorted(os.listdir(src)) if f.endswith(".tsv")}
+    skip = ("\0",)
+    if "--skip" in sys.argv:
+        skip = tuple(x for x in sys.argv[sys.argv.index("--skip") + 1].split(",") if x)
+    decks = {f[:-4]: read(os.path.join(src, f)) for f in sorted(os.listdir(src)) if f.endswith(".tsv") and not f.startswith(skip)}
     by_card = defaultdict(list)
     for d, cards in decks.items():
         for c, (v, s) in cards.items():
