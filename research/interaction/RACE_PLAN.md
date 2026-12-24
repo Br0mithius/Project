@@ -110,6 +110,16 @@ Before the merge, both searches run again with it. Size and rule agreed with the
   reversal. A pass means "no sign that the learned bot turns the result around", not a second
   proof. The four-seed rule is strict: noise alone could fail a search that is better.
 
+## The phone plans head to head (written 24 Dec about 15:05 UTC, before the run)
+
+The PR also replaces the small plan that phones play, and no run so far compares the two small
+plans. On d0dea03d (SIM 87): the same seven commanders, pool seeds 1439 and 1441, judged on 11439
+and 11441. "Optimised" is `interact.rs`'s small plan (240 variants of 200 games, one round), "race
+small" the new one, both from the same start. Reported: race small minus optimised on the held-out
+opponents (mean, seed means, commander means) and both times. If the mean over the 14 cells is
+below 0 or the new plan's total time is longer, phones keep the old plan until that is settled;
+the full plan's verdict doesn't depend on it. 14 cells only catch a clear difference.
+
 ## Thanos from two more poor starts (the first version of the race, before the change)
 
 Win rates over 6,000 games per table (focus 1.3; seeds 51310-51312 and 51313-51315; the standard
