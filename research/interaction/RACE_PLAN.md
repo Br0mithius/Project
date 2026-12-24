@@ -67,6 +67,30 @@ Reviewer's half: pool seeds 1421, 1423, 1425 and 1427 (judged on 11421-11427), r
 on 1a614b6a (SIM 82), fixed before any result. The author's half is on SIM 78. Every run compares
 its arms under one bot, so the seed means are pooled as planned and the halves also shown apart.
 
+## Check on SIM 87 (written 24 Dec about 13:05 UTC, before any result of either half was read)
+
+A learned bot landed on main (PR 298) while the two halves were playing on SIM 78 and SIM 82.
+Before the merge, both searches run again with it. Size and rule agreed with the reviewer.
+
+- **Runs.** The same seven commanders and settings, pool seeds 1429 and 1437 (the reviewer's
+  choice), judged on 11429 and 11437: 14 cells. All runs, reserve seeds included, play commit
+  d0dea03d42f1bf105e654005f973abf82512acc3, even if main moves on.
+- **Order.** The two halves are judged first, by the rule above. If they fail it, this check
+  can't rescue them. It isn't pooled into them.
+- **Measure.** Held-out "race full minus optimised". Reported: the mean, both seed means and the
+  seven commander means.
+- **Rule.** It passes if the mean over the 14 cells is at least 0. If not, seeds 1433 and 1435 are
+  added, and the ship rule (mean at least 0, one-sided 95% lower bound at least -0.25; t = 2.35
+  with 3 degrees of freedom) must hold on the four SIM 87 seeds alone. If that fails, no more
+  seeds are added: the PR stays on hold and the coordinator decides with all the numbers.
+- **Time.** The new search's total time over all cells played is no longer than the old one's,
+  both timed in the same job.
+- **Missing cells** are run again on the same seed, never dropped. All 14 finish before the mean
+  is read.
+- **What it can show.** Commanders differ by several points, so 14 cells only catch a clear
+  reversal. A pass means "no sign that the learned bot turns the result around", not a second
+  proof. The four-seed rule is strict: noise alone could fail a search that is better.
+
 ## Thanos from two more poor starts (the first version of the race, before the change)
 
 Win rates over 6,000 games per table (focus 1.3; seeds 51310-51312 and 51313-51315; the standard
