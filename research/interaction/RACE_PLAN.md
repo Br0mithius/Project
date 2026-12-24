@@ -110,6 +110,9 @@ Before the merge, both searches run again with it. Size and rule agreed with the
   reversal. A pass means "no sign that the learned bot turns the result around", not a second
   proof. The four-seed rule is strict: noise alone could fail a search that is better.
 
+At 16:50 UTC a second run (`race_sim87_b_2026-12-24`, the same commit) started on seed 1437 from
+the back, because three runners were free. No result of this check had been read.
+
 ## The phone plans head to head (written 24 Dec about 15:05 UTC, before the run)
 
 The PR also replaces the small plan that phones play, and no run so far compares the two small
@@ -119,6 +122,12 @@ small" the new one, both from the same start. Reported: race small minus optimis
 opponents (mean, seed means, commander means) and both times. If the mean over the 14 cells is
 below 0 or the new plan's total time is longer, phones keep the old plan until that is settled;
 the full plan's verdict doesn't depend on it. 14 cells only catch a clear difference.
+
+**Result** (14 of 14 cells, `race_phone_2026-12-24`): race small minus the old small plan +1.02 on
+the held-out opponents (+0.45 and +1.59 per seed), +1.67 against +0.65 over the start, in 6.5
+minutes a cell on the runners against 10.6. Per commander: Black Widow +2.7, Storm +2.7, Captain
+Marvel +0.8, Tatyova +0.5, Thor +0.4, King T'Challa 0.0, The Sentry 0.0. The old plan found
+nothing that held in 11 of 14 cells, the new one in 5. Phones get the new plan.
 
 ## Thanos from two more poor starts (the first version of the race, before the change)
 
