@@ -64,8 +64,7 @@ To update later: `git pull` and the same `cargo run --release`. To build the Win
 | Play | Play your deck by hand against three simulated league opponents, with the same rules engine: you tap your own mana (or press Auto-tap), choose targets, attacks and blocks, and the bot's suggestion is always shown. Right-click a card to fix the game state by hand. "Report bug" saves the log, the full game state and every answer to `data/bug_reports/`, so the game can be replayed to that moment (`cargo run --release --example replay_bug -- data <report>`) |
 | Commanders | Every legendary creature you own, ranked 0-100 by the deck your pool gives it (eight weighted parts you can adjust, including simulated 4-player games and EDHREC), with a preview of the ranking once singleton starts; one-click build, Prismatic Piper option |
 | Draft Helper | Type a pack's cards and get them ranked for your deck - or, with no commander yet, for your top-ranked commanders' decks (fit, upgrade over the weakest card, VP value, raw strength); "I took it" adds to your pool |
-| Trades & VP | Trade-in plan for the 10 VP minimum (with the rarity floor), VP prices, Skill Tree costs, Shop |
-| Upgrades | Cards that would improve your deck: what to claim from the Public Pool now (VP cost, rarity floor, a trade-in plan to pay for it) and what could come in the packs still to be handed out, with the odds that you, your draft table, or anyone in the league opens it |
+| Picks & trades | The best cards to get this round (trade pool, Shop, Skill Tree) and the spares to trade in for them: how many win-rate points each gains, the deck card it replaces, and the best way to spend a number of VP within the league's rules (10 VP minimum, rarity floor, one Shop item). A button plays the leading cards in your deck. Also VP prices and the odds of helpful cards in packs still to come |
 | Stats & Playtest | Mana curve vs. targets, colour sources, roles, weakest cards, 20,000-hand simulation, sample hands |
 | Season & Rules | The Season 2 schedule; picking a session sets deck size (60 through Session 5, 75 from Session 6) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
 | My Pool | Import from Mana Mixer, add/remove cards you own, copy your pool for Mana Mixer |
@@ -114,7 +113,7 @@ see whether a card plays the way its text says. Add `COMPARE_GAMES=4800` before 
 | `data/collection.txt` | The cards you own, one `count name` per line (the shipped pool until you import yours). Edit by hand or with `own` / `unown`. |
 | `data/commander_stats.json` | Saved Playgroup.gg data. |
 | `data/edhrec.json`, `data/scryfall_tags.json` | Saved EDHREC ranks and commander pages, and Scryfall Tagger tags. `data/edhrec_log.txt` lists every EDHREC request of the last update and how it went. |
-| `data/public_pool.txt` | The league's Public Pool, pasted from Mana Mixer (Upgrades tab or `publicpool <file>`). |
+| `data/public_pool.txt` | The league's Public Pool, pasted from Mana Mixer (Picks & trades page or `publicpool <file>`). |
 | `data/rules.json` | Format rules, created when you change one with `rules <key> <value>`. |
 | `data/opponents.json` | What you know about other players (real commanders, decklists), set with `opponent`. |
 | `data/gauntlet_cache.json` | The simulated opponents' seasons, cached (safe to delete; `opponents refresh`). |
@@ -318,7 +317,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     the same number of cores.
     The app runs a thorough lab in the background when you choose a commander (the Playtest Lab tab can switch this
     to quick or off) and stops it if you change commander.
-* **Upgrades / pack odds** use Play Booster contents: 7 commons, 3 uncommons, a rare or mythic (mythic about 1 in 7),
+* **Pack odds** use Play Booster contents: 7 commons, 3 uncommons, a rare or mythic (mythic about 1 in 7),
   plus a wildcard and a foil of any rarity at typical published rates. "Your table" means the card is opened at your
   4-player draft table (so it's in your face-up draft) - you plus 3 of the other 7 players, any seating equally likely;
   "league" means any of the 8 players opens it. Who opens Marvel or Hobbit packs comes from **League starter packs**
@@ -342,7 +341,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     copy per card, and claimed cards leave the pool. Spare cards are traded in cheapest-loss first (the Trades tab's
     planner), always at least 10 VP; unspent VP is banked, and the next Skill Tree staple (5, 7, 9... VP) is bought
     when it beats the deck's weakest card. Traded-in cards join the pool after the round.
-  - **This session's claims use your real Public Pool** when you've imported it (Upgrades tab or `publicpool`).
+  - **This session's claims use your real Public Pool** when you've imported it (Picks & trades page or `publicpool`).
   - The `opponents` command (or **Season & Rules > Simulated opponents**) lists each opponent's deck and a
     session-by-session log: packs and notable openings, draft picks, cards in and cut, trade-ins, claims, staples, VP.
   - **Pin what you know**: `opponent <player> commander <card>` (player by name or number from `roster`) makes the

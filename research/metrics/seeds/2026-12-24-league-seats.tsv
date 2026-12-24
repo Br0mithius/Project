@@ -1,0 +1,3 @@
+purpose	first	last	used_by	date	note
+pod_compare	51201	51202	league decks against the peer field and the table, 3k each	2026-12-24	0.2-2.2% against peers
+policy_ab	130001	130001	OPP=league check: CMDR_ADVENTURE off for Andrew, 8k	2026-12-24	table -0.83, peer -0.06, league -0.48 +- 0.19

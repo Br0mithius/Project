@@ -2,3 +2,4 @@
 research/pc_jobs/*.txt text eol=lf
 # Append-only tables: two branches that both add rows keep both sets.
 research/metrics/*.tsv merge=union
+research/metrics/seeds/*.tsv merge=union

@@ -23,6 +23,7 @@ pub mod optimize;
 pub mod packs;
 pub mod par;
 pub mod paths;
+pub mod picks;
 pub mod playtest;
 pub mod ranking;
 pub mod ratings;

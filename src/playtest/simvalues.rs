@@ -790,6 +790,15 @@ impl SimValues {
         Some(combine(&use_))
     }
 
+    /// `land_power` from `commander`'s own decks only: another deck's colours say little
+    /// about what a land is worth in this one.
+    pub fn own_land_power(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let c = commander?;
+        let own: Vec<&Measurement> =
+            self.lands.get(card)?.iter().filter(|m| m.deck.contains(c)).collect();
+        (!own.is_empty()).then(|| combine(&own))
+    }
+
     /// A card's power for a deck led by `commander`: the measurements in decks with that
     /// commander lead, and the other decks' pull them only as far as the card's value
     /// really varies from deck to deck (a random-effects estimate of that variation). With

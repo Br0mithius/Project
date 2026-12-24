@@ -7,8 +7,8 @@ consistent" in `ROADMAP.md`. The current numbers live in `research/metrics/score
 ## 1. State the test before running it
 
 Every PR that claims a gain writes, **before** the confirming games are played, in its
-description: the change type and primary metric (table below), the seeds (taken from
-`research/metrics/seed_ledger.tsv`), games per seed, and the decision rule. Anything chosen
+description: the change type and primary metric (table below), the seeds (fresh ones:
+`scoreboard.py --seeds`, and record them in a new file in `research/metrics/seeds/`), games per seed, and the decision rule. Anything chosen
 after seeing results (a z-threshold, a pool, which export, which variant) is exploration:
 its seeds can't carry the headline number. The headline is the estimate on seeds played
 after the last choice was made, normally the independent reviewer's.
@@ -110,6 +110,12 @@ With few seeds the t row is the honest one.
   on fresh looks (`lab::sequential_confirm`, Pocock bound).
 - Deck-specific bot profiles (rule on for one deck only): the per-deck bar (≥ +0.3, ≥ 2 SE,
   3 seeds, no negative seed) applies on fresh seeds after the deck was picked.
+
+- **Opponents must leave room for a difference.** Judge a deck, card or bot rule where the deck wins
+  roughly 10% to 70%. Near 0% (or 100%) every effect shrinks with its error, so a real effect reads
+  as a precise zero, and inverse-variance pooling then trusts it most. Since SIM 72 the eight league
+  decks other than Brom's win 0.2-2.2% against the peer field (3,000 games each, seed 51201):
+  test their seats with `policy_ab` and `OPP=league`, and give their card values the table part only.
 
 ## 4a. Judging a swap when the table is uncertain (scenarios, not one point)
 

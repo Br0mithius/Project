@@ -11,4 +11,5 @@ and the collect job commits them to the branch with `BINARY.txt`.
 
 RUN.tsv: a `#run=<name>` line, then tab-separated rows `id`, `env` (space-separated
 `NAME=value` words, e.g. `BENCH_SEED=685 BENCH_REFINE=3`), `args` (games and variants).
-Take seeds from `research/metrics/seed_ledger.tsv` and add the rows there.
+Take seeds that `research/tools/scoreboard.py --seeds` doesn't list, and record them in a new
+file in `research/metrics/seeds/`.
