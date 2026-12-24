@@ -996,7 +996,7 @@ impl GuiApp {
     fn play_setup(&mut self, ui: &mut Ui) {
         // Wrap long lines (a phone's tab body otherwise extends past the screen).
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        ui.heading("Play a game by hand");
+        super::page_title(ui, "Play a game by hand");
         super::home::help(
             ui,
             "Play your deck by hand against your real table, peer-level decks or the simulated league.",

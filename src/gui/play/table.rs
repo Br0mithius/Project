@@ -2515,6 +2515,21 @@ impl GuiApp {
                         self.choose(k, *min, *max);
                     }
                 }
+                // The hand itself is in view below.
+                Ask::Mulligan { mulligans, suggest_keep, .. } if !Self::narrow(ui) => {
+                    ui.label(RichText::new("Your opening hand").strong());
+                    if ui.button(RichText::new("Keep (Space)").size(16.0).strong()).clicked() {
+                        clicks.push(Click::Send(Answer::Yes(true)));
+                    }
+                    if ui.button(RichText::new("Mulligan").size(16.0)).clicked() {
+                        clicks.push(Click::Send(Answer::Yes(false)));
+                    }
+                    let mut note = format!("The bot would {}", if *suggest_keep { "keep" } else { "mulligan" });
+                    if *mulligans > 0 {
+                        note += &format!(" · mulligans so far: {}", mulligans);
+                    }
+                    ui.label(RichText::new(note).small().weak());
+                }
                 _ => {
                     ui.label(RichText::new("Make your choice in the panel").strong());
                     if self.play.pick_list && ui.button("Back to the table").clicked() {
@@ -2670,10 +2685,12 @@ impl GuiApp {
     /// a panel over the middle of the table.
     fn table_overlay(&mut self, ctx: &egui::Context, v: &GameView, ask: Option<&Ask>) {
         let Some(ask) = ask.cloned() else { return };
+        let phone = ctx.content_rect().width() < super::super::NARROW_WIDTH;
         let title = match &ask {
-            Ask::Mulligan { .. } => "Opening hand",
+            // On a computer your hand is in view already, with the buttons above it.
+            Ask::Mulligan { .. } if phone => "Opening hand",
             Ask::Pick { prompt, options, max, .. }
-                if ctx.content_rect().width() >= super::super::NARROW_WIDTH
+                if !phone
                     && !self.play.pick_list
                     && in_view(prompt, options, *max, v) =>
             {
@@ -2687,13 +2704,11 @@ impl GuiApp {
         };
         let screen = ctx.content_rect();
         let table = self.play.table_rect.unwrap_or(screen);
-        let phone = screen.width() < super::super::NARROW_WIDTH;
-        // Where it opens: the opening hand in the middle; paying over the opponents (you
+        // Where it opens: paying over the opponents (you
         // click your own lands); everything else over your hand, growing up from the
         // bottom, so the boards with the targets stay in view. On a phone: a sheet along
         // the bottom, as wide as the screen. Each kind keeps where you last dragged it.
         let (key, pivot, pos) = match &ask {
-            Ask::Mulligan { .. } => ("table_overlay_hand", Align2::CENTER_CENTER, table.center()),
             Ask::Pay { .. } => (
                 "table_overlay_pay",
                 Align2::CENTER_TOP,
@@ -2737,17 +2752,16 @@ impl GuiApp {
                     return;
                 }
                 if let Ask::Mulligan { hand, mulligans, suggest_keep } = &ask {
-                    if !phone {
-                        // The whole hand on one row.
-                        ui.set_min_width((hand.len() as f32 * 100.0).min(screen.width() - 60.0).min(800.0));
-                    }
                     if *mulligans > 0 {
                         ui.label(format!("Mulligans so far: {}", mulligans));
                     }
                     ui.horizontal_wrapped(|ui| {
-                        for name in hand {
+                        // Four to a row, as big as fits.
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        let w = ((ui.available_width() - 14.0) / 4.0 - 6.0).clamp(56.0, 110.0);
+                        for name in hand_order(&self.db, hand).into_iter().map(|k| &hand[k]) {
                             let card = hand_card(&self.db, name);
-                            let r = self.table_card(ui, &card, if phone { 64.0 } else { 92.0 }, None, false);
+                            let r = self.table_card(ui, &card, w, None, false);
                             self.note_hover(&r, name);
                         }
                     });
