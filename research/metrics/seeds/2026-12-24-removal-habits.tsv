@@ -1,3 +1,7 @@
+purpose	first	last	used_by	date	note
+policy_ab	110121	110128	REMOVAL_LAST (author): one seat, nine league decks, 4,000 games a deck and seed, T75 at the stress table too	2026-12-24	+0.323 +- 0.032, 8 of 8 seeds; T75 +0.91 +- 0.19 realistic, +0.20 +- 0.21 stress. Picked from a screen of 18 habits
+policy_ab	125008	125015	PR 279 review: both rules against neither, nine decks, 4,000 games a deck and seed (policy_ab and flag_ab)	2026-12-24	HEADLINE +0.21 +- 0.05, 8 of 8 seeds; T75 +0.59 +- 0.18 realistic, +0.23 +- 0.29 stress; Drake +0.07 +- 0.11
+baseline	7844	7845	PR 279 review: logs with both rules off vs main 22553852, 5,000 league and 5,000 peer games	2026-12-24	all identical
 policy_ab	110131	110132	Look-ahead and ordinary bot with and without removal spells, T75 realistic table (author)	2026-12-24	removal worth 1.8 to both
 policy_ab	110133	110136	Removal last at every seat, a seat that stops (author), 4,000 games a deck and seed	2026-12-24	-0.23 +- 0.09
 flag_ab	110141	110144	SIM 82 gate (author): REMOVAL_LAST and COUNTER_LETHAL off against on, T75 at both tables, league decks for COUNTER_LETHAL	2026-12-24	pre-stated: T75 not lower at either table; result +0.51 +- 0.18 realistic, +0.21 +- 0.20 stress

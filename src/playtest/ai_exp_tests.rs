@@ -119,6 +119,13 @@ fn a_counterspell_answers_a_lethal_spell() {
             None,
         ),
         card("Zap", "{U}", "Instant", "Zap deals 3 damage to any target.", None),
+        card(
+            "Charm",
+            "{U}",
+            "Instant",
+            "Charm deals 3 damage to target player or planeswalker.",
+            None,
+        ),
     ]);
     // Did seat 0 use its counterspell against `spell` (with `x`) at these life totals?
     let countered = |flags: exp::Bits, spell: u16, x: Option<u16>, life: [i16; 3]| {
@@ -139,7 +146,8 @@ fn a_counterspell_answers_a_lethal_spell() {
     assert!(!countered(old, 2, Some(6), [6, 30, 30]), "the old rule let it resolve");
     assert!(!countered(0, 2, Some(2), [6, 30, 30]), "not lethal");
     assert!(countered(0, 3, None, [3, 30, 30]), "burn aimed at us");
-    assert!(!countered(0, 3, None, [30, 30, 3]), "burn that kills someone else");
+    assert!(countered(0, 4, None, [3, 30, 30]), "burn that can only hit a player");
+    assert!(!countered(0, 3, None, [3, 30, 2]), "burn aimed at someone else");
 }
 
 #[test]
