@@ -2374,7 +2374,7 @@ impl<'a> Game<'a> {
     /// removal spell with only our own creatures to take, or a pump with only theirs.
     pub(crate) fn free_cast_useful(&self, p: usize, r: CardRef) -> bool {
         let c = self.card(r);
-        if !self.free_cast_legal(p, r) {
+        if !self.free_cast_legal(p, r) || ai::regrets(self, p, c) {
             return false;
         }
         if c.is_permanent() {
@@ -2741,6 +2741,7 @@ impl<'a> Game<'a> {
                 if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
                     self.perms[t].base_p = 1;
                     self.perms[t].base_t = 1;
+                    self.as_it_enters(t, p, (list as u8, idx));
                     self.after_enter(t);
                 }
             }

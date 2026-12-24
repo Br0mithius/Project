@@ -458,7 +458,8 @@ impl<'a> Game<'a> {
         // "Spacecraft you control enter with two additional charge counters on them" (Zefram
         // Cochrane).
         let given = std::mem::take(&mut self.ext.later.entering_charge) as i32;
-        let charge = given + 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
+        let charge = given
+            + 2 * self.before_the_others(i, |g| g.statics(me, None, "spacecraft you control enter with two additional charge counters"));
         let burst = self.ext.later.sunburst.take().filter(|b| {
             self.casting.is_some_and(|c| c.0 == b.0) && self.perms[i].card == Some(b.0)
         });
@@ -490,7 +491,7 @@ impl<'a> Game<'a> {
             }
         }
         if creature {
-            plus += self.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter");
+            plus += self.before_the_others(i, |g| g.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter"));
         }
         if creature {
             plus += self.mbc_plus(i);
@@ -1056,7 +1057,7 @@ impl<'a> Game<'a> {
             }
         }
         let ids = std::mem::replace(&mut self.ext.later.together, outer).unwrap_or_default();
-        self.after_enter_together(&ids);
+        self.entered_together(&ids);
         (ids, left)
     }
 
