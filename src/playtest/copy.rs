@@ -185,6 +185,7 @@ fn copy_extra(to: &mut GameExtra, from: &GameExtra) {
         later,
         last_tokens,
         must_be_blocked,
+        arriving,
         discard_seen,
         temp_artifacts,
         gone,

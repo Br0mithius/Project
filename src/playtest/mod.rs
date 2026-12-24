@@ -42,6 +42,7 @@ mod human_tests;
 pub mod lab;
 pub mod layers;
 pub mod library;
+pub mod opening;
 pub mod priority;
 pub mod probe;
 pub mod resolve;
@@ -67,6 +68,8 @@ mod token_color_tests;
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
+#[cfg(test)]
+mod rulings_tests;
 #[cfg(test)]
 mod speed_tests;
 pub mod review;
@@ -263,7 +266,7 @@ impl<'a> Game<'a> {
         log: bool,
         stats: bool,
     ) -> Game<'a> {
-        Game::new_inner(decks, rules, rng, log, stats, None)
+        Game::new_inner(decks, rules, rng, log, stats, None, None)
     }
 
     /// A game with seat `human.seat` played by a person (the Play tab), logged.
@@ -273,7 +276,19 @@ impl<'a> Game<'a> {
         rng: Rng,
         human: human::HumanLink,
     ) -> Game<'a> {
-        Game::new_inner(decks, rules, rng, true, true, Some(Box::new(human)))
+        Game::new_inner(decks, rules, rng, true, true, Some(Box::new(human)), None)
+    }
+
+    /// A game where `seat` starts from `start` (a given opening hand, or a mulligan already
+    /// decided on) instead of its own first seven cards: see `opening`.
+    pub fn new_opening(
+        decks: &[&'a Prepared],
+        rules: &Rules,
+        rng: Rng,
+        seat: usize,
+        start: &opening::Opening,
+    ) -> Game<'a> {
+        Game::new_inner(decks, rules, rng, false, false, None, Some((seat, start)))
     }
 
     fn new_inner(
@@ -283,6 +298,7 @@ impl<'a> Game<'a> {
         log: bool,
         stats: bool,
         human: Option<Box<human::HumanLink>>,
+        start: Option<(usize, &opening::Opening)>,
     ) -> Game<'a> {
         let life = rules.starting_life.max(1) as i32;
         let players = decks
@@ -424,6 +440,8 @@ impl<'a> Game<'a> {
             g.players[p].library = lib;
             if g.is_human(p) {
                 g.human_mulligan(p);
+            } else if let Some((_, o)) = start.filter(|s| s.0 == p) {
+                opening::deal(&mut g, p, o);
             } else {
                 ai::mulligan(&mut g, p);
             }
@@ -784,7 +802,7 @@ impl<'a> Game<'a> {
             && !cost.x
             && (self.rules[p % 8] & R_FREE_FROM_HAND != 0
                 || self.rules[p % 8] & R_FREE_BY_CREATURES != 0 && {
-                    let mv = if back { cost.total() } else { c.mv as u32 };
+                    let mv = c.face_mv(back) as u32;
                     let creatures = self
                         .perms
                         .iter()
@@ -796,7 +814,7 @@ impl<'a> Game<'a> {
             Src::Exile(k) => Some(&self.players[p].playable[k]),
             _ => None,
         };
-        if exiled.is_some_and(|x| x.pay_life) && self.players[p].life <= c.mv as i32 + 5 {
+        if exiled.is_some_and(|x| x.pay_life) && self.players[p].life <= c.face_mv(back) as i32 + 5 {
             return None;
         }
         let no_mana_cost = opts.free
@@ -911,8 +929,8 @@ impl<'a> Game<'a> {
             }
         }
         // "Spells you cast cost {N} less" (and the like).
-        for x in self.perms.iter().filter(|x| x.ctrl as usize == p) {
-            let Some(r) = x.card else { continue };
+        for y in self.perms.iter().filter(|y| y.ctrl as usize == p) {
+            let Some(r) = y.card else { continue };
             let card = self.card(r);
             // "The first creature spell you cast each turn" (Radagast).
             if card.reduction_first && self.players[p].creature_spells_turn > 0 {
@@ -924,7 +942,7 @@ impl<'a> Game<'a> {
             if let Some((n, f)) = &card.cost_reduction {
                 // "{X} less, where X is ~'s power" (The Scarlet Witch).
                 let n = if card.reduction_by_power {
-                    x.p.max(0) as u32
+                    y.p.max(0) as u32
                 } else {
                     *n as u32
                 };
@@ -936,8 +954,11 @@ impl<'a> Game<'a> {
                         .as_ref()
                         .is_none_or(|s| subtypes.iter().any(|t| t == s))
                 } else {
-                    let d = self.dyn_values(&f.restr, None, p, Some(x.id));
-                    Game::card_ok(&f.restr, c, &d)
+                    let d = self.dyn_values(&f.restr, None, p, Some(y.id));
+                    // The spell's own mana value: with the X chosen for it (CR 202.3e), and the
+                    // Adventure's rather than its card's (CR 716.3b).
+                    let mv = c.face_mv(back) as u32 + x.unwrap_or(0).max(0) as u32;
+                    Game::spell_ok(&f.restr, c, types, subtypes, mv.min(255) as u8, &d)
                 };
                 if type_ok && not_ok && sub_ok {
                     less += n;
@@ -1660,7 +1681,7 @@ impl<'a> Game<'a> {
         }
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
-                self.lose_life(p, c.mv as i32);
+                self.lose_life(p, c.face_mv(back) as i32);
             }
         }
         if self.next_spell_free(p, c, back) {
@@ -2521,11 +2542,7 @@ impl<'a> Game<'a> {
             // "When you next cast an instant or sorcery spell this turn, copy that spell"
             // (Loki: mana value up to his power) and Pyromancer's Goggles.
             if spell_types & (T_INSTANT | T_SORCERY) != 0 && !copy {
-                let mv = if back {
-                    c.back.as_ref().map_or(c.mv, |b| b.cost.total() as u8)
-                } else {
-                    c.mv
-                };
+                let mv = c.face_mv(back) + self.cur_x.unwrap_or(0).clamp(0, 100) as u8;
                 // ("Mana value less than or equal to Loki's power": his power now, as the
                 // spell is cast.)
                 let fits = |g: &Self, e: &(u8, Option<u32>)| {
@@ -2628,6 +2645,9 @@ impl<'a> Game<'a> {
                 _ => self.spell_to_graveyard(list, idx),
             }
         }
+        // Only now state-based actions, then the triggers (CR 608.2m, 704.3): an instant that
+        // is the first in a graveyard makes Tarmogoyf bigger before its damage counts.
+        self.sba();
         self.run_pending();
         self.sba();
         (self.casting, self.cur_x) = outer;
