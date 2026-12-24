@@ -75,7 +75,7 @@ Deep Space 9	exact	trk_simple_tests::choices_kept_and_counterspells
 Deep Space Scan	exact	trk_card_tests::spells_that_draw_and_find	
 Dominion Assault Force	exact	trk_simple_tests::creatures_and_lands_with_modes	
 Dominion Infiltration	exact	trk_rest_tests::several_targets_are_chosen_on_the_stack	
-Dominion Saboteur	partial	trk_simple_tests::cards_played_from_exile_and_copies	a token that copies no card is not offered; the copied permanent's loyalty counters are not added
+Dominion Saboteur	exact	trk_rest_tests::dominion_saboteur_copies_tokens_and_counters	
 Dominion Supervisor	exact	trk_card_tests::rules_that_stay_on	
 Dr. Beverly Crusher	exact	trk_card_tests::rules_that_stay_on	
 Dr. Joseph M'Benga	exact	trk_card_tests::rules_that_stay_on	
@@ -139,7 +139,7 @@ Isolinear Processor	exact	trk_simple_tests::lands_mana_and_treasures
 Jadzia Dax, Living Legacy	exact	trk_card_tests::creatures_that_work_each_turn	
 Jake Sisko, War Correspondent	exact	trk_card_tests::creatures_that_work_each_turn	
 Jett Reno, Problem Solver	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
-Kai Winn, Faithless Leader	partial	trk_simple_tests::choices_kept_and_counterspells	abilities of a source with the chosen name cost no life; only a name already seen can be chosen
+Kai Winn, Faithless Leader	exact	trk_rest_tests::kai_winn_watches_abilities	
 Khaaaaaaaaaaaannn!	exact	trk_card_tests::removal_and_tricks	
 Khan, Despot by Design	exact	trk_simple_tests::creatures_with_one_thing_to_do	
 Khan, Vengeful Heart	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
@@ -160,7 +160,7 @@ Malfunctioning Holodeck	exact	trk_simple_tests::creatures_with_one_thing_to_do
 Marooned	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
 Melkotian Adjudicator	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
 Miles O'Brien, Transporter Ops	exact	trk_simple_tests::creatures_with_one_thing_to_do	
-Mirror Universe Intrusion	partial	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	kicked, the opponent is chosen as it resolves, not as it is cast
+Mirror Universe Intrusion	exact	trk_rest_tests::mirror_universe_intrusion_targets_an_opponent	
 Moopsy	exact	trk_simple_tests::creatures_that_grow_and_fight	
 Mr. Spock, Science Officer	exact	trk_card_tests::rules_that_stay_on	
 Mugato	exact	trk_simple_tests::creatures_that_grow_and_fight	
@@ -264,7 +264,7 @@ The City on the Edge of Forever	missing	-	phasing out is not in the engine; chap
 The Destruction of Praxis	exact	trk_tests::land_names_and_creature_types_are_counted	
 The Doctor, EMH	exact	trk_simple_tests::creatures_that_grow_and_fight	
 The Duras Sisters	exact	trk_simple_tests::creatures_that_grow_and_fight	
-The Holodeck	partial	trk_simple_tests::cards_played_from_exile_and_copies	cards from outside the game are not offered
+The Holodeck	exact	trk_simple_tests::cards_played_from_exile_and_copies	the league plays without sideboards, so nobody owns a card outside the game
 The Inner Light	exact	trk_card_tests::sagas_draw_exile_and_give_back	
 The Measure of a Man	exact	trk_card_tests::sagas_draw_exile_and_give_back	
 The Naked Time	exact	trk_card_tests::sagas_draw_exile_and_give_back	

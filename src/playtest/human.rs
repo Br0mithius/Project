@@ -1116,6 +1116,8 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
+        let x = &self.perms[i];
+        self.named_source(x.ctrl as usize, x.card, x.transformed);
         if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
             self.leave(i, Zone::Graveyard, true);
@@ -1149,6 +1151,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = floating;
         let one = self.one_color_filter(i);
         self.perms[i].tapped = true;
+        self.named_source(p, self.perms[i].card, self.perms[i].transformed);
         let mut pool = self.pool_get();
         for k in 0..made as usize {
             let c = colors

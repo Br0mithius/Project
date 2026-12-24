@@ -1424,7 +1424,9 @@ impl Perm {
     }
 
     pub fn is_token(&self) -> bool {
-        self.card.is_none() || self.tok != Tok::None
+        (self.card.is_none() || self.tok != Tok::None)
+            // (A card that is a copy of a token isn't one: Dominion Saboteur.)
+            && self.copy_back.as_ref().is_none_or(|b| b.card.is_none() || b.tok != Tok::None)
     }
 }
 
@@ -1906,6 +1908,7 @@ pub struct CopyBack {
     pub mv: u8,
     pub transformed: bool,
     pub tok: Tok,
+    pub tok_src: Option<CardRef>,
     /// "Except his name is ~" (Absorbing Man, Taskmaster): it keeps its own name.
     pub keep_name: bool,
     pub ends: CopyEnds,
@@ -5036,6 +5039,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = self.players[p].pool.saturating_add(surplus.min(255) as u8);
         let mut sac = Vec::new();
         for i in idxs {
+            self.named_source(p, self.perms[i].card, self.perms[i].transformed);
             if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
@@ -5253,6 +5257,7 @@ impl<'a> Game<'a> {
         // The card it is goes to its zones, not the card it was a copy of (CR 707.2); its
         // leaves triggers are the copy's (last known information).
         let own_card = perm.copy_back.as_ref().map_or(perm.card, |b| b.card);
+        let own_tok = perm.copy_back.as_ref().map_or(perm.tok, |b| b.tok);
         if !self.ext.while_on.is_empty() {
             self.end_while_on(perm.id);
         }
@@ -5275,7 +5280,7 @@ impl<'a> Game<'a> {
         // else's is exiled if it can be.
         let exiled = perm.finality
             || garruk
-            || self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None);
+            || self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None);
         let shuffled_away = matches!(to, Zone::Graveyard)
             // (A token copy too: it goes to no graveyard, so it doesn't die.)
             && matches!(perm.tok, Tok::None | Tok::Other)
@@ -5296,7 +5301,7 @@ impl<'a> Game<'a> {
         // Rest in Peace, Leyline of the Void: exiled instead, so it doesn't die (CR 700.4,
         // no dies triggers). (A commander still goes to the command zone, below.)
         let to = if matches!(to, Zone::Graveyard)
-            && self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None)
+            && self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None)
         {
             Zone::Exile
         } else {
@@ -5432,7 +5437,7 @@ impl<'a> Game<'a> {
         }
         // The card goes to its zone.
         let mut in_graveyard = None;
-        if let (Some(r), Tok::None) = (own_card, perm.tok) {
+        if let (Some(r), Tok::None) = (own_card, own_tok) {
             let owner = perm.owner as usize;
             if r.0 as usize == owner {
                 let pl = &mut self.players[owner];
@@ -5516,7 +5521,7 @@ impl<'a> Game<'a> {
             perm.returns_on_death != 0,
             creature && to_gy,
             own_card,
-            perm.tok,
+            own_tok,
         ) {
             let owner = perm.owner as usize;
             let pl = &mut self.players[owner];
@@ -5653,6 +5658,9 @@ impl<'a> Game<'a> {
             return false;
         }
         self.note(|| format!("P{} activates a regeneration ability for #{}", p, id));
+        if let Some(j) = self.idx(src) {
+            self.named_source(p, self.perms[j].card, self.perms[j].transformed);
+        }
         if let Some(i) = self.idx(id) {
             self.perms[i].regen += 1;
             return true;
@@ -7855,6 +7863,7 @@ impl<'a> Game<'a> {
                 mv: x.mv,
                 transformed: x.transformed,
                 tok: x.tok,
+                tok_src: x.tok_src,
                 keep_name,
                 ends,
             }));
@@ -7896,6 +7905,7 @@ impl<'a> Game<'a> {
         x.mv = b.mv;
         x.transformed = b.transformed;
         x.tok = b.tok;
+        x.tok_src = b.tok_src;
         self.recalc();
     }
 
@@ -7914,11 +7924,12 @@ impl<'a> Game<'a> {
                 mv: x.mv,
                 transformed: x.transformed,
                 tok: x.tok,
+                tok_src: x.tok_src,
                 keep_name: false,
                 ends,
             }));
         }
-        (x.card, x.tok, x.transformed) = (None, m.tok, false);
+        (x.card, x.tok, x.tok_src, x.transformed) = (None, m.tok, m.tok_src, false);
         x.types = m.types & !T_TOKEN | x.types & T_TOKEN;
         x.subtypes = m.subtypes.clone();
         (x.colors, x.base_p, x.base_t, x.kw, x.mv) = (m.colors, m.base_p, m.base_t, m.kw, m.mv);

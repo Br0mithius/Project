@@ -719,7 +719,7 @@ impl<'a> Game<'a> {
             (_, false) if !c.is_permanent() => Some(&c.abilities),
             _ => None,
         };
-        if spell_abilities.is_some_and(|a| !self.targets_exist(p, c, a)) {
+        if spell_abilities.is_some_and(|a| !self.targets_exist_as(p, c, a, opts.kicker)) {
             return None;
         }
         // Stashed cards: only during your turn (and not once their owner has left the game).
@@ -1040,7 +1040,7 @@ impl<'a> Game<'a> {
         {
             if let Some(a) = spell_abilities {
                 self.ext.ward_extra.set(cost.total());
-                let ok = self.targets_exist(p, c, a);
+                let ok = self.targets_exist_as(p, c, a, opts.kicker);
                 self.ext.ward_extra.set(0);
                 if !ok {
                     return None;
@@ -1055,9 +1055,16 @@ impl<'a> Game<'a> {
     /// player `p`? ("Up to one target" may choose none; a modal spell needs one mode with
     /// its targets.)
     pub fn targets_exist(&self, p: usize, c: &SimCard, abilities: &[SimAbility]) -> bool {
+        self.targets_exist_as(p, c, abilities, false)
+    }
+
+    /// `targets_exist` of a spell cast `kicked` or not: what it does only the other way
+    /// ("if this spell was kicked, instead ...") has no targets now.
+    fn targets_exist_as(&self, p: usize, c: &SimCard, abilities: &[SimAbility], kicked: bool) -> bool {
+        let unused = |a: &SimAbility| kicked && matches!(&a.cond, Cond::Not(x) if matches!(**x, Cond::Kicked));
         abilities
             .iter()
-            .filter(|a| matches!(a.trig, Trig::Spell))
+            .filter(|a| matches!(a.trig, Trig::Spell) && !unused(a))
             .all(|a| self.ability_targets_exist(p, Some(c), None, a))
     }
 
@@ -3730,6 +3737,7 @@ impl<'a> Game<'a> {
             Some((r, j)) => (r, j, snapshot),
             None => (card, k, snapshot),
         };
+        self.named_source(p, x.card, x.transformed);
         self.pending.push(Pending {
             ctrl: p as u8,
             source: Some(id),
@@ -3859,6 +3867,7 @@ impl<'a> Game<'a> {
             }
         }
         self.note(|| format!("P{} activates {} from the graveyard", p, c.name));
+        self.named_source(p, Some((p as u8, idx)), false);
         self.pending.push(Pending {
             ctrl: p as u8,
             source: None,
@@ -3931,6 +3940,7 @@ impl<'a> Game<'a> {
         let ab = &c.abilities[k];
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Card((p as u8, idx), p as u8));
         self.note(|| format!("P{} activates {} from the hand", p, c.name));
+        self.named_source(p, Some((p as u8, idx)), false);
         if let Trig::Activated {
             life, sac_other, ..
         } = &ab.trig
@@ -4098,6 +4108,7 @@ impl<'a> Game<'a> {
         }
         self.players[p].equips_turn = self.players[p].equips_turn.saturating_add(1);
         if let Some(e) = self.idx(equip_id) {
+            self.named_source(p, self.perms[e].card, self.perms[e].transformed);
             self.attach_to(e, target_id);
         }
         self.recalc();
@@ -4161,6 +4172,7 @@ impl<'a> Game<'a> {
         // (Crewing doesn't make it able to attack: a Vehicle that arrived this turn is still
         // summoning sick - CR 302.6.)
         if let Some(v) = self.idx(vehicle_id) {
+            self.named_source(p, self.perms[v].card, self.perms[v].transformed);
             self.perms[v].crewed = true;
         }
         self.recalc();
@@ -4188,6 +4200,7 @@ impl<'a> Game<'a> {
             self.note(|| format!("P{} cycles {} (paid {})", p, name, paid));
         }
         self.put_discarded(p, card);
+        self.named_source(p, Some((p as u8, card)), false);
         if find.is_empty() {
             self.draw(p, 1);
         } else {

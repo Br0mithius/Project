@@ -4,6 +4,7 @@ use super::league_cards_tests::*;
 use super::tests::*;
 use super::trk_card_tests::{at, plain};
 use super::trk_limit_tests::pending_of;
+use super::trk_simple_tests::set;
 use super::trk_tests::deck_and;
 use super::*;
 
@@ -436,4 +437,199 @@ fn several_targets_are_chosen_on_the_stack() {
     let foe = put(&mut g, 1, shy);
     put(&mut g, 0, n("Worf"));
     assert_eq!(perm(&g, foe).ctrl, 1, "gone from under him: {:?}", g.log);
+}
+
+/// Kai Winn, Faithless Leader: 3 life for activating an ability of a source with the chosen
+/// name, whatever kind of ability it is; not for her controller, nor another name.
+#[test]
+fn kai_winn_watches_abilities() {
+    let d = deck_and(
+        &["Kai Winn, Faithless Leader"],
+        vec![
+            card("Tent", "{3}", "Artifact", "{T}: Add {C}.\n{1}, {T}: Draw a card.", None),
+            card("Knife", "{3}", "Artifact — Equipment", "Equipped creature gets +1/+0.\nEquip {1}", None),
+            card("Cart", "{3}", "Artifact — Vehicle", "Crew 1", Some(("3", "3"))),
+            card("Ghost", "{3}{W}", "Creature — Spirit", "Exile this card from your graveyard: Draw a card.", Some(("1", "1"))),
+            card("Fish", "{3}{U}", "Creature — Fish", "Cycling {1}", Some(("1", "1"))),
+        ],
+    );
+    // Seat 0's Kai Winn has named `c`, which seat 1 had on the battlefield.
+    let named = |c: u16| {
+        let mut g = table(&d, 0);
+        let seen = put(&mut g, 1, c);
+        put(&mut g, 0, 7);
+        assert_eq!(g.ext.later.name.len(), 1);
+        for land in [0, 1, 2] {
+            put(&mut g, 1, land);
+        }
+        untap(&mut g);
+        g.active = 1;
+        g.ext.step = super::priority::Step::Main1;
+        (g, seen)
+    };
+    let lost = |g: &mut Game| {
+        g.run_pending();
+        g.sba();
+        (life(g, 0), life(g, 1))
+    };
+    let (mut g, tent) = named(8);
+    let before = lost(&mut g);
+    let k = ability_of(&g, tent, |a| a.text.contains("draw a card"));
+    assert!(g.activate(1, tent, k));
+    assert_eq!(lost(&mut g), (before.0, before.1 - 3), "{:?}", g.log);
+    // For mana.
+    let (mut g, _) = named(8);
+    let before = lost(&mut g);
+    assert!(g.pay(1, &Mana::generic(4)));
+    assert_eq!(lost(&mut g), (before.0, before.1 - 3), "{:?}", g.log);
+    let (mut g, _) = named(9);
+    assert!(g.pay(1, &Mana::generic(3)));
+    assert_eq!(lost(&mut g), before, "an Equipment, and lands tapped");
+    let foe = put(&mut g, 1, CUB);
+    untap(&mut g);
+    let knife = g.perms.iter().find(|x| x.is(T_EQUIPMENT)).unwrap().id;
+    assert!(g.equip(1, knife, foe));
+    assert_eq!(lost(&mut g).1, before.1 - 3, "{:?}", g.log);
+    let (mut g, cart) = named(10);
+    put(&mut g, 1, CUB);
+    assert!(g.crew(1, cart));
+    assert_eq!(lost(&mut g).1, before.1 - 3, "{:?}", g.log);
+    let (mut g, _) = named(11);
+    g.players[1].graveyard = vec![11];
+    let k = d.cards[11].abilities.iter().position(|a| a.text.contains("draw a card")).unwrap();
+    assert!(g.activate_from_graveyard(1, 0, k));
+    assert_eq!(lost(&mut g).1, before.1 - 3, "{:?}", g.log);
+    let (mut g, _) = named(12);
+    g.players[1].hand = vec![12];
+    assert!(g.cycle(1, 0));
+    assert_eq!(lost(&mut g).1, before.1 - 3, "{:?}", g.log);
+    // Her controller's own, another name, and after she is gone.
+    for case in 0..3 {
+        let (mut g, tent) = named(if case == 1 { 9 } else { 8 });
+        let tent = if case == 0 {
+            put(&mut g, 0, 0);
+            put(&mut g, 0, 8)
+        } else if case == 1 {
+            put(&mut g, 1, 8)
+        } else {
+            let kai = g.perms.iter().find(|x| x.card == Some((0, 7))).unwrap().id;
+            kill(&mut g, kai);
+            tent
+        };
+        untap(&mut g);
+        let p = perm(&g, tent).ctrl as usize;
+        g.active = p;
+        let k = ability_of(&g, tent, |a| a.text.contains("draw a card"));
+        assert!(g.activate(p, tent, k));
+        assert_eq!(lost(&mut g), before, "{case}: {:?}", g.log);
+    }
+}
+
+/// Dominion Saboteur as a copy of tokens, and with counters of every kind.
+#[test]
+fn dominion_saboteur_copies_tokens_and_counters() {
+    let d = deck_and(
+        &["Dominion Saboteur"],
+        vec![card("Hero", "{6}{W}", "Legendary Planeswalker — Hero", "[+1]: You gain 1 life.", None)],
+    );
+    // A Treasure: the card isn't a token, and works like one.
+    let mut g = table(&d, 0);
+    g.make_item(1, "treasure");
+    let sab = put(&mut g, 0, 7);
+    if g.perms.iter().all(|x| x.id != sab || x.tok != Tok::Treasure) {
+        // (A bot would rather have the 3/3: the copy itself.)
+        let of = g.perms.iter().find(|x| x.tok == Tok::Treasure).unwrap().clone();
+        let i = g.idx(sab).unwrap();
+        g.become_item_copy(i, &of, CopyEnds::Never);
+    }
+    let x = perm(&g, sab);
+    assert!(x.is(T_ARTIFACT) && !x.is_creature() && !x.is_token() && x.own_card() == Some((0, 7)));
+    assert!(g.pay(0, &Mana::generic(1)));
+    assert_eq!((g.idx(sab), g.players[0].graveyard.clone()), (None, vec![7]), "{:?}", g.log);
+    // A big creature token, which the bot does copy, with counters.
+    let mut g = table(&d, 0);
+    let i = g.make_token(1, 7, 7, TRAMPLE, vec!["beast".into()]).unwrap();
+    let big = g.perms[i].id;
+    set(&mut g, big, |x| {
+        (x.counters, x.shield, x.stun, x.finality) = (2, 1, 1, true);
+        x.kw |= FLYING;
+        x.kw_counters = FLYING;
+    });
+    let sab = put(&mut g, 0, 7);
+    let x = perm(&g, sab);
+    assert_eq!((pt(&g, sab), x.shield, x.stun, x.finality), ((9, 9), 1, 1, true), "{:?}", g.log);
+    assert!(x.has(TRAMPLE) && x.has(FLYING) && x.kw_counters == FLYING && !x.is_token() && x.subtypes == ["beast"]);
+    assert_eq!(x.ctrl, 0);
+    // Bounced, it is the card again.
+    set(&mut g, sab, |x| x.finality = false);
+    let i = g.idx(sab).unwrap();
+    g.leave(i, Zone::Hand, false);
+    assert_eq!(g.players[0].hand, [7]);
+    // A planeswalker that is a creature this turn: a planeswalker, with its loyalty and the
+    // loyalty counters the other has.
+    let mut g = table(&d, 0);
+    let hero = put(&mut g, 1, 8);
+    let own = d.cards[8].loyalty;
+    set(&mut g, hero, |x| {
+        x.loyalty = 9;
+        x.temp_creature = true;
+        (x.base_p, x.base_t) = (8, 8);
+    });
+    g.recalc();
+    let sab = put(&mut g, 0, 7);
+    let x = perm(&g, sab);
+    assert_eq!((x.is(T_PLANESWALKER), x.is_creature(), x.loyalty), (true, false, own + 9), "{:?}", g.log);
+}
+
+/// Mirror Universe Intrusion, kicked: the opponent is chosen as it is cast.
+#[test]
+fn mirror_universe_intrusion_targets_an_opponent() {
+    let d = deck_and(
+        &["Mirror Universe Intrusion"],
+        vec![
+            card("Ox", "{3}{G}", "Creature — Ox", "", Some(("5", "9"))),
+            card("Wall", "{G}", "Creature — Wall", "Hexproof", Some(("0", "4"))),
+        ],
+    );
+    let kicked = CastOpts { kicker: true, ..plain() };
+    let mut g = table(&d, 3);
+    for c in [8, 9] {
+        put(&mut g, 1, c);
+    }
+    let i = g.make_token(1, 3, 1, 0, vec!["cat".into()]).unwrap();
+    assert!(g.perms[i].is_token());
+    put(&mut g, 0, CUB);
+    cast(&mut g, 7, kicked);
+    assert_eq!(announced(&g, "P1"), 1, "{:?}", g.log);
+    let mut t = tokens(&g, 0);
+    t.sort();
+    // (The creatures aren't targets: hexproof doesn't save them.)
+    assert_eq!(t, [(0, 4), (3, 1), (5, 9)], "{:?}", g.log);
+    assert!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).all(|x| x.has(MENACE)));
+    // Not kicked, it needs a creature it can target; kicked, only an opponent.
+    for (opts, ok) in [(plain(), false), (kicked, true)] {
+        let mut g = table(&d, 3);
+        put(&mut g, 1, 9);
+        g.players[0].hand = vec![7];
+        assert_eq!(g.cast(0, Src::Hand(0), opts), ok, "{:?}", g.log);
+    }
+}
+
+/// Kai Winn, for a person: any nonland name of their opponents' decks, seen or not.
+#[test]
+fn kai_winn_names_any_card() {
+    use super::human::{Answer, Ask};
+    let d = deck_and(&["Kai Winn, Faithless Leader"], vec![card("Rare", "{9}", "Artifact", "", None)]);
+    let mut g = table(&d, 0);
+    put(&mut g, 1, CUB);
+    let asks = super::human_tests::human(&mut g, |a, _| match a {
+        Ask::Pick { options, .. } => Answer::Pick(vec![options.iter().position(|o| o == "Rare").unwrap()]),
+        _ => Answer::Pass,
+    });
+    put(&mut g, 0, 7);
+    let asked = asks.borrow().iter().any(|a| matches!(a, Ask::Pick { options, suggested, .. }
+        if options[0] == "Cub" && suggested == &[0] && !options.iter().any(|o| o == "Forest")));
+    assert!(asked, "{:?}", asks.borrow());
+    let (_, r) = g.ext.later.name[0];
+    assert_eq!(r.1, 8);
 }

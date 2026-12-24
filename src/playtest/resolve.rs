@@ -10338,6 +10338,7 @@ impl<'a> Game<'a> {
                                 mv: x.mv,
                                 transformed: x.transformed,
                                 tok: x.tok,
+                                tok_src: x.tok_src,
                                 keep_name: true,
                                 ends,
                             };

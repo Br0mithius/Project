@@ -493,14 +493,29 @@ impl<'a> Game<'a> {
         }
         if name {
             // (An opponent's commander in the command zone will be cast; else the best
-            // card seen, which may be cast again. Only names seen can be chosen.)
+            // card seen, which may be cast again.)
             let mut seen = self.seen_nonlands(p);
-            seen.dedup_by_key(|&mut r| self.card(r).name.clone());
+            let mut names_in = std::collections::HashSet::new();
+            seen.retain(|&r| names_in.insert(self.card(r).name.clone()));
+            let known = seen.len();
+            // (A person may choose any name: of the cards in their opponents' decks, the only
+            // ones it can matter for.)
+            if self.is_human(p) {
+                for o in self.opponents(p) {
+                    for c in 0..self.players[o].cards.len() as u16 {
+                        let r = (o as u8, c);
+                        if !self.card(r).is(T_LAND) && names_in.insert(self.card(r).name.clone()) {
+                            seen.push(r);
+                        }
+                    }
+                }
+                seen[known..].sort_by(|&a, &b| self.card(a).name.cmp(&self.card(b).name));
+            }
             let worth = |r: CardRef| {
                 let c = self.card(r);
                 (self.players[r.0 as usize].command.iter().any(|x| x.0 == r.1), c.value)
             };
-            let bot = (0..seen.len()).max_by(|&a, &b| {
+            let bot = (0..known).max_by(|&a, &b| {
                 let (a, b) = (worth(seen[a]), worth(seen[b]));
                 a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
             });
@@ -521,9 +536,8 @@ impl<'a> Game<'a> {
         if !self.perms[i].card.is_some_and(|r| self.card(r).abilities.iter().any(says)) {
             return;
         }
-        // (A token that is no card's copy isn't offered.)
         let cands: Vec<usize> = (0..self.perms.len())
-            .filter(|&k| k != i && self.perms[k].card.is_some())
+            .filter(|&k| k != i)
             .filter(|&k| self.perms[k].is(T_ARTIFACT) || self.perms[k].is_creature())
             .collect();
         let bot = cands
@@ -535,8 +549,16 @@ impl<'a> Game<'a> {
             return;
         };
         let of = self.perms[k].clone();
-        let Some(model) = of.card else { return };
-        self.become_copy(i, model, of.transformed, CopyEnds::Never, false);
+        match of.card {
+            Some(model) => self.become_copy(i, model, of.transformed, CopyEnds::Never, false),
+            None => self.become_item_copy(i, &of, CopyEnds::Never),
+        }
+        // (A planeswalker, a creature for the turn: its own loyalty, and what that one has.)
+        if self.perms[i].is(T_PLANESWALKER) {
+            let own = of.card.map_or(0, |r| self.card(r).loyalty as i32);
+            let n = own + of.loyalty.max(0) as i32;
+            self.perms[i].loyalty = stat(self.counters_put_by(p, p, false, CounterKind::Other, n));
+        }
         let creature = self.perms[i].is_creature();
         let plus = self.counters_put_by(p, p, creature, CounterKind::Plus, of.counters.max(0) as i32);
         let other = self.counters_put_by(p, p, creature, CounterKind::Other, of.other_counters.max(0) as i32);
@@ -545,6 +567,11 @@ impl<'a> Game<'a> {
         x.counters = stat_add(x.counters, plus + of.counters.min(0) as i32);
         x.other_counters = stat_add(x.other_counters, other);
         x.shield = x.shield.saturating_add(of.shield);
+        x.stun = x.stun.saturating_add(of.stun);
+        x.finality |= of.finality;
+        x.hone = stat_add(x.hone, of.hone as i32);
+        x.kw |= of.kw_counters;
+        x.kw_counters |= of.kw_counters;
         self.recalc();
     }
 
@@ -560,6 +587,46 @@ impl<'a> Game<'a> {
             cost = super::add_mana(cost, &Mana::generic(2));
         }
         cost
+    }
+
+    /// Player `p` activates an ability of the source `card` (its back face if `back`): its
+    /// opponents' "or activates an ability of a source with the chosen name" (Kai Winn).
+    pub(crate) fn named_source(&mut self, p: usize, card: Option<CardRef>, back: bool) {
+        if self.ext.later.name.is_empty() {
+            return;
+        }
+        let Some(r) = card else { return };
+        let c = self.card(r);
+        let name = c.back.as_ref().filter(|_| back).map_or(&c.name, |b| &b.name);
+        let mut add = Vec::new();
+        for &(id, chosen) in &self.ext.later.name {
+            let Some(x) = self.perms.iter().find(|x| x.id == id && x.ctrl as usize != p) else { continue };
+            if self.card(chosen).name != *name {
+                continue;
+            }
+            let says = |a: &SimAbility| a.text.contains("activates an ability of a source with the chosen name");
+            if let (Some(k), Some(own)) = (self.abilities_of(x).iter().position(says), x.card) {
+                add.push(Pending {
+                    ctrl: x.ctrl,
+                    source: Some(id),
+                    card: own,
+                    back: false,
+                    ability: k as u16,
+                    snapshot: None,
+                    subject: Some(player_subject(p)),
+                    teamwork: false,
+                    gift: false,
+                    from_graveyard: false,
+                    kicked: false,
+                    overloaded: false,
+                    x: None,
+                    cast: false,
+                    that_player: None,
+                    reflexive: false,
+                });
+            }
+        }
+        self.pending.extend(add);
     }
 
     /// Is the spell being cast one permanent `src`'s trigger `text` asks for by its chosen

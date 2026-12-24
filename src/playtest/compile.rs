@@ -2289,6 +2289,7 @@ pub(crate) static ANY_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
 /// (Face Yourself).
 pub(crate) fn copies_a_players_creatures(text: &str) -> bool {
     text.contains("for each creature target player controls, create a token that's a copy")
+        || text.contains("for each creature target opponent controls, create a token that's a copy")
 }
 
 /// "Exile up to two other target nonland permanents you control. Return those cards ..."
@@ -3289,7 +3290,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // name" - Maelstrom Pulse: the destroy's own, no second target.)
             && !(**w == "all other permanents with the same name"
                 && matches!(ab.effects.as_slice(), [Effect::Destroy(_)]))
-            && !(**w == "target player" && copies_a_players_creatures(&ab.text))
+            && !((**w == "target player" || **w == "target opponent") && copies_a_players_creatures(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
