@@ -5,8 +5,8 @@ Off by default (`data/sets_on.txt`).
 
 | | Cards |
 |---|---|
-| Read in full, each part played exactly | 54 |
-| Partly played | 16 |
+| Read in full, each part played exactly | 59 |
+| Partly played | 11 |
 | Not played at all | 2 |
 | Already in the league database | 8 |
 | Total | 80 |
@@ -14,13 +14,11 @@ Off by default (`data/sets_on.txt`).
 "Read in full" is the parser's own verdict. Each card still needs a test against its printed text
 before it counts as exact.
 
-Checked card by card (`MBC_verdicts.tsv`): 60 exact, each named by a test in play; 12 partial; 0 missing.
+Checked card by card (`MBC_verdicts.tsv`): 68 exact, each named by a test in play; 4 partial; 0 missing.
 
 ## New mechanics, most cards first
 
-- **shadow** (3): Boss Uramon, Shadow's Reach; Lyna, Veil of Vengeance; The Weaver King
-- **forage** (1): Euru, Acorn Scrounger
-- **manifest** (1): Sash and Waistcoat, Unmen
+None.
 
 ## New ability words, a label with no rules of its own
 
@@ -50,7 +48,9 @@ Checked card by card (`MBC_verdicts.tsv`): 60 exact, each named by a test in pla
 - Flitwing, Lyev Detective
 - Grandmother Goby
 - Gustha Ebbasdotter
+- Sash and Waistcoat, Unmen
 - Tolabow, Loch Rascal
+- Boss Uramon, Shadow's Reach
 - Kuroki, Thief of Talents
 - Miss Highwater
 - Olinda the Oblivious
@@ -73,6 +73,7 @@ Checked card by card (`MBC_verdicts.tsv`): 60 exact, each named by a test in pla
 - Homer, the Hermit
 - Itazura, Lingering Wick
 - Jandor, Fortuned Traveler
+- Lyna, Veil of Vengeance
 - Massimo, the Magician
 - Nephilim Epochal
 - Olag and Miau, New Friends
@@ -83,6 +84,7 @@ Checked card by card (`MBC_verdicts.tsv`): 60 exact, each named by a test in pla
 - Tsagan, Raider Warlord
 - Uugguu, the Omniplasm
 - Venser, Visionary Traveler
+- The Weaver King
 - Whtz, the Bibliophile
 - Zagorka, Mother of Sanctum
 - The Everforger
@@ -94,6 +96,7 @@ Checked card by card (`MBC_verdicts.tsv`): 60 exact, each named by a test in pla
 - Overcooked
 - Sapphire Collector
 - Jet Collector
+- Euru, Acorn Scrounger
 - Dust to Dust
 - Jeweled Amulet
 
@@ -101,20 +104,15 @@ Checked card by card (`MBC_verdicts.tsv`): 60 exact, each named by a test in pla
 
 - Nivea, Beloved Battlemage: "whenever a creature you control becomes blocked, you may untap it and remove it from combat.": trigger event never fires
 - Worzel, the Protector: "[-1]: look at the top six cards of your library. you may reveal a planeswalker or basic plains card from among them and put it into your hand. put the rest on the bottom of your library in a random order.": Dig: look at the top N (3 if unnamed), take the best
-- Sash and Waistcoat, Unmen: new mechanic: manifest
-- Boss Uramon, Shadow's Reach: new mechanic: shadow
 - Istvan, Butcher of Eln: "~ attacks each combat if able.": no parsed effect; simulator reads the text ("attacks each combat if able")
 - Sahir, Visitor in Darkness: "whenever a source you control deals exactly 1 damage to you and whenever a spell or ability you control causes you to lose exactly 1 life, put a +1/+1 counter on ~.": trigger event never fires; "whenever a source you control deals exactly 1 damage to you and whenever a spell or ability you control causes you to lose exactly 1 life, if this is the second time this ability has resolved this turn, draw a card": trigger event never fires
 - Joven and Chandler: "whenever an artifact is put into a graveyard from the battlefield, put a number of +1/+1 counters equal to that artifact's mana value on ~.": trigger event never fires
 - Matoc, Lavamancer: "whenever a source you control deals exactly 2 damage, exile the top card of your library. you may play it until the end of your next turn.": trigger event never fires | Dig: look at the top N (3 if unnamed), take the best
 - Greensleeves: "[-8]: until end of turn, creatures you control have base power and toughness 8/8 and gain trample.": Rule "sets base power/toughness": special rule acted on in a simplified way
-- Lyna, Veil of Vengeance: new mechanic: shadow
 - The Madcap Jester: "whenever a spell or ability you control causes one or more cards to be exiled from an opponent's library, you may play those cards until the end of your next turn. mana of any type can be spent to cast spells this way.": trigger event never fires
 - The Muckslinger Gang: "each other creature you control gets +3/+3 as long as it's not attacking or blocking.": condition decided by chance
-- The Weaver King: new mechanic: shadow
 - Case of the Lost Witness: "as long as ~ is solved, you may look at the top card of your library any time and you may play lands and cast spells from the top of your library.": no parsed effect; simulator reads the text ("from the top")
 - Emerald Collector: "{2}{g}: ~ has base power and toughness 4/4 until end of turn.": Rule "sets base power/toughness": special rule acted on in a simplified way
-- Euru, Acorn Scrounger: new mechanic: forage
 
 ## Not played at all
 

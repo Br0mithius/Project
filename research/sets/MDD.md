@@ -14,7 +14,7 @@ Off by default (`data/sets_on.txt`).
 "Read in full" is the parser's own verdict. Each card still needs a test against its printed text
 before it counts as exact.
 
-Checked card by card (`MDD_verdicts.tsv`): 6 exact, each named by a test in play; 1 partial; 0 missing.
+Checked card by card (`MDD_verdicts.tsv`): 7 exact, each named by a test in play; 0 partial; 0 missing.
 
 ## New mechanics, most cards first
 

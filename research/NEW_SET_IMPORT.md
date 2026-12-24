@@ -31,10 +31,29 @@ verdict, so each of those cards still needs a test against its text (step 3).
   Scryfall lists without a preview source is left out and named; once you have confirmed where it
   was shown, list it in `research/sets/<CODE>_previewed.txt` and pass `--previewed`. Run it again
   after release: it replaces the files.
+- **The whole list is out, the set isn't** (Wizards' card image gallery is complete, usually a
+  week before the release): `--all` takes every card without asking for a preview source.
 - `--report-only` redoes the report, `--compare` checks a league set against `cards.json`,
   `--from <file>` reads Scryfall JSON from a file.
-- When a set joins the league, move its cards into `data/cards.json`, delete its files here, add
-  it to `LEAGUE_SETS`, and go on with step 2.
+- `--join-league` moves the set into the league: its cards into `data/cards.json`, its tokens into
+  `data/token_art.tsv`, and its own files are removed. A card the league already has keeps its copy.
+  The set is listed in `sets/joined_unfinished.txt`: the tests that every league card is read and
+  played skip it until its line is taken out, once the report has nothing left to do.
+- A card with an `exact` verdict in `research/sets/<CODE>_verdicts.tsv` (its test is named there)
+  has what it does counted as played in the report, so the report lists what is still to do.
+
+### The day the list is out (Nauctis: 5 Feb 2027, its list about a week earlier)
+
+1. `cargo run --profile ci --example set_import -- NAU --all --join-league` (leave out `--all` from
+   the release day on). Without `--join-league` the set stays a test set that is off.
+2. `UPDATE_PROBE_SNAPSHOT=1 cargo test --profile ci --lib probe_snapshot`, then the whole
+   `cargo test --profile ci --lib`.
+3. Open the pull request. From the merge on the cards are in the app, the pools and the packs of
+   the schedule. Cards that enter the bots' pools change games: ask for a SIM number (step 4).
+4. The report `research/sets/NAU.md` says which cards play in full, which partly and which not,
+   the mechanics most cards wait for first. That is the work list for step 3 below, the only part
+   that takes longer than the day. Look up league decks first: a card nobody can own yet waits.
+5. Text can change until the release: run `--compare` on the day and correct what differs.
 
 ## 1. Card data (`data/cards.json`)
 
