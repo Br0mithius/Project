@@ -1,0 +1,6 @@
+purpose	first	last	used_by	date	note
+play_guide	70001	70023	play guide, exploration	2026-12-24	scratch code vs 9a54b76 in /mnt/project-files/play_guide; 70014 and 70018 not run, 70017 stopped at 1,154 games
+play_guide	70101	70108	play guide, confirmation at the realistic table	2026-12-24	8 seeds x 6,000 games, rule written first (PREREG.md)
+play_guide	70111	70114	play guide, confirmation at the stress table	2026-12-24	4 seeds x 6,000 games
+play_guide	70121	70124	play guide, confirmation with the look-ahead bot	2026-12-24	4 seeds x 500 games
+play_guide	70131	70132	play guide, repeat of the decision tests	2026-12-24	70131 realistic table, 70132 stress table
