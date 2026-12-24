@@ -344,3 +344,59 @@ fn that_creatures_controller_is_the_one_hurt() {
         expect(&g, 2, "Repulsor Blast");
     }
 }
+
+fn blast_deck() -> Prepared {
+    prep(&[real("Repulsor Blast"), beast("Big", "8"), beast("Ox", "5"), card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+        real("Moment of Glory"), Card::basic_land("Island", 'U'), real("Tetsuko Umezawa, Pursuer")])
+}
+fn blast(g: &mut Game, team: bool) {
+    g.players[0].hand = vec![0];
+    let o = CastOpts { free: true, teamwork: team, ..Default::default() };
+    assert!(g.cast(0, Src::Hand(0), o));
+    g.run_pending(); g.sba(); g.run_pending();
+}
+#[test]
+fn repulsor_blast_hurts_the_controller_of_a_creature_it_kills() {
+    let d = blast_deck();
+    for who in [1, 2] { for low in [1, 2] { for what in [2u16, 3] { for team in [false, true] {
+        let mut g = table(&d, 5, 0);
+        g.players[low].life = 12;
+        put(&mut g, who, what);
+        put(&mut g, 0, 1);
+        blast(&mut g, team);
+        assert!(g.perms.iter().all(|x| x.ctrl as usize != who), "dies");
+        for p in 0..3 { let f = if p == low { 12 } else { 30 };
+            assert_eq!(g.players[p].life, f - if p == who && team { 2 } else { 0 }, "who {who} low {low} card {what} team {team} p {p}"); }
+    }}}}
+}
+/// Stolen: its controller, not its owner.
+#[test]
+fn repulsor_blast_hurts_the_thief_not_the_owner() {
+    let d = blast_deck();
+    for what in [1u16, 2] {
+        let mut g = table(&d, 5, 0);
+        g.players[2].life = 12;
+        let id = put(&mut g, 2, what);
+        let i = g.idx(id).unwrap();
+        g.gain_control(i, 1, state::ControlEnds::Never);
+        g.recalc();
+        put(&mut g, 0, 1);
+        blast(&mut g, true);
+        assert_eq!(lives(&g), [30, 28, 12], "card {what}");
+    }
+}
+/// Tetsuko's victim is worked out as the ability resolves: a blocker that changed hands in
+/// response hurts its new controller.
+#[test]
+fn tetsuko_hurts_whoever_controls_the_blocker_now() {
+    let d = blast_deck();
+    let mut g = table(&d, 5, 0);
+    put(&mut g, 0, 6);
+    let rat = put(&mut g, 1, 3);
+    g.emit(Ev::Blocks, 1, Some(rat));
+    let i = g.idx(rat).unwrap();
+    g.gain_control(i, 2, state::ControlEnds::Never);
+    g.recalc();
+    g.run_pending();
+    assert_eq!(lives(&g), [30, 30, 29]);
+}
