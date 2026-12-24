@@ -303,7 +303,7 @@ fn rest_in_peace_exiles_everything_headed_to_a_graveyard() {
     g.run_pending();
     assert_eq!(g.players[1].life, 30, "the token didn't die either");
     // Mill and discard.
-    g.players[1].library = vec![1, 2];
+    g.players[1].library = vec![1, 2].into();
     g.mill(1, 2);
     g.players[1].hand = vec![3];
     g.put_discarded(1, 3);

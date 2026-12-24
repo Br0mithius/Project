@@ -1,7 +1,25 @@
 name: tests
+# A branch is tested through its pull request (GitHub runs the branch merged into main),
+# so a push to it doesn't run everything a second time. A branch with no pull request can be
+# tested with "Run workflow" on the Actions page.
+#
+# Notes and result logs are skipped: no build, test or game here reads them. The list stays
+# short on purpose: cards, decks, scripts and research/data all still run everything (GitHub
+# reads only the first files of a very large change, so a folder that can bring hundreds of
+# files must not be ignored).
 on:
   push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - research/audit/**
+      - research/metrics/*.tsv
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - research/audit/**
+      - research/metrics/*.tsv
+  workflow_dispatch:
 
 # A newer push to the same branch or pull request replaces the run in progress.
 # Runs on main are never cancelled, so every commit there gets a result.

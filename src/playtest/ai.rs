@@ -7,6 +7,7 @@
 
 use super::combat::{Attack, Def};
 use super::compile::*;
+use super::library::Question;
 use super::resolve::Ctx;
 use super::state::*;
 use super::{CastOpts, ExtraPay, FROM_LIBRARY_TOP, Src};
@@ -1750,13 +1751,15 @@ pub fn missing_colors(g: &Game, p: usize) -> u8 {
 pub fn land_to_fetch(g: &Game, p: usize, basic_only: bool) -> Option<usize> {
     let pl = &g.players[p];
     let missing = missing_colors(g, p);
-    (0..pl.library.len())
+    // (`fetchable` cards are lands: the others only have to say that they aren't.)
+    let library = pl.library.ask(Question::Lands);
+    (0..library.len())
         .filter(|&k| {
-            let c = &pl.cards[pl.library[k] as usize];
+            let c = &pl.cards[library[k] as usize];
             g.fetchable(c, basic_only)
         })
         .max_by_key(|&k| {
-            let c = &pl.cards[pl.library[k] as usize];
+            let c = &pl.cards[library[k] as usize];
             (
                 (c.produces & missing).count_ones() * 4 + c.produces.count_ones(),
                 !c.enters_tapped,
@@ -2055,7 +2058,7 @@ pub fn mulligan(g: &mut Game, p: usize) {
             let hand = std::mem::take(&mut g.players[p].hand);
             g.players[p].library.extend(hand);
             let mut lib = std::mem::take(&mut g.players[p].library);
-            g.rng.shuffle(&mut lib);
+            lib.shuffle(&mut g.rng);
             g.players[p].library = lib;
         }
         for _ in 0..7 {
@@ -5458,7 +5461,7 @@ fn has_equipment(g: &Game, p: usize) -> bool {
         || pl
             .hand
             .iter()
-            .chain(pl.library.iter())
+            .chain(pl.library.ask(Question::Equipment))
             .any(|&k| pl.cards[k as usize].is(T_EQUIPMENT))
 }
 

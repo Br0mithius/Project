@@ -89,7 +89,7 @@ fn avengers_tower_takes_only_a_hero_from_the_top_three() {
     lands(&mut g, 0, 4, 'G');
     let tower = put(&mut g, 0, 0);
     // Top (end of the list) three: Dragon, Hero, Dragon; a Forest under them.
-    g.players[0].library = vec![3, 2, 1, 2];
+    g.players[0].library = vec![3, 2, 1, 2].into();
     let k = ability_of(&g, tower, |a| a.text.contains("look at the top three"));
     fire(&mut g, tower, k);
     assert_eq!(
@@ -104,7 +104,7 @@ fn avengers_tower_takes_only_a_hero_from_the_top_three() {
         "the rest went under: the Forest is on top now"
     );
     // No Hero among the three: nothing to hand.
-    g.players[0].library = vec![1, 2, 3, 2];
+    g.players[0].library = vec![1, 2, 3, 2].into();
     g.players[0].hand.clear();
     fire(&mut g, tower, k);
     assert!(
@@ -132,7 +132,7 @@ fn vivien_reid_takes_a_creature_or_land_card() {
     ]);
     let mut g = game(&[&d, &d]);
     let viv = put(&mut g, 0, 0);
-    g.players[0].library = vec![1, 2, 3, 2];
+    g.players[0].library = vec![1, 2, 3, 2].into();
     let k = ability_of(&g, viv, |a| a.text.starts_with("[+1]"));
     fire(&mut g, viv, k);
     assert_eq!(
@@ -238,7 +238,7 @@ fn doom_reigns_supreme_casts_two_of_the_opponents_top_five() {
     assert_eq!((g.players[0].life, g.players[1].life), (34, 26));
     put(&mut g, 0, 2);
     assert_eq!(perm(&g, doom).other_counters, 4, "a Bear isn't a Villain");
-    g.players[1].library = vec![2, 2, 2, 2, 2, 2];
+    g.players[1].library = vec![2, 2, 2, 2, 2, 2].into();
     put(&mut g, 0, 1);
     assert!(g.idx(doom).is_none(), "sacrificed on the fifth");
     let stolen = g
@@ -679,7 +679,7 @@ fn daredevil_exiles_the_top_card_and_grows_for_a_hero() {
     let dd = put(&mut g, 0, 0);
     let k = ability_of(&g, dd, |a| a.text.contains("whenever you attack"));
     let (p, t) = (perm(&g, dd).p, perm(&g, dd).t);
-    g.players[0].library = vec![2, 1];
+    g.players[0].library = vec![2, 1].into();
     fire(&mut g, dd, k);
     assert_eq!(g.players[0].playable.len(), 1);
     assert_eq!((perm(&g, dd).p, perm(&g, dd).t), (p + 2, t + 1), "a Hero");
@@ -738,7 +738,7 @@ fn chandra_flameshaper_plus_two_makes_one_of_three_playable() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     let ch = put(&mut g, 0, 0);
-    g.players[0].library = vec![2, 1, 2, 2];
+    g.players[0].library = vec![2, 1, 2, 2].into();
     let k = ability_of(&g, ch, |a| a.text.starts_with("[+2]"));
     fire(&mut g, ch, k);
     assert_eq!(g.players[0].exile.len(), 3);
@@ -760,7 +760,7 @@ fn chandra_torch_casts_the_top_card_or_deals_two() {
     let ch = put(&mut g, 0, 0);
     let k = ability_of(&g, ch, |a| a.text.starts_with("[+1]: exile"));
     // A land can't be cast: 2 damage to each opponent.
-    g.players[0].library = vec![1];
+    g.players[0].library = vec![1].into();
     fire(&mut g, ch, k);
     assert_eq!((g.players[1].life, g.players[2].life), (28, 28));
     assert_eq!(g.players[0].exile, vec![1], "the land stays exiled");
@@ -781,7 +781,7 @@ fn spinner_of_souls_finds_the_next_creature_card() {
     let mut g = game(&[&d, &d]);
     put(&mut g, 0, 0);
     let b = put(&mut g, 0, 1);
-    g.players[0].library = vec![2, 1, 2, 2];
+    g.players[0].library = vec![2, 1, 2, 2].into();
     let i = g.idx(b).unwrap();
     g.damage_perm(i, 5, false);
     g.sba();
@@ -817,7 +817,7 @@ fn loot_puts_a_creature_no_bigger_than_your_lands_onto_the_battlefield() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 6, 'G');
     let loot = put(&mut g, 0, 0);
-    g.players[0].library = vec![1, 3, 1, 2, 2, 1, 2];
+    g.players[0].library = vec![1, 3, 1, 2, 2, 1, 2].into();
     let k = ability_of(&g, loot, |a| a.text.contains("top six"));
     fire(&mut g, loot, k);
     assert!(
@@ -857,7 +857,7 @@ fn part_in_friendship_puts_the_creature_into_play_or_hand() {
     lands(&mut g, 0, 2, 'G');
     let pif = put(&mut g, 0, 0);
     let k = ability_of(&g, pif, |a| a.text.contains("until you reveal"));
-    g.players[0].library = vec![1, 3, 1];
+    g.players[0].library = vec![1, 3, 1].into();
     fire(&mut g, pif, k);
     assert!(
         g.perms.iter().any(|x| x.card == Some((0, 3))),
@@ -867,7 +867,7 @@ fn part_in_friendship_puts_the_creature_into_play_or_hand() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 2, 'G');
     let pif = put(&mut g, 0, 0);
-    g.players[0].library = vec![3, 2, 1];
+    g.players[0].library = vec![3, 2, 1].into();
     fire(&mut g, pif, k);
     assert_eq!(g.players[0].hand, vec![2], "the Dragon is too big: to hand");
     assert!(
@@ -898,7 +898,7 @@ fn cosmic_cube_casts_a_spell_no_bigger_than_the_attackers_power() {
     let ogre = put(&mut g, 0, 1);
     let i = g.idx(ogre).unwrap();
     g.perms[i].attacking = true;
-    g.players[0].library = vec![2, 2, 1, 2];
+    g.players[0].library = vec![2, 2, 1, 2].into();
     let k = ability_of(&g, cube, |a| a.text.contains("top six"));
     fire(&mut g, cube, k);
     let ogres = g.perms.iter().filter(|x| x.card == Some((0, 1))).count();
@@ -1272,7 +1272,7 @@ fn creatures_that_dont_untap() {
             let i = g.idx(id).unwrap();
             g.perms[i].tapped = true;
         }
-        g.players[0].library = vec![3; 10];
+        g.players[0].library = vec![3; 10].into();
         g.take_turn(0, false);
         ids.iter()
             .map(|&id| g.idx(id).is_some_and(|i| g.perms[i].tapped))
@@ -1290,7 +1290,7 @@ fn creatures_that_dont_untap() {
     let bombur = put(&mut g, 0, 2);
     let i = g.idx(bombur).unwrap();
     g.perms[i].tapped = true;
-    g.players[0].library = vec![3; 10];
+    g.players[0].library = vec![3; 10].into();
     g.take_turn(0, false);
     let x = perm(&g, bombur);
     assert!(
@@ -1344,21 +1344,21 @@ fn more_looks_at_the_top_four_take_the_kind_named() {
     ]);
     // Dáin's Company: the Dwarf, not the Dragon or the artifact.
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![6, 4, 5, 3, 4];
+    g.players[0].library = vec![6, 4, 5, 3, 4].into();
     put(&mut g, 0, 0);
     assert_eq!(g.players[0].hand, vec![3]);
     // Squad Rallier: the 2-power Dwarf, not the 8-power Dragon.
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 3, 'W');
     let sr = put(&mut g, 0, 1);
-    g.players[0].library = vec![4, 3, 4, 5];
+    g.players[0].library = vec![4, 3, 4, 5].into();
     let k = ability_of(&g, sr, |a| a.text.contains("power 2 or less"));
     fire(&mut g, sr, k);
     assert_eq!(g.players[0].hand, vec![3]);
     // Tony Stark: the artifact.
     let mut g = game(&[&d, &d]);
     let ts = put(&mut g, 0, 2);
-    g.players[0].library = vec![4, 5, 3, 4];
+    g.players[0].library = vec![4, 5, 3, 4].into();
     let k = ability_of(&g, ts, |a| a.text.contains("artifact card"));
     fire(&mut g, ts, k);
     assert_eq!(g.players[0].hand, vec![5]);
@@ -1401,7 +1401,7 @@ fn more_mills_take_the_kind_named() {
     ]);
     let hand_after = |lib: Vec<u16>, idx: u16| {
         let mut g = game(&[&d, &d]);
-        g.players[0].library = lib;
+        g.players[0].library = lib.into();
         if d.cards[idx as usize].is(T_CREATURE) {
             let id = put(&mut g, 0, idx);
             if idx == 1 {
@@ -1440,7 +1440,7 @@ fn riddles_in_the_dark_splits_four_cards_into_hand_and_graveyard() {
         bear("Bear", "Creature — Bear"),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![1; 6];
+    g.players[0].library = vec![1; 6].into();
     let k = ability(&d, 0, "pile");
     fire_card(&mut g, 0, k, None);
     let (h, gy) = (g.players[0].hand.len(), g.players[0].graveyard.len());
@@ -1801,7 +1801,7 @@ fn diamond_mare_gains_life_for_the_chosen_colour() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![3; 20];
+    g.players[0].library = vec![3; 20].into();
     let mare = put(&mut g, 0, 0);
     assert_eq!(perm(&g, mare).chosen_color, 1 << 4, "green: what its deck casts");
     lands(&mut g, 0, 2, 'G');
@@ -1876,7 +1876,7 @@ fn genesis_wave_puts_small_permanents_down_and_bins_the_rest() {
     g.active = 0;
     lands(&mut g, 0, 6, 'G');
     // Top three (the end of the Vec): Bear, Wurm, Growth; a Forest under them.
-    g.players[0].library = vec![1, 4, 3, 2];
+    g.players[0].library = vec![1, 4, 3, 2].into();
     g.players[0].hand = vec![0];
     let x3 = CastOpts {
         x: Some(3),
@@ -1904,7 +1904,7 @@ fn through_the_forest_gate_puts_down_every_land_tapped() {
     g.active = 0;
     lands(&mut g, 0, 8, 'G');
     let before = g.perms.len();
-    g.players[0].library = vec![2, 2, 2, 2, 2, 1, 2, 1, 2, 1];
+    g.players[0].library = vec![2, 2, 2, 2, 2, 1, 2, 1, 2, 1].into();
     g.players[0].hand = vec![0];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let new: Vec<&Perm> = g.perms[before..].iter().collect();
@@ -1928,7 +1928,7 @@ fn earths_mightiest_heroes_puts_one_creature_down() {
     g.active = 0;
     lands(&mut g, 0, 6, 'G');
     let before = g.perms.len();
-    g.players[0].library = vec![1, 1, 2, 1, 2, 1, 2, 1, 1, 1];
+    g.players[0].library = vec![1, 1, 2, 1, 2, 1, 2, 1, 1, 1].into();
     g.players[0].hand = vec![0];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let new = g.perms[before..].iter().filter(|x| x.card == Some((0, 2))).count();
@@ -1951,7 +1951,7 @@ fn getaway_barrel_finds_a_creature_when_it_dies() {
     let barrel = put(&mut g, 0, 0);
     let mut lib = vec![1u16; 20];
     lib[15] = 2;
-    g.players[0].library = lib;
+    g.players[0].library = lib.into();
     let i = g.idx(barrel).unwrap();
     g.leave(i, Zone::Graveyard, false);
     g.run_pending();
@@ -2257,7 +2257,7 @@ fn inside_information_plays_the_opponents_cards_for_life() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 4, 'B');
-    g.players[1].library = vec![2, 2, 2, 2, 2];
+    g.players[1].library = vec![2, 2, 2, 2, 2].into();
     g.players[0].hand = vec![0];
     let x2 = CastOpts {
         x: Some(2),
@@ -2281,7 +2281,7 @@ fn ironheart_gives_noncreature_spells_improvise() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     put(&mut g, 0, 0);
     for _ in 0..3 {
         put(&mut g, 0, 1);
@@ -2383,7 +2383,7 @@ fn gleaming_splendor_announces_two_players() {
     let mut g = game(&[&d, &d, &d]);
     let gs = put(&mut g, 0, 0);
     for p in 0..3 {
-        g.players[p].library = vec![1, 2, 3];
+        g.players[p].library = vec![1, 2, 3].into();
         g.players[p].hand.clear();
     }
     let k = ability_of(&g, gs, |a| a.text.contains("two target players"));
@@ -3781,7 +3781,7 @@ fn five_more_cards_announce() {
     let ox = put(&mut g, 1, 5);
     let cub = put(&mut g, 0, 6);
     g.players[0].hand = vec![4];
-    g.players[0].library = vec![5; 5];
+    g.players[0].library = vec![5; 5].into();
     g.log = Some(Vec::new());
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let log = logged(&mut g);
@@ -4419,7 +4419,7 @@ fn cruel_calculations_counts_the_named_players_cards() {
     let d = modal_deck(&db, &["Cruel Calculations"]);
     let mut g = game(&[&d, &d, &d]);
     g.log = Some(Vec::new());
-    g.players[0].library = vec![1; 9];
+    g.players[0].library = vec![1; 9].into();
     g.players[1].px.milled_turn = 3;
     let log = announce_then(&mut g, 0, "draw x", None, PLAIN, |g, a| {
         assert_eq!(a.slots, [vec![state::player_subject(1)]]);
@@ -4499,7 +4499,7 @@ fn restorative_technique_has_a_player_and_a_creature() {
     let d = modal_deck(&db, &["Restorative Technique"]);
     let mut g = modal_game_of(&d);
     let cub = put(&mut g, 0, 2);
-    g.players[0].library = vec![2, 9, 2];
+    g.players[0].library = vec![2, 9, 2].into();
     let life = g.players[0].life;
     let log = announce_then(&mut g, 0, "searches their library", None, PLAIN, |g, a| {
         assert_eq!(a.slots, [vec![state::player_subject(0)], vec![cub]]);
@@ -4996,7 +4996,7 @@ fn restorative_technique_searches_the_targets_library() {
     let d = modal_deck(&db, &["Restorative Technique"]);
     let mut g = modal_game_of(&d);
     for p in [0, 1] {
-        g.players[p].library = vec![2, 9, 2];
+        g.players[p].library = vec![2, 9, 2].into();
     }
     let life = [g.players[0].life, g.players[1].life];
     let log = announce_then(&mut g, 0, "searches their library", None, PLAIN, |_, a| {
@@ -5219,7 +5219,7 @@ fn seasoned_cryomancer_targets_as_it_triggers() {
     for (library, targets) in [(vec![4; 9], 2), (vec![4, 4, 4, 4, 9, 4], 1), (vec![9; 9], 0)] {
         let mut g = modal_game_of(&d);
         let foes = [put(&mut g, 1, 1), put(&mut g, 1, 3), put(&mut g, 1, 4)];
-        g.players[0].library = library;
+        g.players[0].library = library.into();
         g.players[0].hand = vec![];
         g.log = Some(Vec::new());
         put(&mut g, 0, 0);
@@ -5627,7 +5627,7 @@ fn a_weakening_spell_needs_a_target() {
         let a = ours.then(|| put(&mut g, 0, 2));
         let b = theirs.then(|| put(&mut g, 1, 2));
         g.players[0].hand = vec![0];
-        g.players[0].library = vec![1; 5];
+        g.players[0].library = vec![1; 5].into();
         assert_eq!(g.cast(0, Src::Hand(0), CastOpts::default()), ours || theirs);
         let weak = |id: Option<u32>| id.is_some_and(|id| perm(&g, id).temp_p < 0);
         assert_eq!((weak(a), weak(b)), (!theirs && ours, theirs), "{:#?}", g.log);
@@ -5673,7 +5673,7 @@ fn a_bot_weakens_its_least_valuable_creature() {
         lands(&mut g, 0, 1, 'U');
         let ids = order.map(|c| put(&mut g, 0, c));
         g.players[0].hand = vec![0];
-        g.players[0].library = vec![1; 5];
+        g.players[0].library = vec![1; 5].into();
         assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
         assert_eq!(ids.map(|id| perm(&g, id).temp_p < 0), order.map(|c| c == 2), "{:#?}", g.log);
     }
