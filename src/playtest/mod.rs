@@ -74,6 +74,8 @@ mod trk_simple_tests;
 #[cfg(test)]
 mod trk_mech_tests;
 #[cfg(test)]
+mod trk_rest_tests;
+#[cfg(test)]
 mod mbc_tests;
 #[cfg(test)]
 mod token_color_tests;
@@ -110,6 +112,9 @@ use compile::*;
 use copy::Place;
 use priority::Step;
 use state::*;
+
+/// Why a spell leaves the stack: its controller exiles it (Brazen Bluff).
+const EXILED: &str = "exiled by its controller";
 
 /// A deck read once into simulator cards, ready to play many games.
 pub struct Prepared {
@@ -738,7 +743,7 @@ impl<'a> Game<'a> {
             (_, false) if !c.is_permanent() => Some(&c.abilities),
             _ => None,
         };
-        if spell_abilities.is_some_and(|a| !self.targets_exist(p, c, a)) {
+        if spell_abilities.is_some_and(|a| !self.targets_exist_as(p, c, a, opts.kicker)) {
             return None;
         }
         // A legendary sorcery (CR 205.4e).
@@ -880,6 +885,22 @@ impl<'a> Game<'a> {
                 spare.max(1)
             } else {
                 (spare / 2).max(1)
+            };
+            // "Choose X target creatures": no more than there are to target (CR 601.2c).
+            let n = match c
+                .abilities
+                .iter()
+                .find(|a| self.ext.later.on && a.text.starts_with(COPIES_X))
+            {
+                Some(a) => {
+                    let ctx = self.target_ctx(p, Some(c), None, a, &a.text);
+                    let most = self.candidates(&ctx, &THEIR_CREATURE, true).len() as u32;
+                    if opts.x.is_some() && n > most {
+                        return None;
+                    }
+                    n.min(most)
+                }
+                None => n,
             };
             cost = cost.plus_generic(n);
             x = Some(n as i32);
@@ -1061,7 +1082,7 @@ impl<'a> Game<'a> {
         {
             if let Some(a) = spell_abilities {
                 self.ext.ward_extra.set(cost.total());
-                let ok = self.targets_exist(p, c, a);
+                let ok = self.targets_exist_as(p, c, a, opts.kicker);
                 self.ext.ward_extra.set(0);
                 if !ok {
                     return None;
@@ -1076,9 +1097,19 @@ impl<'a> Game<'a> {
     /// player `p`? ("Up to one target" may choose none; a modal spell needs one mode with
     /// its targets.)
     pub fn targets_exist(&self, p: usize, c: &SimCard, abilities: &[SimAbility]) -> bool {
+        self.targets_exist_as(p, c, abilities, false)
+    }
+
+    /// `targets_exist` of a spell cast `kicked` or not: "if this spell was kicked, instead for
+    /// each creature target opponent controls, ..." (Mirror Universe Intrusion) doesn't have
+    /// the target it has otherwise. (Other such spells could be cast for no target at all, "any
+    /// number of target creatures", which does nothing.)
+    fn targets_exist_as(&self, p: usize, c: &SimCard, abilities: &[SimAbility], kicked: bool) -> bool {
+        let kicked = kicked && abilities.iter().any(|a| compile::copies_a_players_creatures(&a.text));
+        let unused = |a: &SimAbility| kicked && matches!(&a.cond, Cond::Not(x) if matches!(**x, Cond::Kicked));
         abilities
             .iter()
-            .filter(|a| matches!(a.trig, Trig::Spell))
+            .filter(|a| matches!(a.trig, Trig::Spell) && !unused(a))
             .all(|a| self.ability_targets_exist(p, Some(c), None, a))
     }
 
@@ -1149,6 +1180,13 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
+        if matches!(effects, [crate::abilities::Effect::Rule(l)] if l == special::COUNTER_ABILITY) {
+            return self.ability_to_counter(p);
+        }
+        // (Asked only as an opponent's noncreature spell is answered: `Game::bluff`.)
+        if matches!(effects, [E::Rule(l)] if l == special::BLUFF) {
+            return self.ext.later.bluff.is_some_and(|b| b.caster as usize != p);
+        }
         if let Some(slots) = special::slot_of(effects) {
             return slots
                 .into_iter()
@@ -1687,6 +1725,15 @@ impl<'a> Game<'a> {
             card: (self.spell_list(p, src) as u8, idx),
             from_hand: matches!(src, Src::Hand(_)),
         };
+        let cost = if self.ext.later.on
+            && c.abilities
+                .iter()
+                .any(|a| a.text.starts_with(later::SUNBURST))
+        {
+            self.sunburst_cost(p, (self.spell_list(p, src) as u8, idx), cost, why)
+        } else {
+            cost
+        };
         let pool_before = self.players[p].pool;
         let mut helper = None;
         // Convoke / improvise: tap helpers first (the cost already counts them).
@@ -1815,6 +1862,7 @@ impl<'a> Game<'a> {
         }
         // The card leaves its zone.
         let mut commander_slot = 0;
+        let mut copy = false;
         let from_graveyard = matches!(src, Src::Graveyard(_));
         match src {
             Src::Hand(h) => {
@@ -1858,13 +1906,17 @@ impl<'a> Game<'a> {
             }
             Src::Exile(k) => {
                 let r = self.players[p].playable.remove(k).card;
+                copy = self.ext.later.cast_copy == Some(r);
                 let owner = &mut self.players[r.0 as usize];
-                if let Some(e) = owner.exile.iter().position(|&c| c == r.1) {
+                if copy {
+                    // (The card stays: `Game::cast_copy_of`.)
+                    self.ext.later.cast_copy = None;
+                } else if let Some(e) = owner.exile.iter().position(|&c| c == r.1) {
                     owner.exile.remove(e);
                 }
                 // One's own commander left in exile is still the commander. (Someone else's
                 // cast from exile is too, once it's a permanent: `enter_card`.)
-                if r.0 as usize == p {
+                if r.0 as usize == p && !copy {
                     let px = &mut self.players[p].px;
                     if let Some(k) = px.commander_away.iter().position(|x| x.0 == r.1) {
                         commander_slot = px.commander_away.remove(k).1;
@@ -2066,7 +2118,7 @@ impl<'a> Game<'a> {
                 spell_types,
                 outer,
                 outer_split,
-                copy: false,
+                copy,
                 protected,
             })),
         });
@@ -2092,6 +2144,13 @@ impl<'a> Game<'a> {
         // Opponents may counter it.
         // (Sphinx of the Final Word, Samut: instants and sorceries can't be countered.)
         let uncounterable = protected || self.uncounterable(p, c, spell_types);
+        if self.ext.later.on {
+            let card = (list as u8, idx);
+            let s = later::Bluffed { id: on_stack, caster: p as u8, card, back, safe: uncounterable, gone: None };
+            if self.bluff(s, spell_types) {
+                return true;
+            }
+        }
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
                 self.ext.unresolved.push(on_stack);
@@ -2375,7 +2434,14 @@ impl<'a> Game<'a> {
         let (p, card, back, types) = (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.spell_types);
         let protected = sp.protected;
         let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
-        if !protected && !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
+        let safe = protected || self.uncounterable(p, c, types);
+        if self.ext.later.on {
+            let s = later::Bluffed { id, caster: p as u8, card, back, safe, gone: None };
+            if self.bluff(s, types) {
+                return;
+            }
+        }
+        if !safe && ai::respond_to_spell(self, p, card, back) {
             if let Some(sp) = self.take_spell(id) {
                 self.ext.unresolved.push(id);
                 self.spell_countered(sp);
@@ -2428,6 +2494,14 @@ impl<'a> Game<'a> {
         self.spell_off_stack(sp, None);
     }
 
+    /// Brazen Bluff: the spell `id` was exiled by its controller, or countered.
+    fn bluffed_away(&mut self, id: u32, exiled: bool) {
+        if let Some(sp) = self.take_spell(id) {
+            self.ext.unresolved.push(id);
+            self.spell_off_stack(sp, exiled.then_some(EXILED));
+        }
+    }
+
     /// The spell leaves the stack without resolving: countered (`why` None), or for the
     /// reason given (an Aura spell's illegal target, CR 608.3b).
     fn spell_off_stack(&mut self, sp: SpellOnStack, why: Option<&'static str>) {
@@ -2471,6 +2545,7 @@ impl<'a> Game<'a> {
             let to = match how {
                 Some((1, _)) => "hand",
                 Some((2, _)) if permanent && commander_slot == 0 => "exile",
+                _ if why == Some(EXILED) && commander_slot == 0 => "exile",
                 _ => to,
             };
             match why {
@@ -2482,16 +2557,18 @@ impl<'a> Game<'a> {
                 _ if to == "hand" => self.players[list].hand.push(idx),
                 _ if to == "exile" => {
                     self.players[list].exile.push(idx);
-                    let by = how.map_or(p, |h| h.1 as usize);
-                    self.players[by].playable.push(Playable {
-                        card: (list as u8, idx),
-                        until: (u32::MAX, by as u8),
-                        own_turn: false,
-                        pay_life: false,
-                        needs_type: None,
-                        free: true,
-                        needs_src: None,
-                    });
+                    if why.is_none() {
+                        let by = how.map_or(p, |h| h.1 as usize);
+                        self.players[by].playable.push(Playable {
+                            card: (list as u8, idx),
+                            until: (u32::MAX, by as u8),
+                            own_turn: false,
+                            pay_life: false,
+                            needs_type: None,
+                            free: true,
+                            needs_src: None,
+                        });
+                    }
                 }
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
                 // An instant or sorcery cast from a graveyard (flashback, also when granted:
@@ -3789,6 +3866,7 @@ impl<'a> Game<'a> {
             Some((r, j)) => (r, j, snapshot),
             None => (card, k, snapshot),
         };
+        self.named_source(p, x.card, x.transformed);
         self.pending.push(Pending {
             ctrl: p as u8,
             source: Some(id),
@@ -3921,6 +3999,7 @@ impl<'a> Game<'a> {
             }
         }
         self.note(|| format!("P{} activates {} from the graveyard", p, c.name));
+        self.named_source(p, Some((p as u8, idx)), false);
         self.pending.push(Pending {
             ctrl: p as u8,
             source: None,
@@ -3993,6 +4072,7 @@ impl<'a> Game<'a> {
         let ab = &c.abilities[k];
         let outer = std::mem::replace(&mut self.cause, audit::Cause::Card((p as u8, idx), p as u8));
         self.note(|| format!("P{} activates {} from the hand", p, c.name));
+        self.named_source(p, Some((p as u8, idx)), false);
         if let Trig::Activated {
             life, sac_other, ..
         } = &ab.trig
@@ -4160,6 +4240,7 @@ impl<'a> Game<'a> {
         }
         self.players[p].equips_turn = self.players[p].equips_turn.saturating_add(1);
         if let Some(e) = self.idx(equip_id) {
+            self.named_source(p, self.perms[e].card, self.perms[e].transformed);
             self.attach_to(e, target_id);
         }
         self.recalc();
@@ -4223,6 +4304,7 @@ impl<'a> Game<'a> {
         // (Crewing doesn't make it able to attack: a Vehicle that arrived this turn is still
         // summoning sick - CR 302.6.)
         if let Some(v) = self.idx(vehicle_id) {
+            self.named_source(p, self.perms[v].card, self.perms[v].transformed);
             self.perms[v].crewed = true;
         }
         self.recalc();
@@ -4250,6 +4332,7 @@ impl<'a> Game<'a> {
             self.note(|| format!("P{} cycles {} (paid {})", p, name, paid));
         }
         self.put_discarded(p, card);
+        self.named_source(p, Some((p as u8, card)), false);
         if find.is_empty() {
             self.draw(p, 1);
         } else {
@@ -4423,7 +4506,7 @@ impl<'a> Game<'a> {
 
     /// One full turn for player `a`.
     pub fn take_turn(&mut self, a: usize, first_turn: bool) {
-        self.fork_check();
+        self.fork_check(false);
         self.active = a;
         self.begin_turn_extra();
         self.died_this_turn = 0;
@@ -4457,6 +4540,8 @@ impl<'a> Game<'a> {
         // "Until your next turn" attack modifiers end.
         self.players[a].attacked_power = 0;
         self.players[a].attack_bonus = None;
+        // (What is phased out wears off with the rest.)
+        let outside = self.phased_join();
         // Goad lasts until the goading player's next turn; once-a-turn triggers reset.
         for x in self.perms.iter_mut() {
             x.goad &= !(1u8 << (a % 8));
@@ -4479,8 +4564,12 @@ impl<'a> Game<'a> {
             let me = a as u8;
             self.end_copies(|e| e == CopyEnds::NextTurn(me));
         }
-        // Untap.
+        self.phased_part(outside);
+        // Untap: first, what phases in (CR 502.1).
         self.enter_step(Step::Untap);
+        if !self.ext.later.phased.is_empty() {
+            self.phase_in(a);
+        }
         // "~ doesn't untap during your untap step" (Bombur: unless an enduring story).
         let storied = self.players[a].enduring_story;
         let stays: Vec<u32> = self
@@ -4811,6 +4900,8 @@ impl<'a> Game<'a> {
         if first && self.stats.is_some() {
             self.audit_turn_end(a);
         }
+        // (What is phased out wears off with the rest: CR 702.26f, 514.2.)
+        let outside = self.phased_join();
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
@@ -4886,6 +4977,7 @@ impl<'a> Game<'a> {
         if !self.ext.control.is_empty() {
             self.end_control_at_cleanup(a);
         }
+        self.phased_part(outside);
         // Cards that could be played "this turn" / "until the end of your next turn" can't
         // any more.
         let now = (self.round, a as u8);

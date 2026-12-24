@@ -1452,7 +1452,9 @@ impl Perm {
     }
 
     pub fn is_token(&self) -> bool {
-        self.card.is_none() || self.tok != Tok::None
+        (self.card.is_none() || self.tok != Tok::None)
+            // (A card that is a copy of a token isn't one: Dominion Saboteur.)
+            && self.copy_back.as_ref().is_none_or(|b| b.card.is_none() || b.tok != Tok::None)
     }
 }
 
@@ -1933,6 +1935,8 @@ pub struct CopyBack {
     pub kw: u32,
     pub mv: u8,
     pub transformed: bool,
+    pub tok: Tok,
+    pub tok_src: Option<CardRef>,
     /// "Except his name is ~" (Absorbing Man, Taskmaster): it keeps its own name.
     pub keep_name: bool,
     pub ends: CopyEnds,
@@ -4805,9 +4809,20 @@ impl<'a> Game<'a> {
                 ..
             } if *mana > 0
                 && (has!(a.text, "mana of any color")
+                    || has!(a.text, "add x mana of any one color, where x is")
                     || has!(a.text, "any combination of colors")) =>
             {
                 a.effects.iter().find_map(|e| match e {
+                    // (Starfleet Academy: as many as it counts now, maybe none.)
+                    crate::abilities::Effect::AddMana(n) if n.x => {
+                        let what = a
+                            .text
+                            .split("where x is the number of ")
+                            .nth(1)?
+                            .trim_end_matches('.');
+                        let made = self.count_of(x.ctrl as usize, Some(x.id), what)?;
+                        Some((*mana as u32, made.clamp(0, 100) as u8)).filter(|m| m.1 > 0)
+                    }
                     crate::abilities::Effect::AddMana(n) => {
                         Some((*mana as u32, n.n.clamp(1, 10) as u8))
                     }
@@ -4815,6 +4830,16 @@ impl<'a> Game<'a> {
                 })
             }
             _ => None,
+        })
+    }
+
+    /// Is the mana of permanent `i`'s filter all of one colour (Starfleet Academy)?
+    pub(crate) fn one_color_filter(&self, i: usize) -> bool {
+        self.perms.get(i).is_some_and(|x| {
+            self.abilities_of(x).iter().any(|a| {
+                matches!(a.trig, Trig::Activated { mana, tap: true, .. } if mana > 0)
+                    && has!(a.text, "add x mana of any one color, where x is")
+            })
         })
     }
 
@@ -4849,7 +4874,11 @@ impl<'a> Game<'a> {
         let kind = |i: usize| -> Makes {
             let s = &srcs[i];
             if filter.is_some_and(|(f, _)| f == i) {
-                Makes::Any
+                if self.one_color_filter(s.0) {
+                    Makes::One
+                } else {
+                    Makes::Any
+                }
             } else if s.2 >= 5
                 && self.perms.get(s.0).and_then(|x| x.card).is_some_and(|r| self.card(r).counter_mana.is_some())
             {
@@ -5077,6 +5106,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = self.players[p].pool.saturating_add(surplus.min(255) as u8);
         let mut sac = Vec::new();
         for i in idxs {
+            self.named_source(p, self.perms[i].card, self.perms[i].transformed);
             if self.spent_for_mana(i).is_some() {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
@@ -5304,6 +5334,7 @@ impl<'a> Game<'a> {
         // The card it is goes to its zones, not the card it was a copy of (CR 707.2); its
         // leaves triggers are the copy's (last known information).
         let own_card = perm.copy_back.as_ref().map_or(perm.card, |b| b.card);
+        let own_tok = perm.copy_back.as_ref().map_or(perm.tok, |b| b.tok);
         if !self.ext.while_on.is_empty() {
             self.end_while_on(perm.id);
         }
@@ -5326,7 +5357,7 @@ impl<'a> Game<'a> {
         // else's is exiled if it can be.
         let exiled = perm.finality
             || garruk
-            || self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None);
+            || self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None);
         let shuffled_away = matches!(to, Zone::Graveyard)
             // (A token copy too: it goes to no graveyard, so it doesn't die.)
             && matches!(perm.tok, Tok::None | Tok::Other)
@@ -5347,7 +5378,7 @@ impl<'a> Game<'a> {
         // Rest in Peace, Leyline of the Void: exiled instead, so it doesn't die (CR 700.4,
         // no dies triggers). (A commander still goes to the command zone, below.)
         let to = if matches!(to, Zone::Graveyard)
-            && self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None)
+            && self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None)
         {
             Zone::Exile
         } else {
@@ -5486,7 +5517,7 @@ impl<'a> Game<'a> {
         }
         // The card goes to its zone.
         let mut in_graveyard = None;
-        if let (Some(r), Tok::None) = (own_card, perm.tok) {
+        if let (Some(r), Tok::None) = (own_card, own_tok) {
             let owner = perm.owner as usize;
             if r.0 as usize == owner {
                 let pl = &mut self.players[owner];
@@ -5570,7 +5601,7 @@ impl<'a> Game<'a> {
             perm.returns_on_death != 0,
             creature && to_gy,
             own_card,
-            perm.tok,
+            own_tok,
         ) {
             let owner = perm.owner as usize;
             let pl = &mut self.players[owner];
@@ -5707,6 +5738,9 @@ impl<'a> Game<'a> {
             return false;
         }
         self.note(|| format!("P{} activates a regeneration ability for #{}", p, id));
+        if let Some(j) = self.idx(src) {
+            self.named_source(p, self.perms[j].card, self.perms[j].transformed);
+        }
         if let Some(i) = self.idx(id) {
             self.perms[i].regen += 1;
             return true;
@@ -6212,6 +6246,19 @@ impl<'a> Game<'a> {
             x.subtypes = vec!["food".into()];
             x.food = true;
         }
+        self.as_it_enters(i, ctrl, r);
+        if let Some(together) = &mut self.ext.arriving {
+            together.push(id);
+        } else if let Some(i) = self.idx(id) {
+            self.after_enter(i);
+        }
+        self.idx(id)
+    }
+
+    /// How the permanent `i` with card `r` enters: tapped or not, with what counters, and
+    /// what is chosen for it (CR 614.1c-d). Not what happens because of it: `after_enter`.
+    pub(crate) fn as_it_enters(&mut self, i: usize, ctrl: usize, r: CardRef) {
+        let id = self.perms[i].id;
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
@@ -6440,12 +6487,6 @@ impl<'a> Game<'a> {
             }
             self.recalc();
         }
-        if let Some(together) = &mut self.ext.arriving {
-            together.push(id);
-        } else if let Some(i) = self.idx(id) {
-            self.after_enter(i);
-        }
-        self.idx(id)
     }
 
     /// Whatever `f` puts onto the battlefield (`enter_card`) enters at the same time: each
@@ -7459,10 +7500,16 @@ impl<'a> Game<'a> {
     /// Permanent `id` left the battlefield: what lasted "for as long as ~ remains on the
     /// battlefield" ends (control goes back, granted keywords are lost).
     fn end_while_on(&mut self, id: u32) {
+        self.end_while_src(id);
+        self.ext.while_on.retain(|w| w.target != id);
+    }
+
+    /// What lasted for as long as permanent `id` was there ends.
+    pub(crate) fn end_while_src(&mut self, id: u32) {
         let list = std::mem::take(&mut self.ext.while_on);
         let (ended, kept): (Vec<WhileOn>, Vec<WhileOn>) =
             list.into_iter().partition(|w| w.src == id);
-        self.ext.while_on = kept.into_iter().filter(|w| w.target != id).collect();
+        self.ext.while_on = kept;
         for w in ended {
             let Some(i) = self.idx(w.target) else {
                 continue;
@@ -7938,6 +7985,8 @@ impl<'a> Game<'a> {
                 kw: x.kw,
                 mv: x.mv,
                 transformed: x.transformed,
+                tok: x.tok,
+                tok_src: x.tok_src,
                 keep_name,
                 ends,
             }));
@@ -7948,6 +7997,10 @@ impl<'a> Game<'a> {
         }
         x.card = Some(model);
         x.transformed = back;
+        // (An Equipment token's own bonus isn't the card's.)
+        if matches!(x.tok, Tok::Equip(..)) {
+            x.tok = Tok::Other;
+        }
         // (A token keeps being a token.)
         x.types = types | (x.types & T_TOKEN);
         x.subtypes = subtypes;
@@ -7974,6 +8027,35 @@ impl<'a> Game<'a> {
         x.kw = b.kw;
         x.mv = b.mv;
         x.transformed = b.transformed;
+        x.tok = b.tok;
+        x.tok_src = b.tok_src;
+        self.recalc();
+    }
+
+    /// Permanent `i` becomes a copy of token `m`, which copies no card (CR 707.2, 111.4).
+    pub(crate) fn become_item_copy(&mut self, i: usize, m: &Perm, ends: CopyEnds) {
+        let x = &mut self.perms[i];
+        if x.copy_back.is_none() {
+            x.copy_back = Some(Box::new(CopyBack {
+                card: x.card,
+                types: x.types,
+                subtypes: x.subtypes.clone(),
+                colors: x.colors,
+                base_p: x.base_p,
+                base_t: x.base_t,
+                kw: x.kw,
+                mv: x.mv,
+                transformed: x.transformed,
+                tok: x.tok,
+                tok_src: x.tok_src,
+                keep_name: false,
+                ends,
+            }));
+        }
+        (x.card, x.tok, x.tok_src, x.transformed) = (None, m.tok, m.tok_src, false);
+        x.types = m.types & !T_TOKEN | x.types & T_TOKEN;
+        x.subtypes = m.subtypes.clone();
+        (x.colors, x.base_p, x.base_t, x.kw, x.mv) = (m.colors, m.base_p, m.base_t, m.kw, m.mv);
         self.recalc();
     }
 
@@ -8225,6 +8307,9 @@ impl<'a> Game<'a> {
                         || pl.poison >= 10
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)
+                    // (The last player left has won already, CR 104.2a: what a permanent that
+                    // died in the same check held off no longer matters.)
+                    && (self.alive_count() > 1 || self.players.len() == 1)
                 {
                     losers.push(p);
                 }
@@ -8355,6 +8440,9 @@ impl<'a> Game<'a> {
             });
             for p in 0..self.players.len() {
                 if !self.players[p].alive {
+                    if !self.ext.later.phased.is_empty() {
+                        self.phased_player_left(p);
+                    }
                     if self.ext.later.on {
                         self.mbc_lost(p);
                     }

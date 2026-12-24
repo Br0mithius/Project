@@ -2171,7 +2171,7 @@ fn effects_of(c: &SimCard, back: bool) -> impl Iterator<Item = &Effect> {
         .flat_map(|a| a.effects.iter())
 }
 
-fn is_counter(c: &SimCard) -> bool {
+pub(crate) fn is_counter(c: &SimCard) -> bool {
     c.is(T_INSTANT) && effects_of(c, false).any(|e| *e == Effect::CounterSpell)
 }
 
@@ -4631,6 +4631,16 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             then - now
         }
         "extra turn" => 6.0,
+        // (Two turns or so without them: an opponent's board on average, less our own.)
+        super::later::PHASE_OUT => {
+            let mut worth = [0.0f32; 8];
+            for x in g.perms.iter().enumerate().filter(|(_, x)| x.is(T_ARTIFACT) || x.is_creature()) {
+                worth[x.1.ctrl as usize % 8] += perm_value(g, x.0);
+            }
+            let foes = g.opponents(p);
+            let theirs = foes.iter().map(|&o| worth[o % 8]).sum::<f32>() / foes.len().max(1) as f32;
+            (0.4 * (theirs - worth[p % 8])).clamp(-8.0, 8.0)
+        }
         // No sideboard: Extrapolate the Impossible finds nothing.
         "fetches a card from outside the game" => 0.0,
         // Command Beacon: worth its land once the commander tax is {4} or more.
@@ -5613,6 +5623,9 @@ pub(crate) enum Act {
     Cycle(usize),
     /// An ability of a card in hand that works from there: (hand slot, ability).
     ActivateHand(usize, usize),
+    /// An exiled card's ability to copy it, for a card from hand: (its place in
+    /// `Later::copied_from_exile`).
+    CopyExiled(usize),
 }
 
 /// Value of the best set of spells (value, mana, colours needed) castable with `budget` mana
@@ -6240,6 +6253,23 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             }
         }
     }
+    // Q, Stacking the Deck: a copy of the exiled card for its cost and the worst card in hand.
+    for (k, &r) in g.ext.later.copied_from_exile.iter().enumerate() {
+        if !g.can_copy_exiled(p, k) {
+            continue;
+        }
+        let c = g.card(r);
+        let why = Purpose::Spell { card: r, from_hand: false };
+        let legal = c.is_permanent() || g.targets_exist(p, c, &c.abilities);
+        if !legal || is_reactive_only(c) || !g.can_pay_for(p, &c.cost, why) {
+            continue;
+        }
+        if let Some(h) = exile_fodder(g, p) {
+            let fodder = &pl.cards[pl.hand[h] as usize];
+            let v = spell_value(g, p, r.1, false, false) - card_worth(g, p, fodder).max(0.0);
+            out.push((v, c.cost.total(), Act::CopyExiled(k)));
+        }
+    }
     for (k, &idx) in pl.graveyard.iter().enumerate() {
         let c = &pl.cards[idx as usize];
         if c.grave_back() {
@@ -6701,6 +6731,8 @@ fn act_cost(g: &Game, p: usize, act: &Act) -> Option<Mana> {
         Act::ActivateGy(gk, k) => g.graveyard_activation_cost(p, gk, k),
         Act::Equip(e, t) => g.equip_cost(p, e, t).map(|c| c.0),
         Act::ActivateHand(h, k) => g.hand_activation_cost(p, h, k),
+        // (What casting the copy costs.)
+        Act::CopyExiled(k) => Some(g.card(*g.ext.later.copied_from_exile.get(k)?).cost),
         Act::Cycle(h) => {
             let pl = &g.players[p];
             pl.hand
@@ -6792,6 +6824,23 @@ fn destroy_kept(g: &Game, p: usize, c: &SimCard) -> bool {
     exp_on(g, p, exp::DESTROY_NEEDS_VICTIM) && destroy_finds_no_victim(g, p, c)
 }
 
+/// The hand slot of the card `p` misses least, to exile it for a copy.
+pub(crate) fn exile_fodder(g: &Game, p: usize) -> Option<usize> {
+    let pl = &g.players[p];
+    let worth = |h: usize| card_worth(g, p, &pl.cards[pl.hand[h] as usize]);
+    (0..pl.hand.len()).min_by(|&a, &b| worth(a).total_cmp(&worth(b)))
+}
+
+/// Casts the copy in place `k` of `p`'s playable cards (`Game::cast_copy_of`), the best way.
+pub(crate) fn cast_the_copy(g: &mut Game, p: usize, k: usize) {
+    let mut ways = options(g, p, true);
+    ways.retain(|w| matches!(w.2, Act::Cast(Src::Exile(j), _) if j == k));
+    let best = ways.iter().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|w| w.0 > 0.0);
+    if let Some(&(_, _, act)) = best {
+        do_act(g, p, act);
+    }
+}
+
 fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
     if let Act::Cast(Src::Hand(h), _) = act {
         if keeps_destroy(g, p, h) {
@@ -6805,6 +6854,7 @@ fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
         Act::Equip(e, t) => g.equip(p, e, t),
         Act::Cycle(h) => g.cycle(p, h),
         Act::ActivateHand(h, k) => g.activate_from_hand(p, h, k),
+        Act::CopyExiled(k) => g.copy_exiled(p, k),
     }
 }
 
@@ -6934,6 +6984,10 @@ fn act_name(g: &Game, p: usize, act: &Act) -> String {
             .get(h)
             .map(|&c| format!("{} (hand ability)", g.players[p].cards[c as usize].name))
             .unwrap_or_else(|| format!("{:?}", act)),
+        Act::CopyExiled(k) => match g.ext.later.copied_from_exile.get(k) {
+            Some(&r) => format!("copy {} (exiled)", g.card(r).name),
+            None => format!("{:?}", act),
+        },
     }
 }
 
@@ -7429,6 +7483,9 @@ fn look_ahead(
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
+        // (After a question asked during the last action: the hint's play-outs mustn't know
+        // the rest of this hand.)
+        g.fork_check(false);
         g.keep_copy();
         g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
@@ -7761,11 +7818,49 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
     ok
 }
 
+/// The noncreature spell `p` would cast for free (Brazen Bluff), the best in hand.
+pub(crate) fn free_noncreature(g: &Game, p: usize) -> Option<usize> {
+    let pl = &g.players[p];
+    let free = CastOpts { free: true, ..Default::default() };
+    let worth = |h: usize| pl.cards[pl.hand[h] as usize].value;
+    (0..pl.hand.len())
+        .filter(|&h| {
+            let c = &pl.cards[pl.hand[h] as usize];
+            !c.is(T_LAND | T_CREATURE)
+                && !c.cost.x
+                && !is_reactive_only(c)
+                && g.can_cast(p, Src::Hand(h), free)
+                && g.free_cast_useful(p, (p as u8, pl.hand[h]))
+        })
+        .max_by(|&a, &b| worth(a).total_cmp(&worth(b)))
+}
+
+/// Does `p` answer the spell `s` with the Brazen Bluff in hand slot `h`? For a good spell to
+/// cast instead, or a spell worth stopping if there is a hand to bluff with.
+pub(crate) fn would_bluff(g: &Game, p: usize, s: &super::later::Bluffed) -> bool {
+    let pl = &g.players[p];
+    let free = free_noncreature(g, p).map_or(0.0, |k| pl.cards[pl.hand[k] as usize].value);
+    let threat = spell_threat(g, p, s.caster as usize, s.card, s.back);
+    let counter = !s.safe && pl.hand.iter().any(|&c| is_counter(&pl.cards[c as usize]));
+    free >= 2.0 || threat >= 4.5 && (counter || pl.hand.len() > 2)
+}
+
+/// Does its caster exile the spell `s` rather than let `p` cast one for free? They don't know
+/// `p`'s hand: the more cards, the likelier a good one.
+pub(crate) fn yields_to_bluff(g: &Game, p: usize, s: &super::later::Bluffed) -> bool {
+    let feared = 0.6 * g.players[p].hand.len().min(5) as f32;
+    g.card(s.card).value < feared
+}
+
 fn hand_find(g: &Game, p: usize, f: impl Fn(&SimCard) -> bool) -> Option<usize> {
+    hand_find_with(g, p, CastOpts::default(), f)
+}
+
+fn hand_find_with(g: &Game, p: usize, opts: CastOpts, f: impl Fn(&SimCard) -> bool) -> Option<usize> {
     let pl = &g.players[p];
     (0..pl.hand.len()).find(|&h| {
         let c = &pl.cards[pl.hand[h] as usize];
-        f(c) && g.can_cast(p, Src::Hand(h), CastOpts::default())
+        f(c) && g.can_cast(p, Src::Hand(h), opts)
     })
 }
 
@@ -7895,13 +7990,16 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         .cur_x
         .filter(|_| g.casting == Some((card, back)))
         .map_or(0, |x| x.clamp(0, 100) as u8);
+    // (Brazen Bluff: this player only, for free, and no creature.)
+    let free = g.ext.later.free_counter;
+    let plain = CastOpts { free: free.is_some(), ..CastOpts::default() };
     for k in 1..n {
         let o = (caster + k) % n;
-        if !g.players[o].alive {
+        if !g.players[o].alive || free.is_some_and(|p| p as usize != o) {
             continue;
         }
-        let Some(h) = hand_find(g, o, |c| {
-            if !is_counter(c) && !is_flash_counter(c) {
+        let Some(h) = hand_find_with(g, o, plain, |c| {
+            if !is_counter(c) && (free.is_some() || !is_flash_counter(c)) {
                 return false;
             }
             let t = Txt(counter_text(c));
@@ -7963,7 +8061,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if kicker {
             let c = (o as u8, g.players[o].hand[h]);
             let why = Purpose::Spell { card: c, from_hand: true };
-            let opts = CastOpts { kicker, ..CastOpts::default() };
+            let opts = CastOpts { kicker, ..plain };
             let can = g.card(c).kicker.is_some()
                 && g.cast_cost(o, Src::Hand(h), opts).is_some_and(|m| g.can_pay_for(o, &m, why));
             if !can {
@@ -8005,6 +8103,9 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         // A lone counter is kept for something bigger than a cheap spell.
         if counters_in_hand <= 1 && g.card(card).mv <= 2 {
             threshold += 1.0;
+        }
+        if free.is_some() {
+            threshold = 1.0;
         }
         let threat_v = if exp_on(g, o, exp::COUNTER_LETHAL) && deadly_to(g, o, caster, card, back) {
             1000.0
@@ -8062,7 +8163,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             return true;
         }
         let text = counter_text(counter).to_string();
-        let how = CastOpts { kicker, ..CastOpts::default() };
+        let how = CastOpts { kicker, ..plain };
         let Some(cost) = g.cast_cost(o, Src::Hand(h), how) else {
             continue;
         };
