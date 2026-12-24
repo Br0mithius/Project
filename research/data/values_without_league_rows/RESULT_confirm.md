@@ -11,7 +11,7 @@
 | 1. Brom's pool, 16 seeds | +6.11 ± 0.09, bound +5.95, 16 of 16 ahead | **-0.46 ± 0.12**, bound -0.68, 3 of 16 ahead; needed mean >= 0 and bound >= -0.25 | **fails** |
 | 2. 32 fresh pools | +13.42 ± 0.57, 32 of 32 ahead | +1.40 ± 0.45, 22 of 32 ahead; average of the tables +7.41 ± 0.46, bound +6.63 | passes |
 
-Part 3, played by reviewer 1 on 256 other commanders (`builder_bench`, 8 seeds, not only Thanos and not at Brom's tables): **+0.98 ± 0.20**, t = 4.83 against a
+Part 3, played by reviewer 1 on 256 other commanders (`builder_bench`, 8 seeds; Thanos isn't among them, and the games aren't at Brom's tables): **+0.98 ± 0.20**, t = 4.83 against a
 bar of 3.50, 8 of 8 seeds ahead, 160 of 256 commanders gained: passes. It was played to the end after part 1 had failed, as the plan
 asks, and read only after the verdict. The reviewer's repeat of part 2 was not needed. The 7 commanders nobody had played: +1.57 ± 0.25
 over 4 seeds, but ± 0.8 with the commander as the unit.
