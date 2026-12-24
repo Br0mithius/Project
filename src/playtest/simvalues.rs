@@ -472,7 +472,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
 //    abilities goes to the graveyard.
 //    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 73;
+// 76: Bots cast the creatures in their hand before their other plays of the turn
+//    (`exp::CREATURES_FIRST`), and a deck whose commander has a power-up no longer puts card
+//    draw first. One seat: Thanos 75 +3.8 at the realistic table, the league decks +1.8 on
+//    average at league tables (`exp::ADOPTED`).
+//    vs the same build with both switched off: all of 10k league and 10k peer logs change
+//    (7001 / 7002; the logs also show the higher values).
+pub const SIM_VERSION: u32 = 76;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -1,0 +1,10 @@
+purpose	first	last	used_by	date	note
+pod_compare	150001	150001	CREATURES_FIRST screen: Thanos 75, realistic table	2026-12-24	+4.2 +- 1.1
+pod_compare	150002	150009	CREATURES_FIRST + NO_POWERUP_DRAW, Thanos 75, realistic table, 6,000 each (primary)	2026-12-24	+3.79 +- 0.17, 8 of 8
+pod_compare	150011	150014	the same, stress table, 4,000 each	2026-12-24	+0.88 +- 0.37, 4 of 4
+policy_ab	150021	150021	eight league decks at league tables, screen	2026-12-24	+1.7
+policy_ab	150031	150031	size of the bonus and last round, screen	2026-12-24	50 with no limit kept
+policy_ab	150041	150048	eight league decks at league tables, 1,500 a deck (primary)	2026-12-24	+1.77 +- 0.13, 8 of 8
+policy_ab	150051	150051	60 built decks against 100 built decks, 500 a deck	2026-12-24	+0.64 +- 0.27
+policy_ab	150061	150064	every seat, a seat that stops	2026-12-24	-1.68 +- 0.15
+policy_ab	150071	150074	peer field: Thanos 75 and the 12 peer decks, 800 a deck	2026-12-24	+0.8 +- 0.8; +0.70 +- 0.26

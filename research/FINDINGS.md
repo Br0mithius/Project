@@ -2250,3 +2250,33 @@ spare cards in for Ninja of the Hand), 4,000 paired games each at five tables, S
   6,000 games). The weight was picked on this data, so PR 240 tests it on fresh seeds.
 
 No single swap is confirmed here; the leads went to the Thanos list work.
+
+## Creatures first (24 Dec 2026, SIM 76)
+
+`exp::CREATURES_FIRST`: a creature spell from hand worth casting gets +50 in the turn's plan, so
+creatures come before every other play. With it, a power-up commander's deck no longer puts card
+draw first (`NO_POWERUP_DRAW`). The play guide thread saw it first (+4.1 ± 0.2, its own seeds);
+this is the replication, with the rule and seeds written down before the runs. One seat, paired.
+
+| Test | Gain | Seeds above 0 |
+|---|---|---|
+| **Thanos 75, realistic table, focus 1.3** (150002-150009, 6,000 games each) | **+3.79 ± 0.17** | 8 of 8 |
+| Thanos 75, stress table (150011-150014, 4,000) | +0.88 ± 0.37 | 4 of 4 |
+| **Mean of the 8 league decks at league tables** (150041-150048, 1,500 a deck) | **+1.77 ± 0.13** | 8 of 8 |
+| 60 decks built from random pools against each other (150051, 500 a deck) | +0.64 ± 0.27 | one seed |
+| Mean of the 12 peer decks against the peer field (150071-150074, 800 a deck) | +0.70 ± 0.26 | 4 of 4 |
+| Thanos 75 against the peer field (same) | +0.8 ± 0.8 | 3 of 4 |
+| Every seat plays it, one league seat stops (150061-150064) | -1.68 ± 0.15 | 0 of 4 |
+
+- By league deck: Andrew +4.5, John +3.9, Drake +2.0, JD +1.7, Javi +1.4, Thomas +1.3, Will +0.4,
+  **Spencer -0.9 ± 0.4**. When everyone plays it Spencer's win rate falls from 13.7% to 11.1%.
+- Win rates with every seat changed (10,000 league games, seed 7001) otherwise move by 1.5 points at most;
+  Thanos 69.9 to 70.0.
+- A smaller bonus (2, 5, 10) or stopping after round 6 or 10 screened no better (seed 150031,
+  2,000 games a deck), so the simplest form was kept.
+- **Not adopted: a commander that stops waiting for its power-up mana** (`NO_POWERUP_WAIT`). On top
+  it gives the Thanos 75 list +1.70 ± 0.09 more (8 of 8) and +0.7 ± 0.4 at the stress table, but
+  JD -0.16, and four built power-up decks -0.2 to -1.8 (one seed). It is a step of its own.
+- The every-seat runs had that second change on too; it only matters for JD (Thanos is not in the mean).
+- Earlier "hand rules are at their ceiling" was wrong. That audit replayed one decision at a time with
+  the old bot playing on; this habit pays only when it is kept up all game.
