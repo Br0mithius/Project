@@ -13,13 +13,13 @@ test first has to prove it can see a synergy we planted.
 
 | | Step | Owner | State |
 |---|---|---|---|
-| 1 | The test, checked on a planted synergy | Find card synergies that win games | see Status |
-| 2a | Synergy with Thanos himself, first his odd-or-even power-up | same | see Status |
-| 2b | Every pair of cards already in Brom's deck, at once | same | see Status |
-| 2c | Themes at 4, 8, 12 and 16 cards | same | see Status |
-| 2d | Clashes, like Fumigate in a creature deck | same | see Status |
-| 3 | Packs and a synergy view in the app, from `data/theme_packs.tsv` | Add theme packs to the deck builder | building on an empty file |
-| 4 | Deep optimise tries a pack as one move | Make the app build stronger decks | only if step 2 confirms a pack |
+| 1 | The test, checked on a planted synergy | Find card synergies that win games | done; all-pairs sizes only rank |
+| 2a | Synergy with Thanos himself, first his odd-or-even power-up | same | done |
+| 2b | Every pair of cards already in Brom's deck, at once | same | done: ten pairs confirmed |
+| 2c | Themes, screened at 8 and 16 cards (Jace at 4) | same | done: none beats the list |
+| 2d | Clashes, like Fumigate in a creature deck | same | done: Fumigate null, six clashing pairs confirmed |
+| 3 | Packs and a synergy view in the app, from `data/theme_packs.tsv` | Add theme packs to the deck builder | page is in; file holds the null and screened rows |
+| 4 | Deep optimise tries a pack as one move | Make the app build stronger decks | closed: no pack confirmed |
 
 All final numbers wait for the league's own mulligan rule (SIM 89): draw 10, bottom any number, end
 with 7. Everything before that is a trial of the method and is never quoted as a gain.
@@ -125,6 +125,39 @@ Other commanders come after Thanos, with the themes that hold up.
 `/mnt/project-files/synergy/pack-file-format.md` (moves into the app's pull request). Screened numbers
 never go in as gains; tested packs that don't help do, marked null.
 
+## Counted runs, author's half (fixed 24 Dec 21:25 UTC, before any of these games)
+
+SIM 89, Thanos 24 Dec list, both tables, focus 1.3, main ec653fc.
+
+| Run | Games | Seeds (`synergy_lab`) | Use |
+|---|---|---|---|
+| Power-up, all even, all odd | 4 seeds x 10,000 games x 8 decks | 160101-160104 | first half of the two planned tests; the reviewer plays the other 4 seeds, which are the headline |
+| All pairs, the deck alone | 8 seeds x 60,000 | 160111-160118 | screen for 10 pairs; spread of pair synergy; Fumigate with creatures |
+| Pack screen: 9 themes at 8 and 16, Jace at 4 | 80,000 games (40,000 a table) x 4 to 6 decks | 160201-160219 | names at most 6 pack sizes by gain in standard errors |
+
+| Dealt pairs: the 10 below | 4 seeds x 6,000 games x 4 deals a pair | 160221-160224, the same for every pair | first half of the confirmation; the reviewer plays 4 more seeds of the same size, the headline |
+
+| Pack gains: the 6 sizes below | 4 seeds x 20,000 games x 7 decks | 160231-160234 | first half of the confirmation; the reviewer plays 4 more seeds of the same size, the headline |
+
+The 6 pack sizes, fixed 24 Dec 22:41 UTC after the pack screen and before any of their games: artifacts 8, legends 8, Jace 4, even 16, legends 16
+(the best five gains in standard errors; none was above zero) and odd 16 (even and odd were promised by the power-up result). **Their cuts changed, and
+that is why they get a second try.** The screen's gain decks cut the cards with the lowest general values, which are old and put Patient
+Instructor, Kree Commandos, Ravening Warg and Vigorbloom Vanguard last, though the 24 Dec swaps that brought those in won 4 to 5 points at the realistic table. They
+now cut the cards worth least in this very deck, read from the all-pairs games (`thanos_worth_sim89.tsv`, `packs.py --cuts`), Saheeli and the
+rocks kept as before. The packs and the bar (z >= 2.64, neither table below -1.64 SE) don't change. No placebos are played unless a gain clears its bar.
+Added before any result, asked by reviewer 1:
+
+- This is the last try for these packs on this list. If none clears, the answer is "no tested pack beats the list", with upper limits.
+- A gain here is a swap, not yet a pack. Artifacts 8 is one swap (Iron Man for Thor, God of Thunder) and so is legends 8 (Óin for Arbiter of Woe):
+  whatever comes out, they are called single-card swaps. The cut cards measured worst, so any fair card in their place may gain. If a larger size
+  clears, its placebos make the same cuts with random cards coming in, and only the gain beyond them is the pack's.
+
+The 10 pairs, fixed 24 Dec after the all-pairs screen and before any of their dealt games; the sign is the screen's and must hold:
+clashes Arcane Signet + Dependable Quinjet, Sol Ring + Thought Vessel, Captain Marvel + Zetalpa, Attercop + Sol Ring, Storm + Zetalpa,
+Doctor Doom + Massacre Wurm; helpers Sol Ring + Zetalpa, Doctor Doom + Sol Ring, Dependable Quinjet + Zetalpa, Arcane Signet + Zetalpa.
+
+Fumigate's creature group: the 21 creatures of the list, Thanos aside (he isn't in the library).
+
 ## Status
 
 **24 Dec, SIM 88, trial.** Old mulligan rule, so nothing here is a result. Author's output:
@@ -139,16 +172,91 @@ Thanos 24 Dec list, both tables pooled.
 | All pairs, planted minus unlinked | first of 820, z 11.1 | z 10.5 |
 | Its size on the deck, against the plain difference | +0.61 ± 0.05, +0.55 ± 0.04 | +0.59, +0.52 ± 0.05 |
 
-Step 1 passes on SIM 88 and has to pass again on SIM 89. First hints, to be tested on fresh seeds:
+**Step 1 again on SIM 89** (author, seeds 160051 and 160061, `research/data/synergy_step1_sim89.txt`): the signs, ranks and z values pass,
+the size check **fails**. The dealt link reads +5.7 ± 0.3 (z 17.5); all pairs puts planted minus unlinked first of 820 at z 11.9; without
+the link -0.5 ± 0.9. Its size on the deck is +0.57 by all pairs against +0.46 by plain win rates: +0.11 ± 0.03, because the two
+come from the same games (correlation 0.81; reviewer 1 found the same on SIM 88, +0.09 ± 0.04, and +0.09 ± 0.03 on SIM 89, seed 161030). The first reading here, 1.8 SE, took them as
+independent and was wrong.
 
-- **The power-up is worth about 9 points realistic, 10 stress.** If every creature of ours had an even cost and nothing else
-  changed: +1.1 ± 0.5 / +3.2 ± 0.5; all odd: +1.4 ± 0.5 / -0.4 ± 0.5. That is a ceiling. The list has 12 even and 9 odd.
-- **Pairs are small.** The spread of true pair synergies read 0.65 points when both are reached on the author's games and less
-  on the reviewer's; about 0.5 together, some 0.05 on the deck for a typical pair. The author's largest pairs shrank on the reviewer's
-  seeds (Arcane Signet with Dependable Quinjet z -4.5, then -2.6; Arbiter of Woe with Celebrate the Mountain-king +3.9, then +1.5).
-- **One random pack in five looked like synergy** (reviewer's run of five unmatched placebos: +7.8 ± 2.7 at the realistic table), which is
-  why synergy is now judged against matched placebos.
-- Themes (tests 3 and 4) have only had a smoke run.
+**So all-pairs sizes are never quoted as a gain** (changed after that result, before the all-pairs screen was read; agreed with
+reviewer 1). They read 15-25% too large on both SIM versions. Putting the true chance that both places are reached in the place of the product
+makes it worse (+11%), so that isn't the cause; a guess, not tested, is that a pair reached late is worth less than one reached early.
+The test only ranks: a pair's size comes from the dealt test on fresh seeds, and the spread of pair synergies and Fumigate's number are upper readings.
 
-Next: SIM 89, step 1 again, then the all-pairs run and the odd-or-even arms, then the pack screen on GitHub
-(`research/tools/synergy/RUN.tsv`, at most 6 jobs), then confirmations with the reviewer.
+**Thanos's power-up, odd and even: done** (SIM 89, 8 seeds x 10,000 games a deck; first number the reviewer's 4 seeds, the headline, second the author's).
+
+| Against the 24 Dec list | Reviewer | Author | Reviewer, realistic / stress |
+|---|---|---|---|
+| Without the power-up | -9.4 ± 0.3 | -9.8 ± 0.3 | -9.6 / -9.3 |
+| All creatures even | +2.9 ± 0.2 | +2.2 ± 0.2 | +1.9 / +3.9 |
+| All creatures odd | +1.4 ± 0.2 | +1.5 ± 0.2 | +3.3 / -0.4 |
+| Half and half, a control | +0.5 ± 0.2 | +0.1 ± 0.2 | +0.9 / +0.1 |
+| The part of "all even" that needs the power-up | +3.0 ± 0.2, z 13.3 | +2.0 ± 0.2 | +2.2 / +3.8 |
+| The part of "all odd" that needs the power-up | +2.0 ± 0.3, z 7.5 | +2.1 ± 0.3 | +3.5 / +0.4 |
+| The same part of the control | +1.2 ± 0.3 | +1.0 ± 0.3 | +1.3 / +1.2 |
+
+Both clear z 2.24, so the even and odd creature packs go to confirmation. They are ceilings: they change every creature's mana value for free.
+Real decks have to give up better cards to get there.
+
+The matching itself, read as the power-up part minus the control's (a comparison chosen by reviewer 1 after seeing the data, so a reading and not the test):
+
+| | Reviewer | Author | Reviewer, realistic / stress |
+|---|---|---|---|
+| Even | +1.7 ± 0.3 | +1.1 ± 0.3 | +0.9 / +2.6 |
+| Odd | +0.8 ± 0.2 | +1.1 ± 0.2 | +2.3 / -0.8 |
+
+Odd is worse than half and half at the stress table, so it isn't a build for both tables. Even helps at both.
+
+**All pairs: screen done** (480,000 games, seeds 160111-160118, `research/data/synergy_pairs_sim89.txt`). Two given cards are both reached in
+10.4% of games. The spread of true pair synergies is 0.80 points when both are reached (shuffled games: 0.00), an upper reading:
+under 0.1 on the deck for a typical pair. At least 30 of 820 pairs clear z 4.01, and the pattern is the curve: rocks help the big creatures,
+rocks get in each other's way, and so do two big creatures. **Fumigate doesn't clash with our
+creatures**: +0.22 ± 0.20 on the deck over all 21, z 1.1 where a clash would be negative.
+
+**The 10 pairs: all ten hold** on the reviewer's seeds and the author's, both tables pointing the same way each time. Points, beyond what the two cards
+add alone, when both are among the first 17 cards of the shuffled library:
+
+| Pair | Reviewer | z | Author | Reviewer, realistic / stress |
+|---|---|---|---|---|
+| Arcane Signet + Dependable Quinjet | -6.3 ± 0.5 | -12.4 | -6.3 | -7.9 / -4.7 |
+| Attercop + Sol Ring | -4.8 ± 0.5 | -9.6 | -2.8 | -5.7 / -3.9 |
+| Sol Ring + Thought Vessel | -4.7 ± 0.5 | -9.3 | -5.1 | -6.0 / -3.4 |
+| Captain Marvel + Zetalpa | -2.9 ± 0.5 | -5.9 | -3.2 | -4.3 / -1.5 |
+| Storm + Zetalpa | -2.7 ± 0.5 | -5.4 | -3.0 | -2.6 / -2.7 |
+| Doctor Doom + Massacre Wurm | -1.7 ± 0.5 | -3.4 | -1.9 | -1.2 / -2.2 |
+| Sol Ring + Zetalpa | +4.4 ± 0.5 | +8.8 | +4.1 | +5.4 / +3.4 |
+| Doctor Doom + Sol Ring | +3.8 ± 0.5 | +7.5 | +2.3 | +3.8 / +3.8 |
+| Arcane Signet + Zetalpa | +3.4 ± 0.5 | +6.9 | +2.7 | +4.9 / +1.9 |
+| Dependable Quinjet + Zetalpa | +2.5 ± 0.5 | +5.1 | +2.6 | +3.1 / +1.9 |
+
+- Both cards are in the first 17 of 74 in 5% of games, so even the largest is about 0.3 points on the deck. No pair is a reason to change a slot by itself.
+- The pattern is the finding: ramp helps the big creatures; a second rock and a second big creature add less. These are the
+  ten strongest of 820, so their size isn't typical.
+- A clash doesn't make a card bad: Sol Ring and Arcane Signet are the two best cards of the deck. But a second rock early can be worse than an average card:
+  with Sol Ring among the first 17, adding Thought Vessel takes the deck from 70.6% to 67.2% at the realistic table and 35.3% to 33.5% at stress (both halves pooled).
+
+**Pack screen: done** (19 sizes, 80,000 games a deck, seeds 160201-160219, `research/data/synergy/screen_sim89/`). **No pack improved the list.** The 14
+sizes with a gain to measure all read below zero, from -0.3 ± 0.15 (artifacts 8) to -7.0 ± 0.2 (villains 16). Pack synergy, unmatched to placebos and so
+only a hint: villains 16 +1.8 ± 0.4, artifacts 16 +1.3 ± 0.5, villains 8 +1.0 ± 0.3; and against itself, legends 16 -7.2 ± 0.5, big creatures 16 -4.6 ± 0.5
+and 8 -3.5 ± 0.3, even 16 -2.4 ± 0.5. Villains do work together, but Brom's extra ones are too weak to pay for it.
+
+**The last try: null for all six** (8 seeds x 20,000 games, both tables, `research/data/synergy/gains_sim89/`). Gain over the list, points:
+
+| Pack | Reviewer | Author | Reviewer, realistic / stress |
+|---|---|---|---|
+| Artifacts 8 (one swap: Iron Man for Thor, God of Thunder) | -0.26 ± 0.10 | -0.20 ± 0.10 | -0.32 / -0.19 |
+| Jace 4 | -0.75 ± 0.15 | -1.21 ± 0.15 | -0.88 / -0.63 |
+| Legends 8 (one swap: Óin for Arbiter of Woe) | -0.76 ± 0.10 | -0.90 ± 0.10 | -0.49 / -1.03 |
+| Legends 16 | -0.96 ± 0.16 | -1.11 ± 0.16 | -0.81 / -1.11 |
+| Even 16 | -1.30 ± 0.16 | -1.37 ± 0.16 | -0.99 / -1.61 |
+| Odd 16 | -3.53 ± 0.18 | -3.76 ± 0.18 | -2.29 / -4.76 |
+
+One-sided 95% upper limits (reviewer): artifacts 8 -0.09, the others below -0.5. No placebos were played, since no gain cleared. **None of the tested packs, made from
+cards Brom owns, improves this list.** That isn't "synergy never pays": the even and odd ceilings show it exists, but his spare cards of those
+kinds are weaker than what they replace.
+
+`data/theme_packs.tsv` (`rows.py`) holds the six as null and the other eight measured sizes as screened. Sizes 4 and 12 were not tested (Jace
+has only 4), nor were the sizes his list already holds in full. The confirmed pairs are not in the file: at 0.3 points on the deck they are no
+reason to change a slot. Step 4, packs as moves in Deep optimise, stays closed.
+
+Worth another look when Brom gets new cards of a kind (Villains first: they showed the most synergy, unmatched to placebos), or for other commanders.

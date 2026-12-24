@@ -2,6 +2,7 @@
 """Turns research/tools/synergy/themes.tsv into jobs for examples/synergy_lab.
 
   packs.py <deck file> <pool file> <out dir> [theme ...] [--sizes 4,8,12,16] [--placebo N]
+           [--cuts worth.tsv]
 
 For each theme and size N, one line in jobs.tsv: name, deck, --split text, --variant texts, what the gain
 deck puts in and cuts. Decks:
@@ -20,6 +21,9 @@ and Saheeli (Brom's wish) are never cut from the list.
 --placebo N: for each theme and size also N placebo packs: random cards of the whole card list in
 place of the theme's, in the same slots of the same "none" deck, creature for creature and spell for
 spell, average cost within 0.3. They needn't be the player's cards, only random. No gain deck.
+
+--cuts F: the gain deck cuts the cards that stand first in F (worth.py's output, weakest first, measured
+in this very deck) in place of the lowest general card values.
 """
 import json
 import os
@@ -41,7 +45,11 @@ def lines(f):
 
 def main():
     a = sys.argv[1:]
-    sizes, placebo = [4, 8, 12, 16], 0
+    sizes, placebo, cuts = [4, 8, 12, 16], 0, None
+    if "--cuts" in a:
+        i = a.index("--cuts")
+        cuts = [l.split("\t")[0] for l in open(a[i + 1], encoding="utf-8")][1:]
+        del a[i:i + 2]
     if "--sizes" in a:
         i = a.index("--sizes")
         sizes = [int(x) for x in a[i + 1].split(",")]
@@ -72,6 +80,7 @@ def main():
     v = lambda n: val[n][0] / val[n][1] if n in val else -9
     rank = lambda ns: sorted(ns, key=lambda n: -v(n))
     order = [r for r in ROCKS if r in spells] + rank([n for n in spells if n not in ROCKS]) + rank(spare)
+    weakest = [x for x in cuts or reversed(order) if x in spells and x not in KEEP]
     themes = [l.rstrip("\n").split("\t") for l in open(f"{os.path.dirname(__file__)}/themes.tsv", encoding="utf-8")
               if l.strip() and l[0] != "#"]
     unknown = set(only) - {t for t, _, _ in themes}
@@ -120,7 +129,7 @@ def main():
                     variants, change = [], ""
                     if k == 0:
                         new = [x for x in theme[:n] if x not in spells]
-                        weak = [x for x in reversed(order) if x in spells and x not in theme[:n] and x not in KEEP]
+                        weak = [x for x in weakest if x not in theme[:n]]
                         cut = weak[:len(new)]
                         if new and len(cut) == len(new):
                             write(f"{out}/{name}.gain.txt", [x for x in spells if x not in cut] + new)

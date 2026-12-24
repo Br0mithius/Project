@@ -1,0 +1,7 @@
+SIM 89, seeds 160218
+  table 0, 40000 games a deck: 51.2 57.2 54.6 54.0 59.9 56.1
+  table 1, 40000 games a deck: 26.3 23.1 24.7 24.9 26.7 22.1
+pack synergy: both -0.48 ± 0.46, z -1.06  (-0.46 ± 0.65 / -0.51 ± 0.64)
+pack synergy on plain win rates: both -0.45 ± 0.46, z -0.98  (-0.52 ± 0.65 / -0.37 ± 0.64)
+all minus none: both +1.37 ± 0.20, z +6.84  (+6.01 ± 0.29 / -3.27 ± 0.27)
+GAIN [deck=packs/odd_16.gain.txt] minus [deck=league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt]: both -4.20 ± 0.19, z -22.57  (-3.79 ± 0.27 / -4.61 ± 0.25)

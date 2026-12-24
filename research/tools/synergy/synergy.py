@@ -253,6 +253,7 @@ def pairs(files, variant=0, minus=None, top=12, groups=(), shuffle=0):
     D, mean = centred(G)
     d, sd = D[iu], S[iu]
     print(f"{n} games, {m} nonland cards, {len(d)} pairs; two given cards both reached in {both_:.1%} of games")
+    print("sizes read 15-25% too large (SYNERGY_ROADMAP, Status): use z to rank, the dealt test for a size")
     print(f"average pair {mean:+.2f} when both are reached; typical error of one pair {sd.mean():.2f}")
     v = spread(D, S)
     if shuffle:
