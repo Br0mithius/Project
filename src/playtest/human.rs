@@ -95,6 +95,10 @@ pub enum Ask {
         min: usize,
         max: usize,
         suggested: Vec<usize>,
+        /// The permanent each option is, by id (`None`: a player, a card elsewhere): two alike
+        /// have the same description. Empty when no option is one.
+        #[serde(default)]
+        perms: Vec<Option<u32>>,
     },
     YesNo {
         prompt: String,
@@ -111,6 +115,9 @@ pub enum Ask {
         attackers: Vec<(u32, String)>,
         defenders: Vec<String>,
         suggested: Vec<(u32, usize)>,
+        /// The planeswalker each defender is, by id (`None`: a player).
+        #[serde(default)]
+        walkers: Vec<Option<u32>>,
     },
     /// Declare blockers: each of our creatures (id, description, attackers it can block).
     Block {
@@ -1120,7 +1127,7 @@ impl<'a> Game<'a> {
     fn mana_source_used(&mut self, i: usize) {
         let x = &self.perms[i];
         self.named_source(x.ctrl as usize, x.card, x.transformed);
-        if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+        if self.perms[i].is_treasure() || self.perms[i].tok == Tok::Lotus {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
             self.leave(i, Zone::Graveyard, true);
         } else if let Some((need, ..)) = self.perms[i]
@@ -1293,6 +1300,7 @@ impl<'a> Game<'a> {
                         min: bottom,
                         max: bottom,
                         suggested: sug.clone(),
+                        perms: Vec::new(),
                     },
                     false,
                 ) {
@@ -1450,7 +1458,9 @@ impl<'a> Game<'a> {
                             " with sneak".into(),
                         ));
                     }
-                    if c.teamwork.is_some() {
+                    // (Only when enough power is there to tap; without it the spell is cast
+                    // the plain way.)
+                    if c.teamwork.is_some_and(|n| !ai::teamwork_tappers(self, p, n as i16).is_empty()) {
                         variants.push((
                             CastOpts {
                                 teamwork: true,
@@ -1474,14 +1484,14 @@ impl<'a> Game<'a> {
                             " with offspring".into(),
                         ));
                     }
-                    if c.convoke {
-                        variants.push((
-                            CastOpts {
-                                convoke: true,
-                                ..base
-                            },
-                            " with convoke".into(),
-                        ));
+                    // (Only when something can be tapped to help.)
+                    let helped = CastOpts { convoke: true, ..base };
+                    if (c.convoke || self.improvises(p, c))
+                        && self.cast_cost(p, src, helped).map(|m| m.total())
+                            != self.cast_cost(p, src, base).map(|m| m.total())
+                    {
+                        let how = if c.convoke { " with convoke" } else { " with improvise" };
+                        variants.push((helped, how.into()));
                     }
                 }
                 for (opts, how) in variants {
@@ -1903,8 +1913,10 @@ impl<'a> Game<'a> {
         spell: &str,
         n: u32,
     ) -> bool {
+        // (A person who can't afford it isn't asked for the mana.)
+        let short = self.is_human(caster) && self.mana_available(caster) < n;
         let pays = !self.is_human(caster)
-            || self.mana_available(caster) < n
+            || short
             || self.h_yes(
                 caster,
                 &format!(
@@ -1913,7 +1925,7 @@ impl<'a> Game<'a> {
                 ),
                 true,
             );
-        let paid = pays && self.pay(caster, &Mana::generic(n));
+        let paid = pays && !short && self.pay(caster, &Mana::generic(n));
         self.note(|| {
             format!(
                 "  P{} {} {{{}}}",
@@ -1953,18 +1965,18 @@ impl<'a> Game<'a> {
                 && x.fits_types(types)
             {
                 ways.push(Ok(i));
-                options.push(format!("Sacrifice {}", self.perm_desc(x)));
+                options.push((format!("Sacrifice {}", self.perm_desc(x)), Some(x.id)));
             }
         }
         for h in 0..pl.hand.len() {
             let c = &pl.cards[pl.hand[h] as usize];
             if !nonland || !c.is(T_LAND) {
                 ways.push(Err(h));
-                options.push(format!("Discard {}", c.name));
+                options.push((format!("Discard {}", c.name), None));
             }
         }
         let bot = how.and_then(|w| ways.iter().position(|x| *x == w));
-        match self.h_choose(p, "Pay the cost how?", || options, bot, false) {
+        match self.h_choose_of(p, "Pay the cost how?", || options, bot, false) {
             Some(k) => ways.get(k).copied().or(how),
             None => how,
         }
@@ -2295,6 +2307,13 @@ impl<'a> Game<'a> {
                 labels.push(format!("planeswalker {}", self.perm_desc(x)));
             }
         }
+        let walkers: Vec<Option<u32>> = defs
+            .iter()
+            .map(|d| match *d {
+                Def::Walker(id) => Some(id),
+                Def::Player(_) => None,
+            })
+            .collect();
         let ai_pick = ai::declare_attacks(self, a);
         let suggested: Vec<(u32, usize)> = ai_pick
             .iter()
@@ -2322,6 +2341,7 @@ impl<'a> Game<'a> {
                     attackers: cands.clone(),
                     defenders: labels.clone(),
                     suggested: suggested.clone(),
+                    walkers: walkers.clone(),
                 },
                 true,
             ) {
@@ -2525,6 +2545,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -2573,6 +2594,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: cands.iter().map(|&(id, _)| Some(id)).collect(),
             },
             false,
         ) {
@@ -2656,6 +2678,13 @@ impl<'a> Game<'a> {
                 min: !optional as usize,
                 max: 1,
                 suggested,
+                perms: hits
+                    .iter()
+                    .map(|h| match h {
+                        ai::Hit::Perm(id) => Some(*id),
+                        _ => None,
+                    })
+                    .collect(),
             },
             false,
         ) {
@@ -2694,6 +2723,7 @@ impl<'a> Game<'a> {
                 min: 0,
                 max: cands.len(),
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -2720,6 +2750,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -2765,6 +2796,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -2850,6 +2882,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested: vec![if ai_pick.0 { 0 } else { 1 }],
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3045,6 +3078,7 @@ impl<'a> Game<'a> {
                 min: min.min(max),
                 max,
                 suggested: ai_pick.clone(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3078,6 +3112,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested: ai_pick.into_iter().collect(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3117,6 +3152,7 @@ impl<'a> Game<'a> {
                     .and_then(|h| cands.iter().position(|&c| c == h))
                     .into_iter()
                     .collect(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3157,6 +3193,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3306,6 +3343,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -3336,10 +3374,27 @@ impl<'a> Game<'a> {
         ai_pick: Option<usize>,
         optional: bool,
     ) -> Option<usize> {
+        let options = || options().into_iter().map(|o| (o, None)).collect();
+        self.h_choose_of(me, prompt, options, ai_pick, optional)
+    }
+
+    /// `h_choose` where some options are permanents: each with its permanent's id
+    /// (`Ask::Pick::perms`).
+    pub(crate) fn h_choose_of(
+        &self,
+        me: usize,
+        prompt: &str,
+        options: impl FnOnce() -> Vec<(String, Option<u32>)>,
+        ai_pick: Option<usize>,
+        optional: bool,
+    ) -> Option<usize> {
         if !self.is_human(me) {
             return ai_pick;
         }
-        let options = options();
+        let (options, mut perms): (Vec<String>, Vec<Option<u32>>) = options().into_iter().unzip();
+        if perms.iter().all(|x| x.is_none()) {
+            perms.clear();
+        }
         if options.is_empty() {
             return ai_pick;
         }
@@ -3351,6 +3406,7 @@ impl<'a> Game<'a> {
                 min: if optional { 0 } else { 1 },
                 max: 1,
                 suggested: ai_pick.into_iter().collect(),
+                perms,
             },
             false,
         ) {
@@ -3387,6 +3443,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested: ai_picks.to_vec(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3482,6 +3539,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: cands.iter().map(|&id| subject_player(id).is_none().then_some(id)).collect(),
             },
             false,
         ) {
@@ -3632,6 +3690,11 @@ impl<'a> Game<'a> {
             .collect()
     }
 
+    /// The ids of these permanents (board indices), for `Ask::Pick::perms`.
+    fn option_perms(&self, cands: &[usize]) -> Vec<Option<u32>> {
+        cands.iter().map(|&i| Some(self.perms[i].id)).collect()
+    }
+
     pub(crate) fn pick_perm(
         &self,
         cands: &[usize],
@@ -3657,6 +3720,7 @@ impl<'a> Game<'a> {
                 min: if optional { 0 } else { 1 },
                 max: 1,
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -3705,6 +3769,7 @@ impl<'a> Game<'a> {
                 min: 0,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3806,6 +3871,7 @@ impl<'a> Game<'a> {
                 min: !optional as usize,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3869,6 +3935,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3914,6 +3981,7 @@ impl<'a> Game<'a> {
                 min: 0,
                 max: k,
                 suggested: (0..k).collect(),
+                perms: Vec::new(),
             },
             false,
         ) {

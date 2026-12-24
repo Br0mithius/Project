@@ -35,12 +35,16 @@ mod cr_tests;
 #[cfg(test)]
 mod cr_cast_tests;
 #[cfg(test)]
+mod cr_combat_tests;
+#[cfg(test)]
 mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
 pub mod human;
+#[cfg(test)]
+mod human_menu_tests;
 #[cfg(test)]
 mod human_tests;
 pub mod lab;
@@ -74,6 +78,10 @@ mod token_color_tests;
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
+#[cfg(test)]
+mod rulings_gap_tests;
+#[cfg(test)]
+mod rulings_marvel_tests;
 #[cfg(test)]
 mod rulings_tests;
 #[cfg(test)]
@@ -967,7 +975,12 @@ impl<'a> Game<'a> {
             if let Some((n, f)) = &card.cost_reduction {
                 // "{X} less, where X is ~'s power" (The Scarlet Witch).
                 let n = if card.reduction_by_power {
-                    y.p.max(0) as u32
+                    match y.attached {
+                        Some(on) if y.is(T_EQUIPMENT) => {
+                            self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
+                        }
+                        _ => y.p.max(0) as u32,
+                    }
                 } else {
                     *n as u32
                 };
@@ -1391,6 +1404,8 @@ impl<'a> Game<'a> {
                 let helps = x.ctrl as usize == p
                     && !x.tapped
                     && (creature || improvise && x.is(T_ARTIFACT))
+                    // (A Sculpture Treasure is a creature: it may convoke while summoning sick,
+                    // and is a source of mana after that.)
                     && x.tok != Tok::Treasure
                     && !sources.contains(&i);
                 helps.then_some((x.id, if creature { x.colors & 0x1f } else { 0 }))
@@ -1672,7 +1687,7 @@ impl<'a> Game<'a> {
         let treasures = |g: &Game| {
             g.perms
                 .iter()
-                .filter(|x| x.ctrl as usize == p && x.tok == Tok::Treasure)
+                .filter(|x| x.ctrl as usize == p && x.is_treasure())
                 .count()
         };
         let treasures_before = treasures(self);
@@ -4851,8 +4866,12 @@ impl<'a> Game<'a> {
                 x.temp_creature = false;
                 // "Becomes a Dinosaur Hero ... until end of turn": the types it gained go.
                 x.types &= !std::mem::take(&mut x.temp_types);
+                // (And the ones it lost for the turn come back: `Perm::lose_types_eot`.)
                 for s in std::mem::take(&mut x.temp_subtypes) {
-                    x.subtypes.retain(|t| *t != s);
+                    match s.strip_prefix('-') {
+                        Some(lost) => x.subtypes.push(lost.to_string()),
+                        None => x.subtypes.retain(|t| *t != s),
+                    }
                 }
                 x.temp_blank = false;
                 x.returns_on_death = 0;
