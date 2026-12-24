@@ -1,6 +1,6 @@
 # Does any commander beat Thanos? (24 Dec 2026)
 
-**No.** 110 commanders (25 owned, 85 from the round 5 pool) were built from Brom's cards and played at
+**No.** Thanos and 107 others (of 25 owned and 85 in the round 5 pool) were built from Brom's cards and played at
 `research/tools/pods/brom_top_table.tsv` (realistic) and `stress_table.tsv` (tougher), focus 1.3, SIM 72
 (a28a99f7), before the "creatures first" bots. Rule set before the confirmation: better than Thanos means a higher mean
 of the two tables and not lower on either. Author's numbers; no independent repeat.
