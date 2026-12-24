@@ -150,16 +150,16 @@ pub struct Bench<'a> {
     pub seed: u64,
 }
 
-impl Bench<'_> {
-    /// Plays game number `n` from `o`, seated and shuffled as every other playtest does
-    /// (`lab::play_all`).
-    pub fn game(&self, n: u64, o: &Opening) -> Tally {
+impl<'a> Bench<'a> {
+    /// Game number `n` from `o`, ready to play, and our seat: seated and shuffled as every other
+    /// playtest does (`lab::play_all`).
+    fn start(&self, n: u64, o: &Opening) -> (Game<'a>, usize) {
         let seats = self.rules.players.clamp(2, 4) as usize;
         let mut rng = Rng::new(lab::mix(self.seed ^ lab::mix(n)));
         let mut picks: Vec<usize> = (0..self.table.len()).collect();
         rng.shuffle(&mut picks);
         let seat = self.seat.unwrap_or(n as usize % seats).min(seats - 1);
-        let mut decks: Vec<&Prepared> = (1..seats)
+        let mut decks: Vec<&'a Prepared> = (1..seats)
             .map(|i| &self.table[picks[(i - 1) % picks.len()]])
             .collect();
         decks.insert(seat, self.deck);
@@ -167,6 +167,12 @@ impl Bench<'_> {
         if self.rules.focus_us > 1.0 {
             g.ext.hated = Some((seat, self.rules.focus_us));
         }
+        (g, seat)
+    }
+
+    /// Plays game number `n` from `o`.
+    pub fn game(&self, n: u64, o: &Opening) -> Tally {
+        let (mut g, seat) = self.start(n, o);
         let mut t = Tally {
             games: 1,
             ..Default::default()
@@ -448,6 +454,8 @@ mod tests {
                 assert!(pl.mulligans > taken);
                 assert_eq!(pl.hand.len(), 7 - to_bottom(pl.mulligans));
                 assert!(pl.hand.len() <= most);
+                let all: Vec<u16> = pl.hand.iter().chain(pl.library.iter()).copied().collect();
+                assert_eq!(sorted(all), sorted(d.library.clone()), "the old hand went back");
             }
         }
     }
@@ -491,6 +499,14 @@ mod tests {
         assert_eq!((verdict(&a, &b), settled(&a, &b)), (Verdict::Close, false));
         let (a, b) = (t(4050, 10_000), t(4000, 10_000));
         assert_eq!((verdict(&a, &b), settled(&a, &b)), (Verdict::Close, true));
+        // Just short of the bar (2.3 standard errors), and just past it (2.8).
+        assert_eq!(verdict(&t(400, 1000), &t(350, 1000)), Verdict::Close);
+        assert_eq!(verdict(&t(360, 1000), &t(300, 1000)), Verdict::Keep);
+        // Certain, but too small to matter.
+        assert_eq!(verdict(&t(41_500, 100_000), &t(40_000, 100_000)), Verdict::Close);
+        // Could still turn out to be a real difference.
+        assert!(!settled(&t(622, 1500), &t(600, 1500)));
+        assert!(t(0, 20).se() > 0.0, "no win yet isn't certain never to win");
     }
 
     #[test]
@@ -505,8 +521,48 @@ mod tests {
         assert!(reason(&slow, &usual, Verdict::Keep).contains("3.0 nonland cards"));
     }
 
-    /// The hand is matched by name, copy by copy, and runs with different numbers play
-    /// different games.
+    /// An ask plays the question it was sent: its seat, mulligans taken, side and own games.
+    /// (With no time to play in, it plays exactly one game: the side with fewer so far.)
+    #[test]
+    fn an_ask_plays_its_own_question() {
+        let db = db();
+        let deck = thanos(&db);
+        let d = Prepared::new(&deck, &db);
+        let rules = Rules::default();
+        let table = crate::table::peer_field(&db, &rules);
+        let hand: Vec<u16> = (0..7).map(|i| d.library_card(i * 9)).collect();
+        let named: Vec<String> = hand.iter().map(|&c| d.cards[c as usize].name.clone()).collect();
+        let mut seen = std::collections::HashSet::new();
+        for seat in 0..4usize {
+            let bench = Bench { deck: &d, table: &table, rules: &rules, seat: Some(seat), seed: 0x4D17 };
+            for taken in [0u8, 2] {
+                let keep = Opening::Keep { hand: hand.clone(), taken };
+                let (g, at) = bench.start(5, &keep);
+                assert_eq!(at, seat);
+                assert!(std::ptr::eq(g.players[seat].cards, &d.cards[..]), "our deck sits there");
+                for run in 0..3u64 {
+                    let ask = |have| Ask {
+                        deck: deck.clone(),
+                        hand: Some(named.clone()),
+                        taken,
+                        seat: Some(seat),
+                        have,
+                        run,
+                        ms: 0,
+                    };
+                    let (k, m) = ask((7, 9)).play(&table, &db, &rules).unwrap();
+                    assert_eq!((k, m.games), (bench.game(run * SPAN, &keep), 0));
+                    let (k, m) = ask((9, 7)).play(&table, &db, &rules).unwrap();
+                    let mull = bench.game(run * SPAN, &Opening::Mulligan { taken });
+                    assert_eq!((k.games, m), (0, mull));
+                    seen.insert((k.board, m.board, m.short, m.commander, m.wins));
+                }
+            }
+        }
+        assert!(seen.len() > 3, "the runs are different games");
+    }
+
+    /// The hand is matched by name, copy by copy, and both sides get their share of the games.
     #[test]
     fn asks_play_the_named_hand() {
         let db = db();
