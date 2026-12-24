@@ -59,6 +59,10 @@ Two more settings were fixed at 05:25 UTC, before the author run started: the de
 51316-51318), and the run uses SIM 78, where bots cast creatures first, because that is the bot
 the app will ship with.
 
+At 09:05 UTC more runners came free. A second run (`race_author_b_2026-12-24`) plays seeds 1409
+and 1407 from the back, on the commit the first run was built from (aa4c618d), while the first
+goes on from the front; the first is stopped where they meet. No gain had been read.
+
 ## Thanos from two more poor starts (the first version of the race, before the change)
 
 Win rates over 6,000 games per table (focus 1.3; seeds 51310-51312 and 51313-51315; the standard
