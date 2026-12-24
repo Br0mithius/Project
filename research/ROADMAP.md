@@ -20,8 +20,8 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
 6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec; re-checked 23 Dec at SIM 69).
 7. The simulator is checked against real results. **Needs the owner** (phase 3): 8 games logged,
    all at 60 cards; Session 6, the first at 75, has not been played.
-8. Speed: the engine keeps its pace between versions. **Open** (23 Dec): SIM 69 is about 20%
-   slower than SIM 38; see STATE.md.
+8. Speed: the engine keeps its pace between versions. **Done** (23 Dec): the 20% lost between SIM 38
+   and 69 is won back (PR 237), and the CI speed gate now also watches for slow drift.
 
 ## The owner's standing decisions
 

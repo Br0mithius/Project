@@ -140,5 +140,8 @@ On most boards the 60-odd inputs aren't looked at. A new `Cond` doesn't compile 
 `Cond::reads` classifies it, and every skipped run is still checked in tests and with
 `--features verify-recalc`. Instructions per peer game: 13% fewer (25 games, seed 2).
 
+Play-outs got 27% cheaper with it and the target words (`copy_bench --time`, 15 peer games, before
+and after in alternating order): one round 1.9 to 1.4 ms, a whole game 15.2 to 11.0 ms.
+
 The largest costs left are `ai::options` (option A), the runs themselves (option B) and the
 target searches.

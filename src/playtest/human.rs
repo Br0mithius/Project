@@ -653,6 +653,8 @@ impl<'a> Game<'a> {
             } else {
                 0
             };
+            // (From a fixed order, so that the deal can't depend on the real one.)
+            lib.sort_unstable();
             lib.shuffle(&mut self.rng);
             for _ in 0..hidden {
                 if let Some(c) = lib.pop() {
@@ -2070,6 +2072,8 @@ impl<'a> Game<'a> {
 
     /// The human's main phase (`post`: after combat).
     pub(crate) fn human_main(&mut self, p: usize, post: bool) {
+        // (A copy taken now plays the phase as a bot: from its start.)
+        self.ext.at.new_main();
         self.fork_check();
         let phase = if post { "Main phase 2" } else { "Main phase 1" };
         self.set_phase(phase);
