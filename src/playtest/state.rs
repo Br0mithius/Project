@@ -7301,7 +7301,13 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: self.cast_number(ev, &a.text, subject),
                     cast: false,
-                    that_player: None,
+                    // The player who drew, cast, activated or lost the creature, fixed as
+                    // it triggers (CR 603.7c).
+                    that_player: (matches!(
+                        ev,
+                        Ev::Draw | Ev::Cast | Ev::LoyaltyActivated | Ev::Death | Ev::OtherEnters
+                    ) && a.text.contains("that player"))
+                    .then_some(p as u8),
                     reflexive: false,
                 });
             }
