@@ -105,8 +105,6 @@ Measure a prototype search before choosing.
   `cast_inner` (rules thread's area). Making `Ctx.text` an `&AbText` would let them use `has!`.
   About 5% of instructions, clock gain unproven.
 - The source list is cloned on every `SourcesMemo` hit. Not profiled as a cost.
-- Inputs that force a recalc without a board change: `drawn_this_turn`, `casting`, life,
-  `last_targets`. Narrowing what `recalc_run` reads from them would raise the skip rate.
 
 ## Copies of a game (23 December 2026, SIM 70)
 
@@ -131,3 +129,16 @@ spent on ordinary play: options A and B above are what would make it cheaper.
 Proof that a copy is exact: `examples/copy_bench <data dir> <games>` plays copies on and
 compares the ends; `--features verify-copy` swaps a copy in before every main phase action,
 and `baseline --log-hash` must write the same file with and without it.
+
+## What a board reads (23 December 2026, SIM 70)
+
+`recalc` used to run again whenever anything it could possibly read differed: a drawn card or
+a spell being cast forced a run on every board (28% of the runs, 100 peer games). Each card now says what
+its static abilities read apart from permanents (`SimCard::static_reads`: whose turn it is, life
+totals and enduring stories, or the rest), and only what a card in play reads is compared.
+On most boards the 60-odd inputs aren't looked at. A new `Cond` doesn't compile until
+`Cond::reads` classifies it, and every skipped run is still checked in tests and with
+`--features verify-recalc`. Instructions per peer game: 13% fewer (25 games, seed 2).
+
+The largest costs left are `ai::options` (option A), the runs themselves (option B) and the
+target searches.

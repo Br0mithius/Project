@@ -3392,7 +3392,7 @@ impl<'a> Game<'a> {
             if let Some(ab) = own_ability {
                 if pend.reflexive {
                     if let Some(view) = super::compile::reflexive_view(ab) {
-                        self.offer_redirect(&pend, &view);
+                        self.offer_redirect(&pend, view);
                     }
                 } else {
                     self.offer_redirect(&pend, ab);
@@ -3627,7 +3627,7 @@ impl<'a> Game<'a> {
                     self.note(|| "    (none of its targets is legal any more: it doesn't resolve)".into());
                     return;
                 }
-            } else if let Some(slots) = announce_slots(view.as_ref().unwrap_or(ab)) {
+            } else if let Some(slots) = announce_slots(view.unwrap_or(ab)) {
                 let mut any = false;
                 let mut legal = false;
                 for (ids, t) in a.slots.iter().zip(slots.iter().map(|s| s.target)) {
@@ -4472,10 +4472,8 @@ impl<'a> Game<'a> {
         }
         let orig = self.pending_ability(pend)?;
         // (The reflexive part of a paid ability: what follows "when you do".)
-        let view;
         let ab: &SimAbility = if pend.reflexive {
-            view = super::compile::reflexive_view(orig)?;
-            &view
+            super::compile::reflexive_view(orig)?
         } else {
             orig
         };
@@ -4916,7 +4914,6 @@ impl<'a> Game<'a> {
             _ => Tok::Other,
         };
         let i = self.new_token(ctrl, ctrl, None, tok)?;
-        self.perms[i].sick = false;
         self.perms[i].tapped = tapped;
         let id = self.perms[i].id;
         self.after_enter(i);
@@ -5468,7 +5465,7 @@ impl<'a> Game<'a> {
         if n > 1 {
             // Searching shuffles.
             let mut lib = std::mem::take(&mut self.players[p].library);
-            self.rng.shuffle(&mut lib);
+            lib.shuffle(&mut self.rng);
             self.players[p].library = lib;
         }
         if to_battlefield {
@@ -5522,10 +5519,10 @@ impl<'a> Game<'a> {
         let x = &mut self.perms[i];
         let lethal = if x.is(T_PLANESWALKER) && !x.is_creature() {
             x.loyalty
-        } else if deathtouch {
-            1
         } else {
-            x.t - x.damage
+            let toughness = if deathtouch { 1 } else { x.t - x.damage };
+            // (Both a creature and a planeswalker: the greater excess, CR 120.10.)
+            if x.is(T_PLANESWALKER) { toughness.min(x.loyalty) } else { toughness }
         };
         self.last_excess = n - lethal.max(0) as i32;
         x.hurt_by = ctx.src.unwrap_or(0);
@@ -5994,7 +5991,7 @@ impl<'a> Game<'a> {
                         self.leave(i, Zone::Library(false), false);
                         let o = x.owner as usize;
                         let mut lib = std::mem::take(&mut self.players[o].library);
-                        self.rng.shuffle(&mut lib);
+                        lib.shuffle(&mut self.rng);
                         self.players[o].library = lib;
                         // "Then reveals the top card of their library. If it's a permanent
                         // card, they put it onto the battlefield" (Chaos Warp).
@@ -8954,7 +8951,7 @@ impl<'a> Game<'a> {
                     self.players[me].hand.push(c);
                 }
                 let mut lib = std::mem::take(&mut self.players[me].library);
-                self.rng.shuffle(&mut lib);
+                lib.shuffle(&mut self.rng);
                 self.players[me].library = lib;
             }
             Effect::FetchLand { battlefield } => {
@@ -8990,7 +8987,7 @@ impl<'a> Game<'a> {
                             }
                         }
                         let mut lib = std::mem::take(&mut self.players[me].library);
-                        self.rng.shuffle(&mut lib);
+                        lib.shuffle(&mut self.rng);
                         self.players[me].library = lib;
                         return;
                     }
@@ -10045,7 +10042,6 @@ impl<'a> Game<'a> {
                         let Some(i) = self.new_token(me, me, None, Tok::Jace) else {
                             return;
                         };
-                        self.perms[i].sick = false;
                         self.after_enter(i);
                         self.perms
                             .iter()
@@ -10442,7 +10438,6 @@ impl<'a> Game<'a> {
                         continue;
                     }
                     if let Some(j) = self.return_from_exile(owner, r.1, back_ctrl) {
-                        self.perms[j].sick = x.sick;
                         // "Return that card to the battlefield tapped".
                         if text.contains("to the battlefield tapped") {
                             self.perms[j].tapped = true;
@@ -10494,7 +10489,7 @@ impl<'a> Game<'a> {
                 } else if let Some(k) = self.h_tutor(me, &plain, &ctx.card_restr) {
                     let c = self.players[me].library.remove(k);
                     let mut lib = std::mem::take(&mut self.players[me].library);
-                    self.rng.shuffle(&mut lib);
+                    lib.shuffle(&mut self.rng);
                     self.players[me].library = lib;
                     self.enter_card(me, c, me, false);
                 }
@@ -10514,18 +10509,18 @@ impl<'a> Game<'a> {
                     let lib =
                         ai::tutor_choice(self, me, &plain, &ctx.card_restr).map(|k| worth(self, k));
                     let pl = &mut self.players[me];
-                    std::mem::swap(&mut pl.library, &mut pl.graveyard);
+                    pl.library.swap_with(&mut pl.graveyard);
                     let gy = ai::tutor_choice(self, me, &plain, &ctx.card_restr)
                         .map(|k| (k, worth(self, k)));
                     let pl = &mut self.players[me];
-                    std::mem::swap(&mut pl.library, &mut pl.graveyard);
+                    pl.library.swap_with(&mut pl.graveyard);
                     let bot = gy.filter(|g| lib.is_none_or(|l| g.1 >= l)).map(|g| g.0);
                     if self.is_human(me) {
                         let pl = &mut self.players[me];
-                        std::mem::swap(&mut pl.library, &mut pl.graveyard);
+                        pl.library.swap_with(&mut pl.graveyard);
                         let cands = ai::tutor_candidates(self, me, &plain, &ctx.card_restr);
                         let pl = &mut self.players[me];
-                        std::mem::swap(&mut pl.library, &mut pl.graveyard);
+                        pl.library.swap_with(&mut pl.graveyard);
                         self.h_card(
                             me,
                             me,
@@ -10550,7 +10545,7 @@ impl<'a> Game<'a> {
                     None => self.h_tutor(me, text, &ctx.card_restr).map(|k| {
                         let c = self.players[me].library.remove(k);
                         let mut lib = std::mem::take(&mut self.players[me].library);
-                        self.rng.shuffle(&mut lib);
+                        lib.shuffle(&mut self.rng);
                         self.players[me].library = lib;
                         c
                     }),
@@ -11802,7 +11797,7 @@ impl<'a> Game<'a> {
             let stop = (0..lib.len()).rev().find(|&j| stops(self, lib[j]));
             match stop {
                 Some(j) => self.players[me].library.split_off(j),
-                None => std::mem::take(&mut self.players[me].library),
+                None => self.players[me].library.take_all(),
             }
         } else {
             self.players[me].library.split_off(k)
@@ -11903,7 +11898,7 @@ impl<'a> Game<'a> {
         }
         if t.contains("shuffle") {
             let mut lib = std::mem::take(&mut self.players[me].library);
-            self.rng.shuffle(&mut lib);
+            lib.shuffle(&mut self.rng);
             self.players[me].library = lib;
         }
     }
@@ -12881,7 +12876,7 @@ impl<'a> Game<'a> {
                     let owner = self.perms[i].owner as usize;
                     self.leave(i, Zone::Library(false), false);
                     let mut lib = std::mem::take(&mut self.players[owner].library);
-                    self.rng.shuffle(&mut lib);
+                    lib.shuffle(&mut self.rng);
                     self.players[owner].library = lib;
                 }
             }
@@ -13577,7 +13572,7 @@ impl<'a> Game<'a> {
                 let gy = std::mem::take(&mut self.players[me].graveyard);
                 self.players[me].library.extend(gy);
                 let mut lib = std::mem::take(&mut self.players[me].library);
-                self.rng.shuffle(&mut lib);
+                lib.shuffle(&mut self.rng);
                 self.players[me].library = lib;
             }
             "returns to the top of the library" => {

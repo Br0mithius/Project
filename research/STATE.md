@@ -1,4 +1,4 @@
-# Where everything stands (23 Dec 2026, SIM_VERSION 71)
+# Where everything stands (23 Dec 2026, SIM_VERSION 72)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.
@@ -11,9 +11,10 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
   Session 6 was planned for 17 Dec and was not played, so no real 75-card game exists yet.
 - The owner's list: `league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`. The 60-card
   Session 5 and 6 lists in the same folder are history.
-- It wins about 19% of simulated games as the hero seat of the SIM checks (20,000 games each,
-  18.4 to 19.8 since SIM 43). That is a figure against stand-in decks, with the table aiming at
-  Thanos more than at the others; it is not a prediction.
+- It wins about 44% of simulated games at his table mix and about 22% on the stress test (SIM 72,
+  `research/tools/pods/`), with the table aiming at Thanos more than at the others. Before SIM 72 it was
+  about 19%, against opponents holding cards they do not own. It is not a prediction: the sim's Will is
+  weaker than the real one (`opponent_decks_2026-12-23.md`).
 - Trade advice: `TRADE_TARGETS.md`, top section (14 Dec).
 - Real results: 8 logged games, the last on 10 Dec (`league_data/real_games.tsv`). All are
   60-card games the simulator was fitted to, so it is unchecked on games it hasn't seen.
@@ -44,8 +45,9 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 - `data/sim_card_values_default.tsv` holds values measured on SIM 30 and older. The app uses them
   as a labelled fallback and counts none as current. The SIM 32 campaign was measured and not
   shipped: it failed the Thanos gate (`FINDINGS.md`, 14 Dec).
-- Table stand-ins: `league_data/table.json`; field: `data/peer_field.txt` (both rebuilt at SIM 32,
-  no planeswalkers). The opponents' real lists are not available.
+- Table: `league_data/table.json`, rebuilt at SIM 72 from the cards each opponent can own (what is
+  known and guessed: `opponent_decks_2026-12-23.md`); field: `data/peer_field.txt` (rebuilt at SIM 32).
+  No planeswalkers in either. The opponents' real lists are not available.
 
 ## Builds
 

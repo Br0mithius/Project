@@ -31,6 +31,7 @@ fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&str, &str)>) 
 
 fn prep(cards: &[Card]) -> Prepared {
     Prepared {
+        family: crate::playtest::new_family(),
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
         commanders: Vec::new(),
@@ -43,7 +44,7 @@ fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
     let mut g = Game::new(decks, &Rules::default(), Rng::new(7));
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![0; 30];
+        p.library = vec![0; 30].into();
         p.command.clear();
     }
     g.round = 3;
@@ -522,7 +523,7 @@ fn declining_herbies_land_still_draws() {
         Card::basic_land("Forest", 'G'),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     g.players[0].hand = vec![1];
     human(&mut g, move |ask, _| match ask {
         Ask::YesNo { .. } => Answer::Yes(false),
@@ -742,7 +743,7 @@ fn thirst_for_knowledge_keeps_the_artifact_if_the_player_says_so() {
         put(&mut g, 0, 0);
     }
     g.players[0].hand = vec![1, 2];
-    g.players[0].library = vec![3; 10];
+    g.players[0].library = vec![3; 10].into();
     let done = Cell::new(false);
     let asks = human(&mut g, move |ask, _| match ask {
         Ask::Act { actions, .. } if !done.replace(true) => {
@@ -798,7 +799,7 @@ fn fblthp_finds_the_lands_the_player_picks() {
         Card::basic_land("Swamp", 'B'),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![1, 1, 2, 2, 3, 3];
+    g.players[0].library = vec![1, 1, 2, 2, 3, 3].into();
     let log = rebel(&mut g, "");
     g.entering_x = Some(2);
     g.cur_x = Some(2);
@@ -907,7 +908,7 @@ fn last_light_fetches_the_dragon_the_player_wants() {
     let i = g.idx(light).unwrap();
     g.perms[i].other_counters = 5;
     g.players[0].hand = vec![2];
-    g.players[0].library = vec![3; 5];
+    g.players[0].library = vec![3; 5].into();
     // Not the Dragon in hand: one from the library.
     human(&mut g, |ask, _| match ask {
         Ask::Pick { prompt, .. } if prompt.contains("from your hand") => Answer::Pick(vec![]),
@@ -948,7 +949,7 @@ fn vision_quest_searches_where_the_player_says() {
     }
     g.players[0].hand = vec![2];
     g.players[0].graveyard = vec![3];
-    g.players[0].library = vec![4; 5];
+    g.players[0].library = vec![4; 5].into();
     let done = Cell::new(false);
     human(&mut g, move |ask, _| match ask {
         Ask::Act { actions, .. } if !done.replace(true) => {
@@ -1253,7 +1254,7 @@ fn rick_jones_takes_the_milled_card_the_player_picks() {
     for _ in 0..3 {
         put(&mut g, 0, 1);
     }
-    g.players[0].library = vec![2, 3, 2, 3];
+    g.players[0].library = vec![2, 3, 2, 3].into();
     let log = rebel(&mut g, "mill four");
     g.human_main(0, false);
     let hand = g.players[0].hand.clone();
@@ -2389,7 +2390,7 @@ fn the_player_picks_the_card_that_stays_on_top() {
         Card::basic_land("Swamp", 'B'),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![0, 0, 1, 2, 3];
+    g.players[0].library = vec![0, 0, 1, 2, 3].into();
     let log = rebel(&mut g, "");
     put(&mut g, 0, 0);
     let lib = g.players[0].library.clone();
@@ -2416,7 +2417,7 @@ fn the_player_takes_the_revealed_card_they_want() {
     g.active = 0;
     put(&mut g, 0, 0);
     g.players[0].hand = vec![1];
-    g.players[0].library = vec![0, 0, 0, 2, 3, 0];
+    g.players[0].library = vec![0, 0, 0, 2, 3, 0].into();
     let log = rebel(&mut g, "Cast Summons");
     g.human_main(0, false);
     assert!(picked(&log, "Cub"), "{:?}", log.borrow());
@@ -2939,7 +2940,7 @@ fn the_player_chooses_which_exiled_card_they_may_play() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![0, 0, 1, 2];
+    g.players[0].library = vec![0, 0, 1, 2].into();
     let log: Log = Default::default();
     let l2 = log.clone();
     human(&mut g, move |ask, _| contrary(ask, &l2));
@@ -3412,7 +3413,7 @@ fn the_player_takes_the_card_they_want_from_the_top_of_the_library() {
     g.active = 0;
     put(&mut g, 0, 0);
     g.players[0].hand = vec![1];
-    g.players[0].library = vec![0, 0, 0, 2, 3, 0];
+    g.players[0].library = vec![0, 0, 0, 2, 3, 0].into();
     let log = rebel(&mut g, "Cast Rally");
     g.human_main(0, false);
     assert_eq!(log.borrow().len(), 1, "{:?}", log.borrow());
@@ -3569,8 +3570,8 @@ fn etalis_free_spells_are_the_ones_the_player_wants() {
     let mut g = game(&[&d0, &d1]);
     g.active = 0;
     let etali = put(&mut g, 0, 0);
-    g.players[0].library = vec![1, 1];
-    g.players[1].library = vec![0, 0];
+    g.players[0].library = vec![1, 1].into();
+    g.players[1].library = vec![0, 0].into();
     let log: Log = Default::default();
     let l2 = log.clone();
     human(&mut g, move |ask, _| match ask {
@@ -4833,7 +4834,7 @@ fn depower_needs_a_target_and_may_take_ours() {
             put(&mut g, 0, 1);
         }
         g.players[0].hand = vec![0];
-        g.players[0].library = vec![1; 5];
+        g.players[0].library = vec![1; 5].into();
         human(&mut g, move |ask, _| match ask {
             Ask::Pick { prompt, .. } if prompt.contains("what will it target") => Answer::Pick(vec![full as usize]),
             Ask::Pick { options, .. } => Answer::Pick(vec![option(options, want.unwrap().0)]),
@@ -4906,7 +4907,7 @@ fn etali_leaves_spells_without_a_useful_target() {
                 put(&mut g, 1, 4);
             }
             g.players[0].library.clear();
-            g.players[1].library = vec![top];
+            g.players[1].library = vec![top].into();
             fire(&mut g, etali, "attacks");
             assert_eq!(!g.players[1].exile.contains(&top), cast, "card {top}, their Cub {cub}: {:?}", g.log);
         }
@@ -4926,8 +4927,8 @@ fn etali_offers_the_player_only_what_can_be_cast() {
     let mut g = game(&[&d0, &d1]);
     g.active = 0;
     let etali = put(&mut g, 0, 0);
-    g.players[0].library = vec![1];
-    g.players[1].library = vec![0];
+    g.players[0].library = vec![1].into();
+    g.players[1].library = vec![0].into();
     let asks = human(&mut g, |ask, _| match ask {
         Ask::Pick { suggested, .. } => Answer::Pick(suggested.clone()),
         _ => Answer::Pass,
@@ -4965,7 +4966,7 @@ fn black_widow_grows_when_the_card_has_no_target() {
         let cub = theirs.then(|| put(&mut g, 1, 3));
         let i = g.idx(widow).unwrap();
         g.perms[i].hit_turn = 1 << 1;
-        g.players[1].library = vec![1];
+        g.players[1].library = vec![1].into();
         fire(&mut g, widow, "exiles cards from the top");
         assert_eq!(perm(&g, widow).counters, i16::from(!theirs), "{:?}", g.log);
         assert_eq!(g.players[1].exile.contains(&1), !theirs);
@@ -5055,7 +5056,7 @@ fn declining_the_hero_draws_a_card() {
         g.active = 0;
         let id = put(&mut g, 0, 1);
         g.players[0].hand = vec![2];
-        g.players[0].library = vec![0; 5];
+        g.players[0].library = vec![0; 5].into();
         let asks = human(&mut g, move |ask, _| match ask {
             Ask::Pick { .. } => Answer::Pick(if take { vec![0] } else { vec![] }),
             Ask::YesNo { .. } => Answer::Yes(false),
@@ -5124,7 +5125,7 @@ fn answers(
     for p in 0..2 {
         g.players[p].hand.clear();
         g.players[p].graveyard.clear();
-        g.players[p].library = vec![1; 6];
+        g.players[p].library = vec![1; 6].into();
         g.players[p].library.extend((0..top.len() as u16).rev().map(|k| first + k));
     }
     // (The opponent holds the first of them; Hero in Training attacks.)
@@ -5526,7 +5527,7 @@ fn speedballs_new_targets_react_and_belong_together() {
             _ => Answer::Auto,
         });
         for p in 0..3 {
-            g.players[p].library = vec![3; 5];
+            g.players[p].library = vec![3; 5].into();
             g.players[p].hand.clear();
         }
         g.players[caster].hand = vec![4];
@@ -5635,7 +5636,7 @@ fn bend_against(name: &str, yes: bool) -> (Game<'static>, Vec<String>) {
     }
     for p in 0..3 {
         put(&mut g, p, 2);
-        g.players[p].library = vec![0; 8];
+        g.players[p].library = vec![0; 8].into();
         g.players[p].hand = vec![0, 5, 5, 5];
     }
     put(&mut g, 1, 4);
@@ -5728,7 +5729,7 @@ fn burn_against(name: &str, face: bool, pick: Option<&'static str>) -> (Game<'st
     }
     put(&mut g, 2, 5);
     for p in 0..3 {
-        g.players[p].library = vec![0; 8];
+        g.players[p].library = vec![0; 8].into();
         g.players[p].hand.clear();
     }
     g.players[0].life = if face { 2 } else { 40 };
@@ -5853,7 +5854,7 @@ fn bend_table(
     let mut g = game(&[d, d, d]);
     g.active = 1;
     for p in 0..3 {
-        g.players[p].library = vec![0; 8];
+        g.players[p].library = vec![0; 8].into();
         g.players[p].hand.clear();
     }
     for _ in 0..4 {
@@ -6038,7 +6039,7 @@ fn a_bot_keeps_an_opponents_helpful_aura() {
         }
         let ids = [put(&mut g, 0, 2), put(&mut g, 1, 3)];
         for p in 0..3 {
-            g.players[p].library = vec![0; 8];
+            g.players[p].library = vec![0; 8].into();
             g.players[p].hand.clear();
         }
         g.players[0].hand = vec![1];
@@ -6080,7 +6081,7 @@ fn a_countered_bolt_bend_changes_nothing() {
         }
         let ids = [put(&mut g, 0, 5), put(&mut g, 1, 6)];
         for p in 0..3 {
-            g.players[p].library = vec![0; 8];
+            g.players[p].library = vec![0; 8].into();
             g.players[p].hand.clear();
         }
         g.players[0].hand = vec![2];
@@ -6305,5 +6306,36 @@ fn a_ward_too_dear_is_still_a_legal_target() {
             assert_eq!(g.players[0].graveyard, [0]);
         }
         assert!(g.idx(id).is_some(), "{person} {there}");
+    }
+}
+
+/// A person may give up their commander to "sacrifice another creature"; a bot doesn't. It goes
+/// to a graveyard and from there to the command zone (CR 903.9a).
+#[test]
+fn a_person_may_sacrifice_their_commander_to_a_cost() {
+    let d = prep(&[
+        beast("Altar", "Sacrifice another creature: You gain 3 life.", "1"),
+        beast("Boss", "", "6"),
+    ]);
+    for person in [true, false] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        let altar = put(&mut g, 0, 0);
+        let boss = put(&mut g, 0, 1);
+        let i = g.idx(boss).unwrap();
+        g.perms[i].commander = 1;
+        if person {
+            human(&mut g, |ask, _| match ask {
+                Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Boss")]),
+                Ask::YesNo { .. } => Answer::Yes(true),
+                _ => Answer::Auto,
+            });
+        }
+        let life = g.players[0].life;
+        assert_eq!(g.activate(0, altar, 0), person);
+        g.sba();
+        assert_eq!(g.idx(boss).is_none(), person);
+        assert_eq!(g.players[0].command.len(), person as usize);
+        assert_eq!(g.players[0].life - life, 3 * person as i32);
     }
 }

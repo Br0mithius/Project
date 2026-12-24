@@ -189,7 +189,11 @@ impl GuiApp {
             ui.selectable_value(&mut st.kind, KindFilter::All, "All");
             ui.selectable_value(&mut st.kind, KindFilter::Commander, "Commander archetypes");
             ui.selectable_value(&mut st.kind, KindFilter::Traits, "Set traits");
-            ui.separator();
+            if Self::narrow(ui) {
+                ui.end_row();
+            } else {
+                ui.separator();
+            }
             ui.label("Sort by:");
             ui.selectable_value(&mut st.by_deck, false, "Pool fit");
             ui.selectable_value(&mut st.by_deck, true, "Deck fit");

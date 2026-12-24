@@ -439,4 +439,37 @@ policy_ab	99901	99903	BODY_MANA (bit 76, local; author): John one seat, mana of 
 policy_ab	99901	99901	BODY_MANA with 1.0 and 3.0 a point (author): John one seat, 4k	2026-12-23	-0.222 +- 0.149, -0.508 +- 0.166; dropped
 checked	9558	9558	SIM 70 (author): checked build, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	783	784	SIM 70 (author): checked human_fuzz 2 x 300, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer and league decks	2026-12-23	0 failures
+pod_compare	50001	50002	methodology audit: timing and identity of skipped games	2026-12-23	identical, 2.3x faster
+baseline	50003	50003	methodology audit: log-hash identity of PR 235	2026-12-23	identical
+baseline	50020	50020	methodology audit: archenemy focus profile, old and rebuilt opponents	2026-12-23	8 real games allow any focus from about 1.3 up
+pod_compare	50011	50016	methodology audit: 106 swaps in 5 scenarios	2026-12-23	focus rescales, opponents re-rank (FINDINGS 23 Dec); 50014 unused
+pod_compare	50031	50033	methodology audit: 39 swaps with the look-ahead bot in one seat	2026-12-23	same ranking as the standard bot
+pod_compare	33101	33101	PR 235 (reviewer): Thanos 75 and 10 variants, 4k, vs main 6842be2f	2026-12-23	identical, 211 s to 93 s
+measure_commander	33102	33102	PR 235 (reviewer): Thanos 75, 45 names, 400 games, vs main 6842be2f	2026-12-23	identical, 116 s to 57 s
+identity	7829	7830	PR 235 (reviewer): 5k league and 5k peer logs vs main 6842be2f	2026-12-23	identical
+baseline	45001	45001	SIM 69 (author): opponents rebuilt from cards they can own, exploration	2026-12-23	research/opponent_decks_2026-12-23.md
+pod_compare	45002	45009	SIM 69/70 (author): screens of the rebuilt opponents (selection)	2026-12-23	Will 200 lists, others 16 each
+baseline	45010	45010	SIM 72 (author): league strength before, and with a first Javi list	2026-12-23	Brom Dec 17 list 50.2, Will 50.1
+pod_compare	45011	45012	SIM 72 (author): Dec 17 list on the table mix and Will/Will/Drake, before	2026-12-23	focus 1.3: 20.3 and 12.4
+pod_compare	45013	45013	SIM 72 (author): screen of Javi's Elf lists (selection)	2026-12-23	
+baseline	45014	45014	SIM 72 (author): league strength of the final decks, and with the stress-test Will and Drake	2026-12-23	Brom 71.0, Will 15.6; stress Will 58, Drake 38
+pod_compare	45015	45017	SIM 72 (author): Dec 17 list on the table mix, Will/Will/Drake and the stress test, final decks	2026-12-23	focus 1.3: 45.2, 36.3, 23.2
+baseline	45018	45018	SIM 72 decks on the look-ahead branch 62cf854b (author): all seats look ahead or none	2026-12-23	Will 14.2 vs 16.0, 1,000 games
+policy_ab	45019	45019	SIM 72 decks on the look-ahead branch 62cf854b (author): only Will looks ahead	2026-12-23	table +7.0 +- 2.4, peer field -0.3 +- 0.6, 300 games each
+identity	7825	7826	SIM 70 at da6c708 (reviewer): league and peer logs vs main cb757a2	2026-12-23	0 of 10k change in each
+gate	1128	1129	SIM 70 at da6c708 (reviewer): Thanos 75 paired gate vs main cb757a2	2026-12-23	+0.15 and +0.32, the same on main
+hero	9530	9530	SIM 70 at da6c708 (reviewer): Thanos 75 hero vs main cb757a2	2026-12-23	18.82 vs 18.82
+hero	9531	9531	SIM 70 at da6c708 (reviewer): Thanos 75 with the five changed cards, league field, 20k vs main cb757a2	2026-12-23	22.50 vs 22.50, 0 logs change
+policy_ab	99904	99905	CMDR_ADVENTURE (bit 76; author): Andrew one seat without the rule, 6k a field	2026-12-23	-0.412 +- 0.117, -0.185 +- 0.106
+checked	9559	9559	SIM 71 (author): checked build, Thanos 75 with Captain America, Supper for Spiders, Rise of the Dark Realms, The Theorist and Bilbo as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
+fuzz	785	786	SIM 71 (author): checked human_fuzz 2 x 300, the same list and league decks	2026-12-23	0 failures
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
+pod_compare	56001	56012	next card-value campaign CLAIM: Thanos table weight 30% or 50%, draft against draft on the Brom table mix (56001-56006) and the stress table (56007-56012)	2026-12-23	
+pod_compare	48001	48005	SIM 72 at af07565 (reviewer): Dec 17 list on the table mix (48001/3/4) and the stress test (48002/5)	2026-12-23	42.9, 43.8, 44.2; 21.9, 22.9; 6,000 games each
+baseline	48006	48006	SIM 72 at af07565 (reviewer): league strength of the rebuilt decks, 12,000 games	2026-12-23	Brom 69.4, Drake 34.9, JD 26.1, Will 14.6
+pod_compare	45020	45024	SIM 72 with SIM 71 merged in (author): Dec 17 list on the table mix (45020-22) and the stress test (45023/24)	2026-12-23	43.6, 43.8, 43.0; 22.3, 23.5; 6,000 games each
+identity	503	504	target words read once (author): league and peer logs vs PR 231, 1,500 and 10,000 games each	2026-12-23	all identical
+identity	505	506	static reads (author): league and peer logs vs the change before, 2,500 and 10,000 games each	2026-12-23	all identical
+checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
+timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
+identity	8001	8005	PR 231 (reviewer): league 8001, peer 8002, extra turns deck 8003, copy_bench 8004, verify-copy 8005, vs main 348bf0d	2026-12-23	all identical

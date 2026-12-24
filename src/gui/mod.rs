@@ -129,6 +129,23 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
     ("My pool", &[(Tab::Collection, "My pool")]),
 ];
 
+/// A phone's row of buttons that stays one row however many there are: it scrolls sideways.
+fn scroll_row(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
+    let size = vec2(ui.available_width(), ui.spacing().interact_size.y);
+    ui.allocate_ui(size, |ui| {
+        ScrollArea::horizontal().id_salt(id).show(ui, |ui| {
+            ui.horizontal(add);
+        });
+    });
+}
+
+/// What is different in the web version.
+#[cfg(target_arch = "wasm32")]
+const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimiser) on background \
+    workers: they take longer than in the desktop app, and a phone pauses them when the screen \
+    turns off. Card images come from Scryfall and are kept in this browser; EDHREC and \
+    Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
+
 #[allow(dead_code)]
 const TABS: [(Tab, &str); 11] = [
     (Tab::Build, "Deck Builder"),
@@ -471,8 +488,9 @@ pub struct GuiApp {
     memo: Memo,
     /// The Play tab's game.
     play: play::PlayState,
-    /// The control sizes in use: touch-sized on a phone-width screen (Some(true)).
-    touch_style: Option<bool>,
+    /// The control sizes in use: touch-sized on a phone-width screen (true), and how wide a
+    /// hint may be.
+    touch_style: Option<(bool, u32)>,
     /// The last playtest lab report against my next table.
     lab_table: Option<crate::lab::LabReport>,
     /// Show the table report (when both exist).
@@ -1398,9 +1416,41 @@ impl GuiApp {
         }
     }
 
-    /// The Settings menu: card images, ratings data, zoom, readability.
-    #[allow(unused_variables)]
+    /// The Settings button. Its menu stays open while things in it are changed, until a click
+    /// beside it.
+    fn settings_button(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let stay = egui::containers::menu::MenuConfig::new()
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        egui::containers::menu::MenuButton::new("Settings")
+            .config(stay)
+            .ui(ui, |ui| self.settings_menu(ui, acts));
+    }
+
+    /// The Settings menu. It never grows past the window and scrolls when it's longer, so at
+    /// a large text size the control that set it stays in reach.
     fn settings_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let screen = ui.ctx().content_rect();
+        ui.set_max_width((screen.width() - 24.0).min(460.0));
+        let height = (screen.height() - 70.0).max(120.0);
+        ScrollArea::vertical()
+            .id_salt("settings_menu")
+            .max_height(height)
+            // (Else a popup's own limit, about 400 px, cuts it short.)
+            .min_scrolled_height(height)
+            .show(ui, |ui| self.settings_items(ui, acts));
+    }
+
+    /// What the Settings menu holds: card images, ratings data, zoom, readability.
+    #[allow(unused_variables)]
+    fn settings_items(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        // A phone gets - and + instead of sliders: a swipe that began on a slider changed it.
+        let narrow = Self::narrow(ui);
+        #[cfg(target_arch = "wasm32")]
+        if Self::narrow(ui) {
+            // On a computer this note is on the header's "web preview" label.
+            ui.label(RichText::new(WEB_NOTE).small().weak());
+            ui.separator();
+        }
         if ui.button("Import my pool from Mana Mixer...").clicked() {
             self.tab = Tab::Collection;
             ui.close();
@@ -1505,28 +1555,49 @@ impl GuiApp {
         }
         ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
             ui.label("Zoomed card size");
-            if ui.add(egui::Slider::new(&mut self.settings.zoom_width, 260.0..=620.0)).changed() {
+            let v = &mut self.settings.zoom_width;
+            let changed = if narrow {
+                stepper(ui, v, 260.0..=620.0, 20.0, |v| format!("{:.0}", v))
+            } else {
+                ui.add(egui::Slider::new(v, 260.0..=620.0)).changed()
+            };
+            if changed {
                 self.save_settings();
             }
         });
         ui.separator();
         ui.label(RichText::new("Readability").strong());
-        ui.horizontal(|ui| {
+        let size = ui.horizontal_wrapped(|ui| {
             ui.label("Text and controls size");
+            if narrow {
+                ui.end_row();
+                if stepper(ui, &mut self.settings.text_scale, 0.8..=1.8, 0.1, |v| format!("{:.0}%", v * 100.0)) {
+                    ui.ctx().set_zoom_factor(self.settings.text_scale);
+                    self.save_settings();
+                }
+                return;
+            }
+            // The new size applies when the slider is let go: applied during the drag, it moved
+            // the slider under the finger and the value ran away.
+            let id = egui::Id::unique("text_scale_drag");
+            let mut v = ui.data(|d| d.get_temp(id)).unwrap_or(self.settings.text_scale);
             let r = ui.add(
-                egui::Slider::new(&mut self.settings.text_scale, 0.8..=1.8)
+                egui::Slider::new(&mut v, 0.8..=1.8)
                     .step_by(0.05)
                     .custom_formatter(|v, _| format!("{:.0}%", v * 100.0)),
             );
-            if r.changed() {
-                ui.ctx().set_zoom_factor(self.settings.text_scale);
-            }
             if r.drag_stopped() || (r.changed() && !r.dragged()) {
+                ui.data_mut(|d| d.remove::<f32>(id));
+                self.settings.text_scale = v;
+                ui.ctx().set_zoom_factor(v);
                 self.save_settings();
+            } else if r.dragged() {
+                ui.data_mut(|d| d.insert_temp(id, v));
             }
-        })
-        .response
-        .on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
+        });
+        if !narrow {
+            size.response.on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
+        }
         if ui
             .checkbox(&mut self.settings.high_contrast, "High-contrast text (brighter notes and hints)")
             .changed()
@@ -1536,7 +1607,13 @@ impl GuiApp {
         }
         ui.separator();
         ui.label("Card size in lists");
-        if ui.add(egui::Slider::new(&mut self.settings.card_width, 100.0..=240.0)).changed() {
+        let v = &mut self.settings.card_width;
+        let changed = if narrow {
+            stepper(ui, v, 100.0..=240.0, 10.0, |v| format!("{:.0}", v))
+        } else {
+            ui.add(egui::Slider::new(v, 100.0..=240.0)).changed()
+        };
+        if changed {
             self.save_settings();
         }
     }
@@ -1557,7 +1634,7 @@ impl GuiApp {
                     });
                 }
             });
-            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            self.settings_button(ui, acts);
             if self.play.on_table() {
                 let label = if self.play.side_open { "Close log" } else { "Game & log" };
                 if ui.selectable_label(self.play.side_open, label).clicked() {
@@ -1574,31 +1651,28 @@ impl GuiApp {
         }
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
         ui.horizontal_wrapped(|ui| {
-            let title = if Self::narrow(ui) {
-                "League Deck Optimizer"
+            let narrow = Self::narrow(ui);
+            if narrow {
+                // Phone: session, deck name, Deck menu and Settings share one row; the
+                // app's name is on the home screen icon and the page title.
+                ui.spacing_mut().item_spacing.x = 6.0;
             } else {
-                "Commander League Deck Optimizer"
-            };
-            ui.label(RichText::new(title).heading().strong().color(Color32::from_rgb(255, 205, 80)));
-            #[cfg(target_arch = "wasm32")]
-            ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
-                .on_hover_text(
-                    "The web version runs long jobs (Lab, card power, optimiser) on background \
-                     workers: they take longer than in the desktop app, and a phone pauses them \
-                     when the screen turns off. Card images come from Scryfall and are kept in \
-                     this browser; EDHREC and Playgroup.gg ratings are desktop-only. Your pool, \
-                     decks and settings are kept in this browser.",
+                ui.label(
+                    RichText::new("Commander League Deck Optimizer")
+                        .heading()
+                        .strong()
+                        .color(Color32::from_rgb(255, 205, 80)),
                 );
-            if Self::narrow(ui) {
-                // Phone: Settings fits on the title row, keeping the deck row short.
-                ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
-                ui.end_row();
-            } else {
+                #[cfg(target_arch = "wasm32")]
+                ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
+                    .on_hover_text(WEB_NOTE);
                 ui.separator();
             }
             // Session picker.
             let current = league::session(self.rules.session);
             let label = match current {
+                Some(s) if narrow => format!("Session {}", s.number),
+                None if narrow => "Custom".to_string(),
                 Some(s) => {
                     let (size, single) = s.deck_rules();
                     format!(
@@ -1613,7 +1687,7 @@ impl GuiApp {
             };
             egui::ComboBox::from_id_salt("session")
                 .selected_text(label)
-                .width(300.0)
+                .width(if narrow { 96.0 } else { 300.0 })
                 .show_ui(ui, |ui| {
                     let next = league::upcoming_session().number;
                     for s in &league::SESSIONS {
@@ -1631,14 +1705,12 @@ impl GuiApp {
                         }
                     }
                 });
-            if Self::narrow(ui) {
-                // Phone: the deck name and one Deck menu (save, open, new, undo, export), so
-                // the bar takes two short rows instead of five.
-                ui.end_row();
+            if narrow {
+                // Phone: the deck name and one Deck menu (save, open, new, undo, export).
                 ui.add(
                     egui::TextEdit::singleline(&mut self.deck_name)
                         .hint_text("Deck name")
-                        .desired_width((ui.available_width() - 100.0).max(100.0)),
+                        .desired_width((ui.available_size_before_wrap().x - 162.0).max(80.0)),
                 );
                 ui.menu_button("Deck ▾", |ui| {
                     if ui.button("Save").clicked() {
@@ -1656,6 +1728,7 @@ impl GuiApp {
                     }
                     ui.menu_button("Export", |ui| self.export_menu(ui, acts));
                 });
+                self.settings_button(ui, acts);
                 return;
             }
             ui.separator();
@@ -1672,7 +1745,7 @@ impl GuiApp {
                 acts.push(Action::Undo);
             }
             ui.menu_button("Export", |ui| self.export_menu(ui, acts));
-            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            self.settings_button(ui, acts);
         });
         ui.add_space(2.0);
         // Sections, then the current section's pages.
@@ -1685,6 +1758,8 @@ impl GuiApp {
         ui.horizontal_wrapped(|ui| {
             if Self::narrow(ui) {
                 ui.spacing_mut().item_spacing.x = 2.0;
+                // Five sections on one row down to 360 px.
+                ui.spacing_mut().button_padding.x = 9.0;
             }
             for (i, (name, pages)) in GROUPS.iter().enumerate() {
                 let sel = i == current;
@@ -1701,19 +1776,23 @@ impl GuiApp {
         });
         let pages = GROUPS[current].1;
         if pages.len() > 1 {
-            ui.horizontal_wrapped(|ui| {
+            let mut tabs = |ui: &mut Ui| {
                 ui.add_space(4.0);
                 for (t, label) in pages {
                     let sel = self.tab == *t;
                     let text = RichText::new(*label).size(page_size);
-                    if ui
-                        .selectable_label(sel, if sel { text.strong() } else { text })
-                        .clicked()
-                    {
+                    let r = ui.selectable_label(sel, if sel { text.strong() } else { text });
+                    if r.clicked() {
                         self.tab = *t;
+                        r.scroll_to_me(Some(Align::Center));
                     }
                 }
-            });
+            };
+            if Self::narrow(ui) {
+                scroll_row(ui, "pages", tabs);
+            } else {
+                ui.horizontal_wrapped(|ui| tabs(ui));
+            }
         }
     }
 
@@ -1736,7 +1815,7 @@ impl GuiApp {
             let frac = (total as f32 / size.max(1) as f32).min(1.0);
             ui.add(
                 egui::ProgressBar::new(frac)
-                    .desired_width(150.0)
+                    .desired_width(ui.available_width().min(150.0))
                     .text(format!("{}/{} cards", total, size)),
             );
             if errors.is_empty() {
@@ -2304,7 +2383,9 @@ impl GuiApp {
         let narrow = Self::narrow(ui);
         // Commander row.
         ui.horizontal(|ui| {
-            let cmd_w = 118.0;
+            // A small phone, or a phone at a large text size: a smaller card leaves room for
+            // the buttons beside it.
+            let cmd_w = if ui.available_width() < 320.0 { 72.0 } else { 118.0 };
             let commanders: Vec<String> = self.deck.commanders().into_iter().cloned().collect();
             if commanders.is_empty() {
                 let (rect, resp) = ui.allocate_exact_size(card_size(cmd_w), Sense::click());
@@ -2397,7 +2478,11 @@ impl GuiApp {
                     ui.separator();
                     ui.selectable_value(&mut self.settings.visual_deck, true, "Cards");
                     ui.selectable_value(&mut self.settings.visual_deck, false, "List");
-                    ui.separator();
+                    if Self::narrow(ui) {
+                        ui.end_row();
+                    } else {
+                        ui.separator();
+                    }
                     ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
                     let before = self.settings.group_by_job;
                     ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
@@ -2444,8 +2529,13 @@ impl GuiApp {
         ui.separator();
         // Basic land controls.
         if let Some(id) = self.deck.identity(&self.db) {
+            let narrow = Self::narrow(ui);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Basic lands:").strong());
+                if narrow {
+                    ui.spacing_mut().item_spacing.x = 5.0;
+                } else {
+                    ui.label(RichText::new("Basic lands:").strong());
+                }
                 for i in id.indices() {
                     let name = BASIC_FOR_COLOR[i];
                     let n = self.deck.count_of(name);
@@ -2454,14 +2544,16 @@ impl GuiApp {
                     // can wrap it to the next line (a plain group can't wrap: its width isn't
                     // known before it is drawn, and on a phone the row ran off the screen).
                     let h = ui.spacing().interact_size.y;
-                    ui.allocate_ui(vec2(if Self::narrow(ui) { 190.0 } else { 165.0 }, h), |ui| ui.horizontal(|ui| {
+                    ui.allocate_ui(vec2(if narrow { 114.0 } else { 165.0 }, h), |ui| ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(format!(" {} ", COLORS[i]))
                                 .background_color(fill)
                                 .color(text)
                                 .strong(),
                         );
-                        ui.label(format!("{} {}", n, name));
+                        // On a phone the coloured letter names the land, so three fit a row.
+                        ui.label(if narrow { n.to_string() } else { format!("{} {}", n, name) })
+                            .on_hover_text(name);
                         if step_button(ui, "-").on_hover_text(format!("One {} fewer", name)).clicked() {
                             acts.push(Action::Remove(name.into(), 1));
                         }
@@ -2469,7 +2561,9 @@ impl GuiApp {
                             acts.push(Action::Add(name.into(), 1));
                         }
                     }));
-                    ui.add_space(8.0);
+                    if !narrow {
+                        ui.add_space(8.0);
+                    }
                 }
                 let st = analysis::stats(&self.deck, &self.db);
                 let (lo, hi) = analysis::land_range(&self.rules);
@@ -3319,17 +3413,16 @@ impl GuiApp {
                 t
             }
         };
-        ui.horizontal_wrapped(|ui| {
-            page_title(ui, "Playtest lab");
-            ui.separator();
+        let narrow = Self::narrow(ui);
+        let mut views = |ui: &mut Ui| {
             for (v, label) in [
                 (lab_extra::LabView::Deck, "Deck lab"),
-                (lab_extra::LabView::Power, "Measured card power"),
-                (lab_extra::LabView::Synergy, "Card synergy test"),
+                (lab_extra::LabView::Power, if narrow { "Card power" } else { "Measured card power" }),
+                (lab_extra::LabView::Synergy, if narrow { "Synergy" } else { "Card synergy test" }),
                 (lab_extra::LabView::Optimise, "Optimise"),
             ] {
                 let sel = self.lab_view == v;
-                let text = RichText::new(label).size(15.0);
+                let text = RichText::new(label).size(if narrow { 14.0 } else { 15.0 });
                 let text = if sel {
                     text.strong().color(Color32::from_rgb(255, 205, 80))
                 } else {
@@ -3339,7 +3432,17 @@ impl GuiApp {
                     self.lab_view = v;
                 }
             }
-        });
+        };
+        if narrow {
+            // The page tab above already says "Lab".
+            scroll_row(ui, "lab_views", views);
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                page_title(ui, "Playtest lab");
+                ui.separator();
+                views(ui);
+            });
+        }
         match self.lab_view {
             lab_extra::LabView::Power => return self.power_view(ui, acts),
             lab_extra::LabView::Synergy => return self.synergy_view(ui, acts),
@@ -3432,6 +3535,13 @@ impl GuiApp {
             }
             });
             ui.end_row();
+            if WEB && narrow {
+                ui.label(
+                    RichText::new("In a browser a quick lab takes about 7 minutes on a computer and longer on a phone. Keep the screen on.")
+                        .small()
+                        .weak(),
+                );
+            }
             ui.label(RichText::new("Card power").strong()).on_hover_text("Measures each card against a vanilla creature of its cost; the builder trusts these results most");
             ui.horizontal_wrapped(|ui| {
             if let Some(job) = &self.measure_job {
@@ -3472,7 +3582,7 @@ impl GuiApp {
             ui.end_row();
             ui.label(RichText::new("Automatically").strong()).on_hover_text("A lab run started for you when the commander changes or the deck is auto-built");
             ui.horizontal_wrapped(|ui| {
-            ui.label("When I pick a commander or auto-build, run");
+            ui.label(if narrow { "After a new commander or auto-build:" } else { "When I pick a commander or auto-build, run" });
             let before = self.settings.lab_auto;
             egui::ComboBox::from_id_salt("lab_auto")
                 .selected_text(self.settings.lab_auto.label())
@@ -5304,7 +5414,7 @@ impl GuiApp {
 
     fn collection_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         page_title(ui, "My league pool");
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(format!(
                 "{} cards ({} different).",
                 self.coll.total(),
@@ -5406,6 +5516,44 @@ impl GuiApp {
             });
     }
 
+    /// One card of the pool on a phone: the mana cost and trade value keep their place at the
+    /// right edge, and a long name is cut short instead of pushing them off the screen.
+    fn pool_row(&mut self, ui: &mut Ui, name: &str, n: u32, acts: &mut Vec<Action>) {
+        let card = self.db.get(name).cloned();
+        let size = vec2(ui.available_width(), ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+            if step_button(ui, " - ").clicked() {
+                acts.push(Action::Own(name.to_string(), -1));
+            }
+            ui.label(RichText::new(n.to_string()).monospace());
+            if step_button(ui, " + ").clicked() {
+                acts.push(Action::Own(name.to_string(), 1));
+            }
+            let Some(c) = card else {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(format!("{} (not in card database)", name)).color(Color32::YELLOW),
+                    )
+                    .truncate(),
+                );
+                return;
+            };
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.label(RichText::new(format!("{} VP", league::vp_value(&c))).small())
+                    .on_hover_text(format!("{} · trades in for {} VP", c.rarity, league::vp_value(&c)));
+                cost_widget(ui, &c.mana_cost, 14.0);
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    let text = RichText::new(name).color(cards::lighten_for_text(cards::frame_color(&c)));
+                    let resp = ui.add(egui::Label::new(text).truncate().sense(Sense::click()));
+                    let resp = self.with_zoom(resp, &c, None);
+                    if resp.clicked() {
+                        acts.push(Action::Select(name.to_string()));
+                    }
+                });
+            });
+        });
+    }
+
     /// My pool: every card owned, with - and + to change the count.
     fn collection_list(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let mut rows: Vec<(String, u32)> = self
@@ -5419,10 +5567,14 @@ impl GuiApp {
             .id_salt("coll_scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                // Phone: rows close together (the buttons are already finger-sized), so a
-                // screen shows about 15 cards instead of 10.
-                let row_gap = if Self::narrow(ui) { 2.0 } else { ui.spacing().item_spacing.y };
-                egui::Grid::new("coll").striped(true).min_col_width(0.0).spacing(vec2(ui.spacing().item_spacing.x, row_gap)).show(ui, |ui| {
+                if Self::narrow(ui) {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    for (name, n) in &rows {
+                        self.pool_row(ui, name, *n, acts);
+                    }
+                    return;
+                }
+                egui::Grid::new("coll").striped(true).min_col_width(0.0).show(ui, |ui| {
                     for (name, n) in rows {
                         let card = self.db.get(&name).cloned();
                         if step_button(ui, " - ").on_hover_text(format!("Remove one {}", name)).clicked() {
@@ -5537,8 +5689,11 @@ impl eframe::App for GuiApp {
         // least 36 px tall with 8 px between rows (about 44 px per tap target, the usual
         // touch guideline); the desktop keeps its compact sizes.
         let narrow = ctx.content_rect().width() < NARROW_WIDTH;
-        if self.touch_style != Some(narrow) {
-            self.touch_style = Some(narrow);
+        // Hints wrap inside a phone's screen instead of running off its edge, also at a large
+        // text size. (Read here: asking `ctx` inside `global_style_mut` hangs.)
+        let hint = (ctx.content_rect().width() - 28.0).clamp(160.0, 320.0) as u32;
+        if self.touch_style != Some((narrow, hint)) {
+            self.touch_style = Some((narrow, hint));
             ctx.global_style_mut(|s| {
                 if narrow {
                     s.spacing.button_padding = vec2(12.0, 9.0);
@@ -5546,6 +5701,7 @@ impl eframe::App for GuiApp {
                     s.spacing.item_spacing = vec2(8.0, 8.0);
                     s.spacing.icon_width = 20.0;
                     s.spacing.icon_width_inner = 12.0;
+                    s.spacing.tooltip_width = hint as f32;
                 } else {
                     let d = egui::style::Spacing::default();
                     s.spacing.button_padding = vec2(10.0, 5.0);
@@ -5553,6 +5709,7 @@ impl eframe::App for GuiApp {
                     s.spacing.item_spacing = vec2(8.0, 6.0);
                     s.spacing.icon_width = d.icon_width;
                     s.spacing.icon_width_inner = d.icon_width_inner;
+                    s.spacing.tooltip_width = d.tooltip_width;
                 }
             });
             ctx.request_repaint();
@@ -5609,6 +5766,19 @@ impl eframe::App for GuiApp {
         let table = narrow && self.tab == Tab::Play && self.play.on_table() && self.play.in_game();
         if !table {
         Panel::bottom("status").show(ui, |ui| {
+            if narrow {
+                // Phone: the message gets the whole width, up to two lines (image counts are
+                // in Settings).
+                let mut job = egui::text::LayoutJob::simple(
+                    self.status.clone(),
+                    egui::TextStyle::Body.resolve(ui.style()),
+                    Color32::from_rgb(200, 220, 255),
+                    ui.available_width(),
+                );
+                job.wrap.max_rows = 2;
+                ui.add(egui::Label::new(job)).on_hover_text(&self.status);
+                return;
+            }
             // Right-hand details first, so the status message gets the rest of the row and is
             // cut short (full text on hover) instead of running underneath them.
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -5866,6 +6036,37 @@ pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui:
     }
 }
 
+/// A setting's value between - and + buttons, `step` at a time. True when it changed.
+fn stepper(
+    ui: &mut Ui,
+    v: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    step: f32,
+    show: impl Fn(f32) -> String,
+) -> bool {
+    let old = *v;
+    ui.horizontal(|ui| {
+        // Filled: a menu's own buttons have no background until touched.
+        let fill = Color32::from_gray(58);
+        let button = |t: &str| egui::Button::new(t.to_string()).fill(fill).min_size(vec2(40.0, 36.0));
+        if ui.add(button("-")).clicked() {
+            *v = stepped(old, -step, &range);
+        }
+        ui.label(show(old));
+        if ui.add(button("+")).clicked() {
+            *v = stepped(old, step, &range);
+        }
+    });
+    *v != old
+}
+
+/// The next multiple of `step` in its direction (113 and +10 -> 120), within the range.
+fn stepped(v: f32, step: f32, range: &std::ops::RangeInclusive<f32>) -> f32 {
+    let n = v / step.abs();
+    let n = if step > 0.0 { (n + 0.01).floor() + 1.0 } else { (n - 0.01).ceil() - 1.0 };
+    (n * step.abs()).clamp(*range.start(), *range.end())
+}
+
 /// A small - or + button: compact on the desktop, finger-sized on a phone.
 fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     if GuiApp::narrow(ui) {
@@ -5891,4 +6092,22 @@ pub(super) fn text_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
         ui.horizontal_wrapped(add).inner
     })
     .inner
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_step_lands_on_the_next_round_value_and_stays_in_range() {
+        assert_eq!(stepped(100.0, 20.0, &(100.0..=240.0)), 120.0);
+        assert_eq!(stepped(113.0, 10.0, &(100.0..=240.0)), 120.0);
+        assert_eq!(stepped(113.0, -10.0, &(100.0..=240.0)), 110.0);
+        assert_eq!(stepped(100.0, -10.0, &(100.0..=240.0)), 100.0);
+        let mut v = 0.8f32;
+        for want in [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.8] {
+            v = stepped(v, 0.1, &(0.8..=1.8));
+            assert!((v - want).abs() < 0.001, "{v} is not {want}");
+        }
+    }
 }
