@@ -6,7 +6,8 @@ name: tests
 # Notes and result logs are skipped: no build, test or game here reads them. The list stays
 # short on purpose: cards, decks, scripts and research/data all still run everything (GitHub
 # reads only the first files of a very large change, so a folder that can bring hundreds of
-# files must not be ignored).
+# files must not be ignored). A pull request of notes still gets files.yml: seconds, to see that
+# no file the release needs was deleted.
 on:
   push:
     branches: [main]
