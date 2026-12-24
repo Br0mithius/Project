@@ -7,6 +7,14 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
+    # The gate plays the engine without the app (examples/baseline.rs), so a pull request that
+    # changes only screens or notes can't move it.
+    paths-ignore:
+      - "**.md"
+      - research/audit/**
+      - research/metrics/*.tsv
+      - src/gui/**
+      - web/**
 
 permissions:
   contents: read
