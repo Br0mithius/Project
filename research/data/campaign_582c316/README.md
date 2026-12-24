@@ -243,13 +243,16 @@ swaps); the gate is read paired, so the list cancels but for noise. Rows keep th
 export, as planned. The measurements stay in `results.tsv` for later use.
 
 ### Where it went wrong (read after the verdict, so leads and not findings)
-- Smaug, Wicked Worm (Will's commander) builds are 8.6 points worse, over all seeds; without him the panel mean would be about +0.5.
-  Kykar, The Lord of the Eagles and King T'Challa lose about 3 each; Tatyova, Black Widow and Spider-Woman gain 3 to 4.
+- Smaug, Wicked Worm (Will's commander) builds are 8.1 ± 0.6 points worse over the 8 seeds; without him the panel mean would be about +0.5.
+  Kykar, The Lord of the Eagles and King T'Challa lose about 3 each; Tatyova, Black Widow and Spider-Woman gain about 3.
 - Smaug's own rows come from Will's rebuilt list only: stage 1, table games only, no older rows, no stage 2. Their median error
   is 0.46 (main's: 0.20), just under the 0.6 at which the builder lets a commander's own rows lead. So one noisy round, on
-  30% of the referee, chose his deck: out went his best cheap creatures and wipes, in came expensive creatures.
+  30% of the referee, chose his deck: out went mana rocks (Mind Stone, Hedron Archive, Worn Powerstone), wipes and
+  some cheap creatures; in came mostly expensive creatures, and a few cheap ones.
   The league decks' change of 01:00 made that possible; the review noted that these rows matter for building those commanders,
   and nobody checked how much.
+- The reviewer rebuilt only his decks (seeds 1001-1004, SIM 84, against main's values): N -8.9 ± 1.1, N without Will's rows
+  -1.9 ± 0.8, N without any league rows -0.1 ± 0.6. So his own rows cost about 7 points.
 - For a next try, on fresh seeds and with its own rule written first: leave the league decks' rows out of the export (their
   commanders then use the values pooled over the other decks, or keep main's rows), and nothing else.
 

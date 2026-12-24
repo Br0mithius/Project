@@ -59,6 +59,10 @@ fn main() {
     let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
         let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
         r.attach_ratings(std::path::Path::new(&d));
+        assert!(
+            !r.sim_values.is_empty(),
+            "REF_VALUES: no card values in {d}"
+        );
         r
     });
     let referee = msh_deckbuilder::optimize::Opponents::standard(
@@ -173,10 +177,9 @@ fn main() {
             if pi % part.1 != part.0 {
                 continue;
             }
-            let Some(cmd) = db.get(name) else {
-                eprintln!("{} not in the card database", name);
-                continue;
-            };
+            let cmd = db
+                .get(name)
+                .unwrap_or_else(|| panic!("{name} not in the card database"));
             for s in 0..pools {
                 let seed = msh_deckbuilder::table::name_seed(&cmd.name)
                     ^ (s * 0x51ED)

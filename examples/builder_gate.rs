@@ -48,6 +48,10 @@ fn main() {
     let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
         let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
         r.attach_ratings(std::path::Path::new(&d));
+        assert!(
+            !r.sim_values.is_empty(),
+            "REF_VALUES: no card values in {d}"
+        );
         r
     });
     let referee = Opponents::standard(&dir, ref_db.as_ref().unwrap_or(&db), &rules);
