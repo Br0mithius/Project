@@ -53,6 +53,9 @@ mod human_menu_tests;
 mod human_tests;
 pub mod lab;
 pub mod layers;
+pub mod learned;
+#[cfg(test)]
+mod learned_tests;
 pub mod library;
 pub mod opening;
 pub mod priority;

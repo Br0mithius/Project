@@ -3,6 +3,7 @@
 //! `<tables>` is a mix file as `pod_compare --mix` reads it (each line its share of the games),
 //! or a comma-separated list of deck files to draw opponents from. One line per hero and flag:
 //! base win rate, gain and standard error in win-rate points.
+//! `OPPONENT_FLAGS=<part of a deck's path>=<flags>` gives an opponent flags of its own.
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::playtest::Prepared;
@@ -18,7 +19,18 @@ fn main() {
     let (games, seed): (u32, u64) = (a[1].parse().unwrap(), a[2].parse().unwrap());
     let mut rules = msh_deckbuilder::league::app_rules(dir, None);
     rules.focus_us = a[3].parse().unwrap();
+    let theirs: Option<(String, u128)> = std::env::var("OPPONENT_FLAGS").ok().map(|v| {
+        let (name, f) = v.rsplit_once('=').expect("<deck>=<flags>");
+        (name.into(), f.parse().expect("flags"))
+    });
     let load = |f: &str| Prepared::new(&Deck::load(Path::new(f.trim()), &db).expect(f), &db);
+    let opponent = |f: &str| {
+        let mut d = load(f);
+        if let Some((_, flags)) = theirs.as_ref().filter(|t| f.contains(&t.0)) {
+            d.ai_flags = *flags;
+        }
+        d
+    };
     let tables: Vec<(f64, Vec<String>)> = if a[4].ends_with(".tsv") {
         std::fs::read_to_string(&a[4])
             .unwrap()
@@ -36,7 +48,7 @@ fn main() {
     let total: f64 = tables.iter().map(|t| t.0).sum();
     let fields: Vec<(f64, Vec<Prepared>)> = tables
         .iter()
-        .map(|(w, t)| (w / total, t.iter().map(|f| load(f)).collect()))
+        .map(|(w, t)| (w / total, t.iter().map(|f| opponent(f)).collect()))
         .collect();
     let flags: Vec<u128> = a[6..].iter().map(|f| f.parse().expect("flags")).collect();
     for hero in a[5].split(',') {

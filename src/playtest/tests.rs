@@ -4958,8 +4958,8 @@ fn ai_uses_abilities_that_work_from_the_hand() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 4, 'G');
     let drake = put(&mut g, 1, 2);
-    // (`CREATURES_FIRST` would cast the Sower.)
-    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
+    // (`CREATURES_FIRST` and the learned pilot would cast the Sower.)
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST | ai::exp::LEARNED;
     g.players[0].hand = vec![1];
     ai::main_phase(&mut g, 0, false);
     assert!(g.idx(drake).is_none(), "{{3}}{{G}}, discard Sureshot Sower");
