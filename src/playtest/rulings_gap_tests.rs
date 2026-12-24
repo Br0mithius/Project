@@ -132,12 +132,46 @@ fn a_frozen_sculpture_makes_no_mana() {
     let (mut g, t) = vraska(&d);
     untap(&mut g);
     assert!(g.can_pay(0, &Mana::generic(1)));
+    // Losing them by another effect is the same.
+    let i = at(&g, t);
+    g.perms[i].no_abilities = true;
+    assert!(!g.can_pay(0, &Mana::generic(1)));
+    g.perms[i].no_abilities = false;
+    assert!(g.can_pay(0, &Mana::generic(1)));
     let i = g.enter_card(1, 8, 1, false).unwrap();
     g.perms[i].attached = Some(t);
     g.recalc();
     untap(&mut g);
     assert!(perm(&g, t).blank && !g.can_pay(0, &Mana::generic(1)), "{:?}", g.log);
     assert!(g.cond_holds(&Cond::Treasures(1), 0, None), "a Treasure still");
+}
+
+/// Rok-Tahk gives your creatures "{T}: Add {G}{G}": a Sculpture tapped for that isn't sacrificed,
+/// whether the bot pays with it or a player taps it.
+#[test]
+fn a_sculpture_tapped_for_green_stays() {
+    let more = [
+        db().get("Vraska, Soul of Stone").unwrap().clone(),
+        super::trk_tests::trk().get("Rok-Tahk, Budding Scientist").unwrap().clone(),
+    ];
+    let d = super::trk_tests::deck_and(&[], more.to_vec());
+    for by_hand in [false, true] {
+        let (mut g, t) = vraska(&d);
+        put(&mut g, 0, 8);
+        g.ext.later.on = true;
+        untap(&mut g);
+        for x in g.perms.iter_mut().filter(|x| x.id != t) {
+            x.tapped = true;
+        }
+        if by_hand {
+            super::human_tests::human(&mut g, |_, _| super::human::Answer::Auto);
+            g.human_tap(0, t, 4);
+        } else {
+            assert!(g.pay(0, &Mana::generic(2)), "{:?}", g.log);
+        }
+        settle(&mut g);
+        assert!(g.idx(t).is_some_and(|i| g.perms[i].tapped), "{by_hand}: {:?}", g.log);
+    }
 }
 
 // ---- Types until end of turn.

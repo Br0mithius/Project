@@ -247,11 +247,17 @@ impl<'a> Game<'a> {
         }) {
             return true;
         }
-        if pl.command.iter().any(|&(k, _)| instant(&pl.cards[k as usize]))
+        // (An Adventure may be cast from the command zone and exile too, CR 716.3d; of
+        // an opponent's card in exile only the front face.)
+        let other_face = |c: &SimCard| c.back_castable() && back_instant(c);
+        if pl.command.iter().any(|&(k, _)| {
+            let c = &pl.cards[k as usize];
+            instant(c) || other_face(c)
+        })
             || pl.adventure.iter().any(|&k| instant(&pl.cards[k as usize]))
             || pl.playable.iter().any(|x| {
                 let c = self.card(x.card);
-                !c.is(T_LAND) && instant(c)
+                !c.is(T_LAND) && instant(c) || x.card.0 as usize == p && other_face(c)
             })
         {
             return true;

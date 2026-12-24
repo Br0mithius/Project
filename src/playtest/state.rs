@@ -4338,6 +4338,20 @@ impl<'a> Game<'a> {
         self.with_sources(p, |raw| self.sources_for(raw, p))
     }
 
+    /// Rok-Tahk's 'Creatures you control have "{T}: Add {G}{G}"'.
+    fn creatures_tap_for_green(&self, p: usize) -> bool {
+        self.statics(p, None, "creatures you control have \"{t}: add {g}{g}.\"") > 0
+    }
+
+    /// Whether making mana with permanent `i` sacrifices it: a Treasure, unless it is a creature
+    /// tapped for Rok-Tahk's {G}{G} (which `sources` offers in place of its own ability).
+    pub(super) fn sacrificed_for_mana(&self, i: usize) -> bool {
+        let x = &self.perms[i];
+        x.tok == Tok::Lotus
+            || x.is_treasure()
+                && !(x.is_creature() && self.creatures_tap_for_green(x.ctrl as usize))
+    }
+
     /// `f` of player `p`'s sources before asking what is being paid for: the remembered ones
     /// while `SourcesMemo` is on.
     fn with_sources<T>(&self, p: usize, f: impl FnOnce(&[RawSource]) -> T) -> T {
@@ -4436,9 +4450,8 @@ impl<'a> Game<'a> {
                 (n > 0).then_some((y.attached?, n))
             })
             .collect();
-        // Rok-Tahk's 'Creatures you control have "{T}: Add {G}{G}"'; Quark: "you can't
-        // sacrifice Treasure tokens".
-        let gives_green = self.statics(p, None, "creatures you control have \"{t}: add {g}{g}.\"") > 0;
+        // Quark: "you can't sacrifice Treasure tokens".
+        let gives_green = self.creatures_tap_for_green(p);
         let keeps_treasures = self.statics(p, None, "you can't sacrifice treasure tokens") > 0;
         for (i, x) in self.perms.iter().enumerate() {
             if x.ctrl as usize != p {
@@ -5072,7 +5085,7 @@ impl<'a> Game<'a> {
         let mut sac = Vec::new();
         for i in idxs {
             self.named_source(p, self.perms[i].card, self.perms[i].transformed);
-            if self.perms[i].is_treasure() || self.perms[i].tok == Tok::Lotus {
+            if self.sacrificed_for_mana(i) {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
                 .card

@@ -1127,7 +1127,7 @@ impl<'a> Game<'a> {
     fn mana_source_used(&mut self, i: usize) {
         let x = &self.perms[i];
         self.named_source(x.ctrl as usize, x.card, x.transformed);
-        if self.perms[i].is_treasure() || self.perms[i].tok == Tok::Lotus {
+        if self.sacrificed_for_mana(i) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
             self.leave(i, Zone::Graveyard, true);
         } else if let Some((need, ..)) = self.perms[i]

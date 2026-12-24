@@ -94,9 +94,11 @@ pub mod special;
 pub mod state;
 pub mod synergy;
 pub mod targets;
+pub mod textfind;
 #[cfg(test)]
 mod tests;
 
+use textfind::Txt;
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
@@ -263,8 +265,8 @@ fn multi_block_cards(cards: &[SimCard]) -> bool {
             .iter()
             .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
             .any(|a| {
-                a.text.contains("can block an additional")
-                    || a.text.contains("can block any number of creatures")
+                has!(a.text, "can block an additional")
+                    || has!(a.text, "can block any number of creatures")
             })
     })
 }
@@ -2885,6 +2887,7 @@ impl<'a> Game<'a> {
 
     /// The kinds of permanent an activated "sacrifice a ..." cost takes.
     fn sac_types(text: &str) -> u16 {
+        let text = Txt(text);
         // "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned),
         // "sacrifice another creature or planeswalker" (Loot, the Anomaly): either kind.
         let either = text
