@@ -25,6 +25,20 @@ const COLUMNS: [&str; 19] = [
     "synergy", "synergy_se", "tables", "games", "seeds", "sim", "status", "source",
 ];
 
+/// Where every change has to hold up (research/METHODOLOGY.md): a result needs a row at each.
+pub const TABLES: [&str; 2] = ["realistic", "stress"];
+
+/// Two standard errors.
+fn clear(gain: f32, se: f32) -> bool {
+    gain >= 2.0 * se
+}
+
+/// Clearly up at one of the tables at least, and clearly down at none.
+fn holds(tables: impl Iterator<Item = (f32, f32)>) -> bool {
+    let tables: Vec<_> = tables.collect();
+    tables.iter().any(|t| clear(t.0, t.1)) && !tables.iter().any(|t| clear(-t.0, t.1))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// Cards that work with one commander.
@@ -185,14 +199,58 @@ impl Pack {
         self.rows.iter().filter(move |r| r.commander == commander && r.size == size)
     }
 
-    /// Does the pack win more games in `commander`'s deck at `size`? Every table must have
-    /// confirmed it, at least one with a clear gain and none with a clear loss.
+    /// Measured at both of `TABLES`, and every row there is confirmed.
+    fn confirmed_at(&self, commander: &str, size: usize) -> bool {
+        TABLES.iter().all(|t| self.results(commander, size).any(|r| r.table == *t))
+            && self.results(commander, size).all(|r| r.status == Status::Confirmed)
+    }
+
+    /// Does the pack win more games in `commander`'s deck at `size`? Both tables must have
+    /// confirmed it, with a clear gain somewhere and a clear loss nowhere.
     pub fn pays_at(&self, commander: &str, size: usize) -> bool {
         self.kind != Kind::Clash
-            && self.results(commander, size).all(|r| {
-                r.status == Status::Confirmed && r.gain > -2.0 * r.gain_se
-            })
-            && self.results(commander, size).any(|r| r.gain >= 2.0 * r.gain_se)
+            && self.confirmed_at(commander, size)
+            && holds(self.results(commander, size).map(|r| (r.gain, r.gain_se)))
+    }
+
+    /// Do the two sides get in each other's way at `size`? The same rule, for a loss.
+    pub fn clashes_at(&self, commander: &str, size: usize) -> bool {
+        self.kind == Kind::Clash
+            && self.confirmed_at(commander, size)
+            && holds(self.results(commander, size).map(|r| (-r.synergy, r.synergy_se)))
+    }
+
+    /// Is `more` clearly better than `size`, table by table?
+    fn better_at(&self, commander: &str, more: usize, size: usize) -> bool {
+        holds(self.results(commander, more).filter_map(|a| {
+            let b = self.results(commander, size).find(|b| b.table == a.table)?;
+            Some((a.gain - b.gain, a.gain_se.hypot(b.gain_se)))
+        }))
+    }
+
+    fn held(&self, deck: &Deck) -> usize {
+        self.cards().filter(|n| deck.used(n) > 0).count()
+    }
+
+    /// The largest paying size `deck` has reached, and whether with the very cards tested.
+    pub fn playing(&self, commander: &str, deck: &Deck) -> Option<(usize, bool)> {
+        let held = self.held(deck);
+        let size = self.paying_sizes(commander).into_iter().rfind(|&n| n <= held)?;
+        Some((size, self.cards().take(size).all(|n| deck.used(n) > 0)))
+    }
+
+    /// The largest measured clash `deck` holds enough cards for, some from each side.
+    pub fn clash_in(&self, commander: &str, deck: &Deck) -> Option<usize> {
+        let side = |s: &[String]| s.iter().any(|n| deck.used(n) > 0);
+        if !side(&self.core) || !side(&self.support) {
+            return None;
+        }
+        let held = self.held(deck);
+        self.rows
+            .iter()
+            .map(|r| r.size)
+            .filter(|&n| n <= held && self.clashes_at(commander, n))
+            .max()
     }
 
     /// The sizes that pay in `commander`'s deck, smallest first.
@@ -262,9 +320,9 @@ pub struct Change {
     pub deck: Deck,
 }
 
-/// What to change to play `pack` at its smallest paying size (or the next one up). None when
-/// no size pays, the player lacks the cards, the deck is there already, or it has nothing it
-/// can spare.
+/// What to change to play `pack` at its smallest paying size, or, from a size that pays, at
+/// a larger one that is clearly better. None when there is no such size, the player lacks the
+/// cards, or the deck has nothing it can spare.
 pub fn change(
     pack: &Pack,
     deck: &Deck,
@@ -273,8 +331,12 @@ pub fn change(
     rules: &Rules,
 ) -> Option<Change> {
     let with = pack.measured_with(deck.commander.as_deref())?.to_string();
-    let had = pack.cards().filter(|n| deck.used(n) > 0).count();
-    let size = pack.paying_sizes(&with).into_iter().find(|&n| n > had)?;
+    let had = pack.held(deck);
+    let now = pack.playing(&with, deck).map(|p| p.0);
+    let size = pack
+        .paying_sizes(&with)
+        .into_iter()
+        .find(|&n| n > had && now.is_none_or(|at| pack.better_at(&with, n, at)))?;
     let add: Vec<&String> = pack
         .cards()
         .filter(|n| have(n, deck, db, coll, rules) == Have::Owned)
@@ -352,12 +414,17 @@ pub fn problems(packs: &[Pack], db: &CardDb) -> Vec<String> {
             if r.seeds < 8 {
                 say(format!("{}: confirmed on {} seeds, not 8", at, r.seeds));
             }
-            if p.kind == Kind::Clash {
-                if r.synergy > -2.0 * r.synergy_se {
-                    say(format!("{}: a confirmed clash needs a clear loss", at));
+            for t in TABLES {
+                if !p.results(&r.commander, r.size).any(|o| o.table == t) {
+                    say(format!("{}: confirmed without a {} row", at, t));
                 }
-            } else if !p.results(&r.commander, r.size).any(|o| o.gain >= 2.0 * o.gain_se) {
-                say(format!("{}: confirmed without a clear gain at any table", at));
+            }
+            let clear = p.results(&r.commander, r.size).any(|o| match p.kind {
+                Kind::Clash => clear(-o.synergy, o.synergy_se),
+                _ => clear(o.gain, o.gain_se),
+            });
+            if !clear {
+                say(format!("{}: confirmed without a clear result at any table", at));
             }
         }
     }
@@ -390,6 +457,11 @@ mod tests {
         .join("\t")
     }
 
+    /// The same result at both tables.
+    fn both(kind: &str, cards: &str, size: u32, gain: f32) -> Vec<String> {
+        TABLES.iter().map(|t| row(kind, cards, size, gain, t, "confirmed")).collect()
+    }
+
     fn file(rows: &[String]) -> Vec<Pack> {
         parse(&format!("{}\n{}", COLUMNS.join("\t"), rows.join("\n"))).unwrap()
     }
@@ -415,7 +487,10 @@ mod tests {
         let cards = "Vampire Nighthawk|Cloudblazer|Storm, Windrider|Doctor Doom";
         let pays = |rows: &[String]| file(rows)[0].paying_sizes(THANOS);
         let good = row("theme", cards, 3, 2.0, "realistic", "confirmed");
-        assert_eq!(pays(&[good.clone()]), vec![3]);
+        // One table alone is no result, whichever it is.
+        assert!(pays(&[good.clone()]).is_empty());
+        assert!(pays(&[row("theme", cards, 3, 2.0, "peer", "confirmed")]).is_empty());
+        assert_eq!(pays(&both("theme", cards, 3, 2.0)), vec![3]);
         // Even at the second table is fine; a clear loss, a screen or a null there isn't.
         assert_eq!(pays(&[good.clone(), row("theme", cards, 3, -0.3, "stress", "confirmed")]), vec![3]);
         assert!(pays(&[good.clone(), row("theme", cards, 3, -1.5, "stress", "confirmed")]).is_empty());
@@ -423,9 +498,11 @@ mod tests {
         assert!(pays(&[good.clone(), row("theme", cards, 3, 0.1, "stress", "null")]).is_empty());
         assert!(pays(&[row("theme", cards, 3, 9.0, "realistic", "screened")]).is_empty());
         // A clash is never a pack to play.
-        assert!(pays(&[row("clash", cards, 3, 9.0, "realistic", "confirmed")]).is_empty());
+        assert!(pays(&both("clash", cards, 3, 9.0)).is_empty());
         // Sizes are judged apart, and other commanders' rows don't count as this one's.
-        let p = file(&[row("theme", cards, 2, 0.1, "realistic", "null"), good]);
+        let mut rows = both("theme", cards, 3, 2.0);
+        rows.push(row("theme", cards, 2, 0.1, "realistic", "null"));
+        let p = file(&rows);
         assert_eq!(p[0].paying_sizes(THANOS), vec![3]);
         assert!(p[0].paying_sizes("Kwia Vigorbloom").is_empty());
         assert_eq!(p[0].measured_with(Some("Kwia Vigorbloom")), Some(THANOS));
@@ -444,7 +521,7 @@ mod tests {
             .collect();
         assert_eq!(free.len(), 3);
         let cards = format!("Cloudblazer|Doctor Doom|{}", free.join("|"));
-        let p = &file(&[row("theme", &cards, 4, 2.0, "realistic", "confirmed")])[0];
+        let p = &file(&both("theme", &cards, 4, 2.0))[0];
         let c = change(p, &deck, &db, &coll, &rules).unwrap();
         assert_eq!((c.size, c.had, c.swaps.len(), c.as_tested), (4, 2, 2, true));
         assert_eq!(c.deck.main_count(), deck.main_count());
@@ -470,8 +547,60 @@ mod tests {
             .find(|c| c.is_creature() && have(&c.name, &deck, &db, &coll, &rules) == Have::Missing)
             .unwrap();
         let cards = format!("{}|{}", missing.name, cards);
-        let p = &file(&[row("theme", &cards, 4, 2.0, "realistic", "confirmed")])[0];
+        let p = &file(&both("theme", &cards, 4, 2.0))[0];
         assert!(!change(p, &deck, &db, &coll, &rules).unwrap().as_tested);
+    }
+
+    #[test]
+    fn a_deck_is_not_talked_into_a_worse_size() {
+        let (db, coll, rules, deck) = setup();
+        let free: Vec<String> = db
+            .cards
+            .iter()
+            .filter(|c| c.is_creature() && have(&c.name, &deck, &db, &coll, &rules) == Have::Owned)
+            .map(|c| c.name.clone())
+            .take(2)
+            .collect();
+        let cards = format!("Cloudblazer|Doctor Doom|{}", free.join("|"));
+        let to = |small: f32, large: f32| {
+            let mut rows = both("theme", &cards, 2, small);
+            rows.extend(both("theme", &cards, 4, large));
+            let p = &file(&rows)[0];
+            assert_eq!(p.playing(THANOS, &deck), Some((2, true)));
+            change(p, &deck, &db, &coll, &rules).map(|c| c.size)
+        };
+        assert_eq!(to(3.0, 1.0), None);
+        // Within the margin of error isn't better.
+        assert_eq!(to(2.0, 2.5), None);
+        assert_eq!(to(1.0, 4.0), Some(4));
+        // As many cards as a paying size, but not the tested ones: said, not hidden.
+        let p = &file(&both("theme", &format!("{}|Cloudblazer|Doctor Doom", free[0]), 2, 2.0))[0];
+        assert_eq!(p.playing(THANOS, &deck), Some((2, false)));
+    }
+
+    #[test]
+    fn a_clash_needs_both_tables_and_its_size() {
+        let deck = setup().3;
+        let row = |table: &str, size: &str, synergy: &str, status: &str| {
+            [
+                "c", "A clash", "clash", "Because.", THANOS, "Fumigate", "Doctor Doom|Cloudblazer|Sphinx's Tutelage",
+                size, "", "0", "0.4", synergy, "0.3", table, "20000", "8", "89", status, "research/METHODOLOGY.md",
+            ]
+            .join("\t")
+        };
+        let at = |rows: &[String]| file(rows)[0].clash_in(THANOS, &deck);
+        let real = row("realistic", "3", "-1.5", "confirmed");
+        assert_eq!(at(&[real.clone()]), None);
+        assert_eq!(at(&[real.clone(), row("stress", "3", "-0.2", "confirmed")]), Some(3));
+        assert_eq!(at(&[real.clone(), row("stress", "3", "-0.2", "null")]), None);
+        assert_eq!(at(&[real.clone(), row("stress", "3", "1.5", "confirmed")]), None);
+        // The deck holds three of the four cards: a clash measured with four isn't its own.
+        let four = [row("realistic", "4", "-1.5", "confirmed"), row("stress", "4", "-1.5", "confirmed")];
+        assert_eq!(at(&four), None);
+        let mut without = deck.clone();
+        without.remove("Fumigate", 1);
+        let p = file(&[real, row("stress", "3", "-1.5", "confirmed")]);
+        assert_eq!(p[0].clash_in(THANOS, &without), None);
     }
 
     #[test]
@@ -480,7 +609,9 @@ mod tests {
         assert!(parse("pack\ttitle\n").is_err());
         let cards = "Cloudblazer|Doctor Doom";
         let ok = row("theme", cards, 2, 2.0, "realistic", "confirmed");
-        assert!(problems(&file(&[ok.clone()]), &db).is_empty());
+        let other = row("theme", cards, 2, 0.2, "stress", "confirmed");
+        assert!(problems(&file(&[ok.clone(), other.clone()]), &db).is_empty());
+        assert!(!problems(&file(&[ok.clone()]), &db).is_empty(), "one table");
         let head = COLUMNS.join("\t");
         for bad in [
             ok.replace("confirmed", "sure"),
@@ -498,12 +629,19 @@ mod tests {
             ok.replace("realistic", "home"),
             ok.replace("\t8\t89", "\t4\t89"),
             ok.replace("\t0.4\t", "\t0\t"),
-            row("theme", cards, 3, 2.0, "realistic", "confirmed"),
-            row("theme", cards, 2, 0.5, "realistic", "confirmed"),
-            row("clash", cards, 2, 2.0, "realistic", "confirmed"),
+            both("theme", cards, 3, 2.0).join("\n"),
+            both("theme", cards, 2, 0.5).join("\n"),
+            both("clash", cards, 2, 2.0).join("\n"),
             format!("{ok}\n{ok}"),
         ] {
-            assert!(!problems(&file(&[bad.clone()]), &db).is_empty(), "{bad}");
+            // The second table's row, told the same way, so only the fault itself is refused.
+            let first = bad.lines().next().unwrap();
+            let rows = if bad.contains("\tstress\t") {
+                vec![bad.clone()]
+            } else {
+                vec![bad.clone(), first.replace("realistic", "stress").replace("\thome\t", "\tstress\t")]
+            };
+            assert!(!problems(&file(&rows), &db).is_empty(), "{bad}");
         }
     }
 }

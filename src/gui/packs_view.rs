@@ -183,35 +183,27 @@ impl GuiApp {
         let mut any = false;
         // Measured ones first.
         for p in theme_packs::all().iter().filter(|p| p.kind == Kind::Clash) {
-            let ours = |side: &[String]| -> Vec<String> {
-                side.iter().filter(|n| self.deck.used(n) > 0).cloned().collect()
-            };
-            let (a, b) = (ours(&p.core), ours(&p.support));
             let with = p.measured_with(self.deck.commander.as_deref());
-            let Some(r) = p
-                .rows
-                .iter()
-                .filter(|r| r.status == Status::Confirmed && Some(r.commander.as_str()) == with)
-                .min_by(|x, y| x.synergy.total_cmp(&y.synergy))
-            else {
+            let Some((c, size)) = with.and_then(|c| Some((c, p.clash_in(c, &self.deck)?))) else {
                 continue;
             };
-            if a.is_empty() || b.is_empty() {
-                continue;
-            }
             any = true;
             ui.label(RichText::new(&p.title).strong());
             ui.label(&p.why);
-            names(ui, "In your deck:", &[a, b].concat(), acts);
-            ui.label(
-                RichText::new(format!(
-                    "Having both costs {:.1} ± {:.1} points of win rate {}.",
-                    -r.synergy,
-                    r.synergy_se,
-                    table_name(&r.table)
-                ))
-                .color(WARN),
-            );
+            let ours: Vec<String> =
+                p.cards().filter(|n| self.deck.used(n) > 0).cloned().collect();
+            names(ui, "In your deck:", &ours, acts);
+            for r in p.results(c, size) {
+                ui.label(
+                    RichText::new(format!(
+                        "Win rate from having both: {:+.1} ± {:.1} points {}.",
+                        r.synergy,
+                        r.synergy_se,
+                        table_name(&r.table)
+                    ))
+                    .color(WARN),
+                );
+            }
             self.tested_with(ui, with);
             ui.add_space(8.0);
         }
@@ -268,10 +260,10 @@ impl GuiApp {
                 ui.label(RichText::new("not tested").small().color(WARN));
             });
             if n.owned.is_empty() {
-                ui.label(RichText::new("You own no other card for it.").weak());
+                ui.label(RichText::new("No other card you can add.").weak());
             } else {
                 let more = n.owned.len().saturating_sub(NAMED);
-                names(ui, "You own:", &n.owned[..n.owned.len() - more], acts);
+                names(ui, self.can_add(), &n.owned[..n.owned.len() - more], acts);
                 if more > 0 {
                     ui.label(RichText::new(format!("and {more} more")).small().weak());
                 }
@@ -282,6 +274,11 @@ impl GuiApp {
     }
 
     // ------------------------------------------------------------------ packs
+
+    /// Without collection limits any card can go in, owned or not.
+    fn can_add(&self) -> &'static str {
+        if self.rules.enforce_collection { "You own:" } else { "You can add:" }
+    }
 
     /// Says when the numbers come from another commander's deck.
     fn tested_with(&self, ui: &mut Ui, with: Option<&str>) {
@@ -318,7 +315,7 @@ impl GuiApp {
                 .rows
                 .iter()
                 .filter(|r| r.commander == with)
-                .all(|r| r.status == Status::Null)
+                .all(|r| r.status != Status::Screened)
             {
                 flat.push((p, with));
             }
@@ -347,7 +344,7 @@ impl GuiApp {
             ui.add_space(8.0);
         }
         if !flat.is_empty() {
-            panel(ui, "Tested, no gain found", |ui| {
+            panel(ui, "Tested, no gain that held up", |ui| {
                 for (p, with) in flat {
                     ui.label(RichText::new(&p.title).strong());
                     ui.label(&p.why);
@@ -369,7 +366,8 @@ impl GuiApp {
     ) {
         ui.label(&p.why);
         ui.add_space(4.0);
-        let size = change.map_or(sizes[0], |c| c.size);
+        let playing = p.playing(with, &self.deck);
+        let size = change.map(|c| c.size).or(playing.map(|p| p.0)).unwrap_or(sizes[0]);
         ui.label(RichText::new(format!("With {} of these cards in the deck:", size)).strong());
         for r in p.results(with, size) {
             let text = RichText::new(format!("{:+.1} ± {:.1} points", r.gain, r.gain_se)).strong();
@@ -391,7 +389,7 @@ impl GuiApp {
         }
         for (lead, cards) in [
             ("In your deck:", &deck),
-            ("You own:", &own),
+            (self.can_add(), &own),
             ("You don't own:", &lack),
         ] {
             if !cards.is_empty() {
@@ -400,15 +398,18 @@ impl GuiApp {
         }
         ui.add_space(4.0);
         let Some(c) = change else {
-            ui.label(if deck.len() >= sizes[sizes.len() - 1] {
-                RichText::new("Your deck already plays this pack.").color(GOOD)
+            ui.label(if let Some((n, exact)) = playing {
+                RichText::new(if exact {
+                    format!("Your deck already plays this pack with {n} cards, a size that won.")
+                } else {
+                    format!("Your deck already plays {n} cards of this pack, though not the same ones that were tested.")
+                })
+                .color(GOOD)
             } else if deck.len() + own.len() < sizes[0] {
                 RichText::new(format!(
                     "You need {} more to reach the smallest size that won.",
                     cards_word(sizes[0] - deck.len() - own.len())
                 ))
-            } else if deck.len() >= sizes[0] {
-                RichText::new("Your deck already plays this pack at a size that won.").color(GOOD)
             } else {
                 RichText::new("Your deck has no cards it can spare for it.")
             });

@@ -59,10 +59,38 @@ fn rewards(need: &str, c: &Card) -> bool {
         && !(need.starts_with("sacrifice")
             && c.text_lower().contains("creature an opponent controls dies"))
         // Doctor Doom's own Doombots are the artifact creatures he asks for.
+        && match need {
+            // A creature that likes to attack is no partner for other attackers: only cards
+            // that reward the others' attacks are.
+            "evasive/haste creatures" => OTHERS_ATTACK.iter().any(|w| c.text_lower().contains(w)),
+            // Yours, not a creature to destroy.
+            "big creatures" => {
+                let t = c.text_lower();
+                t.contains("you control a creature with power 4")
+                    || t.contains("creature you control with power 4")
+                    || t.contains("greatest power among")
+            }
+            _ => true,
+        }
         && !(need == "Plans" && c.text_lower().contains("artifact creature or a plan"))
 }
 
+const OTHERS_ATTACK: [&str; 7] = [
+    "whenever a creature you control attacks",
+    "whenever a creature you control deals combat damage",
+    "whenever one or more creatures you control",
+    "whenever you attack",
+    "additional combat phase",
+    "raid —",
+    "if you attacked this turn",
+];
+
 fn feeds(need: &str, c: &Card) -> bool {
+    if need == "big creatures" {
+        // (The builder also counts five-drops, whatever their size.)
+        return c.is_creature()
+            && c.power.as_deref().and_then(|p| p.parse::<i32>().ok()).is_some_and(|p| p >= 4);
+    }
     analysis::mechanic_feed(need, c).is_some_and(|f| f >= FEEDS)
 }
 
@@ -100,6 +128,9 @@ pub fn groups(deck: &Deck, db: &CardDb, rules: &Rules) -> Vec<Group> {
     let mut add = |about: String, wanted: f32, needs: bool, pay: &dyn Fn(&Card) -> bool, feed: &dyn Fn(&Card) -> bool| {
         let led: Vec<String> = lead.iter().filter(|c| pay(c)).map(|c| c.name.clone()).collect();
         let commander = !led.is_empty();
+        // A card with another mode to choose isn't stuck without them.
+        let needs = needs
+            && lead.iter().chain(&spells).any(|c| pay(c) && !c.text_lower().contains("choose one"));
         let self_fed = lead.iter().chain(&spells).any(|c| pay(c) && feed(c));
         let rewards: Vec<String> = led
             .into_iter()
@@ -411,10 +442,31 @@ mod tests {
         // Smaug makes his own Treasure; The Notary Hobbits make their own Halflings.
         assert_eq!(hungry_in(&deck("Will.txt", &db)), Vec::<String>::new());
         assert!(!hungry_in(&deck("John.txt", &db)).contains(&"Halflings".to_string()));
+        // Compel Brutality has a mode that needs no planeswalker.
+        assert!(!hungry_in(&deck("John.txt", &db)).contains(&"planeswalkers".to_string()));
         // Nothing in Thanos's deck is an Elf: a lone lord is left waiting.
         let mut d = thanos.clone();
         d.add("Down in the Valley", 1);
         assert_eq!(hungry_in(&d), vec!["Elves".to_string()]);
+    }
+
+    /// Readings the reviewer found wrong on real decks.
+    #[test]
+    fn rewards_are_for_other_cards() {
+        let (db, _, _) = setup();
+        let card = |n: &str| db.get(n).unwrap();
+        let attack = "evasive/haste creatures";
+        for own in ["Ravening Warg", "Viv Vision, Teen Synthezoid", "Afterthought Sentry", "Trygon Predator", "Dragon Mage"] {
+            assert!(!rewards(attack, card(own)), "{own}");
+        }
+        assert!(rewards(attack, card("Ingris Stingerquill")));
+        assert!(rewards(attack, card("Aurelia, the Warleader")));
+        assert!(!feeds("big creatures", card("Cloudblazer")));
+        assert!(feeds("big creatures", card("Zetalpa, Primal Dawn")));
+        assert!(!rewards("big creatures", card("Stone by Sunlight")));
+        assert!(!rewards("big creatures", card("Murdock's Crusade")));
+        assert!(rewards("big creatures", card("Ravening Warg")));
+        assert!(rewards("big creatures", card("Prime Speaker Zegana")));
     }
 
     #[test]
