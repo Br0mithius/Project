@@ -38,6 +38,30 @@ Plains.
 The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
 Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
 
+### Re-check on SIM 87 (24 Dec, learned bots at every seat)
+
+Paired against the Dec 24 list: 8 pre-stated seeds (41001-41008), 2,000 games per case, each table averaged over
+the table's focus on the owner, on Will and on nobody. Author's numbers, not replicated. Tables and plan: project files,
+`trades/2026-12-24-sim87/`.
+
+| Change to the Dec 24 list | Realistic | Stress |
+|---|---|---|
+| Back to the Dec 17 list | -5.0 ± 0.1 | +0.8 ± 0.4 |
+| Undo Ravening Warg (Stasis Snare back) | -0.9 ± 0.2 | +0.3 ± 0.1 |
+| Undo Patient Instructor (Beorn's Hospitality) | -1.2 ± 0.1 | +0.4 ± 0.1 |
+| Undo Thor Odinson (Red Hulk) | -1.1 ± 0.2 | 0.0 ± 0.1 |
+| Undo Kree Commandos (Iron Man) | -0.2 ± 0.1 | +0.3 ± 0.2 |
+| Undo Vigorbloom Vanguard (Political Triumph) | -0.6 ± 0.2 | +0.4 ± 0.2 |
+| Card-value draft (`deck_N30.txt`, PR 306) | +1.1 ± 0.4 | -0.2 ± 0.2 |
+| The same draft with Saheeli for Infinite Coursework | +0.4 ± 0.3 | -1.2 ± 0.3 |
+
+The five swaps still gain 5 points at the realistic table, less than the 8 measured with the older bots. At the stress table they
+are now slightly behind the Dec 17 list, so they no longer pass the stress rule above. No swap looks wrong:
+undoing any of them loses or ties on the average of the two tables. The draft misses the stress rule (lower
+bound -0.5). In a three-seed screen of its cards (41021-41023), cutting Saheeli gave most of its gain
+(+1.2 / +0.2), and the owner has chosen to keep her. So the list stays as it is. The trade plan has not been
+re-run on SIM 87.
+
 Each trade alone, on a list with Ravening Warg and Patient Instructor (seeds 40121-40128, standard bot,
 mean of three realistic cases / stress):
 
