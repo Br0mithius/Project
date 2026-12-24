@@ -35,8 +35,18 @@ use wasm_bindgen::prelude::*;
 
 /// The data folder's small files (pool, rules, table, opponents...), so a worker sees
 /// what the page sees. The big compiled-in files a worker installs itself.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Files(Vec<(String, Vec<u8>)>);
+
+impl Files {
+    /// A fingerprint of every path and its bytes.
+    fn digest(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.0.hash(&mut h);
+        h.finish()
+    }
+}
 
 /// `Rules` with the fields its saved form leaves out.
 #[derive(Serialize, Deserialize)]
@@ -208,17 +218,19 @@ fn report_count(d: Arc<AtomicUsize>) {
 }
 
 thread_local! {
-    /// The worker's cards, and the new sets that were on when they were loaded.
-    static DB: RefCell<Option<(Vec<String>, Rc<CardDb>)>> = const { RefCell::new(None) };
+    /// The worker's cards, and the fingerprint of the page's files they were loaded with.
+    static DB: RefCell<Option<(u64, Rc<CardDb>)>> = const { RefCell::new(None) };
 }
 
-fn worker_db() -> Rc<CardDb> {
+/// The cards as the page's files (tags, ratings, new sets) make them, loaded again when a file
+/// has changed. Workers that split one job must agree on every card: before 24 Dec one that
+/// had loaded its cards before the Scryfall tags arrived kept them, so the workers' decks could
+/// differ and the job ended without an answer.
+fn worker_db(files: u64) -> Rc<CardDb> {
     DB.with(|d| {
         let mut d = d.borrow_mut();
-        let dir = PathBuf::from("/app/data");
-        // (The page's files, sets_on.txt among them, are written before this is called.)
-        if let Some((on, db)) = d.as_ref() {
-            if *on == crate::sets::enabled(&dir) {
+        if let Some((of, db)) = d.as_ref() {
+            if *of == files {
                 return db.clone();
             }
         }
@@ -226,7 +238,7 @@ fn worker_db() -> Rc<CardDb> {
         let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
         db.attach_ratings(&dir);
         let db = Rc::new(db);
-        *d = Some((crate::sets::enabled(&dir), db.clone()));
+        *d = Some((files, db.clone()));
         db
     })
 }
@@ -242,10 +254,18 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
     let Ok(Input { ctx, job }) = bincode::deserialize::<Input>(input) else {
         return Vec::new();
     };
+    // Exactly the page's files: one that another job left here and this one lacks goes.
+    let files = ctx.files.digest();
+    let data = PathBuf::from("/app/data");
+    for (path, _) in data_files(&data).0 {
+        if !ctx.files.0.iter().any(|(p, _)| *p == path) {
+            let _ = crate::vfs::remove_file(path);
+        }
+    }
     for (path, bytes) in ctx.files.0 {
         let _ = crate::vfs::write(path, bytes);
     }
-    let db = worker_db();
+    let db = worker_db(files);
     let rules = ctx.rules.rules();
     let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
     let coll = Collection::new(dir.join("collection.txt"), ctx.pool);
@@ -673,10 +693,14 @@ fn data_files(dir: &std::path::Path) -> Files {
     )
 }
 
-fn ctx(coll: &Collection, rules: &Rules) -> Ctx {
-    let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
+/// The page's data files as they are now.
+fn page_files(rules: &Rules) -> Files {
+    data_files(&rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data")))
+}
+
+fn ctx(files: Files, coll: &Collection, rules: &Rules) -> Ctx {
     Ctx {
-        files: data_files(&dir),
+        files,
         pool: coll.counts.clone(),
         rules: RulesWire::from(rules),
     }
@@ -693,9 +717,22 @@ fn run<O: DeserializeOwned + 'static>(
     stopped: impl Fn() -> bool + 'static,
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
+    run_on(page_files(rules), coll, rules, job, progress, stopped, done)
+}
+
+/// `run` with the page's files as they were at some earlier moment.
+fn run_on<O: DeserializeOwned + 'static>(
+    files: Files,
+    coll: &Collection,
+    rules: &Rules,
+    job: Job,
+    progress: impl Fn(js_sys::Array) + 'static,
+    stopped: impl Fn() -> bool + 'static,
+    done: impl FnOnce(Option<O>) + 'static,
+) -> bool {
     let Some(pool) = pool() else { return false };
     let what = job_name(&job);
-    let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
+    let input = bincode::serialize(&Input { ctx: ctx(files, coll, rules), job }).unwrap_or_default();
     pool.borrow_mut().queue.push_back(Task {
         what,
         input,
@@ -749,6 +786,7 @@ fn run_farmed<O: DeserializeOwned + 'static>(
         id: next_farm_id(),
         coll: coll.clone(),
         rules: rules.clone(),
+        files: page_files(rules),
         slices,
         progress: Rc::new(progress),
         stopped: Rc::new(stopped),
@@ -778,6 +816,9 @@ struct FarmState {
     id: u64,
     coll: Collection,
     rules: Rules,
+    /// The page's files when the job began: every round replays the job from its start, so a
+    /// file that changes meanwhile must not reach it.
+    files: Files,
     slices: usize,
     progress: OnProgress,
     stopped: Stopped,
@@ -835,7 +876,7 @@ fn farm_slice(st: &Rc<FarmState>, slice: usize) {
     };
     let stopped = st.stopped.clone();
     let s = st.clone();
-    let queued = run(&st.coll, &st.rules, job, on_progress, move || stopped(), move |step: Option<FarmStep>| {
+    let queued = run_on(st.files.clone(), &st.coll, &st.rules, job, on_progress, move || stopped(), move |step: Option<FarmStep>| {
         farm_answer(&s, slice, step)
     });
     if !queued {
@@ -866,6 +907,8 @@ fn farm_answer(st: &Rc<FarmState>, slice: usize, step: Option<FarmStep>) {
                     farm_round(st);
                 }
                 None => {
+                    let shapes: Vec<_> = parts.iter().map(|p| (p.decks, p.games, p.wins.len())).collect();
+                    web_sys::console::error_1(&format!("the workers' games don't fit together (decks, games, played): {shapes:?}, round {}", r.memo.len()).into());
                     drop(r);
                     st.finish(None);
                 }
@@ -873,6 +916,7 @@ fn farm_answer(st: &Rc<FarmState>, slice: usize, step: Option<FarmStep>) {
         }
         // The worker failed: its slice is tried once more, then the job fails.
         None => {
+            web_sys::console::error_1(&format!("worker slice {slice} gave no answer in round {}", st.round.borrow().memo.len()).into());
             let again = {
                 let mut r = st.round.borrow_mut();
                 let again = !r.retried.contains(&slice);
