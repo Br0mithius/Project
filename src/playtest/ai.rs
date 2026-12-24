@@ -7478,6 +7478,9 @@ fn look_ahead(
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
+        // (After a question asked during the last action: the hint's play-outs mustn't know
+        // the rest of this hand.)
+        g.fork_check(false);
         g.keep_copy();
         g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
