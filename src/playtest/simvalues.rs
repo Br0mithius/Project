@@ -529,11 +529,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    mostly Andrew's Crawler: Spencer 11.86 -> 11.30 in the league, Andrew 6.91 -> 6.08
 //    against peers, no other deck by more than 0.62.
 // 86: A token copy enters as the card would (CR 707.5, 714.3a): with its counters and loyalty,
-//    tapped, a Saga with chapter I; copies made together don't count one another (CR 614.12a).
+//    tapped, a Saga with chapter I; copies made together don't count one another (CR 614.12a),
+//    nor do a kicked Rite of Replication's five double one another (Bard made 31).
 //    Bots don't destroy, exile or phase out what alone keeps them from losing (Fumigate at 0
 //    life or less), unless they gain enough life by it.
-//    vs SIM 82 (3281b4e3): 0 of 4k league and 21 of 4k peer logs change (7001 / 7002): Rite of
-//    Replication on Prime Speaker Zegana, copied Sagas, wipes at 0 life or less.
+//    vs SIM 84 (1cd3a32b): 13 of 4k league and 121 of 4k peer logs change (7001 / 7002), 68 of
+//    them only in Rite's logged worth. No league win rate moves; one peer deck by 0.15.
 pub const SIM_VERSION: u32 = 86;
 
 pub const FILE: &str = "sim_card_values.tsv";
