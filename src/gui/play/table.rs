@@ -1107,6 +1107,7 @@ impl GuiApp {
                 .clicked()
             {
                 self.play.classic = true;
+                self.play.new_armed = false;
             }
         });
         if let Some(s) = &self.play.setup {
