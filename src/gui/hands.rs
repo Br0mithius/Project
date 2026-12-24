@@ -245,6 +245,7 @@ impl GuiApp {
             self.deal_hand(0);
         }
         self.hands_poll(ui.ctx());
+        self.hands_mode(ui);
         if self.hands.lookup && !self.hands.full() {
             self.hands_picked(ui);
         }
@@ -276,8 +277,8 @@ impl GuiApp {
             });
     }
 
-    /// Practice or lookup, the turn order and the mulligans taken.
-    fn hands_top(&mut self, ui: &mut Ui) {
+    /// Practice or lookup.
+    fn hands_mode(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
             for (lookup, name) in [(false, "Practice"), (true, "My real hand")] {
                 if ui.selectable_label(self.hands.lookup == lookup, name).clicked()
@@ -289,6 +290,10 @@ impl GuiApp {
                 }
             }
         });
+    }
+
+    /// The turn order and the mulligans taken.
+    fn hands_top(&mut self, ui: &mut Ui) {
         scroll_row(ui, "hands_seat", |ui| {
             ui.label("You go");
             for (seat, name) in [
@@ -540,13 +545,27 @@ impl GuiApp {
                     }
                     return;
                 }
+                // Not clear yet, and more games are coming.
+                Verdict::Close if working && !opening::settled(&keep, &mull) => {
+                    let side = if d >= 0.0 { "Leaning keep" } else { "Leaning mulligan" };
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(side).size(24.0).strong().color(WARN));
+                        ui.spinner();
+                    });
+                    ui.label(format!("{}, playing more games to be sure.", capital(&sureness(&keep, &mull))));
+                }
                 Verdict::Close => {
                     ui.label(RichText::new("Close call").size(24.0).strong().color(WARN));
                     ui.label(format!(
-                        "Either choice is fine. {} looks {:.0} points better (± {:.0}).",
+                        "{} {} looks {:.0} points better (± {:.0}).",
+                        if opening::settled(&keep, &mull) {
+                            "Either choice is fine."
+                        } else {
+                            "The games can't tell the two apart."
+                        },
                         if d >= 0.0 { "Keeping" } else { "A mulligan" },
                         100.0 * d.abs(),
-                        196.0 * se
+                        (196.0 * se).max(1.0)
                     ));
                 }
                 Verdict::Keep | Verdict::Mulligan => {
@@ -561,7 +580,7 @@ impl GuiApp {
                     ));
                 }
             }
-            if let Some(said) = said {
+            if let Some(said) = said.filter(|_| v != Verdict::Close || !working) {
                 let word = if said { "keep" } else { "mulligan" };
                 let (text, color) = match v {
                     Verdict::Close => (format!("You said {}: fine.", word), GOOD),

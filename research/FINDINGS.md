@@ -2254,8 +2254,8 @@ No single swap is confirmed here; the leads went to the Thanos list work.
 ## 24 Dec: which opening hands to keep (`examples/mulligan_study.rs`, SIM 72)
 
 Random hands of a deck, 192 games each, against what a mulligan is worth (24,000 games; the
-bot's rule decides from the next hand on). Thanos 75 at `brom_top_table.tsv`, focus 1.3; Will and
-Drake against Thanos and two others, focus 1. Seeds 75001-75005. "Ceiling": the better answer
+bot's rule decides from the next hand on). Thanos 75 at `brom_top_table.tsv`, focus 1.3; Will, Drake
+and JD each against Thanos and the other two, focus 1. Seeds 75001-75006. "Ceiling": the better answer
 picked on half of a hand's games and scored on the other half, minus the bot's rule.
 "Features": a linear rule on lands, rocks, colours, plays up to mana value 3 and big cards,
 scored on held-out hands (10-fold). Points of win rate per hand.
@@ -2266,6 +2266,7 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 | Thanos, second | 400 | 34.8 | +1.86 ± 0.28 | +0.64 ± 0.26 |
 | Thanos, third | 300 | 27.0 | +1.83 ± 0.32 | +0.92 ± 0.33 |
 | Drake, first | 300 | 19.3 | +1.26 ± 0.19 | +0.67 ± 0.19 |
+| JD, first | 300 | 9.3 | +0.74 ± 0.14 | +0.34 ± 0.15 |
 | Will, first | 300 | 6.1 | +0.55 ± 0.10 | +0.43 ± 0.10 |
 
 - The bot is not picky enough while the mulligan is free. Thanos, first hand, 3-5 lands: no mana
