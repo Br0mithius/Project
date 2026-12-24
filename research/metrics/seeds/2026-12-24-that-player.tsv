@@ -3,3 +3,4 @@ baseline_log_hash	7001	7002	that player, owners, stolen prepare spells (SIM 84, 
 checked_baseline	9563	9563	SIM 84 (author): 1,500 league games, Thanos Dec 24, verify-recalc	2026-12-24	no assertion failed
 fuzz	791	791	SIM 84 (author): checked human_fuzz 200 --random 60, nine league decks	2026-12-24	0 failures
 fuzz	7702	7702	SIM 84 (author): game 1516 of the crash hunt replayed	2026-12-24	passes; it panicked on 0112e997
+identity	7848	7849	SIM 84 (reviewer): 6,000 league and 6,000 peer games vs main e1b903c8	2026-12-24	778 league and 31 peer logs change, no deck by more than 0.25

@@ -181,3 +181,18 @@ fn a_stolen_creatures_prepare_spell_can_be_cast() {
         assert_eq!(lives(&g), [31, 30], "person: {person}");
     }
 }
+
+/// "That player" is fixed as the ability triggers (CR 603.7c): Gideon's damage goes to the
+/// opponent the creature entered under, even if another player takes it in response.
+#[test]
+fn that_player_stays_when_the_creature_changes_hands() {
+    let d = prep(&[real("Gideon the Oathless"), beast("Ape", "3"), Card::basic_land("Island", 'U')]);
+    let mut g = table(&d, 2, 0);
+    put(&mut g, 0, 0);
+    let i = g.enter_card(1, 1, 1, false).unwrap();
+    assert!(!g.pending.is_empty(), "triggered, not resolved");
+    g.gain_control(i, 2, state::ControlEnds::Never);
+    g.recalc();
+    g.run_pending();
+    assert_eq!(lives(&g), [30, 29, 30]);
+}
