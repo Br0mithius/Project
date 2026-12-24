@@ -188,3 +188,19 @@ gate from 1313); those are the headline numbers.
 At a seed-to-seed spread of 0.4 the 8 bench seeds find a gain of about 0.55 four times in five.
 After stage 4 a contender's error in Brom's deck is about 0.09 from the new games alone, so two
 cards 0.3 apart can be told apart; closer ones can't, and swapping them costs little.
+
+## Progress
+- **Stage 1** (run 51471593627, done 24 Dec 03:47 UTC): 21 decks, 12,941 values, every deck complete, no panic. Stage 3's picks
+  equal `owner_pick.py pool` on it. Javi's deck has 5 values fewer than at SIM 32: his old list held five cards outside
+  the colours measured.
+- **Peer scale against stage 1** (13 decks, without the league decks), rule: pooled if the interval holds 1:
+
+  | campaign | peer scale (95%) | pooled |
+  |---|---|---|
+  | a043502 | 1.07 (0.94 to 1.21) | yes |
+  | ec72db5 | 0.97 (0.84 to 1.13) | yes |
+  | 07f4923 | 1.06 (0.89 to 1.24) | yes |
+  | a61a571 | 1.32 (1.08 to 1.53) | **no** |
+
+  So the export uses `--pool a043502,ec72db5,07f4923`.
+- **Stage 2's picks:** 2,151 in 13 decks.
