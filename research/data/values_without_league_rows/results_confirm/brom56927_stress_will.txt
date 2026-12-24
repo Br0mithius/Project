@@ -1,0 +1,7 @@
+card values: 1206 cards use stale values (measured on simulator version 30 or older; the code is at 88): re-measure to refresh them
+table 0 (weight 0.333, 3333 games): research/tools/pods/stress/Will_strong.txt, research/tools/pods/stress/Drake_strong.txt, league_data/decks/JD.txt
+table 1 (weight 0.333, 3333 games): research/tools/pods/stress/Will_strong.txt, research/tools/pods/stress/Drake_strong.txt, league_data/decks/Javi.txt
+table 2 (weight 0.333, 3333 games): research/tools/pods/stress/Will_strong.txt, research/tools/pods/stress/Drake_strong.txt, league_data/decks/Thomas.txt
+10000 games each vs a mix of 3 tables (research/tools/pods/stress_table.tsv), focus 1.3 on opponent deck 0, seed 56927
+ 40.46%  +0.00 ± 0.00 vs the first  /tmp/C/out/decks/brom_main.txt
+ 39.96%  -0.50 ± 0.63 vs the first  /tmp/C/out/decks/brom_L.txt

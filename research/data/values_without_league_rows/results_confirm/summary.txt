@@ -1,0 +1,8 @@
+brom brom_top: 16 units +6.11 ± 0.09, lower bound +5.95; us +7.66 ± 0.15, nobody +6.29 ± 0.15, will +4.38 ± 0.11 ; 16 ahead
+brom stress: 16 units -0.46 ± 0.12, lower bound -0.68; us +0.11 ± 0.14, nobody -0.64 ± 0.18, will -0.86 ± 0.17 ; 3 ahead
+pool brom_top: 32 units +13.42 ± 0.57, lower bound +12.46; us +15.91 ± 0.70, nobody +14.18 ± 0.54, will +10.18 ± 0.50 ; 32 ahead
+pool stress: 32 units +1.40 ± 0.45, lower bound +0.64; us +2.68 ± 0.50, nobody +1.42 ± 0.49, will +0.09 ± 0.46 ; 22 ahead
+pool average of both tables: +7.41 ± 0.46, lower bound +6.63
+part 1 realistic PASS
+part 1 stress FAIL
+part 2 PASS
