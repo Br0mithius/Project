@@ -793,14 +793,8 @@ impl<'a> Game<'a> {
         }
         let Some(src) = pend.source else { return 0 };
         let p = pend.ctrl as usize;
-        let c = self.card(pend.card);
         let live = self.idx(src).map(|i| &self.perms[i]);
-        let back = pend.back || live.is_some_and(|x| x.transformed);
-        let list = match (&c.back, back) {
-            (Some(b), true) => &b.abilities,
-            _ => &c.abilities,
-        };
-        let Some(a) = list.get(pend.ability as usize) else { return 0 };
+        let Some(a) = self.pending_ability(pend) else { return 0 };
         if matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_) | Trig::Spell | Trig::Static) {
             return 0;
         }
