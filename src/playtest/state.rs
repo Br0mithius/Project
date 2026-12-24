@@ -3683,6 +3683,12 @@ impl<'a> Game<'a> {
                     }
                     continue;
                 }
+                if let Some(on) = self.ext.later.on.then(|| self.mbc_pumps(si, a)).flatten() {
+                    for (ti, n) in on {
+                        push_parts(&mut fx, ti, n, n, 0, false, false, src.timestamp);
+                    }
+                    continue;
+                }
                 let effects = a.static_effects();
                 if effects.is_empty() || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si)) {
                     continue;
@@ -5390,6 +5396,9 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+        }
+        if to_gy && self.ext.later.on {
+            self.mbc_to_graveyard(&perm);
         }
         if creature && to_gy && !announced {
             self.emit_about(Ev::Death, perm.ctrl as usize, &perm);

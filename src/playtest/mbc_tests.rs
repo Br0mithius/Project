@@ -874,3 +874,359 @@ fn nivea_becomes_akroma() {
     assert!((a.p, a.t) == (6, 6) && a.has(FLYING) && a.has(FIRST_STRIKE) && a.has(VIGILANCE) && a.has(TRAMPLE) && a.has(HASTE));
     assert_eq!(a.protection & 0b01100, 0b01100, "from black and from red");
 }
+
+/// A creature of these types, 2/2.
+fn bear(name: &str, cost: &str, types: &str) -> Card {
+    card(name, cost, types, "", Some(("2", "2")))
+}
+
+fn power(g: &mut Game, id: u32, p: i16, t: i16) {
+    let i = g.idx(id).unwrap();
+    (g.perms[i].base_p, g.perms[i].base_t) = (p, t);
+    g.recalc();
+}
+
+fn counters(g: &Game, id: u32) -> i16 {
+    perm(g, id).counters
+}
+
+#[test]
+fn shadow_blocks_only_shadow() {
+    let more = vec![bear("Sneak", "{B}", "Creature — Rat Ninja"), bear("Hood", "{B}", "Creature — Human Rogue")];
+    let d = deck_and(&["Boss Uramon, Shadow's Reach", "Lyna, Veil of Vengeance"], more);
+    let mut g = table(&d, 6);
+    let (b, l) = (put(&mut g, 0, 7), put(&mut g, 0, 8));
+    let (cub, theirs) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+    let i = |g: &Game, id: u32| g.idx(id).unwrap();
+    assert!(!g.can_block(i(&g, theirs), i(&g, b)) && !g.can_block(i(&g, b), i(&g, theirs)));
+    assert!(g.can_block(i(&g, l), i(&g, b)) && g.can_block(i(&g, theirs), i(&g, cub)));
+    // Lyna gives it to another creature, for good.
+    act(&mut g, l, "shadow counter");
+    let got: Vec<u32> = [b, cub, theirs].into_iter().filter(|&x| perm(&g, x).other_counters == 1).collect();
+    assert_eq!(got, [cub], "the one of yours that hasn't it");
+    assert!(!g.can_block(i(&g, theirs), i(&g, cub)));
+    // The two Rogues and Ninjas with it: one Rat Rogue, and a card for each with shadow.
+    let (s, h) = (put(&mut g, 0, 9), put(&mut g, 0, 10));
+    library(&mut g, 0, &[0; 9]);
+    let before = life(&g, 1);
+    kill(&mut g, theirs);
+    swing(&mut g, &[b, l, cub, s, h]);
+    assert_eq!(life(&g, 1), before - 10);
+    assert_eq!(toks(&g, 0).iter().map(|x| (x.p, x.t, x.subtypes.clone())).collect::<Vec<_>>(), [(1, 1, vec!["rogue".to_string(), "rat".into()])]);
+    assert_eq!(g.players[0].hand.len(), 3, "Uramon, Lyna and the Cub");
+    // Deathtouch while attacking.
+    let k = i(&g, h);
+    assert!(!perm(&g, h).has(DEATHTOUCH));
+    g.perms[k].attacking = true;
+    g.recalc();
+    assert!(perm(&g, h).has(DEATHTOUCH) && !perm(&g, l).has(DEATHTOUCH));
+}
+
+#[test]
+fn the_weaver_king_takes_what_was_milled() {
+    let d = deck_and(&["The Weaver King"], vec![bear("Ox", "{3}{G}", "Creature — Ox")]);
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 7);
+    g.players[1].graveyard = vec![8];
+    library(&mut g, 1, &[0, 0, CUB, 0, RITE]);
+    swing(&mut g, &[w]);
+    assert_eq!(g.players[1].library.len(), 2);
+    let cubs = named(&g, 0, CUB);
+    assert_eq!((cubs.len(), cubs[0].owner), (1, 1));
+    assert!(named(&g, 0, 8).is_empty() && g.players[1].graveyard.contains(&8), "it was there before");
+}
+
+#[test]
+fn istvan_is_safe_from_creatures_and_grows() {
+    let d = deck(&["Istvan, Butcher of Eln"]);
+    let mut g = table(&d, 0);
+    let i = put(&mut g, 0, 7);
+    let at = g.idx(i).unwrap();
+    assert!(g.must_attack(at));
+    let theirs = put(&mut g, 1, CUB);
+    power(&mut g, theirs, 9, 1);
+    let at = g.idx(i).unwrap();
+    assert!(g.safe_from_creatures(at));
+    swing(&mut g, &[i]);
+    assert!(g.idx(i).is_some());
+    let theirs = put(&mut g, 1, CUB);
+    let n = counters(&g, i);
+    kill(&mut g, theirs);
+    assert_eq!(counters(&g, i), n + 2);
+    let mine = put(&mut g, 0, CUB);
+    kill(&mut g, mine);
+    assert_eq!(counters(&g, i), n + 2);
+}
+
+#[test]
+fn nivea_takes_a_blocked_creature_out_of_combat() {
+    let d = deck(&["Nivea, Beloved Battlemage"]);
+    let mut g = table(&d, 0);
+    let n = put(&mut g, 0, 7);
+    let cub = put(&mut g, 0, CUB);
+    power(&mut g, cub, 4, 4);
+    let wall = put(&mut g, 1, CUB);
+    power(&mut g, wall, 5, 6);
+    let i = g.idx(cub).unwrap();
+    g.perms[i].goad = 0b10;
+    let before = life(&g, 1);
+    swing(&mut g, &[cub]);
+    let c = perm(&g, cub);
+    assert!(!c.tapped && c.damage == 0 && !c.attacking, "{:?}", g.log);
+    assert_eq!((perm(&g, wall).damage, life(&g, 1)), (0, before));
+    let _ = n;
+}
+
+#[test]
+fn joven_and_chandler_grow_and_borrow() {
+    let more = vec![card("Rock", "{3}", "Artifact", "", None), bear("Golem", "{4}", "Artifact Creature — Golem")];
+    let d = deck_and(&["Joven and Chandler"], more);
+    let mut g = table(&d, 3);
+    let j = put(&mut g, 0, 7);
+    let theirs = put(&mut g, 1, 8);
+    kill(&mut g, theirs);
+    assert_eq!(counters(&g, j), 3);
+    let golem = put(&mut g, 1, 9);
+    let i = g.idx(golem).unwrap();
+    g.perms[i].tapped = true;
+    let k = g.idx(j).unwrap();
+    g.perms[k].sick = false;
+    act(&mut g, j, "gain control");
+    let x = perm(&g, golem);
+    assert!(x.ctrl == 0 && !x.tapped && x.has(HASTE));
+}
+
+#[test]
+fn plain_statics_and_exile() {
+    let more = vec![
+        bear("Praetor", "{B}", "Creature — Phyrexian"),
+        bear("Nut", "{G}", "Creature — Squirrel"),
+        card("Rock", "{3}", "Artifact", "", None),
+    ];
+    let d = deck_and(&["Blor the Impervious", "Valko Indorian", "Dust to Dust", "Meatsqueak, Hoard Lord", "The Muckslinger Gang"], more);
+    let mut g = table(&d, 3);
+    let b = put(&mut g, 0, 7);
+    assert!(perm(&g, b).has(TRAMPLE) && perm(&g, b).has(HEXPROOF) && perm(&g, b).has(INDESTRUCTIBLE));
+    put(&mut g, 0, 8);
+    let p = put(&mut g, 0, 12);
+    assert!(perm(&g, p).has(MENACE) && perm(&g, p).has(LIFELINK) && !perm(&g, b).has(MENACE));
+    put(&mut g, 1, 14);
+    put(&mut g, 1, 14);
+    cast(&mut g, 9, plain());
+    assert!(named(&g, 1, 14).is_empty() && g.players[1].exile.len() == 2);
+    // Meatsqueak: a Food a turn, and +3/+3 for every seven.
+    let mut g = table(&d, 0);
+    let m = put(&mut g, 0, 10);
+    for (p, n) in [(1, 1), (0, 1)] {
+        let c = put(&mut g, p, CUB);
+        kill(&mut g, c);
+        assert_eq!(toks(&g, 0).len(), n);
+    }
+    let nut = put(&mut g, 0, 13);
+    for (n, s) in [(6, 2), (7, 5), (13, 5), (14, 8)] {
+        while toks(&g, 0).len() < n {
+            g.make_item(0, "food");
+        }
+        g.recalc();
+        assert_eq!((pt(&g, nut).0, pt(&g, m).0), (s, s), "{n}");
+    }
+    // The Muckslinger Gang.
+    let mut g = table(&d, 0);
+    let gang = put(&mut g, 0, 11);
+    let (c, o) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+    assert_eq!((pt(&g, gang), pt(&g, c), pt(&g, o)), ((3, 3), (5, 5), (2, 2)));
+    let i = g.idx(c).unwrap();
+    g.perms[i].attacking = true;
+    g.recalc();
+    assert_eq!(pt(&g, c), (2, 2));
+}
+
+#[test]
+fn grizzlegom_counts_each_basic_land_type() {
+    let d = deck(&["Grizzlegom, Hurloon Hero"]);
+    let mut g = table(&d, 0);
+    let z = put(&mut g, 0, 7);
+    for (idx, n) in [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)] {
+        for _ in 0..n {
+            put(&mut g, 0, idx);
+        }
+    }
+    library(&mut g, 0, &[0; 9]);
+    let (l, o) = (life(&g, 0), life(&g, 1));
+    trigger(&mut g, z, "whenever ~ attacks");
+    assert_eq!((toks(&g, 0).len(), g.players[0].hand.len(), life(&g, 1), counters(&g, z), life(&g, 0)), (2, 3, o - 4, 5, l + 1));
+}
+
+#[test]
+fn maular_doubles_big_attackers() {
+    let d = deck_and(&["Maular, the Next Evolution"], vec![bear("Wurm", "{6}{G}", "Creature — Wurm")]);
+    let mut g = table(&d, 0);
+    let m = put(&mut g, 0, 7);
+    let (w, c) = (put(&mut g, 0, 8), put(&mut g, 0, CUB));
+    let before = life(&g, 1);
+    let k = g.idx(w).unwrap();
+    g.perms[k].counters = 1;
+    g.recalc();
+    swing(&mut g, &[m, w, c]);
+    assert_eq!(before - life(&g, 1), 20 + 6 + 2, "{:?}", g.log);
+    assert_eq!(pt(&g, m), (20, 20));
+}
+
+#[test]
+fn grakk_draws_once_for_auras_on_their_creatures() {
+    let more = vec![
+        card("Chains", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets -1/-0.", None),
+        card("Wings", "{W}", "Enchantment — Aura", "Enchant creature you control\nEnchanted creature gets +1/+0.", None),
+        card("Jab", "{R}", "Instant", "Jab deals 1 damage to target creature an opponent controls.", None),
+    ];
+    let d = deck_and(&["Grakk the Pacifist"], more);
+    let mut g = table(&d, 6);
+    let k = put(&mut g, 0, 7);
+    let i = g.idx(k).unwrap();
+    g.perms[i].sick = false;
+    assert!(!g.can_attack(i));
+    let t = put(&mut g, 1, CUB);
+    power(&mut g, t, 3, 5);
+    let j = g.idx(t).unwrap();
+    let i = g.idx(k).unwrap();
+    assert!(!g.can_block(i, j));
+    cast(&mut g, 10, plain());
+    cast(&mut g, 9, plain());
+    assert_eq!(drawn(&g, 0), 0, "not an Aura, or not theirs");
+    cast(&mut g, 8, plain());
+    assert_eq!(drawn(&g, 0), 1);
+    cast(&mut g, 8, plain());
+    assert_eq!(drawn(&g, 0), 1, "once each turn");
+}
+
+#[test]
+fn gustha_draws_on_opponents_turns() {
+    let more = vec![card("Zap", "{U}", "Instant", "You gain 1 life.", None)];
+    let d = deck_and(&["Gustha Ebbasdotter"], more);
+    let mut g = table(&d, 4);
+    let e = put(&mut g, 0, 7);
+    assert_eq!(perm(&g, e).protection, 1 << 3);
+    library(&mut g, 0, &[0, 1, 2, 3, 4]);
+    cast(&mut g, 8, plain());
+    assert!(g.players[0].hand.is_empty(), "your own turn");
+    g.active = 1;
+    g.players[0].spells_this_turn = 0;
+    cast(&mut g, 8, plain());
+    assert_eq!((g.players[0].hand.len(), g.players[0].library.len()), (1, 4));
+    cast(&mut g, 8, plain());
+    assert_eq!(g.players[0].library.len(), 4, "only the first");
+}
+
+#[test]
+fn goby_makes_merfolk_of_noncreature_spells() {
+    let more = vec![card("Gift", "{2}{U}", "Sorcery", "You gain 5 life.", None)];
+    let d = deck_and(&["Grandmother Goby"], more);
+    let mut g = table(&d, 6);
+    put(&mut g, 0, 7);
+    let l = life(&g, 0);
+    cast(&mut g, 8, plain());
+    assert_eq!((life(&g, 0), g.players[0].graveyard.clone()), (l, vec![8]));
+    let t = toks(&g, 0);
+    assert!(t.len() == 3 && t.iter().all(|x| (x.p, x.t, x.colors) == (1, 1, 2) && x.subtypes == ["merfolk"]));
+    cast(&mut g, CUB, plain());
+    assert_eq!((named(&g, 0, CUB).len(), toks(&g, 0).len()), (1, 3));
+    // Cast for free: nothing was spent.
+    g.cast_foreign(0, (0, 8), false);
+    assert_eq!((life(&g, 0), toks(&g, 0).len()), (l, 3));
+}
+
+#[test]
+fn homer_mills_for_crabs() {
+    let d = deck_and(&["Homer, the Hermit"], vec![bear("Claw", "{U}", "Creature — Lobster")]);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    put(&mut g, 0, 8);
+    for p in 0..2 {
+        library(&mut g, p, &[0; 10]);
+    }
+    g.enter_card(0, 0, 0, false).unwrap();
+    g.run_pending();
+    assert_eq!([0, 1].map(|p| g.players[p].graveyard.len()), [0, 4]);
+}
+
+#[test]
+fn rikala_has_tides() {
+    let d = deck(&["Rikala, Homarid King"]);
+    let mut g = table(&d, 0);
+    let r = put(&mut g, 0, 7);
+    let (c, o) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+    for n in [1, 2, 3, 0, 1] {
+        phase(&mut g, 0, super::compile::Phase::Upkeep);
+        assert_eq!((perm(&g, r).other_counters, pt(&g, c), pt(&g, r), pt(&g, o)), (n, (2 + n as i32, 2), (n as i32, 4), (2, 2)));
+    }
+}
+
+#[test]
+fn uugguu_copies_dead_oozes() {
+    let more = vec![card("Slime", "{3}{G}", "Legendary Creature — Ooze", "Trample\nWhen Slime enters, you gain 1 life.", Some(("4", "5")))];
+    let d = deck_and(&["Uugguu, the Omniplasm"], more);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    let s = put(&mut g, 0, 8);
+    let l = life(&g, 0);
+    kill(&mut g, s);
+    let t = toks(&g, 0);
+    assert!(t.len() == 2 && t.iter().all(|x| (x.p, x.t) == (2, 2) && x.has(TRAMPLE) && !x.is(T_LEGENDARY)));
+    assert_eq!(life(&g, 0), l + 2);
+    let id = t[0].id;
+    kill(&mut g, id);
+    assert_eq!(toks(&g, 0).len(), 1, "not a token");
+}
+
+#[test]
+fn nephilim_epochal_leads_nephilim() {
+    let more = vec![
+        bear("Witch", "{W}{U}{B}{R}", "Creature — Nephilim"),
+        bear("Gold", "{W}{U}", "Creature — Bear"),
+        bear("Robot", "{2}", "Artifact Creature — Robot"),
+    ];
+    let d = deck_and(&["Nephilim Epochal"], more);
+    let mut g = table(&d, 4);
+    library(&mut g, 0, &[0, 8, CUB]);
+    cast(&mut g, 7, plain());
+    assert_eq!(g.players[0].hand, [8]);
+    let n = called(&g, 0, "Nephilim Epochal")[0].id;
+    assert_eq!(pt(&g, n), (4, 4));
+    let w = put(&mut g, 0, 8);
+    let _ = put(&mut g, 0, 8);
+    assert_eq!((pt(&g, n), pt(&g, w)), ((6, 6), (4, 4)));
+    let foes = [CUB, 9, 10].map(|c| put(&mut g, 1, c));
+    let i = |g: &Game, id: u32| g.idx(id).unwrap();
+    assert_eq!(foes.map(|f| g.can_block(i(&g, f), i(&g, w))), [false, true, true]);
+}
+
+#[test]
+fn olag_and_miau_befriend_cats_and_zombies() {
+    let more = vec![bear("Tom", "{W}", "Creature — Cat"), bear("Rot", "{B}", "Creature — Zombie")];
+    let d = deck_and(&["Olag and Miau, New Friends"], more);
+    let mut g = table(&d, 6);
+    let o = put(&mut g, 0, 7);
+    cast(&mut g, 9, plain());
+    assert_eq!(counters(&g, o), 1, "a Zombie: on a Cat");
+    let z = named(&g, 0, 9)[0].id;
+    cast(&mut g, 8, plain());
+    assert_eq!(counters(&g, o) + counters(&g, z), 2, "a Cat: on a Zombie");
+    for id in [o, z] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = true;
+    }
+    let (a, b) = (life(&g, 0), life(&g, 1));
+    phase(&mut g, 0, super::compile::Phase::End);
+    assert_eq!((life(&g, 0), life(&g, 1)), (a, b - 2));
+}
+
+#[test]
+fn davvol_turns_creatures_into_mana() {
+    let d = deck(&["Davvol, Evincar of Rath"]);
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 7);
+    let l = life(&g, 0);
+    let pool = g.players[0].pool;
+    cast(&mut g, CUB, plain());
+    assert_eq!((life(&g, 0), g.players[0].pool), (l - 1, pool + 1));
+}

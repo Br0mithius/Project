@@ -7800,7 +7800,7 @@ pub fn compile(card: &Card) -> SimCard {
             }),
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
-        special: abilities.iter().any(|a| {
+        special: super::mbc::needs(&own_text) || abilities.iter().any(|a| {
             matches!(a.cond, Cond::Later(_)) ||
             a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if super::special::is(l)))
         }),

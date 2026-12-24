@@ -120,6 +120,9 @@ fn granted(line: String) -> String {
 /// upkeep, ...".
 pub fn split(line: String) -> Vec<String> {
     let line = crate::playtest::mbc::reworded(granted(line));
+    if let Some(lines) = crate::playtest::mbc::split(&line) {
+        return lines;
+    }
     match line.strip_prefix("when ~ enters and at the beginning of your upkeep, ") {
         Some(rest) => vec![
             format!("when ~ enters, {rest}"),

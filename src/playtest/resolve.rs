@@ -665,7 +665,7 @@ impl<'a> Game<'a> {
         ctx.src.and_then(|id| self.idx(id))
     }
 
-    fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
+    pub(crate) fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
         self.src_idx(ctx)
             .map(|i| self.perms[i].clone())
             .or_else(|| ctx.snap.clone())
@@ -1475,6 +1475,9 @@ impl<'a> Game<'a> {
         // "Each of up to two other targets" (Drakuseth): not what the ability already hit.
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
+        }
+        if self.ext.later.on {
+            self.mbc_worth_it(ctx, &mut c);
         }
         // "Whenever ~ deals combat damage to a player, ... target artifact or enchantment
         // that player controls" (Trygon Predator): a player it dealt combat damage to this
@@ -5801,6 +5804,9 @@ impl<'a> Game<'a> {
             if let Some(c) = self.players[p].library.pop() {
                 self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
+                if self.ext.later.on {
+                    self.ext.mbc.milled.push((p as u8, c));
+                }
                 milled.push(c);
             }
         }
@@ -5850,6 +5856,9 @@ impl<'a> Game<'a> {
         let src = self.src_perm(ctx);
         let deathtouch = src.as_ref().is_some_and(|s| s.has(DEATHTOUCH));
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
+            return;
+        }
+        if self.safe_from_creatures(i) && src.as_ref().is_some_and(|s| s.is_creature()) {
             return;
         }
         // Crystal Barricade: noncombat damage to its controller's other creatures.
@@ -7153,6 +7162,10 @@ impl<'a> Game<'a> {
                     let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
+                    let (pa, pb) = (
+                        if self.safe_from_creatures(b) { 0 } else { pa },
+                        if self.safe_from_creatures(a) { 0 } else { pb },
+                    );
                     self.damage_perm_kw(b, pa, da);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {

@@ -46,6 +46,18 @@ pub const SPECIALS: &[Special] = &[
     sp("put target creature card with mana value x from your graveyard onto the battlefield with a finality counter on it", "special: a creature of mana value x back", Aim::None, 2.5),
     sp("another target creature perpetually gains lifelink", "special: lifelink for good", Aim::Perm("creature", false), 1.0),
     sp("target instant or sorcery card in your graveyard gains flashback until end of turn. the flashback cost is equal to its mana cost", "special: flashback this turn", Aim::Card, 1.2),
+    sp("until end of turn, creatures you control have base power and toughness 8/8 and gain trample", "special: your creatures are 8/8 with trample", Aim::None, 6.0),
+    sp("you may untap it and remove it from combat", "special: out of combat, untapped", Aim::None, 1.5),
+    sp("put a number of +1/+1 counters equal to that artifact's mana value on ~", "special: a counter for each mana of its value", Aim::None, 1.0),
+    sp("put a shadow counter on another target creature", "special: a shadow counter", Aim::Perm("creature", false), 1.5),
+    sp("create a 1/1 white soldier creature token for each plains you control. draw a card for each island you control. each opponent loses 1 life for each swamp you control. put a +1/+1 counter on ~ for each mountain you control. you gain 1 life for each forest you control", "special: something for each basic land type", Aim::None, 4.0),
+    sp("double its power and toughness until end of turn", "special: twice as large this turn", Aim::None, 3.0),
+    sp("draw three cards, then put two cards from your hand on top of your library in any order", "special: brainstorm", Aim::None, 2.0),
+    sp("counter that spell. create a number of 1/1 blue merfolk creature tokens equal to the amount of mana spent to cast that spell", "special: merfolk instead of the spell", Aim::None, 2.0),
+    sp("any number of target players each mill x cards, where x is twice the number of crabs, lobsters, nautiluses, starfish, and/or trilobites you control", "special: target players mill for each crab", Aim::None, 1.5),
+    sp("put a tide counter on ~. then if there are four or more tide counters on ~, remove them", "special: the tide rises or falls", Aim::None, 1.0),
+    sp("create two tokens that are copies of that creature, except they're 2/2 and they aren't legendary", "special: two 2/2 copies of the dead", Aim::None, 4.0),
+    sp("they mill that many cards. then for each opponent, put a creature card from that player's graveyard that was put there from their library this turn onto the battlefield under your control", "special: mills, and takes a creature from each", Aim::None, 5.0),
     // ---- Nauctis
     sp(
         "you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle",
@@ -179,10 +191,25 @@ pub fn add_made(cards: &mut Vec<SimCard>) {
 
 /// See `special::STATICS`.
 pub const STATICS: &[&str] = &[
+    "~ has shadow",
+    "~ can't attack or block",
+    PREVENTS,
+    MUCKSLINGERS,
+    "creature spells you control and creature cards you own in any zone other than the battlefield or the stack get +3/+3",
+    MONOCOLORED,
+    NEPHILIM,
     "creature spells cost {2} more to cast",
     "~ costs {x} less to cast, where x is your devotion to blue",
     "~ costs {1} less to cast for each permanent card in your graveyard",
 ];
+
+/// Istvan.
+const PREVENTS: &str = "prevent all damage that would be dealt to ~ by creatures";
+const NEPHILIM: &str = "nephilim you control get +1/+1 for each other nephilim you control";
+/// The Muckslinger Gang.
+const MUCKSLINGERS: &str = "each other creature you control gets +3/+3 as long as it's not attacking or blocking";
+/// Nephilim Epochal.
+const MONOCOLORED: &str = "nephilim you control can't be blocked by monocolored creatures";
 
 /// See `later::LATERS`.
 pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter"];
@@ -210,9 +237,16 @@ pub const STEPS: &[(&str, &str)] = &[
     ),
 ];
 
+/// Triggers for `Game::fire_text`: how their lines start.
+const BLOCKED: &str = "whenever a creature you control becomes blocked";
+const ARTIFACT_GONE: &str = "whenever an artifact is put into a graveyard from the battlefield";
+
 /// Triggers the reader takes for something else: how the line starts, and what it is.
 pub fn trigger_of(t: &str) -> Option<Trig> {
     let any = Filter::default();
+    if [BLOCKED, ARTIFACT_GONE].iter().any(|s| t.starts_with(s)) {
+        return Some(Trig::Event(Ev::Other, any));
+    }
     if t.starts_with("when ~ becomes the target of a spell, shuffle") {
         return Some(Trig::Event(Ev::Targeted, any));
     }
@@ -239,6 +273,32 @@ pub fn reworded(line: String) -> String {
         return "{2}, sacrifice an artifact: ~ deals damage to any target equal to 1 plus the number of permanents named food fight you control.".into();
     }
     line
+}
+
+/// A line that is more than one, or none to play: what a deck may hold (`deck::allowed_by`).
+pub fn split(line: &str) -> Option<Vec<String>> {
+    if line.starts_with("rulebreaker — ") || line == "~ can be your commander." {
+        return Some(Vec::new());
+    }
+    if line == "shadow" {
+        return Some(vec!["~ has shadow.".into()]);
+    }
+    // (Its name is its type.)
+    if line == "~ you control get +1/+1 for each other ~ you control and can't be blocked by monocolored creatures." {
+        return Some(vec![
+            format!("{NEPHILIM}."),
+            format!("{MONOCOLORED}."),
+        ]);
+    }
+    if line.contains("search your library for a ~ card, reveal it") {
+        return Some(vec![line.replace("for a ~ card", "for a nephilim card")]);
+    }
+    None
+}
+
+/// Cards without a special effect whose words are still read here (`Later::on`).
+pub fn needs(text: &str) -> bool {
+    ["tapped cats and/or zombies", "whenever you tap a land creature for mana"].iter().any(|w| text.contains(w))
 }
 
 /// "You may ... If you do, ...", asked and paid by `special_mbc` itself.
@@ -294,6 +354,14 @@ pub struct Mbc {
     pub solved: Vec<u32>,
     /// Spells cast from the top of a library.
     pub cast_top: Vec<CardRef>,
+    /// Creatures with a shadow counter.
+    pub shadow: Vec<u32>,
+    /// Attackers removed from combat.
+    pub removed: Vec<u32>,
+    /// Creatures that died this turn: which card each was.
+    pub died: Vec<(u32, CardRef)>,
+    /// Cards put into graveyards from libraries this turn.
+    pub milled: Vec<CardRef>,
 }
 
 impl<'a> Game<'a> {
@@ -301,6 +369,84 @@ impl<'a> Game<'a> {
         self.ext.mbc.sacrificed = [0; 8];
         self.ext.mbc.done.clear();
         self.ext.mbc.second_main = false;
+        self.ext.mbc.died.clear();
+        self.ext.mbc.milled.clear();
+    }
+
+    /// The triggers of permanents `ok` allows whose text starts with `starts`, an event the
+    /// engine has no other word for, about `subject`.
+    fn fire_text(&mut self, starts: &str, ok: impl Fn(&Perm) -> bool, subject: Option<u32>, x: Option<i32>) {
+        let mut add = Vec::new();
+        for src in self.perms.iter().filter(|x| ok(x)) {
+            let Some(r) = src.card else { continue };
+            for (k, a) in self.abilities_of(src).iter().enumerate() {
+                if matches!(a.trig, Trig::Event(Ev::Other, _)) && a.text.starts_with(starts) {
+                    let mut q = self.pending_of(src.ctrl as usize, r, k as u16);
+                    q.source = Some(src.id);
+                    q.back = src.transformed;
+                    q.snapshot = (src.tok != Tok::None).then(|| src.clone());
+                    q.subject = subject;
+                    q.x = x;
+                    add.push(q);
+                }
+            }
+        }
+        self.pending.extend(add);
+    }
+
+    /// Attacker `id` became blocked.
+    pub(crate) fn mbc_blocked(&mut self, id: u32) {
+        if let Some(i) = self.idx(id).filter(|_| self.ext.later.on) {
+            let p = self.perms[i].ctrl;
+            self.fire_text(BLOCKED, |x| x.ctrl == p, Some(id), None);
+        }
+    }
+
+    /// Permanent `x` was put into a graveyard.
+    pub(crate) fn mbc_to_graveyard(&mut self, x: &Perm) {
+        if x.is_creature() {
+            self.ext.mbc.died.extend(x.card.map(|r| (x.id, r)));
+        }
+        if x.is(T_ARTIFACT) {
+            let mv = x.card.map_or(0, |r| self.card(r).mv as i32);
+            self.fire_text(ARTIFACT_GONE, |_| true, Some(x.id), Some(mv));
+        }
+    }
+
+    /// The static ability `a` of permanent `si`, if it is one of these: whose power and
+    /// toughness it changes, and by how much.
+    pub(crate) fn mbc_pumps(&self, si: usize, a: &SimAbility) -> Option<Vec<(usize, i16)>> {
+        let p = self.perms[si].ctrl as usize;
+        if a.text.starts_with(MUCKSLINGERS) {
+            let there = self.mine(p, |x| x.is_creature() && !x.attacking && !x.blocking);
+            return Some(there.into_iter().filter(|&i| i != si).map(|i| (i, 3)).collect());
+        }
+        if a.text.starts_with(NEPHILIM) {
+            let all = self.mine(p, |x| x.is_creature() && x.subtypes.iter().any(|s| s == "nephilim"));
+            let n = all.len() as i16 - 1;
+            return Some(all.into_iter().map(|i| (i, n)).collect());
+        }
+        None
+    }
+
+    /// Has permanent `i` shadow?
+    pub(crate) fn shadow(&self, i: usize) -> bool {
+        self.ext.mbc.shadow.contains(&self.perms[i].id) || self.static_holds(i, |t| t.contains("~ has shadow"))
+    }
+
+    /// Can't creature `b` block creature `a` for a rule of these sets?
+    pub(crate) fn mbc_cant_block(&self, b: usize, a: usize) -> bool {
+        let (bl, at) = (&self.perms[b], &self.perms[a]);
+        self.shadow(a) != self.shadow(b)
+            || self.static_holds(b, |t| t.contains("~ can't attack or block"))
+            || bl.colors.count_ones() == 1
+                && at.subtypes.iter().any(|s| s == "nephilim")
+                && self.controls_static(at.ctrl as usize, None, |t| t.contains(MONOCOLORED))
+    }
+
+    /// Is damage a creature deals to permanent `i` prevented (Istvan)?
+    pub(crate) fn safe_from_creatures(&self, i: usize) -> bool {
+        self.ext.later.on && self.static_holds(i, |t| t.contains(PREVENTS))
     }
 
     /// Player `a`'s turn begins: goads for the rest of the game stay.
@@ -394,6 +540,9 @@ impl<'a> Game<'a> {
     pub(crate) fn mbc_count(&self, me: usize, _src: Option<u32>, p: &str) -> Option<i32> {
         Some(match p {
             "devotion to blue" => self.devotion(me, 1 << 1) as i32,
+            "tapped cats and/or zombies you control" => {
+                self.mine(me, |x| x.tapped && x.subtypes.iter().any(|s| s == "cat" || s == "zombie")).len() as i32
+            }
             "permanent card in your graveyard" => self.permanent_cards(me) as i32,
             p if p.contains("permanents named food fight") => {
                 1 + self.mine(me, |x| x.card.is_some_and(|r| self.card(r).name == "Food Fight")).len() as i32
@@ -463,6 +612,17 @@ impl<'a> Game<'a> {
         }
         if ev == Ev::Cast && a.text.starts_with("when you cast your second noncreature spell in a turn") {
             return self.players[me].noncreature_spells_turn == 2;
+        }
+        // Grakk: Auras, and creatures.
+        if ev == Ev::Cast && a.text.starts_with("whenever you cast an aura spell that targets a creature an opponent controls") {
+            return self.casting.is_some_and(|(r, _)| self.card(r).is(T_AURA))
+                && self.ext.cast_target.is_some_and(|(bits, _)| bits & TGT_OPP_CREATURE != 0);
+        }
+        if ev == Ev::Cast && a.text.starts_with("whenever you cast your first spell during each opponent's turn") {
+            return self.active != me && self.players[me].spells_this_turn == 1;
+        }
+        if ev == Ev::CombatDamageAny && a.text.starts_with("whenever a creature you control with shadow deals") {
+            return subject.and_then(|s| self.idx(s.id)).is_some_and(|i| self.shadow(i));
         }
         if ev == Ev::Targeted && a.text.starts_with("when ~ becomes the target of a spell") {
             return subject.is_some_and(|s| s.id == src.id) && self.ext.cast_watch.as_ref().is_some_and(|w| w.live);
@@ -550,6 +710,13 @@ impl<'a> Game<'a> {
             self.players[me].hand.push(c);
         }
         self.shuffle_library(me);
+    }
+
+    /// `Game::candidates` less those a bot would gain nothing by.
+    pub(crate) fn mbc_worth_it(&self, ctx: &Ctx, cands: &mut Vec<usize>) {
+        if ctx.text.contains("put a shadow counter on") && !self.is_human(ctx.ctrl) && !self.ext.legal_check.get() {
+            cands.retain(|&i| self.perms[i].ctrl as usize == ctx.ctrl && !self.shadow(i));
+        }
     }
 
     /// The names of what the source conjures or makes tokens of.
@@ -661,6 +828,11 @@ impl<'a> Game<'a> {
     /// The one of `cands` worth most.
     fn best_of(&self, cands: &[usize]) -> Option<usize> {
         cands.iter().copied().max_by(|&a, &b| self.worth(a).total_cmp(&self.worth(b)))
+    }
+
+    /// Lands with this basic land type player `p` controls.
+    fn lands_of(&self, p: usize, kind: &str) -> i32 {
+        self.mine(p, |x| x.is(T_LAND) && x.subtypes.iter().any(|s| s == kind)).len() as i32
     }
 
     /// See `Game::special`.
@@ -931,6 +1103,177 @@ impl<'a> Game<'a> {
                 }
                 if any {
                     self.emit(Ev::LeavesGraveyard, me, None);
+                }
+            }
+            "special: your creatures are 8/8 with trample" => {
+                let ts = self.stamp();
+                for i in self.mine(me, |x| x.is_creature()) {
+                    let x = &mut self.perms[i];
+                    x.temp_base = Some((8, 8));
+                    x.temp_base_ts = ts;
+                    x.grant_eot(TRAMPLE, ts);
+                }
+                self.recalc();
+            }
+            // Nivea. (A bot saves an attacker that would die for less than it is worth, or
+            // that can do nothing.)
+            "special: out of combat, untapped" => {
+                let Some(i) = ctx.subject.and_then(|id| self.idx(id)) else { return };
+                let id = self.perms[i].id;
+                let blockers: Vec<usize> =
+                    self.ext.block_of.iter().filter(|e| e.1 == id).filter_map(|e| self.idx(e.0)).collect();
+                let x = &self.perms[i];
+                let hit: i32 = blockers.iter().map(|&b| self.perms[b].p as i32).sum();
+                let dies = hit >= (x.t - x.damage) as i32 || blockers.iter().any(|&b| self.perms[b].has(DEATHTOUCH));
+                let kill = blockers
+                    .iter()
+                    .filter(|&&b| self.perms[b].t - self.perms[b].damage <= x.p || x.has(DEATHTOUCH))
+                    .map(|&b| self.worth(b))
+                    .fold(0.0, f32::max);
+                let bot = if dies { kill < self.worth(i) } else { kill == 0.0 && !x.has(TRAMPLE) };
+                if self.h_yes(me, "Untap the blocked creature and remove it from combat?", bot) {
+                    self.untap_one(i);
+                    if let Some(i) = self.idx(id) {
+                        self.perms[i].attacking = false;
+                        self.ext.mbc.removed.push(id);
+                        self.recalc();
+                    }
+                }
+            }
+            // Joven and Chandler.
+            "special: a counter for each mana of its value" => {
+                if let Some(i) = src {
+                    self.add_counters(i, ctx.x.unwrap_or(0));
+                }
+            }
+            // Lyna.
+            "special: a shadow counter" => {
+                if let Some(i) = self.special_perm(ctx, label, "Put a shadow counter on which creature?") {
+                    if !self.ext.announcing {
+                        self.put_other_counters(i, me, 1);
+                        let id = self.perms[i].id;
+                        self.ext.mbc.shadow.push(id);
+                    }
+                }
+            }
+            // Grizzlegom.
+            "special: something for each basic land type" => {
+                let n = self.lands_of(me, "plains");
+                self.creatures(me, n, (1, 1), 0, &["soldier"], 1, false);
+                self.draw(me, self.lands_of(me, "island") as u32);
+                let n = self.lands_of(me, "swamp");
+                for o in self.opponents(me) {
+                    self.lose_life(o, n);
+                }
+                let n = self.lands_of(me, "mountain");
+                if let Some(i) = self.src_idx(ctx).filter(|_| n > 0) {
+                    self.add_counters(i, n);
+                }
+                self.gain_life(me, self.lands_of(me, "forest"));
+            }
+            // Maular.
+            "special: twice as large this turn" => {
+                if let Some(i) = ctx.subject.and_then(|id| self.idx(id)) {
+                    let x = &mut self.perms[i];
+                    x.temp_p = stat_add(x.temp_p, x.p.max(0) as i32);
+                    x.temp_t = stat_add(x.temp_t, x.t.max(0) as i32);
+                    self.recalc();
+                }
+            }
+            // Gustha. (A bot puts back its least useful cards, the better one on top.)
+            "special: brainstorm" => {
+                self.draw(me, 3);
+                for left in (1..=2).rev() {
+                    let all: Vec<usize> = (0..self.players[me].hand.len()).collect();
+                    let bot = ai::discard_choice(self, me);
+                    let prompt = format!("Put which card on top of your library? ({left} to go)");
+                    let Some(k) = self.h_card(me, me, super::human::Pile::Hand, &all, &prompt, bot, false) else { break };
+                    let c = self.players[me].hand.remove(k);
+                    self.players[me].library.push(c);
+                }
+            }
+            // Grandmother Goby: the spell just cast, right under this on the stack.
+            "special: merfolk instead of the spell" => {
+                let Some(k) = self.stack.iter().rposition(|x| matches!(x.kind, StackKind::Spell(_)) && x.ctrl as usize == me) else {
+                    return;
+                };
+                let (mut n, mut stays) = (0, false);
+                if let StackKind::Spell(sp) = &self.stack[k].kind {
+                    let c = self.card((sp.list as u8, sp.idx));
+                    stays = sp.protected || self.uncounterable(me, c, sp.spell_types);
+                    // (Cast without paying: nothing was spent.)
+                    if !matches!(sp.src, super::Src::Exile(usize::MAX)) {
+                        n = self.ext.mana_spent_cast;
+                    }
+                }
+                if !stays {
+                    let x = self.stack.remove(k);
+                    self.ext.unresolved.push(x.id);
+                    if let StackKind::Spell(sp) = x.kind {
+                        self.spell_countered(*sp);
+                    }
+                }
+                self.creatures(me, n, (1, 1), 0, &["merfolk"], 1 << 1, false);
+            }
+            // Homer, the Hermit: the players are chosen as it resolves.
+            "special: target players mill for each crab" => {
+                let kinds = ["crab", "lobster", "nautilus", "starfish", "trilobite"];
+                let n = 2 * self.mine(me, |x| x.subtypes.iter().any(|s| kinds.contains(&s.as_str()))).len() as i32;
+                let all: Vec<usize> = (0..self.players.len())
+                    .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
+                    .collect();
+                let who = |o: usize| if o == me { "you".to_string() } else { format!("P{o}") };
+                let chosen: Vec<usize> =
+                    all.into_iter().filter(|&o| self.h_yes(me, &format!("Mill {n}: target {}?", who(o)), o != me)).collect();
+                for o in chosen {
+                    self.mill(o, n);
+                }
+            }
+            // Rikala.
+            "special: the tide rises or falls" => {
+                if let Some(i) = src {
+                    self.put_other_counters(i, me, 1);
+                    if self.perms[i].other_counters >= 4 {
+                        self.perms[i].other_counters = 0;
+                    }
+                    self.recalc();
+                }
+            }
+            // Uugguu.
+            "special: two 2/2 copies of the dead" => {
+                let died = |g: &Self| g.ext.mbc.died.iter().rev().find(|d| Some(d.0) == ctx.subject).map(|d| d.1);
+                let Some(r) = died(self) else { return };
+                for _ in 0..self.tokens_made(me, 2, true) {
+                    self.token_of(me, r, |x| {
+                        (x.base_p, x.base_t, x.p, x.t) = (2, 2, 2, 2);
+                        x.types &= !T_LEGENDARY;
+                    });
+                }
+                self.recalc();
+            }
+            // The Weaver King. (Of each opponent, the best creature.)
+            "special: mills, and takes a creature from each" => {
+                if let (Some(o), Some(x)) = (self.ext.that_player, self.src_perm(ctx)) {
+                    self.mill(o as usize, x.hit_amount as i32);
+                }
+                let mut taken = Vec::new();
+                for o in self.opponents(me) {
+                    let pl = &self.players[o];
+                    let cands: Vec<usize> = (0..pl.graveyard.len())
+                        .filter(|&k| self.ext.mbc.milled.contains(&(o as u8, pl.graveyard[k])))
+                        .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_CREATURE))
+                        .collect();
+                    let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                    let best = cands.iter().copied().max_by(|&a, &b| v(a).total_cmp(&v(b)));
+                    let pick = self.h_card(me, o, super::human::Pile::Graveyard, &cands, "Take which creature card?", best, false);
+                    taken.extend(pick.map(|k| (o, pl.graveyard[k])));
+                }
+                for (o, c) in taken {
+                    if let Some(k) = self.players[o].graveyard.iter().rposition(|&x| x == c) {
+                        self.players[o].graveyard.remove(k);
+                        self.emit(Ev::LeavesGraveyard, o, None);
+                        self.enter_card(o, c, me, false);
+                    }
                 }
             }
             // Feroz, Ulgrotha's Warden.
