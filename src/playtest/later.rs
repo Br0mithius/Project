@@ -75,6 +75,8 @@ pub const CONDS: &[&str] = &[
 /// Nyota Uhura and Kai Winn.
 const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
 const CHOOSE_NAME: &str = "enters, choose a nonland card name";
+/// Dominion Saboteur.
+pub(crate) const ENTER_AS_COPY: &str = "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
 /// De-evolve.
 pub(crate) const SALAMANDER: &str = "enchanted creature gets -4/-0, can't block, and is a salamander";
 /// Storied Veteran's permission to cast it from the graveyard.
@@ -125,6 +127,10 @@ pub struct Later {
     pub number: Vec<(u32, i32)>,
     /// "As ~ enters, choose a nonland card name" (Kai Winn): whose, and a card with it.
     pub name: Vec<(u32, CardRef)>,
+    /// Exiled cards whose spells cost {2} more (Zero), and those any mana pays for (Vulcan
+    /// Mind-Meld), for as long as they stay exiled.
+    pub taxed: Vec<CardRef>,
+    pub any_mana: Vec<CardRef>,
     /// Lands that entered untapped this turn ("when ~ enters untapped").
     pub untapped: Vec<u32>,
     /// The next card entering is being assimilated.
@@ -272,6 +278,8 @@ impl<'a> Game<'a> {
         let Some(i) = self.idx(id) else { return };
         let me = self.perms[i].ctrl as usize;
         self.enters_choosing(id, me);
+        self.enters_as_copy(id, me);
+        let Some(i) = self.idx(id) else { return };
         let mut plus = i32::from(std::mem::take(&mut self.ext.later.extra_counter));
         let creature = self.perms[i].is_creature();
         if self.perms[i].is(T_LAND) && !self.perms[i].tapped {
@@ -374,6 +382,56 @@ impl<'a> Game<'a> {
                 self.ext.later.name.push((id, seen[k]));
             }
         }
+    }
+
+    /// "You may have ~ enter as a copy of any artifact or creature on the battlefield, except
+    /// it isn't legendary. If you do, it enters with additional counters on it equal to the
+    /// same number and kinds of counters the copied permanent has on it" (Dominion Saboteur).
+    fn enters_as_copy(&mut self, id: u32, p: usize) {
+        let Some(i) = self.idx(id) else { return };
+        let says = |a: &SimAbility| matches!(a.trig, Trig::Static) && a.text.contains(ENTER_AS_COPY);
+        if !self.perms[i].card.is_some_and(|r| self.card(r).abilities.iter().any(says)) {
+            return;
+        }
+        // (A token that is no card's copy isn't offered.)
+        let cands: Vec<usize> = (0..self.perms.len())
+            .filter(|&k| k != i && self.perms[k].card.is_some())
+            .filter(|&k| self.perms[k].is(T_ARTIFACT) || self.perms[k].is_creature())
+            .collect();
+        let bot = cands
+            .iter()
+            .copied()
+            .max_by(|&a, &b| super::ai::perm_value(self, a).total_cmp(&super::ai::perm_value(self, b)))
+            .filter(|&k| super::ai::perm_value(self, k) > super::ai::perm_value(self, i));
+        let Some(k) = self.h_pick(p, &cands, "Enter as a copy of which permanent? (or none)", bot, true) else {
+            return;
+        };
+        let of = self.perms[k].clone();
+        let Some(model) = of.card else { return };
+        self.become_copy(i, model, of.transformed, CopyEnds::Never, false);
+        let creature = self.perms[i].is_creature();
+        let plus = self.counters_put_by(p, p, creature, CounterKind::Plus, of.counters.max(0) as i32);
+        let other = self.counters_put_by(p, p, creature, CounterKind::Other, of.other_counters.max(0) as i32);
+        let x = &mut self.perms[i];
+        x.types &= !T_LEGENDARY;
+        x.counters = stat_add(x.counters, plus + of.counters.min(0) as i32);
+        x.other_counters = stat_add(x.other_counters, other);
+        x.shield = x.shield.saturating_add(of.shield);
+        self.recalc();
+    }
+
+    /// A card exiled this way costs {2} more (Zero), or any mana pays for it (Vulcan
+    /// Mind-Meld): the cost of casting `r` from exile.
+    pub(crate) fn exile_cost(&self, r: CardRef, mut cost: Mana) -> Mana {
+        if self.ext.later.any_mana.contains(&r) {
+            let x = cost.x;
+            cost = Mana::generic(cost.total());
+            cost.x = x;
+        }
+        if self.ext.later.taxed.contains(&r) {
+            cost = super::add_mana(cost, &Mana::generic(2));
+        }
+        cost
     }
 
     /// Is the spell being cast one permanent `src`'s trigger `text` asks for by its chosen
@@ -570,6 +628,12 @@ impl<'a> Game<'a> {
         if !self.ext.later.on {
             return;
         }
+        let mut gone = std::mem::take(&mut self.ext.later.taxed);
+        gone.retain(|r| self.players[r.0 as usize].exile.contains(&r.1));
+        self.ext.later.taxed = gone;
+        let mut gone = std::mem::take(&mut self.ext.later.any_mana);
+        gone.retain(|r| self.players[r.0 as usize].exile.contains(&r.1));
+        self.ext.later.any_mana = gone;
         for p in 0..self.players.len() {
             let pl = &self.players[p];
             let new: Vec<u16> = pl

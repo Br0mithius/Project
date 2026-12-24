@@ -961,6 +961,9 @@ impl<'a> Game<'a> {
         if exiled.is_some_and(|x| x.own_turn || x.needs_src.is_some()) {
             cost = Mana::generic(cost.total());
         }
+        if let Some(x) = exiled.filter(|_| self.ext.later.on) {
+            cost = self.exile_cost(x.card, cost);
+        }
         // Vizier of the Menagerie: any mana pays for creature spells.
         if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
             let x = cost.x;

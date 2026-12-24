@@ -435,6 +435,18 @@ pub const SPECIALS: &[Special] = &[
         Aim::Player,
         1.2,
     ),
+    sp(
+        "look at target opponent's hand. you may exile a nonland card from it. for as long as that card remains exiled, its owner may play it. a spell cast this way costs {2} more to cast",
+        "special: a card from their hand costs {2} more",
+        Aim::Player,
+        2.0,
+    ),
+    sp(
+        "target opponent looks at the top card of your library, then exiles it face down. you look at the top two cards of their library, then exile them face down. for each card exiled this way, the player who exiled it may play it for as long as it remains exiled. mana of any type can be spent to cast spells this way",
+        "special: trade cards from your libraries",
+        Aim::Player,
+        3.0,
+    ),
     sp("discard a card. if you do, draw two cards", "special: discard one, draw two", Aim::None, 1.2),
     sp(
         "target opponent draws a card. you draw two cards",
@@ -500,6 +512,7 @@ pub const SPECIALS: &[Special] = &[
 /// their words where the rule applies (`Game::controls_static`).
 const STATICS: &[&str] = &[
     super::later::SALAMANDER,
+    super::later::ENTER_AS_COPY,
     super::later::VETERAN,
     super::later::SUBMATRIX,
     "as ~ enters, choose a number between 0 and 10",
@@ -1758,6 +1771,35 @@ impl<'a> Game<'a> {
                         if !self.players[o].hand.is_empty() {
                             self.discard(o);
                         }
+                    }
+                }
+            }
+            // Zero, Incorporeal Sensate.
+            "special: a card from their hand costs {2} more" => {
+                let Some(o) = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true)) else {
+                    return;
+                };
+                let pl = &self.players[o];
+                let of = |h: usize| &pl.cards[pl.hand[h] as usize];
+                let can: Vec<usize> = (0..pl.hand.len()).filter(|&h| !of(h).is(T_LAND)).collect();
+                let best = (0..can.len()).max_by(|&a, &b| of(can[a]).value.total_cmp(&of(can[b]).value));
+                let names = || can.iter().map(|&h| of(h).name.clone()).collect();
+                if let Some(k) = self.h_choose(me, "Exile which card from their hand? (or none)", names, best, true) {
+                    let c = self.players[o].hand.remove(can[k]);
+                    self.may_play_exiled(o, (o as u8, c), (u32::MAX, o as u8));
+                    self.ext.later.taxed.push((o as u8, c));
+                }
+            }
+            // Vulcan Mind-Meld.
+            "special: trade cards from your libraries" => {
+                let Some(o) = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true)) else {
+                    return;
+                };
+                for (whose, plays, n) in [(me, o, 1), (o, me, 2)] {
+                    for c in self.take_top(whose, n) {
+                        let r = (whose as u8, c);
+                        self.may_play_exiled(plays, r, (u32::MAX, plays as u8));
+                        self.ext.later.any_mana.push(r);
                     }
                 }
             }

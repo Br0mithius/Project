@@ -2267,3 +2267,205 @@ fn choices_kept_and_counterspells() {
     });
     cards.done();
 }
+
+#[test]
+fn cards_played_from_exile_and_copies() {
+    let names = [
+        "Zero, Incorporeal Sensate",
+        "Vulcan Mind-Meld",
+        "Dominion Saboteur",
+        "Mugato",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let big = n("Mugato");
+    let from_exile = |g: &mut Game, p: usize, r: CardRef| {
+        g.active = p;
+        g.ext.step = Step::Main1;
+        let k = g.players[p].playable.iter().position(|x| x.card == r).unwrap();
+        let ok = g.cast(p, Src::Exile(k), plain());
+        g.run_pending();
+        g.sba();
+        ok
+    };
+    let mut cards = Cards::default();
+    cards.check("Zero, Incorporeal Sensate", || {
+        for (lands, ok) in [(3, false), (4, true)] {
+            let mut g = table(&d, 1);
+            g.players[1].hand = vec![0, CUB];
+            cast(&mut g, n("Zero"), plain());
+            assert!(has(&g, g.perms.last().unwrap().id, LIFELINK));
+            assert_eq!((g.players[1].hand.clone(), g.players[1].exile.clone()), (vec![0], vec![CUB]), "{:?}", g.log);
+            assert!(g.players[0].playable.is_empty(), "its owner's to play");
+            for _ in 0..lands {
+                put(&mut g, 1, 0);
+            }
+            // It stays so, turn after turn.
+            for _ in 0..3 {
+                g.cleanup(1);
+            }
+            assert_eq!(from_exile(&mut g, 1, (1, CUB)), ok, "{lands}: {:?}", g.log);
+            assert_eq!((count(&g, 1, CUB), g.players[1].exile.len()), (ok as usize, !ok as usize));
+            assert_eq!(g.ext.later.taxed.is_empty(), ok, "only while it's exiled");
+        }
+        // Nothing but lands there.
+        let mut g = table(&d, 1);
+        g.players[1].hand = vec![0];
+        cast(&mut g, n("Zero"), plain());
+        assert_eq!((g.players[1].hand.len(), g.players[1].exile.len()), (1, 0));
+    });
+    cards.check("Vulcan Mind-Meld", || {
+        let mut g = table(&d, 0);
+        for _ in 0..12 {
+            put(&mut g, 0, 2);
+        }
+        library(&mut g, 0, &[RITE, big]);
+        library(&mut g, 1, &[RITE, CUB, 1]);
+        cast(&mut g, n("Vulcan"), plain());
+        assert_eq!((g.players[0].exile.clone(), g.players[1].exile.clone()), (vec![big], vec![1, CUB]), "{:?}", g.log);
+        assert_eq!((g.players[0].library.len(), g.players[1].library.len()), (1, 1));
+        let plays = |g: &Game, p: usize| g.players[p].playable.iter().map(|x| x.card).collect::<Vec<_>>();
+        assert_eq!((plays(&g, 0), plays(&g, 1)), (vec![(1, 1), (1, CUB)], vec![(0, big)]));
+        // Blue mana for a green creature, turns later.
+        for _ in 0..3 {
+            g.cleanup(0);
+        }
+        assert!(from_exile(&mut g, 0, (1, CUB)), "{:?}", g.log);
+        assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.card == Some((1, CUB))).count(), 1);
+        for _ in 0..5 {
+            put(&mut g, 1, 2);
+        }
+        assert!(from_exile(&mut g, 1, (0, big)), "{:?}", g.log);
+        assert_eq!(g.perms.iter().filter(|x| x.ctrl == 1 && x.card == Some((0, big))).count(), 1);
+    });
+    cards.check("Dominion Saboteur", || {
+        let mut g = table(&d, 2);
+        let sab = n("Dominion");
+        let foe = put(&mut g, 1, big);
+        set(&mut g, foe, |x| {
+            x.counters = 2;
+            x.other_counters = 1;
+        });
+        cast(&mut g, sab, plain());
+        let copy = g.perms.last().unwrap();
+        assert_eq!((copy.ctrl, copy.counters, copy.other_counters), (0, 2, 1), "{:?}", g.log);
+        assert_eq!((pt(&g, copy.id), copy.has(REACH)), ((8, 8), true));
+        // Dead, it is itself again.
+        let id = copy.id;
+        kill(&mut g, id);
+        assert_eq!(g.players[0].graveyard, [sab]);
+        // Alone, it's a 3/3.
+        let mut g = table(&d, 2);
+        cast(&mut g, sab, plain());
+        let x = g.perms.last().unwrap().id;
+        assert_eq!(pt(&g, x), (3, 3));
+        // A legend's copy isn't legendary, and what it does on entering happens.
+        let mut g = table(&d, 2);
+        g.players[1].hand = vec![CUB];
+        let zero = put(&mut g, 1, n("Zero"));
+        g.pending.clear();
+        set(&mut g, zero, |x| x.counters = 3);
+        cast(&mut g, sab, plain());
+        let x = g.perms.last().unwrap();
+        assert!(x.is(T_ARTIFACT) && x.counters == 3 && !x.is(T_LEGENDARY) && g.players[1].exile == [CUB], "{:?}", g.log);
+    });
+    cards.done();
+}
+
+#[test]
+fn ships_that_charge_and_attack() {
+    let names = [
+        "Borg Cube",
+        "H.M.S. Bounty, Unlikely Timeship",
+        "U.S.S. Enterprise-D, Galaxy-Class",
+        "U.S.S. Discovery, at Black Alert",
+        "Humpback Whales",
+        "Mugato",
+        "Tenacious Drone",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let (big, whales, borg) = (n("Mugato"), n("Humpback"), n("Tenacious"));
+    let mut cards = Cards::default();
+    cards.check("Borg Cube", || {
+        let cube = n("Borg");
+        let mut g = table(&d, 2);
+        let foe = put(&mut g, 1, CUB);
+        g.players[0].hand = vec![cube];
+        assert_eq!(g.cast_cost(0, Src::Hand(0), plain()).unwrap().total(), 7);
+        put(&mut g, 0, borg);
+        put(&mut g, 0, borg);
+        put(&mut g, 0, CUB);
+        assert_eq!(g.cast_cost(0, Src::Hand(0), plain()).unwrap().total(), 5, "affinity for artifact creatures");
+        g.players[0].hand.clear();
+        cast(&mut g, cube, plain());
+        assert_eq!((g.idx(foe), g.players[1].exile.clone()), (None, vec![CUB]), "{:?}", g.log);
+        // Attacking, it assimilates what it exiled.
+        let ship = g.perms.iter().find(|x| x.card == Some((0, cube))).unwrap().id;
+        set(&mut g, ship, |x| x.other_counters = 12);
+        assert!(has(&g, ship, FLYING));
+        let drone = g.perms.iter().find(|x| x.card == Some((0, borg))).unwrap().id;
+        let cub = g.perms.iter().find(|x| x.card == Some((0, CUB))).unwrap().id;
+        assert!(has(&g, drone, FLYING) && !has(&g, cub, FLYING));
+        attack(&mut g);
+        let took = g.perms.iter().find(|x| x.card == Some((1, CUB))).unwrap_or_else(|| panic!("{:?}", g.log));
+        assert_eq!((took.ctrl, took.counters, took.subtypes.clone()), (0, 1, vec!["borg".to_string()]));
+        assert!(took.is(T_ARTIFACT) && took.is_creature() && g.players[1].exile.is_empty());
+        // With none left there, it exiles another.
+        let foe = put(&mut g, 1, big);
+        g.cleanup(0);
+        attack(&mut g);
+        assert!(g.idx(foe).is_none() && g.players[1].exile == [big], "{:?}", g.log);
+    });
+    cards.check("H.M.S. Bounty, Unlikely Timeship", || {
+        for whale in [false, true] {
+            let mut g = table(&d, 2);
+            library(&mut g, 0, &[0, whales, 0, 0]);
+            cast(&mut g, n("H.M.S."), plain());
+            assert_eq!((g.players[0].hand.clone(), g.players[0].library.len()), (vec![whales], 3), "{:?}", g.log);
+            let ship = g.perms.last().unwrap().id;
+            set(&mut g, ship, |x| x.other_counters = 8);
+            if whale {
+                put(&mut g, 0, whales);
+            }
+            attack(&mut g);
+            assert_eq!(g.players[0].library.len(), 2, "a card: {:?}", g.log);
+            assert_eq!(g.players[0].extra_turns, whale as u8, "{:?}", g.log);
+            if whale {
+                // Once a game.
+                g.ext.later.extra_turn = 1;
+                g.players[0].extra_turns = 0;
+                attack(&mut g);
+                assert_eq!((g.players[0].library.len(), g.players[0].extra_turns), (1, 0));
+            }
+        }
+    });
+    cards.check("U.S.S. Enterprise-D, Galaxy-Class", || {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, &[RITE, RITE, RITE, CUB]);
+        let ship = put(&mut g, 0, n("U.S.S. Enterprise"));
+        let (a, b) = (put(&mut g, 0, CUB), put(&mut g, 0, big));
+        super::trk_tests::station(&mut g, ship, a);
+        assert_eq!(perm(&g, ship).other_counters, 2, "{:?}", g.log);
+        assert_eq!((g.players[0].exile.clone(), g.players[0].playable.len()), (vec![CUB], 1), "{:?}", g.log);
+        super::trk_tests::station(&mut g, ship, b);
+        assert_eq!((perm(&g, ship).other_counters, g.players[0].exile.len()), (8, 1), "the first time each turn");
+        assert!(has(&g, ship, FLYING) && has(&g, ship, VIGILANCE));
+        assert!(g.cast(0, Src::Exile(0), plain()));
+        g.run_pending();
+        assert_eq!(count(&g, 0, CUB), 2);
+        g.cleanup(0);
+        assert!(g.players[0].playable.is_empty());
+    });
+    cards.check("U.S.S. Discovery, at Black Alert", || {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, &[RITE, RITE, 0, CUB, 0, big, 0]);
+        cast(&mut g, n("U.S.S. Discovery"), plain());
+        assert_eq!((count(&g, 0, big), g.players[0].library.len()), (1, 6), "mana value 5: {:?}", g.log);
+        let ship = g.perms.iter().find(|x| x.card == Some((0, n("U.S.S. Discovery")))).unwrap().id;
+        set(&mut g, ship, |x| x.other_counters = 6);
+        attack(&mut g);
+        assert_eq!((count(&g, 0, CUB), g.players[0].library.len(), g.players[0].exile.len()), (1, 5, 0), "{:?}", g.log);
+    });
+    cards.done();
+}
