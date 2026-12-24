@@ -2347,6 +2347,14 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
 
+## 24 Dec: last try for the new card values: closed, main keeps its values
+
+`data/values_without_league_rows/RESULT_confirm.md`, SIM 88. The same file as in the next section, judged by the new Thanos rule (`METHODOLOGY.md` §4b).
+
+- **Thanos from Brom's pool at the stress tables: -0.46 ± 0.12, fails.** At the realistic tables +6.11 ± 0.09.
+- Thanos from 32 fresh pools: +13.42 ± 0.57 realistic, +1.40 ± 0.45 stress, passes. The peer-field gate, for information: -0.92 ± 0.13.
+- Stress results depend on whom the table aims at: on us +0.11, on nobody -0.64, on Will -0.86. Judge drafts at all three.
+
 ## 24 Dec: the same values without the league decks' own rows: better on average, but the Thanos gate says no
 
 A separate test with its own rule (`data/values_without_league_rows/`, SIM 87). **Not shipped: main keeps its values.**
