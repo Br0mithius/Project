@@ -548,7 +548,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    ten cards once, puts any number on the bottom and draws back up to seven. The bots choose
 //    by what a finished hand was worth in 500,000 games. Every game changes; with
 //    `Rules::opening` on London the games are SIM 88's.
-pub const SIM_VERSION: u32 = 89;
+// 91: The land for the turn (`exp::TAPPED_LAND_TIMING`): one that enters tapped whenever one more
+//    mana gets nothing more done this turn, whatever colours the untapped ones bring; "enters
+//    tapped unless" lands judged as the table stands. One seat: Thanos 75 +1.6 at the realistic
+//    and +0.8 at the stress table. With the bit off the games are SIM 89's. (90 is kept for the
+//    next network.)
+pub const SIM_VERSION: u32 = 91;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

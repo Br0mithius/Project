@@ -2537,3 +2537,38 @@ tables, focus 1.3. A planted pair was found first of 820 before any counted game
   limits: artifacts 8 -0.09, the others below -0.5. The claim is that none of the tested packs, made from cards he owns, improves this list. It isn't that synergy
   never pays: his spare cards of these kinds are weaker than what they replace.
 - Method: the all-pairs test ranks pairs well but reads sizes 15-25% too large on every set tried. Take sizes from the dealt test.
+
+## Tapped lands on quiet turns (24 Dec 2026, SIM 91)
+
+The owner's rule: play the land that enters tapped when another mana wouldn't help this turn. The bots
+had a weak form of it: a missing colour outweighed it, so an untapped Plains came down before a tapped
+dual on turns with nothing to cast. It also took "enters tapped unless you control a planeswalker"
+(Dedicated Commons, Theorix Annex) for an untapped land, and didn't count power-ups, paid abilities,
+counterspells to hold or Sol Ring's own mana as uses of the extra mana.
+
+`choose_land` now asks what each untapped land's mana gets done this turn. Something: the land that gets
+the most done. Nothing: a tapped land, the one with the most needed colours (`exp::TAPPED_LAND_TIMING`,
+bit 98 turns it off).
+
+**Reviewer's numbers (the headline)**, one seat, 8 fresh seeds, ± is SE: Thanos 75 realistic +1.57 ± 0.13 (8 of 8
+up), stress +0.48 ± 0.12 (7 of 8), eight league decks +0.21 ± 0.05 (8 of 8). Exploratory, 6 seeds: with every
+seat using the rule Thanos moves +0.4 ± 0.2 realistic and -0.7 ± 0.2 stress, as the stress opponents gain more
+than he does. With the bit off, 8,000 games have the same logs as main.
+
+Two known mistakes, to fix in a later SIM: a creature with a power-up is counted twice among the uses of the mana
+(alone and with its power-up), so the bot can think a mana helps when it doesn't; and "enters tapped unless you
+control two or more other lands" reads as tapped with exactly two lands out, when it would enter untapped.
+
+Author's numbers, plan written before the runs (one seat with the rule against the same seat without,
+`flag_ab`, SIM 89, ± is SE over 8 seeds):
+
+| Seat, table | Games a seed | Without | Gain | Seeds up |
+|---|---|---|---|---|
+| Thanos 75 (Dec 24), realistic, focus 1.3 | 10,000 | 59.7 | +1.64 ± 0.16 | 8 of 8 |
+| Thanos 75 (Dec 24), stress, focus 1.3 | 10,000 | 26.9 | +0.80 ± 0.16 | 8 of 8 |
+| Eight league decks, league tables | 2,000 a deck | 18.3 | +0.14 ± 0.07 | 6 of 8 |
+
+The league mean is "no worse, probably a little better": its 95% interval just touches zero (-0.01 to
++0.30). Thanos probably gains most because his five-colour list is full of tapped lands (not tested).
+
+Deck by deck: Drake +0.42 ± 0.22, Spencer +0.38 ± 0.25, Thomas +0.22 ± 0.09, JD +0.08 ± 0.10, John +0.07 ± 0.06, Javi +0.01 ± 0.22, Will -0.01 ± 0.13, Andrew -0.04 ± 0.14.

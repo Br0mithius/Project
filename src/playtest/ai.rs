@@ -2541,7 +2541,11 @@ pub mod exp {
         | LEARNED
         | REMOVAL_LAST
         | COUNTER_LETHAL
+        | TAPPED_LAND_TIMING
         | NO_POWERUP_DRAW;
+    // TAPPED_LAND_TIMING adopted at SIM_VERSION 91 (24 Dec; the owner's own rule of thumb), one
+    // seat: Thanos 75 +1.64 +- 0.16 at the realistic and +0.80 +- 0.16 at the stress table (8 of
+    // 8 pre-stated seeds each, 160011-160018), reviewer +1.57 and +0.48; league decks in research/FINDINGS.md.
     // LEARNED adopted at SIM_VERSION 87 (24 Dec; research/ai/learned-pilot.md), one seat: Thanos 75
     // +2.33 +- 0.26 at the realistic and +2.38 +- 0.41 at the stress table, mean of the eight
     // league decks +1.68 +- 0.21, 20 practice decks with commanders it never trained on +3.02 +-
@@ -3109,6 +3113,9 @@ pub mod exp {
     /// (Adopted: on by default, the bit turns it off.) A counterspell answers any spell about to
     /// take the last of its holder's life (`deadly_to`), whatever the card is worth.
     pub const COUNTER_LETHAL: Bits = 1 << 97;
+    /// (Adopted: on by default, the bit turns it off.) `choose_land`: a land that enters tapped is played whenever one more mana
+    /// gets nothing more done this turn, whatever colours the untapped lands would bring.
+    pub const TAPPED_LAND_TIMING: Bits = 1 << 98;
 }
 
 /// `exp::CREATURES_FIRST`: what a creature spell from hand adds to its value in the plan.
@@ -5776,10 +5783,145 @@ fn spells_worth(spells: &[(f32, u32, u8)], budget: u32, have: u8) -> f32 {
     dp[b]
 }
 
-/// Lands: the one that fixes what the hand needs. A tapped land is held back when an untapped
+/// Would this land from `p`'s hand give no mana the turn it is played? ("Enters tapped unless
+/// you control a planeswalker" as the table stands; a land that only fetches a tapped one.)
+fn land_comes_tapped(g: &Game, p: usize, c: &SimCard) -> bool {
+    if g.controls_static(p, None, |t| has!(t, "lands you control enter untapped")) {
+        return c.produces == 0;
+    }
+    if let Some(cond) = &c.enters_tapped_unless {
+        return !g.cond_holds(cond, p, None);
+    }
+    if c.behold_untapped && g.cond_holds(&Cond::CanBeholdJace, p, None) {
+        return false;
+    }
+    c.enters_tapped || c.produces == 0
+}
+
+/// `exp::TAPPED_LAND_TIMING`: what `p` could spend mana on this turn (value, mana, colours):
+/// spells, a creature with its power-up at once, power-ups and other paid abilities on the
+/// battlefield, and counterspells to hold.
+fn mana_uses(g: &Game, p: usize) -> Vec<(f32, u32, u8)> {
+    let pl = &g.players[p];
+    let mut uses: Vec<(f32, u32, u8)> = Vec::new();
+    let mut spell = |src: Src, idx: u16, commander: bool| {
+        let c = &pl.cards[idx as usize];
+        let Some(cost) = g.cast_cost(p, src, CastOpts::default()) else { return };
+        let v = if is_reactive_only(c) {
+            reactive_value(g, p, c) * 0.5
+        } else {
+            // (Instants and flash spells as the main phase values them: they wait.)
+            let waits = c.kw & FLASH != 0 || c.is(T_INSTANT);
+            spell_value(g, p, idx, false, commander) * if waits { 0.6 } else { 1.0 }
+        };
+        uses.push((v, cost.total(), pip_mask(&cost)));
+        for a in &c.abilities {
+            if let Trig::PowerUp(full) = &a.trig {
+                let pu = powerup_cost_on_entry(g, p, c, full);
+                let worth = ability_now(g, p, a, None).max(0.0);
+                uses.push((v + worth, cost.total() + pu.total(), pip_mask(&cost) | pip_mask(&pu)));
+            }
+        }
+    };
+    for (h, &idx) in pl.hand.iter().enumerate() {
+        if !pl.cards[idx as usize].is(T_LAND) {
+            spell(Src::Hand(h), idx, false);
+        }
+    }
+    for (k, &(idx, _)) in pl.command.iter().enumerate() {
+        spell(Src::Command(k), idx, true);
+    }
+    for x in g.perms.iter().filter(|x| x.ctrl as usize == p) {
+        for a in g.abilities_of(x).iter() {
+            let cost = match &a.trig {
+                Trig::PowerUp(full) if !x.powered => full,
+                // (Not a land's own ability: it costs that land's mana as well.)
+                Trig::Activated { cost, sac_self: false, sac_other: false, discard: false, .. }
+                    if cost.total() > 0 && !x.is(T_LAND) && !mana_only(a) => cost,
+                _ => continue,
+            };
+            uses.push((ability_now(g, p, a, Some(x.id)), cost.total(), pip_mask(cost)));
+        }
+    }
+    uses
+}
+
+/// Lands (`exp::TAPPED_LAND_TIMING`). If one more mana, or one more colour, gets more done
+/// this turn, the land that gets the most done. If not, a land that enters tapped: it costs
+/// nothing now, and the untapped one is kept for a turn that needs it, even when the untapped
+/// one brings the missing colour (it still brings it next turn, ready to use).
+fn choose_land(g: &Game, p: usize) -> Option<usize> {
+    if !exp_on(g, p, exp::TAPPED_LAND_TIMING) {
+        return choose_land_colours_first(g, p);
+    }
+    let pl = &g.players[p];
+    let lands: Vec<(usize, bool)> = (0..pl.hand.len())
+        .map(|h| (h, &pl.cards[pl.hand[h] as usize]))
+        .filter(|(_, c)| c.is(T_LAND))
+        .map(|(h, c)| (h, land_comes_tapped(g, p, c)))
+        .collect();
+    if lands.len() <= 1 {
+        return lands.first().map(|l| l.0);
+    }
+    let _sources = g.ext.sources_memo.scope();
+    let missing = missing_colors(g, p);
+    let colours = |h: usize| {
+        let made = pl.cards[pl.hand[h] as usize].produces;
+        (made & missing).count_ones() * 10 + made.count_ones()
+    };
+    let mut gain = vec![0.0f32; lands.len()];
+    if lands.iter().any(|l| !l.1) {
+        let mana = g.mana_available(p);
+        let have = g.sources(p).iter().fold(0u8, |m, s| m | s.1);
+        let uses = mana_uses(g, p);
+        // Untapped rocks to cast first: (mana they cost, mana they give back at once).
+        let rocks: Vec<(u32, u32)> = pl
+            .hand
+            .iter()
+            .enumerate()
+            .filter(|&(_, &i)| {
+                let c = &pl.cards[i as usize];
+                c.is(T_ARTIFACT)
+                    && !c.is(T_CREATURE | T_LAND)
+                    && c.mana_ability
+                    && c.mana_count.is_none()
+                    && !c.enters_tapped
+            })
+            .filter_map(|(h, &i)| {
+                let cost = g.cast_cost(p, Src::Hand(h), CastOpts::default())?.total();
+                let gives = pl.cards[i as usize].mana_amount as u32;
+                (gives > cost).then_some((cost, gives))
+            })
+            .collect();
+        let worth = |mut mana: u32, have: u8| {
+            // (A rock that makes more than it costs, Sol Ring: its mana counts too.)
+            for &(cost, gives) in &rocks {
+                if cost <= mana {
+                    mana += gives;
+                }
+            }
+            spells_worth(&uses, mana, have)
+        };
+        let now = worth(mana, have);
+        for (k, &(h, tapped)) in lands.iter().enumerate() {
+            if !tapped {
+                let c = &pl.cards[pl.hand[h] as usize];
+                gain[k] = worth(mana + c.mana_amount.max(1) as u32, have | c.produces) - now;
+            }
+        }
+    }
+    let best = gain.iter().copied().fold(0.0, f32::max);
+    let busy = best > 0.3;
+    (0..lands.len())
+        .filter(|&k| !busy || gain[k] >= best - 0.3)
+        .max_by_key(|&k| (!busy && lands[k].1, colours(lands[k].0)))
+        .map(|k| lands[k].0)
+}
+
+/// Lands without `exp::TAPPED_LAND_TIMING`: the one that fixes what the hand needs. A tapped land is held back when an untapped
 /// one would get something cast this turn, and played on a turn whose extra mana wouldn't be
 /// used (it costs nothing then).
-fn choose_land(g: &Game, p: usize) -> Option<usize> {
+fn choose_land_colours_first(g: &Game, p: usize) -> Option<usize> {
     let pl = &g.players[p];
     let lands: Vec<usize> = (0..pl.hand.len())
         .filter(|&h| pl.cards[pl.hand[h] as usize].is(T_LAND))

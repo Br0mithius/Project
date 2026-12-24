@@ -1,4 +1,4 @@
-# Where everything stands (24 Dec 2026, SIM_VERSION 89)
+# Where everything stands (24 Dec 2026, SIM_VERSION 91)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.

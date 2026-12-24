@@ -4777,6 +4777,44 @@ fn ai_plays_the_tapped_land_on_a_quiet_turn() {
 }
 
 #[test]
+fn ai_saves_the_untapped_land_when_its_mana_does_nothing() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        db.get("Blossoming Sands").unwrap().clone(),
+        db.get("Dedicated Commons").unwrap().clone(),
+        card("Zombie", "{3}{B}{B}", "Creature — Zombie", "", Some(("5", "5"))),
+        card("Bear", "{2}{B}", "Creature — Bear", "", Some(("3", "3"))),
+        card("Rat", "{B}", "Creature — Rat", "", Some(("1", "1"))),
+        db.get("Sol Ring").unwrap().clone(),
+        card("Golem", "{3}", "Artifact Creature — Golem", "", Some(("4", "4"))),
+        Card::basic_land("Plains", 'W'),
+    ]);
+    let played = |lands_out: usize, hand: Vec<u16>| {
+        let mut g = game(&[&d, &d]);
+        lands(&mut g, 0, lands_out, 'W');
+        g.players[0].hand = hand;
+        ai::main_phase(&mut g, 0, true);
+        g
+    };
+    let out = |g: &Game, c: u16| g.perms.iter().any(|x| x.card == Some((0, c)));
+    // The Swamp brings the missing black, but nothing can be cast with it this turn.
+    let g = played(1, vec![0, 1, 3]);
+    assert!(out(&g, 1), "Blossoming Sands on the quiet turn");
+    // With no planeswalker, Dedicated Commons would enter tapped too.
+    let g = played(1, vec![0, 2, 3]);
+    assert!(out(&g, 2), "Dedicated Commons on the quiet turn");
+    // The Swamp's mana casts the Bear, or the Rat for its colour alone.
+    let g = played(2, vec![0, 1, 4]);
+    assert!(out(&g, 0) && out(&g, 4), "Swamp, then the Bear");
+    let g = played(1, vec![0, 1, 5]);
+    assert!(out(&g, 0) && out(&g, 5), "Swamp, then the Rat");
+    // One land for Sol Ring, whose mana casts the Golem with a second land.
+    let g = played(1, vec![0, 1, 6, 7]);
+    assert!(out(&g, 0) && out(&g, 7), "Swamp, Sol Ring, Golem");
+}
+
+#[test]
 fn ai_casts_with_its_mana_creature_instead_of_attacking() {
     let db = db();
     let d = prep(&[
