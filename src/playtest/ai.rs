@@ -5108,7 +5108,12 @@ fn pay_price(g: &Game, p: usize, src_id: Option<u32>, pc: &PayCost) -> Option<Op
 
 /// What casting a spell is worth to `p` right now.
 pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: bool) -> f32 {
-    let c = &g.players[p].cards[idx as usize];
+    spell_value_of(g, p, (p as u8, idx), back, commander)
+}
+
+/// `spell_value` of a card in anyone's list (a stolen creature's prepare spell).
+fn spell_value_of(g: &Game, p: usize, card: CardRef, back: bool, commander: bool) -> f32 {
+    let c = g.card(card);
     if is_reactive_only(c) && !back {
         return 0.0;
     }
@@ -5227,11 +5232,11 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             v += if has_creature { 1.0 } else { 0.3 };
         }
         if c.is(T_AURA) {
-            if aura_target(g, p, (p as u8, idx)).is_none() {
+            if aura_target(g, p, card).is_none() {
                 return 0.0;
             }
             if c.harmful_aura {
-                if let Some(t) = aura_target(g, p, (p as u8, idx)) {
+                if let Some(t) = aura_target(g, p, card) {
                     v += if steals_attached(c).is_some() {
                         // Theirs becomes ours: as a lasting `GainControl` is valued.
                         perm_value(g, t) * weight(g, p, g.perms[t].ctrl as usize) * 0.8 * 1.6
@@ -5273,7 +5278,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                     None => a,
                 };
                 // (What its text counts includes the card itself, once it has entered.)
-                let outer = g.ext.value_card.replace(Some((p as u8, idx)));
+                let outer = g.ext.value_card.replace(Some(card));
                 let now = ability_now(g, p, a, None);
                 g.ext.value_card.set(outer);
                 // A cost paid as it resolves: counted only if it would be paid.
@@ -6300,7 +6305,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     };
                     if g.can_pay_for(p, &cost, why) {
                         out.push((
-                            spell_value(g, p, r.1, true, false),
+                            spell_value_of(g, p, r, true, false),
                             cost.total(),
                             Act::Cast(
                                 src,
