@@ -21,6 +21,11 @@
 //! `ab` with a rule for a person in the digger's place: up to four lands (three with a rock), those
 //! that make the most colours first; every rock; the great spells; good ones up to three spells.
 //!
+//! `... -- rocks <data dir> <deck file> <deals> <seed> [table] --great ... --good ... --rocks
+//! <names;...>`: tens with two or more mana rocks, by the rule for a person: every rock kept, the
+//! weakest put down (the last by `--rocks`), only the best kept. One row a deal: the rocks, best
+//! first, and won? for each. `--only <names;...>`: just the tens with exactly these.
+//!
 //! `[table]`: `--mix <pod_compare file>` or `--opp <deck file>...`, `--focus <x>` (default the
 //! rules'); without one, the peer field.
 
@@ -105,7 +110,7 @@ fn main() {
         lib[..rules.dig.draw as usize].to_vec()
     };
     let bench = |t, seed| Bench { deck: &hero, table: t, rules: &rules, seat: None, seed };
-    if a[0] == "ab" || a[0] == "rule" {
+    if ["ab", "rule", "rocks"].contains(&a[0].as_str()) {
         let n: u64 = a[3].parse().expect("deals");
         let listed = |f: &str| -> Vec<String> {
             at(f).map_or(Vec::new(), |i| a[i + 1].split(';').map(|x| x.trim().to_string()).collect())
@@ -135,6 +140,37 @@ fn main() {
             keep.truncate(7);
             all.filter(|i| !keep.contains(i)).collect()
         };
+        if a[0] == "rocks" {
+            let order = listed("--rocks");
+            let only = listed("--only");
+            let rows = par(n, |i| {
+                let mut rng = Rng::new((seed << 32) ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                let t = pick(&mut rng);
+                let name = |c: u16| hero.cards[c as usize].name.as_str();
+                let (first, rocks) = loop {
+                    let first = deal(&mut rng);
+                    let mut rocks: Vec<usize> =
+                        (0..first.len()).filter(|&k| dig::kind(&hero.cards[first[k] as usize]).0 == 1).collect();
+                    if rocks.len() >= 2 {
+                        rocks.sort_by_key(|&k| order.iter().position(|x| x == name(first[k])).expect("a rock not in --rocks"));
+                        if only.is_empty() || rocks.iter().map(|&k| name(first[k])).eq(only.iter().map(|x| x.as_str())) {
+                            break (first, rocks);
+                        }
+                    }
+                };
+                let all = person(&first);
+                let play = |more: &[usize]| {
+                    let mut down = [&all[..], more].concat();
+                    down.sort();
+                    down.dedup();
+                    bench(t, seed).game(i, &Opening::Dig { first: first.clone(), down }).wins
+                };
+                let names: Vec<&str> = rocks.iter().map(|&k| name(first[k])).collect();
+                format!("{}\t{}\t{}\t{}\n", names.join("; "), play(&[]), play(&rocks[rocks.len() - 1..]), play(&rocks[1..]))
+            });
+            print!("{}", rows.concat());
+            return;
+        }
         let rows = par(n, |i| {
             let mut rng = Rng::new((seed << 32) ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
             let t = pick(&mut rng);

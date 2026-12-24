@@ -2500,7 +2500,14 @@ of rocks (it kept them in hand order, whatever their colours): a few hands choos
 The league pool's win rates move little between the rules (seed 7002, 10,000 games): JD +2.7, Thanos
 -2.4, the others within 2. Games are no slower. Opening-hand advice from before SIM 89 is void.
 
-**Advice for the five-swap Thanos list** (author's numbers; plan written before the runs; focus 1.3;
+**Advice for the five-swap Thanos list, the reviewer's seeds** (76131-76134). The rule for a person
+below beats a typical player by +4.8 at the realistic and +5.5 at the stress table (30,000 deals each),
+and is -1.8 / +1.8 against the bot's own choice. All 13 cards named below repeat with the same sign
+(two tables averaged, ± 1.0): Sol Ring +13.9, Arcane Signet +9.8, Storm +9.2, Zetalpa +5.7, Dáin +3.5,
+The Mind Stone +3.2, Dependable Quinjet +2.8; Thor, God of Thunder -2.1, HULK SMASH! -2.4, Extended
+Absence -3.7, Web Up -5.1, Lich's Relic -5.3, Saheeli -5.6. Dáin's gain is all at the realistic table.
+
+**The same, the author's numbers** (plan written before the runs; focus 1.3;
 realistic / stress table). The same ten cards played with different choices, the rest of each choice
 the bot's best (`opening_ten cards`, `lands`, `spells`, seeds 76121-76124).
 
@@ -2518,6 +2525,16 @@ the bot's best (`opening_ten cards`, `lands`, `spells`, seeds 76121-76124).
   Zetalpa, Dáin, then Captain Marvel, Attercop, Vampire Nighthawk, Ravening Warg, Doctor Doom up to
   three spells; the rest down, five cards on average. On fresh deals (76125, 76126, 30,000 each) it wins
   57.9 / 28.2, a typical player 53.0 / 23.4, the bot's choice 59.4 / 26.6 (differences ± 0.3).
+
+**Two or more mana rocks in the ten: keep them, but not Thought Vessel beside Sol Ring** (author's
+numbers; `opening_ten rocks`; plan written before each run). A second early rock had looked weak in the
+synergy work. By the rule for a person, on 60,000 tens a table with two or more rocks (76141, 76142),
+keeping them all beats putting the weakest down by +4.1 ± 0.2 at both tables, and beats keeping only
+the best of three or more by +10.6 ± 0.5. Of the ten pairs none passed the bar for putting one down
+(3 standard errors, one sign). The nearest, Sol Ring with Thought Vessel (-1.5 ± 0.5), was then tested
+alone on 40,000 fresh tens a table (76143, 76144): keeping the Vessel loses 1.06 ± 0.27 at the
+realistic and 0.69 ± 0.28 at the stress table. Arcane Signet with Dependable Quinjet (-0.1 ± 0.5) or with Thought
+Vessel (+0.8 ± 0.5) makes no clear difference; every other pair gains 2 to 13.
 
 ## 24 Dec: card synergies with Thanos (SIM 89, `research/SYNERGY_ROADMAP.md`)
 
