@@ -2337,9 +2337,11 @@ scored on held-out hands (10-fold). Points of win rate per hand.
   mulligan worth 57.5: 3-5 lands no rock -1.4 ± 0.5 (five lands -5.4 ± 1.0), one rock +7.5 ± 0.7;
   two lands no rock -6.9 ± 1.0, **one rock +4.3 ± 1.1**. Second hand, mulligan worth 49.1: 3-5 lands
   no rock +7.6 ± 0.6; two lands no rock +2.7 ± 0.9, one rock +13.1 ± 1.5. Bar set beforehand: 2.7 SE
-  for seven readings. So the two close calls are keeps with these bots: two lands with a rock on the
-  first hand (z 4.1), and two lands without one after a mulligan (z 3.2). The first moved from +1.4
-  and +2.2, which is within what chance and the new bot could each explain (z 1.4 against SIM 82).
+  for seven readings. Both earlier close
+  calls now pass as keeps. Two lands with a rock on the first hand (z 4.1) moved from +1.4 and +2.2;
+  against those two pooled the change is z 1.9, so the new bot may have helped, which is not shown.
+  Two lands without a rock after a mulligan (z 3.2) did not move (+2.8 on SIM 82): it confirms the
+  earlier lean. The five-land figure is extra, not one of the seven readings.
 - This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
   land count, where good and bad hands with the same lands cancel out.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
