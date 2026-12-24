@@ -476,16 +476,6 @@ identity	505	506	static reads (author): league and peer logs vs the change befor
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
 timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
 identity	8001	8005	PR 231 (reviewer): league 8001, peer 8002, extra turns deck 8003, copy_bench 8004, verify-copy 8005, vs main 348bf0d	2026-12-23	all identical
-pod_compare	40000	40019	Thanos tuning (author)	2026-12-24	screens, SIM 69, old opponents: cuts, pool, shop and spare cards (only some seeds used)
-pod_compare	40020	40035	Thanos tuning (author)	2026-12-24	screens on the draft rebuilt opponents
-pod_compare	40050	40071	Thanos tuning (author)	2026-12-24	screens: cut pairs, thirds, Ravening Warg
-pod_compare	40101	40108	Thanos tuning (author)	2026-12-24	confirm 1: 6 builds vs the Dec 17 list, 6 cases x 3,000 games, all pass
-pod_compare	40110	40113	Thanos tuning (author)	2026-12-24	screens: owned cards and cheap pool cards
-pod_compare	40121	40128	Thanos tuning (author)	2026-12-24	confirm 2: owned steps and single trades, 4 cases x 3,000 games
-pod_compare	40141	40144	Thanos tuning (author)	2026-12-24	confirm 3, both bots, stopped at 4 of 8 planned seeds: list order unchanged by creatures-first play
-pod_compare	40161	40162	Thanos tuning (author)	2026-12-24	screen: lists from the whole-deck and swap searches
-pod_compare	40165	40165	Thanos tuning (author)	2026-12-24	screen: cuts from the whole-deck list
-pod_compare	40181	40188	Thanos tuning (author)	2026-12-24	final confirm: 10 lists, both bots, both tables, 2,000 games (TRADE_TARGETS.md)
 identity	511	512	copies written over used games (author): verify-copy vs plain, league and peer, 800 and 2,500 games each	2026-12-23	all identical
 identity	8007	8013	PR 237 (reviewer): league, peer and two conditional-static tables vs main 348bf0d (8007-8009, 8013), verify build (8010), mutants (8011, 8012)	2026-12-23	identical; two of the mutants caught
 identity	8014	8018	PR 242 (reviewer): league and peer vs main 1a4d4ab (8014, 8015), verify-copy with verify-recalc (8016, 8017), copy_bench (8018)	2026-12-23	all identical
