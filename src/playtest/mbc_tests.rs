@@ -2519,6 +2519,145 @@ fn lands_of(g: &mut Game, c: u16, n: usize) {
     }
 }
 
+#[test]
+fn helas_targets_stay_with_their_modes() {
+    // Two for Shy (turns hexproof), one for the Whale: the Whale's bonus stays its own.
+    let big = card("Whale", "{3}{G}", "Creature — Whale", "", Some(("5", "5")));
+    let d = deck_and(&["Hela's Arcanum"], vec![shy(), big]);
+    let mut g = table(&d, 0);
+    g.log = Some(Vec::new());
+    lands_of(&mut g, 3, 5);
+    let (s, w) = (put(&mut g, 1, 8), put(&mut g, 0, 9));
+    let (n, m) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+    super::human_tests::human(&mut g, move |ask, _| match ask {
+        super::human::Ask::Pick { prompt, options, .. } => {
+            let want = if prompt.contains("Which mode") {
+                if m.replace(m.get() + 1) == 0 { "(2)" } else { "(1)" }
+            } else if n.replace(n.get() + 1) == 0 {
+                "Shy"
+            } else {
+                "Whale"
+            };
+            super::human::Answer::Pick(options.iter().position(|o| o.contains(want)).into_iter().collect())
+        }
+        _ => super::human::Answer::Auto,
+    });
+    cast(&mut g, 7, plain());
+    assert_eq!((pt(&g, s), pt(&g, w)), ((3, 3), (7, 5)), "{:#?}", g.log);
+}
+
+#[test]
+fn helas_arcanum_pays_ward_and_may_choose_nothing() {
+    let warded = card("Warden", "{3}{G}", "Creature — Whale", "Ward {5}", Some(("2", "2")));
+    let d = deck_and(&["Hela's Arcanum"], vec![warded]);
+    let mut g = table(&d, 0);
+    g.log = Some(Vec::new());
+    lands_of(&mut g, 3, 5);
+    let (s, c) = (put(&mut g, 1, 8), put(&mut g, 1, CUB));
+    picks(&mut g, &["(3)", "(1)", "Warden"]);
+    cast(&mut g, 7, plain());
+    assert!(g.idx(s).is_some() && g.idx(c).is_some(), "countered: {:#?}", g.log);
+    // No modes at all.
+    lands_of(&mut g, 3, 5);
+    g.human = None;
+    picks(&mut g, &["nothing"]);
+    cast(&mut g, 7, plain());
+    assert!(g.idx(s).is_some() && g.idx(c).is_some());
+}
+
+#[test]
+fn ekthi_does_nothing_for_equipment_already_there() {
+    let blade = card("Blade", "{2}", "Artifact — Equipment", "Equipped creature gets +1/+1.\nEquip {2}", None);
+    let d = deck_and(&["Ekthi, Contaminator Priest"], vec![blade]);
+    let mut g = table(&d, 0);
+    g.enter_card(0, 8, 0, false).unwrap();
+    g.run_pending();
+    assert_eq!(toks(&g, 0).len(), 0);
+    put(&mut g, 0, 7);
+    assert_eq!(toks(&g, 0).len(), 0, "an Equipment already there made nothing");
+    g.enter_card(0, 8, 0, false).unwrap();
+    g.run_pending();
+    assert_eq!(toks(&g, 0).len(), 1);
+}
+
+#[test]
+fn dyfed_pays_no_more_loyalty_than_there_is() {
+    let rock = card("Rock", "{3}", "Artifact", "", None);
+    let d = deck_and(&["Dyfed, the Guiding Hand"], vec![rock]);
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 7);
+    let rocks = [0, 0, 0, 1].map(|p| put(&mut g, p, 8));
+    for &r in &rocks {
+        let i = g.idx(r).unwrap();
+        g.perms[i].tapped = true;
+    }
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "untap x target artifacts");
+    assert_eq!(perm(&g, w).loyalty, 2);
+    assert_eq!(rocks.iter().filter(|&&r| !perm(&g, r).tapped).count(), 2);
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 7);
+    let rocks = [0, 0, 0, 1].map(|p| put(&mut g, p, 8));
+    for &r in &rocks {
+        let i = g.idx(r).unwrap();
+        g.perms[i].tapped = true;
+    }
+    loyalty(&mut g, w, 2);
+    picks(&mut g, &["Rock"]);
+    act(&mut g, w, "untap x target artifacts");
+    assert!(g.idx(w).is_none());
+    assert_eq!(rocks.iter().filter(|&&r| !perm(&g, r).tapped).count(), 2);
+}
+
+#[test]
+fn a_hexproof_player_is_not_milled_by_homer() {
+    let d = deck_and(&["Homer, the Hermit"], vec![card("Veil", "{W}", "Enchantment", "You have hexproof.", None)]);
+    let mut g = game(&[&d, &d, &d]);
+    put(&mut g, 0, 7);
+    for p in 0..3 {
+        library(&mut g, p, &[0; 10]);
+    }
+    put(&mut g, 2, 8);
+    assert!(g.player_hexproof(2));
+    let asked = picks(&mut g, &["target P"]);
+    g.enter_card(0, 0, 0, false).unwrap();
+    g.run_pending();
+    assert_eq!([1, 2].map(|p| g.players[p].graveyard.len()), [2, 0]);
+    assert!(!asked.borrow().iter().any(|a| a.contains("target P2")));
+}
+
+#[test]
+fn jet_collector_offers_what_can_be_paid_for() {
+    let more = vec![bear("Ox", "{3}{G}", "Creature — Ox"), bear("Elk", "{1}{G}", "Creature — Elk")];
+    let d = deck_and(&["Jet Collector"], more);
+    let mut g = table(&d, 0);
+    let j = put(&mut g, 0, 7);
+    lands_of(&mut g, 3, 3);
+    g.players[0].graveyard = vec![8, 9, CUB];
+    let asked = picks(&mut g, &["Elk"]);
+    act(&mut g, j, "mana value x");
+    assert_eq!(named(&g, 0, 9).len(), 1);
+    assert!(asked.borrow().iter().all(|a| !a.contains("Ox")), "{:?}", asked.borrow());
+    assert_eq!(g.ext.mbc.x_wanted, None);
+}
+
+#[test]
+fn two_ekthis_make_two_germs() {
+    let more = vec![
+        card("Blade", "{2}", "Artifact — Equipment", "Equipped creature gets +1/+1.\nEquip {2}", None),
+        card("Twin", "{3}{W}", "Creature — Phyrexian", "Each Equipment you control has living weapon.", Some(("2", "2"))),
+    ];
+    let d = deck_and(&["Ekthi, Contaminator Priest"], more);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    put(&mut g, 0, 9);
+    g.enter_card(0, 8, 0, false).unwrap();
+    assert_eq!(g.pending.len(), 2);
+    g.run_pending();
+    let blade = named(&g, 0, 8)[0].attached;
+    assert!(blade.is_some_and(|c| g.idx(c).is_some()));
+}
+
 /// research/sets/{MBC,NAU,MDD}_verdicts.tsv have every card of those sets that the league
 /// lacks, and each names a test here that has the card.
 #[test]

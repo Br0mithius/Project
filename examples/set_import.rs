@@ -158,6 +158,9 @@ fn join_league(root: &Path, data: &Path, code: &str) -> Result<(), String> {
     let art = data.join("token_art.tsv");
     let mut text = read(&art)?;
     let old: BTreeSet<String> = text.lines().map(String::from).collect();
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
     for l in tokens.lines().filter(|l| !old.contains(*l)) {
         text += l;
         text.push('\n');
