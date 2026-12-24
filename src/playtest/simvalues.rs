@@ -472,12 +472,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
 //    abilities goes to the graveyard.
 //    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
-// 74: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
+// 77: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
 //    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
 //    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
 //    isn't chosen to fight, to bite, or for Equipment or counters.
 //    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 74;
+pub const SIM_VERSION: u32 = 77;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
