@@ -1,0 +1,43 @@
+# measure_commander: King T'Challa - deck /home/user/Project/research/data/campaign_582c316/inputs/decks/peer_King_T_Challa.txt - SIM_VERSION 72
+# baseline: average of 5 typical cards of each cost (seed 3): Key to the Side-Door | Hinterland Sanctifier | Spectral Sailor | Leonin Vanguard | Fleeting Distraction || We Say Thee Nay! | Negate | Raft Security Officer | Take Up the Shield | Arcane Signet || Arni, Humble Scribe | Mindseeker Oculus | Memory Trap | Hero in Training | Imprisoned in the Moon || Felidar Retreat | Homunculus Horde | Clinquant Skymage | Wakandan Drone Flock | Thalia, the Survivor || Luminous Rebuke | Avengers Assemble! | Way of the Mind Sculptor | Borough Backup | Banner of Kinship || Arcanis the Omnipotent | Ancestor Dragon | Curator of Destinies | Hexhaven Battalion | Bard, King of Dale || Atlantis Attacks | Gate Colossus | Return to the Light Realms | Meteor Golem | Multiversal Incursion
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Fumigate	own	3.260	0.570	3000	1.293	0.562	3000	1.883	0.429	72	104	2026-12-24
+Kykar, Zephyr Awakener	own	1.333	0.523	3000	0.380	0.565	3000	0.666	0.426	72	104	2026-12-24
+Lyra, Tolarian Archangel	own	-0.027	0.471	3000	-0.527	0.483	3000	-0.377	0.366	72	104	2026-12-24
+Prophesied End	own	-1.587	0.546	3000	-0.813	0.563	3000	-1.045	0.426	72	104	2026-12-24
+Valorous Stance	own	-0.200	0.411	3000	-0.087	0.478	3000	-0.121	0.356	72	104	2026-12-24
+A.I.M. Scientists	outside	0.473	0.405	3000	-0.367	0.447	3000	-0.115	0.336	72	104	2026-12-24
+A.I.M. Synthoids	outside	0.773	0.420	3000	0.100	0.472	3000	0.302	0.354	72	104	2026-12-24
+Arahbo, the First Fang	outside	0.440	0.444	3000	-0.800	0.478	3000	-0.428	0.360	72	104	2026-12-24
+Arcane Signet	outside	1.507	0.482	3000	0.700	0.498	3000	0.942	0.377	72	104	2026-12-24
+Avengers Assemble!	outside	-1.160	0.434	3000	-0.133	0.468	3000	-0.441	0.353	72	104	2026-12-24
+Captain America, Living Legend	outside	1.573	0.380	3000	-0.367	0.433	3000	0.215	0.324	72	104	2026-12-24
+Chromatic Lantern	outside	-0.027	0.472	3000	-0.167	0.472	3000	-0.125	0.359	72	104	2026-12-24
+Commander's Sphere	outside	-0.627	0.443	3000	-0.600	0.455	3000	-0.608	0.345	72	104	2026-12-24
+Crystal Barricade	outside	0.673	0.423	3000	0.700	0.475	3000	0.692	0.356	72	104	2026-12-24
+Day of Judgment	outside	-0.093	0.483	3000	-0.433	0.495	3000	-0.331	0.376	72	104	2026-12-24
+Dependable Quinjet	outside	0.673	0.454	3000	-0.233	0.459	3000	0.039	0.349	72	104	2026-12-24
+Exemplar of Light	outside	0.407	0.415	3000	-0.233	0.469	3000	-0.041	0.351	72	104	2026-12-24
+Fateful Discovery	outside	-0.727	0.411	3000	-1.000	0.425	3000	-0.918	0.322	72	104	2026-12-24
+Goldvein Pick	outside	-0.493	0.429	3000	-0.333	0.453	3000	-0.381	0.343	72	104	2026-12-24
+Grappling Kraken	outside	-0.427	0.412	3000	-0.300	0.442	3000	-0.338	0.333	72	104	2026-12-24
+Heraldic Banner	outside	-0.727	0.483	3000	-0.967	0.487	3000	-0.895	0.370	72	104	2026-12-24
+Hinterland Sanctifier	outside	2.073	0.418	3000	0.333	0.473	3000	0.855	0.354	72	104	2026-12-24
+I Am Iron Man	outside	-0.527	0.396	3000	-0.067	0.444	3000	-0.205	0.333	72	104	2026-12-24
+Long Lake Nuisance	outside	0.240	0.410	3000	-0.567	0.441	3000	-0.325	0.332	72	104	2026-12-24
+Long-Bodied Grey Dog	outside	1.173	0.384	3000	0.033	0.435	3000	0.375	0.326	72	104	2026-12-24
+Luminous Rebuke	outside	0.140	0.423	3000	-0.533	0.447	3000	-0.331	0.338	72	104	2026-12-24
+Lunar Insight	outside	0.273	0.416	3000	1.267	0.484	3000	0.969	0.361	72	104	2026-12-24
+Magnificent End	outside	-0.460	0.418	3000	-0.433	0.453	3000	-0.441	0.341	72	104	2026-12-24
+Protege's Awakening	outside	0.107	0.398	3000	-0.233	0.459	3000	-0.131	0.343	72	104	2026-12-24
+Refute	outside	0.207	0.388	3000	0.833	0.468	3000	0.645	0.348	72	104	2026-12-24
+Refute Destiny	outside	-0.593	0.439	3000	-0.433	0.471	3000	-0.481	0.355	72	104	2026-12-24
+Rewrite History	outside	-0.727	0.398	3000	-0.733	0.445	3000	-0.731	0.334	72	104	2026-12-24
+Seasoned Cryomancer	outside	0.640	0.446	3000	-0.733	0.489	3000	-0.321	0.368	72	104	2026-12-24
+Stone by Sunlight	outside	-0.093	0.412	3000	-0.467	0.436	3000	-0.355	0.329	72	104	2026-12-24
+Super Intelligence	outside	0.973	0.402	3000	0.300	0.478	3000	0.502	0.356	72	104	2026-12-24
+Surgical Precision	outside	0.207	0.421	3000	-0.433	0.454	3000	-0.241	0.342	72	104	2026-12-24
+The Arkenstone	outside	0.673	0.412	3000	2.700	0.497	3000	2.092	0.369	72	104	2026-12-24
+The Black Arrow	outside	-1.027	0.415	3000	-1.300	0.454	3000	-1.218	0.341	72	104	2026-12-24
+Uncover the Moon-Letters	outside	-0.893	0.415	3000	0.467	0.490	3000	0.059	0.365	72	104	2026-12-24
+Wakandan Drone Flock	outside	0.540	0.398	3000	-0.633	0.441	3000	-0.281	0.331	72	104	2026-12-24

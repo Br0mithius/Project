@@ -1,0 +1,51 @@
+# measure_commander: Thanos, the Mad Titan - deck research/data/campaign_582c316/inputs/decks/owner_Thanos_75.txt - SIM_VERSION 72
+# baseline: average of 5 typical cards of each cost (seed 3): Swords to Plowshares | Aegis Turtle | Agent Maria Hill | Mold Adder | Moment of Glory || Vampire Gourmand | Deadly Brew | Liliana the Repentant | Quarrel | Thorin Oakenshield || Chief Warg's Company | Velvetwing Butterflies | Identity Echo | Guttersnipe | Vraska, Soul of Stone || Kang the Conqueror | Driver of the Dead | White Widow, Free Agent | Cackling Prowler | Dwarven Shortsword || Dragon Trainer | The Super Hero Civil War | Eagle of the Great Shelf | Dancing from Dark to Dawn | Edgar, Moonlit Sovereign || Aurelia, the Warleader | Etali, Primal Storm | River's Rebuke | Kiora of Fire and Ashes | Lake-town Mariners || Drogskol Reaver | Blasphemous Act | Atlantis Attacks | Progenitus | Herald of Eternal Dawn
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Artifist Acumen	own	-0.099	0.196	16000	0.589	0.180	16000	0.382	0.139	72	103	2026-12-24
+Beorn's Hospitality	own	-0.404	0.177	16000	0.581	0.169	16000	0.286	0.130	72	103	2026-12-24
+Cloudblazer	own	0.940	0.183	16000	1.781	0.181	16000	1.529	0.138	72	103	2026-12-24
+Extended Absence	own	-0.410	0.181	16000	0.351	0.181	16000	0.123	0.138	72	103	2026-12-24
+Futurist Forge	own	-0.450	0.190	16000	1.355	0.181	16000	0.813	0.139	72	103	2026-12-24
+Ghalta the Immovable	own	0.464	0.163	16000	0.495	0.163	16000	0.486	0.124	72	103	2026-12-24
+HULK SMASH!	own	-0.082	0.173	16000	0.477	0.166	16000	0.310	0.127	72	103	2026-12-24
+Iron Man, Master of Machines	own	0.164	0.185	16000	0.329	0.171	16000	0.279	0.132	72	103	2026-12-24
+Lich's Relic	own	0.155	0.203	16000	0.636	0.190	16000	0.492	0.146	72	103	2026-12-24
+Murdock's Crusade	own	-0.499	0.191	16000	0.679	0.178	16000	0.325	0.137	72	103	2026-12-24
+Ninja of the Hand	own	0.841	0.150	16000	0.608	0.141	16000	0.678	0.109	72	103	2026-12-24
+Panther Pounce	own	0.072	0.185	16000	0.409	0.173	16000	0.308	0.133	72	103	2026-12-24
+Political Triumph	own	-0.525	0.186	16000	0.582	0.179	16000	0.250	0.137	72	103	2026-12-24
+Protege's Awakening	own	-0.373	0.190	16000	1.080	0.183	16000	0.644	0.140	72	103	2026-12-24
+Saheeli, Jewel of Avishkar	own	-0.265	0.159	16000	-0.257	0.156	16000	-0.260	0.120	72	103	2026-12-24
+She-Hulk, Jade Defender	own	0.696	0.186	16000	0.551	0.180	16000	0.595	0.138	72	103	2026-12-24
+Stasis Snare	own	-0.601	0.160	16000	0.429	0.155	16000	0.120	0.119	72	103	2026-12-24
+Thought Vessel	own	0.900	0.199	16000	0.536	0.183	16000	0.645	0.141	72	103	2026-12-24
+Visions of Villainy	own	-0.386	0.171	16000	0.910	0.158	16000	0.521	0.122	72	103	2026-12-24
+Web Up	own	-0.190	0.162	16000	0.603	0.161	16000	0.365	0.123	72	103	2026-12-24
+Agents of HYDRA	outside	0.929	0.160	16000	0.349	0.140	16000	0.523	0.109	72	103	2026-12-24
+Ant-Man's Army	outside	0.848	0.149	16000	0.468	0.139	16000	0.582	0.107	72	103	2026-12-24
+Arcane Amphisbaena	outside	1.298	0.159	16000	0.424	0.141	16000	0.686	0.109	72	103	2026-12-24
+Borough Backup	outside	0.760	0.152	16000	0.605	0.144	16000	0.651	0.111	72	103	2026-12-24
+Doc Samson, Super Psychiatrist	outside	0.716	0.153	16000	0.474	0.150	16000	0.546	0.115	72	103	2026-12-24
+Fateshaper Aspirant	outside	0.204	0.135	16000	0.436	0.138	16000	0.366	0.105	72	103	2026-12-24
+Ghalta the Unstoppable	outside	0.079	0.152	16000	0.330	0.143	16000	0.255	0.110	72	103	2026-12-24
+HYDRA Troopers	outside	0.854	0.157	16000	0.411	0.143	16000	0.544	0.111	72	103	2026-12-24
+Hydraulic Helper	outside	0.548	0.177	16000	0.068	0.146	16000	0.212	0.115	72	103	2026-12-24
+Infinite Coursework	outside	-0.140	0.158	16000	0.324	0.152	16000	0.185	0.117	72	103	2026-12-24
+Kree Commandos	outside	1.635	0.141	16000	0.355	0.130	16000	0.739	0.100	72	103	2026-12-24
+Kree Sentinel	outside	0.660	0.151	16000	0.699	0.142	16000	0.687	0.109	72	103	2026-12-24
+Little Bear	outside	0.673	0.135	16000	0.324	0.122	16000	0.428	0.094	72	103	2026-12-24
+Loot, the Anomaly	outside	0.929	0.141	16000	0.449	0.130	16000	0.593	0.100	72	103	2026-12-24
+Patient Instructor	outside	1.854	0.166	16000	0.386	0.148	16000	0.827	0.115	72	103	2026-12-24
+Pet Avengers	outside	1.410	0.152	16000	0.549	0.147	16000	0.807	0.113	72	103	2026-12-24
+Ravening Warg	outside	1.960	0.169	16000	0.774	0.147	16000	1.130	0.115	72	103	2026-12-24
+Serpent Specialist	outside	1.491	0.165	16000	0.261	0.143	16000	0.630	0.112	72	103	2026-12-24
+Super Villain Lockup	outside	0.079	0.161	16000	0.086	0.148	16000	0.084	0.114	72	103	2026-12-24
+Thor Odinson	outside	0.729	0.133	16000	0.461	0.137	16000	0.541	0.104	72	103	2026-12-24
+Undercover Skrull	outside	1.273	0.176	16000	0.368	0.152	16000	0.639	0.119	72	103	2026-12-24
+Undulating Witness	outside	0.623	0.149	16000	0.392	0.137	16000	0.461	0.106	72	103	2026-12-24
+Variable Chaser	outside	0.391	0.146	16000	0.586	0.141	16000	0.528	0.108	72	103	2026-12-24
+Vigorbloom Vanguard	outside	1.566	0.176	16000	0.424	0.147	16000	0.767	0.116	72	103	2026-12-24
+Vindictive Triumph	outside	-0.377	0.144	16000	0.517	0.146	16000	0.249	0.111	72	103	2026-12-24
+Vinelasher Adept	outside	0.491	0.149	16000	0.361	0.144	16000	0.400	0.110	72	103	2026-12-24
+Warrior's Blades	outside	-0.303	0.147	16000	0.305	0.146	16000	0.123	0.111	72	103	2026-12-24
+Way of the Deathbringer	outside	-0.228	0.151	16000	0.286	0.144	16000	0.132	0.111	72	103	2026-12-24

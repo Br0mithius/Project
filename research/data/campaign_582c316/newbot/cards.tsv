@@ -1,0 +1,121 @@
+deck	kind	card
+owner_Thanos_75	creature	Cloudblazer
+owner_Thanos_75	creature	Madame Hydra
+owner_Thanos_75	creature	Reptil, Dinomorpher
+owner_Thanos_75	creature	The Master of Lake-town
+owner_Thanos_75	creature	Scavenging Ooze
+owner_Thanos_75	creature	Hapatra, the Desert Fang
+owner_Thanos_75	creature	Arcanis the Omnipotent
+owner_Thanos_75	creature	Inspired Tethermage
+owner_Thanos_75	creature	Wargling
+owner_Thanos_75	creature	Scrawling Crawler
+owner_Thanos_75	creature	Duskwatch Hunter
+owner_Thanos_75	creature	Absorbing Man
+owner_Thanos_75	creature	Stingcaster Mage
+owner_Thanos_75	creature	A.I.M. Scientists
+owner_Thanos_75	removal	Eaten Alive
+owner_Thanos_75	removal	Bilbo's Deadly Slice
+owner_Thanos_75	removal	Fiery Annihilation
+owner_Thanos_75	removal	The Echoverse Fulcrum
+owner_Thanos_75	removal	Terminal Criticism
+owner_Thanos_75	removal	Hex Magic
+owner_Thanos_75	removal	Hero's Downfall
+owner_Thanos_75	removal	Pongify
+owner_Thanos_75	removal	Warg Tactics
+owner_Thanos_75	removal	Stasis Snare
+owner_Thanos_75	draw	Way of the Healer
+owner_Thanos_75	draw	Vampiric Rites
+owner_Thanos_75	draw	Lull
+owner_Thanos_75	draw	Garruk's Uprising
+owner_Thanos_75	draw	Soul-Guide Lantern
+owner_Thanos_75	draw	Political Triumph
+owner_Thanos_75	draw	Futurist Forge
+owner_Thanos_75	draw	Way of the Wildspeaker
+owner_Thanos_75	draw	Super Intelligence
+owner_Thanos_75	draw	Thrór's Map
+owner_Thanos_75	rock	Thought Vessel
+owner_Thanos_75	rock	Arcane Signet
+owner_Thanos_75	rock	Commander's Sphere
+owner_Thanos_75	rock	Gilded Lotus
+owner_Thanos_75	rock	Worn Powerstone
+owner_Thanos_75	rock	Fellwar Stone
+peer_King_T_Challa	creature	Crystal Barricade
+peer_King_T_Challa	creature	Seasoned Cryomancer
+peer_King_T_Challa	creature	Wakandan Drone Flock
+peer_King_T_Challa	creature	Kykar, Zephyr Awakener
+peer_King_T_Challa	creature	Arahbo, the First Fang
+peer_King_T_Challa	creature	Lyra, Tolarian Archangel
+peer_King_T_Challa	creature	Exemplar of Light
+peer_King_T_Challa	creature	A.I.M. Synthoids
+peer_King_T_Challa	creature	A.I.M. Scientists
+peer_King_T_Challa	creature	Grappling Kraken
+peer_King_T_Challa	creature	Captain America, Living Legend
+peer_King_T_Challa	creature	Hinterland Sanctifier
+peer_King_T_Challa	creature	Long-Bodied Grey Dog
+peer_King_T_Challa	creature	Long Lake Nuisance
+peer_King_T_Challa	removal	The Black Arrow
+peer_King_T_Challa	removal	Luminous Rebuke
+peer_King_T_Challa	removal	Valorous Stance
+peer_King_T_Challa	removal	Magnificent End
+peer_King_T_Challa	removal	Fumigate
+peer_King_T_Challa	removal	Stone by Sunlight
+peer_King_T_Challa	removal	Prophesied End
+peer_King_T_Challa	removal	Day of Judgment
+peer_King_T_Challa	removal	Refute Destiny
+peer_King_T_Challa	removal	Surgical Precision
+peer_King_T_Challa	draw	Protege's Awakening
+peer_King_T_Challa	draw	The Arkenstone
+peer_King_T_Challa	draw	Refute
+peer_King_T_Challa	draw	Super Intelligence
+peer_King_T_Challa	draw	Avengers Assemble!
+peer_King_T_Challa	draw	Fateful Discovery
+peer_King_T_Challa	draw	Lunar Insight
+peer_King_T_Challa	draw	Rewrite History
+peer_King_T_Challa	draw	Uncover the Moon-Letters
+peer_King_T_Challa	draw	I Am Iron Man
+peer_King_T_Challa	rock	Dependable Quinjet
+peer_King_T_Challa	rock	Goldvein Pick
+peer_King_T_Challa	rock	Heraldic Banner
+peer_King_T_Challa	rock	Chromatic Lantern
+peer_King_T_Challa	rock	Commander's Sphere
+peer_King_T_Challa	rock	Arcane Signet
+peer_Elenda_Saint_of_Dusk	creature	Danitha, Sword of Hope
+peer_Elenda_Saint_of_Dusk	creature	Shatterwing Pegasus
+peer_Elenda_Saint_of_Dusk	creature	Whiplash, Vengeful Engineer
+peer_Elenda_Saint_of_Dusk	creature	Leonin Vanguard
+peer_Elenda_Saint_of_Dusk	creature	Arahbo, the First Fang
+peer_Elenda_Saint_of_Dusk	creature	Midnight Reaper
+peer_Elenda_Saint_of_Dusk	creature	Flickering Hound
+peer_Elenda_Saint_of_Dusk	creature	Abyssal Harvester
+peer_Elenda_Saint_of_Dusk	creature	A.I.M. Synthoids
+peer_Elenda_Saint_of_Dusk	creature	Gutless Plunderer
+peer_Elenda_Saint_of_Dusk	creature	Captain America, Wings of Freedom
+peer_Elenda_Saint_of_Dusk	creature	Hungry Ghoul
+peer_Elenda_Saint_of_Dusk	creature	Massacre Girl, Most Wanted
+peer_Elenda_Saint_of_Dusk	creature	Marauding Blight-Priest
+peer_Elenda_Saint_of_Dusk	removal	Murdock's Crusade
+peer_Elenda_Saint_of_Dusk	removal	Devout Decree
+peer_Elenda_Saint_of_Dusk	removal	The Echoverse Fulcrum
+peer_Elenda_Saint_of_Dusk	removal	Silence the Echo
+peer_Elenda_Saint_of_Dusk	removal	Seeker's Folly
+peer_Elenda_Saint_of_Dusk	removal	Prophesied End
+peer_Elenda_Saint_of_Dusk	removal	Eaten Alive
+peer_Elenda_Saint_of_Dusk	removal	Surgical Precision
+peer_Elenda_Saint_of_Dusk	removal	Dark Deed
+peer_Elenda_Saint_of_Dusk	removal	Magnificent End
+peer_Elenda_Saint_of_Dusk	draw	Necrodominance
+peer_Elenda_Saint_of_Dusk	draw	Gleaming Splendor
+peer_Elenda_Saint_of_Dusk	draw	Soul-Guide Lantern
+peer_Elenda_Saint_of_Dusk	draw	Way of the Mentor
+peer_Elenda_Saint_of_Dusk	draw	Political Triumph
+peer_Elenda_Saint_of_Dusk	draw	Robot Domination
+peer_Elenda_Saint_of_Dusk	draw	Ravenous Amulet
+peer_Elenda_Saint_of_Dusk	draw	Vampiric Rites
+peer_Elenda_Saint_of_Dusk	draw	Avengers Assemble!
+peer_Elenda_Saint_of_Dusk	draw	Way of the Deathbringer
+peer_Elenda_Saint_of_Dusk	rock	Goldvein Pick
+peer_Elenda_Saint_of_Dusk	rock	Thought Vessel
+peer_Elenda_Saint_of_Dusk	rock	Arcane Signet
+peer_Elenda_Saint_of_Dusk	rock	Giant's Boulder
+peer_Elenda_Saint_of_Dusk	rock	Chromatic Lantern
+peer_Elenda_Saint_of_Dusk	rock	Worn Powerstone

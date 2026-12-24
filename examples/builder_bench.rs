@@ -12,6 +12,8 @@
 //! holds at z >= 2), with that time budget, the variant switched on during it: for variants
 //! that change the refine stage rather than the draft. `BENCH_POOLS=<n>`: pools per
 //! commander (default 2). `BENCH_PART=k/n`: every n-th commander from the k-th only.
+//! `BENCH_PANEL=<file>`: these commanders (one name a line, `#` for notes) instead of the
+//! fixed panel, e.g. to judge an idea on commanders it wasn't found on.
 use msh_deckbuilder::analysis::BUILD_VARIANT;
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
@@ -51,7 +53,23 @@ fn main() {
     let mut db = CardDb::load(&dir.join("cards.json")).expect("cards.json");
     db.attach_ratings(&dir);
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
-    let referee = msh_deckbuilder::optimize::Opponents::standard(&dir, &db, &rules);
+    // `REF_VALUES=<data dir>`: the opponents' decks as that folder's card values make them
+    // (the table's trade picks are slotted in by card score), so two values files under
+    // test meet the same opponents.
+    let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
+        let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
+        r.attach_ratings(std::path::Path::new(&d));
+        assert!(
+            !r.sim_values.is_empty(),
+            "REF_VALUES: no card values in {d}"
+        );
+        r
+    });
+    let referee = msh_deckbuilder::optimize::Opponents::standard(
+        &dir,
+        ref_db.as_ref().unwrap_or(&db),
+        &rules,
+    );
     // `BENCH_SEED=<n>`: other pools and other games (to confirm a result on fresh ones).
     let bench_seed: u64 = std::env::var("BENCH_SEED")
         .ok()
@@ -74,6 +92,15 @@ fn main() {
     let refine_min: Option<f32> = std::env::var("BENCH_REFINE")
         .ok()
         .and_then(|v| v.parse().ok());
+    let panel: Vec<String> = match std::env::var("BENCH_PANEL") {
+        Ok(f) => std::fs::read_to_string(&f)
+            .expect("BENCH_PANEL")
+            .lines()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .collect(),
+        Err(_) => PANEL.iter().map(|n| n.to_string()).collect(),
+    };
     // The value-nominated stage (`optimize::value_refine`) reads none of the variant bits
     // 4096 (lab cut ranking), 8192 (filler floor) or 32768 (search final check), so a deck it
     // already refined is reused across arms that differ only in those (`NOT_NOMINATED_BITS`);
@@ -146,14 +173,13 @@ fn main() {
     let build = |variant: u32| -> Vec<Deck> {
         BUILD_VARIANT.store(variant, Ordering::Relaxed);
         let mut out = Vec::new();
-        for (pi, name) in PANEL.iter().enumerate() {
+        for (pi, name) in panel.iter().enumerate() {
             if pi % part.1 != part.0 {
                 continue;
             }
-            let Some(cmd) = db.get(name) else {
-                eprintln!("{} not in the card database", name);
-                continue;
-            };
+            let cmd = db
+                .get(name)
+                .unwrap_or_else(|| panic!("{name} not in the card database"));
             for s in 0..pools {
                 let seed = msh_deckbuilder::table::name_seed(&cmd.name)
                     ^ (s * 0x51ED)

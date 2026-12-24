@@ -1,0 +1,49 @@
+Commander
+1 Gandalf, Goblins' Bane
+1 The Prismatic Piper
+# Prismatic Piper colour: U
+
+Deck
+1 Abrade
+1 Arcane Signet
+1 Arcanis the Omnipotent
+1 Archmage of Runes
+1 Balmor, Battlemage Captain
+1 Blasphemous Act
+1 Burst Lightning
+1 Clash of Elements
+1 Clinquant Skymage
+1 Death to Our Enemies
+1 Dictate of Kruphix
+1 Dragon Mage
+1 Echo, Perceptive Prodigy
+1 Enigma Drake
+1 Fblthp, Impossibly Lost
+1 Feldon's Cane
+1 Gandalf, Spark Starter
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hawkeye's Bow
+1 Hawkeye, Young Avenger
+19 Island
+1 Keeper of the Quiet Hour
+1 Kiora of Fire and Ashes
+1 Lakeshore Apothecary
+1 Mindseeker Oculus
+1 Mischievous Mystic
+13 Mountain
+1 Negate
+1 Opt
+1 Photon Blast Barrage
+1 Plan for All Outcomes
+1 Protege's Awakening
+1 Pym Particles
+1 Refute
+1 Scrawling Crawler
+1 Sol Ring
+1 Super Intelligence
+1 Sure Strike
+1 Thought Vessel
+1 Unsummon
+1 Well-Worn Spatula
+1 Yuriko, Hope from the Shadows
