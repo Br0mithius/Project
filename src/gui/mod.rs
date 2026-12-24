@@ -1594,6 +1594,13 @@ impl GuiApp {
                 ui.data_mut(|d| d.insert_temp(id, v));
             }
         });
+        if self.play.in_game() && ui.ctx().zoom_factor() < self.settings.text_scale - 0.01 {
+            ui.label(
+                RichText::new("The card table stays at the largest size that fits. Other pages use this size.")
+                    .small()
+                    .weak(),
+            );
+        }
         if !narrow {
             size.response.on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
         }
