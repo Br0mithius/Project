@@ -2219,10 +2219,10 @@ fn body_effects(body: &str, effects: &mut Vec<Effect>) {
     {
         effects.insert(0, Effect::Bounce(read_target("creature you own", false)));
     }
-    // "Choose target nonland permanent. Its owner may put it on the top of their library. If
+    // "Choose target nonland permanent. Its owner may put it on top of their library. If
     // they do, ~ deals 2 damage to them. If they didn't ..., they put it on the bottom" (Clash
     // of Elements).
-    if body.contains("its owner may put it on the top of their library")
+    if body.contains("its owner may put it on top of their library")
         && !has(effects, |e| matches!(e, Effect::Bounce(_)))
     {
         effects.insert(0, Effect::Bounce(read_target("nonland permanent", false)));

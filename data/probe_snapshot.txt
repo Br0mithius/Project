@@ -1307,7 +1307,7 @@ ABILITIES:
       -> You gets 4/4 beast token 4/4 with trample
 
 Bifur, Melodic Rider | {4}{R/W}{R/W} | Legendary Creature — Dwarf Bard | 4/5
-TEXT: Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.) / Whenever Bifur enters or attacks, put a +1/+1 counter on target creature. / As long as you have an enduring story, if an ability of a Dwarf you control triggers, that ability triggers an additional time.
+TEXT: Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.) / Whenever Bifur enters or attacks, put a +1/+1 counter on target creature. / As long as you have an enduring story, if a triggered ability of a Dwarf you control triggers, that ability triggers an additional time.
 SIM: rules: your Dwarves' triggers trigger twice (enduring story)
 On entering:
       itself: 4/5 
@@ -1317,7 +1317,7 @@ ABILITIES:
       -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1
   Attacks: "whenever ~ enters or attacks, put a +1/+1 counter on target creature."
       -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1
-  Static [only if Storied]: "as long as you have an enduring story, if an ability of a dwarf you control triggers, that ability triggers an additional time."
+  Static [only if Storied]: "as long as you have an enduring story, if a triggered ability of a dwarf you control triggers, that ability triggers an additional time."
       (no effects read)
 
 Bigfin Bouncer | {3}{U} | Creature — Shark Pirate | 3/2
@@ -1959,7 +1959,7 @@ ABILITIES:
       -> You: hand +1, graveyard -1
 
 Campus Crier | {1}{W} | Creature — Human Advisor | 3/1
-TEXT: {1}, Exile this card from your graveyard: Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and ["-3]: Draw a card.")
+TEXT: {1}, Exile this card from your graveyard: Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[-1]: Surveil 1" and "[-3]: Draw a card.")
 On entering:
       itself: 3/1 
       -> (nothing changes)
@@ -2218,7 +2218,7 @@ ABILITIES:
       -> Opp A's Dragon left the battlefield
 
 Chandra, Torch of Defiance | {2}{R}{R} | Legendary Planeswalker — Chandra
-TEXT: [+1]: Exile the top card of your library. You may cast that card. If you don't, Chandra, Torch of Defiance deals 2 damage to each opponent. / [+1]: Add {R}{R}. / [-3]: Chandra, Torch of Defiance deals 4 damage to target creature. / [-7]: You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."
+TEXT: [+1]: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent. / [+1]: Add {R}{R}. / [-3]: Chandra deals 4 damage to target creature. / [-7]: You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."
 On entering:
       itself: 
       -> (nothing changes)
@@ -2316,9 +2316,9 @@ ABILITIES:
       -> Your Dragon: gains indestructible
 
 Clash of Elements | {1}{U}{R} | Instant
-TEXT: Choose target nonland permanent. Its owner may put it on the top of their library. If they do, Clash of Elements deals 2 damage to them. If they didn't put the card on top of their library, they put it on the bottom.
+TEXT: Choose target nonland permanent. Its owner may put it on top of their library. If they do, Clash of Elements deals 2 damage to them. If they didn't put the card on top of their library, they put it on the bottom.
 ABILITIES:
-  Spell: "choose target nonland permanent. its owner may put it on the top of their library. if they do, ~ deals 2 damage to them. if they didn't put the card on top of their library, they put it on the bottom."
+  Spell: "choose target nonland permanent. its owner may put it on top of their library. if they do, ~ deals 2 damage to them. if they didn't put the card on top of their library, they put it on the bottom."
       -> Opp A: life -2, library +1
       -> Opp A's Dragon left the battlefield
 
@@ -3100,7 +3100,7 @@ ABILITIES:
       if the condition holds -> You: extra combat
 
 Deserted Beach |  | Land
-TEXT: Deserted Beach enters tapped unless you control two or more other lands. / {T}: Add {W} or {U}.
+TEXT: This land enters tapped unless you control two or more other lands. / {T}: Add {W} or {U}.
 SIM: makes mana (colour mask 0b000011, 1 at a time); enters tapped unless ControlLands(3)
 On entering:
       itself: 
@@ -3138,7 +3138,7 @@ ABILITIES:
       -> (nothing changes)
 
 Desperate Futurescribe | {2}{W}{U} | Creature — Kor Scout | 3/4
-TEXT: Flying / At the beginning of combat on your turn, another target creature you control gets +1/+1 until end of turn. If you’ve scried or surveilled this turn, put a +1/+1 counter on that creature instead.
+TEXT: Flying / At the beginning of combat on your turn, another target creature you control gets +1/+1 until end of turn. If you've scried or surveilled this turn, put a +1/+1 counter on that creature instead.
 SIM: keywords flying
 On entering:
       itself: 3/4 flying
@@ -3352,7 +3352,7 @@ ABILITIES:
       if the condition holds -> You gets 1/1 elf token 1/1
 
 Down, Down to Goblin-town | {2}{B} | Enchantment — Saga
-TEXT: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.) / I — Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. / II — Amass Goblins 1. (Put a +1/+1 counter on an Army you control. It's also a Goblin. If you don't control an Army, create a 0/0 black Goblin Army creature token first.) /  III, IV — Target opponent loses 1 life and you gain 1 life.
+TEXT: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.) / I — Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. / II — Amass Goblins 1. (Put a +1/+1 counter on an Army you control. It's also a Goblin. If you don't control an Army, create a 0/0 black Goblin Army creature token first.) / III, IV — Target opponent loses 1 life and you gain 1 life.
 On entering:
       itself: 
       -> Opp B: hand -1, graveyard +1
@@ -3906,7 +3906,7 @@ ABILITIES:
       -> You: hand +1, graveyard -1
 
 Emergency Phytomedic | {G/W} | Creature — Dryad Cleric | 1/1
-TEXT: This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it. ) /  / // Back face: Seed Suture {G/W} / Sorcery / Put a +1/+1 counter on target creature. You gain 1 life.
+TEXT: This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) /  / // Back face: Seed Suture {G/W} / Sorcery / Put a +1/+1 counter on target creature. You gain 1 life.
 On entering:
       itself: 1/1 
       -> (nothing changes)
@@ -4144,7 +4144,7 @@ ABILITIES:
       if the condition holds -> Your Eye of Jace left the battlefield
 
 Face Yourself | {5}{R}{R} | Sorcery
-TEXT: For each creature target player controls, create a token that's a copy of that creature, except it has haste and "At the beginning of the end step, if you don't control a planeswalker, sacrifice this creature."
+TEXT: For each creature target player controls, create a token that's a copy of that creature, except it has haste and "At the beginning of the end step, if you don't control a planeswalker, sacrifice this token."
 ABILITIES:
   Spell: "for each creature target player controls, create a token that's a copy of that creature, except it has haste and "at the beginning of the end step, if you don't control a planeswalker, sacrifice ~.""
       -> You gets Bear (token copy) 2/2 with haste
@@ -4246,7 +4246,7 @@ ABILITIES:
       -> You gets 2/2 soldier wizard token 2/2
 
 Fateshaper Aspirant | {4}{W} | Creature — Rhino Cleric | 3/4
-TEXT: When this creature enters, choose one — / • Return target legendary card from your graveyard to your hand. / • Put a +1/+1 counter on target creature. It gains vigilance and indestructible until end of turn.
+TEXT: When this creature enters, choose one — / • Return target legendary card from your graveyard to your hand. / • Put a +1/+1 counter on target creature. It gains vigilance and indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
 On entering:
       itself: 3/4 
       -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, gains vigilance, indestructible
@@ -4280,7 +4280,7 @@ ABILITIES:
       -> You: hand +3, library -3
 
 Fearsome Goblin Pair | {2}{B/R} | Creature — Goblin Soldier | 1/1
-TEXT: When this creature dies, amass Goblins 4. (Put four +1/+1 counters on an Army you control. It's also a Goblin. If you don’t control an Army, create a 0/0 black Goblin Army creature token first.)
+TEXT: When this creature dies, amass Goblins 4. (Put four +1/+1 counters on an Army you control. It's also a Goblin. If you don't control an Army, create a 0/0 black Goblin Army creature token first.)
 On entering:
       itself: 1/1 
       -> (nothing changes)
@@ -4359,7 +4359,7 @@ ABILITIES:
       -> (nothing changes)
 
 Ferocity of the Hunt | {1}{B/G} | Enchantment — Aura
-TEXT: Flash / Enchant creature / Enchanted creature gets +1/+0 and has deathtouch. / When enchanted creature dies, return that card to the battlefield tapped under its owner’s control.
+TEXT: Flash / Enchant creature / Enchanted creature gets +1/+0 and has deathtouch. / When enchanted creature dies, return that card to the battlefield tapped under its owner's control.
 SIM: keywords flash
 On entering (attached to your Bear):
       itself: flash
@@ -4929,7 +4929,7 @@ ABILITIES:
       -> You gets Ogre 3/3
 
 Ghalta the Immovable | {8}{W} | Legendary Creature — Elder Dinosaur | 0/7
-TEXT: This spell costs {X} less to cast, where X is the greatest toughness among creatures you control. / Creatures you control can attack as though they didn’t have defender. / Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.
+TEXT: This spell costs {X} less to cast, where X is the greatest toughness among creatures you control. / Creatures you control can attack as though they didn't have defender. / Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.
 SIM: costs X less, X = GreatestToughness; rules: your defenders can attack; your creatures deal combat damage by toughness when greater
 On entering:
       itself: 0/7 
@@ -5092,6 +5092,18 @@ ABILITIES:
   Activated (tap): "{t}: add three mana of any one color."
       -> (nothing changes)
 
+Glamdring, Foe-hammer | {2} | Legendary Artifact — Equipment
+TEXT: Instant and sorcery spells you cast cost {X} less to cast, where X is equipped creature's power. / Equip {2} /  / // Back face: Gleam of Death {3}{U} / Sorcery — Adventure / Mill six cards, then put all instant and sorcery cards from among them into your hand. (Then exile this card. You may cast the artifact later from exile.)
+SIM: equip {2}; spells cost X less, X = its power (Filter { yours: Some(true), types: 96, not_types: 0, subtype: None, other: false, nontoken: false, token: false })
+On entering (attached to your Bear):
+      itself: 
+      -> (nothing changes)
+ABILITIES:
+  Static: "instant and sorcery spells you cast cost {x} less to cast, where x is equipped creature's power."
+      (no effects read)
+  Back: Spell: "mill six cards, then put all instant and sorcery cards from among them into your hand."
+      -> You: library -6, graveyard +6
+
 Gleaming Barrier | {2} | Artifact Creature — Wall | 0/4
 TEXT: Defender / When Gleaming Barrier dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
 SIM: keywords defender
@@ -5126,6 +5138,17 @@ ABILITIES:
   Activated (3 mana): "{2}{w}: two target players each draw a card."
       -> You: hand +1, library -1
       -> Opp A: hand +1, library -1
+
+Glóin the Mighty | {3}{R} | Legendary Creature — Dwarf Warrior | 4/3
+TEXT: At the beginning of your first main phase, add {R}{R}. /  / // Back face: Easy Pickings {2}{R} / Sorcery — Adventure / Easy Pickings deals 1 damage to each creature your opponents control. (Then exile this card. You may cast the creature later from exile.)
+On entering:
+      itself: 4/3 
+      -> (nothing changes)
+ABILITIES:
+  Phase { phase: Main, any_player: false, opponents_only: false }: "at the beginning of your first main phase, add {r}{r}."
+      -> (nothing changes)
+  Back: Spell: "~ deals 1 damage to each creature your opponents control."
+      -> (nothing changes)
 
 Gnarlback Rhino | {2}{G}{G} | Creature — Rhino | 4/4
 TEXT: Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.) / Whenever you cast a spell that targets Gnarlback Rhino, draw a card.
@@ -5708,7 +5731,7 @@ ABILITIES:
       -> Your Relic: now controlled by Opp B
 
 Haunted Ridge |  | Land
-TEXT: Haunted Ridge enters tapped unless you control two or more other lands. / {T}: Add {B} or {R}.
+TEXT: This land enters tapped unless you control two or more other lands. / {T}: Add {B} or {R}.
 SIM: makes mana (colour mask 0b001100, 1 at a time); enters tapped unless ControlLands(3)
 On entering:
       itself: 
@@ -5733,13 +5756,13 @@ ABILITIES:
       -> Opp B: life -1
 
 Hawkeye, Master Marksman | {1}{R} | Legendary Creature — Human Archer Hero | 2/2
-TEXT: First strike, reach / Trick Arrows — Whenever Hawkeye becomes tapped, you may pay {1} up to three times. When you do, choose up to that many. / • Net — Target creature can't block this turn. / • Explosive — Hawkeye deals 2 damage to target player. / • Boomerang — Discard a card, then draw a card.
+TEXT: Reach, first strike / Trick Arrows — Whenever Hawkeye becomes tapped, you may pay {1} up to three times. When you do, choose up to that many — / • Net — Target creature can't block this turn. / • Explosive — Hawkeye deals 2 damage to target player. / • Boomerang — Discard a card, then draw a card.
 SIM: keywords reach, first strike
 On entering:
       itself: 2/2 reach, first strike
       -> (nothing changes)
 ABILITIES:
-  Event(Tapped, Filter { yours: None, types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [may]: "whenever ~ becomes tapped, you may pay {1} up to three times. when you do, choose up to that many."
+  Event(Tapped, Filter { yours: None, types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [may]: "whenever ~ becomes tapped, you may pay {1} up to three times. when you do, choose up to that many —"
       mode 1: Opp A's Dragon: gains can't block
       mode 2: Opp B: life -2
       mode 3: You: library -1, graveyard +1
@@ -6780,7 +6803,7 @@ ABILITIES:
       (static: shown under "On entering")
 
 Karn, Argent Defender | {2} | Legendary Artifact Creature — Golem | 1/3
-TEXT: Artifacts and creatures entering the battlefield don’t cause abilities to trigger.
+TEXT: Artifacts and creatures entering the battlefield don't cause abilities to trigger.
 SIM: rules: artifacts and creatures entering trigger nothing
 On entering:
       itself: 1/3 
@@ -7134,7 +7157,7 @@ ABILITIES:
       -> Your Knight: 4/4 -> 6/6, +1/+1 counters +2
 
 Lake-town Lookout | {W} | Creature — Human Scout | 1/1
-TEXT: When this creature dies, recruit. (Draw a card, then discard a card. If you discarded a nonland card, create a 1/1 white Human Soldier creature token.
+TEXT: When this creature dies, recruit. (Draw a card, then discard a card. If you discarded a nonland card, create a 1/1 white Human Soldier creature token.)
 On entering:
       itself: 1/1 
       -> (nothing changes)
@@ -7192,13 +7215,13 @@ ABILITIES:
       -> Opp A's Ogre left the battlefield
 
 Last Light of Durin's Day | {1}{R} | Enchantment
-TEXT: Whenever a Mountain you control enters, put a quest counter on this enchantment. If it has six of more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto the battlefield. If you search your library this way, shuffle. / Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+TEXT: Whenever a Mountain you control enters, put a quest counter on this enchantment. If it has six or more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto the battlefield. If you search your library this way, shuffle. / Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
 SIM: cycling 2 (mountain)
 On entering:
       itself: 
       -> (nothing changes)
 ABILITIES:
-  Event(OtherEnters, Filter { yours: Some(true), types: 0, not_types: 0, subtype: Some("mountain"), other: false, nontoken: false, token: false, restr: Restr(subtype mountain) }) [pays SacrificeSelf for effects 1..]: "whenever a mountain you control enters, put a quest counter on ~. if it has six of more quest counters on it, sacrifice it. if you do, search your hand and/or library for a dragon card and put it onto the battlefield. if you search your library this way, shuffle."
+  Event(OtherEnters, Filter { yours: Some(true), types: 0, not_types: 0, subtype: Some("mountain"), other: false, nontoken: false, token: false, restr: Restr(subtype mountain) }) [pays SacrificeSelf for effects 1..]: "whenever a mountain you control enters, put a quest counter on ~. if it has six or more quest counters on it, sacrifice it. if you do, search your hand and/or library for a dragon card and put it onto the battlefield. if you search your library this way, shuffle."
       -> Your Last Light of Durin's Day: other counters +1
       if the cost is paid -> Your Last Light of Durin's Day: other counters +1
 
@@ -7330,7 +7353,7 @@ ABILITIES:
       -> Your Dragon: gains hexproof
 
 Liliana the Repentant | {1}{B} | Legendary Creature — Human Warlock | 2/2
-TEXT: Whenever another creature or planeswalker you control enters, mill two cards. / Exhaust - {5}{B}: Return target creature or planeswalker card from your graveyard to the battlefield. Put a +1/+1 counter on Liliana. Activate only as a sorcery. (Activate each exhaust ability only once.)
+TEXT: Whenever another creature or planeswalker you control enters, mill two cards. / Exhaust — {5}{B}: Return target creature or planeswalker card from your graveyard to the battlefield. Put a +1/+1 counter on Liliana. Activate only as a sorcery. (Activate each exhaust ability only once.)
 On entering:
       itself: 2/2 
       -> (nothing changes)
@@ -8267,7 +8290,7 @@ On entering:
 ABILITIES: none read
 
 Ms. Marvel, Kamala Khan | {2}{U} | Legendary Creature — Mutant Inhuman Hero | 1/4
-TEXT: Vigilance, reach / You have no maximum hand size. / Embiggen Fist — Whenever you cast a spell that targets a creature you control, draw a card. Until end of turn, Ms. Marvel gains "Ms. Marvel's base power is equal to the number of cards in your hand."
+TEXT: Reach, vigilance / You have no maximum hand size. / Embiggen Fist — Whenever you cast a spell that targets a creature you control, draw a card. Until end of turn, Ms. Marvel gains "Ms. Marvel's base power is equal to the number of cards in your hand."
 SIM: keywords reach, vigilance
 On entering:
       itself: 1/4 reach, vigilance
@@ -8720,7 +8743,7 @@ ABILITIES:
       -> (nothing changes)
 
 Overgrown Farmland |  | Land
-TEXT: Overgrown Farmland enters tapped unless you control two or more other lands. / {T}: Add {G} or {W}.
+TEXT: This land enters tapped unless you control two or more other lands. / {T}: Add {G} or {W}.
 SIM: makes mana (colour mask 0b010001, 1 at a time); enters tapped unless ControlLands(3)
 On entering:
       itself: 
@@ -9110,7 +9133,7 @@ ABILITIES:
       -> Opp A's Dragon left the battlefield
 
 Primal Witchstalker | {1}{B}{G} | Creature — Wolf | 2/1
-TEXT: Menace (This creature can’t be blocked except by two or more creatures.) / When this creature enters, mill four cards. When you do, return target land card from your graveyard to the battlefield tapped. (To mill four cards, put the top four cards of your library into your graveyard.)
+TEXT: Menace (This creature can't be blocked except by two or more creatures.) / When this creature enters, mill four cards. When you do, return target land card from your graveyard to the battlefield tapped. (To mill four cards, put the top four cards of your library into your graveyard.)
 SIM: keywords menace
 On entering:
       itself: 2/1 menace
@@ -9299,7 +9322,7 @@ ABILITIES:
       -> (nothing changes)
 
 Pyre Rhymer | {1}{R}{R} | Creature — Elemental Sorcerer | 3/3
-TEXT: Prowess / This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) /  / // Back face: Molten Tide {R} / Instant / Until end of turn, whenever you tap a Mountain for mana, add an additonal {R}.
+TEXT: Prowess / This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) /  / // Back face: Molten Tide {R} / Instant / Until end of turn, whenever you tap a Mountain for mana, add an additional {R}.
 SIM: keywords prowess
 On entering:
       itself: 3/3 prowess
@@ -9307,7 +9330,7 @@ On entering:
 ABILITIES:
   Static: "~ enters prepared."
       (static: shown under "On entering")
-  Back: Spell: "until end of turn, whenever you tap a mountain for mana, add an additonal {r}."
+  Back: Spell: "until end of turn, whenever you tap a mountain for mana, add an additional {r}."
       -> (nothing changes)
 
 Pyromancer's Goggles | {5} | Legendary Artifact
@@ -9669,12 +9692,12 @@ ABILITIES:
       -> You gets 1/1 dog token 1/1
 
 Reptil, Dinomorpher | {G} | Legendary Creature — Human Hero | 1/2
-TEXT: Brontosaurus — {3}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 3/5 and gains vigilance and reach. / Tyrannosaurus Rex — {6}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 6/6 and gains trample.
+TEXT: Brontosaurus — {3}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 3/5 and gains reach and vigilance. / Tyrannosaurus Rex — {6}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 6/6 and gains trample.
 On entering:
       itself: 1/2 
       -> (nothing changes)
 ABILITIES:
-  Activated (3 mana): "{3}: until end of turn, ~ becomes a dinosaur hero with base power and toughness 3/5 and gains vigilance and reach."
+  Activated (3 mana): "{3}: until end of turn, ~ becomes a dinosaur hero with base power and toughness 3/5 and gains reach and vigilance."
       -> Your Reptil, Dinomorpher: 1/2 -> 3/5, gains reach, vigilance
   Activated (6 mana): "{6}: until end of turn, ~ becomes a dinosaur hero with base power and toughness 6/6 and gains trample."
       -> Your Reptil, Dinomorpher: 1/2 -> 6/6, gains trample
@@ -9700,7 +9723,7 @@ ABILITIES:
       -> You gets Jace token
 
 Rescue Girl, First Responder | {2}{W} | Legendary Creature — Human Cleric | 1/3
-TEXT: Flying / {T}: Return another target permanent you control to its owner’s hand. Activate only during your turn.
+TEXT: Flying / {T}: Return another target permanent you control to its owner's hand. Activate only during your turn.
 SIM: keywords flying
 On entering:
       itself: 1/3 flying
@@ -9908,7 +9931,7 @@ ABILITIES:
       -> You gets 2/2 villain robot token 2/2
 
 Rockfall Vale |  | Land
-TEXT: Rockfall Vale enters tapped unless you control two or more other lands. / {T}: Add {R} or {G}.
+TEXT: This land enters tapped unless you control two or more other lands. / {T}: Add {R} or {G}.
 SIM: makes mana (colour mask 0b011000, 1 at a time); enters tapped unless ControlLands(3)
 On entering:
       itself: 
@@ -9974,7 +9997,7 @@ ABILITIES:
       -> Opp A: graveyard +1
       -> Opp A's Knight left the battlefield
 
-Room of Refuge |  | Land — Cave
+Room of Refuge |  | Land
 TEXT: This land enters tapped. As it enters, choose a color. / {T}: Add one mana of the chosen color. / {5}, {T}, Sacrifice this land: Put two +1/+1 counters on target creature. Activate only as a sorcery.
 SIM: makes mana (colour mask 0b011111, 1 at a time); enters tapped
 On entering:
@@ -10482,7 +10505,7 @@ ABILITIES:
       -> (nothing changes)
 
 Shipwreck Marsh |  | Land
-TEXT: Shipwreck Marsh enters tapped unless you control two or more other lands. / {T}: Add {U} or {B}.
+TEXT: This land enters tapped unless you control two or more other lands. / {T}: Add {U} or {B}.
 SIM: makes mana (colour mask 0b000110, 1 at a time); enters tapped unless ControlLands(3)
 On entering:
       itself: 
@@ -10910,7 +10933,7 @@ ABILITIES:
       (no effects read)
 
 Spider-Man, To the Rescue | {2}{G/W} | Legendary Creature — Spider Human Hero | 3/2
-TEXT: Flash / Vigilance, reach / No One Dies! — When Spider-Man enters, you may tap him. When you do, another target nonattacking creature you control gains indestructible until end of turn.
+TEXT: Flash / Reach, vigilance / No One Dies! — When Spider-Man enters, you may tap him. When you do, another target nonattacking creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
 SIM: keywords reach, vigilance, flash
 On entering:
       itself: 3/2 reach, vigilance, flash
@@ -11140,9 +11163,9 @@ ABILITIES:
       (static: shown under "On entering")
 
 Stone by Sunlight | {1}{W} | Instant
-TEXT: Choose one - / • Destroy target creature with power 4 or greater. / • Until end of turn, target creature becomes an artifact in addition to its other types and gains indestructible. (Damage and effects that say "destroy" don't destroy it.)
+TEXT: Choose one — / • Destroy target creature with power 4 or greater. / • Until end of turn, target creature becomes an artifact in addition to its other types and gains indestructible. (Damage and effects that say "destroy" don't destroy it.)
 ABILITIES:
-  Spell: "choose one -"
+  Spell: "choose one —"
       mode 1: Opp A: graveyard +1
       mode 1: Opp A's Dragon left the battlefield
       mode 2: Your Dragon: gains indestructible
@@ -11861,7 +11884,7 @@ ABILITIES:
       -> Your Dragon: 6/6 -> 7/7, +1/+1 counters +1, gains deathtouch
 
 Teyo, Lightshield Expert | {1}{W} | Legendary Creature — Human Cleric | 1/1
-TEXT: Flash / When Teyo enters, target permanent you control gains hexproof until end of turn. Put a +1/+1 counter on it if it's a creature. Put a loyalty counter on it if it's a planeswalker.
+TEXT: Flash / When Teyo enters, target permanent you control gains hexproof until end of turn. Put a +1/+1 counter on it if it's a creature. Put a loyalty counter on it if it's a planeswalker. (It can't be the target of spells or abilities your opponents control.)
 SIM: keywords flash
 On entering:
       itself: 1/1 flash
@@ -11950,7 +11973,7 @@ ABILITIES:
       if the condition holds -> You: life -1, hand +1, library -1
 
 The Coming of Galactus | {2}{B}{B}{G} | Enchantment — Saga
-TEXT: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.) / I — Destroy up to one target nonland permanent. / II, III — Each opponent loses 2 life. / IV — Create Galactus, a legendary 16/16 black Elder Alien creature token with flying, trample and "Whenever Galactus attacks, destroy target land."
+TEXT: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.) / I — Destroy up to one target nonland permanent. / II, III — Each opponent loses 2 life. / IV — Create Galactus, a legendary 16/16 black Elder Alien creature token with flying, trample, and "Whenever Galactus attacks, destroy target land."
 SIM: its creature token: legendary "Galactus" "whenever ~ attacks, destroy target land."
 On entering:
       itself: 
@@ -11966,7 +11989,7 @@ ABILITIES:
   Chapter(3): "ii, iii — each opponent loses 2 life."
       -> Opp A: life -2
       -> Opp B: life -2
-  Chapter(4): "iv — create galactus, a legendary 16/16 black elder alien creature token with flying, trample and "whenever galactus attacks, destroy target land.""
+  Chapter(4): "iv — create galactus, a legendary 16/16 black elder alien creature token with flying, trample, and "whenever galactus attacks, destroy target land.""
       -> You gets 16/16 alien elder token 16/16 with flying, trample
 
 The Eagles Are Coming! | {1}{W} | Instant
@@ -12047,7 +12070,7 @@ ABILITIES:
       (no effects read)
 
 The Master of Lake-town | {1}{B}{B} | Legendary Creature — Human Advisor | 3/2
-TEXT: Deathtouch / Whenever a player loses life, that player mills that many cards. (Damage causes loss of life.) / When The Master of Lake-Town dies, draw a card for each graveyard with seven or more cards in it.
+TEXT: Deathtouch / Whenever a player loses life, that player mills that many cards. (Damage causes loss of life.) / When The Master of Lake-town dies, draw a card for each graveyard with seven or more cards in it.
 SIM: keywords deathtouch
 On entering:
       itself: 3/2 deathtouch
@@ -12098,7 +12121,7 @@ ABILITIES:
       if the condition holds -> (nothing changes)
 
 The Misty Mountains Cold | {2}{R} | Enchantment — Saga
-TEXT: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.) / I, II, III, IV — Create a Treasure token. Then if you control four or more Treasures, sacrifice this Saga. If you do, create a 6/6 red Dragon creature token with flying. (A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.)
+TEXT: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.) / I, II, III, IV — Create a Treasure token. Then if you control four or more Treasures, sacrifice this Saga. If you do, create a 6/6 red Dragon creature token with flying. (A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
 On entering:
       itself: 
       -> You gets Treasure token
@@ -12396,7 +12419,7 @@ ABILITIES:
       mode 3: You: hand +1, library -4, graveyard +3
 
 Theorix Metamage | {2}{U/B} | Creature — Shade Wizard | 2/3
-TEXT: This creature enters prepared. (While it’s prepared, you may cast a copy of its spell. Doing so unprepares it.) / Threshold — This creature gets +1/+0 and has flying as long as there are seven or more cards in your graveyard. /  / // Back face: Omit Variables {U/B} / Sorcery / Mill three cards. (Put the top three cards of your library into your graveyard.)
+TEXT: This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) / Threshold — This creature gets +1/+0 and has flying as long as there are seven or more cards in your graveyard. /  / // Back face: Omit Variables {U/B} / Sorcery / Mill three cards. (Put the top three cards of your library into your graveyard.)
 On entering:
       itself: 2/3 
       -> (nothing changes)
@@ -12603,7 +12626,7 @@ ABILITIES:
       -> You gets Forest
 
 Thrór's Map | {2} | Legendary Artifact
-TEXT: When Thror's Map enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle. / {2}, {T}: Draw a card, then discard a card.
+TEXT: When Thrór's Map enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle. / {2}, {T}: Draw a card, then discard a card.
 On entering:
       itself: 
       -> You: hand +1, library -1
@@ -12625,7 +12648,7 @@ ABILITIES:
       -> You gets Ogre 3/3
 
 Tidings of War | {R} | Sorcery
-TEXT: Amass Goblins 1. If this spell was cast from a graveyard, amass Goblins 3 instead. / (To amass Goblins X, put X +1/+1 counters on an Army you control. It's also a Goblin. If you don't control an Army, create a 0/0 black Goblin Army creature token first.) / Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+TEXT: Amass Goblins 1. If this spell was cast from a graveyard, amass Goblins 3 instead. (To amass Goblins X, put X +1/+1 counters on an Army you control. It's also a Goblin. If you don't control an Army, create a 0/0 black Goblin Army creature token first.) / Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
 SIM: flashback {3}{R}
 ABILITIES:
   Spell [only if Not(CastFromGraveyard)]: "amass goblins 1."
@@ -13408,10 +13431,10 @@ ABILITIES:
       -> Opp B's Dragon left the battlefield
 
 Vision Quest | {X}{U}{R} | Sorcery
-TEXT: Search your library and/or graveyard for an artifact creature card with mana value X or less and put it onto the battlefield with X additional +1/+1 counters. If X is 4 or greater, it gains haste until end of turn. If you search your library this way, shuffle.
+TEXT: Search your library and/or graveyard for an artifact creature card with mana value X or less and put it onto the battlefield with X additional +1/+1 counters on it. If X is 4 or greater, it gains haste until end of turn. If you search your library this way, shuffle.
 SIM: X = 3
 ABILITIES:
-  Spell: "search your library and/or graveyard for an artifact creature card with mana value x or less and put it onto the battlefield with x additional +1/+1 counters. if x is 4 or greater, it gains haste until end of turn. if you search your library this way, shuffle."
+  Spell: "search your library and/or graveyard for an artifact creature card with mana value x or less and put it onto the battlefield with x additional +1/+1 counters on it. if x is 4 or greater, it gains haste until end of turn. if you search your library this way, shuffle."
       -> (nothing changes)
 
 Vision of Love | {1}{R} | Instant
@@ -13533,7 +13556,8 @@ ABILITIES:
       mode 2: You gets Jace token
 
 Vraska, Soul of Stone | {U}{R}{W} | Legendary Creature — Gorgon Wizard | 3/3
-TEXT: Artifact creatures you control have vigilance. / Whenever you cast a noncreature spell, create a 1/1 colorless Sculpture Treasure artifact creature token with “{T}, Sacrifice this token: Add one mana of any color.”
+TEXT: Artifact creatures you control have vigilance. / Whenever you cast a noncreature spell, create a 1/1 colorless Sculpture Treasure artifact creature token with "{T}, Sacrifice this token: Add one mana of any color."
+SIM: its creature token: "{t}, sacrifice ~: add one mana of any color."
 On entering:
       itself: 3/3 
       -> (nothing changes)
@@ -13973,7 +13997,7 @@ ABILITIES:
       -> You gets Winter Soldier, Icy Assassin 2/2 with menace, vigilance
 
 Winter, Team Player | {4}{R} | Legendary Creature — Human Warrior | 3/3
-TEXT: Convoke / Whenever you cast a noncreature spell, creatures you control get +1/+0 until end of turn.
+TEXT: Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.) / Whenever you cast a noncreature spell, creatures you control get +1/+0 until end of turn.
 SIM: convoke
 On entering:
       itself: 3/3 
@@ -14026,7 +14050,7 @@ ABILITIES:
       (no effects read)
 
 Wizard's Staff | {1}{U} | Artifact — Equipment
-TEXT: Equipped creature has prowess. (Whenever its controller casts a noncreature spell, that creature gets +1/+1 until end of turn.) / If an ability of equipped creature triggers, that ability triggers an additional time. / Equip Wizard {1} / Equip {3}
+TEXT: Equipped creature has prowess. (Whenever its controller casts a noncreature spell, that creature gets +1/+1 until end of turn.) / If a triggered ability of equipped creature triggers, that ability triggers an additional time. / Equip Wizard {1} / Equip {3}
 SIM: equip {3}; equip wizard {1}
 On entering (attached to your Bear):
       itself: 
@@ -14034,7 +14058,7 @@ On entering (attached to your Bear):
 ABILITIES:
   Static: "equipped creature has prowess."
       (static: shown under "On entering")
-  Static: "if an ability of equipped creature triggers, that ability triggers an additional time."
+  Static: "if a triggered ability of equipped creature triggers, that ability triggers an additional time."
       (no effects read)
 
 Wolverine, Fierce Fighter | {2}{R}{G} | Legendary Creature — Mutant Berserker Hero | 3/5
@@ -14064,7 +14088,7 @@ ABILITIES:
       -> Your Wonder Man, Hollywood Hero: 4/4 -> 6/6, +1/+1 counters +2
 
 Wood Elves | {2}{G} | Creature — Elf Scout | 1/1
-TEXT: When Wood Elves enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.
+TEXT: When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.
 On entering:
       itself: 1/1 
       -> You: library -1

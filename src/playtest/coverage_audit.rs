@@ -315,7 +315,7 @@ pub const AUDITED: &[Audited] = &[
     a("Winter Soldier, Icy Assassin", "{3}{w}{b}: return ~ from your graveyard ", Handling::Exact, "returns with a finality counter; an Equipment may be attached to him", "tests::samut_yuriko_carnelian_orb_thorin_and_winter_soldier"),
     a("Wishclaw Talisman", "~ enters with three wish counters on it.", Handling::Exact, "enters with three wish counters", "tests::characteristic_changes_and_odd_effects"),
     a("Witness Protection", "enchanted creature loses all abilities a", Handling::Exact, "loses all abilities; a green and white 1/1 Citizen named Legitimate Businessperson", "tests::witness_protection_changes_colours_and_types"),
-    a("Wizard's Staff", "if an ability of equipped creature trigg", Handling::Exact, "the equipped creature's triggered abilities trigger twice", "tests::fblthp_elven_passage_command_beacon_and_more"),
+    a("Wizard's Staff", "if a triggered ability of equipped crea", Handling::Exact, "the equipped creature's triggered abilities trigger twice", "tests::fblthp_elven_passage_command_beacon_and_more"),
     a("Wonder Man, Hollywood Hero", "each power-up ability of permanents you ", Handling::Exact, "each power-up may be activated a second time", "tests::wonder_man_allows_a_second_power_up"),
     a("Yoshimaru, Beloved Companion", "if one or more +1/+1 counters would be p", Handling::Exact, "one more +1/+1 counter on your creatures", "tests::more_rule_statics_and_turn_cost_changes"),
 ];

@@ -1384,6 +1384,34 @@ impl Perm {
         }
     }
 
+    /// Creature types it loses until end of turn, all but `keep`: noted in `temp_subtypes`
+    /// with a "-", for the cleanup to give back.
+    pub fn lose_types_eot(&mut self, keep: &[String]) {
+        // (On a creature that isn't a land or an artifact, every subtype is a creature type.)
+        if self.is(T_LAND) || self.is(T_ARTIFACT) || self.is(T_ENCHANTMENT) {
+            return;
+        }
+        for s in std::mem::take(&mut self.subtypes) {
+            if keep.contains(&s) {
+                self.subtypes.push(s);
+            } else if let Some(k) = self.temp_subtypes.iter().position(|t| *t == s) {
+                self.temp_subtypes.remove(k);
+            } else {
+                self.temp_subtypes.push(format!("-{s}"));
+            }
+        }
+    }
+
+    /// A Treasure: the usual token, or a creature that is one too (Vraska's Sculpture
+    /// Treasure), with "{T}, Sacrifice this token: Add one mana of any color".
+    pub fn is_treasure(&self) -> bool {
+        self.tok == Tok::Treasure
+            || self.tok == Tok::Creature
+                && self.is(T_ARTIFACT)
+                && !self.no_abilities
+                && self.subtypes.iter().any(|s| s == "treasure")
+    }
+
     pub fn is_creature(&self) -> bool {
         self.is(T_CREATURE) || self.crewed || self.animated || self.temp_creature
     }
@@ -4064,7 +4092,7 @@ impl<'a> Game<'a> {
             Cond::CountersAtLeast(n) => src.is_some_and(|s| self.perms[s].counters >= *n),
             Cond::PowerAtMost(n) => src.is_some_and(|s| self.perms[s].p <= *n),
             Cond::HasShield => src.is_some_and(|s| self.perms[s].shield > 0),
-            Cond::Treasures(n) => mine().filter(|x| x.tok == Tok::Treasure).count() >= *n as usize,
+            Cond::Treasures(n) => mine().filter(|x| x.is_treasure()).count() >= *n as usize,
             Cond::ControlCount(n, what) => {
                 mine()
                     .filter(|x| match what.as_str() {
@@ -4348,7 +4376,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             match x.tok {
-                Tok::Treasure => {
+                Tok::Treasure | Tok::Creature if x.is_treasure() => {
                     add(Some((i, 0b11111, 1, true)), None);
                     continue;
                 }
@@ -4919,7 +4947,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = self.players[p].pool.saturating_add(surplus.min(255) as u8);
         let mut sac = Vec::new();
         for i in idxs {
-            if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+            if self.perms[i].is_treasure() || self.perms[i].tok == Tok::Lotus {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
                 .card
@@ -6028,7 +6056,23 @@ impl<'a> Game<'a> {
             self.perms[i].tapped = true;
         }
         if let Some(cond) = &c.enters_tapped_unless {
-            if !self.cond_holds(cond, ctrl, Some(i)) {
+            // Permanents entering with it aren't counted: they aren't on the battlefield yet
+            // (CR 614.12a; Deserted Beach's ruling). Nobody controls them for this look.
+            let with: Vec<(usize, u8)> = match &self.ext.arriving {
+                Some(ids) => (0..self.perms.len())
+                    .filter(|&k| k != i && ids.contains(&self.perms[k].id))
+                    .map(|k| (k, self.perms[k].ctrl))
+                    .collect(),
+                None => Vec::new(),
+            };
+            for &(k, _) in &with {
+                self.perms[k].ctrl = u8::MAX;
+            }
+            let untapped = self.cond_holds(cond, ctrl, Some(i));
+            for &(k, c) in &with {
+                self.perms[k].ctrl = c;
+            }
+            if !untapped {
                 self.perms[i].tapped = true;
             }
         }
@@ -8023,6 +8067,14 @@ impl<'a> Game<'a> {
                 .map(|x| x.id)
                 .filter(|id| !legends.contains(id) && !sagas.contains(id))
                 .collect();
+            // Deathtouch damage counts only the first time it is looked at: an indestructible
+            // creature that loses that later isn't destroyed by it (CR 704.5h, "since the last
+            // time state-based actions were checked").
+            if self.perms.iter().any(|x| x.deathtouched && !dead.contains(&x.id)) {
+                for x in self.perms.iter_mut().filter(|x| !dead.contains(&x.id)) {
+                    x.deathtouched = false;
+                }
+            }
             // ---- The actions, at the same time.
             for &p in &losers {
                 self.players[p].alive = false;

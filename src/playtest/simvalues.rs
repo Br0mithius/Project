@@ -489,7 +489,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    token's mana value is 0 for Lunar Insight.
 //    vs SIM 75 (8b5c1a1): 2,120 of 10k league and 5,310 of 10k peer logs change (7001 / 7002); no
 //    league deck moves by more than 0.4, Thanos 75 as hero 49.52 -> 49.56 (20k paired, se 0.35).
-pub const SIM_VERSION: u32 = 76;
+// 79: Second batch of rulings (rulings_marvel_tests.rs) and card texts brought up to Scryfall's:
+//    Vraska's Sculpture Treasures make mana (curly quotes hid it); Glóin the Mighty and
+//    Glamdring, Foe-hammer added; deathtouch damage counts only the first time it is looked at
+//    (CR 704.5h); Reptil's new creature types replace Human (CR 205.1a); "enters tapped unless"
+//    lands don't count lands entering with them.
+//    vs SIM 76: no league deck's result changes (7001, 5k games, the logs differ only by Clash of
+//    Elements' words); 1,402 of 5k peer logs change (7002), no deck by more than 0.8; Thanos 75 as
+//    hero 26.41 -> 26.16 (9603, 10k paired, league and peer decks, se 0.44).
+pub const SIM_VERSION: u32 = 79;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -1116,7 +1116,7 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
-        if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+        if self.perms[i].is_treasure() || self.perms[i].tok == Tok::Lotus {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
             self.leave(i, Zone::Graveyard, true);
         } else if let Some((need, ..)) = self.perms[i]

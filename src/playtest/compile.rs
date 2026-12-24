@@ -262,7 +262,7 @@ pub fn rules_of(text: &str) -> u32 {
             R_EXTRA_ANY_COUNTER,
         ),
         (
-            "if an ability of a dwarf you control triggers, that ability triggers an additional time",
+            "if a triggered ability of a dwarf you control triggers, that ability triggers an additional time",
             R_DWARF_TRIGGERS_TWICE,
         ),
         (
@@ -2393,10 +2393,10 @@ pub(crate) fn unblocks_the_untapped(text: &str) -> bool {
     text.trim_end_matches('.').ends_with("untap target attacking creature. it can't be blocked this turn")
 }
 
-/// "Choose target nonland permanent. Its owner may put it on the top of their library ..."
+/// "Choose target nonland permanent. Its owner may put it on top of their library ..."
 /// (Clash of Elements).
 fn offers_the_top(text: &str) -> bool {
-    text.starts_with("choose target nonland permanent. its owner may put it on the top of their library. ")
+    text.starts_with("choose target nonland permanent. its owner may put it on top of their library. ")
         && text.matches("target").count() == 1
 }
 
@@ -3774,7 +3774,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
-            // "Its owner may put it on the top of their library. If they do, ~ deals 2 damage to
+            // "Its owner may put it on top of their library. If they do, ~ deals 2 damage to
             // them" (Clash of Elements): the damage is the bounce's own.
             Effect::Bounce(t) if k == 0 && offers_the_top(text) => (t, true, SlotKind::Pick),
             Effect::Damage { .. } if offers_the_top(text) => continue,
@@ -4285,7 +4285,8 @@ pub struct SimCard {
     pub storied: bool,
     /// "Spells you cast cost {N} less" (with an optional subtype/type filter).
     pub cost_reduction: Option<(u8, Filter)>,
-    /// The reduction is "{X} less, where X is ~'s power" (The Scarlet Witch).
+    /// The reduction is "{X} less, where X is ~'s power" (The Scarlet Witch), or the equipped
+    /// creature's (Glamdring, Foe-hammer).
     pub reduction_by_power: bool,
     /// Only the first such spell each turn (Radagast: "the first creature spell you cast
     /// each turn costs {2} less").
@@ -7409,10 +7410,12 @@ pub fn compile(card: &Card) -> SimCard {
             .chars()
             .take_while(|c| c.is_ascii_digit())
             .collect();
-        // "{X} less, where X is ~'s power" (The Scarlet Witch).
+        // "{X} less, where X is ~'s power" (The Scarlet Witch), "equipped creature's power"
+        // (Glamdring, Foe-hammer).
         let by_power = digits.is_empty()
             && a.text[i + 6..].starts_with("x}")
-            && a.text.contains("where x is ~'s power");
+            && (a.text.contains("where x is ~'s power")
+                || a.text.contains("where x is equipped creature's power"));
         let n: u8 = if by_power { 0 } else { digits.parse().ok()? };
         Some((n, more, by_power, filter_of(&a.text[..i])))
     };
@@ -7674,7 +7677,7 @@ pub fn compile(card: &Card) -> SimCard {
         ),
         gy_exile: gy_exile_of(&own_text),
         equipped_triggers_twice: own_text.contains(
-            "if an ability of equipped creature triggers, that ability triggers an additional time",
+            "if a triggered ability of equipped creature triggers, that ability triggers an additional time",
         ),
         combat_lock: own_text.contains(
             "during combat, players can't cast spells or activate abilities that aren't mana abilities",
