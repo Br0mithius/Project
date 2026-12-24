@@ -2327,7 +2327,7 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 
   Seeds 75009, 75014, 75012, 75013 (1,000, 1,000, 1,000 and 400 hands). One piece of the advice
   changes: two lands with a rock is a close call on the first hand, no longer a clear keep (the
-  Dec 17 list on the same SIM 81 bots, seed 75011: +3.2 ± 1.1). The play guide's test, another
+  Dec 17 list on the same SIM 81 bots, seed 75011: +3.2 ± 1.2). The play guide's test, another
   method (each deal both kept and shipped, 48,000 deals, seed 70391), gives +1.2 ± 1.1 there. After
   a mulligan 3-5 lands and two lands with a rock are clear keeps. Two lands without a rock leans keep:
   z = 2.7 and 2.8 against a bar of 2.8 set for ten readings. The Dec 17 list was not repeated on
