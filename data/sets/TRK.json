@@ -1,0 +1,5228 @@
+[
+  {
+    "name": "70,000 Light-Years from Home",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "A Good Day to Die",
+    "mana_cost": "{B}",
+    "cmc": 1,
+    "type_line": "Instant",
+    "oracle_text": "Target creature gets +2/+0 until end of turn. When that creature dies this turn, you draw a card.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Academy Instructor",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Creature — Bolian Officer",
+    "oracle_text": "This creature gets +1/+0 for each Officer token you control.\nWhenever you cast a noncreature spell, create a 1/1 red Officer creature token.",
+    "power": "0",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Adversary by Algorithm",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Sorcery",
+    "oracle_text": "Create a 3/3 colorless Illusion artifact creature token.\nBeam me up {3}{G} (You may cast this card from your graveyard for {3}{G} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "All Good Things...",
+    "mana_cost": "{3}{G}{U}",
+    "cmc": 5,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III — Draw two cards, then exile a card from your hand.\nIV — If all cards exiled with this Saga share a card type, you gain 10 life.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Amok Time",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Target creature you control fights up to one target creature an opponent controls.\nII — You gain 3 life.\nIII — Return target creature card from your graveyard to your hand.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Andoria",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {U} or {R}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Andromedan Automatons",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Artifact Creature — Android",
+    "oracle_text": "When this creature enters, you may search your library for any number of cards named Andromedan Automatons, reveal them, put them into your hand, then shuffle.",
+    "power": "3",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Antagonist Incorporator",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Artifact creatures you control have \"Whenever this creature deals combat damage to a player, you may pay {1}. If you do, create a 1/1 colorless Borg artifact creature token.\"",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Anthropological Mission",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Whenever you cast a noncreature spell, put a quest counter on this enchantment. Draw a card. Then discard a card unless this enchantment has three or more quest counters on it.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Armus, Skin of Evil",
+    "mana_cost": "{5}{B}{B}",
+    "cmc": 7,
+    "type_line": "Legendary Creature — Ooze Horror",
+    "oracle_text": "Menace\nAt the beginning of your end step, target opponent discards two cards.\n{2}{B}, Discard this card: Target creature gets -4/-4 until end of turn.",
+    "power": "6",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Artificial Anomaly",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{3}{B}, {T}, Sacrifice this land: Each opponent loses 2 life and you gain 2 life. Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Assault Drone",
+    "mana_cost": "{3}{B}",
+    "cmc": 4,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Artifact creatures you control get +1/+0.",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Assembly Specialist",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "When this creature enters, create a 1/1 colorless Borg artifact creature token.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Astute Terraformer",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Creature — Vulcan Scientist",
+    "oracle_text": "Strange new worlds — {6}: This creature gets +2/+2 until end of turn. This ability costs {X} less to activate, where X is the number of differently named lands you control. Activate only once each turn.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Automated Warfare System",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Artifact Creature — Construct",
+    "oracle_text": "Flying\nWhenever this creature attacks, you may sacrifice another creature or artifact. If you do, draw a card.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Bajor",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {R} or {W}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Bat'leth",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Artifact — Equipment",
+    "oracle_text": "When this Equipment enters, target creature an opponent controls gets -2/-2 until end of turn.\nEquipped creature gets +2/+0.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Battle-Scarred Survivalist",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Creature — Klingon Scout",
+    "oracle_text": "Menace (This creature can't be blocked except by two or more creatures.)\nWhenever another creature dies, put a +1/+1 counter on this creature. This ability triggers only once each turn.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Beckett Mariner, Impetuous Ensign",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "First strike\nReckless Behavior — Whenever Beckett Mariner becomes tapped, put a promotion counter on her. Then if there are three or more promotion counters on her, remove those counters and she deals 2 damage to each opponent.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Blastoneuron",
+    "mana_cost": "{3}{B}",
+    "cmc": 4,
+    "type_line": "Creature — Jellyfish Leech",
+    "oracle_text": "Flying\nWhen this creature enters, exile target creature card with mana value 3 or less from your graveyard. Create a token that's a copy of it. That token gains haste. Sacrifice it at the beginning of the next end step.\nWhenever one or more cards leave your graveyard, each opponent loses 1 life and you gain 1 life.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Blood Crypt",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Swamp Mountain",
+    "oracle_text": "({T}: Add {B} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Boarding Action",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Create a 2/1 red Klingon Warrior creature token with haste.\nBeam me up {2}{R} (You may cast this card from your graveyard for {2}{R} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Borg Cube",
+    "mana_cost": "{5}{W}{B}",
+    "cmc": 7,
+    "type_line": "Artifact — Spacecraft",
+    "oracle_text": "Affinity for artifact creatures\nWhenever this Spacecraft enters or attacks, assimilate a creature card exiled with it. If you can't, exile up to one target creature. (To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)\nStation\n12+ | Artifact creatures you control have flying.",
+    "power": "6",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Brad Boimler, Eager Ensign",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Lifelink\nWhenever Brad Boimler becomes tapped, until end of turn, if one or more counters would be put on a permanent you control, that many plus one of each of those kinds of counters are put on that permanent instead.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Branching Timeline",
+    "mana_cost": "{6}{G}{G}",
+    "cmc": 8,
+    "type_line": "Sorcery",
+    "oracle_text": "Strange new worlds — Reveal the top X cards of your library, where X is the number of differently named lands you control. Put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Brazen Bluff",
+    "mana_cost": "{R}{R}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Choose target noncreature spell an opponent controls. That player may exile it. If they don't, you may cast a noncreature spell from your hand without paying its mana cost.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Breeding Pool",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Forest Island",
+    "oracle_text": "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cantankerous Captain",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Creature — Tellarite Officer",
+    "oracle_text": "At the beginning of combat on your turn, target creature you control gets +1/+0 until end of turn. Then that creature gains menace until end of turn if creatures you control have total power 8 or greater. (It can't be blocked except by two or more creatures.)",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain Benjamin Sisko",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "At the beginning of your end step, create a 1/1 red Officer creature token for each dilemma you've faced this turn.\n{2}{W}{U}{B}{R}{G}, {T}: Exile the top five cards of your library. You may cast any number of spells with mana value less than or equal to the number of Officers you control from among those cards without paying their mana costs.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "G",
+      "R",
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain James T. Kirk",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Whenever Captain Kirk enters or attacks, choose one. If you have no cards in hand, choose one or more instead.\n• Discard a card, then draw a card.\n• Create a 1/1 red Officer creature token.\n• Creatures you control get +1/+0 until end of turn.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain Jean-Luc Picard",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Other creatures you control get +1/+1.\nWhenever you cast a creature or Spacecraft spell, create a 1/1 red Officer creature token.\nTap seven untapped Officers you control: Search your library for a Spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle.",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain Jonathan Archer",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "When Captain Archer enters, create Porthos, a legendary 1/1 green Dog creature token.\nFederation — {G}, {T}: Target creature you control gets +X/+X until end of turn, where X is the number of creature types among non-Borg creatures you control. Activate only as a sorcery.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain Kathryn Janeway",
+    "mana_cost": "{3}{G}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "You may play an additional land on each of your turns.\nWhenever Captain Janeway or another creature you control enters, that creature explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on the creature, then put the card back or put it into your graveyard.)",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain Michael Burnham",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Trample\nLandfall — Whenever a land you control enters, Captain Burnham deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, put a +1/+1 counter on Captain Burnham.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain Pike, Fullness of Time",
+    "mana_cost": "{1}{G}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer Scout",
+    "oracle_text": "Strange new worlds — Captain Pike's power and toughness are each equal to the number of differently named lands you control.\nYou may look at the top card of your library any time.\nYou may play lands from the top of your library.",
+    "power": "*",
+    "toughness": "*",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Captain's Tutelage",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Enchantment — Aura",
+    "oracle_text": "Flash\nEnchant creature\nWhen this Aura enters, enchanted creature gains first strike until end of turn.\nEnchanted creature gets +2/+0.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cardassia Prime",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {W} or {B}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cetacean Ops",
+    "mana_cost": "{3}{U}",
+    "cmc": 4,
+    "type_line": "Creature — Whale Officer",
+    "oracle_text": "Ward {1} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nWhenever you cast a noncreature spell, put a +1/+1 counter on this creature.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cha'DIch Investigator",
+    "mana_cost": "{4}{B}",
+    "cmc": 5,
+    "type_line": "Creature — Klingon Warrior",
+    "oracle_text": "When this creature enters, create a 2/1 red Klingon Warrior creature token with haste.",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Class-F Shuttlecraft",
+    "mana_cost": "{3}",
+    "cmc": 3,
+    "type_line": "Artifact — Spacecraft",
+    "oracle_text": "{T}: Add one mana of any color.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying, vigilance",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cleveland Booker, Empath",
+    "mana_cost": "{2}{R/G}{R/G}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Kwejian Rogue",
+    "oracle_text": "Landfall — Whenever a land you control enters, create a 2/2 red and green Worm creature token with \"This token can't block.\"\n{8}: Creatures you control get +2/+0 until end of turn.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cloak and Phaser",
+    "mana_cost": "{8}{U}",
+    "cmc": 9,
+    "type_line": "Sorcery",
+    "oracle_text": "Strange new worlds — This spell costs {X} less to cast, where X is the number of differently named lands you control.\nCreate two 2/2 black Romulan creature tokens. Draw two cards, then discard a card.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cloistered Telepath",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Creature — Talosian Advisor",
+    "oracle_text": "Flash\nWhen this creature enters, draw a card, then discard a card.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cold-Blooded Crew",
+    "mana_cost": "{4}{G}{G}",
+    "cmc": 6,
+    "type_line": "Creature — Gorn Warrior",
+    "oracle_text": "When this creature enters, put two +1/+1 counters on target creature.\nThis creature can't be blocked by creatures with power 2 or less.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Collation Trimatrix",
+    "mana_cost": "{B}",
+    "cmc": 1,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Tap three untapped artifact creatures you control: You draw a card and lose 1 life.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Collective Drone",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Collective Drone's power is equal to the number of artifact creatures you control.",
+    "power": "*",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Combadge",
+    "mana_cost": "{3}",
+    "cmc": 3,
+    "type_line": "Artifact — Communicator Equipment",
+    "oracle_text": "When you cast this spell, copy it. (The copy becomes a token.)\nEquipped creature has \"Whenever this creature attacks while you control another creature with a Communicator attached to it, this creature can't be blocked this turn.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Command Decision",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Destroy target creature with power 4 or greater.\n• Draw a card.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Command Subadjunct",
+    "mana_cost": "{W}",
+    "cmc": 1,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Artifact creatures you control have vigilance.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Commander Raffi Musiker",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "When Commander Musiker enters, choose one —\n• Exile up to one target card from a graveyard. You gain 2 life.\n• Investigate. You lose 2 life. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Common Goal",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "One or two target creatures you control each deal damage equal to their power to target creature an opponent controls.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Conquest Mission",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Whenever a nontoken artifact you control enters, put a quest counter on this enchantment. Create a 1/1 colorless Borg artifact creature token. If this enchantment has six or more quest counters on it, create two of those tokens instead.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Consider the Prime Directive",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Interfere — Counter target spell unless its controller pays {3}.\n• Observe — Tap up to one target creature and put a stun counter on it. Draw a card. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Constable Odo",
+    "mana_cost": "{3}{W/U}{W/U}",
+    "cmc": 5,
+    "type_line": "Legendary Creature — Shapeshifter Detective",
+    "oracle_text": "When Constable Odo enters, choose one —\n• Tap target creature an opponent controls. Put two stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\n• Investigate twice. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Crystalline Entity",
+    "mana_cost": "{8}",
+    "cmc": 8,
+    "type_line": "Artifact Creature — Elemental",
+    "oracle_text": "Flying\nWhen this creature enters, if you cast it, destroy all nonartifact creatures.",
+    "power": "7",
+    "toughness": "7",
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Culber and Stamets, Star-Crossed",
+    "mana_cost": "{3}{G}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Doctor Artificer",
+    "oracle_text": "When Culber and Stamets enter, choose one —\n• Put a +1/+1 counter on target creature.\n• Add two mana of any one color.",
+    "power": "3",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Cybernetic Specialist",
+    "mana_cost": "{2}",
+    "cmc": 2,
+    "type_line": "Artifact Creature — Human Scientist",
+    "oracle_text": "When this creature enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\n{1}, {T}: Put target card from your graveyard on the bottom of your library.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "D'Ghor Bloodletter",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Creature — Klingon Assassin",
+    "oracle_text": "When this creature enters, choose one —\n• All other creatures get -1/-1 until end of turn.\n• Each player sacrifices a creature of their choice.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "D'Vana Tendi, Optimistic Ensign",
+    "mana_cost": "{1}{G/U}{G/U}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Orion Scientist",
+    "oracle_text": "{T}: Untap another target permanent.\n{3}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "D-7 Battle Cruiser",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Artifact — Spacecraft",
+    "oracle_text": "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n3+ | At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.\n8+ | Flying",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "DOT-7 Repair Squad",
+    "mana_cost": "{3}{W}",
+    "cmc": 4,
+    "type_line": "Artifact Creature — Robot",
+    "oracle_text": "Flying\n{1}{W}: Untap target creature. Activate only as a sorcery and only once each turn.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dahar Master",
+    "mana_cost": "{3}{R}",
+    "cmc": 4,
+    "type_line": "Creature — Klingon Warrior",
+    "oracle_text": "When this creature enters, you may sacrifice another nonland permanent. When you do, this creature deals 2 damage to any target.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dal R'El, Augment Orphan",
+    "mana_cost": "{1}{R}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Mutant Rogue",
+    "oracle_text": "Landfall — Whenever a land you control enters, add {R} or {G}.\n{3}, Sacrifice a land: Draw a card.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Daniels, Temporal Agent",
+    "mana_cost": "{2}{B/G}{B/G}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Advisor",
+    "oracle_text": "When Daniels enters, return target creature card from your graveyard to your hand.\n{2}, Put this card from your graveyard on the bottom of your library: You gain 2 life.",
+    "power": "3",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Data, New Life",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Legendary Artifact Creature — Android Scientist",
+    "oracle_text": "Whenever you draw a card, put a +1/+1 counter on Data.",
+    "power": "0",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dathon and Picard at El-Adrel",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Temba, His Arms Wide — Target creature gets +3/+3 and gains trample until end of turn.\n• Shaka, When the Walls Fell — Each opponent sacrifices a nontoken artifact or enchantment of their choice.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dathon, His Heart Open",
+    "mana_cost": "{G}{U}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Tamarian Officer",
+    "oracle_text": "Whenever you cast an enchantment spell, draw a card. If it's a Saga spell, Dathon deals 2 damage to each opponent.\n{2}: Choose a counter on target enchantment you control. Put another counter of that kind on it. Activate only as a sorcery.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "R",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "David and Carol Marcus, Creators",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Scientist",
+    "oracle_text": "When David and Carol Marcus enter, create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": "1",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "De-evolve",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Enchantment — Aura",
+    "oracle_text": "Enchant creature\nEnchanted creature gets -4/-0, can't block, and is a Salamander. (It loses all other creature types.)\nThreshold — At the beginning of each upkeep, if there are seven or more cards in your graveyard, exile enchanted creature.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Deanna Troi, Psychic Counsel",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Betazoid Human Advisor",
+    "oracle_text": "Other creatures you control enter with an additional +1/+1 counter on them.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Death Is Irrelevant",
+    "mana_cost": "{6}{B}{B}",
+    "cmc": 8,
+    "type_line": "Enchantment",
+    "oracle_text": "Artifact creatures you control have indestructible.\nAt the beginning of your end step, assimilate target creature card from a graveyard. (Put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Deep Space 9",
+    "mana_cost": "{9}",
+    "cmc": 9,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "When Deep Space 9 enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery.)\n9+ | Creatures you control get +3/+3.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Deep Space Scan",
+    "mana_cost": "{4}{U}{U}",
+    "cmc": 6,
+    "type_line": "Sorcery",
+    "oracle_text": "Strange new worlds — Draw X cards, where X is the number of differently named lands you control. You have no maximum hand size until your next turn.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dominion Assault Force",
+    "mana_cost": "{3}{G}",
+    "cmc": 4,
+    "type_line": "Creature — Jem'Hadar Warrior",
+    "oracle_text": "Vigilance\nWhen this creature enters, choose one —\n• Exile target card from a graveyard.\n• Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dominion Infiltration",
+    "mana_cost": "{X}{R}{R}{R}",
+    "cmc": 3,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except it has changeling. Those tokens gain haste. Exile those tokens at the beginning of the next end step. (They're every creature type.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dominion Saboteur",
+    "mana_cost": "{4}{U}",
+    "cmc": 5,
+    "type_line": "Creature — Shapeshifter",
+    "oracle_text": "You may have this creature enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dominion Supervisor",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Creature — Vorta Doctor",
+    "oracle_text": "When this creature enters, put a +1/+1 counter on target creature.\nCreatures you control with counters on them have trample.",
+    "power": "3",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dr. Beverly Crusher",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Doctor",
+    "oracle_text": "If you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\nWhenever you gain life, put a +1/+1 counter on Dr. Crusher.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dr. Joseph M'Benga",
+    "mana_cost": "{2}{G}{G}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Doctor",
+    "oracle_text": "Other creatures you control with counters on them have hexproof.\nIf you would put one or more counters on a creature you control, put twice that many of each of those kinds of counters on that creature instead.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dr. Leonard \"Bones\" McCoy",
+    "mana_cost": "{1}{G}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Doctor",
+    "oracle_text": "Flash\nWhen Dr. McCoy enters, choose one —\n• Return target non-Doctor permanent card from your graveyard to your hand.\n• Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Dr. McCoy, Surly Surgeon",
+    "mana_cost": "{2}{W}{W}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Doctor",
+    "oracle_text": "When Dr. McCoy enters, put a +1/+1 counter on another target creature you control.\nIf another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Earth, Sector 001",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {U}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Eject the Warp Core",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Kicker—Sacrifice an artifact or creature. (You may sacrifice an artifact or creature in addition to any other costs as you cast this spell.)\nTarget creature gets -2/-2 until end of turn. If this spell was kicked, that creature gets -6/-6 until end of turn instead.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Elim Garak, Simple Tailor",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Cardassian Rogue",
+    "oracle_text": "Menace\nWhenever you face a dilemma, each opponent loses 2 life and you gain 2 life. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Emergency Holographic Crew",
+    "mana_cost": "{3}{U}",
+    "cmc": 4,
+    "type_line": "Artifact Creature — Illusion Officer",
+    "oracle_text": "When this creature enters, choose one —\n• Return target Spacecraft card from your graveyard to your hand.\n• Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)",
+    "power": "3",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Emergency Medical Hologram",
+    "mana_cost": "{W}",
+    "cmc": 1,
+    "type_line": "Artifact Creature — Illusion Doctor",
+    "oracle_text": "When this creature enters, put a +1/+1 counter on target creature. You gain 1 life.",
+    "power": "0",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Encounter the Unknown",
+    "mana_cost": "{1}{R}{R}",
+    "cmc": 3,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Come in Peace — Exile the top two cards of your library. Until the end of your next turn, you may play those cards.\n• Shoot to Kill — Encounter the Unknown deals 2 damage to each creature and each player.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Energize",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Return target creature an opponent controls to its owner's hand.\nBeam me up {3}{U} (You may cast this card from your graveyard for {3}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Engineered Explosives",
+    "mana_cost": "{X}",
+    "cmc": 0,
+    "type_line": "Artifact",
+    "oracle_text": "Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)\n{2}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Ensign Pavel Chekov",
+    "mana_cost": "{3}{U}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Pilot",
+    "oracle_text": "Strange new worlds — When Ensign Chekov enters, each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they remain exiled.",
+    "power": "1",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Enterprise NX-01",
+    "mana_cost": "{3}{U}",
+    "cmc": 4,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "When Enterprise NX-01 enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying, vigilance",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Erica Ortegas, Plucky Pilot",
+    "mana_cost": "{3}{R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Pilot",
+    "oracle_text": "Haste\nWhenever Erica Ortegas becomes tapped, you may put a land card from your hand onto the battlefield. If you do, return a land you control to its owner's hand at the beginning of the next end step.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Excalbian Gamemaster",
+    "mana_cost": "{5}{W}",
+    "cmc": 6,
+    "type_line": "Creature — Excalbian",
+    "oracle_text": "Strange new worlds — When this creature enters, create X 1/1 red Officer creature tokens, where X is the number of differently named lands you control.\nWhenever this creature or another creature you control dies, put a +1/+1 counter on target creature you control.",
+    "power": "6",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Exploratory Mission",
+    "mana_cost": "{2}{R}{R}",
+    "cmc": 4,
+    "type_line": "Enchantment",
+    "oracle_text": "Landfall — Whenever a land you control enters, put a quest counter on this enchantment. Then exile cards from the top of your library until you exile a nonland card. You may play that card this turn. If this enchantment has five or more quest counters on it, add {R}{R}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Federation Field Medic",
+    "mana_cost": "{3}{W}",
+    "cmc": 4,
+    "type_line": "Creature — Human Doctor",
+    "oracle_text": "Vigilance\nWhen this creature enters, choose one —\n• Put a +1/+1 counter on target creature. It gains vigilance until end of turn.\n• Draw a card if you control a permanent with a counter on it.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Federation Outpost",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped unless you control two or more other lands.\nWhen this land enters untapped, choose one —\n• You gain 2 life.\n• Surveil 1.\n{T}: Add {W}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Federation Probe",
+    "mana_cost": "{U}",
+    "cmc": 1,
+    "type_line": "Artifact Creature — Construct",
+    "oracle_text": "Flying\nWhen this creature enters, choose one —\n• Target creature gets +1/+1 until end of turn.\n• Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Federation Resupply",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Search your library for an Aura, Equipment, or Spacecraft card, reveal it, put it into your hand, then shuffle.\nBeam me up {3}{W} (You may cast this card from your graveyard for {3}{W} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Ferenginar",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {B} or {G}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Final Frontier",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Sorcery",
+    "oracle_text": "Search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.\nBeam me up {1}{G} (You may cast this card from your graveyard for {1}{G} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "First Contact",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Mill four cards. You may put a permanent card from among them into your hand. If this spell is the first spell you've cast this game, you gain 2 life. (To mill four cards, put the top four cards of your library into your graveyard.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Free Borg Revolutionaries",
+    "mana_cost": "{3}{W}{W}",
+    "cmc": 5,
+    "type_line": "Artifact Creature — Borg Rebel",
+    "oracle_text": "When this creature enters, creatures you control get +1/+1 until end of turn.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "power": "4",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Fugitive Listener",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Creature — El-Aurian Scout",
+    "oracle_text": "When this creature enters, each opponent discards a card.",
+    "power": "3",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Gabriel Lorca, Mirror Menace",
+    "mana_cost": "{4}{B}",
+    "cmc": 5,
+    "type_line": "Legendary Creature — Human Rogue Officer",
+    "oracle_text": "Menace\nWhenever you face a dilemma, you may pay {B}. If you do, return this card from your graveyard to your hand. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "5",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Gaseous Anomaly",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{5}{U}, {T}, Sacrifice this land: Draw two cards. Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "General Chang, Cold Warrior",
+    "mana_cost": "{B}",
+    "cmc": 1,
+    "type_line": "Legendary Creature — Klingon Warrior Officer",
+    "oracle_text": "{1}, Sacrifice a creature: Put a +1/+1 counter on each Klingon you control.",
+    "power": "1",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Genesis Device",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact",
+    "oracle_text": "When Genesis Device enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.\n{3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. Activate only as a sorcery.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Genesis Effect",
+    "mana_cost": "{4}{R}",
+    "cmc": 5,
+    "type_line": "Instant",
+    "oracle_text": "Genesis Effect deals 6 damage to target creature. Destroy target land you control. Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Georgiou, Terran Emperor",
+    "mana_cost": "{4}{B}{B}",
+    "cmc": 6,
+    "type_line": "Legendary Creature — Human Rogue Noble",
+    "oracle_text": "You don't lose the game for having 0 or less life.\nAt the beginning of your end step, you lose 3 life and draw a card. Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens.",
+    "power": "4",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Ghost of Illyria",
+    "mana_cost": "{3}{W}",
+    "cmc": 4,
+    "type_line": "Creature — Elemental Spirit",
+    "oracle_text": "Flying\nWhen this creature enters, exile up to one other target nonland permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Godless Shrine",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Plains Swamp",
+    "oracle_text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Gowron, Eager for Battle",
+    "mana_cost": "{2}{B}{R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Klingon Warrior",
+    "oracle_text": "Whenever another creature dies, put a +1/+1 counter on Gowron.\nSacrifice another creature: Gowron gains trample until end of turn. If you sacrificed a Klingon this way, you draw a card and lose 1 life.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Grand Nagus Zek",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Ferengi Noble",
+    "oracle_text": "Grand Nagus Zek gets +1/+1 for each Treasure you control.\nWhenever another creature dies, create a Treasure token. This ability triggers only once each turn. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Gray and Adira, Forever Joined",
+    "mana_cost": "{2}{U/R}{U/R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Trill Human Officer",
+    "oracle_text": "At the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of target creature you control, except it isn't legendary. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Guidance Failure",
+    "mana_cost": "{3}{U}",
+    "cmc": 4,
+    "type_line": "Instant",
+    "oracle_text": "This spell costs {1} less to cast if it targets an attacking creature.\nTarget creature or Spacecraft's owner puts it on their choice of the top or bottom of their library.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Gul Dukat, Colonial Prefect",
+    "mana_cost": "{4}{B}{B}{B}",
+    "cmc": 7,
+    "type_line": "Legendary Creature — Cardassian Rogue",
+    "oracle_text": "Menace\nAt the beginning of each end step, each opponent loses life equal to the life that player lost this turn. You gain life equal to the life lost this way. (Damage causes loss of life.)",
+    "power": "6",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Gwyndala, the Progeny",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Vau-N'Akat Advisor",
+    "oracle_text": "When Gwyndala enters, create a colorless Equipment artifact token named Neuroflux Heirloom with \"Equipped creature gets +1/+1\" and equip {2}. Attach it to Gwyndala.\n{2}: Each Equipment token you control becomes a copy of target Equipment you control until end of turn.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "H.M.S. Bounty, Unlikely Timeship",
+    "mana_cost": "{4}{U}",
+    "cmc": 5,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "When H.M.S. Bounty enters, you may search your library for a Whale card, reveal it, put it into your hand, then shuffle.\nStation\n8+ | Flying\nWhenever H.M.S. Bounty deals combat damage to a player, draw a card. If you control a Whale and haven't begun an extra turn this game, take an extra turn after this one.",
+    "power": "3",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hallowed Fountain",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Plains Island",
+    "oracle_text": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "He's Dead, Jim",
+    "mana_cost": "{3}{B}",
+    "cmc": 4,
+    "type_line": "Instant",
+    "oracle_text": "Destroy target creature. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hemmer, Fixing What Is Broken",
+    "mana_cost": "{W}{U}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Aenar Artificer",
+    "oracle_text": "During your turn, Spacecraft you control have hexproof. (They can't be the targets of spells or abilities your opponents control.)\nWhenever Hemmer becomes tapped, draw a card, then discard a card.",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Highly Illogical",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nCounter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hit It!",
+    "mana_cost": "{1}{R}{G}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Creatures you control have haste.\nWhen this enchantment enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hive Mind Coprocessor",
+    "mana_cost": "{4}{B}",
+    "cmc": 5,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Artifact creatures you control have \"Whenever this creature deals combat damage to a player, you may pay 1 life. If you do, draw a card.\"",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Holo-Engineer",
+    "mana_cost": "{2}{G}{G}",
+    "cmc": 4,
+    "type_line": "Creature — Human Artificer",
+    "oracle_text": "When this creature enters, create a 3/3 colorless Illusion artifact creature token.\nIf one or more tokens would be created under your control, that many 3/3 colorless Illusion artifact creature tokens are created instead.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hologram Janeway",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact Creature — Illusion Officer",
+    "oracle_text": "Whenever you attack while creatures you control have total power 8 or greater, put a +1/+1 counter on target creature.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hologram Stalker",
+    "mana_cost": "{4}{G}{G}",
+    "cmc": 6,
+    "type_line": "Creature — Hirogen Warrior",
+    "oracle_text": "When this creature enters, return target permanent card from your graveyard to your hand.\nWhenever a card leaves your graveyard, create a 3/3 colorless Illusion artifact creature token. This ability triggers only once each turn.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Horta",
+    "mana_cost": "{4}{R}{R}",
+    "cmc": 6,
+    "type_line": "Creature — Elemental",
+    "oracle_text": "Trample\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "power": "7",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Hoshi Sato, Exolinguist",
+    "mana_cost": "{4}{U}",
+    "cmc": 5,
+    "type_line": "Legendary Creature — Human Scientist",
+    "oracle_text": "Federation — When Hoshi Sato enters, look at the top X cards of your library, where X is the number of creature types among non-Borg creatures you control. Put one of them into your hand and the rest on the bottom of your library in a random order.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Humpback Whales",
+    "mana_cost": "{4}{U}{U}",
+    "cmc": 6,
+    "type_line": "Creature — Whale",
+    "oracle_text": "Vigilance, ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "power": "5",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "I'm a Doctor, Not a . . .",
+    "mana_cost": "{G}",
+    "cmc": 1,
+    "type_line": "Instant",
+    "oracle_text": "Put a +1/+1 counter on target creature you control. Untap it. Until end of turn, it gets +1/+1 and becomes a Doctor. (It loses all other creature types.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Impossible Choice",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Surgical Separation — Destroy target creature. Its controller creates two 1/1 red Officer creature tokens.\n• Remain Fused — You draw two cards and each player loses 2 life.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "In the Pale Moonlight",
+    "mana_cost": "{3}{B}{B}",
+    "cmc": 5,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a nontoken creature of their choice.\nII — Investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nIII — You may sacrifice an artifact or creature. If you do, create two 2/2 black Romulan creature tokens.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Infinite Diversity",
+    "mana_cost": "{7}{R}{R}",
+    "cmc": 9,
+    "type_line": "Sorcery",
+    "oracle_text": "Federation — Exile target instant or sorcery card from your graveyard. Copy that card X times, where X is the number of creature types among non-Borg creatures you control. You may cast the copies without paying their mana costs. Exile Infinite Diversity.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Interstellar Effigy",
+    "mana_cost": "{4}{U}",
+    "cmc": 5,
+    "type_line": "Artifact Creature — Construct",
+    "oracle_text": "When this creature enters, return target creature an opponent controls to its owner's hand.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Isolinear Processor",
+    "mana_cost": "{2}",
+    "cmc": 2,
+    "type_line": "Artifact",
+    "oracle_text": "{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.\n{2}, {T}: Draw a card, then discard a card.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Jadzia Dax, Living Legacy",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Trill Scientist",
+    "oracle_text": "At the beginning of your first main phase, put a +1/+1 counter on Jadzia Dax, then add an amount of {G} equal to the number of counters on her.\nTransfer Symbiont — {2}{G}, Discard this card: Put two +1/+1 counters on target creature.",
+    "power": "0",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Jake Sisko, War Correspondent",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Citizen",
+    "oracle_text": "Landfall — Whenever a land you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Jett Reno, Problem Solver",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Artificer",
+    "oracle_text": "Whenever Jett Reno becomes tapped, surveil 1. If her power is 4 or greater, instead draw a card.\nWhenever you face a dilemma, put a +1/+1 counter on Jett Reno. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "1",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Kai Winn, Faithless Leader",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Bajoran Cleric",
+    "oracle_text": "As Kai Winn enters, choose a nonland card name.\nWhenever an opponent casts a spell with the chosen name or activates an ability of a source with the chosen name, that player loses 3 life.",
+    "power": "3",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Khaaaaaaaaaaaannn!",
+    "mana_cost": "{X}{R}",
+    "cmc": 1,
+    "type_line": "Instant",
+    "oracle_text": "Khaaaaaaaaaaaannn! deals twice X damage to target creature. If that creature would die this turn, exile it instead.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Khan, Despot by Design",
+    "mana_cost": "{4}{R}",
+    "cmc": 5,
+    "type_line": "Legendary Creature — Human Rogue",
+    "oracle_text": "Trample\nWhen Khan enters, he deals 1 damage to each opponent and each creature your opponents control.",
+    "power": "5",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Khan, Vengeful Heart",
+    "mana_cost": "{2}{B}{B}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Warrior",
+    "oracle_text": "When Khan enters, you may sacrifice another creature or artifact. If you do, draw two cards.\nYou may cast this card from exile.",
+    "power": "5",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Kira Nerys, Firebrand",
+    "mana_cost": "{1}{R}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Bajoran Soldier",
+    "oracle_text": "Trample\nIf a creature you control would enter while you control an attacking creature, instead it enters tapped and attacking.\nWhenever another creature you control enters, it gets +1/+1 until end of turn.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Kirk, Commanding Officer",
+    "mana_cost": "{1}{R}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Whenever you attack while creatures you control have total power 8 or greater, exile the top card of your library. You may play that card this turn.\n{2}, Sacrifice Kirk: Destroy target artifact or enchantment.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Kobayashi Maru Scenario",
+    "mana_cost": "{1}{U}{U}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "At the beginning of your upkeep, choose one that hasn't been chosen —\n• Hail — Return up to one target creature an opponent controls with mana value 3 or less to its owner's hand.\n• Sensors — Draw two cards.\n• Transport — Create two 1/1 red Officer creature tokens.\n• Abandon Ship — You lose the game.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "L'Rell, Fierce Visionary",
+    "mana_cost": "{1}{B}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Klingon Warrior",
+    "oracle_text": "At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.\n{2}, Sacrifice another creature or artifact: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "power": "1",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "La'An Noonien-Singh, Security",
+    "mana_cost": "{2}{R}{R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Soldier",
+    "oracle_text": "Whenever you attack while creatures you control have total power 8 or greater, target creature can't block this turn.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Lieutenant Commander Data",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact Creature — Android Scientist",
+    "oracle_text": "Whenever a player casts a noncreature spell, put a +1/+1 counter on Lieutenant Commander Data.\n{1}, Remove three counters from among creatures you control: Draw a card.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Live Long and Prosper",
+    "mana_cost": "{5}{W}{U}",
+    "cmc": 7,
+    "type_line": "Sorcery",
+    "oracle_text": "This spell can't be countered.\nDouble your life total. Draw cards equal to the number of cards in your hand. You have no maximum hand size until your next turn.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Locutus, the One Who Speaks",
+    "mana_cost": "{W}{B}",
+    "cmc": 2,
+    "type_line": "Legendary Artifact Creature — Borg",
+    "oracle_text": "Artifact creatures you control get +1/+1.\n{W}{B}, Discard this card: It deals 2 damage to target creature. You gain 2 life.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Lore, Positronic Provocateur",
+    "mana_cost": "{1}{U/B}{U/B}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact Creature — Android Rogue",
+    "oracle_text": "When Lore enters, choose one —\n• Target creature gets +1/+0 until end of turn and can't be blocked this turn.\n• Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Lt. Cmdr. Geordi La Forge",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Artificer",
+    "oracle_text": "If you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Lwaxana Troi, Charming Guest",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Betazoid Advisor",
+    "oracle_text": "You may choose not to untap Lwaxana Troi during your untap step.\n{2}, {T}: Choose another target creature you control. For as long as Lwaxana Troi remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "MACO Strike Team",
+    "mana_cost": "{G}",
+    "cmc": 1,
+    "type_line": "Creature — Human Soldier",
+    "oracle_text": "Whenever a creature you control becomes the target of a spell or ability an opponent controls, create a tapped 1/1 red Officer creature token.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Make It So",
+    "mana_cost": "{3}{U}",
+    "cmc": 4,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Untap target permanent you control. Target player draws two cards.\n• Create a 1/1 red Officer creature token and draw two cards.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Malfunctioning Holodeck",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Artifact",
+    "oracle_text": "Ward {2} (Whenever this artifact becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nWhen this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Marooned",
+    "mana_cost": "{U}",
+    "cmc": 1,
+    "type_line": "Enchantment — Aura",
+    "oracle_text": "Enchant artifact or creature\nWhen this Aura enters, you may pay {3}. If you do, tap enchanted permanent.\nEnchanted permanent doesn't untap during its controller's untap step and can't be beamed up.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Melkotian Adjudicator",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Creature — Melkotian Advisor",
+    "oracle_text": "Flying, vigilance\nWhenever you face a dilemma, put a +1/+1 counter on this creature. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Miles O'Brien, Transporter Ops",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Artificer",
+    "oracle_text": "When Miles O'Brien enters, return up to one other target creature or artifact you control to its owner's hand.\nAt the beginning of each end step, if a permanent was returned to your hand from the battlefield this turn, draw a card.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Mirror Universe Intrusion",
+    "mana_cost": "{1}{U}{B}",
+    "cmc": 3,
+    "type_line": "Sorcery",
+    "oracle_text": "Kicker {4}{U}{B} (You may pay an additional {4}{U}{B} as you cast this spell.)\nCreate a token that's a copy of target creature an opponent controls, except it has menace. If this spell was kicked, instead for each creature target opponent controls, create a token that's a copy of that creature, except it has menace.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Moopsy",
+    "mana_cost": "{G}",
+    "cmc": 1,
+    "type_line": "Creature — Beast",
+    "oracle_text": "Deathtouch\n{2}: This creature gains reach until end of turn.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Mr. Spock, Science Officer",
+    "mana_cost": "{2}{U}{U}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Vulcan Human Scientist",
+    "oracle_text": "If you would draw a card, draw two cards instead.",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Mugato",
+    "mana_cost": "{3}{G}{G}",
+    "cmc": 5,
+    "type_line": "Creature — Ape Beast",
+    "oracle_text": "Reach, vigilance, deathtouch",
+    "power": "6",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Munitions Enthusiast",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Creature — Klingon Warrior",
+    "oracle_text": "Trample\nWhen this creature dies, it deals 1 damage to any target.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Neelix, Moral Support",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Talaxian Advisor",
+    "oracle_text": "When Neelix enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\nWhenever you gain life, put a +1/+1 counter on Neelix.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Ni'Var Science Academy",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped unless you control two or more other lands.\nWhen this land enters untapped, choose one —\n• Target creature gains flying until end of turn.\n• Surveil 1.\n{T}: Add {U}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Nog, Ambitious Cadet",
+    "mana_cost": "{B}{G}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Ferengi Rogue",
+    "oracle_text": "Menace\n{1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains \"Whenever Nog becomes tapped, surveil 2.\"\n{3}: If Nog is a Scout, he becomes a Ferengi Officer and gains \"You may play lands from your graveyard\" and \"You may play an additional land on each of your turns.\"",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Nyota Uhura, Communications",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Hailing Frequencies — As Nyota Uhura enters, choose a number between 0 and 10.\nOpen a Channel — Whenever an opponent casts a spell with mana value equal to the chosen number, you draw a card.",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Oberth-Class Starship",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Artifact — Spacecraft",
+    "oracle_text": "When this Spacecraft enters, search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Obsidian Order Operative",
+    "mana_cost": "{3}{B}",
+    "cmc": 4,
+    "type_line": "Creature — Cardassian Officer Spy",
+    "oracle_text": "Whenever you face a dilemma, each opponent loses 1 life and you gain 1 life. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "2",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Open Communications",
+    "mana_cost": "{U}",
+    "cmc": 1,
+    "type_line": "Sorcery",
+    "oracle_text": "Draw a card.\nBeam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Organic Avulsion Unit",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "{2}: Artifact creatures you control gain menace until end of turn. (A creature with menace can't be blocked except by two or more creatures.)",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Orion",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {R} or {G}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Overflow Submatrix",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Once during each of your turns, you may cast an artifact creature spell from your graveyard. If you cast a spell this way, that artifact creature enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Overgrown Tomb",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Swamp Forest",
+    "oracle_text": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Pah-Wraith",
+    "mana_cost": "{5}{R}{R}",
+    "cmc": 7,
+    "type_line": "Creature — Wraith",
+    "oracle_text": "First strike, haste\nStrange new worlds — Whenever this creature attacks, creatures you control get +X/+0 until end of turn, where X is the number of differently named lands you control.",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Pattern Buffer Preservation",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.\nBeam me up {1}{B} (You may cast this card from your graveyard for {1}{B} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Peace in Our Time",
+    "mana_cost": "{3}{W}",
+    "cmc": 4,
+    "type_line": "Enchantment",
+    "oracle_text": "At the beginning of combat on each player's turn, that player may draw a card. If they do, they can't attack this turn and you put a peace counter on this enchantment.\nAt the beginning of your upkeep, if this enchantment has twelve or more peace counters on it, you win the game.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Perils of the Past",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Use the Relic — Target creature gets +3/+2 until end of turn.\n• Destroy the Relic — Destroy target artifact.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Pet Sehlat",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Creature — Bear",
+    "oracle_text": "This creature can't attack alone.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Phlox, Unorthodox Doctor",
+    "mana_cost": "{2}{G}{W}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Denobulan Doctor",
+    "oracle_text": "Trample\nWhenever a creature you control with a counter on it deals combat damage to a player, draw a card.",
+    "power": "3",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Photosynthetic Physician",
+    "mana_cost": "{4}{G}",
+    "cmc": 5,
+    "type_line": "Creature — Plant Doctor",
+    "oracle_text": "Reach\n{G}, Exile this card from your graveyard: Create a 1/1 red Officer creature token. Activate only as a sorcery.",
+    "power": "5",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Picard, Leading by Example",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "{1}, {T}: Another target creature gets +X/+X until end of turn, where X is Picard's power. Activate only as a sorcery.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Planetary Bombardment",
+    "mana_cost": "{R}",
+    "cmc": 1,
+    "type_line": "Sorcery",
+    "oracle_text": "Planetary Bombardment deals 2 damage to target creature. Planetary Bombardment deals 4 damage to that creature instead if a creature died this turn.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Planetary Patrol",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Creature — Scout",
+    "oracle_text": "Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Plasma Cascade",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Instant",
+    "oracle_text": "Plasma Cascade deals 3 damage to any target. You may discard a card. If you do, draw a card.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Primary Unimatrix Adjunct",
+    "mana_cost": "{3}{W}",
+    "cmc": 4,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "Artifact creatures you control have double strike.",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Pure Energy",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Distribute two +1/+1 counters among one or two target creatures.\nBeam me up {2}{W} (You may cast this card from your graveyard for {2}{W} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Q Continuum",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped unless you control two or more other lands.\nWhen this land enters untapped, choose one —\n• Target creature gets +1/+1 and gains vigilance until end of turn.\n• Surveil 1.\n{T}: Add {G}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Q, Stacking the Deck",
+    "mana_cost": "{2}{R}{R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Q",
+    "oracle_text": "When Q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains \"Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled.\"",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Qo'noS",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {B} or {R}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Quark's Bar",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped unless you control two or more other lands.\nWhen this land enters untapped, choose one —\n• This land deals 1 damage to each opponent.\n• Surveil 1.\n{T}: Add {R}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Quark, Humble Proprietor",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Ferengi Rogue",
+    "oracle_text": "You can't sacrifice Treasure tokens.\nAt the beginning of each upkeep, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "power": "1",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Ravenous Cosmozoan",
+    "mana_cost": "{5}{R}",
+    "cmc": 6,
+    "type_line": "Creature — Fish",
+    "oracle_text": "This spell costs {1} less to cast for each noncreature, nonland card in your graveyard.\nFlying, haste",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Reckless Impulse",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Red Alert!",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Instant",
+    "oracle_text": "This spell costs {2} less to cast if a creature is attacking you.\nCreatures you control get +2/+0 until end of turn.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Relentless Drednok",
+    "mana_cost": "{B}",
+    "cmc": 1,
+    "type_line": "Artifact Creature — Robot",
+    "oracle_text": "Lifelink\n{2}{B}, Exile this card from your graveyard: You draw a card and lose 1 life.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Replicator",
+    "mana_cost": "{2}",
+    "cmc": 2,
+    "type_line": "Artifact",
+    "oracle_text": "When this artifact enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{2}, {T}: Create a tapped token that's a copy of target token you control.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Resistance Is Futile",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Destroy target nonartifact creature.\n• Return target artifact creature card with mana value 3 or less from your graveyard to the battlefield.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Risa",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {W}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Rogue Artificial Intelligence",
+    "mana_cost": "{4}{B}{B}",
+    "cmc": 6,
+    "type_line": "Artifact Creature — Construct",
+    "oracle_text": "When this creature enters, choose one —\n• You gain 3 life.\n• Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "power": "6",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Rok-Tahk, Budding Scientist",
+    "mana_cost": "{4}{G}{G}",
+    "cmc": 6,
+    "type_line": "Legendary Creature — Brikar Scientist",
+    "oracle_text": "Creatures you control have \"{T}: Add {G}{G}.\"\nWhen Rok-Tahk enters, create Murf, a legendary 0/1 green Ooze Slug creature token with indestructible.",
+    "power": "5",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Romulan Bird-of-Prey",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Artifact — Spacecraft",
+    "oracle_text": "Cloaking Device — As long as this Spacecraft isn't a creature, it has hexproof.\nWhenever you cast a noncreature spell, if this Spacecraft isn't a creature, put two charge counters on it.\nStation\n8+ | Flying",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Romulus",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {U} or {B}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Rules of Acquisition",
+    "mana_cost": "{3}{U}{U}",
+    "cmc": 5,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Follow the 3rd Rule — Gain control of target nonland permanent an opponent controls. That opponent draws three cards.\n• Follow the 98th Rule — Target opponent gains control of target nonland permanent you control. If they do, you draw three cards.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Rutherford, Upgraded Ensign",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Artificer",
+    "oracle_text": "When Rutherford enters, look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\nWhenever you cast a Spacecraft spell, put a +1/+1 counter on target creature.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Saavik, Stoic Student",
+    "mana_cost": "{4}{W}",
+    "cmc": 5,
+    "type_line": "Legendary Creature — Vulcan Advisor",
+    "oracle_text": "Flash\nFederation — When Saavik enters, she deals X damage to target attacking or blocking creature an opponent controls, where X is the number of creature types among non-Borg creatures you control.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sacred Foundry",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Mountain Plains",
+    "oracle_text": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Salt Vampire",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Creature — Vampire Shapeshifter",
+    "oracle_text": "Lifelink\nWhen this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sarcophagus, Ship of the Dead",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "Other creatures you control get +1/+0.\nWhenever a creature dies, if Sarcophagus isn't a creature, put a charge counter on it.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)\n10+ | Flying",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sarek, Federation Ambassador",
+    "mana_cost": "{1}{G}{W}{U}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Vulcan Advisor",
+    "oracle_text": "Federation — At the beginning of combat on your turn, draw a card for every five creature types among non-Borg creatures you control. If you draw three or more cards this way, put two +1/+1 counters on each creature you control.",
+    "power": "0",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Saru, Unthreatened",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Kelpien Officer",
+    "oracle_text": "Flash\nWhen Saru enters, another target creature you control gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Saurian Explorer",
+    "mana_cost": "{3}{G}",
+    "cmc": 4,
+    "type_line": "Creature — Dinosaur Scout",
+    "oracle_text": "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.\n{6}: Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\" Activate only as a sorcery.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Savvy Profiteer",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Creature — Ferengi Rogue",
+    "oracle_text": "{T}: Add {R}.\n{3}, {T}: Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Scotty, Miracle Worker",
+    "mana_cost": "{1}{U}{U}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Artificer",
+    "oracle_text": "During your main phase, each card in your graveyard has beam me up. The beam me up cost is equal to that spell's mana cost. Scotty can't be beamed up to cast a spell this way. (Only instant and sorcery spells can be cast this way. You may cast a card from your graveyard for its beam me up cost if you also return another creature you control to its owner's hand. Then exile that spell.)",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sela, Tal Shiar Paradox",
+    "mana_cost": "{3}{B}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Romulan Human Rogue",
+    "oracle_text": "Whenever Sela attacks, exile up to one target card from a graveyard.\nWhenever one or more cards leave your graveyard, create a tapped 2/2 black Romulan creature token.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Set Phasers to . . .",
+    "mana_cost": "{W}",
+    "cmc": 1,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Stun — Tap target creature and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\n• Kill — This spell deals 3 damage to target attacking creature.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Seven of Nine",
+    "mana_cost": "{2}{U}{B}",
+    "cmc": 4,
+    "type_line": "Legendary Artifact Creature — Human Scientist",
+    "oracle_text": "Whenever you face a dilemma, draw a card. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Seven of Nine, Unassimilated",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Legendary Artifact Creature — Human Officer",
+    "oracle_text": "At the beginning of your first main phase, draw a card. Then discard a card unless you control five or more differently named lands.\n{6}{U}: Seven of Nine's base power and toughness become 7/9. Activate only if you control seven or more differently named lands.",
+    "power": "0",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Shields Up!",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Target artifact or creature you control gains hexproof and indestructible until end of turn. If it's a creature, put a +1/+1 counter on it. (It can't be the target of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy it.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Shuttle Ace",
+    "mana_cost": "{4}{W}",
+    "cmc": 5,
+    "type_line": "Creature — Kelpien Pilot",
+    "oracle_text": "During your turn, this creature has flying.\nWhenever this creature becomes tapped, you gain 2 life.",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sickbay",
+    "mana_cost": "{5}",
+    "cmc": 5,
+    "type_line": "Artifact",
+    "oracle_text": "Whenever a creature you control enters, you gain 1 life.\nAt the beginning of combat on your turn, put X +1/+1 counters on target creature you control, where X is one plus the amount of life you gained this turn.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Silicate Surveyor",
+    "mana_cost": "{4}{R}",
+    "cmc": 5,
+    "type_line": "Creature — Tholian Scout",
+    "oracle_text": "Reach\nWhen this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Spatial Anomaly",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{4}{R}, {T}, Sacrifice this land: It deals 2 damage to target creature. Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Species 8472",
+    "mana_cost": "{4}{G}{G}",
+    "cmc": 6,
+    "type_line": "Creature — Insect Beast",
+    "oracle_text": "Strange new worlds — When this creature enters, you gain life equal to the number of differently named lands you control.\nThis creature can't be blocked by artifact creatures.\nThis creature can't be the target of abilities from artifact sources your opponents control.",
+    "power": "7",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Spock, Always Your Friend",
+    "mana_cost": "{U}{R}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Vulcan Human Scientist",
+    "oracle_text": "When Spock enters, look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in any order.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Stable Wormhole",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Whenever you attack, create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Starfleet Academy",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Legendary Land",
+    "oracle_text": "{T}: Add {C}.\nFederation — {5}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creature types among non-Borg creatures you control.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Starfleet Security",
+    "mana_cost": "{R}",
+    "cmc": 1,
+    "type_line": "Creature — Human Officer",
+    "oracle_text": "Haste\nWhen this creature dies during your turn, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Starfleet Spanner Jockey",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Creature — Human Artificer",
+    "oracle_text": "Defender\nAs long as you've cast a noncreature spell this turn, this creature can attack as though it didn't have defender.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Steam Vents",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Island Mountain",
+    "oracle_text": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Stomping Ground",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Mountain Forest",
+    "oracle_text": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Storied Veteran",
+    "mana_cost": "{B}",
+    "cmc": 1,
+    "type_line": "Creature — Klingon Advisor",
+    "oracle_text": "This creature can't block.\nYou may cast this card from your graveyard. If you do, it enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Stray from History",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Rewrite the Past — Return one or two target creature and/or Spacecraft cards from your graveyard to your hand.\n• Repair the Timeline — Target opponent reveals their hand. You choose a nonland card from it. Exile that card.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Subcommander T'Pol",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Vulcan Scientist",
+    "oracle_text": "Flash\nWhen Subcommander T'Pol enters, choose one —\n• Counter target activated or triggered ability.\n• Tap up to one target artifact or creature. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+    "power": "3",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Subspace Anomaly",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{4}{W}, {T}, Sacrifice this land: Create two 1/1 red Officer creature tokens. Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sulu, Space Swashbuckler",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Pilot",
+    "oracle_text": "First strike\nWhenever Sulu becomes tapped, if an Equipment or Spacecraft entered the battlefield under your control this turn, draw a card.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Support Mission",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Whenever a creature you control enters, put a quest counter on this enchantment. Put a +1/+1 counter on that creature. If this enchantment has five or more quest counters on it, instead put two +1/+1 counters on that creature.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Suurok-Class Science Vessel",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Artifact — Spacecraft",
+    "oracle_text": "When this Spacecraft enters, draw a card.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)\n5+ | Flying",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Suus Mahna Practitioner",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Creature — Vulcan Officer",
+    "oracle_text": "Strange new worlds — {4}{U}, {T}: Tap target creature. This ability costs {X} less to activate, where X is the number of differently named lands you control.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Sylvia Tilly, Joy of Discovery",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Scientist Artificer",
+    "oracle_text": "When Sylvia Tilly enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nAt the beginning of combat on your turn, you may pay {1} and exile a card from your graveyard. When you do, put a +1/+1 counter on target creature.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Syndicate Liquidators",
+    "mana_cost": "{4}{G}",
+    "cmc": 5,
+    "type_line": "Creature — Orion Pirate",
+    "oracle_text": "Trample\nLandfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control.",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tactical Officer",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Creature — Human Officer",
+    "oracle_text": "Whenever you attack while creatures you control have total power 8 or greater, put a +1/+1 counter on this creature. Untap it.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tal Shiar Analyst",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Creature — Romulan Scientist",
+    "oracle_text": "{T}: This creature deals 1 damage to each opponent.\nWhenever you cast a noncreature spell, untap this creature.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tal Shiar Operative",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Creature — Romulan Officer Spy",
+    "oracle_text": "Whenever this creature attacks, choose one —\n• Target creature you control gains deathtouch until end of turn.\n• Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Targ Wrangler",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Creature — Klingon Warrior",
+    "oracle_text": "Menace (This creature can't be blocked except by two or more creatures.)\nAt the beginning of your end step, if this creature attacked this turn, sacrifice a nonland permanent.",
+    "power": "5",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tasha Yar, Out of Time",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Haste\nWhen Tasha Yar dies, exile the top card of your library. Until the end of your next turn, you may play that card.\n{2}{R}, Exile this card from your graveyard: Create a token that's a copy of this card. Sacrifice it at the beginning of the next end step. Activate only as a sorcery.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tea, Earl Grey, Hot",
+    "mana_cost": "{2}",
+    "cmc": 2,
+    "type_line": "Artifact — Food",
+    "oracle_text": "When this artifact enters, draw a card.\n{2}, {T}, Sacrifice this artifact: Choose one —\n• This artifact deals 2 damage to target opponent.\n• You gain 3 life.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tell Me What You See",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Enchantment",
+    "oracle_text": "When this enchantment enters, target opponent may have you draw a card. If they don't, they lose 4 life and you surveil 1.\nWhenever you face a dilemma, you may return this enchantment to its owner's hand. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Temple Garden",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Forest Plains",
+    "oracle_text": "({T}: Add {G} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Temporal Anomaly",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{3}{G}, {T}, Sacrifice this land: Mill four cards. You may put a permanent card from among them into your hand. Create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Temporal Conqueror",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Creature — Na'kuhl Warrior",
+    "oracle_text": "When this creature enters, mill three cards. Then return a land card from your graveyard to your hand. If you can't, create a Treasure token. (To mill three cards, put the top three cards of your library into your graveyard.)",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tenacious Drone",
+    "mana_cost": "{1}{B}",
+    "cmc": 2,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "When this creature dies, create a 1/1 colorless Borg artifact creature token.",
+    "power": "2",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Test of Conviction",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Battle Stations — Put a +1/+1 counter on each creature you control.\n• Begin Negotiations — Target opponent draws a card. You draw two cards.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Test of Courage",
+    "mana_cost": "{G}",
+    "cmc": 1,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Alter the Past — Exile target card from a graveyard. You gain 2 life.\n• Obliterate the Transwarp Network — Destroy target artifact or enchantment with mana value 3 or less.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Test of Identity",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• I Am Klingon — Target Klingon gets +1/+1 and gains double strike until end of turn.\n• I Am Starfleet — Discard a card. If you do, draw two cards.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Test of Loyalty",
+    "mana_cost": "{B}",
+    "cmc": 1,
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one —\n• Plain, Simple Garak — Exile target card from a graveyard. Draw a card.\n• Of the Obsidian Order — Return target creature card from your graveyard to your hand.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Test of Priorities",
+    "mana_cost": "{1}{U}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Power to Engines — Surveil 2, then draw a card.\n• Power to Life Support — Exile target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Caretaker",
+    "mana_cost": "{5}{U}",
+    "cmc": 6,
+    "type_line": "Legendary Creature — Elemental",
+    "oracle_text": "Vigilance, ward {2}\nAt the beginning of each end step, if you faced a dilemma this turn, target opponent exiles cards from the top of their library until they exile a nonland card. You may cast that card without paying its mana cost. (You face a dilemma as you choose one or more modes for a spell or ability.)",
+    "power": "5",
+    "toughness": "6",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The City on the Edge of Forever",
+    "mana_cost": "{3}{W}{B}",
+    "cmc": 5,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — All artifacts and creatures phase out. Create a 0/1 white Human creature token with \"Permanents can't phase in.\" (Treat phased-out permanents and anything attached to them as though they don't exist.)\nII — You draw two cards and each player loses 2 life.\nIII — Sacrifice a creature token. If you do, you gain 5 life.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Destruction of Praxis",
+    "mana_cost": "{3}{B}{B}",
+    "cmc": 5,
+    "type_line": "Sorcery",
+    "oracle_text": "Strange new worlds — All creatures get -X/-X until end of turn, where X is the number of differently named lands you control. If X is 6 or more, create two 2/1 red Klingon Warrior creature tokens with haste.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Doctor, EMH",
+    "mana_cost": "{3}{G/W}{G/W}",
+    "cmc": 5,
+    "type_line": "Legendary Artifact Creature — Illusion Doctor",
+    "oracle_text": "When The Doctor enters, put a +1/+1 counter on target creature. Then put a +1/+1 counter on each creature you control with a counter on it.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Duras Sisters",
+    "mana_cost": "{B/R}{B/R}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Klingon Warrior",
+    "oracle_text": "When The Duras Sisters die, create a 2/1 red Klingon Warrior creature token with haste.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Holodeck",
+    "mana_cost": "{7}",
+    "cmc": 7,
+    "type_line": "Legendary Artifact",
+    "oracle_text": "Once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Inner Light",
+    "mana_cost": "{3}{G}{W}",
+    "cmc": 5,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Return target green or white creature card from your graveyard to the battlefield.\nII — Choose target creature. Whenever it deals combat damage to a player this turn, you draw that many cards.\nIII — You gain life equal to the greatest power among creatures you control. Create a Treasure token.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Measure of a Man",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Exile up to one target nontoken artifact or creature.\nII — Investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nIII — Return the exiled card to the battlefield under its owner's control. You gain 2 life.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Naked Time",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Search your library for a basic Mountain card, put it onto the battlefield tapped, then shuffle.\nII — Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.\nIII — Sacrifice a land.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Needs of the Many",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Instant",
+    "oracle_text": "As an additional cost to cast this spell, sacrifice a creature.\nCreatures you control gain hexproof and indestructible until end of turn. You gain hexproof until end of turn. Prevent all damage that would be dealt to you this turn. Exile The Needs of the Many.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Traveler",
+    "mana_cost": "{G}{U}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Scout",
+    "oracle_text": "Reach, vigilance\nStrange new worlds — The Traveler's power is equal to the number of differently named lands you control.",
+    "power": "*",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Unicomplex",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped unless you control two or more other lands.\nWhen this land enters untapped, choose one —\n• Put target creature card from your graveyard on top of your library.\n• Surveil 1.\n{T}: Add {B}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "The Wrath of Khan",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — This Saga deals 4 damage to target creature an opponent controls. At the beginning of the next combat this turn, gain control of that creature until end of turn. Untap it. It gains haste until end of turn.\nII — You may exile a card from your hand. If you do, draw a card.\nIII — Each opponent sacrifices a nontoken permanent of their choice.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "There's Coffee in that Nebula",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Look at the top five cards of your library. You may reveal a Plains card or nonland permanent card with mana value 3 or less from among them and put it into your hand. Put the rest on the bottom in a random order.\nBeam me up {2}{W} (You may cast this card from your graveyard for {2}{W} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Those Old Scientists",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Draw two cards, then discard two cards.\nII — Return up to one target artifact, instant, or sorcery card from your graveyard to your hand.\nIII — Choose up to two target cards in graveyards. The owners of those cards shuffle them into their libraries.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Transporter Malfunction",
+    "mana_cost": "{1}{R}",
+    "cmc": 2,
+    "type_line": "Sorcery",
+    "oracle_text": "Transporter Malfunction deals 3 damage to any target.\nBeam me up {3}{R}{R}{R} (You may cast this card from your graveyard for {3}{R}{R}{R} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Tricorder",
+    "mana_cost": "{1}",
+    "cmc": 1,
+    "type_line": "Artifact — Equipment",
+    "oracle_text": "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Troubling Tribbles",
+    "mana_cost": "{2}{W}",
+    "cmc": 3,
+    "type_line": "Creature — Tribble",
+    "oracle_text": "This creature can't block.\nAt the beginning of your upkeep, create a token that's a copy of this creature.",
+    "power": "0",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Type-2 Phaser",
+    "mana_cost": "{2}",
+    "cmc": 2,
+    "type_line": "Artifact — Equipment",
+    "oracle_text": "When this Equipment enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nEquipped creature gets +3/+0.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Cerritos, Following Up",
+    "mana_cost": "{5}",
+    "cmc": 5,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "When U.S.S. Cerritos enters, create two 1/1 red Officer creature tokens.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Discovery, at Black Alert",
+    "mana_cost": "{3}{G}{G}",
+    "cmc": 5,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "Whenever U.S.S. Discovery enters or attacks, discover 5. (Exile cards from the top of your library until you exile a nonland card with mana value 5 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)\nStation\n6+ | Flying",
+    "power": "5",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Enterprise-A, Free Spirit",
+    "mana_cost": "{3}{W}{W}",
+    "cmc": 5,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "Ward {2}\nWhen U.S.S. Enterprise-A enters, create three 1/1 red Officer creature tokens.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying, lifelink",
+    "power": "5",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Enterprise-D, Galaxy-Class",
+    "mana_cost": "{3}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "Whenever one or more charge counters are put on U.S.S. Enterprise-D for the first time each turn, exile the top card of your library. You may play that card this turn.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying, vigilance",
+    "power": "4",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Excelsior, Cutting Edge",
+    "mana_cost": "{3}{W}",
+    "cmc": 4,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "When U.S.S. Excelsior enters, destroy target tapped creature an opponent controls.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n8+ | Flying",
+    "power": "4",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Reliant, From Hell's Heart",
+    "mana_cost": "{2}{B}{B}",
+    "cmc": 4,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "Whenever U.S.S. Reliant enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)\n10+ | Flying",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "U.S.S. Voyager, Lone Wanderer",
+    "mana_cost": "{3}{G}",
+    "cmc": 4,
+    "type_line": "Legendary Artifact — Spacecraft",
+    "oracle_text": "When U.S.S. Voyager enters, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n8+ | Flying, vigilance",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Una Chin-Riley, Number One",
+    "mana_cost": "{4}{W}",
+    "cmc": 5,
+    "type_line": "Legendary Creature — Illyrian Officer",
+    "oracle_text": "Whenever you attack while creatures you control have total power 8 or greater, target attacking creature gets +2/+0 and gains first strike until end of turn.",
+    "power": "4",
+    "toughness": "5",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Unexplored Territory",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "V'Ger, the Intruder",
+    "mana_cost": "{6}{U}",
+    "cmc": 7,
+    "type_line": "Legendary Artifact Creature — Construct",
+    "oracle_text": "Flying\nWhenever V'Ger enters or attacks, choose one —\n• Look at target opponent's hand, then draw a card.\n• Creatures your opponents control get -1/-0 until your next turn.",
+    "power": "5",
+    "toughness": "7",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Vash, Freelance Archaeologist",
+    "mana_cost": "{1}{B}{G}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Rogue Scientist",
+    "oracle_text": "At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nWhenever a card leaves your graveyard, draw a card. This ability triggers only once each turn.",
+    "power": "2",
+    "toughness": "4",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Vengeance Mission",
+    "mana_cost": "{2}{B}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Whenever a creature dies, put a quest counter on this enchantment. Target opponent loses 1 life. That player loses 2 life instead if there are seven or more quest counters on this enchantment.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Vexing Drone",
+    "mana_cost": "{1}{W}",
+    "cmc": 2,
+    "type_line": "Artifact Creature — Borg",
+    "oracle_text": "When this creature enters, tap target creature an opponent controls.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Vulcan",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Planet",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {W} or {U}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Vulcan Mind-Meld",
+    "mana_cost": "{U}",
+    "cmc": 1,
+    "type_line": "Sorcery",
+    "oracle_text": "Target opponent looks at the top card of your library, then exiles it face down. You look at the top two cards of their library, then exile them face down. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled. Mana of any type can be spent to cast spells this way.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Warp Core",
+    "mana_cost": "{2}",
+    "cmc": 2,
+    "type_line": "Artifact",
+    "oracle_text": "When this artifact enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.\n{1}, {T}: Put two charge counters on target Spacecraft. Activate only as a sorcery.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Warp Speed",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Enchantment",
+    "oracle_text": "Lands you control enter untapped.\nWhen this enchantment enters, search your library for a basic land card or Planet card, reveal it, put it into your hand, then shuffle.\nStrange new worlds — {7}{U}{U}, Sacrifice this enchantment: Draw two cards. This ability costs {X} less to activate, where X is the number of differently named lands you control.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "G",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Watery Grave",
+    "mana_cost": "",
+    "cmc": 0,
+    "type_line": "Land — Island Swamp",
+    "oracle_text": "({T}: Add {U} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Wesley Crusher, Starfleet Cadet",
+    "mana_cost": "{2}{U}{U}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "Flash\nWhen Wesley Crusher enters, choose two —\n• Counter target noncreature spell unless its controller pays {2}.\n• Return target creature with mana value 2 or less to its owner's hand.\n• Target creature can't be blocked this turn.\n• Target player draws two cards, then discards two cards.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Will Riker, First in the Field",
+    "mana_cost": "{3}{R}",
+    "cmc": 4,
+    "type_line": "Legendary Creature — Human Officer",
+    "oracle_text": "At the beginning of combat on your turn, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield and the rest on the bottom of your library in a random order. Sacrifice those lands at the beginning of your next end step.",
+    "power": "4",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Worf, Honor-Bound Warrior",
+    "mana_cost": "{R/W}{R/W}",
+    "cmc": 2,
+    "type_line": "Legendary Creature — Klingon Warrior Officer",
+    "oracle_text": "Whenever you attack while creatures you control have total power 8 or greater, double Worf's power until end of turn.\nTap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on Worf. Activate only as a sorcery.",
+    "power": "1",
+    "toughness": "1",
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Worf, Intelligence Contractor",
+    "mana_cost": "{2}{R}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Klingon Warrior Spy",
+    "oracle_text": "When Worf enters, for each opponent, gain control of up to one target creature that player controls with mana value 3 or less until end of turn. Untap those creatures. Until end of turn, they become Warriors in addition to their other types and gain haste.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "R"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Xenobotanist",
+    "mana_cost": "{1}{G}",
+    "cmc": 2,
+    "type_line": "Creature — Vulcan Scientist",
+    "oracle_text": "{T}: Add one mana of any color.",
+    "power": "1",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Xindi Surveyors",
+    "mana_cost": "{2}{G}",
+    "cmc": 3,
+    "type_line": "Creature — Xindi Scientist",
+    "oracle_text": "Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "G"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Year of Hell",
+    "mana_cost": "{1}{U}{R}",
+    "cmc": 3,
+    "type_line": "Enchantment — Saga",
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II, III — Each player draws a card. This Saga deals 2 damage to each player.",
+    "power": null,
+    "toughness": null,
+    "rarity": "",
+    "color_identity": [
+      "R",
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Zefram Cochrane, Warp Pioneer",
+    "mana_cost": "{2}{U}",
+    "cmc": 3,
+    "type_line": "Legendary Creature — Human Pilot",
+    "oracle_text": "You may look at the top card of your library any time.\nOnce during each of your turns, you may cast an artifact spell from the top of your library.\nSpacecraft you control enter with two additional charge counters on them.",
+    "power": "2",
+    "toughness": "3",
+    "rarity": "",
+    "color_identity": [
+      "U"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  },
+  {
+    "name": "Zero, Incorporeal Sensate",
+    "mana_cost": "{1}{W/B}{W/B}",
+    "cmc": 3,
+    "type_line": "Legendary Artifact Creature — Medusan Scientist",
+    "oracle_text": "Lifelink\nWhen Zero enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
+    "power": "2",
+    "toughness": "2",
+    "rarity": "",
+    "color_identity": [
+      "B",
+      "W"
+    ],
+    "set": "TRK",
+    "collector_number": "",
+    "confidence": "verified",
+    "note": "Name, cost, type, P/T and rules text from the Mana Mixer card database, 2026-12-24."
+  }
+]
