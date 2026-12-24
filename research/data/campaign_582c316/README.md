@@ -235,3 +235,20 @@ swaps); the gate is read paired, so the list cancels but for noise. Rows keep th
 - **Bench crash:** the first try stopped at seed 1001 with main's values: the engine panicked (resolve.rs:4220, a "choose
   one" trigger of Kykar resolved with another ability). Reported to the rulings thread. The bench runs with `tests/guard.patch`, which
   skips the mismatched mode, for both values files alike.
+- **Bench** (seeds 1001-1008, 22 commanders x 2 pools, 1,000 games a field, paired by seed): **+0.12 ± 0.14, t = 0.83, bar 2.84:
+  fails.** Per seed +0.51, +0.10, -0.27, +0.50, -0.59, +0.35, +0.36, -0.03 (`tests/bench_summary.txt` has every commander).
+
+## Verdict
+**Main keeps its card values.** N had to pass both tests and failed the bench; the fallback F was only for a failed gate. No third
+export, as planned. The measurements stay in `results.tsv` for later use.
+
+### Where it went wrong (read after the verdict, so leads and not findings)
+- Smaug, Wicked Worm (Will's commander) builds are 8.6 points worse, over all seeds; without him the panel mean would be about +0.5.
+  Kykar, The Lord of the Eagles and King T'Challa lose about 3 each; Tatyova, Black Widow and Spider-Woman gain 3 to 4.
+- Smaug's own rows come from Will's rebuilt list only: stage 1, table games only, no older rows, no stage 2. Their median error
+  is 0.46 (main's: 0.20), just under the 0.6 at which the builder lets a commander's own rows lead. So one noisy round, on
+  30% of the referee, chose his deck: out went his best cheap creatures and wipes, in came expensive creatures.
+  The league decks' change of 01:00 made that possible; the review noted that these rows matter for building those commanders,
+  and nobody checked how much.
+- For a next try, on fresh seeds and with its own rule written first: leave the league decks' rows out of the export (their
+  commanders then use the values pooled over the other decks, or keep main's rows), and nothing else.

@@ -42,7 +42,15 @@ fn main() {
         .get(golden.commander.as_deref().expect("commander"))
         .expect("commander card")
         .clone();
-    let referee = Opponents::standard(&dir, &db, &rules);
+    // `REF_VALUES=<data dir>`: the opponents' decks as that folder's card values make them
+    // (the table's trade picks are slotted in by card score), so two values files under
+    // test meet the same opponents.
+    let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
+        let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
+        r.attach_ratings(std::path::Path::new(&d));
+        r
+    });
+    let referee = Opponents::standard(&dir, ref_db.as_ref().unwrap_or(&db), &rules);
     let builds: Vec<Deck> = variants
         .iter()
         .map(|&v| {

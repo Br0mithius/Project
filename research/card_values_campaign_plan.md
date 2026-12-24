@@ -1,5 +1,7 @@
 # Next card-value campaign: plan (pre-registered 23 Dec 2026, amended the same day, before any game of it)
 
+**Outcome, 24 Dec: played as `data/campaign_582c316/`. The new values passed the Thanos gate and failed the bench (+0.12 ± 0.14), so main keeps its values.**
+
 The shipped card values were measured on SIM 22, plus a planeswalker top-up on SIM 30. Since then
 the opponents' decks were rebuilt, 62 cards were fixed to do what they say, and most cards choose
 their targets earlier. The SIM 32 campaign (campaign_a043502, PR 171) made better decks for the

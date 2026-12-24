@@ -51,7 +51,15 @@ fn main() {
     let mut db = CardDb::load(&dir.join("cards.json")).expect("cards.json");
     db.attach_ratings(&dir);
     let rules = msh_deckbuilder::league::app_rules(&dir, None);
-    let referee = msh_deckbuilder::optimize::Opponents::standard(&dir, &db, &rules);
+    // `REF_VALUES=<data dir>`: the opponents' decks as that folder's card values make them
+    // (the table's trade picks are slotted in by card score), so two values files under
+    // test meet the same opponents.
+    let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
+        let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
+        r.attach_ratings(std::path::Path::new(&d));
+        r
+    });
+    let referee = msh_deckbuilder::optimize::Opponents::standard(&dir, ref_db.as_ref().unwrap_or(&db), &rules);
     // `BENCH_SEED=<n>`: other pools and other games (to confirm a result on fresh ones).
     let bench_seed: u64 = std::env::var("BENCH_SEED")
         .ok()
