@@ -204,3 +204,4 @@ cards 0.3 apart can be told apart; closer ones can't, and swapping them costs li
 
   So the export uses `--pool a043502,ec72db5,07f4923`.
 - **Stage 2's picks:** 2,151 in 13 decks.
+- **Stage 3** (run 51471667525, done 24 Dec 05:32 UTC): all 107 cards, no panic.
