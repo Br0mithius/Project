@@ -2,66 +2,49 @@ Commander
 1 Smaug, Wicked Worm
 
 Deck
-1 Avengers Tower
-1 Basilisk Collar
-1 Baxter Building
-1 Bloodfell Caves
-1 Bloodthirsty Conqueror
-1 Bojuka Bog
-1 Captain America's Shield
-1 Castle Doom
-1 Command Tower
-1 Cosmic Cube
-1 Dark Fortress
+1 Apex Witchstalker
+1 Arcane Signet
+1 Bolt Bend
+1 Burn, Burn, Tree and Fern
+1 Cast Away Doubt
+1 Chaos Warp
+1 Crash Through
 1 Desert Were-Worm
-1 Dragonmaster Outcast
-1 Drakuseth, Maw of Flames
 1 Dáin Ironfoot
-1 Emrakul, the Exigent Doom
-1 Etali, Primal Storm
-1 Exotic Orchard
-1 Exsanguinate
-1 Face Yourself
-1 Fireshrieker
-1 Gideon the Oathless
+1 Extended Absence
+1 Fake Your Own Death
+1 Fearsome Goblin Pair
+1 Gandalf, Spark Starter
+1 Getaway Barrel
+1 Goblin Plate Mail
 1 Goblin-town
-1 Gratuitous Violence
+1 Goblin-town Flunkies
+1 Gollum, Riddle Master
+1 Gollum, Silent Slinker
+1 Gundabad Opportunist
 1 H.E.R.B.I.E. Scout Unit
 1 Haunted Ridge
-1 Head of the Hunt
-1 Hell's Kitchen
-1 High-Society Hunter
+1 Heraldic Banner
+1 Impact Tremors
 1 Ingris Stingerquill
-1 Leyline Axe
-1 Lich's Relic
-1 Long-Bodied Grey Dog
-1 Marauding Blight-Priest
-1 Massacre Wurm
-1 Mjölnir, Hammer of Thor
-8 Mountain
-1 Overwrite the Multiverse
-1 Path of Ancestry
-1 Ragged Short Spear
-1 Rakdos Guildgate
+1 Iron Hills Stalwart
+1 Kingpin's Enforcers
+1 Kiora of Fire and Ashes
+1 Koth, the Geomancer
+1 Machinesmith Automaton
+1 Medic's Kitesail
+16 Mountain
+1 Rage into the Valley
 1 Rank Rat
-1 Rewrite Regrets
-1 Rise of the Dark Realms
-1 Rune-Scarred Demon
-1 Sanctum Lurker
-1 Secluded Courtyard
-1 Sire of Seven Deaths
+1 Red Hulk
+1 Reverent Howl
+1 Ronin, Shadow Stalker
+1 Screeching Soulbreaker
 1 Sol Ring
-1 Solemn Simulacrum
-1 Stingerquill Annex
-1 Super-Adaptoid
-1 Surveillance Room
-5 Swamp
+1 Stolen Stark Tech
+14 Swamp
 1 Swiftfoot Boots
-1 Temple of Malice
-1 The Lonely Mountain
-1 The Vision
-1 Thor, God of Thunder
-1 Tinybones, Pocket Nuisance
-1 Twinflame Tyrant
-1 Vampire Nighthawk
-1 Villainous Hideout
+1 Undying Malice
+1 Vibranium Energy Daggers
+1 Way of the Necromancer
+1 Whiplash, Vengeful Engineer

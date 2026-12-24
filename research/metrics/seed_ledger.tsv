@@ -441,6 +441,15 @@ policy_ab	99901	99903	BODY_MANA (bit 76, local; author): John one seat, mana of 
 policy_ab	99901	99901	BODY_MANA with 1.0 and 3.0 a point (author): John one seat, 4k	2026-12-23	-0.222 +- 0.149, -0.508 +- 0.166; dropped
 checked	9558	9558	SIM 70 (author): checked build, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	783	784	SIM 70 (author): checked human_fuzz 2 x 300, Thanos 75 with Bilbo, Garruk, Speedball, Boros Charm and Viashino Pyromancer and league decks	2026-12-23	0 failures
+baseline	45001	45001	SIM 69 (author): opponents rebuilt from cards they can own, exploration	2026-12-23	research/opponent_decks_2026-12-23.md
+pod_compare	45002	45009	SIM 69/70 (author): screens of the rebuilt opponents (selection)	2026-12-23	Will 200 lists, others 16 each
+baseline	45010	45010	SIM 72 (author): league strength before, and with a first Javi list	2026-12-23	Brom Dec 17 list 50.2, Will 50.1
+pod_compare	45011	45012	SIM 72 (author): Dec 17 list on the table mix and Will/Will/Drake, before	2026-12-23	focus 1.3: 20.3 and 12.4
+pod_compare	45013	45013	SIM 72 (author): screen of Javi's Elf lists (selection)	2026-12-23	
+baseline	45014	45014	SIM 72 (author): league strength of the final decks, and with the stress-test Will and Drake	2026-12-23	Brom 71.0, Will 15.6; stress Will 58, Drake 38
+pod_compare	45015	45017	SIM 72 (author): Dec 17 list on the table mix, Will/Will/Drake and the stress test, final decks	2026-12-23	focus 1.3: 45.2, 36.3, 23.2
+baseline	45018	45018	SIM 72 decks on the look-ahead branch 62cf854b (author): all seats look ahead or none	2026-12-23	Will 14.2 vs 16.0, 1,000 games
+policy_ab	45019	45019	SIM 72 decks on the look-ahead branch 62cf854b (author): only Will looks ahead	2026-12-23	table +7.0 +- 2.4, peer field -0.3 +- 0.6, 300 games each
 identity	7825	7826	SIM 70 at da6c708 (reviewer): league and peer logs vs main cb757a2	2026-12-23	0 of 10k change in each
 gate	1128	1129	SIM 70 at da6c708 (reviewer): Thanos 75 paired gate vs main cb757a2	2026-12-23	+0.15 and +0.32, the same on main
 hero	9530	9530	SIM 70 at da6c708 (reviewer): Thanos 75 hero vs main cb757a2	2026-12-23	18.82 vs 18.82
@@ -450,6 +459,9 @@ checked	9559	9559	SIM 71 (author): checked build, Thanos 75 with Captain America
 fuzz	785	786	SIM 71 (author): checked human_fuzz 2 x 300, the same list and league decks	2026-12-23	0 failures
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
 policy_ab	110041	110048	Look-ahead bot confirmation (author, pilot thread): quick setting (width 8, first main, min 3, race 2, 4 deals, one round), one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 300 games per half per seed	2026-12-23	pre-stated 22:15 UTC: primary = panel mean, seed is the unit, t-CI above 0; per deck reported with Bonferroni over 6; strong setting (8 deals, two rounds) T75 only, secondary. RESULT: panel +9.55 +- 0.23, 8 of 8; strong T75 +19.83 +- 0.56
+pod_compare	48001	48005	SIM 72 at af07565 (reviewer): Dec 17 list on the table mix (48001/3/4) and the stress test (48002/5)	2026-12-23	42.9, 43.8, 44.2; 21.9, 22.9; 6,000 games each
+baseline	48006	48006	SIM 72 at af07565 (reviewer): league strength of the rebuilt decks, 12,000 games	2026-12-23	Brom 69.4, Drake 34.9, JD 26.1, Will 14.6
+pod_compare	45020	45024	SIM 72 with SIM 71 merged in (author): Dec 17 list on the table mix (45020-22) and the stress test (45023/24)	2026-12-23	43.6, 43.8, 43.0; 22.3, 23.5; 6,000 games each
 identity	503	504	target words read once (author): league and peer logs vs PR 231, 1,500 and 10,000 games each	2026-12-23	all identical
 identity	505	506	static reads (author): league and peer logs vs the change before, 2,500 and 10,000 games each	2026-12-23	all identical
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic

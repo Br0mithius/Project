@@ -237,16 +237,6 @@ fn option_of(options: &[String], v: &GameView, x: &PermView) -> Option<usize> {
     })
 }
 
-/// A phone's row of buttons that stays one row however many there are: it scrolls sideways.
-fn scroll_row(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
-    let size = vec2(ui.available_width(), ui.spacing().interact_size.y);
-    ui.allocate_ui(size, |ui| {
-        ScrollArea::horizontal().id_salt(id).show(ui, |ui| {
-            ui.horizontal(add);
-        });
-    });
-}
-
 /// A tap on a card when `open` is showing: None opens the card; on the card already open,
 /// its only action, or nothing (just close) when it has none or several.
 fn second_tap(open: Option<&Inspect>, i: &Inspect) -> Option<Option<Answer>> {
@@ -2140,7 +2130,7 @@ impl GuiApp {
                         }
                     };
                     if phone {
-                        scroll_row(ui, "defenders", |ui| aim(ui, self));
+                        super::super::scroll_row(ui, "defenders", |ui| aim(ui, self));
                         ui.end_row();
                     } else {
                         aim(ui, self);
@@ -2209,7 +2199,7 @@ impl GuiApp {
                         }
                     };
                     if phone {
-                        scroll_row(ui, "attackers", |ui| pick(ui, self));
+                        super::super::scroll_row(ui, "attackers", |ui| pick(ui, self));
                         ui.end_row();
                     } else {
                         pick(ui, self);

@@ -4,65 +4,47 @@ Commander
 # Prismatic Piper colour: G
 
 Deck
-1 Arcane Epiphany
-1 Arcane Signet
-1 Archive Arbiter
+1 Afterthought Sentry
+1 Ant-Man's Army
+1 Ant-Man, Colony Commander
 1 Attercop
-1 Avengers Tower
-1 Baxter Building
-1 Beast Within
-1 Bilbo Baggins, Burglar
-1 Boughside Wanderers
-1 Budding Insurgent
-1 Command Tower
-1 Confiscate
-1 Cultivator's Caravan
-1 Demolition Field
-1 Elven Passage
+1 Beorn's Hospitality
+1 Beorn, Reluctant Host
+1 Compel Brutality
+1 Confusticate and Bebother
+1 Down in the Valley
+1 Dwynen's Elite
 1 Elvenking's Halls
-1 Emrakul, the Exigent Doom
-1 Evolving Wilds
-1 Exotic Orchard
-1 Fblthp, Impossibly Lost
-7 Forest
-1 Futurist Forge
-1 Fynn, the Fangbearer
-1 Ghalta, Primal Hunger
-1 Giant's Boulder
-1 Gilded Lotus
-1 Goblin Firebomb
-1 Hobbit Hole
-6 Island
-1 Jace's Machinations
-1 Kang the Conqueror
-1 Koma, World-Eater
+1 Enchanted River's Grasp
+18 Forest
+1 Gandalf, Wandering Wizard
+1 Ghalta the Unstoppable
+1 Guardian of the Halls
+1 Hellcat, Undying Vigilante
+1 Infinite Coursework
+13 Island
+1 Jiang Yanggu, Never Alone
+1 Karn, Argent Defender
+1 Lakeshore Apothecary
+1 Little Bear
+1 Long Lake Nuisance
 1 Master's Councillors
-1 Micromancer
-1 Path of Ancestry
-1 Plan for All Outcomes
-1 Plunder the Trollshaws
-1 Pongify
-1 Powerful Broker
-1 Propaganda
-1 Pym Technologies
+1 Mind Meanderer
+1 Mirkwood Pathmaker
+1 Nasty Little Rabbit
+1 Restorative Technique
+1 Riddles in the Dark
 1 Rite of Replication
-1 River's Rebuke
-1 Roiling Canopy
-1 Room of Refuge
-1 Secluded Courtyard
-1 Secret Invasion
-1 She-Hulk, Jade Defender
-1 Simic Guildgate
-1 Simulacrum Shaper
-1 Sire of Seven Deaths
-1 Sol Ring
-1 Super-Adaptoid
-1 Surveillance Room
-1 The Vision
-1 Thornwood Falls
-1 Thought Vessel
-1 Transformative Commons
-1 Treetop Snarespinner
-1 Uncharted Haven
-1 Verdant Kraken
-1 Worn Powerstone
+1 Roll-Roll-Roll-Roll
+1 Surveillance Phantasm
+1 Tetsuko Umezawa, Fugitive
+1 The Lord of the Eagles
+1 The Notary Hobbits
+1 Thranduil, Sindarin Liege
+1 Through the Forest Gate
+1 Troop of Ponies
+1 Uneasy Partings
+1 Warg Tactics
+1 Wargling
+1 Well-Worn Spatula
+1 Wilderland Scrounger
