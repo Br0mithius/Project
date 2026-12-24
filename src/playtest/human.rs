@@ -115,6 +115,9 @@ pub enum Ask {
         attackers: Vec<(u32, String)>,
         defenders: Vec<String>,
         suggested: Vec<(u32, usize)>,
+        /// The planeswalker each defender is, by id (`None`: a player).
+        #[serde(default)]
+        walkers: Vec<Option<u32>>,
     },
     /// Declare blockers: each of our creatures (id, description, attackers it can block).
     Block {
@@ -1875,8 +1878,10 @@ impl<'a> Game<'a> {
         spell: &str,
         n: u32,
     ) -> bool {
+        // (A person who can't afford it isn't asked for the mana.)
+        let short = self.is_human(caster) && self.mana_available(caster) < n;
         let pays = !self.is_human(caster)
-            || self.mana_available(caster) < n
+            || short
             || self.h_yes(
                 caster,
                 &format!(
@@ -1885,7 +1890,7 @@ impl<'a> Game<'a> {
                 ),
                 true,
             );
-        let paid = pays && self.pay(caster, &Mana::generic(n));
+        let paid = pays && !short && self.pay(caster, &Mana::generic(n));
         self.note(|| {
             format!(
                 "  P{} {} {{{}}}",
@@ -2267,6 +2272,13 @@ impl<'a> Game<'a> {
                 labels.push(format!("planeswalker {}", self.perm_desc(x)));
             }
         }
+        let walkers: Vec<Option<u32>> = defs
+            .iter()
+            .map(|d| match *d {
+                Def::Walker(id) => Some(id),
+                Def::Player(_) => None,
+            })
+            .collect();
         let ai_pick = ai::declare_attacks(self, a);
         let suggested: Vec<(u32, usize)> = ai_pick
             .iter()
@@ -2294,6 +2306,7 @@ impl<'a> Game<'a> {
                     attackers: cands.clone(),
                     defenders: labels.clone(),
                     suggested: suggested.clone(),
+                    walkers: walkers.clone(),
                 },
                 true,
             ) {

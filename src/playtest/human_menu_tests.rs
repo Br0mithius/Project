@@ -5,6 +5,7 @@ use super::human::{Answer, Ask};
 use super::human_tests::human;
 use super::tests::*;
 use super::*;
+use crate::card::Card;
 
 /// The labels offered in a main phase with `board` in play and `hand` in hand.
 fn offered(d: &Prepared, board: &[u16], hand: u16) -> Vec<String> {
@@ -96,5 +97,48 @@ fn a_choice_names_its_permanents_by_id() {
         for (o, x) in options.iter().zip(perms) {
             assert_eq!(x.is_some(), o.starts_with("Wolf"), "{o}");
         }
+    }
+}
+
+/// Two planeswalkers that look alike: the attack question says which permanent each defender is.
+#[test]
+fn defenders_name_their_planeswalkers_by_id() {
+    let d = prep(&[
+        card("Ape", "{G}", "Creature — Ape", "", Some(("2", "2"))),
+        card("Sage", "{3}", "Planeswalker — Sage", "+1: You gain 1 life.", None),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let ape = put(&mut g, 0, 0);
+    let sages = [0; 2].map(|_| {
+        let i = g.enter_card(1, 1, 0, false).unwrap();
+        g.perms[i].loyalty = 5;
+        g.perms[i].id
+    });
+    human(&mut g, move |ask, _| match ask {
+        Ask::Attack { defenders, walkers, .. } => {
+            assert_eq!((defenders.len(), walkers[0]), (walkers.len(), None));
+            Answer::Attacks(vec![(ape, walkers.iter().position(|&w| w == Some(sages[1])).unwrap())])
+        }
+        _ => Answer::Auto,
+    });
+    g.combat(0);
+    assert_eq!(sages.map(|s| perm(&g, s).loyalty), [5, 3]);
+}
+
+/// "Counter that spell unless its controller pays {2}": a person without the mana isn't asked
+/// to pay; one with it is.
+#[test]
+fn a_tax_that_cant_be_paid_isnt_asked_for() {
+    let d = prep(&[Card::basic_land("Island", 'U')]);
+    for n in [1, 2] {
+        let mut g = game(&[&d, &d]);
+        lands(&mut g, 0, n, 'U');
+        let asks = human(&mut g, |ask, _| match ask {
+            Ask::YesNo { .. } => Answer::Yes(true),
+            _ => Answer::Auto,
+        });
+        assert_eq!(g.pay_soft_counter(0, 1, "Leak", "Ape", 2), n == 2);
+        assert_eq!(asks.borrow().is_empty(), n == 1);
     }
 }

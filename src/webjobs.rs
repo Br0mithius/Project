@@ -9,7 +9,7 @@
 //! synergy test, the optimiser (and auto-build's refine) and Deep optimise (their games
 //! split over all the workers, see `run_farmed`; the optimiser's slow non-game step, the
 //! whole-deck candidates, is built once a worker, `farm::cached`); the Home forecast, one
-//! worker. Scryfall tags download
+//! worker; the Opening hands page's games, short runs. Scryfall tags download
 //! on a worker too, since only a worker may wait on the network. They run the same
 //! functions as the desktop app's threads.
 //!
@@ -136,6 +136,8 @@ enum Job {
         max: u32,
         ms: u32,
     },
+    /// The Opening hands page: a short run of games for one hand (`opening::Ask`).
+    Opening { ask: crate::playtest::opening::Ask },
 }
 
 /// What a farmed slice answers: the job's finished answer (bincode), or its games of
@@ -342,6 +344,11 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             let deadline = web_time::Instant::now() + std::time::Duration::from_millis(ms as u64);
             let idx = (slice as u64..max as u64).step_by(slices.max(1));
             ser(&crate::playtest::review::hint_playouts(&report, db, &opts, idx, Some(deadline), &d, &never))
+        }
+        Job::Opening { ask } => {
+            let table = crate::table::Table::load(dir);
+            let (table, _) = crate::playtest::opening::opponents(&table, db, &rules);
+            ser(&ask.play(&table, db, &rules))
         }
         Job::Synergy { deck, cards, games, table: vs_table, seed } => {
             let d = Arc::new(AtomicUsize::new(0));
@@ -708,6 +715,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Synergy { .. } => "synergy test",
         Job::Tags { .. } => "Scryfall tags",
         Job::Hint { .. } => "deep hint",
+        Job::Opening { .. } => "opening hand check",
     }
 }
 
@@ -1247,4 +1255,22 @@ pub fn hint(
         );
     }
     queued
+}
+
+/// One run of the Opening hands page's games; `done` gets None if it couldn't run. False if no
+/// worker could start.
+pub fn opening(
+    coll: &Collection,
+    rules: &Rules,
+    ask: crate::playtest::opening::Ask,
+    done: impl FnOnce(Option<(crate::playtest::opening::Tally, crate::playtest::opening::Tally)>) + 'static,
+) -> bool {
+    run(
+        coll,
+        rules,
+        Job::Opening { ask },
+        |_| {},
+        || false,
+        move |r: Option<Option<_>>| done(r.flatten()),
+    )
 }
